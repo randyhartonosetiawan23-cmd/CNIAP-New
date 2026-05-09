@@ -134,7 +134,10 @@ class CoAResultConsumer:
             # Map success/fail to outcome string for service
             outcome = "success" if success else "failed"
             # If error is timeout, map to timeout
-            if error and ("timeout" in error.lower() or "read: connection refused" in error.lower()):
+            if error and (
+                "timeout" in error.lower()
+                or "read: connection refused" in error.lower()
+            ):
                 outcome = "timeout" if "timeout" in error.lower() else "failed"
 
             async with get_async_session() as session:

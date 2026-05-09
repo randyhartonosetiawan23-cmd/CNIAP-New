@@ -9,7 +9,7 @@ const Card = React.forwardRef<
     <div
         ref={ref}
         className={cn(
-            "surface-panel text-foreground transition-all duration-300",
+            "border border-zinc-800 bg-zinc-950 text-zinc-100 transition-all duration-300",
             className
         )}
         {...props}
@@ -70,7 +70,7 @@ const CardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
     <div
         ref={ref}
-        className={cn("flex items-center p-6 pt-0 border-t border-border/70 mt-4 bg-surface-2/35", className)}
+        className={cn("flex items-center p-6 pt-0 border-t border-zinc-800/70 mt-4 bg-zinc-900/35", className)}
         {...props}
     />
 ))

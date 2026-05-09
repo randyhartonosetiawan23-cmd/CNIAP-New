@@ -49,7 +49,7 @@ services:
     init: true
     # [PERF] PostgreSQL 18: 3x AIO performance, UUIDv7, skip scan
     image: timescale/timescaledb:2.26.3-pg18
-    container_name: cniap-v2-db-timescale
+    container_name: cniap-v2-db-timescale-prod
     restart: always
     # [HARDENING] PostgreSQL needs these caps for initdb and runtime
     cap_add:
@@ -107,7 +107,7 @@ services:
     init: true
     # [PERF] Redis 8.6.2: 30% faster caching, FT.HYBRID, atomic slot migration
     image: redis:8.6.2-alpine
-    container_name: cniap-v2-cache-redis
+    container_name: cniap-v2-cache-redis-prod
     restart: always
     # [HARDENING] Redis alpine needs SETUID/SETGID for user switching
     cap_add:
@@ -146,7 +146,7 @@ services:
     <<: *service_defaults
     init: true
     image: rabbitmq:4.2.5-management-alpine
-    container_name: cniap-v2-broker-rabbitmq
+    container_name: cniap-v2-broker-rabbitmq-prod
     restart: always
     # [HARDENING] RabbitMQ needs caps for Erlang runtime
     cap_add:
@@ -205,7 +205,7 @@ services:
     init: true
     # [PERF] PostgreSQL 18.3 for Zabbix 7.4 compatibility
     image: postgres:18.3-alpine
-    container_name: cniap-v2-monitoring-db
+    container_name: cniap-v2-monitoring-db-prod
     restart: always
     # [HARDENING] PostgreSQL needs these caps for initdb
     cap_add:
@@ -240,7 +240,7 @@ services:
     # [PERF] Zabbix 7.4.9: PostgreSQL 18.x support, improved stability
     image: zabbix/zabbix-server-pgsql:alpine-7.4.9
     # NOTE: Zabbix starts by default (no profile)
-    container_name: cniap-v2-monitoring-server
+    container_name: cniap-v2-monitoring-server-prod
     restart: always
     ports:
       - "127.0.0.1:10051:10051" # Zabbix agent connections - internal only
@@ -267,7 +267,7 @@ services:
     init: true
     image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.9
     # NOTE: Zabbix starts by default (no profile)
-    container_name: cniap-v2-monitoring-web
+    container_name: cniap-v2-monitoring-web-prod
     restart: unless-stopped
     ports:
       - "127.0.0.1:8081:8080" # Monitoring UI - localhost only
@@ -305,7 +305,7 @@ services:
     build:
       context: ../backend
       dockerfile: Dockerfile.radius
-    container_name: cniap-v2-auth-radius
+    container_name: cniap-v2-auth-radius-prod
     restart: unless-stopped
     ports:
       - "127.0.0.1:1812:1812/udp" # [SECURITY] Local network only
@@ -338,7 +338,7 @@ services:
       context: ../rust_engine
       dockerfile: Dockerfile
       network: host # Fix: Bypass Docker bridge TLS issues
-    container_name: cniap-v2-engine-rust
+    container_name: cniap-v2-engine-rust-prod
     restart: unless-stopped
     # [SECURITY] Rust engine only needs infrastructure + its own config (no backend secrets)
     env_file:
@@ -382,7 +382,7 @@ services:
       context: ../go_engine
       dockerfile: Dockerfile
       network: host # Fix: Bypass Docker bridge TLS issues with Go proxy
-    container_name: cniap-v2-engine-go
+    container_name: cniap-v2-engine-go-prod
     restart: always # Production restart policy
     env_file:
       - ./environments/shared/common.env
@@ -432,7 +432,7 @@ services:
   # ==================================================================
   traefik:
     image: traefik:v3.6.12
-    container_name: cniap-v2-proxy-traefik
+    container_name: cniap-v2-proxy-traefik-prod
     restart: always
     ports:
       - "80:80" # HTTP → redirect to HTTPS
@@ -474,7 +474,7 @@ services:
       target: runner
       network: host # Fix: Bypass Docker bridge TLS issues
     image: cniap-v2-prod-frontend
-    container_name: cniap-v2-ui-frontend
+    container_name: cniap-v2-ui-frontend-prod
     restart: always # [PROD] Always restart
     # ports:
     #   - "127.0.0.1:3000:3000" # [SECURITY] Localhost only - proxied by Traefik
@@ -530,7 +530,7 @@ services:
       network: host # Fix: Bypass Docker bridge TLS issues
       args:
         INSTALL_DEV: "false" # [PROD] No dev dependencies
-    container_name: cniap-v2-core-backend-v2
+    container_name: cniap-v2-core-backend-v2-prod
     restart: always # [PROD] Always restart in production
     environment:
       PYTHONUNBUFFERED: "1"
@@ -597,7 +597,7 @@ services:
       network: host # Fix: Bypass Docker bridge TLS issues
       args:
         INSTALL_DEV: "false"
-    container_name: cniap-v2-core-worker
+    container_name: cniap-v2-core-worker-prod
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: "1"
@@ -638,7 +638,7 @@ services:
       network: host # Fix: Bypass Docker bridge TLS issues
       args:
         INSTALL_DEV: "false"
-    container_name: cniap-v2-core-scheduler
+    container_name: cniap-v2-core-scheduler-prod
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: "1"
@@ -676,7 +676,7 @@ services:
     init: true
     image: dpage/pgadmin4:9.14
     profiles: [ "tools" ]
-    container_name: cniap-v2-tool-pgadmin
+    container_name: cniap-v2-tool-pgadmin-prod
     restart: unless-stopped
     env_file:
       - ./environments/shared/common.env

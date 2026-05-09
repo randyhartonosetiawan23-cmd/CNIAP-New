@@ -22,9 +22,9 @@ export function NasHealthWidget() {
 
     const getStatusLabel = (status: string) => {
         switch (status) {
-            case 'online': return 'ONLINE';
-            case 'offline': return 'OFFLINE';
-            default: return 'UNKNOWN';
+            case 'online': return 'Online';
+            case 'offline': return 'Offline';
+            default: return 'Unknown';
         }
     };
 
@@ -41,7 +41,7 @@ export function NasHealthWidget() {
             <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
                     <Server size={14} className="text-zinc-500" />
-                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">NAS Node Status</h3>
+                    <h3 className="text-[11px] font-bold tracking-tight text-zinc-400">Node Connectivity Status</h3>
                 </div>
                 <button 
                     onClick={() => refetch()} 
@@ -84,24 +84,24 @@ export function NasHealthWidget() {
                     ))}
 
                     {!isLoading && nasHealth?.results.length === 0 && (
-                        <div className="py-12 text-center text-[10px] font-medium text-zinc-600 uppercase tracking-wider">
-                            No NAS nodes detected
-                        </div>
+                                <div className="py-12 text-center text-[10px] font-medium text-zinc-600 tracking-tight">
+                                    No nodes detected
+                                </div>
                     )}
                 </div>
             </ScrollArea>
 
             <div className="mt-4 pt-4 border-t border-zinc-800 grid grid-cols-3 gap-2">
                 <div className="flex flex-col">
-                    <span className="text-[8px] font-bold text-zinc-600 uppercase">Total</span>
+                    <span className="text-[10px] font-bold text-zinc-600">Total</span>
                     <span className="text-xs font-bold text-zinc-300">{nasHealth?.total || 0}</span>
                 </div>
                 <div className="flex flex-col">
-                    <span className="text-[8px] font-bold text-emerald-600 uppercase">Online</span>
+                    <span className="text-[10px] font-bold text-emerald-600">Online</span>
                     <span className="text-xs font-bold text-emerald-500">{nasHealth?.online || 0}</span>
                 </div>
                 <div className="flex flex-col">
-                    <span className="text-[8px] font-bold text-rose-600 uppercase">Offline</span>
+                    <span className="text-[10px] font-bold text-rose-600">Offline</span>
                     <span className="text-xs font-bold text-rose-500">{nasHealth?.offline || 0}</span>
                 </div>
             </div>

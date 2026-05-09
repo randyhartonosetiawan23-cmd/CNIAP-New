@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { 
     Globe, 
     Users, 
@@ -49,6 +49,9 @@ import { type DateRange } from "@/components/ui/DateRangePicker";
 
 export default function RadiusDashboardPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const nasParam = searchParams.get("nas");
+    
     const [granularity, setGranularity] = useState<MonitoringGranularity>("day");
     const [customDateRange, setCustomDateRange] = useState<DateRange | undefined>();
     const [searchQuery, setSearchQuery] = useState("");
@@ -56,7 +59,7 @@ export default function RadiusDashboardPage() {
     const [selectedEntity, setSelectedEntity] = useState<MonitoringEntity>("all");
     const [anomaliesOnly, setAnomaliesOnly] = useState(false);
     const [lookbackDays, setLookbackDays] = useState<MonitoringRange>(30);
-    const [selectedNasIp, setSelectedNasIp] = useState<string>("all");
+    const [selectedNasIp, setSelectedNasIp] = useState<string>(nasParam || "all");
     
     // Data Fetching
     const { data: stats, isLoading: statsLoading, refetch: refetchStats } = useRadiusStats();

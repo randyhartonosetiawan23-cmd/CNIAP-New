@@ -51,7 +51,11 @@ class RadiusAccountingConsumer:
         self.queue_name = "py.radius.accounting.policy"
         self.exchange_name = "go.radius.accounting"
         # Bind to start, stop, and interim events
-        self.routing_keys = ["accounting.start", "accounting.stop", "accounting.interim"]
+        self.routing_keys = [
+            "accounting.start",
+            "accounting.stop",
+            "accounting.interim",
+        ]
 
     async def start(self) -> None:
         """Start the background consumer."""
@@ -121,7 +125,9 @@ class RadiusAccountingConsumer:
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.exception("radius_accounting_consumer.connection_error", error=str(e))
+                logger.exception(
+                    "radius_accounting_consumer.connection_error", error=str(e)
+                )
                 await asyncio.sleep(5)  # Reconnect backoff
 
     async def _handle_event(self, routing_key: str, body: bytes) -> None:
@@ -132,7 +138,11 @@ class RadiusAccountingConsumer:
             logger.warning("radius_accounting_consumer.invalid_json", error=str(e))
             return
 
-        username = payload.get("username") or payload.get("User-Name") or payload.get("Username")
+        username = (
+            payload.get("username")
+            or payload.get("User-Name")
+            or payload.get("Username")
+        )
         if not username:
             logger.debug(
                 "radius_accounting_consumer.skip_no_username",
@@ -150,7 +160,9 @@ class RadiusAccountingConsumer:
         if routing_key in ("accounting.start", "accounting.stop", "accounting.interim"):
             await self._evaluate_smart_policies(username, routing_key, payload)
 
-    async def _evaluate_smart_policies(self, username: str, routing_key: str, payload: dict[str, Any]) -> None:
+    async def _evaluate_smart_policies(
+        self, username: str, routing_key: str, payload: dict[str, Any]
+    ) -> None:
         """Call Policy Engine (ACCOUNTING scope) for the user.
 
         This triggers:
@@ -194,7 +206,9 @@ class RadiusAccountingConsumer:
                         rule=decision.get("matched_rule", {}).get("name"),
                         actions=decision["actions"],
                     )
-                    await quota_service._execute_actions(session, username, decision["actions"], context=context)
+                    await quota_service._execute_actions(
+                        session, username, decision["actions"], context=context
+                    )
                     await session.commit()
                 else:
                     logger.debug(

@@ -202,24 +202,10 @@ async def wait_for_result(
     result_queue: str,
     timeout: float = REQUEST_TIMEOUT,
 ) -> dict[str, Any] | None:
-    """[PERF] Wait for response message dengan timeout.
-
-    Args:
-        task_id: Task ID to wait for
-        result_queue: Queue to consume from (e.g., "go.coa.results")
-        timeout: Timeout in seconds
-
-    Returns:
-        Response message payload or None if timeout
-
-    Usage:
-        >>> message_id = await send_to_go_engine(...)
-        >>> result = await wait_for_result(
-        ...     task_id=message_id,
-        ...     result_queue="go.coa.results",
-        ...     timeout=10.0
-        ... )
-
+    """[2026-05-08] Antigravity
+    CHANGE  : Fixed result backend DB routing (DB 1).
+    REASON  : TaskIQ results were inaccessible due to DB 0 default lookup.
+    IMPACT  : CoA/Disconnect request-response reliability.
     """
     try:
         async with asyncio.timeout(timeout):
@@ -233,7 +219,8 @@ async def wait_for_result(
             result_key = f"taskiq:result:{task_id}"
 
             while True:
-                result = await cache.get(result_key)
+                # [FIX] TaskIQ result backend is on DB 1
+                result = await cache.get(result_key, db_index=1)
                 if result:
                     logger.info(
                         "messaging.result.received",

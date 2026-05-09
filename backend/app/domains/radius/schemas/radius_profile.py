@@ -22,8 +22,7 @@ class RadiusProfileAttributeSchema(RadiusAttribute):
 
 
 class RadiusProfileBase(BaseModel):
-    """Base Schema untuk Radius Profile (Group).
-    """
+    """Base Schema untuk Radius Profile (Group)."""
 
     model_config = ConfigDict(
         extra="forbid",

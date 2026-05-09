@@ -101,19 +101,23 @@ class RadiusProfileService:
             # [2026-05-06] AI-ASSISTANT
             # CHANGE  : Relax Simultaneous-Use if Auto-Disconnect is enabled
             # REASON  : If we keep the hard limit in RADIUS, the 3rd session (LIFO trigger)
-            #           will be rejected by FreeRADIUS before the Python Policy Engine 
+            #           will be rejected by FreeRADIUS before the Python Policy Engine
             #           can trigger the CoA-Disconnect for the oldest session.
             #           Setting to 99 (arbitrary high) allows the 'Accounting-Start' trigger.
             # IMPACT  : Radius Profiles (Group Limit)
             # REF     : none
-            effective_limit = 99 if profile.auto_disconnect_oldest else profile.simultaneous_use
+            effective_limit = (
+                99 if profile.auto_disconnect_oldest else profile.simultaneous_use
+            )
 
             sess_limit = RadGroupCheck(
                 groupname=profile.name,
                 attribute="Simultaneous-Use",
                 op=":=",
                 value=str(effective_limit),
-                comment="NMS Device Limit (Relaxed for Auto-Disconnect)" if profile.auto_disconnect_oldest else "NMS Device Limit",
+                comment="NMS Device Limit (Relaxed for Auto-Disconnect)"
+                if profile.auto_disconnect_oldest
+                else "NMS Device Limit",
             )
             session.add(sess_limit)
 
@@ -338,8 +342,8 @@ class RadiusProfileService:
                         try:
                             up, down = val.split("/")
                             # Remove 'k' or 'M' suffixes if present (assuming k for now)
-                            max_up = int(up.rstrip('kM'))
-                            max_down = int(down.rstrip('kM'))
+                            max_up = int(up.rstrip("kM"))
+                            max_down = int(down.rstrip("kM"))
                         except Exception:
                             logger.warning(
                                 "radius.profile.coa.parse_failed",
@@ -388,6 +392,7 @@ class RadiusProfileService:
 
         # 3. Propagate force disconnect to active sessions
         from app.domains.radius.services.radius_coa_service import radius_coa_service
+
         await radius_coa_service.propagate_profile_change(
             session=session,
             profile_name=profile_name,

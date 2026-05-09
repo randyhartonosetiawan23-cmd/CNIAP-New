@@ -73,8 +73,7 @@ class RadiusDimensionUsageService:
 
     @staticmethod
     def _base_filters(start: datetime, end: datetime) -> tuple:
-        """Filter dasar untuk semua query radacct: rentang waktu [start, end).
-        """
+        """Filter dasar untuk semua query radacct: rentang waktu [start, end)."""
         return (
             RadAcct.acctstarttime >= start,
             RadAcct.acctstarttime < end,
@@ -258,8 +257,7 @@ class RadiusDimensionUsageService:
         end: datetime,
         limit: int = 10,
     ) -> list[dict]:
-        """Ambil Top N User berdasarkan total traffic (bytes_in + bytes_out).
-        """
+        """Ambil Top N User berdasarkan total traffic (bytes_in + bytes_out)."""
         filters = self._base_filters(start, end)
 
         # Total bytes expression

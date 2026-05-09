@@ -130,8 +130,7 @@ class RadiusAttribute(BaseModel):
 
     @model_validator(mode="after")
     def validate_logic(self) -> RadiusAttribute:
-        """Validasi logika bisnis (Read-Only check).
-        """
+        """Validasi logika bisnis (Read-Only check)."""
         # Validasi Operator vs Kind
         # Operator komparasi (>, <, ==) tidak masuk akal untuk 'reply' (balasan).
         if self.kind == RadiusAttributeKind.REPLY:
@@ -146,8 +145,7 @@ class RadiusAttribute(BaseModel):
     # ---------------------------------------------------------------------
 
     def masked_value_for_log(self) -> str:
-        """Mengembalikan nilai yang aman untuk ditulis ke log audit.
-        """
+        """Mengembalikan nilai yang aman untuk ditulis ke log audit."""
         if self.is_sensitive:
             return "******"  # Redacted
         return self.value

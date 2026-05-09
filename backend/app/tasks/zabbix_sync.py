@@ -9,6 +9,7 @@ from structlog import get_logger
 
 from app.core.db import get_async_session
 from app.core.taskiq_broker import broker
+from app.core.cache import cache
 from app.domains.observability.models.monitoring_model import (
     DeviceMetrics,
     DeviceStatus,
@@ -29,46 +30,33 @@ logger = get_logger("tasks.zabbix")
 #
 # Kunci CPU dan Memori relatif standar di Template Linux, Template Network Device, dll.
 ZABBIX_METRIC_KEYS: list[str] = [
-    # CPU Load (standar Zabbix Template Linux / Network Device)
+    # CPU Usage
+    "system.cpu.util",
     "system.cpu.load[percpu,avg1]",
-    "system.cpu.util",  # Alternatif pada beberapa template
-    "system.cpu.util[hrProcessorLoad.1]",  # MikroTik core 1
-    # Memory Utilization
-    "vm.memory.utilization",  # Template Linux: (total-available)/total
-    "vm.memory.used.percentage",  # Alternatif
-    "vm.memory.util[memoryUsedPercentage.Memory]",  # MikroTik
-    # Uptime (penting untuk deteksi reboot anomali)
+    "system.cpu.load[all,avg1]",
+    "hrProcessorLoad.1",
+    "ssCpuUser.0",
+    "ssCpuSystem.0",
+    "ssCpuIdle.0",
+    # Memory
+    "vm.memory.utilization",
+    "vm.memory.used.percentage",
+    "vm.memory.util[memoryUsedPercentage.Memory]",
+    "vm.memory.size[available]",
+    "vm.memory.size[total]",
+    "hrStorageSize.1",
+    "hrStorageUsed.1",
+    # Uptime
     "system.uptime",
-    "system.net.uptime[sysUpTime.0]",  # SNMP Standard / MikroTik
-    # CPU Load (MicroTik individual cores - up to 16)
-    "system.cpu.util[hrProcessorLoad.1]",
-    "system.cpu.util[hrProcessorLoad.2]",
-    "system.cpu.util[hrProcessorLoad.3]",
-    "system.cpu.util[hrProcessorLoad.4]",
-    "system.cpu.util[hrProcessorLoad.5]",
-    "system.cpu.util[hrProcessorLoad.6]",
-    "system.cpu.util[hrProcessorLoad.7]",
-    "system.cpu.util[hrProcessorLoad.8]",
-    "system.cpu.util[hrProcessorLoad.9]",
-    "system.cpu.util[hrProcessorLoad.10]",
-    "system.cpu.util[hrProcessorLoad.11]",
-    "system.cpu.util[hrProcessorLoad.12]",
-    "system.cpu.util[hrProcessorLoad.13]",
-    "system.cpu.util[hrProcessorLoad.14]",
-    "system.cpu.util[hrProcessorLoad.15]",
-    "system.cpu.util[hrProcessorLoad.16]",
-    # Traffic Interface — berbagai naming convention
-    # Zabbix akan mengembalikan hanya yang match pada device tsb
-    "net.if.in[ether1]",  # MikroTik primary WAN
-    "net.if.out[ether1]",
-    "net.if.in[ifHCInOctets.1]",  # MikroTik / SNMP High Capacity
-    "net.if.out[ifHCOutOctets.1]",
-    "net.if.in[ether0]",  # MikroTik / generic Linux (eth0/ether0)
-    "net.if.out[ether0]",
-    "net.if.in[eth0]",  # Standar Linux
-    "net.if.out[eth0]",
-    "net.if.in[eth1]",
-    "net.if.out[eth1]",
+    "system.net.uptime[sysUpTime.0]",
+    "system.hw.uptime[hrSystemUptime.0]",
+    "sysUpTimeInstance",
+    "hrSystemUptime.0",
+    # Traffic (Discovery fallbacks)
+    "net.if.in[ether1]", "net.if.out[ether1]",
+    "net.if.in[ifHCInOctets.1]", "net.if.out[ifHCOutOctets.1]",
+    "net.if.in[ifInOctets.1]", "net.if.out[ifOutOctets.1]",
+    "net.if.in[eth0]", "net.if.out[eth0]",
 ]
 
 
@@ -102,7 +90,7 @@ def _extract_cpu_percent(
     (common for MikroTik/SNMP templates).
     """
     # 1. Try known aggregate keys
-    for key in ("system.cpu.util", "system.cpu.load[percpu,avg1]"):
+    for key in ("system.cpu.util", "system.cpu.load[percpu,avg1]", "system.cpu.load[all,avg1]", "hrProcessorLoad.1"):
         val = host_metrics.get(key)
         if val is not None:
             return float(val)
@@ -113,9 +101,10 @@ def _extract_cpu_percent(
         return sum(core_loads) / len(core_loads)
 
     # 3. Fallback to core 1 specifically if search failed
-    val = host_metrics.get("system.cpu.util[hrProcessorLoad.1]")
-    if val is not None:
-        return float(val)
+    for key in ("system.cpu.util[hrProcessorLoad.1]", "hrProcessorLoad.1"):
+        val = host_metrics.get(key)
+        if val is not None:
+            return float(val)
 
     return None
 
@@ -214,6 +203,15 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                         None,
                     )
 
+                if not matched_nas:
+                    logger.info(
+                        "observability.sync_zabbix.no_match",
+                        z_id=z_id,
+                        z_name=z_name,
+                        z_ip=z_ip,
+                    )
+                    continue
+
                 if matched_nas:
                     stats["matched"] += 1
 
@@ -248,11 +246,25 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                     d_status.last_seen = datetime.now(UTC)
 
                     # Metrics from inventory or error
+                    inventory = z_host.get("inventory", {})
+                    if isinstance(inventory, list):
+                        inventory = {}
+                    mac_addr = inventory.get("macaddress_a", "") or inventory.get("macaddress_b", "")
+                    
+                    d_status.mac_address = mac_addr
                     d_status.metrics = {
                         "zabbix_error": z_host.get("error", ""),
-                        "os": z_host.get("inventory", {}).get("os", ""),
-                        "hardware": z_host.get("inventory", {}).get("hardware", ""),
+                        "os": inventory.get("os", ""),
+                        "hardware": inventory.get("hardware", ""),
+                        "mac_address": mac_addr,
                     }
+
+                    # Sync MAC back to Nas extra_data for frontend immediate use
+                    if mac_addr:
+                        current_extra = dict(matched_nas.extra_data) if matched_nas.extra_data else {}
+                        current_extra["mac_address"] = mac_addr
+                        matched_nas.extra_data = current_extra
+                        session.add(matched_nas)
 
                     session.add(d_status)
                     stats["updated"] += 1
@@ -328,7 +340,27 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                 ZABBIX_METRIC_KEYS,
             )
 
-            # 3. For each NAS, build a DeviceMetrics record from the snapshot
+            # 3. [BATCH] Fetch all active session counts in one query
+            all_nas_names = set()
+            for nas in linked_nas:
+                all_nas_names.add(nas.nasname)
+                if nas.aliases:
+                    all_nas_names.update(nas.aliases)
+            
+            session_counts_result = await session.execute(
+                select(RadAcct.nasipaddress, func.count())
+                .where(RadAcct.nasipaddress.in_(list(all_nas_names)), RadAcct.acctstoptime.is_(None))
+                .group_by(RadAcct.nasipaddress)
+            )
+            raw_session_counts = {row[0]: row[1] for row in session_counts_result.all()}
+            
+            # 4. [BATCH] Pre-fetch all DeviceStatus records
+            status_result = await session.execute(
+                select(DeviceStatus).where(DeviceStatus.nas_id.in_([n.id for n in linked_nas]))
+            )
+            status_map = {s.nas_id: s for s in status_result.scalars().all()}
+
+            # 5. For each NAS, build a DeviceMetrics record from the snapshot
             for nas in linked_nas:
                 stats["processed"] += 1
                 z_id = str(nas.zabbix_host_id)
@@ -351,7 +383,13 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
 
                     # Extract uptime, trying multiple keys
                     uptime_seconds = 0
-                    for u_key in ("system.uptime", "system.net.uptime[sysUpTime.0]"):
+                    for u_key in (
+                        "system.uptime", 
+                        "system.net.uptime[sysUpTime.0]", 
+                        "system.hw.uptime[hrSystemUptime.0]",
+                        "sysUpTimeInstance", 
+                        "hrSystemUptime.0"
+                    ):
                         u_val = host_metrics.get(u_key)
                         if u_val is not None:
                             uptime_seconds = int(u_val)
@@ -380,61 +418,71 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     session.add(record)
                     stats["persisted"] += 1
 
-                    # [RADIUS] Fetch active session count for this NAS (including aliases)
-                    # [2026-05-07] antigravity: Updated to include aliases in count
-                    from sqlalchemy import or_
-                    session_stmt = select(func.count()).select_from(RadAcct).where(
-                        or_(
-                            RadAcct.nasipaddress == nas.nasname,
-                            RadAcct.nasipaddress.in_(nas.aliases or [])
-                        ),
-                        RadAcct.acctstoptime.is_(None),
-                    )
-                    active_sessions = (await session.execute(session_stmt)).scalar() or 0
+                    # [RADIUS] Combine session counts from primary IP and aliases
+                    active_sessions = raw_session_counts.get(nas.nasname, 0)
+                    for alias in (nas.aliases or []):
+                        active_sessions += raw_session_counts.get(alias, 0)
 
                     # [UI INTEGRATION] Update Nas extra_data for frontend cards
                     # [CATEGORIZATION] Separate SNMP and RADIUS as requested by user
                     current_extra = dict(nas.extra_data) if nas.extra_data else {}
+                    
+                    snmp_data = {
+                        "cpu_usage": round(float(cpu_percent), 2) if cpu_percent is not None else 0,
+                        "memory_usage": round(float(memory_percent), 2) if memory_percent is not None else 0,
+                        "uptime_seconds": uptime_seconds,
+                    }
+                    
                     current_extra.update({
-                        "snmp": {
-                            "cpu_usage": round(float(cpu_percent), 2),
-                            "memory_usage": round(float(memory_percent), 2),
-                            "uptime_seconds": uptime_seconds,
-                        },
+                        "snmp": snmp_data,
                         "radius": {
                             "active_sessions": int(active_sessions),
                             "last_accounting_sync": datetime.now(UTC).isoformat(),
                         },
                         "last_sync": datetime.now(UTC).isoformat(),
                         # Legacy keys preserved for backward compatibility during transition
-                        "cpu_usage": round(float(cpu_percent), 2),
-                        "memory_usage": round(float(memory_percent), 2),
+                        "cpu_usage": snmp_data["cpu_usage"],
+                        "memory_usage": snmp_data["memory_usage"],
                         "active_sessions": int(active_sessions),
                     })
                     nas.extra_data = current_extra
                     session.add(nas)
 
                     # [STATUS CACHE] Update DeviceStatus for quick health ribbon access
-                    d_status = (
-                        (
-                            await session.execute(
-                                select(DeviceStatus).where(
-                                    DeviceStatus.nas_id == nas.id,
-                                ),
-                            )
-                        )
-                        .scalars()
-                        .first()
-                    )
+                    d_status = status_map.get(nas.id)
                     if not d_status:
                         d_status = DeviceStatus(nas_id=nas.id)
 
                     d_status.cpu_percent = cpu_percent
                     d_status.memory_percent = memory_percent
                     d_status.uptime_seconds = uptime_seconds
+                    d_status.traffic_in_bps = bytes_in
+                    d_status.traffic_out_bps = bytes_out
                     d_status.last_seen = datetime.now(UTC)
                     d_status.is_online = True  # If we got metrics, it's online
                     session.add(d_status)
+
+                    # [REAL-TIME] Push to high-performance telemetry cache (Redis Hash)
+                    # This enables the NOC dashboard to read O(1) without DB overhead.
+                    # [2026-05-08] Note: Matching schema expected by Go Engine poller.
+                    if cache.redis:
+                        tel_key = f"telemetry:nas:{nas.id}:state"
+                        try:
+                            await cache.redis.hset(tel_key, mapping={
+                                "status": "online",
+                                "cpu_pct": str(cpu_percent or 0),
+                                "mem_pct": str(memory_percent or 0),
+                                "uptime": str(uptime_seconds or 0),
+                                "sessions": str(active_sessions or 0),
+                                "in_bps": str(bytes_in or 0),
+                                "out_bps": str(bytes_out or 0),
+                                "last_seen": datetime.now(UTC).isoformat(),
+                                "mac": str(host_metrics.get("inventory.macaddress_a", "") or ""),
+                            })
+                            # Set TTL of 120s to ensure state doesn't stay 'online' if sync dies
+                            await cache.redis.expire(tel_key, 120)
+                        except Exception as e:
+                            logger.error("nas.telemetry.redis_sync_failed", nas_id=nas.id, error=str(e))
 
                 except Exception as e:
                     stats["errors"] += 1
@@ -445,6 +493,9 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     )
 
             await session.commit()
+            
+            # [PERF] Invalidate inventory list cache so dashboard sees new telemetry immediately
+            await cache.delete("nas:inventory:list:default")
 
     except Exception:
         logger.exception("observability.sync_zabbix_metrics.failed")

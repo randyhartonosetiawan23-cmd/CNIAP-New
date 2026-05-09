@@ -93,5 +93,6 @@ class RadiusDictionaryValue(SQLModel, table=True):
 
     description: str | None = Field(default=None, max_length=200)
 
+
 RadiusDictionaryAttribute.model_rebuild()
 RadiusDictionaryValue.model_rebuild()

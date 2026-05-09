@@ -38,30 +38,30 @@ export function NasStats({ stats }: NasStatsProps) {
 
     const cards = [
         {
-            title: "Fleet status",
+            title: "Fleet Online Integrity",
             value: `${stats.online}\u00a0/\u00a0${stats.total}`,
-            subValue: "Nodes online",
+            subValue: "Current Online Node Density",
             icon: <Server />,
             color: (stats.online === stats.total && stats.total > 0 ? "success" : stats.online > 0 ? "warning" : "neutral") as "success" | "warning" | "neutral"
         },
         {
-            title: "Service reliability",
+            title: "Operational Reliability",
             value: `${stats.reliability}%`,
-            subValue: `${stats.monitored} monitored nodes`,
+            subValue: `${stats.monitored} Validated Monitoring Points`,
             icon: <Activity />,
             color: (stats.reliability >= 99 ? "success" : stats.reliability >= 80 ? "warning" : "danger") as "success" | "warning" | "danger"
         },
         {
-            title: "Active faults",
+            title: "Active Fault Propagation",
             value: faultCount,
-            subValue: faultCount === 0 ? "All clear" : `${stats.offline} down · ${stats.degraded} degraded`,
+            subValue: faultCount === 0 ? "Zero Active Faults Detected" : `${stats.offline} Offline · ${stats.degraded} Degraded States`,
             icon: <Alert />,
             color: faultColor as "success" | "warning" | "danger"
         },
         {
-            title: "Monitoring coverage",
+            title: "Monitoring Saturation",
             value: `${stats.coverage}%`,
-            subValue: stats.unmanaged > 0 ? `${stats.unmanaged} unmanaged` : "Full coverage",
+            subValue: stats.unmanaged > 0 ? `${stats.unmanaged} Unmanaged Infrastructure Nodes` : "Full Fleet Telemetry Sync",
             icon: <Radar />,
             color: (stats.coverage === 100 ? "success" : stats.coverage >= 80 ? "warning" : "danger") as "success" | "warning" | "danger"
         },

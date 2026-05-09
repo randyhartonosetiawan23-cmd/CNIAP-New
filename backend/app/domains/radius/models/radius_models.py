@@ -89,8 +89,7 @@ class SnmpVersion(StrEnum):
 
 
 class TrackingMode(StrEnum):
-    """User Location Tracking Mode (Privacy vs Visibility).
-    """
+    """User Location Tracking Mode (Privacy vs Visibility)."""
 
     OFF = "off"  # Not tracked
     COARSE = "coarse"  # Log only building/floor changes
@@ -297,7 +296,9 @@ class RadiusUserMetadata(SQLModel, VersionedModelMixin, table=True):
     is_deleted: bool = Field(default=False)
 
     def __repr__(self) -> str:
-        return f"<RadiusUserMetadata(username='{self.username}', name='{self.full_name}')>"
+        return (
+            f"<RadiusUserMetadata(username='{self.username}', name='{self.full_name}')>"
+        )
 
 
 # ==============================================================================
@@ -381,7 +382,6 @@ class RadiusProfile(SQLModel, VersionedModelMixin, table=True):
         description="Mikrotik-Group attribute (User Manager style).",
     )
 
-
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
@@ -419,8 +419,7 @@ class RadiusProfile(SQLModel, VersionedModelMixin, table=True):
 
 
 class RadiusProfileAttribute(SQLModel, VersionedModelMixin, table=True):
-    """[NMS INTENT] Configuration items within a profile.
-    """
+    """[NMS INTENT] Configuration items within a profile."""
 
     __tablename__ = "radius_profile_attributes"
     __table_args__ = (
@@ -549,7 +548,9 @@ class RadAcct(SQLModel, table=True):
             postgresql_where=text("acctstoptime IS NULL"),
         ),
         Index("ix_radacct_unique_session", "acctuniqueid", unique=True),
-        UniqueConstraint("acctuniqueid", "acctstarttime", name="uq_radacct_session_time"),
+        UniqueConstraint(
+            "acctuniqueid", "acctstarttime", name="uq_radacct_session_time"
+        ),
         # [PERF] MAC address lookups (device tracking, spoofing detection)
         Index("ix_radacct_callingstationid", "callingstationid"),
         # [PERF] IP address tracking (partial index for non-null IPs)
@@ -717,7 +718,9 @@ class RadNasReload(SQLModel, table=True):
 
     nasipaddress: str = Field(sa_column=Column(Text, primary_key=True))
     reloadtime: datetime = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()")),
+        sa_column=Column(
+            DateTime(timezone=True), nullable=False, server_default=text("now()")
+        ),
     )
 
 
@@ -834,6 +837,29 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )
     created_by: str | None = Field(default=None, max_length=64)
+
+    # [OPERATIONAL IDENTITY] - Extended for NOC Inventory
+    vendor: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Hardware Vendor (e.g. MikroTik, Cisco)",
+    )
+    model: str | None = Field(
+        default=None, max_length=64, description="Hardware Model (e.g. CCR2004-16G-2S+)"
+    )
+    firmware_version: str | None = Field(
+        default=None, max_length=32, description="OS/Firmware Version"
+    )
+    management_mac: str | None = Field(
+        default=None, max_length=17, description="Management Interface MAC Address"
+    )
+
+    # [INTERFACE LAYER]
+    interface_info: dict[str, Any] = Field(
+        default_factory=dict,
+        sa_column=Column(JSONB, nullable=False, server_default=text("'{}'::jsonb")),
+        description="Detailed interface mapping and roles",
+    )
 
     # JSONB Extra Data
     extra_data: dict[str, Any] = Field(
@@ -1005,4 +1031,6 @@ class NetworkEndpoint(SQLModel, VersionedModelMixin, table=True):
 
         # Reformat to XX:XX:XX:XX:XX:XX
         return ":".join(clean_mac[i : i + 2] for i in range(0, 12, 2))
+
+
 Nas.model_rebuild()

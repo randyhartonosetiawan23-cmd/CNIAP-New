@@ -34,12 +34,17 @@ FROM base AS deps
 
 WORKDIR /app
 
-# [Cache] Copy lock files first for layer caching
-COPY package.json pnpm-lock.yaml ./
+# [Cache] Copy lock files and config first for layer caching
+COPY package.json pnpm-lock.yaml .npmrc pnpm-workspace.yaml ./
+
+# [Build] Configure pnpm for non-interactive build
+ENV CI=true \
+    PNPM_CONFIG_CONFIRM_MODULES_PURGE=false \
+    PNPM_CONFIG_ALLOW_SCRIPTS=true
 
 # [Build] Install production dependencies only
 RUN --mount=type=cache,target=/pnpm/store \
-    pnpm install --frozen-lockfile --prod=false
+    pnpm install --prod=false
 
 # ==============================================================================
 # Stage 3: Builder (Compilation)

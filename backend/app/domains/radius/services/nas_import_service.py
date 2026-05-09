@@ -104,10 +104,12 @@ class NasImportService:
         digits = "0123456789"
 
         prefix = secrets.choice(alpha) + secrets.choice(digits)
-        rest = secrets.token_urlsafe(12) # ~16 chars
+        rest = secrets.token_urlsafe(12)  # ~16 chars
         return prefix + rest
 
-    async def _get_topology_cache(self, session: AsyncSession) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
+    async def _get_topology_cache(
+        self, session: AsyncSession
+    ) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
         """Pre-fetch topology data for fast lookup during bulk import."""
         # Site cache (Code -> ID)
         sites_res = await session.execute(select(Site.id, Site.code))
@@ -115,11 +117,15 @@ class NasImportService:
 
         # Room cache (SiteID:Name -> ID)
         rooms_res = await session.execute(select(Room.id, Room.site_id, Room.name))
-        room_map = {f"{row.site_id}:{row.name.upper()}": row.id for row in rooms_res.all()}
+        room_map = {
+            f"{row.site_id}:{row.name.upper()}": row.id for row in rooms_res.all()
+        }
 
         # Rack cache (RoomID:Name -> ID)
         racks_res = await session.execute(select(Rack.id, Rack.room_id, Rack.name))
-        rack_map = {f"{row.room_id}:{row.name.upper()}": row.id for row in racks_res.all()}
+        rack_map = {
+            f"{row.room_id}:{row.name.upper()}": row.id for row in racks_res.all()
+        }
 
         return site_map, room_map, rack_map
 
@@ -155,13 +161,23 @@ class NasImportService:
             # 1. Identity Normalization
             nasname = str(row.get("nasname", "")).strip()
             if not nasname:
-                errors.append(NasImportRowError(row=row_num, nasname="N/A", error="nasname is required"))
+                errors.append(
+                    NasImportRowError(
+                        row=row_num, nasname="N/A", error="nasname is required"
+                    )
+                )
                 failed += 1
                 continue
 
             # 2. Batch Integrity Check
             if nasname in batch_nasnames:
-                errors.append(NasImportRowError(row=row_num, nasname=nasname, error="Duplicate nasname in this manifest"))
+                errors.append(
+                    NasImportRowError(
+                        row=row_num,
+                        nasname=nasname,
+                        error="Duplicate nasname in this manifest",
+                    )
+                )
                 failed += 1
                 continue
             batch_nasnames.add(nasname)
@@ -172,7 +188,13 @@ class NasImportService:
                     if skip_duplicates:
                         skipped += 1
                         continue
-                    errors.append(NasImportRowError(row=row_num, nasname=nasname, error="Infrastructure already registered in core"))
+                    errors.append(
+                        NasImportRowError(
+                            row=row_num,
+                            nasname=nasname,
+                            error="Infrastructure already registered in core",
+                        )
+                    )
                     failed += 1
                     continue
 
@@ -185,7 +207,13 @@ class NasImportService:
                 if site_code:
                     site_id = site_map.get(site_code)
                     if not site_id:
-                        errors.append(NasImportRowError(row=row_num, nasname=nasname, error=f"Site code '{site_code}' not found"))
+                        errors.append(
+                            NasImportRowError(
+                                row=row_num,
+                                nasname=nasname,
+                                error=f"Site code '{site_code}' not found",
+                            )
+                        )
                         failed += 1
                         continue
 
@@ -193,7 +221,13 @@ class NasImportService:
                     if room_name:
                         room_id = room_map.get(f"{site_id}:{room_name}")
                         if not room_id:
-                            errors.append(NasImportRowError(row=row_num, nasname=nasname, error=f"Room '{room_name}' not found in site '{site_code}'"))
+                            errors.append(
+                                NasImportRowError(
+                                    row=row_num,
+                                    nasname=nasname,
+                                    error=f"Room '{room_name}' not found in site '{site_code}'",
+                                )
+                            )
                             failed += 1
                             continue
 
@@ -201,7 +235,13 @@ class NasImportService:
                         if rack_name:
                             rack_id = rack_map.get(f"{room_id}:{rack_name}")
                             if not rack_id:
-                                errors.append(NasImportRowError(row=row_num, nasname=nasname, error=f"Rack '{rack_name}' not found in room '{room_name}'"))
+                                errors.append(
+                                    NasImportRowError(
+                                        row=row_num,
+                                        nasname=nasname,
+                                        error=f"Rack '{rack_name}' not found in room '{room_name}'",
+                                    )
+                                )
                                 failed += 1
                                 continue
 
@@ -227,10 +267,16 @@ class NasImportService:
                     description=str(row.get("description", "")).strip() or None,
                     comment=str(row.get("comment", "")).strip() or None,
                     community=str(row.get("community", "")).strip() or None,
-                    snmp_version=self._parse_snmp_version(row.get("snmp_version", "v2c")),
-                    snmp_port=int(row.get("snmp_port", 161)) if str(row.get("snmp_port", "")).isdigit() else 161,
-                    is_enabled=str(row.get("enabled", "yes")).lower() in ["yes", "true", "1"],
-                    is_monitored=str(row.get("monitored", "yes")).lower() in ["yes", "true", "1"],
+                    snmp_version=self._parse_snmp_version(
+                        row.get("snmp_version", "v2c")
+                    ),
+                    snmp_port=int(row.get("snmp_port", 161))
+                    if str(row.get("snmp_port", "")).isdigit()
+                    else 161,
+                    is_enabled=str(row.get("enabled", "yes")).lower()
+                    in ["yes", "true", "1"],
+                    is_monitored=str(row.get("monitored", "yes")).lower()
+                    in ["yes", "true", "1"],
                     tags=tags,
                     site_id=site_id,
                     room_id=room_id,
@@ -242,12 +288,22 @@ class NasImportService:
                 created += 1
 
             except ValidationError as e:
-                error_summary = "; ".join([f"{err['loc'][-1]}: {err['msg']}" for err in e.errors()])
-                errors.append(NasImportRowError(row=row_num, nasname=nasname, error=error_summary))
+                error_summary = "; ".join(
+                    [f"{err['loc'][-1]}: {err['msg']}" for err in e.errors()]
+                )
+                errors.append(
+                    NasImportRowError(row=row_num, nasname=nasname, error=error_summary)
+                )
                 failed += 1
             except Exception:
                 logger.exception("nas_import.row_failed", row=row_num, nasname=nasname)
-                errors.append(NasImportRowError(row=row_num, nasname=nasname, error="System integrity fault during provisioning"))
+                errors.append(
+                    NasImportRowError(
+                        row=row_num,
+                        nasname=nasname,
+                        error="System integrity fault during provisioning",
+                    )
+                )
                 failed += 1
 
         return NasImportResult(
@@ -255,7 +311,7 @@ class NasImportService:
             created=created,
             skipped=skipped,
             failed=failed,
-            errors=errors[:100], # Cap errors for UI performance
+            errors=errors[:100],  # Cap errors for UI performance
         )
 
     async def import_nas_from_csv(
@@ -274,10 +330,14 @@ class NasImportService:
         rows = []
         for row in reader:
             # Smart normalization: handle various header cases
-            normalized = {k.lower().strip().replace(" ", "_"): v for k, v in row.items() if k}
+            normalized = {
+                k.lower().strip().replace(" ", "_"): v for k, v in row.items() if k
+            }
             rows.append(normalized)
 
-        return await self._process_nas_rows(session, rows, skip_duplicates=skip_duplicates, created_by=created_by)
+        return await self._process_nas_rows(
+            session, rows, skip_duplicates=skip_duplicates, created_by=created_by
+        )
 
     async def import_nas_from_xlsx(
         self,
@@ -299,16 +359,24 @@ class NasImportService:
                 raise ValueError("Manifest contains no data")
 
             header_row = rows_iter[0]
-            header_map = {str(h).lower().strip().replace(" ", "_"): i for i, h in enumerate(header_row) if h}
+            header_map = {
+                str(h).lower().strip().replace(" ", "_"): i
+                for i, h in enumerate(header_row)
+                if h
+            }
 
             rows = []
             for row_vals in rows_iter[1:]:
                 if not any(row_vals):
-                    continue # Skip ghost rows
-                row_dict = {h: row_vals[i] for h, i in header_map.items() if i < len(row_vals)}
+                    continue  # Skip ghost rows
+                row_dict = {
+                    h: row_vals[i] for h, i in header_map.items() if i < len(row_vals)
+                }
                 rows.append(row_dict)
 
-            return await self._process_nas_rows(session, rows, skip_duplicates=skip_duplicates, created_by=created_by)
+            return await self._process_nas_rows(
+                session, rows, skip_duplicates=skip_duplicates, created_by=created_by
+            )
         except Exception as e:
             if isinstance(e, ValueError):
                 raise
@@ -323,14 +391,24 @@ class NasImportService:
         ws.title = "Infrastructure Registry"
 
         headers = [
-            "nasname", "shortname", "type", "description",
-            "is_enabled", "is_monitored", "community", "snmp_version",
-            "site", "tags", "comment",
+            "nasname",
+            "shortname",
+            "type",
+            "description",
+            "is_enabled",
+            "is_monitored",
+            "community",
+            "snmp_version",
+            "site",
+            "tags",
+            "comment",
         ]
         ws.append(headers)
 
         # Aesthetics
-        header_fill = PatternFill(start_color="18181B", end_color="18181B", fill_type="solid")
+        header_fill = PatternFill(
+            start_color="18181B", end_color="18181B", fill_type="solid"
+        )
         header_font = Font(color="FFFFFF", bold=True)
 
         for col, _h in enumerate(headers, 1):
@@ -340,7 +418,10 @@ class NasImportService:
             cell.alignment = Alignment(horizontal="center")
 
         if not devices:
-            logger.warning("nas_export.empty", detail="Export requested for empty infrastructure registry")
+            logger.warning(
+                "nas_export.empty",
+                detail="Export requested for empty infrastructure registry",
+            )
         else:
             for nas in devices:
                 try:
@@ -358,22 +439,32 @@ class NasImportService:
 
                     # 2. Enum & Secret Normalization
                     # Using .value if it's an Enum, otherwise str()
-                    nas_type = nas.type_.value if hasattr(nas.type_, "value") else str(nas.type_)
-                    snmp_v = nas.snmp_version.value if hasattr(nas.snmp_version, "value") else str(nas.snmp_version)
+                    nas_type = (
+                        nas.type_.value
+                        if hasattr(nas.type_, "value")
+                        else str(nas.type_)
+                    )
+                    snmp_v = (
+                        nas.snmp_version.value
+                        if hasattr(nas.snmp_version, "value")
+                        else str(nas.snmp_version)
+                    )
 
-                    ws.append([
-                        nas.nasname,
-                        nas.shortname or "",
-                        nas_type,
-                        nas.description or "",
-                        "ENABLED" if nas.is_enabled else "DISABLED",
-                        "YES" if nas.is_monitored else "NO",
-                        "********" if nas.community else "",
-                        snmp_v,
-                        site_display,
-                        ", ".join(nas.tags) if nas.tags else "",
-                        nas.comment or "",
-                    ])
+                    ws.append(
+                        [
+                            nas.nasname,
+                            nas.shortname or "",
+                            nas_type,
+                            nas.description or "",
+                            "ENABLED" if nas.is_enabled else "DISABLED",
+                            "YES" if nas.is_monitored else "NO",
+                            "********" if nas.community else "",
+                            snmp_v,
+                            site_display,
+                            ", ".join(nas.tags) if nas.tags else "",
+                            nas.comment or "",
+                        ]
+                    )
                 except Exception as e:
                     logger.exception("nas_export.row_error", nasname=nas.nasname)
                     # Still append a row with error info to prevent sheet corruption
@@ -385,7 +476,9 @@ class NasImportService:
                 lengths = [len(str(cell.value or "")) for cell in column]
                 if lengths:
                     max_len = max(lengths)
-                    ws.column_dimensions[column[0].column_letter].width = min(max_len + 4, 50)
+                    ws.column_dimensions[column[0].column_letter].width = min(
+                        max_len + 4, 50
+                    )
         except Exception:
             logger.exception("nas_export.resize_error")
 
@@ -399,11 +492,33 @@ class NasImportService:
         ws = wb.active
         ws.title = "Provisioning Template"
 
-        headers = ["nasname", "shortname", "type", "description", "secret", "site_code", "room", "rack", "tags"]
+        headers = [
+            "nasname",
+            "shortname",
+            "type",
+            "description",
+            "secret",
+            "site_code",
+            "room",
+            "rack",
+            "tags",
+        ]
         ws.append(headers)
 
         # Example Row
-        ws.append(["203.0.113.10", "AP-LAB-01", "mikrotik", "Laboratory Wi-Fi AP", "SharedSecret123", "BLDG-A", "LAB-101", "RACK-01", "wireless,lab"])
+        ws.append(
+            [
+                "203.0.113.10",
+                "AP-LAB-01",
+                "mikrotik",
+                "Laboratory Wi-Fi AP",
+                "SharedSecret123",
+                "BLDG-A",
+                "LAB-101",
+                "RACK-01",
+                "wireless,lab",
+            ]
+        )
 
         # Formatting
         header_font = Font(bold=True)
@@ -417,20 +532,32 @@ class NasImportService:
     def generate_sample_csv(self) -> bytes:
         """Professional CSV template for NOC provisioning."""
         output = io.StringIO()
-        headers = ["nasname", "shortname", "type", "description", "secret", "site_code", "room", "rack", "tags"]
+        headers = [
+            "nasname",
+            "shortname",
+            "type",
+            "description",
+            "secret",
+            "site_code",
+            "room",
+            "rack",
+            "tags",
+        ]
         writer = csv.DictWriter(output, fieldnames=headers)
         writer.writeheader()
-        writer.writerow({
-            "nasname": "203.0.113.10",
-            "shortname": "AP-LAB-01",
-            "type": "mikrotik",
-            "description": "Laboratory Wi-Fi AP",
-            "secret": "SharedSecret123",
-            "site_code": "BLDG-A",
-            "room": "LAB-101",
-            "rack": "RACK-01",
-            "tags": "wireless,lab",
-        })
+        writer.writerow(
+            {
+                "nasname": "203.0.113.10",
+                "shortname": "AP-LAB-01",
+                "type": "mikrotik",
+                "description": "Laboratory Wi-Fi AP",
+                "secret": "SharedSecret123",
+                "site_code": "BLDG-A",
+                "room": "LAB-101",
+                "rack": "RACK-01",
+                "tags": "wireless,lab",
+            }
+        )
         return output.getvalue().encode("utf-8")
 
 

@@ -1,27 +1,21 @@
-// [2026-05-02] Antigravity
-// CHANGE  : Refined Node Performance Intelligence modal layout and intelligence panels
-// REASON  : Fix viewport overflow and professionalize "Validation & Verification" aesthetics
-// IMPACT  : NasPage analytics modal UX and visual density
-// REF     : UI-UX-NOC-DASHBOARD
+// [2026-05-09] Antigravity
+// CHANGE  : Overhauled NasPage with 'Operational Workspace' design philosophy
+// REASON  : Implement high-density NOC interface inspired by WinBox, UniFi, and Splunk
+// IMPACT  : NAS operational interface UX
+// REF     : NOC-OPERATIONAL-REDSIGN
 
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { apiFetch } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
-import { PageContainer } from '@/components/ui/PageContainer';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { Button } from '@/components/ui/Button';
-import { NasInventoryControls } from '@/components/features/radius/NasInventoryControls';
-import { NasStats } from '@/components/features/radius/nas/NasStats';
 import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
-import { NasCreateModal } from '@/components/features/radius/nas/NasCreateModal';
-import { NasImportModal } from '@/components/features/radius/nas/NasImportModal';
-import { IndustrialRegistry, IndustrialSectionHeader } from '@/components/ui/IndustrialRegistry';
-import { IndustrialMetricCard } from '@/components/ui/IndustrialMetricCard';
-import { Modal } from '@/components/ui/Modal';
-import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
+import { NasCreateDrawer } from '@/components/features/radius/nas/NasCreateDrawer';
+import { NasImportDrawer } from '@/components/features/radius/nas/NasImportDrawer';
+import { NasControlHeader } from '@/components/features/radius/nas/NasControlHeader';
+import { NasObservabilityGrid } from '@/components/features/radius/nas/NasObservabilityGrid';
+import { NasDetailPanel } from '@/components/features/radius/nas/NasDetailPanel';
+import { IndustrialRegistry } from '@/components/ui/IndustrialRegistry';
 import {
     DEFAULT_NAS_INVENTORY_FILTERS,
     type NasInventoryFilters,
@@ -30,32 +24,18 @@ import {
 } from '@/components/features/radius/nas-inventory.types';
 import {
     deriveStandardStatus,
-    matchQuery,
-    extractSnmpMetric,
-    extractRadiusMetric,
-    deriveHealthBucket,
-    deriveSeenBucket,
-    deriveLatencyBucket,
-    deriveTrafficBucket
+    matchQuery
 } from '@/components/features/radius/nas/nas-inventory.utils';
-import {
-    IconPlus as Plus,
-    IconRouter as Router,
-    IconDownload as Download,
-    IconActivity as Activity,
-    IconFileImport as FileImport,
-    IconServer,
-    IconBoxModel as BoxModel
-} from '@tabler/icons-react';
+import { NasOperationalEvents } from '@/components/features/radius/nas/NasOperationalEvents';
+import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
-import { motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import type { NasCreate, Site } from '@/types';
-import { exportNasXlsx } from '@/services/radiusApi';
-import { TieredBreadcrumbs } from '@/components/features/monitoring/TieredBreadcrumbs';
+import { exportNasXlsx, getAuthLogs } from '@/services/radiusApi';
+import { IconActivity as Activity } from '@tabler/icons-react';
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
-const RECENT_SEARCHES_KEY = 'nas-inventory-recent-searches-v3';
 
 function readStoredJson<T>(key: string, fallback: T): T {
     if (typeof window === 'undefined') return fallback;
@@ -74,8 +54,26 @@ function writeStoredJson(key: string, value: unknown) {
     } catch { }
 }
 
+type ApiCollectionEnvelope<T> = {
+    items?: T[];
+    data?: T[];
+    results?: T[];
+};
+
+function extractCollection<T>(payload: unknown): T[] {
+    if (Array.isArray(payload)) {
+        return payload as T[];
+    }
+
+    if (payload && typeof payload === 'object') {
+        const envelope = payload as ApiCollectionEnvelope<T>;
+        return envelope.items || envelope.data || envelope.results || [];
+    }
+
+    return [];
+}
+
 export default function NasPage() {
-    // State
     const [nasList, setNasList] = useState<NasRow[]>([]);
     const [healthMap, setHealthMap] = useState<Record<number, NasHealthResult>>({});
     const [sites, setSites] = useState<Site[]>([]);
@@ -86,21 +84,16 @@ export default function NasPage() {
     const [editingNas, setEditingNas] = useState<NasRow | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedNas, setSelectedNas] = useState<NasRow[]>([]);
-    const [analyticsNas, setAnalyticsNas] = useState<NasRow | null>(null);
+    const [activeNas, setActiveNas] = useState<NasRow | null>(null);
+    const [statsState, setStatsState] = useState(() => ({ failedAuth: 0 }));
     const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS));
-    const [recentSearches] = useState<string[]>(() => readStoredJson(RECENT_SEARCHES_KEY, []));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-    const [_currentPage, _setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(8);
 
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
 
-    // Persist Settings
     useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, inventoryFilters); }, [inventoryFilters]);
-    useEffect(() => { writeStoredJson(RECENT_SEARCHES_KEY, recentSearches.slice(0, 8)); }, [recentSearches]);
 
-    // Data Fetching
     const fetchNas = useCallback(async (options?: { silent?: boolean }) => {
         const silent = options?.silent ?? false;
         if (!silent) setLoading(true);
@@ -112,22 +105,31 @@ export default function NasPage() {
                 apiFetch<unknown>('/topology/sites', {}).catch(() => [])
             ]);
 
-            const list = (Array.isArray(nasData) ? nasData : ((nasData as { items?: NasRow[]; data?: NasRow[] })?.items || (nasData as { items?: NasRow[]; data?: NasRow[] })?.data || [])) as NasRow[];
+            // [ROBUSTNESS] Multi-layered extraction to handle various envelope states
+            const list = extractCollection<NasRow>(nasData);
             setNasList(list);
 
-            const siteList = (Array.isArray(sitesData) ? sitesData : ((sitesData as { items?: Site[] })?.items || [])) as Site[];
+            const siteList = extractCollection<Site>(sitesData);
             setSites(siteList);
 
-            // Fetch Health separately
-            apiFetch<unknown>('/radius/nas/health', {}).then(res => {
-                const results = Array.isArray(res) ? res : ((res as { results?: NasHealthResult[] })?.results || []);
+            getAuthLogs({ limit: 100, start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() })
+                .then(res => {
+                    const failedCount = (res.items || []).filter((entry) => entry.reply.toLowerCase() !== 'accept').length;
+                    setStatsState(prev => ({ ...prev, failedAuth: failedCount }));
+                })
+                .catch(() => { /* keep registry stable if auth log sync fails */ });
+
+            // Fetch health in background
+            apiFetch<unknown>('/radius/nas/health/', {}).then(res => {
+                const results = extractCollection<NasHealthResult>(res);
                 const map: Record<number, NasHealthResult> = {};
-                results.forEach((h) => { map[h.nas_id] = h; });
+                results.forEach((h) => { if (h.nas_id) map[h.nas_id] = h; });
                 setHealthMap(map);
-            }).catch(() => { });
+            }).catch(() => { /* keep registry stable if health sync fails */ });
 
         } catch {
             showError('Failed to synchronize infrastructure registry.');
+            setNasList([]);
         } finally {
             setLoading(false);
             setIsRefreshing(false);
@@ -141,138 +143,37 @@ export default function NasPage() {
         return () => clearTimeout(timer);
     }, [fetchNas]);
 
-    // Auto Refresh
-    useEffect(() => {
-        const interval = setInterval(() => fetchNas({ silent: true }), 60000);
-        return () => clearInterval(interval);
-    }, [fetchNas]);
-
-    // Filtering Logic
     const filteredNasList = useMemo(() => {
         return nasList.filter(nas => {
             const health = healthMap[nas.id];
             const site = sites.find(s => s.id === nas.site_id);
-
             const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas, health));
             const matchesVendor = inventoryFilters.vendors.length === 0 || inventoryFilters.vendors.includes(nas.type || 'other');
-            const matchesZone = inventoryFilters.zones.length === 0 || inventoryFilters.zones.includes(site?.name || 'Core Infrastructure');
-
-            // Advanced Filters
-            const matchesHealth = inventoryFilters.healthStates.length === 0 || inventoryFilters.healthStates.includes(deriveHealthBucket(nas, health));
-            const matchesPolling = inventoryFilters.pollingStates.length === 0 || inventoryFilters.pollingStates.includes(deriveSeenBucket(health));
-            const matchesLatency = inventoryFilters.latencyBuckets.length === 0 || inventoryFilters.latencyBuckets.includes(deriveLatencyBucket(health));
-            const matchesTraffic = inventoryFilters.trafficBuckets.length === 0 || inventoryFilters.trafficBuckets.includes(deriveTrafficBucket(nas));
-
-            return matchQuery(nas, site?.name || null, inventoryFilters.query) &&
-                matchesStatus && matchesVendor && matchesZone &&
-                matchesHealth && matchesPolling && matchesLatency && matchesTraffic;
+            return matchQuery(nas, site?.name || null, inventoryFilters.query) && matchesStatus && matchesVendor;
         });
     }, [nasList, healthMap, sites, inventoryFilters]);
 
-    // Stats
     const stats = useMemo(() => {
         const monitored = nasList.filter(n => n.is_monitored);
+        const onlineCount = monitored.filter(n => healthMap[n.id]?.status === 'online').length;
         return {
             total: nasList.length,
-            monitored: monitored.length,
-            online: monitored.filter(n => healthMap[n.id]?.status === 'online').length,
-            offline: monitored.filter(n => healthMap[n.id]?.status === 'offline').length,
-            degraded: monitored.filter(n => healthMap[n.id]?.status === 'online' && (healthMap[n.id]?.latency_ms || 0) > 100).length,
-            mikrotik: nasList.filter(n => n.type === 'mikrotik').length,
-            coverage: nasList.length > 0 ? Math.round((monitored.length / nasList.length) * 100) : 0,
-            reliability: monitored.length > 0 ? Math.round((monitored.filter(n => healthMap[n.id]?.status === 'online').length / monitored.length) * 100) : 100,
-            security: nasList.length > 0 ? Math.round((nasList.filter(n => n.has_secret).length / nasList.length) * 100) : 100,
-            unmanaged: nasList.filter(n => !n.is_monitored).length,
-            vendors: new Set(nasList.map(n => n.type || 'other')).size
+            online: onlineCount,
+            offline: monitored.length - onlineCount,
+            degraded: monitored.filter(n => (healthMap[n.id]?.latency_ms || 0) > 100).length,
+            sessions: nasList.reduce((acc, n) => acc + (n.active_sessions || 0), 0),
+            throughput: ((nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0)) / 1000000).toFixed(1),
+            failedAuth: statsState.failedAuth,
+            availability: monitored.length > 0 ? Math.round((onlineCount / monitored.length) * 100) : 100
         };
-    }, [nasList, healthMap]);
+    }, [nasList, healthMap, statsState.failedAuth]);
 
-    const activeFiltersCount = useMemo(() => {
-        const groups = [
-            inventoryFilters.vendors,
-            inventoryFilters.statuses,
-            inventoryFilters.zones,
-            inventoryFilters.healthStates,
-            inventoryFilters.pollingStates,
-            inventoryFilters.authStates,
-            inventoryFilters.latencyBuckets,
-            inventoryFilters.trafficBuckets,
-            inventoryFilters.lastSeenBuckets,
-        ];
-        return groups.reduce((count, group) => count + (group?.length || 0), 0);
-    }, [inventoryFilters]);
-
-
-    const modalInitialData = useMemo(() => {
-        if (editingNas) {
-            return {
-                nasname: editingNas.nasname,
-                shortname: editingNas.shortname || '',
-                type: editingNas.type || 'mikrotik',
-                ports: editingNas.ports || 1812,
-                secret: '',
-                server: editingNas.server || '',
-                community: editingNas.community || 'public',
-                snmp_version: editingNas.snmp_version || 'v2c',
-                snmp_port: editingNas.snmp_port || 161,
-                is_monitored: editingNas.is_monitored ?? true,
-                is_enabled: editingNas.is_enabled ?? true,
-                site_id: editingNas.site_id,
-                description: editingNas.description || '',
-                comment: editingNas.comment || '',
-                tags: editingNas.tags || [],
-                extra_data: editingNas.extra_data || {},
-                zabbix_host_id: editingNas.zabbix_host_id || null,
-                rack_id: editingNas.rack_id || null,
-                room_id: editingNas.room_id || null,
-                rack_position: editingNas.rack_position || null,
-                rack_face: editingNas.rack_face || null,
-            } as NasCreate;
-        }
-        return {
-            nasname: '',
-            shortname: '',
-            type: 'mikrotik',
-            ports: 1812,
-            secret: '',
-            server: '',
-            community: 'public',
-            snmp_version: 'v2c',
-            snmp_port: 161,
-            is_monitored: true,
-            is_enabled: true,
-            site_id: null,
-            description: '',
-            comment: '',
-            tags: [],
-            aliases: [],
-            extra_data: {},
-            zabbix_host_id: null,
-            rack_id: null,
-            room_id: null,
-            rack_position: null,
-            rack_face: null,
-        } as NasCreate;
-    }, [editingNas]);
-
-
-    const handleAnalytics = (n: NasRow) => {
-        setAnalyticsNas(n);
-    };
-
-    // Handlers
     const handleSubmit = async (formData: NasCreate) => {
         setIsSubmitting(true);
         try {
             if (editingNas) {
                 await apiFetch(`/radius/nas/${editingNas.id}`, { method: 'PATCH', body: JSON.stringify(formData) });
-                // [STALE_DATA_MITIGATION] Clear local health state for this node to trigger sync UI
-                setHealthMap(prev => {
-                    const newMap = { ...prev };
-                    delete newMap[editingNas.id];
-                    return newMap;
-                });
-                showSuccess('Asset updated successfully.');
+                showSuccess('Asset updated.');
             } else {
                 await apiFetch('/radius/nas', { method: 'POST', body: JSON.stringify(formData) });
                 showSuccess('New asset registered.');
@@ -309,7 +210,7 @@ export default function NasPage() {
             return;
         }
 
-        setIsRefreshing(true); // Reuse refresh state as loading indicator
+        setIsRefreshing(true);
         try {
             await Promise.all(selectedNas.map(n => apiFetch(`/radius/nas/${n.id}`, {
                 method: 'PATCH',
@@ -318,321 +219,138 @@ export default function NasPage() {
             showSuccess(`Bulk ${action} complete.`);
             setSelectedNas([]);
             fetchNas();
-        } catch {
-            showError('Bulk update failed.');
-        } finally {
-            setIsRefreshing(false);
-        }
+        } catch { showError('Bulk update failed.'); } finally { setIsRefreshing(false); }
     };
-
-
 
     const handleExport = async () => {
         try {
             await exportNasXlsx();
-            showSuccess('Exported infrastructure registry to XLSX.');
-        } catch {
-            showError('Failed to generate infrastructure export.');
-        }
+            showSuccess('Exported infrastructure registry.');
+        } catch { showError('Failed to generate export.'); }
     };
 
     return (
-        <PageContainer>
-            <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="space-y-8 pb-20"
-            >
-                <div className="flex flex-col gap-1">
-                    <TieredBreadcrumbs currentTier="global" />
-                    <PageHeader
-                        title={
-                            <div className="flex items-center gap-4">
-                                <div className="p-2.5 rounded-none bg-zinc-950 border border-zinc-800 shadow-sm">
-                                    <Router className="w-6 h-6 text-foreground" />
-                                </div>
-                                <div className="flex flex-col">
-                                    <div className="flex items-center gap-3">
-                                        <span className="text-zinc-50 font-bold tracking-tight text-2xl">
-                                            NAS Inventory
-                                        </span>
-                                        <div className="px-2 py-0.5 rounded-none bg-zinc-800/40 border border-zinc-700/30 text-[10px] font-bold tracking-tight text-zinc-400">
-                                            Infrastructure
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-3 mt-2">
-                                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-success/5 border border-success/10">
-                                            <div className="h-1.5 w-1.5 rounded-none bg-success" />
-                                            <span className="text-[10px] text-success font-bold tracking-tight">Operational</span>
-                                        </div>
-                                        <span className="text-[11px] text-zinc-500 font-medium tracking-tight">
-                                            Real-time synchronization active
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        }
-                        subtitle="Centralized registry for Network Access Server endpoints. Manage device credentials, deployment zones, and health parameters."
-                        actions={(
-                            <div className="flex items-center gap-2.5">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setIsImportModalOpen(true)}
-                                    className="h-10 font-bold tracking-tight text-[11px] px-5 bg-transparent border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-foreground transition-all"
-                                >
-                                    <FileImport className="w-4 h-4 mr-2" /> Bulk import
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={handleExport}
-                                    className="h-10 font-bold tracking-tight text-[11px] px-5 bg-transparent border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-foreground transition-all"
-                                >
-                                    <Download className="w-4 h-4 mr-2" /> Export
-                                </Button>
-                                <Button
-                                    variant="default"
-                                    size="sm"
-                                    onClick={() => { setEditingNas(null); setIsModalOpen(true); }}
-                                    className="h-10 font-bold tracking-tight px-6 text-[12px] rounded-none shadow-sm"
-                                >
-                                    <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> Register Asset
-                                </Button>
-                            </div>
-                        )}
-                    />
-                </div>
+        <div className="min-h-screen bg-zinc-950 text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col overflow-hidden">
+            <NasControlHeader 
+                stats={stats}
+                query={inventoryFilters.query}
+                onQueryChange={(q) => setInventoryFilters({ ...inventoryFilters, query: q })}
+                onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
+                onBatchImport={() => setIsImportModalOpen(true)}
+                onRefresh={() => fetchNas({ silent: true })}
+                onExport={handleExport}
+                onFilterToggle={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
+            />
 
-                <IndustrialRegistry transparent>
-                    <div className="flex flex-col">
-                        <IndustrialSectionHeader title="Telemetry Plane" />
-                        <NasStats stats={stats} />
-                    </div>
-                </IndustrialRegistry>
+            <NasFilterPanel 
+                isOpen={isFilterPanelOpen}
+                onClose={() => setIsFilterPanelOpen(false)}
+                filters={inventoryFilters}
+                onFiltersChange={setInventoryFilters}
+                sites={sites}
+            />
 
-                <IndustrialRegistry transparent className="!p-0">
-                    <div className="space-y-6">
-                        <IndustrialSectionHeader title="Registry Scope" />
-                        <NasInventoryControls
-                            filters={inventoryFilters}
-                            setFilters={setInventoryFilters}
-                            vendorOptions={Array.from(new Set(nasList.map(n => n.type || 'other')))}
-                            zoneOptions={Array.from(new Set(['Core Infrastructure', ...sites.map(s => s.name)]))}
-                            isFilterPanelOpen={isFilterPanelOpen}
-                            setIsFilterPanelOpen={setIsFilterPanelOpen}
-                            isRefreshing={isRefreshing}
-                            onRefresh={() => fetchNas({ silent: true })}
-                            onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
-                            activeFiltersCount={activeFiltersCount}
-                            pageSize={pageSize}
-                            setPageSize={setPageSize}
-                            filteredCount={filteredNasList.length}
-                            totalCount={nasList.length}
-                        />
+            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-zinc-950">
+                <div className="flex flex-col min-h-full gap-2">
+                    
+                    {/* 1. Observability Grid (Minimalist Stats) */}
+                    <section className="bg-zinc-900 border-b border-zinc-800">
+                        <NasObservabilityGrid stats={stats} />
+                    </section>
 
-                        <NasBulkActions
-                            selectedCount={selectedNas.length}
-                            onAction={handleBulkAction}
-                            onClear={() => setSelectedNas([])}
-                            loading={isRefreshing}
-                        />
-
-                        <div className="flex flex-col">
-                            <IndustrialSectionHeader title="Infrastructure Registry" count={filteredNasList.length} />
-                            <NasTable
-                                data={filteredNasList}
-                                healthMap={healthMap}
-                                sites={sites}
-                                loading={loading}
-                                onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
-                                onDelete={handleDelete}
-                                onAnalytics={handleAnalytics}
-                                selectedNas={selectedNas}
-                                onSelectionChange={setSelectedNas}
-                                onRefresh={() => fetchNas({ silent: true })}
+                    {/* 2. Main Workspace */}
+                    <div className="flex-1 flex flex-col">
+                        <div className="flex flex-col bg-zinc-900 shadow-xl shadow-black/40">
+                            <NasBulkActions
+                                selectedCount={selectedNas.length}
+                                onAction={handleBulkAction}
+                                onClear={() => setSelectedNas([])}
+                                loading={isRefreshing}
                             />
+                            <div className="border-t border-zinc-800">
+                                <NasTable
+                                    data={filteredNasList}
+                                    healthMap={healthMap}
+                                    sites={sites}
+                                    loading={loading}
+                                    onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
+                                    onDelete={handleDelete}
+                                    onAnalytics={(n) => setActiveNas(n)}
+                                    selectedNas={selectedNas}
+                                    onSelectionChange={setSelectedNas}
+                                    hidePagination={true}
+                                />
+                            </div>
                         </div>
                     </div>
-                </IndustrialRegistry>
-            </motion.div>
+                </div>
+            </main>
 
-            <NasCreateModal
+            {/* Operational Detail Panel (UniFi style) */}
+            <AnimatePresence>
+                {activeNas && (
+                    <NasDetailPanel 
+                        nas={activeNas} 
+                        onClose={() => setActiveNas(null)} 
+                    />
+                )}
+            </AnimatePresence>
+
+            <NasCreateDrawer
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 onSubmit={handleSubmit}
-                initialData={modalInitialData}
+                initialData={editingNas ? {
+                    nasname: editingNas.nasname,
+                    shortname: editingNas.shortname || '',
+                    type: editingNas.type || 'mikrotik',
+                    ports: editingNas.ports || 1812,
+                    secret: '',
+                    server: editingNas.server || '',
+                    community: 'public',
+                    snmp_version: 'v2c',
+                    snmp_port: 161,
+                    is_monitored: editingNas.is_monitored ?? true,
+                    is_enabled: editingNas.is_enabled ?? true,
+                    site_id: editingNas.site_id,
+                    description: editingNas.description || '',
+                    comment: editingNas.comment || '',
+                    tags: editingNas.tags || [],
+                    extra_data: editingNas.extra_data || {},
+                } as NasCreate : {
+                    nasname: '',
+                    shortname: '',
+                    type: 'mikrotik',
+                    ports: 1812,
+                    secret: '',
+                    server: '',
+                    community: 'public',
+                    snmp_version: 'v2c',
+                    snmp_port: 161,
+                    is_monitored: true,
+                    is_enabled: true,
+                    site_id: null,
+                    description: '',
+                    comment: '',
+                    tags: [],
+                    aliases: [],
+                    extra_data: {},
+                    zabbix_host_id: null,
+                    rack_id: null,
+                    room_id: null,
+                    rack_position: null,
+                    rack_face: null,
+                } as NasCreate}
                 isEditing={!!editingNas}
                 sites={sites}
                 isSubmitting={isSubmitting}
             />
 
-            <NasImportModal
+            <NasImportDrawer
                 isOpen={isImportModalOpen}
                 onClose={() => setIsImportModalOpen(false)}
                 onSuccess={fetchNas}
             />
-
-            <Modal
-                isOpen={!!analyticsNas}
-                onClose={() => setAnalyticsNas(null)}
-                title={
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-none bg-zinc-800 border border-zinc-800">
-                            <Activity className="w-6 h-6 text-foreground" />
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="font-bold tracking-tight text-xl text-foreground">
-                                Node Performance Analysis
-                            </span>
-                            <span className="text-[11px] text-zinc-500 font-medium tracking-tight mt-1">
-                                Real-time operational analysis for {analyticsNas?.shortname || analyticsNas?.nasname}
-                            </span>
-                        </div>
-                    </div>
-                }
-                size="xl"
-            >
-                {analyticsNas && (
-                    <div className="space-y-8 py-6 pb-12 bg-surface-0">
-                        {/* Section 1: Hardware Resource Plane (SNMP-Driven) */}
-                        <div className="px-6 space-y-4">
-                            <div className="flex items-center justify-between border-b border-zinc-800/40 pb-2">
-                                <div className="flex items-center gap-2">
-                                    <Activity className="w-3.5 h-3.5 text-danger" />
-                                    <span className="text-[12px] font-bold text-foreground tracking-tight">Hardware resource plane</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                    <span className="text-[10px] font-medium text-zinc-500 tracking-tight">SNMP Live Stream</span>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                                <IndustrialMetricCard
-                                    title="CPU Compute"
-                                    value={`${extractSnmpMetric(analyticsNas, 'cpu_usage').toFixed(1)}%`}
-                                    subValue="System Load"
-                                    icon={<Activity />}
-                                    color={extractSnmpMetric(analyticsNas, 'cpu_usage') > 80 ? "danger" : extractSnmpMetric(analyticsNas, 'cpu_usage') > 60 ? "warning" : "neutral"}
-                                    className="bg-zinc-900 border-zinc-800"
-                                />
-                                <IndustrialMetricCard
-                                    title="Memory Heap"
-                                    value={`${extractSnmpMetric(analyticsNas, 'memory_usage').toFixed(1)}%`}
-                                    subValue="RAM Usage"
-                                    icon={<Download />}
-                                    color={extractSnmpMetric(analyticsNas, 'memory_usage') > 90 ? "danger" : extractSnmpMetric(analyticsNas, 'memory_usage') > 75 ? "warning" : "info"}
-                                    className="bg-zinc-900 border-zinc-800"
-                                />
-                                <IndustrialMetricCard
-                                    title="Network Delay"
-                                    value={`${healthMap[analyticsNas.id]?.latency_ms?.toFixed(1) || '--'}`}
-                                    subValue="MS Latency"
-                                    icon={<Plus className="rotate-45" />} // Replced IconBolt with Plus for consistency
-                                    color={(healthMap[analyticsNas.id]?.latency_ms ?? 0) > 100 ? "warning" : "success"}
-                                    className="bg-zinc-900 border-zinc-800"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Section 2: Service Control Plane (RADIUS-Driven) */}
-                        <div className="px-6 space-y-4">
-                            <div className="flex items-center justify-between border-b border-zinc-800/40 pb-2">
-                                <div className="flex items-center gap-2">
-                                    <IconServer className="w-3.5 h-3.5 text-success" />
-                                    <span className="text-[12px] font-bold text-foreground tracking-tight">Service control plane</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-                                    <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Radius engine stats</span>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                                <IndustrialMetricCard
-                                    title="Active Population"
-                                    value={`${extractRadiusMetric(analyticsNas, 'active_sessions')}`}
-                                    subValue="Connected User Sessions"
-                                    icon={<IconServer />}
-                                    color="success"
-                                    className="bg-zinc-900/50 border-zinc-800/60 backdrop-blur-sm"
-                                />
-                                <div className="flex items-center justify-center border border-dashed border-zinc-800 bg-surface-0 p-4">
-                                    <div className="flex flex-col items-center gap-1">
-                                        <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Service health score</span>
-                                        <span className={cn(
-                                            "text-[14px] font-bold tracking-tight",
-                                            healthMap[analyticsNas.id]?.status === 'online' ? "text-success" : "text-destructive"
-                                        )}>
-                                            {healthMap[analyticsNas.id]?.status === 'online' ? 'Optimal' : 'Degraded'}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="px-6">
-                            <div className="border border-zinc-800 rounded-none bg-zinc-950 p-6 shadow-sm">
-                                <TrafficTrendChart
-                                    nasIp={analyticsNas.nasname}
-                                    title="Throughput Trend Analysis"
-                                    height={350}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 md:grid-cols-2 gap-4 px-6 pb-6">
-                            {/* Infrastructure Context Card */}
-                             <div className="bg-surface-0 border border-zinc-800/20 p-6 shadow-sm col-span-2">
-                                 <div className="flex items-center gap-3 mb-6">
-                                     <div className="p-2 bg-zinc-800/40 border border-zinc-800/40">
-                                         <BoxModel className="w-4 h-4 text-zinc-500" />
-                                     </div>
-                                     <span className="text-[12px] font-bold text-foreground tracking-tight">Infrastructure context</span>
-                                 </div>
- 
-                                 <div className="grid grid-cols-2 gap-y-8">
-                                     <div className="flex flex-col gap-1.5">
-                                         <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Site identity</span>
-                                         <span className="text-[13px] font-bold text-zinc-300">
-                                             {sites.find(s => s.id === analyticsNas.site_id)?.name || 'Unassigned Site'}
-                                         </span>
-                                     </div>
-                                     <div className="flex flex-col gap-1.5 text-right">
-                                         <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Node registry ID</span>
-                                         <span className="text-[13px] font-mono text-foreground font-bold tabular-nums">#{analyticsNas.id}</span>
-                                     </div>
-                                     <div className="flex flex-col gap-1.5 border-t border-zinc-800/20 pt-6">
-                                         <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Architecture</span>
-                                         <span className="text-[13px] font-bold text-zinc-300">
-                                             {analyticsNas.type || 'Generic'}
-                                         </span>
-                                     </div>
-                                     <div className="flex flex-col gap-1.5 text-right border-t border-zinc-800/20 pt-6">
-                                         <span className="text-[10px] font-medium text-zinc-500 tracking-tight">Provisioning</span>
-                                         <span className="text-[12px] font-bold text-success">Operational</span>
-                                     </div>
-                                 </div>
-                             </div>
-
-                            {/* System Verification (Full Width) */}
-                            <div className="md:col-span-2 bg-zinc-950 border border-zinc-800 p-4 flex items-center justify-between shadow-sm">
-                                <div className="flex items-center gap-4">
-                                    <div className="p-2 bg-zinc-800 border border-zinc-800 shrink-0">
-                                        <Activity className="w-4 h-4 text-zinc-500" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">Operational Verification</p>
-                                        <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest leading-relaxed">
-                                            Telemetry synchronized via <span className="text-foreground"> Zabbix </span> every 60s.
-                                        </p>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )  /* Close analyticsNas check */}
-            </Modal>
-        </PageContainer>
+        </div>
     );
 }

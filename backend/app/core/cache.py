@@ -122,24 +122,30 @@ class Cache:
             await self.redis.close()
             logger.info("cache.redis.closed")
 
-    async def get(self, key: str) -> Any:
-        """[PERF] Get value from cache with JSON deserialization.
-
-        Args:
-            key: Cache key.
-
-        Returns:
-            Any: Deserialized value or None if not found.
-
+    async def get(self, key: str, db_index: int | None = None) -> Any:
+        """[2026-05-08] Antigravity
+        CHANGE  : Added db_index routing to GET operations.
+        REASON  : Enable cross-DB lookups (e.g., TaskIQ results on DB 1).
+        IMPACT  : Core caching and messaging layers.
         """
-        if not self.redis:
+        target_redis = self.redis
+        if db_index is not None and self.redis:
+            target_redis = self.redis.from_url(
+                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
+                decode_responses=True,
+            )
+
+        if not target_redis:
             return None
         try:
-            val = await self.redis.get(key)
+            val = await target_redis.get(key)
             if val:
                 return json.loads(val)  # type: ignore[return-value]
         except (RedisError, json.JSONDecodeError) as e:
-            logger.exception("cache.get.failed", key=key, error=str(e))
+            logger.exception("cache.get.failed", key=key, db=db_index, error=str(e))
+        finally:
+            if db_index is not None and target_redis is not self.redis:
+                await target_redis.close()
         return None
 
     async def set(
@@ -233,6 +239,50 @@ class Cache:
                 error=str(e),
             )
             return 0
+
+    async def hset(
+        self,
+        key: str,
+        mapping: dict[str, Any],
+        db_index: int | None = None,
+    ) -> None:
+        """[AUDIT] Set hash mapping with optional DB routing."""
+        target_redis = self.redis
+        if db_index is not None and self.redis:
+            target_redis = self.redis.from_url(
+                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
+                decode_responses=True,
+            )
+
+        if not target_redis:
+            return
+        try:
+            await target_redis.hset(key, mapping=mapping)
+        except RedisError as e:
+            logger.exception("cache.hset.failed", key=key, db=db_index, error=str(e))
+        finally:
+            if db_index is not None and target_redis is not self.redis:
+                await target_redis.close()
+
+    async def hgetall(self, key: str, db_index: int | None = None) -> dict[str, str]:
+        """[AUDIT] Get all hash fields with optional DB routing."""
+        target_redis = self.redis
+        if db_index is not None and self.redis:
+            target_redis = self.redis.from_url(
+                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
+                decode_responses=True,
+            )
+
+        if not target_redis:
+            return {}
+        try:
+            return await target_redis.hgetall(key)
+        except RedisError as e:
+            logger.exception("cache.hgetall.failed", key=key, db=db_index, error=str(e))
+            return {}
+        finally:
+            if db_index is not None and target_redis is not self.redis:
+                await target_redis.close()
 
     # ==========================================================================
     # [C02-FIX] DISTRIBUTED LOCKING FOR MULTI-INSTANCE DEPLOYMENTS

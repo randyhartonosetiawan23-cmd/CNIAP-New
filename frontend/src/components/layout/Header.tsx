@@ -17,71 +17,75 @@ export default function Header() {
     const [searchQuery, setSearchQuery] = useState("");
 
     return (
-        <header className="sticky top-0 z-30 w-full border-b border-[#1f2230] bg-[#111318]/95 backdrop-blur-md">
-            <div className="max-w-[1600px] mx-auto flex h-12 items-center px-4 md:px-6 lg:px-8 gap-4">
+        <header className="sticky top-0 z-40 w-full border-b border-border/40 bg-surface-0/80 backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.2)]">
+            <div className="max-w-[1600px] mx-auto flex h-14 items-center px-4 md:px-6 lg:px-8 gap-4">
 
                 {/* Mobile Toggle */}
                 {isMobile && (
-                    <Button variant="ghost" size="icon" onClick={toggleSidebar} className="lg:hidden text-zinc-500 hover:text-zinc-200" aria-label="Toggle Sidebar">
+                    <Button variant="ghost" size="icon" onClick={toggleSidebar} className="lg:hidden text-muted-foreground hover:text-foreground" aria-label="Toggle Sidebar">
                         <Menu className="w-4 h-4" />
                     </Button>
                 )}
 
-                {/* Global Search - Industrial Command Style */}
-                <div className="hidden md:flex flex-1 max-w-lg">
+                {/* Global Search - Unified Workspace Style */}
+                <div className="hidden md:flex flex-1 max-w-xl">
                     <div className="relative w-full group">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 group-focus-within:text-blue-500 transition-colors duration-200" aria-hidden="true" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600 group-focus-within:text-primary transition-all duration-300" aria-hidden="true" />
                         <Input
                             aria-label="Global Search"
-                            placeholder="Search resources, logs, or settings... (⌘K)"
-                            className="pl-9 pr-12 bg-[#0a0b0e] border-[#1f2230] focus:border-blue-500/50 h-8 rounded-md shadow-none transition-all duration-200 text-xs placeholder:text-zinc-600 text-zinc-200"
+                            placeholder="Operational Search (⌘K)"
+                            className="pl-10 pr-12 bg-surface-1/50 border-border/40 focus:border-primary/40 h-9 rounded-none shadow-none transition-all duration-300 text-[12px] font-medium tracking-tight placeholder:text-zinc-700 text-zinc-100"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
-                        <div className="absolute right-2 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 bg-[#111318] px-1 py-0.5 rounded border border-[#1f2230] text-[9px] font-mono text-zinc-600 select-none pointer-events-none" aria-hidden="true">
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1.5 bg-surface-2 px-1.5 py-0.5 border border-border/40 text-[9px] font-bold text-zinc-500 select-none pointer-events-none tracking-tight" aria-hidden="true">
                             <span>⌘</span><span>K</span>
                         </div>
                     </div>
                 </div>
 
-                {/* Right Actions - Ops Center Console */}
-                <div className="ml-auto flex items-center gap-2">
+                {/* Right Actions - UniFi-style Console Control */}
+                <div className="ml-auto flex items-center gap-1.5">
 
                     {/* Time Range Selector Wrapper */}
                     <div className="hidden sm:block">
                         <TimeRangeSelector />
                     </div>
 
-                    <div className="w-px h-4 bg-[#1f2230] mx-1 hidden sm:block" aria-hidden="true" />
+                    <div className="w-[1px] h-4 bg-border/40 mx-2 hidden sm:block" aria-hidden="true" />
 
                     {/* Realtime connection indicator */}
-                    <RealtimeStatusDot className="hidden lg:flex" />
+                    <div className="hidden lg:flex items-center px-2 py-1 bg-surface-1 border border-border/40 shadow-inner">
+                        <RealtimeStatusDot />
+                        <span className="ml-2 text-[10px] font-bold text-zinc-500 tracking-wider">LIVE</span>
+                    </div>
 
-                    <div className="w-px h-4 bg-[#1f2230] mx-1 hidden lg:block" aria-hidden="true" />
+                    <div className="w-[1px] h-4 bg-border/40 mx-2 hidden lg:block" aria-hidden="true" />
 
                     {/* Notifications */}
                     <NotificationCenter />
 
                     {/* Settings Shortcut */}
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] rounded-md transition-colors" aria-label="Settings">
+                    <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-foreground hover:bg-surface-highlight rounded-none transition-all border border-transparent hover:border-border/60" aria-label="Settings">
                         <Settings className="w-4 h-4" aria-hidden="true" />
                     </Button>
 
-                    <div className="w-px h-4 bg-[#1f2230] mx-1" aria-hidden="true" />
+                    <div className="w-[1px] h-4 bg-border/40 mx-2" aria-hidden="true" />
 
-                    {/* NOC Mode Toggle */}
+                    {/* NOC Mode Toggle - UniFi Blue Accent */}
                     <button
                         onClick={toggleTheaterMode}
                         className={cn(
-                            "h-8 w-8 flex items-center justify-center rounded-md transition-all duration-200",
+                            "h-9 px-3 flex items-center gap-2 rounded-none transition-all duration-300 border font-bold text-[10px] tracking-widest",
                             isTheaterMode
-                                ? "bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.3)]"
-                                : "text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10"
+                                ? "bg-primary border-primary text-white shadow-[0_0_20px_rgba(0,111,255,0.3)]"
+                                : "text-muted-foreground border-border/40 hover:text-primary hover:border-primary/40 hover:bg-primary/5"
                         )}
-                        title={isTheaterMode ? "Exit Theater Mode" : "Enter Theater Mode"}
-                        aria-label={isTheaterMode ? "Exit Theater Mode" : "Enter Theater Mode"}
+                        title={isTheaterMode ? "Exit NOC Mode" : "Enter NOC Mode"}
+                        aria-label={isTheaterMode ? "Exit NOC Mode" : "Enter NOC Mode"}
                     >
-                        <Monitor className="w-4 h-4" aria-hidden="true" />
+                        <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span className="hidden lg:inline">NOC</span>
                     </button>
                 </div>
             </div>

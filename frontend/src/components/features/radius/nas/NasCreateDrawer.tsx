@@ -8,7 +8,7 @@
 
 import React, { useState } from 'react';
 import { cn } from "@/lib/utils";
-import { Modal } from '@/components/ui/Modal';
+import { IndustrialDrawer } from '@/components/ui/IndustrialDrawer';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
@@ -18,8 +18,6 @@ import {
     IconKey as Key,
     IconMapPin as MapPin,
     IconSettings as Settings,
-    IconPlus as Plus,
-    IconEdit as Edit2,
     IconGlobe as Globe,
     IconNetwork as Network,
     IconDatabase as Database,
@@ -47,11 +45,11 @@ const IndustrialField = ({ label, hint, error, children, className }: Industrial
     return (
         <div className={cn("flex flex-col gap-1.5 group/field relative min-w-0", className)}>
             <div className="flex items-baseline justify-between min-h-[14px] px-0.5 mb-1 gap-4">
-                <label className="text-[10px] font-bold text-zinc-100/95 uppercase tracking-widest leading-none truncate pr-4">
+                <label className="text-[10px] font-bold text-zinc-100/95 tracking-tight leading-none truncate pr-4">
                     {label}
                 </label>
                 {hint && !error && (
-                    <span className="text-[8px] font-bold text-zinc-500/90 uppercase tracking-tighter leading-none whitespace-nowrap">
+                    <span className="text-[8px] font-bold text-zinc-500/90 tracking-tight leading-none whitespace-nowrap">
                         {hint}
                     </span>
                 )}
@@ -75,7 +73,7 @@ const IndustrialField = ({ label, hint, error, children, className }: Industrial
                             <div className="w-1 bg-destructive shrink-0" />
                             <div className="flex items-center gap-2.5 px-3 py-2">
                                 <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0" />
-                                <span className="text-[9px] font-bold text-destructive-foreground uppercase tracking-[0.15em] leading-tight">
+                                <span className="text-[9px] font-bold text-destructive-foreground tracking-tight leading-tight">
                                     {error}
                                 </span>
                             </div>
@@ -87,7 +85,7 @@ const IndustrialField = ({ label, hint, error, children, className }: Industrial
     );
 };
 
-interface NasCreateModalProps {
+interface NasCreateDrawerProps {
     isOpen: boolean;
     onClose: () => void;
     onSubmit: (data: NasCreate) => Promise<void>;
@@ -100,7 +98,7 @@ interface NasCreateModalProps {
 // Standard vendor keys for UI detection
 const STANDARD_VENDORS = ['mikrotik', 'cisco', 'ruijie', 'ubiquiti', 'huawei', 'aruba', 'juniper', 'hp', 'fortinet', 'other'];
 
-export function NasCreateModal({
+export function NasCreateDrawer({
     isOpen,
     onClose,
     onSubmit,
@@ -108,7 +106,7 @@ export function NasCreateModal({
     isEditing,
     sites,
     isSubmitting
-}: NasCreateModalProps) {
+}: NasCreateDrawerProps) {
     const [formData, setFormData] = useState<NasCreate>(initialData);
     const [formError, setFormError] = useState('');
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -242,37 +240,43 @@ export function NasCreateModal({
     };
 
     return (
-        <Modal
-            open={isOpen}
-            onOpenChange={(open) => !open && onClose()}
-            title={
-                <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-none bg-zinc-800 border border-zinc-800">
-                        {isEditing ? <Edit2 className="w-6 h-6 text-zinc-100" /> : <Plus className="w-6 h-6 text-zinc-100" />}
-                    </div>
-                    <div className="flex flex-col">
-                        <span className="font-bold uppercase tracking-tight text-xl text-zinc-100">
-                            {isEditing ? 'Asset Modification' : 'Asset Registration'}
-                        </span>
-                        <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest mt-1">
-                            {isEditing
-                                ? `Updating configuration for ${formData.shortname || formData.nasname}`
-                                : 'Initialize network access server registration protocol'
-                            }
-                        </span>
-                    </div>
+        <IndustrialDrawer
+            isOpen={isOpen}
+            onClose={onClose}
+            title={isEditing ? 'Node provisioning update' : 'New node registration'}
+            subtitle={isEditing 
+                ? `Modifying configuration for ${formData.shortname || formData.nasname}`
+                : 'Initialize network access server registration protocol'
+            }
+            width="max-w-2xl"
+            footer={
+                <div className="flex items-center justify-end gap-3">
+                    <Button
+                        variant="ghost"
+                        type="button"
+                        onClick={onClose}
+                        disabled={isSubmitting}
+                        className="h-10 px-6 font-bold text-[11px] text-zinc-500 hover:text-zinc-100 transition-all"
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        onClick={handleSubmit}
+                        isLoading={isSubmitting}
+                        className="h-10 bg-zinc-100 hover:bg-white text-zinc-950 rounded-none px-8 font-bold text-[11px] shadow-lg transition-all"
+                    >
+                        {isEditing ? "Synchronize changes" : "Execute registration"}
+                    </Button>
                 </div>
             }
-            size="xl"
         >
-            <form onSubmit={handleSubmit} className="flex flex-col h-full">
-                <Modal.Body className="space-y-5 bg-black">
-                    {formError && (
-                        <div className="p-4 bg-destructive/10 border border-destructive/20 flex items-center gap-3">
-                            <AlertCircle className="w-4 h-4 text-destructive" />
-                            <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">{formError}</p>
-                        </div>
-                    )}
+            <form onSubmit={handleSubmit} className="space-y-8">
+                {formError && (
+                    <div className="p-4 bg-rose-500/10 border border-rose-500/20 flex items-center gap-3">
+                        <AlertCircle className="w-4 h-4 text-rose-500" />
+                        <p className="text-[10px] font-bold text-rose-500 tracking-tight">{formError}</p>
+                    </div>
+                )}
 
                     {/* Unified Form Container */}
                     <div className="space-y-5">
@@ -283,15 +287,15 @@ export function NasCreateModal({
                                     <Fingerprint className="w-6 h-6" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-100 leading-tight">Identity Registry</h4>
-                                    <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none mt-1 opacity-80">Network addressing and nomenclature</p>
+                                    <h4 className="text-[10px] font-bold tracking-tight text-zinc-100 leading-tight">Identity registry</h4>
+                                    <p className="text-[9px] font-medium text-zinc-500 tracking-tight leading-none mt-1 opacity-80">Network addressing and nomenclature</p>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <IndustrialField
-                                    label="Primary IP / FQDN"
-                                    hint="Core Address"
+                                    label="Primary ip / fqdn"
+                                    hint="Core address"
                                     error={fieldErrors.nasname}
                                 >
                                     <div className="relative group/input">
@@ -312,8 +316,8 @@ export function NasCreateModal({
                                 </IndustrialField>
 
                                 <IndustrialField
-                                    label="Network Aliases"
-                                    hint="Comma-separated IPs"
+                                    label="Network aliases"
+                                    hint="Comma-separated ips"
                                     error={fieldErrors.aliases}
                                 >
                                     <div className="relative group/input">
@@ -337,8 +341,8 @@ export function NasCreateModal({
                                 </IndustrialField>
 
                                 <IndustrialField
-                                    label="Registry Identity"
-                                    hint="Short Name"
+                                    label="Registry identity"
+                                    hint="Short name"
                                     error={fieldErrors.shortname}
                                     className="md:col-span-2"
                                 >
@@ -367,13 +371,13 @@ export function NasCreateModal({
                                     <ShieldLock className="w-6 h-6" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-100 leading-tight">Security Plane</h4>
-                                    <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none mt-1 opacity-80">Authentication policy and shared secrets</p>
+                                    <h4 className="text-[10px] font-bold tracking-tight text-zinc-100 leading-tight">Security plane</h4>
+                                    <p className="text-[9px] font-medium text-zinc-500 tracking-tight leading-none mt-1 opacity-80">Authentication policy and shared secrets</p>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                <IndustrialField label="Vendor Profile" error={fieldErrors.type}>
+                                <IndustrialField label="Vendor profile" error={fieldErrors.type}>
                                     <div className="space-y-2">
                                         <div className="relative">
                                             <Select
@@ -381,23 +385,23 @@ export function NasCreateModal({
                                                 onValueChange={(val) => handleChange('type', val)}
                                             >
                                                 <SelectTrigger className={cn(
-                                                    "h-10 bg-zinc-800 border-zinc-800 rounded-none px-3.5 flex items-center hover:bg-zinc-700/50 focus:border-primary transition-colors text-zinc-100 font-bold text-[11px] uppercase tracking-wide outline-none",
+                                                    "h-10 bg-zinc-800 border-zinc-800 rounded-none px-3.5 flex items-center hover:bg-zinc-700/50 focus:border-primary transition-colors text-zinc-100 font-bold text-[11px] tracking-tight outline-none",
                                                     fieldErrors.type && "border-destructive bg-destructive/10 focus:border-destructive"
                                                 )}>
                                                     <SelectValue placeholder="Select Profile" />
                                                 </SelectTrigger>
                                                 <SelectContent className="bg-zinc-800 border-zinc-800">
-                                                    <SelectItem value="mikrotik" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">MikroTik RouterOS</SelectItem>
-                                                    <SelectItem value="cisco" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Cisco IOS</SelectItem>
-                                                    <SelectItem value="ruijie" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Ruijie Networks</SelectItem>
-                                                    <SelectItem value="ubiquiti" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Ubiquiti UniFi</SelectItem>
-                                                    <SelectItem value="huawei" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Huawei VRP</SelectItem>
-                                                    <SelectItem value="aruba" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">ArubaOS</SelectItem>
-                                                    <SelectItem value="juniper" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Juniper Junos</SelectItem>
-                                                    <SelectItem value="hp" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">HP/H3C Comware</SelectItem>
-                                                    <SelectItem value="fortinet" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Fortinet FortiOS</SelectItem>
-                                                    <SelectItem value="other" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Other / Generic</SelectItem>
-                                                    <SelectItem value="custom" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px] border-t border-zinc-800/40 mt-1 pt-1">Custom / Manual Entry</SelectItem>
+                                                    <SelectItem value="mikrotik" className="text-zinc-100 font-bold tracking-tight text-[10px]">MikroTik RouterOS</SelectItem>
+                                                    <SelectItem value="cisco" className="text-zinc-100 font-bold tracking-tight text-[10px]">Cisco IOS</SelectItem>
+                                                    <SelectItem value="ruijie" className="text-zinc-100 font-bold tracking-tight text-[10px]">Ruijie Networks</SelectItem>
+                                                    <SelectItem value="ubiquiti" className="text-zinc-100 font-bold tracking-tight text-[10px]">Ubiquiti UniFi</SelectItem>
+                                                    <SelectItem value="huawei" className="text-zinc-100 font-bold tracking-tight text-[10px]">Huawei VRP</SelectItem>
+                                                    <SelectItem value="aruba" className="text-zinc-100 font-bold tracking-tight text-[10px]">ArubaOS</SelectItem>
+                                                    <SelectItem value="juniper" className="text-zinc-100 font-bold tracking-tight text-[10px]">Juniper Junos</SelectItem>
+                                                    <SelectItem value="hp" className="text-zinc-100 font-bold tracking-tight text-[10px]">HP/H3C Comware</SelectItem>
+                                                    <SelectItem value="fortinet" className="text-zinc-100 font-bold tracking-tight text-[10px]">Fortinet FortiOS</SelectItem>
+                                                    <SelectItem value="other" className="text-zinc-100 font-bold tracking-tight text-[10px]">Other / Generic</SelectItem>
+                                                    <SelectItem value="custom" className="text-zinc-100 font-bold tracking-tight text-[10px] border-t border-zinc-800/40 mt-1 pt-1">Custom / Manual entry</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         </div>
@@ -408,14 +412,14 @@ export function NasCreateModal({
                                                     placeholder="Enter custom vendor name..."
                                                     value={formData.type}
                                                     onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value }))}
-                                                    className="h-9 bg-zinc-900 border-zinc-800 focus:border-primary rounded-none font-bold text-[11px] text-zinc-100 placeholder:text-zinc-500/40 uppercase tracking-widest"
+                                                    className="h-9 bg-zinc-900 border-zinc-800 focus:border-primary rounded-none font-bold text-[11px] text-zinc-100 placeholder:text-zinc-500/40 tracking-tight"
                                                 />
                                             </div>
                                         )}
                                     </div>
                                 </IndustrialField>
 
-                                <IndustrialField label="RADIUS Port" hint="Standard 1812" error={fieldErrors.ports}>
+                                <IndustrialField label="Radius port" hint="Standard 1812" error={fieldErrors.ports}>
                                     <div className="relative group/input">
                                         <Input
                                             type="number"
@@ -434,8 +438,8 @@ export function NasCreateModal({
                                 </IndustrialField>
 
                                 <IndustrialField
-                                    label="Shared Secret"
-                                    hint={isEditing ? "Keep Current" : "Auto-gen"}
+                                    label="Shared secret"
+                                    hint={isEditing ? "Keep current" : "Auto-gen"}
                                     error={fieldErrors.secret}
                                     className="lg:col-span-2"
                                 >
@@ -465,56 +469,56 @@ export function NasCreateModal({
                                     <Activity className="w-6 h-6" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-100 leading-tight">Management Layer</h4>
-                                    <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none mt-1 opacity-80">Topology zone and health monitoring</p>
+                                    <h4 className="text-[10px] font-bold tracking-tight text-zinc-100 leading-tight">Management layer</h4>
+                                    <p className="text-[9px] font-medium text-zinc-500 tracking-tight leading-none mt-1 opacity-80">Topology zone and health monitoring</p>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                <IndustrialField label="Deployment Zone" error={fieldErrors.site_id} className="lg:col-span-2 md:col-span-1">
+                                <IndustrialField label="Deployment zone" error={fieldErrors.site_id} className="lg:col-span-2 md:col-span-1">
                                     <div className="relative">
                                         <Select
                                             value={String(formData.site_id || 'null')}
                                             onValueChange={(val) => handleChange('site_id', val === 'null' ? null : Number(val))}
                                         >
                                             <SelectTrigger className={cn(
-                                                "h-10 bg-zinc-800 border-zinc-800 rounded-none text-zinc-100 font-bold text-[11px] uppercase tracking-wide hover:bg-zinc-700/50 focus:border-primary transition-colors",
+                                                "h-10 bg-zinc-800 border-zinc-800 rounded-none text-zinc-100 font-bold text-[11px] tracking-tight hover:bg-zinc-700/50 focus:border-primary transition-colors",
                                                 fieldErrors.site_id && "border-destructive bg-destructive/10"
                                             )}>
                                                 <SelectValue placeholder="Select zone" />
                                             </SelectTrigger>
                                             <SelectContent className="bg-zinc-800 border-zinc-800">
-                                                <SelectItem value="null" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">Unassigned</SelectItem>
+                                                <SelectItem value="null" className="text-zinc-100 font-bold tracking-tight text-[10px]">Unassigned</SelectItem>
                                                 {sites.map(site => (
-                                                    <SelectItem key={site.id} value={String(site.id)} className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">{site.name}</SelectItem>
+                                                    <SelectItem key={site.id} value={String(site.id)} className="text-zinc-100 font-bold tracking-tight text-[10px]">{site.name}</SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
                                     </div>
                                 </IndustrialField>
 
-                                <IndustrialField label="SNMP Version" error={fieldErrors.snmp_version}>
+                                <IndustrialField label="Snmp version" error={fieldErrors.snmp_version}>
                                     <div className="relative">
                                         <Select
                                             value={formData.snmp_version || 'v2c'}
                                             onValueChange={(val) => handleChange('snmp_version', val)}
                                         >
                                             <SelectTrigger className={cn(
-                                                "h-10 bg-zinc-800 border-zinc-800 rounded-none text-zinc-100 font-bold text-[11px] uppercase tracking-wide hover:bg-zinc-700/50 focus:border-primary transition-colors",
+                                                "h-10 bg-zinc-800 border-zinc-800 rounded-none text-zinc-100 font-bold text-[11px] tracking-tight hover:bg-zinc-700/50 focus:border-primary transition-colors",
                                                 fieldErrors.snmp_version && "border-destructive bg-destructive/10"
                                             )}>
                                                 <SelectValue placeholder="v2c" />
                                             </SelectTrigger>
                                             <SelectContent className="bg-zinc-800 border-zinc-800">
-                                                <SelectItem value="v1" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">SNMP v1</SelectItem>
-                                                <SelectItem value="v2c" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">SNMP v2c</SelectItem>
-                                                <SelectItem value="v3" className="text-zinc-100 font-bold uppercase tracking-tight text-[10px]">SNMP v3</SelectItem>
+                                                <SelectItem value="v1" className="text-zinc-100 font-bold tracking-tight text-[10px]">SNMP v1</SelectItem>
+                                                <SelectItem value="v2c" className="text-zinc-100 font-bold tracking-tight text-[10px]">SNMP v2c</SelectItem>
+                                                <SelectItem value="v3" className="text-zinc-100 font-bold tracking-tight text-[10px]">SNMP v3</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
                                 </IndustrialField>
 
-                                <IndustrialField label="SNMP Port" error={fieldErrors.snmp_port}>
+                                <IndustrialField label="Snmp port" error={fieldErrors.snmp_port}>
                                     <div className="relative group/input">
                                         <Input
                                             type="number"
@@ -532,7 +536,7 @@ export function NasCreateModal({
                                     </div>
                                 </IndustrialField>
 
-                                <IndustrialField label="SNMP Community" error={fieldErrors.community} className="lg:col-span-2">
+                                <IndustrialField label="Snmp community" error={fieldErrors.community} className="lg:col-span-2">
                                     <div className="relative group/input">
                                         <Input
                                             placeholder="public"
@@ -560,8 +564,8 @@ export function NasCreateModal({
                                                 fieldErrors.is_enabled && "border-destructive"
                                             )}
                                         />
-                                        <Label htmlFor="enabled" className="text-[11px] font-bold uppercase tracking-widest text-zinc-100 cursor-pointer hover:text-primary transition-colors select-none">
-                                            Enable RADIUS Authentication
+                                        <Label htmlFor="enabled" className="text-[11px] font-bold tracking-tight text-zinc-100 cursor-pointer hover:text-primary transition-colors select-none">
+                                            Enable Radius authentication
                                         </Label>
                                     </div>
 
@@ -575,8 +579,8 @@ export function NasCreateModal({
                                                 fieldErrors.is_monitored && "border-destructive"
                                             )}
                                         />
-                                        <Label htmlFor="monitored" className="text-[11px] font-bold uppercase tracking-widest text-zinc-100 cursor-pointer hover:text-zinc-100 transition-colors select-none">
-                                            Enable Real-time Health Probes
+                                        <Label htmlFor="monitored" className="text-[11px] font-bold tracking-tight text-zinc-100 cursor-pointer hover:text-zinc-100 transition-colors select-none">
+                                            Enable real-time health probes
                                         </Label>
                                     </div>
                                 </div>
@@ -590,12 +594,12 @@ export function NasCreateModal({
                                     <FileDescription className="w-6 h-6" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-zinc-100 leading-tight">Documentation</h4>
-                                    <p className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest leading-none mt-1 opacity-80">Operational notes and physical location</p>
+                                    <h4 className="text-[10px] font-bold tracking-tight text-zinc-100 leading-tight">Documentation</h4>
+                                    <p className="text-[9px] font-medium text-zinc-500 tracking-tight leading-none mt-1 opacity-80">Operational notes and physical location</p>
                                 </div>
                             </div>
 
-                            <IndustrialField label="Asset Description" hint="Optional Meta" error={fieldErrors.description}>
+                            <IndustrialField label="Asset description" hint="Optional meta" error={fieldErrors.description}>
                                 <div className="relative group/input">
                                     <textarea
                                         placeholder="Operational details, physical location, or asset tags..."
@@ -609,7 +613,7 @@ export function NasCreateModal({
                                 </div>
                             </IndustrialField>
 
-                            <IndustrialField label="Admin Comment" hint="Internal Notes" error={fieldErrors.comment}>
+                            <IndustrialField label="Admin comment" hint="Internal notes" error={fieldErrors.comment}>
                                 <div className="relative group/input">
                                     <textarea
                                         placeholder="PIC, contact info, maintenance notes, change history..."
@@ -638,53 +642,9 @@ export function NasCreateModal({
                                 </div>
                             </IndustrialField>
 
-                            <div className="flex gap-6">
-                                <div className="flex items-center gap-3">
-                                    <Checkbox
-                                        id="is_monitored"
-                                        checked={formData.is_monitored !== false}
-                                        onCheckedChange={(checked) => handleChange('is_monitored', checked)}
-                                    />
-                                    <label htmlFor="is_monitored" className="text-[10px] font-bold text-zinc-100 uppercase tracking-widest cursor-pointer">
-                                        Enable Monitoring
-                                    </label>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <Checkbox
-                                        id="is_enabled"
-                                        checked={formData.is_enabled !== false}
-                                        onCheckedChange={(checked) => handleChange('is_enabled', checked)}
-                                    />
-                                    <label htmlFor="is_enabled" className="text-[10px] font-bold text-zinc-100 uppercase tracking-widest cursor-pointer">
-                                        Enable for RADIUS
-                                    </label>
-                                </div>
-                            </div>
                         </div>
                     </div>
-                </Modal.Body>
-
-                <Modal.Footer>
-                    <Button
-                        variant="ghost"
-                        type="button"
-                        onClick={onClose}
-                        disabled={isSubmitting}
-                        className="h-11 rounded-none px-8 font-bold uppercase tracking-widest text-[11px] text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        type="submit"
-                        isLoading={isSubmitting}
-                        className="h-11 bg-foreground hover:bg-foreground/90 text-background rounded-none px-12 font-bold uppercase tracking-widest text-[11px] shadow-sm active:scale-[0.98] transition-all"
-                    >
-                        {isEditing ? "Save Changes" : "Register Asset"}
-                    </Button>
-                </Modal.Footer>
-
-            </form>
-        </Modal>
+                </form>
+        </IndustrialDrawer>
     );
 }
-

@@ -69,8 +69,7 @@ class RadiusService:
         return list(res.scalars().all())
 
     async def user_exists(self, session: AsyncSession, username: str) -> bool:
-        """Quick check if RADIUS user exists (based on Cleartext-Password).
-        """
+        """Quick check if RADIUS user exists (based on Cleartext-Password)."""
         stmt = select(RadCheck).where(
             RadCheck.username == username,
             RadCheck.attribute == RADCHECK_PASSWORD_ATTR,
@@ -417,7 +416,9 @@ class RadiusService:
             )
 
         # 5. Fetch Metadata
-        stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username == username)
+        stmt_meta = select(RadiusUserMetadata).where(
+            RadiusUserMetadata.username == username
+        )
         res_meta = await session.execute(stmt_meta)
         meta = res_meta.scalars().first()
 
@@ -472,7 +473,9 @@ class RadiusService:
         res_replies = await session.execute(stmt_replies)
         all_replies = res_replies.scalars().all()
         # 4. Fetch Metadata
-        stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username.in_(usernames))
+        stmt_meta = select(RadiusUserMetadata).where(
+            RadiusUserMetadata.username.in_(usernames)
+        )
         res_meta = await session.execute(stmt_meta)
         all_meta = res_meta.scalars().all()
         meta_map = {m.username: m.full_name for m in all_meta}
@@ -612,7 +615,9 @@ class RadiusService:
 
             # 5. Update Metadata if provided
             if user_in.full_name is not None:
-                stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username == username)
+                stmt_meta = select(RadiusUserMetadata).where(
+                    RadiusUserMetadata.username == username
+                )
                 res_meta = await session.execute(stmt_meta)
                 db_meta = res_meta.scalars().first()
 
@@ -786,7 +791,9 @@ class RadiusService:
                 delete(RadUserGroup).where(RadUserGroup.username == username),
             )
             await session.execute(
-                delete(RadiusUserMetadata).where(RadiusUserMetadata.username == username),
+                delete(RadiusUserMetadata).where(
+                    RadiusUserMetadata.username == username
+                ),
             )
             result = await session.execute(
                 delete(RadCheck).where(RadCheck.username == username),
@@ -1061,17 +1068,15 @@ class RadiusService:
             else:
                 bucket_expr = bucket_col
 
-            stmt = (
-                select(
-                    bucket_expr.label("time"),
-                    func.sum(model.total_upload).label("upload"),
-                    func.sum(model.total_download).label("download"),
-                    func.sum(
-                        model.session_count
-                        if model is AnalyticsHourlyUsage
-                        else model.total_sessions,
-                    ).label("sessions"),
-                )
+            stmt = select(
+                bucket_expr.label("time"),
+                func.sum(model.total_upload).label("upload"),
+                func.sum(model.total_download).label("download"),
+                func.sum(
+                    model.session_count
+                    if model is AnalyticsHourlyUsage
+                    else model.total_sessions,
+                ).label("sessions"),
             )
 
             if start_date:
@@ -1083,11 +1088,7 @@ class RadiusService:
             if groupname and hasattr(model, "groupname"):
                 stmt = stmt.where(model.groupname == groupname)
 
-            stmt = (
-                stmt.group_by(bucket_expr)
-                .order_by(bucket_expr.desc())
-                .limit(limit)
-            )
+            stmt = stmt.group_by(bucket_expr).order_by(bucket_expr.desc()).limit(limit)
 
             res = await session.execute(stmt)
             return res.all()
@@ -1097,35 +1098,31 @@ class RadiusService:
                 "hour" if granularity == "hour" else granularity,
                 RadAcct.acctstarttime,
             )
-            stmt = (
-                select(
-                    bucket_expr.label("time"),
-                    func.coalesce(func.sum(RadAcct.acctoutputoctets), 0).label("upload"),
-                    func.coalesce(func.sum(RadAcct.acctinputoctets), 0).label("download"),
-                    func.count(RadAcct.acctsessionid).label("sessions"),
-                )
+            stmt = select(
+                bucket_expr.label("time"),
+                func.coalesce(func.sum(RadAcct.acctoutputoctets), 0).label("upload"),
+                func.coalesce(func.sum(RadAcct.acctinputoctets), 0).label("download"),
+                func.count(RadAcct.acctsessionid).label("sessions"),
             )
 
             if groupname:
-                stmt = stmt.join(RadUserGroup, RadUserGroup.username == RadAcct.username)
+                stmt = stmt.join(
+                    RadUserGroup, RadUserGroup.username == RadAcct.username
+                )
                 stmt = stmt.where(RadUserGroup.groupname == groupname)
             if start_date:
                 stmt = stmt.where(RadAcct.acctstarttime >= start_date)
-            
+
             # [SAFETY] Apply 30s buffer to real-time queries to ensure accounting data stability
             effective_end = end_date
             if not effective_end:
                 effective_end = datetime.now(UTC) - timedelta(seconds=30)
-            
+
             stmt = stmt.where(RadAcct.acctstarttime < effective_end)
             if nas_ip:
                 stmt = stmt.where(RadAcct.nasipaddress == nas_ip)
 
-            stmt = (
-                stmt.group_by(bucket_expr)
-                .order_by(bucket_expr.desc())
-                .limit(limit)
-            )
+            stmt = stmt.group_by(bucket_expr).order_by(bucket_expr.desc()).limit(limit)
 
             res = await session.execute(stmt)
             return res.all()
@@ -1142,7 +1139,9 @@ class RadiusService:
                 )
                 rows = await _query_from_radacct()
         else:
-            rows = await _query_usage(AnalyticsDailyUsage, AnalyticsDailyUsage.day_bucket)
+            rows = await _query_usage(
+                AnalyticsDailyUsage, AnalyticsDailyUsage.day_bucket
+            )
             if not rows:
                 # Fallback: derive higher-level buckets from hourly analytics.
                 # This keeps day/week/month/year charts populated even when daily
@@ -1153,7 +1152,9 @@ class RadiusService:
                     nas_ip=nas_ip,
                     groupname=groupname,
                 )
-                rows = await _query_usage(AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket)
+                rows = await _query_usage(
+                    AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket
+                )
             if not rows:
                 logger.info(
                     "radius.usage.trends.fallback_radacct",
@@ -1180,6 +1181,7 @@ class RadiusService:
         Delegates to AnalyticsService for unified metric aggregation.
         """
         from app.domains.analytics.services.analytics_service import AnalyticsService
+
         analytics = AnalyticsService()
 
         summary = await analytics.get_dashboard_summary(session)
@@ -1229,7 +1231,10 @@ class RadiusService:
             stmt = (
                 select(
                     AnalyticsDailyUsage.username.label("identity"),
-                    func.sum(AnalyticsDailyUsage.total_upload + AnalyticsDailyUsage.total_download).label("total_bytes"),
+                    func.sum(
+                        AnalyticsDailyUsage.total_upload
+                        + AnalyticsDailyUsage.total_download
+                    ).label("total_bytes"),
                     func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                 )
                 .where(AnalyticsDailyUsage.day_bucket >= since)
@@ -1239,18 +1244,24 @@ class RadiusService:
             stmt = (
                 select(
                     AnalyticsDailyUsage.nas_ip.label("identity"),
-                    func.sum(AnalyticsDailyUsage.total_upload + AnalyticsDailyUsage.total_download).label("total_bytes"),
+                    func.sum(
+                        AnalyticsDailyUsage.total_upload
+                        + AnalyticsDailyUsage.total_download
+                    ).label("total_bytes"),
                     func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                 )
                 .where(AnalyticsDailyUsage.day_bucket >= since)
                 .group_by(AnalyticsDailyUsage.nas_ip)
             )
-        else: # group
+        else:  # group
             # Assuming AnalyticsDailyUsage has groupname, if not we join
             stmt = (
                 select(
                     AnalyticsDailyUsage.groupname.label("identity"),
-                    func.sum(AnalyticsDailyUsage.total_upload + AnalyticsDailyUsage.total_download).label("total_bytes"),
+                    func.sum(
+                        AnalyticsDailyUsage.total_upload
+                        + AnalyticsDailyUsage.total_download
+                    ).label("total_bytes"),
                     func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                 )
                 .where(AnalyticsDailyUsage.day_bucket >= since)
@@ -1280,12 +1291,14 @@ class RadiusService:
         """Get detailed analytics for a specific NAS device."""
         # 1. Get NAS details
         from app.domains.radius.services.nas_service import nas_service
+
         nas = await nas_service.get(session, id=nas_id)
         if not nas:
             return {}
 
         # 2. Get stats (including aliases)
         from sqlalchemy import or_
+
         stats_stmt = select(
             func.count(distinct(RadAcct.username)).label("unique_users"),
             func.count(RadAcct.acctsessionid).label("total_sessions"),
@@ -1294,14 +1307,15 @@ class RadiusService:
         ).where(
             or_(
                 RadAcct.nasipaddress == nas.nasname,
-                RadAcct.nasipaddress.in_(nas.aliases or [])
-            )
+                RadAcct.nasipaddress.in_(nas.aliases or []),
+            ),
         )
 
         res = await session.execute(stats_stmt)
         row = res.one()
 
         from app.domains.radius.services.nas_health_service import nas_health_service
+
         health_status = await nas_health_service.check_nas(nas)
 
         return {
@@ -1313,6 +1327,65 @@ class RadiusService:
             "total_bytes": int((row.upload or 0) + (row.download or 0)),
             "health": health_status,
         }
+
+    # ------------------------------------------------------------------
+    # ACCOUNTING & AUTH LOGS (NOC DASHBOARD)
+    # ------------------------------------------------------------------
+    async def get_accounting_records(
+        self,
+        session: AsyncSession,
+        nas_ip: str | None = None,
+        username: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[RadAcct], int]:
+        """Get paginated accounting records with optional filters."""
+        stmt = select(RadAcct).order_by(RadAcct.acctstarttime.desc())
+
+        if nas_ip:
+            stmt = stmt.where(RadAcct.nasipaddress == nas_ip)
+        if username:
+            stmt = stmt.where(RadAcct.username == username)
+
+        # Count total for pagination
+        count_stmt = select(func.count()).select_from(stmt.subquery())
+        total_res = await session.execute(count_stmt)
+        total = total_res.scalar() or 0
+
+        # Fetch items
+        stmt = stmt.limit(limit).offset(offset)
+        res = await session.execute(stmt)
+        items = list(res.scalars().all())
+
+        return items, total
+
+    async def get_auth_logs(
+        self,
+        session: AsyncSession,
+        username: str | None = None,
+        reply: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[RadPostAuth], int]:
+        """Get paginated authentication logs with optional filters."""
+        stmt = select(RadPostAuth).order_by(RadPostAuth.authdate.desc())
+
+        if username:
+            stmt = stmt.where(RadPostAuth.username == username)
+        if reply:
+            stmt = stmt.where(RadPostAuth.reply == reply)
+
+        # Count total
+        count_stmt = select(func.count()).select_from(stmt.subquery())
+        total_res = await session.execute(count_stmt)
+        total = total_res.scalar() or 0
+
+        # Fetch items
+        stmt = stmt.limit(limit).offset(offset)
+        res = await session.execute(stmt)
+        items = list(res.scalars().all())
+
+        return items, total
 
 
 # Singleton Instance

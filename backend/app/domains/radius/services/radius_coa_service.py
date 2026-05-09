@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from pydantic import SecretStr
-from sqlalchemy import cast, select, String
+from sqlalchemy import String, cast, select
 from structlog import get_logger
 
 from app.common.schemas.messages_schema import CoAAction, CoAGenericRequest, CoARequest
@@ -52,7 +52,7 @@ class RadiusCoAService:
             message = CoARequest(
                 task_id=task_id,
                 action=action,
-                session_id=0, # Not used in Go for now
+                session_id=0,  # Not used in Go for now
                 nas_ip=nas_ip,
                 username=username or "unknown",
                 acct_session_id=acct_session_id or "",
@@ -258,7 +258,9 @@ class RadiusCoAService:
         if session_id:
             raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
         if calling_station_id:
-            raw_attrs.append({"id": 31, "value": calling_station_id, "data_type": "string"})
+            raw_attrs.append(
+                {"id": 31, "value": calling_station_id, "data_type": "string"}
+            )
 
         logger.info(
             "radius.disconnect.publish",
@@ -293,7 +295,7 @@ class RadiusCoAService:
         """
         from sqlmodel import select
 
-        from app.domains.radius.models import Nas, RadAcct
+        from app.domains.radius.models import RadAcct
         from app.domains.radius.services.session_cache import radius_session_cache
 
         # Find active sessions
@@ -311,6 +313,7 @@ class RadiusCoAService:
 
             # Fetch NAS secret (including aliases)
             from app.domains.radius.services.nas_service import nas_service
+
             nas = await nas_service.get_by_any_ip(session, str(acct.nasipaddress))
 
             if nas and nas.secret:
@@ -326,7 +329,9 @@ class RadiusCoAService:
                     username=username,
                     session_id=acct.acctsessionid,
                     session=session,
-                    framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
+                    framed_ip=str(acct.framedipaddress)
+                    if acct.framedipaddress
+                    else None,
                     calling_station_id=acct.callingstationid,
                 )
                 if ok:
@@ -365,14 +370,14 @@ class RadiusCoAService:
         2. If force_disconnect: send Disconnect-Request.
         3. If bandwidth changed: send CoA-Request with new limits.
         """
-        from sqlmodel import select
-
-        from app.domains.radius.models import Nas, RadAcct, RadUserGroup
-
         # 1. Find users in this group
         # [PERF] Join RadAcct with RadUserGroup to find sessions needing update
         # [ALIASED] We join on nasname OR check if nasipaddress is in aliases
         from sqlalchemy import or_, text
+        from sqlmodel import select
+
+        from app.domains.radius.models import Nas, RadAcct, RadUserGroup
+
         stmt = (
             select(RadAcct, Nas.secret, Nas.type_)
             .join(RadUserGroup, RadAcct.username == RadUserGroup.username)
@@ -380,8 +385,8 @@ class RadiusCoAService:
                 Nas,
                 or_(
                     cast(RadAcct.nasipaddress, String) == Nas.nasname,
-                    text("cast(radacct.nasipaddress as text) = ANY(nas.aliases)")
-                )
+                    text("cast(radacct.nasipaddress as text) = ANY(nas.aliases)"),
+                ),
             )
             .where(
                 RadUserGroup.groupname == profile_name,
@@ -390,7 +395,7 @@ class RadiusCoAService:
         )
 
         res = await session.execute(stmt)
-        active_entries = res.all() # Returns tuples of (RadAcct, secret, nas_type)
+        active_entries = res.all()  # Returns tuples of (RadAcct, secret, nas_type)
 
         count = 0
         for acct, secret, nas_type in active_entries:
@@ -412,7 +417,9 @@ class RadiusCoAService:
                     username=acct.username,
                     session_id=acct.acctsessionid,
                     session=session,
-                    framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
+                    framed_ip=str(acct.framedipaddress)
+                    if acct.framedipaddress
+                    else None,
                     calling_station_id=acct.callingstationid,
                 )
             elif max_down_kbps is not None and max_up_kbps is not None:
@@ -422,10 +429,14 @@ class RadiusCoAService:
                     username=acct.username or "unknown",
                     max_down_kbps=max_down_kbps,
                     max_up_kbps=max_up_kbps,
-                    vendor=nas_type.value if hasattr(nas_type, "value") else str(nas_type),
+                    vendor=nas_type.value
+                    if hasattr(nas_type, "value")
+                    else str(nas_type),
                     session=session,
                     session_id=acct.acctsessionid,
-                    framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
+                    framed_ip=str(acct.framedipaddress)
+                    if acct.framedipaddress
+                    else None,
                 )
 
             if ok:

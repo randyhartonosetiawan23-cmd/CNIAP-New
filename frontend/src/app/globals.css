@@ -38,79 +38,69 @@
     Concept: Deep neutral gray/black background, refined depth. Low glow, high clarity.
   */
 :root {
-  --background: 222 47% 4%;
-  /* Slate-950 Deep variant */
-  --foreground: 210 40% 98%;
-  /* Slate-50 - Primary Text */
+  --background: 215 25% 4.5%;
+  /* Deep Midnight Slate */
+  --foreground: 210 20% 98%;
+  /* Crisp Cool White */
 
-  /* Surfaces - Industrial Structural Planes with clearly defined depth */
-  --surface-0: 222 47% 6%;
-  /* Background Canvas: Slate-950 variant */
-  --surface-1: 222 47% 11%;
-  /* Raised Container: Slate-900 variant */
-  --surface-2: 217 33% 17%;
-  /* Nested Elements/Cards: Slate-800 variant */
-  --surface-highlight: 215 25% 27%;
-  /* Active/Hover/Header: Slate-700 variant */
+  /* Surfaces - Hybrid Structural Planes */
+  --surface-0: 215 28% 3%;
+  /* Deep Void Canvas */
+  --surface-1: 215 20% 7%;
+  /* Raised Container */
+  --surface-2: 215 16% 11%;
+  /* Nested Elements */
+  --surface-highlight: 215 15% 16%;
+  /* Hover/Active State */
 
-  --card: 222 47% 11%;
-  --card-foreground: 210 40% 98%;
+  --card: 215 20% 7%;
+  --card-foreground: 210 20% 98%;
 
-  --popover: 222 47% 8%;
-  --popover-foreground: 210 40% 98%;
+  --popover: 215 20% 7%;
+  --popover-foreground: 210 20% 98%;
 
-  /* Brand Accents - Enterprise Blue (Vibrant & Professional) */
-  --primary: 217 91% 60%;
-  --primary-foreground: 210 40% 98%;
+  /* Brand Accents - Refined Corporate Blue */
+  --primary: 210 90% 55%;
+  /* Cooler Sky/Blue Hybrid */
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 217 33% 17%;
-  /* Slate-800 */
-  --secondary-foreground: 210 40% 98%;
+  --secondary: 215 15% 15%;
+  /* Slate-800 Context */
+  --secondary-foreground: 210 20% 98%;
 
-  /* Typography Hierarchy - Calibrated for high-uptime readability */
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 16% 47%;
-  /* Slate-500 - Dull Metadata */
-  --foreground-secondary: 215 20% 65%;
-  /* Slate-400 - Secondary Info */
-  --foreground-muted: 215 19% 35%;
-  /* Slate-600 - Tertiary Labels */
+  /* Typography Hierarchy - Zinc for Readability */
+  --muted: 215 15% 15%;
+  --muted-foreground: 215 12% 60%;
+  /* Cool Gray Metadata */
+  --foreground-secondary: 215 10% 85%;
+  /* Cool Gray Secondary Text */
+  --foreground-muted: 215 12% 60%;
 
-  --accent: 215 25% 27%;
-  /* Slate-700 */
-  --accent-foreground: 210 40% 98%;
+  --accent: 215 15% 15%;
+  --accent-foreground: 210 20% 98%;
 
-  --destructive: 346.8 87.2% 59.8%;
-  /* Rose 500 */
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 98%;
 
-  /* Semantic Status - Solid NOC Standards (No-Glow Policy) */
-  --success: 158 64% 45%;
-  /* Emerald 500 Matte */
-  --success-foreground: 222 47% 4%;
+  /* Semantic Status - Balanced Saturation */
+  --success: 142 72% 45%;
+  --success-foreground: 144 96% 4%;
+  --warning: 48 96% 52%;
+  --warning-foreground: 26 83% 14%;
+  --info: 210 90% 55%;
 
-  --warning: 45 93% 50%;
-  /* Amber 500 Matte */
-  --warning-foreground: 222 47% 4%;
-
-  --info: 199 89% 48%;
-  /* Sky 500 */
-  --info-foreground: 222 47% 4%;
-
-  --border: 217 33% 17% / 0.5;
-  /* Subtler Slate boundary */
-  --border-strong: 215 25% 27%;
-  /* Strong Slate-700 variant */
-  --input: 222 47% 11%;
-  --ring: 217 91% 60%;
-  /* Sync with primary */
+  --border: 215 15% 15% / 0.8;
+  /* Defined Structural Boundary */
+  --border-strong: 215 20% 22%;
+  /* High-Contrast Boundary */
+  --input: 215 15% 15%;
+  --ring: 210 90% 55%;
 
   --radius: 0.125rem;
-  /* Subtle rounded corners for modern feel, but still technical */
+  /* Technical Sharp Corners */
 
-  /* No-Glow Policy - Force clarity through contrast */
-  --accent-glow: 0 0% 100% / 0;
-  --primary-glow: 213.3 93.9% 67.8% / 0;
+  --accent-glow: 210 90% 55% / 0;
+  --primary-glow: 210 90% 55% / 0;
 }
 
 /* 
@@ -272,6 +262,16 @@
     -webkit-box-shadow: 0 0 0 1000px #09090b inset !important;
     -webkit-text-fill-color: #f8fafc !important;
     transition: background-color 5000s ease-in-out 0s;
+  }
+
+  .surface-dialog {
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface-1);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-all;
   }
 }
 

@@ -42,22 +42,22 @@ export function PageHeader({
     >
       {/* Breadcrumbs */}
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-zinc-500 mb-4 tracking-tight">
-          <Link href="/dashboard" className="hover:text-zinc-100 transition-colors flex items-center">
-            <Home className="w-3 h-3 mr-1.5" /> Dashboard
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-zinc-600 mb-5 tracking-tight px-1">
+          <Link href="/dashboard" className="hover:text-zinc-300 transition-colors flex items-center">
+            <Home className="w-3.5 h-3.5 mr-2" /> Dashboard
           </Link>
           {breadcrumbs.map((item, idx) => (
             <React.Fragment key={idx}>
-              <ChevronRight className="w-3 h-3 text-zinc-700" />
+              <ChevronRight className="w-3 h-3 text-zinc-800" />
               {item.href ? (
                 <Link
                   href={item.href}
-                  className="hover:text-zinc-100 transition-colors"
+                  className="hover:text-zinc-300 transition-colors"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className="text-zinc-300">
+                <span className="text-zinc-400">
                   {item.label}
                 </span>
               )}
@@ -67,18 +67,18 @@ export function PageHeader({
       )}
 
       {/* Main Header Row */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-none relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 px-6 py-4">
-        <div className="flex items-start md:items-center gap-5">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-none relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6 px-7 py-5 shadow-2xl">
+        <div className="flex items-start md:items-center gap-6">
           {Icon && (
-            <div className="p-2.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-100 shadow-sm shrink-0">
-              <Icon className="w-6 h-6" />
+            <div className="p-2.5 rounded-none bg-zinc-950 border border-zinc-800 shadow-sm shrink-0">
+              <Icon className="w-6 h-6 text-zinc-100" />
             </div>
           )}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div 
               role="heading" 
               aria-level={1} 
-              className="text-xl md:text-2xl font-bold text-zinc-100 tracking-tight flex items-center gap-3"
+              className="text-xl md:text-2xl font-bold text-zinc-100 tracking-tighter flex items-center gap-4"
             >
               {title}
             </div>

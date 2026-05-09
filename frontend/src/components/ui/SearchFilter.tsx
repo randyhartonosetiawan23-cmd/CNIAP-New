@@ -116,7 +116,7 @@ export function SearchFilter({
                     value={localSearch}
                     onChange={(e) => setLocalSearch(e.target.value)}
                     placeholder={searchPlaceholder}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border outline-none transition-all text-sm focus:ring-2 focus:ring-(--color-primary)/20 focus:border-(--color-primary) placeholder-slate-400"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border outline-none transition-all text-sm focus:ring-2 focus:ring-(--color-primary)/20 focus:border-(--color-primary) placeholder-zinc-400"
                     style={{
                         backgroundColor: "var(--color-input)",
                         borderColor: "var(--color-border)",

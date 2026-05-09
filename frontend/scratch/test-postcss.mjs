@@ -7,7 +7,7 @@ import fixHostSelector from './postcss-plugins/fix-host-selector-transformation.
 
 async function run() {
   const css = fs.readFileSync('src/app/globals.css', 'utf8');
-  console.log('Starting PostCSS processing...');
+  console.info('Starting PostCSS processing...');
   try {
     console.info('Testing PostCSS with Tailwind v4...');
     const processor = postcss([

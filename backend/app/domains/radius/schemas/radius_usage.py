@@ -51,8 +51,7 @@ class RadiusUsageBucket(BaseModel):
 
     @model_validator(mode="after")
     def validate_bucket_consistency(self) -> RadiusUsageBucket:
-        """Validasi konsistensi waktu bucket.
-        """
+        """Validasi konsistensi waktu bucket."""
         if self.bucket_end and self.bucket_end <= self.bucket_start:
             msg = f"bucket_end ({self.bucket_end}) harus lebih besar dari bucket_start ({self.bucket_start})."
             raise ValueError(msg)
@@ -142,8 +141,7 @@ class RadiusUsageBucket(BaseModel):
 
 
 class RadiusUsageSummary(BaseModel):
-    """Ringkasan pemakaian (Summary) untuk reporting/dashboard.
-    """
+    """Ringkasan pemakaian (Summary) untuk reporting/dashboard."""
 
     model_config = ConfigDict(
         extra="ignore",
@@ -192,8 +190,7 @@ class RadiusUsageSummary(BaseModel):
 
     @model_validator(mode="after")
     def validate_summary_consistency(self) -> RadiusUsageSummary:
-        """Validasi konsistensi range waktu dan sorting bucket.
-        """
+        """Validasi konsistensi range waktu dan sorting bucket."""
         # 1. Validasi Range Global
         if self.end <= self.start:
             msg = "Periode akhir (end) harus lebih besar dari awal (start)."
@@ -249,8 +246,7 @@ class RadiusUsageSummary(BaseModel):
     @computed_field(description="Overall Throughput (Mbps) over full period.")
     @property
     def avg_mbps_overall(self) -> float | None:
-        """Menghitung throughput rata-rata berdasarkan total durasi query (end - start).
-        """
+        """Menghitung throughput rata-rata berdasarkan total durasi query (end - start)."""
         total_seconds = (self.end - self.start).total_seconds()
         if total_seconds <= 0 or self.total_bytes == 0:
             return None
@@ -268,6 +264,7 @@ class RadiusUsageSummary(BaseModel):
         if not mbps_values:
             return None
         return max(mbps_values)
+
 
 # [FIX] Force Pydantic to rebuild the model to ensure all types (like datetime) are resolved
 RadiusUsageBucket.model_rebuild()

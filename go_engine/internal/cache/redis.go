@@ -247,6 +247,23 @@ func (c *Client) Keys(pattern string) ([]string, error) {
 	return keys, nil
 }
 
+// HSet stores field-value pairs in a Redis hash
+func (c *Client) HSet(key string, values map[string]any) error {
+	if err := c.rdb.HSet(c.ctx, key, values).Err(); err != nil {
+		return fmt.Errorf("failed to hset: %w", err)
+	}
+	return nil
+}
+
+// HGetAll retrieves all fields and values from a Redis hash
+func (c *Client) HGetAll(key string) (map[string]string, error) {
+	result, err := c.rdb.HGetAll(c.ctx, key).Result()
+	if err != nil {
+		return nil, fmt.Errorf("failed to hgetall: %w", err)
+	}
+	return result, nil
+}
+
 // HealthCheck tests Redis connectivity
 func (c *Client) HealthCheck() error {
 	return c.rdb.Ping(c.ctx).Err()

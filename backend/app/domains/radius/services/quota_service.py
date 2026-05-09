@@ -10,8 +10,8 @@ from app.domains.policy.models.policy import PolicyScope
 from app.domains.policy.services.policy_service import policy_service
 from app.domains.radius.models import RadAcct
 from app.domains.radius.models.radius_utils import utcnow
-from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.nas_service import nas_service
+from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_service import radius_service
 
 if TYPE_CHECKING:
@@ -21,8 +21,7 @@ logger = get_logger("service.quota")
 
 
 class QuotaService:
-    """Service for calculating usage and enforcing quotas via Policy Engine.
-    """
+    """Service for calculating usage and enforcing quotas via Policy Engine."""
 
     def _default_metrics(self) -> dict[str, int]:
         """Return a dictionary with zeroed-out usage metrics."""
@@ -297,7 +296,7 @@ class QuotaService:
                         limit = int(limit_raw) if limit_raw.isdigit() else 1
                     else:
                         limit = int(limit_raw)
-                except (ValueError, TypeError):
+                except ValueError, TypeError:
                     limit = 1
 
                 # If we have more sessions than the limit, disconnect the oldest (first in list)
@@ -309,17 +308,22 @@ class QuotaService:
                             continue
 
                         # Resolve NAS by primary IP or alias for robust CoA delivery
-                        nas = await nas_service.get_by_any_ip(session, str(acct.nasipaddress))
+                        nas = await nas_service.get_by_any_ip(
+                            session, str(acct.nasipaddress)
+                        )
 
                         if nas and nas.secret:
                             from pydantic import SecretStr
+
                             ok = await radius_coa_service.send_disconnect_request(
                                 nas_ip=str(acct.nasipaddress),
                                 secret=SecretStr(nas.secret),
                                 username=acct.username or username,
                                 session_id=acct.acctsessionid,
                                 session=session,
-                                framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
+                                framed_ip=str(acct.framedipaddress)
+                                if acct.framedipaddress
+                                else None,
                                 calling_station_id=acct.callingstationid,
                             )
                             if ok:
@@ -349,10 +353,12 @@ class QuotaService:
                 # Safely convert to int if possible
                 try:
                     if isinstance(profile_id_raw, str):
-                        profile_id = int(profile_id_raw) if profile_id_raw.isdigit() else None
+                        profile_id = (
+                            int(profile_id_raw) if profile_id_raw.isdigit() else None
+                        )
                     else:
                         profile_id = int(profile_id_raw)
-                except (ValueError, TypeError):
+                except ValueError, TypeError:
                     profile_id = None
 
                 if profile_id is None:
@@ -383,11 +389,13 @@ class QuotaService:
                 #           Crucial for multi-device login scenarios.
                 if not active_sessions:
                     try:
-                        import redis.asyncio as redis
                         import ssl
+
+                        import redis.asyncio as redis
+
                         from app.core.config import settings
                         from app.domains.radius.models.radius_models import RadAcct
-                        
+
                         redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
                         ssl_params = {}
                         if settings.REDIS_SSL:
@@ -399,23 +407,26 @@ class QuotaService:
                                 "ssl_cert_reqs": ssl.CERT_REQUIRED,
                                 "ssl_check_hostname": False,
                             }
-                        
-                        r = await redis.from_url(redis_url, decode_responses=True, **ssl_params)
+
+                        r = await redis.from_url(
+                            redis_url, decode_responses=True, **ssl_params
+                        )
                         async with r:
                             user_session_key = f"radius:user_sessions:{username}"
                             session_ids = await r.smembers(user_session_key)
-                            
+
                             for sid in session_ids:
                                 if sid == stopping_session_id:
                                     continue
                                 sdata = await r.get(f"radius:session:{sid}")
                                 if sdata:
                                     import json
+
                                     d = json.loads(sdata)
                                     # Handle potential double-serialization
                                     if isinstance(d, str):
                                         d = json.loads(d)
-                                    
+
                                     if isinstance(d, dict):
                                         # Create a mock RadAcct object for compatibility
                                         mock_acct = RadAcct(
@@ -423,22 +434,34 @@ class QuotaService:
                                             acctsessionid=sid,
                                             nasipaddress=d.get("nas_ip"),
                                             framedipaddress=d.get("framed_ip"),
-                                            callingstationid=d.get("calling_station_id")
+                                            callingstationid=d.get(
+                                                "calling_station_id"
+                                            ),
                                         )
                                         active_sessions.append(mock_acct)
-                        
+
                         if active_sessions:
-                            logger.info("quota.dynamic_split.redis_fallback_hit", username=username, count=len(active_sessions))
+                            logger.info(
+                                "quota.dynamic_split.redis_fallback_hit",
+                                username=username,
+                                count=len(active_sessions),
+                            )
                     except Exception as e:
-                        logger.warning("quota.dynamic_split.redis_fallback_failed", error=str(e))
+                        logger.warning(
+                            "quota.dynamic_split.redis_fallback_failed", error=str(e)
+                        )
 
                 n_sessions = len(active_sessions)
                 if n_sessions == 0:
-                    logger.debug("quota.dynamic_split.skip_no_sessions", username=username)
+                    logger.debug(
+                        "quota.dynamic_split.skip_no_sessions", username=username
+                    )
                     continue
 
                 # Fetch base bandwidth
-                bp_stmt = select(RadiusBandwidthProfile).where(RadiusBandwidthProfile.id == profile_id)
+                bp_stmt = select(RadiusBandwidthProfile).where(
+                    RadiusBandwidthProfile.id == profile_id
+                )
                 bp_res = await session.execute(bp_stmt)
                 bp = bp_res.scalars().first()
 
@@ -453,10 +476,13 @@ class QuotaService:
                             continue
 
                         # Resolve NAS by primary IP or alias for robust CoA delivery
-                        nas = await nas_service.get_by_any_ip(session, str(acct.nasipaddress))
+                        nas = await nas_service.get_by_any_ip(
+                            session, str(acct.nasipaddress)
+                        )
 
                         if nas and nas.secret:
                             from pydantic import SecretStr
+
                             try:
                                 await radius_coa_service.change_bandwidth(
                                     nas_ip=str(acct.nasipaddress),
@@ -464,16 +490,30 @@ class QuotaService:
                                     username=username,
                                     max_down_kbps=new_down_kbps,
                                     max_up_kbps=new_up_kbps,
-                                    vendor=nas.type_.value if hasattr(nas.type_, "value") else str(nas.type_),
+                                    vendor=nas.type_.value
+                                    if hasattr(nas.type_, "value")
+                                    else str(nas.type_),
                                     session=session,
                                     session_id=acct.acctsessionid,
-                                    framed_ip=str(acct.framedipaddress) if acct.framedipaddress else None,
+                                    framed_ip=str(acct.framedipaddress)
+                                    if acct.framedipaddress
+                                    else None,
                                 )
                             except Exception:
-                                logger.exception("quota.dynamic_split.coa_failed", username=username, nas=acct.nasipaddress)
+                                logger.exception(
+                                    "quota.dynamic_split.coa_failed",
+                                    username=username,
+                                    nas=acct.nasipaddress,
+                                )
                                 continue
 
-                    logger.info("quota.dynamic_split.applied", username=username, n_sessions=n_sessions, down_kbps=new_down_kbps, up_kbps=new_up_kbps)
+                    logger.info(
+                        "quota.dynamic_split.applied",
+                        username=username,
+                        n_sessions=n_sessions,
+                        down_kbps=new_down_kbps,
+                        up_kbps=new_up_kbps,
+                    )
                 else:
                     logger.warning(
                         "quota.dynamic_split.profile_not_found",

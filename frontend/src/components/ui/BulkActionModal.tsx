@@ -126,7 +126,7 @@ export function BulkActionModal({
                                                         </div>
                                                     )}
                                                     {item.status === 'pending' && (
-                                                        <span className="w-2 h-2 rounded-full bg-slate-700" />
+                                                        <span className="w-2 h-2 rounded-full bg-zinc-700" />
                                                     )}
                                                 </div>
                                             </td>

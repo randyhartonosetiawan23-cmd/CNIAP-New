@@ -31,12 +31,13 @@ interface IndustrialControlBarProps {
     metadataLeft?: React.ReactNode;
     metadataRight?: React.ReactNode;
     children?: React.ReactNode;
+    hideSearch?: boolean;
 }
 
 export function IndustrialControlBar({
     query,
     onQueryChange,
-    placeholder = "SEARCH REGISTRY...",
+    placeholder = "Search registry...",
     onRefresh,
     isRefreshing = false,
     onReset,
@@ -47,7 +48,8 @@ export function IndustrialControlBar({
     activeFiltersCount = 0,
     metadataLeft,
     metadataRight,
-    children
+    children,
+    hideSearch = false
 }: IndustrialControlBarProps) {
     const [isPageSizeOpen, setIsPageSizeOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -69,15 +71,19 @@ export function IndustrialControlBar({
         <div className="flex flex-col gap-3">
             {/* Top Row: Search & Action Matrix */}
             <div className="flex items-center gap-4">
-                <div className="relative flex-1 group">
-                    <IconSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600 group-focus-within:text-zinc-300 transition-colors" />
-                    <Input
-                        value={query}
-                        onChange={(e) => onQueryChange(e.target.value)}
-                        placeholder={placeholder}
-                        className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900 focus:border-zinc-700 transition-all rounded-none text-[10px] font-bold uppercase tracking-widest placeholder:text-zinc-700 text-zinc-100"
-                    />
-                </div>
+                {!hideSearch && (
+                    <div className="relative flex-1 group">
+                        <IconSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 group-focus-within:text-zinc-100 transition-colors" />
+                        <Input
+                            value={query}
+                            onChange={(e) => onQueryChange(e.target.value)}
+                            placeholder={placeholder}
+                            className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900/40 focus:border-zinc-700 transition-all rounded-none text-xs font-semibold placeholder:text-zinc-500 text-zinc-100 shadow-inner"
+                        />
+                    </div>
+                )}
+
+                {hideSearch && <div className="flex-1" />}
 
                 {/* Action Matrix: all controls share h-10 and consistent type treatment */}
                 <div className="flex items-stretch border border-zinc-800 divide-x divide-zinc-800">
@@ -86,17 +92,17 @@ export function IndustrialControlBar({
                             {/* Custom Dropdown Trigger */}
                             <button
                                 onClick={() => setIsPageSizeOpen(!isPageSizeOpen)}
-                                className="h-10 px-4 flex items-center gap-3 hover:bg-zinc-900 transition-colors group cursor-pointer"
+                                className="h-10 px-4 flex items-center gap-3 hover:bg-zinc-900/60 transition-colors group cursor-pointer"
                             >
-                                <span className="text-[9px] font-bold tracking-[0.15em] uppercase text-zinc-500 whitespace-nowrap select-none">
-                                    ROWS
+                                <span className="text-[10px] font-bold tracking-tight text-zinc-500 whitespace-nowrap select-none">
+                                    Rows
                                 </span>
                                 <span className="text-[10px] font-bold font-mono tabular-nums text-zinc-100 min-w-[2ch]">
                                     {pageSize}
                                 </span>
                                 <IconChevronDown className={cn(
-                                    "w-3.5 h-3.5 text-zinc-600 transition-transform duration-200",
-                                    isPageSizeOpen ? "rotate-180 text-zinc-300" : "group-hover:text-zinc-400"
+                                    "w-3.5 h-3.5 text-zinc-500 transition-transform duration-200",
+                                    isPageSizeOpen ? "rotate-180 text-zinc-100" : "group-hover:text-zinc-300"
                                 )} />
                             </button>
 
@@ -108,7 +114,7 @@ export function IndustrialControlBar({
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: 4 }}
                                         transition={{ duration: 0.15, ease: "easeOut" }}
-                                        className="absolute top-full right-0 mt-1 w-24 bg-zinc-950 border border-zinc-800 shadow-2xl z-50 py-1"
+                                        className="absolute top-full right-0 mt-1 w-24 bg-zinc-900 border border-zinc-800 shadow-2xl z-50 py-1"
                                     >
                                         {pageSizes.map((size) => (
                                             <button
@@ -120,13 +126,13 @@ export function IndustrialControlBar({
                                                 className={cn(
                                                     "w-full px-4 py-2 text-left text-[10px] font-bold font-mono tabular-nums transition-colors flex items-center justify-between",
                                                     pageSize === size 
-                                                        ? "text-zinc-100 bg-zinc-900" 
-                                                        : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/50"
+                                                        ? "text-zinc-100 bg-zinc-800" 
+                                                        : "text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800/50"
                                                 )}
                                             >
                                                 {size}
                                                 {pageSize === size && (
-                                                    <div className="w-1 h-1 bg-zinc-100" />
+                                                    <div className="w-1 h-1 bg-foreground" />
                                                 )}
                                             </button>
                                         ))}
@@ -139,27 +145,27 @@ export function IndustrialControlBar({
                     <button
                         onClick={onRefresh}
                         disabled={isRefreshing}
-                        className="h-10 px-5 bg-zinc-950 hover:bg-zinc-900 text-[9px] font-bold uppercase tracking-widest text-zinc-300 hover:text-zinc-100 transition-all flex items-center gap-2.5 border-none disabled:opacity-50"
+                        className="h-10 px-5 bg-zinc-950 hover:bg-zinc-900 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-zinc-100 transition-all flex items-center gap-3 border-none disabled:opacity-50 group"
                     >
-                        <IconRefresh className={cn("w-3.5 h-3.5", isRefreshing && "animate-spin")} />
-                        REFRESH
+                        <IconRefresh className={cn("w-3.5 h-3.5 group-hover:text-primary transition-colors", isRefreshing && "animate-spin")} strokeWidth={2.5} />
+                        Sync
                     </button>
 
                     <button
                         onClick={onToggleAdvanced}
                         className={cn(
-                            "h-10 px-5 transition-all flex items-center gap-2.5 text-[9px] font-bold uppercase tracking-widest border-none",
+                            "h-10 px-5 transition-all flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] border-none group",
                             isAdvancedOpen
-                                ? "bg-zinc-100 text-zinc-950"
-                                : "bg-zinc-950 text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100"
+                                ? "bg-primary text-white"
+                                : "bg-zinc-950 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-100"
                         )}
                     >
-                        <IconAdjustmentsHorizontal className="w-3.5 h-3.5" />
-                        FILTER
+                        <IconAdjustmentsHorizontal className={cn("w-3.5 h-3.5", isAdvancedOpen ? "text-white" : "group-hover:text-primary transition-colors")} strokeWidth={2.5} />
+                        Filters
                         {activeFiltersCount > 0 && (
                             <div className={cn(
-                                "ml-1 px-1.5 py-0.5 text-[8px] font-black leading-none",
-                                isAdvancedOpen ? "bg-zinc-950 text-zinc-100" : "bg-zinc-800 text-zinc-100"
+                                "ml-1 px-1.5 py-0.5 text-[9px] font-black leading-none",
+                                isAdvancedOpen ? "bg-white/20 text-white" : "bg-zinc-800 text-zinc-100"
                             )}>
                                 {activeFiltersCount}
                             </div>
@@ -169,24 +175,24 @@ export function IndustrialControlBar({
                     {activeFiltersCount > 0 && (
                         <button
                             onClick={onReset}
-                            className="h-10 px-4 bg-red-950/20 hover:bg-red-900/30 text-red-400 hover:text-red-300 transition-all border-none"
-                            title="CLEAR ALL FILTERS"
+                            className="h-10 px-4 bg-rose-950/20 hover:bg-rose-900/30 text-rose-500 hover:text-rose-400 transition-all border-none"
+                            title="Reset all filters"
                         >
-                            <IconX className="w-3.5 h-3.5" />
+                            <IconX className="w-3.5 h-3.5" strokeWidth={2.5} />
                         </button>
                     )}
                 </div>
             </div>
 
             {/* Bottom Row: Registry Metadata */}
-            <div className="flex items-center justify-between px-1">
-                <div className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-400 italic">
+            <div className="flex items-center justify-between px-2">
+                <div className="text-[11px] font-medium text-zinc-500">
                     {metadataLeft || "Sync stream active"}
                 </div>
-                <div className="flex items-center gap-2 px-2 py-0.5 bg-zinc-900/50 border border-zinc-800/50">
+                <div className="flex items-center gap-2 px-2.5 py-1 bg-emerald-500/5 border border-emerald-500/10">
                     <div className="w-1.5 h-1.5 bg-emerald-500 animate-pulse" />
-                    <span className="text-[8px] font-black uppercase tracking-widest text-emerald-500">
-                        {metadataRight || "Registry Synchronized"}
+                    <span className="text-[10px] font-bold text-emerald-500 tracking-tight">
+                        {metadataRight || "Registry synchronized"}
                     </span>
                 </div>
             </div>
@@ -200,13 +206,16 @@ export function IndustrialControlBar({
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                     >
-                        <div className="p-6 bg-zinc-900 border border-zinc-800 shadow-2xl relative">
-                            {children}
+                        <div className="p-6 bg-zinc-950 border border-zinc-800 shadow-2xl relative">
+                            <div className="absolute inset-0 bg-gradient-to-b from-white/[0.01] to-transparent pointer-events-none" />
+                            <div className="relative z-10">
+                                {children}
+                            </div>
                             
                             {/* Panel Close Trigger */}
                             <button 
                                 onClick={onToggleAdvanced}
-                                className="absolute top-4 right-4 p-1 text-zinc-500 hover:text-zinc-200 transition-colors"
+                                className="absolute top-4 right-4 p-1 text-zinc-500 hover:text-zinc-100 transition-colors z-20"
                             >
                                 <IconX className="w-3.5 h-3.5" />
                             </button>
@@ -234,10 +243,10 @@ export function IndustrialFilterChip({
         <button
             onClick={onClick}
             className={cn(
-                "px-3 py-1 rounded-none text-[9px] font-bold uppercase tracking-wider transition-all border",
+                "px-3 py-1 rounded-none text-[10px] font-bold tracking-tight transition-all border",
                 active 
                     ? "bg-zinc-100 border-zinc-100 text-zinc-950" 
-                    : "bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100"
+                    : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100"
             )}
         >
             {label}
@@ -251,7 +260,7 @@ export function IndustrialFilterChip({
 export function IndustrialFilterSection({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <div className="space-y-4">
-            <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-200 border-l border-zinc-700 pl-2">
+            <h4 className="text-[10px] font-bold tracking-tight text-zinc-500 border-l border-zinc-800 pl-2">
                 {title}
             </h4>
             <div className="flex flex-wrap gap-2">

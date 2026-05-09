@@ -2,8 +2,9 @@
  * ============================================================
  * 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
  * ============================================================
- * [DATE: 2026-04-30] engineer@sistem.id
+ * [DATE: 2026-05-08] engineer@sistem.id
  * CHANGE      : Total redesign of Force Password Change gateway to Enterprise Zinc standard.
+ *               Fixed JSX malformations from previous automated edit.
  * REASON      : Maintain design parity with the new login gateway; eliminate 'Vibe Coding' aesthetic.
  * RISK        : Mandatory security step; must ensure form submission and token handling are intact.
  * MITIGATION  : Replicated exact state logic and API calls from previous production version.
@@ -16,6 +17,7 @@
 "use client";
 
 import { apiFetch, setToken } from "@/lib/api-client";
+import Image from 'next/image';
 import {
     AlertCircle,
     Check,
@@ -51,11 +53,11 @@ function calculatePasswordStrength(password: string): PasswordStrength {
 
     const strength = Math.min(score, 4);
     const strengthMap = {
-        0: { label: "Critical Weakness", color: "text-red-500" },
-        1: { label: "Weak", color: "text-amber-500" },
-        2: { label: "Fair", color: "text-yellow-500" },
-        3: { label: "Strong", color: "text-emerald-500" },
-        4: { label: "Enterprise Secure", color: "text-emerald-400" }
+        0: { label: "Critical Weakness", color: "text-destructive" },
+        1: { label: "Weak", color: "text-warning" },
+        2: { label: "Fair", color: "text-warning" },
+        3: { label: "Strong", color: "text-success" },
+        4: { label: "Enterprise Secure", color: "text-success" }
     };
     return { score: strength, ...strengthMap[strength as keyof typeof strengthMap] };
 }
@@ -120,27 +122,27 @@ function ForcePasswordChangeContent() {
     };
 
     return (
-        <div className="min-h-screen bg-[#09090b] flex font-sans text-zinc-300 selection:bg-blue-500/30">
+        <div className="min-h-screen bg-background flex font-sans text-foreground-muted selection:bg-foreground/20">
             
             {/* LEFT PANE - Security Context */}
-            <div className="hidden lg:flex lg:w-5/12 xl:w-1/2 relative bg-[#09090b] flex-col justify-between p-12 lg:p-20 lg:pb-12 border-r border-zinc-900">
+            <div className="hidden lg:flex lg:w-5/12 xl:w-1/2 relative bg-background flex-col justify-between p-12 lg:p-20 lg:pb-12 border-r border-border">
                 <div className="absolute inset-0 opacity-[0.02]" 
-                     style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+                     style={{ backgroundImage: 'radial-gradient(var(--foreground) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
 
                 <div className="relative z-10 flex flex-col h-full justify-center -mt-4">
                     <div className="flex items-center gap-4 mb-16">
-                        <div className="p-2.5 bg-zinc-900 rounded-lg border border-zinc-700 shadow-sm">
-                            <img src="/logo-cniap-icon.svg" alt="CNIAP" className="w-8 h-8 drop-shadow-sm brightness-150" />
+                        <div className="p-2.5 bg-surface-0 rounded-none border border-border shadow-sm">
+                            <Image src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} className="drop-shadow-sm brightness-150" />
                         </div>
-                        <span className="text-2xl font-bold text-zinc-100 tracking-tight">CNIAP</span>
+                        <span className="text-2xl font-bold text-foreground tracking-tight uppercase tracking-widest">CNIAP</span>
                     </div>
 
-                    <h1 className="text-4xl xl:text-[40px] font-semibold text-zinc-100 tracking-tight mb-8 leading-[1.1]">
+                    <h1 className="text-4xl xl:text-[40px] font-black text-foreground tracking-tighter mb-8 leading-[1.1] uppercase tracking-widest">
                         Security Update<br />
-                        <span className="text-zinc-500 font-medium">Mandatory Protocol</span>
+                        <span className="text-foreground-muted font-bold">Mandatory Protocol</span>
                     </h1>
 
-                    <p className="text-zinc-400 text-base max-w-md mb-12 leading-relaxed">
+                    <p className="text-foreground-muted text-base max-w-md mb-12 leading-relaxed font-bold uppercase tracking-tight">
                         To maintain system integrity and comply with NIST 800-63B standards, you are required to rotate your credentials before accessing the management plane.
                     </p>
 
@@ -151,50 +153,52 @@ function ForcePasswordChangeContent() {
                     </div>
                 </div>
 
-                <div className="relative z-10 flex items-center justify-between pt-8 border-t border-zinc-900">
+                <div className="relative z-10 flex items-center justify-between pt-8 border-t border-border">
                     <div className="flex items-center gap-2.5">
-                        <div className="h-2 w-2 rounded-full bg-rose-500 animate-pulse"></div>
-                        <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">Security Gateway Active</span>
+                        <div className="h-2 w-2 rounded-none bg-destructive animate-pulse"></div>
+                        <span className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">Security Gateway Active</span>
                     </div>
-                    <span className="text-xs font-mono text-zinc-600 tracking-widest">v{APP_VERSION}</span>
+                    <span className="text-[10px] font-mono text-foreground-muted tracking-widest">v{APP_VERSION}</span>
                 </div>
             </div>
 
             {/* RIGHT PANE - Reset Form */}
-            <div className="w-full lg:w-7/12 xl:w-1/2 flex flex-col justify-center items-center p-6 sm:p-12 relative bg-[#18181b]">
+            <div className="w-full lg:w-7/12 xl:w-1/2 flex flex-col justify-center items-center p-6 sm:p-12 relative bg-surface-0">
                 <div className="w-full max-w-[420px]">
                     
                     <div className="mb-10">
-                        <h2 className="text-2xl font-semibold text-zinc-100 tracking-tight mb-2">Update Credentials</h2>
-                        <p className="text-sm text-zinc-400">Establish a new high-entropy password.</p>
+                        <h2 className="text-2xl font-bold text-foreground tracking-widest uppercase mb-2">Update Credentials</h2>
+                        <p className="text-sm text-foreground-muted font-bold uppercase tracking-tight">Establish a new high-entropy password.</p>
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <AnimatePresence mode="wait">
                             {error && (
                                 <motion.div 
-                                            initial={{ opacity: 0, y: -10 }} 
-                                            animate={{ opacity: 1, y: 0 }} 
-                                            exit={{ opacity: 0 }}
-                                            transition={{ duration: 0.2, ease: "easeInOut" }}
-                                            className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 flex gap-3">
-                                    <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" strokeWidth={1.5} />
+                                    initial={{ opacity: 0, y: -10 }} 
+                                    animate={{ opacity: 1, y: 0 }} 
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.2, ease: "easeInOut" }}
+                                    className="bg-destructive/5 border border-destructive/20 rounded-none p-4 flex gap-3"
+                                >
+                                    <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" strokeWidth={1.5} />
                                     <div>
-                                        <p className="text-sm font-medium text-red-200">{error.message}</p>
-                                        {error.suggestion && <p className="text-xs text-red-300/70 mt-1">{error.suggestion}</p>}
+                                        <p className="text-sm font-bold text-foreground uppercase tracking-tight">{error.message}</p>
+                                        {error.suggestion && <p className="text-[10px] text-foreground-muted mt-1 font-bold uppercase tracking-widest">{error.suggestion}</p>}
                                     </div>
                                 </motion.div>
                             )}
                             {success && (
                                 <motion.div 
-                                            initial={{ opacity: 0, y: -10 }} 
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{ duration: 0.2, ease: "easeInOut" }}
-                                            className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-4 flex gap-3">
-                                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" strokeWidth={1.5} />
+                                    initial={{ opacity: 0, y: -10 }} 
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.2, ease: "easeInOut" }}
+                                    className="bg-success/5 border border-success/20 rounded-none p-4 flex gap-3"
+                                >
+                                    <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" strokeWidth={1.5} />
                                     <div>
-                                        <p className="text-sm font-medium text-emerald-200">{success}</p>
-                                        <p className="text-xs text-emerald-300/70 mt-1">Establishing secure session...</p>
+                                        <p className="text-sm font-bold text-foreground uppercase tracking-tight">{success}</p>
+                                        <p className="text-[10px] text-foreground-muted mt-1 font-bold uppercase tracking-widest">Establishing secure session...</p>
                                     </div>
                                 </motion.div>
                             )}
@@ -203,14 +207,14 @@ function ForcePasswordChangeContent() {
                         <div className="space-y-5">
                             {/* Current Password */}
                             <div className="space-y-3">
-                                <Label className="text-sm font-medium text-zinc-300">Current Password</Label>
+                                <Label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">Current Password</Label>
                                 <div className="relative">
                                     <Input name="current_password" type={showPassword.current ? "text" : "password"}
                                            value={formData.current_password} onChange={handleChange} required
-                                           className="block w-full h-11 bg-zinc-800 border-zinc-700 hover:border-zinc-600 text-zinc-100 rounded-lg pl-4 pr-11 focus:ring-1 focus:ring-blue-500/40 focus:border-blue-500 transition-colors placeholder:text-zinc-400 text-sm shadow-sm"
+                                           className="block w-full h-11 bg-background border border-border hover:border-border-strong text-foreground rounded-none pl-4 pr-11 focus:ring-0 focus:border-foreground-muted transition-colors placeholder:text-foreground-muted/50 text-sm shadow-sm"
                                            placeholder="••••••••" disabled={isSubmitting} />
                                     <button type="button" onClick={() => setShowPassword(p => ({...p, current: !p.current}))}
-                                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-zinc-300 transition-colors">
+                                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-foreground-muted hover:text-foreground transition-colors">
                                         {showPassword.current ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                                     </button>
                                 </div>
@@ -219,9 +223,9 @@ function ForcePasswordChangeContent() {
                             {/* New Password */}
                             <div className="space-y-3">
                                 <div className="flex justify-between items-end">
-                                    <Label className="text-sm font-medium text-zinc-300">New Password</Label>
+                                    <Label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">New Password</Label>
                                     {formData.new_password && (
-                                        <span className={`text-[10px] font-bold uppercase tracking-wider ${passwordStrength.color}`}>
+                                        <span className={`text-[10px] font-bold uppercase tracking-widest ${passwordStrength.color}`}>
                                             {passwordStrength.label}
                                         </span>
                                     )}
@@ -229,10 +233,10 @@ function ForcePasswordChangeContent() {
                                 <div className="relative">
                                     <Input name="new_password" type={showPassword.new ? "text" : "password"}
                                            value={formData.new_password} onChange={handleChange} required
-                                           className="block w-full h-11 bg-zinc-800 border-zinc-700 hover:border-zinc-600 text-zinc-100 rounded-lg pl-4 pr-11 focus:ring-1 focus:ring-blue-500/40 focus:border-blue-500 transition-colors placeholder:text-zinc-400 text-sm shadow-sm"
+                                           className="block w-full h-11 bg-background border border-border hover:border-border-strong text-foreground rounded-none pl-4 pr-11 focus:ring-0 focus:border-foreground-muted transition-colors placeholder:text-foreground-muted/50 text-sm shadow-sm"
                                            placeholder="High-entropy password" disabled={isSubmitting} />
                                     <button type="button" onClick={() => setShowPassword(p => ({...p, new: !p.new}))}
-                                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-zinc-300 transition-colors">
+                                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-foreground-muted hover:text-foreground transition-colors">
                                         {showPassword.new ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                                     </button>
                                 </div>
@@ -242,16 +246,16 @@ function ForcePasswordChangeContent() {
                                     <div className="pt-1 space-y-3">
                                         <div className="flex gap-1">
                                             {[0, 1, 2, 3, 4].map((i) => (
-                                                <div key={i} className={`h-1 flex-1 rounded-full transition-all duration-500 ${
-                                                    i <= passwordStrength.score ? (i <= 1 ? 'bg-red-500' : i === 2 ? 'bg-amber-500' : 'bg-emerald-500') : 'bg-zinc-800'
+                                                <div key={i} className={`h-1 flex-1 rounded-none transition-all duration-500 ${
+                                                    i <= passwordStrength.score ? (i <= 1 ? 'bg-destructive' : i === 2 ? 'bg-warning' : 'bg-success') : 'bg-surface-2'
                                                 }`} />
                                             ))}
                                         </div>
-                                        <div className="grid grid-cols-2 gap-2 p-3 bg-zinc-950/50 border border-zinc-800/50 rounded-lg">
+                                        <div className="grid grid-cols-2 gap-2 p-3 bg-background border border-border rounded-none">
                                             {passwordRequirements.map((req, idx) => (
                                                 <div key={idx} className="flex items-center gap-2">
-                                                    {req.met ? <Check className="w-3 h-3 text-emerald-500" /> : <div className="w-3 h-3 border border-zinc-700 rounded-full" />}
-                                                    <span className={`text-[10px] font-medium ${req.met ? 'text-zinc-300' : 'text-zinc-600'}`}>{req.label}</span>
+                                                    {req.met ? <Check className="w-3 h-3 text-success" /> : <div className="w-3 h-3 border border-border rounded-none" />}
+                                                    <span className={`text-[10px] font-bold uppercase tracking-widest ${req.met ? 'text-foreground' : 'text-foreground-muted'}`}>{req.label}</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -261,38 +265,38 @@ function ForcePasswordChangeContent() {
 
                             {/* Confirm Password */}
                             <div className="space-y-3">
-                                <Label className="text-sm font-medium text-zinc-300">Confirm New Password</Label>
+                                <Label className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">Confirm New Password</Label>
                                 <div className="relative">
                                     <Input name="confirm_password" type={showPassword.confirm ? "text" : "password"}
                                            value={formData.confirm_password} onChange={handleChange} required
-                                           className="block w-full h-11 bg-zinc-800 border-zinc-700 hover:border-zinc-600 text-zinc-100 rounded-lg pl-4 pr-11 focus:ring-1 focus:ring-blue-500/40 focus:border-blue-500 transition-colors placeholder:text-zinc-400 text-sm shadow-sm"
+                                           className="block w-full h-11 bg-background border border-border hover:border-border-strong text-foreground rounded-none pl-4 pr-11 focus:ring-0 focus:border-foreground-muted transition-colors placeholder:text-foreground-muted/50 text-sm shadow-sm"
                                            placeholder="Verify new password" disabled={isSubmitting} />
                                     <button type="button" onClick={() => setShowPassword(p => ({...p, confirm: !p.confirm}))}
-                                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-zinc-300 transition-colors">
+                                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-foreground-muted hover:text-foreground transition-colors">
                                         {showPassword.confirm ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                                     </button>
                                 </div>
                                 {formData.confirm_password && !passwordsMatch && (
-                                    <p className="text-[10px] text-red-500 font-medium ml-1">Passwords do not match</p>
+                                    <p className="text-[10px] text-destructive font-bold uppercase tracking-widest ml-1">Passwords do not match</p>
                                 )}
                             </div>
                         </div>
 
                         <Button type="submit" disabled={isSubmitting || !allRequirementsMet || !passwordsMatch}
-                                className="w-full h-11 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 text-white rounded-lg font-medium transition-all mt-4 text-sm flex items-center justify-center gap-2 shadow-sm">
+                                className="w-full h-11 bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 rounded-none font-black transition-all mt-4 text-sm flex items-center justify-center gap-2 shadow-sm">
                             {isSubmitting ? (
-                                <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Updating...</>
+                                <><div className="w-4 h-4 border-2 border-background/30 border-t-background rounded-full animate-spin" />Updating...</>
                             ) : (
-                                <><span className="text-xs font-bold uppercase tracking-wider">Confirm Identity Update</span><ArrowRight size={16} strokeWidth={1.5} /></>
+                                <><span className="text-[10px] font-black uppercase tracking-[0.2em]">Confirm Identity Update</span><ArrowRight size={16} strokeWidth={1.5} /></>
                             )}
                         </Button>
                     </form>
                 </div>
 
-                <div className="absolute bottom-12 w-full px-12 lg:px-20 flex justify-center items-center text-xs text-zinc-600">
+                <div className="absolute bottom-12 w-full px-12 lg:px-20 flex justify-center items-center text-xs text-foreground-muted">
                     <div className="flex items-center gap-2">
-                        <Lock size={12} className="text-zinc-500" strokeWidth={1.5} />
-                        <span className="uppercase tracking-widest font-mono font-medium text-[10px]">Cryptographically Secure Channel</span>
+                        <Lock size={12} className="text-foreground-muted" strokeWidth={1.5} />
+                        <span className="uppercase tracking-[0.3em] font-mono font-bold text-[9px]">Cryptographically Secure Channel</span>
                     </div>
                 </div>
             </div>
@@ -302,18 +306,18 @@ function ForcePasswordChangeContent() {
 
 function FeatureItem({ icon: Icon, text }: { icon: React.ElementType, text: string }) {
     return (
-        <div className="flex items-center gap-4 text-zinc-400">
-            <div className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-md bg-zinc-800/50 border border-zinc-700/50">
-                <Icon className="w-4 h-4 text-zinc-100 drop-shadow-sm" strokeWidth={1.5} />
+        <div className="flex items-center gap-4 text-foreground-muted">
+            <div className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-none bg-surface-1 border border-border">
+                <Icon className="w-4 h-4 text-foreground-muted drop-shadow-sm" strokeWidth={1.5} />
             </div>
-            <span className="text-sm font-medium">{text}</span>
+            <span className="text-[11px] font-bold uppercase tracking-widest">{text}</span>
         </div>
     );
 }
 
 export default function ForcePasswordChangePage() {
     return (
-        <Suspense fallback={<div className="h-screen w-full bg-[#09090b] flex items-center justify-center text-zinc-500">Initializing Security Gateway...</div>}>
+        <Suspense fallback={<div className="h-screen w-full bg-background flex items-center justify-center text-foreground-muted font-bold uppercase tracking-widest">Initializing Security Gateway...</div>}>
             <ForcePasswordChangeContent />
         </Suspense>
     );

@@ -104,7 +104,9 @@ class RadiusBandwidthProfileRead(RadiusBandwidthProfileBase):
 # ==============================================================================
 
 
-class RadiusBandwidthProfile(RadiusBandwidthProfileBase, VersionedModelMixin, table=True):
+class RadiusBandwidthProfile(
+    RadiusBandwidthProfileBase, VersionedModelMixin, table=True
+):
     """[QoS] Bandwidth Profile / Speed Limit.
     Equivalent to Mikrotik Simple Queue Rate Limits.
     """
@@ -195,6 +197,7 @@ class RadiusBandwidthProfile(RadiusBandwidthProfileBase, VersionedModelMixin, ta
 
         # Space separated
         return f"{base} {burst} {threshold} {time} {prio} {min_l}"
+
 
 RadiusBandwidthProfileRead.model_rebuild()
 RadiusBandwidthProfile.model_rebuild()

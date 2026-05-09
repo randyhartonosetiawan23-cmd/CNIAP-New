@@ -14,21 +14,22 @@ import {
     useReactTable,
     type SortingState,
     type ColumnDef,
+    type HeaderContext,
+    type CellContext,
 } from '@tanstack/react-table';
 import {
-    ChevronLeft,
-    ChevronRight,
-    Search,
-    Plus,
-    RefreshCw,
-    ArrowUp,
-    ArrowDown,
-    FileX2,
-    Trash2,
-    Pencil
-} from 'lucide-react';
-import { IconArrowsSort as ArrowsSort } from '@tabler/icons-react';
-import { Button } from './Button';
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconSearch as Search,
+    IconPlus as Plus,
+    IconRefresh as Refresh,
+    IconArrowUp as ArrowUp,
+    IconArrowDown as ArrowDown,
+    IconFileX as FileX2,
+    IconTrash as Trash2,
+    IconPencil as Pencil,
+    IconArrowsSort as ArrowsSort
+} from '@tabler/icons-react';
 import { Input } from './Input';
 import { Checkbox } from './Checkbox';
 import { cn } from '@/lib/utils';
@@ -39,8 +40,10 @@ export interface Column<T> {
     cell?: (item: T) => React.ReactNode;
     sortable?: boolean;
     width?: string;
-    className?: string; // Additional classes for td/th
+    className?: string; 
+    align?: 'left' | 'center' | 'right';
     id?: string;
+    columns?: Column<T>[];
 }
 
 interface DataTableProps<T> {
@@ -50,7 +53,7 @@ interface DataTableProps<T> {
     onDelete?: (item: T) => void;
     onCreate?: () => void;
     onRefresh?: () => void;
-    title: React.ReactNode;
+    title?: React.ReactNode;
     loading?: boolean;
     enableSearch?: boolean;
     searchPlaceholder?: string;
@@ -69,6 +72,11 @@ interface DataTableProps<T> {
     _selectedRows?: T[];
     density?: 'compact' | 'normal' | 'relaxed';
     actions?: (item: T) => React.ReactNode;
+    hidePagination?: boolean;
+    borderless?: boolean;
+    rowClassName?: string | ((item: T) => string);
+    footer?: React.ReactNode | ((table: any) => React.ReactNode);
+    minRows?: number;
 }
 
 export function DataTable<T extends { id: number | string }>({
@@ -81,11 +89,11 @@ export function DataTable<T extends { id: number | string }>({
     title,
     loading = false,
     enableSearch = false,
-    searchPlaceholder = "Search...",
+    searchPlaceholder = "Search infrastructure...",
     searchComponent,
     emptyIcon,
-    emptyTitle = "No data found",
-    emptyDescription = "No results match your criteria",
+    emptyTitle = "No Results Found",
+    emptyDescription = "System criteria returned zero results for this segment.",
     totalCount,
     page = 1,
     pageSize = 20,
@@ -95,14 +103,92 @@ export function DataTable<T extends { id: number | string }>({
     enableRowSelection = false,
     onSelectionChange,
     _selectedRows = [],
-    density = 'normal',
+    density = 'compact',
     actions,
+    hidePagination = false,
+    borderless = false,
+    rowClassName,
+    footer,
+    minRows = 10,
 }: DataTableProps<T>) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
-    const [rowSelection, setRowSelection] = useState({});
+    const [rowSelection, setRowSelection] = React.useState({});
+    const isClientSide = clientSidePagination || (!onPageChange && !totalCount);
+    const [pagination, setPagination] = React.useState({
+        pageIndex: isClientSide ? 0 : page - 1,
+        pageSize: pageSize,
+    });
 
     const tableColumns = React.useMemo<ColumnDef<T>[]>(() => {
+        const mapColumn = (col: Column<T>): ColumnDef<T> => {
+            const columnDef: ColumnDef<T> = {
+                id: col.id || (col.accessorKey as string) || col.header,
+                ...(col.accessorKey ? { accessorKey: col.accessorKey as string } : {}),
+                header: ({ column }: HeaderContext<T, unknown>) => {
+                    const isSorted = column.getIsSorted?.() || false;
+                    return (
+                        <div
+                            className={cn(
+                                "flex items-center gap-2 transition-all group py-1",
+                                col.align === 'right' ? "justify-end" : col.align === 'center' ? "justify-center" : "justify-start",
+                                col.sortable ? "cursor-pointer select-none" : ""
+                            )}
+                            onClick={() => {
+                                if (!col.sortable) return;
+                                const current = column.getIsSorted();
+                                if (!current) column.toggleSorting(false);
+                                else if (current === 'asc') column.toggleSorting(true);
+                                else column.clearSorting();
+                            }}
+                        >
+                            <span className={cn(
+                                "text-[10px] font-bold tracking-tight transition-colors uppercase",
+                                isSorted ? "text-primary" : "text-zinc-300 group-hover:text-zinc-100"
+                            )}>
+                                {col.header}
+                            </span>
+                            {col.sortable && (
+                                <div className={cn(
+                                    "transition-all duration-300",
+                                    isSorted ? "opacity-100 scale-110" : "opacity-0 group-hover:opacity-40 scale-90"
+                                )}>
+                                    {isSorted === 'asc' && <ArrowUp className="w-3 h-3 text-primary" />}
+                                    {isSorted === 'desc' && <ArrowDown className="w-3 h-3 text-primary" />}
+                                    {!isSorted && <ArrowsSort className="w-3 h-3 text-zinc-500" />}
+                                </div>
+                            )}
+                        </div>
+                    );
+                },
+                cell: ({ row }: CellContext<T, unknown>) => {
+                    const cellContent = col.cell ? col.cell(row.original) : (col.accessorKey ? ((row.original as Record<string, unknown>)[col.accessorKey as string] ?? '-') : '-');
+                    return (
+                        <div className={cn(
+                            "font-mono tabular-nums tracking-tight transition-colors duration-200",
+                            isClientSide && "text-[11.5px]"
+                        )}>
+                            {cellContent as React.ReactNode}
+                        </div>
+                    );
+                },
+                enableSorting: col.sortable,
+                meta: {
+                    className: col.className,
+                    align: col.align
+                }
+            };
+
+            if (col.columns) {
+                return {
+                    ...columnDef,
+                    columns: col.columns.map(mapColumn)
+                };
+            }
+
+            return columnDef;
+        };
+
         const baseCols: ColumnDef<T>[] = [];
 
         if (enableRowSelection) {
@@ -113,7 +199,7 @@ export function DataTable<T extends { id: number | string }>({
                         <Checkbox
                             checked={table.getIsAllPageRowsSelected()}
                             onCheckedChange={(val) => table.toggleAllPageRowsSelected(val)}
-                            className="scale-90"
+                            className="scale-75"
                         />
                     </div>
                 ),
@@ -123,101 +209,57 @@ export function DataTable<T extends { id: number | string }>({
                             checked={row.getIsSelected()}
                             disabled={!row.getCanSelect()}
                             onCheckedChange={(val) => row.toggleSelected(val)}
-                            className="scale-90"
+                            className="scale-75"
                         />
                     </div>
                 ),
                 enableSorting: false,
-                size: 40,
+                size: 32,
             });
         }
 
-        baseCols.push(...columns.map((col): ColumnDef<T> => ({
-            id: col.accessorKey as string || col.header,
-            accessorKey: col.accessorKey as string,
-            header: ({ column }) => {
-                const isSorted = column.getIsSorted();
-                return (
-                    <div
-                        className={cn(
-                            "flex items-center gap-2 transition-colors",
-                            col.sortable ? "cursor-pointer select-none group" : ""
-                        )}
-                        onClick={() => {
-                            if (!col.sortable) return;
-                            const current = column.getIsSorted();
-                            if (!current) column.toggleSorting(false);
-                            else if (current === 'asc') column.toggleSorting(true);
-                            else column.clearSorting();
-                        }}
-                    >
-                        <span className={cn(
-                            "transition-colors",
-                            isSorted ? "text-zinc-100" : "text-zinc-400 group-hover:text-zinc-100"
-                        )}>
-                            {col.header}
-                        </span>
-                        {col.sortable && (
-                            <div className={cn(
-                                "transition-all duration-200",
-                                isSorted ? "opacity-100 scale-110" : "opacity-20 group-hover:opacity-50 scale-100"
-                            )}>
-                                {isSorted === 'asc' && <ArrowUp className="w-3.5 h-3.5 text-primary brightness-125" />}
-                                {isSorted === 'desc' && <ArrowDown className="w-3.5 h-3.5 text-primary brightness-125" />}
-                                {!isSorted && <ArrowsSort className="w-3.5 h-3.5 text-zinc-500" />}
-                            </div>
-                        )}
-                    </div>
-                );
-            },
-            cell: ({ row }) => {
-                if (col.cell) return col.cell(row.original);
-                return (row.original as Record<string, unknown>)[col.accessorKey as string] ?? '-';
-            },
-            enableSorting: col.sortable,
-            meta: { className: col.className }
-        })));
+        baseCols.push(...columns.map(mapColumn));
 
         if (actions || onEdit || onDelete) {
             baseCols.push({
                 id: 'actions',
-                header: 'Actions',
+                header: () => (
+                    <div className="flex items-center justify-end px-1">
+                        <span className="text-[10px] font-bold tracking-tight text-zinc-300 uppercase">Options</span>
+                    </div>
+                ),
                 cell: ({ row }) => (
-                    <div className="flex items-center justify-end gap-2 px-2">
+                    <div className="flex items-center justify-end gap-1.5 px-1">
                         {actions ? actions(row.original) : (
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
                                 {onEdit && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
+                                    <button
                                         onClick={() => onEdit(row.original)}
-                                        className="h-8 w-8 text-zinc-500 hover:text-primary hover:bg-primary/10"
+                                        className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-primary hover:bg-primary/5 transition-all"
                                     >
-                                        <Pencil className="w-4 h-4" />
-                                    </Button>
+                                        <Pencil className="w-3.5 h-3.5" />
+                                    </button>
                                 )}
                                 {onDelete && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
+                                    <button
                                         onClick={() => onDelete(row.original)}
-                                        className="h-8 w-8 text-zinc-500 hover:text-destructive hover:bg-destructive/10"
+                                        className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-destructive hover:bg-destructive/5 transition-all"
                                     >
-                                        <Trash2 className="w-4 h-4" />
-                                    </Button>
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
                                 )}
                             </div>
                         )}
                     </div>
                 ),
+                size: 60,
             });
         }
 
         return baseCols;
-    }, [columns, onEdit, onDelete, enableRowSelection, actions]);
+    }, [columns, onEdit, onDelete, enableRowSelection, actions, isClientSide]);
 
-    const isClientSide = clientSidePagination || (!onPageChange && !totalCount);
-
+    // eslint-disable-next-line react-hooks/incompatible-library
     const table = useReactTable({
         data,
         columns: tableColumns,
@@ -225,11 +267,9 @@ export function DataTable<T extends { id: number | string }>({
             sorting,
             globalFilter,
             rowSelection,
-            pagination: {
-                pageIndex: isClientSide ? 0 : page - 1,
-                pageSize: pageSize,
-            },
+            pagination,
         },
+        onPaginationChange: setPagination,
         getRowId: (row) => String(row.id),
         onSortingChange: setSorting,
         onGlobalFilterChange: setGlobalFilter,
@@ -258,43 +298,47 @@ export function DataTable<T extends { id: number | string }>({
     };
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-1">
-                <div className="flex flex-col gap-1">
-                    <div className="text-lg font-black tracking-tight text-zinc-100 uppercase">{title}</div>
-                </div>
+        <div className="flex flex-col gap-3">
+            {(title || onRefresh || onCreate) && (
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-1">
+                    <div className="flex flex-col gap-1">
+                        {title && <div className="text-[13px] font-semibold text-foreground-secondary">{title}</div>}
+                    </div>
 
-                <div className="flex items-center gap-2">
-                    {onRefresh && (
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={onRefresh}
-                            className="h-8 w-8 bg-zinc-900 border-zinc-800 hover:bg-zinc-800"
-                            disabled={loading}
-                        >
-                            <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
-                        </Button>
-                    )}
-                    {onCreate && (
-                        <Button onClick={onCreate} className="h-8 text-xs font-bold uppercase tracking-widest px-4">
-                            <Plus className="w-3.5 h-3.5 mr-2" />
-                            Add Asset
-                        </Button>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                        {onRefresh && (
+                            <button
+                                onClick={onRefresh}
+                                className="h-8 px-3 bg-surface-1 border border-border/40 text-muted-foreground hover:text-primary hover:border-primary/40 transition-all text-[10px] font-bold tracking-widest flex items-center gap-2"
+                                disabled={loading}
+                            >
+                                <Refresh className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
+                                <span>Sync</span>
+                            </button>
+                        )}
+                        {onCreate && (
+                            <button 
+                                onClick={onCreate} 
+                                className="h-8 bg-primary text-white text-[10px] font-bold px-4 tracking-widest shadow-[0_0_15px_rgba(0,111,255,0.2)] hover:shadow-[0_0_25px_rgba(0,111,255,0.4)] transition-all"
+                            >
+                                <Plus className="w-3.5 h-3.5 mr-2 inline" />
+                                Add Node
+                            </button>
+                        )}
+                    </div>
                 </div>
-            </div>
+            )}
 
             {(enableSearch || searchComponent) && (
-                <div className="flex flex-col sm:flex-row gap-4 items-center">
+                <div className="flex flex-col sm:flex-row gap-3 items-center">
                     {enableSearch && (
                         <div className="relative flex-1 w-full sm:max-w-md group">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500/80 group-focus-within:text-primary transition-colors" />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600 group-focus-within:text-primary transition-all" />
                             <Input
                                 value={globalFilter ?? ''}
                                 onChange={(e) => setGlobalFilter(e.target.value)}
                                 placeholder={searchPlaceholder}
-                                className="pl-10 bg-zinc-900 border-zinc-800 focus:bg-zinc-800 transition-all h-9 text-xs font-bold uppercase tracking-widest rounded-none"
+                                className="pl-10 bg-surface-1/50 border-border/40 focus:border-primary/40 transition-all h-9 text-[11px] font-medium tracking-tight rounded-none placeholder:text-zinc-700"
                             />
                         </div>
                     )}
@@ -302,24 +346,29 @@ export function DataTable<T extends { id: number | string }>({
                 </div>
             )}
 
-            <div className="rounded-none bg-zinc-950 border border-zinc-800 overflow-hidden flex flex-col shadow-none">
+            <div className={cn(
+                "rounded-none bg-surface-0 overflow-hidden flex flex-col shadow-none border-t border-border/60",
+                !borderless && "border-x border-b border-border/60"
+            )}>
                 <div className="overflow-x-auto custom-scrollbar relative">
                     <table className="w-full text-sm text-left border-collapse">
                         <thead className={cn(
-                            "text-[10px] uppercase font-black tracking-[0.2em] text-zinc-400 bg-zinc-900 border-b border-zinc-800",
+                            "bg-surface-1/80 backdrop-blur-sm border-b border-border/60",
                             stickyHeader && "sticky top-0 z-10"
                         )}>
                             {table.getHeaderGroups().map(headerGroup => (
                                 <tr key={headerGroup.id}>
                                     {headerGroup.headers.map(header => {
-                                        const meta = header.column.columnDef.meta as { className?: string };
+                                        const meta = header.column.columnDef.meta as { className?: string; align?: string };
                                         return (
                                             <th
                                                 key={header.id}
+                                                colSpan={header.colSpan}
                                                 className={cn(
-                                                    header.id === 'select' ? 'px-4' : 'px-6',
-                                                    density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4',
-                                                    'whitespace-nowrap align-middle',
+                                                    header.id === 'select' ? 'px-3' : 'px-4',
+                                                    density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4',
+                                                    'whitespace-nowrap align-middle border-r border-border/20 last:border-0',
+                                                    meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
                                                     meta?.className
                                                 )}
                                                 style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
@@ -331,28 +380,28 @@ export function DataTable<T extends { id: number | string }>({
                                 </tr>
                             ))}
                         </thead>
-                        <tbody className="divide-y divide-border/40">
+                        <tbody className="divide-y divide-border/20 bg-surface-0/40">
                             {loading ? (
-                                Array.from({ length: 5 }).map((_, i) => (
-                                    <tr key={i} className="border-b border-zinc-800/20">
+                                Array.from({ length: 10 }).map((_, i) => (
+                                    <tr key={i} className="border-b border-border/10">
                                         {tableColumns.map((_, j) => (
                                             <td key={j} className={cn(
-                                                "px-6",
+                                                "px-4",
                                                 density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4'
                                             )}>
-                                                <div className="h-4 bg-zinc-900 animate-pulse w-full rounded-none" />
+                                                <div className="h-3 bg-surface-1/40 animate-pulse w-full rounded-none" />
                                             </td>
                                         ))}
                                     </tr>
                                 ))
                             ) : table.getRowModel().rows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={tableColumns.length} className="px-6 py-20 text-center">
-                                        <div className="flex flex-col items-center gap-3 opacity-40">
-                                            {emptyIcon || <FileX2 className="w-8 h-8" />}
+                                    <td colSpan={tableColumns.length} className="px-4 py-20 text-center bg-surface-0">
+                                        <div className="flex flex-col items-center gap-3 opacity-30">
+                                            {emptyIcon || <FileX2 className="w-10 h-10" strokeWidth={1} />}
                                             <div className="flex flex-col gap-1">
-                                                <div className="text-[10px] font-black uppercase tracking-widest text-zinc-100">{emptyTitle}</div>
-                                                <div className="text-[9px] font-bold uppercase tracking-widest text-zinc-500">{emptyDescription}</div>
+                                                <div className="text-[11px] font-semibold text-foreground">{emptyTitle}</div>
+                                                    <div className="text-[10px] font-medium text-muted-foreground">{emptyDescription}</div>
                                             </div>
                                         </div>
                                     </td>
@@ -362,24 +411,26 @@ export function DataTable<T extends { id: number | string }>({
                                     <tr
                                         key={row.id}
                                         className={cn(
-                                            "group transition-colors border-b border-zinc-800/20 last:border-0",
-                                            row.getIsSelected() ? "bg-primary/5" : "hover:bg-zinc-900/50"
+                                            "group transition-all duration-150 last:border-0",
+                                            row.getIsSelected() ? "bg-primary/5" : "hover:bg-primary/[0.03]",
+                                            typeof rowClassName === 'function' ? rowClassName(row.original) : rowClassName
                                         )}
                                     >
                                         {row.getVisibleCells().map((cell, i) => {
-                                            const meta = cell.column.columnDef.meta as { className?: string };
+                                            const meta = cell.column.columnDef.meta as { className?: string; align?: string };
                                             return (
                                                 <td
                                                     key={cell.id}
                                                     className={cn(
-                                                        cell.column.id === 'select' ? 'px-4' : 'px-6',
+                                                        cell.column.id === 'select' ? 'px-3' : 'px-4',
                                                         density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4',
-                                                        'align-middle relative transition-colors',
+                                                        'align-middle relative transition-colors border-r border-border/10 last:border-0',
+                                                        meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
                                                         meta?.className
                                                     )}
                                                 >
                                                     {i === 0 && row.getIsSelected() && (
-                                                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />
+                                                        <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary shadow-[0_0_8px_rgba(0,111,255,0.6)]" />
                                                     )}
                                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                                 </td>
@@ -388,35 +439,56 @@ export function DataTable<T extends { id: number | string }>({
                                     </tr>
                                 ))
                             )}
+
+                            {/* Fill empty rows to maintain consistent height */}
+                            {!loading && table.getRowModel().rows.length < minRows && (
+                                Array.from({ length: minRows - table.getRowModel().rows.length }).map((_, i) => (
+                                    <tr key={`empty-${i}`} className="border-b border-border/5 last:border-0 opacity-20">
+                                        {tableColumns.map((_, j) => (
+                                            <td key={j} className={cn(
+                                                "px-4",
+                                                density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4'
+                                            )}>
+                                                <div className="h-4" />
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))
+                            )}
+
+                            {footer && (
+                                <tr className="bg-zinc-900 border-t border-zinc-800 sticky bottom-0 z-10 backdrop-blur-md">
+                                    {typeof footer === 'function' ? footer(table) : footer}
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>
 
-                <div className="p-4 border-t border-zinc-800 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-zinc-500/90 bg-zinc-900/50">
-                    <div>
-                        Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}
+                {!hidePagination && !footer && (
+                    <div className="p-3 border-t border-border/60 flex items-center justify-between text-[10px] font-bold text-muted-foreground bg-surface-1/40 tracking-widest">
+                        <div className="flex items-center gap-4">
+                            <span>Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}</span>
+                            {totalCount && <span className="text-zinc-700">| Total: {totalCount} Records</span>}
+                        </div>
+                        <div className="flex gap-1">
+                            <button
+                                onClick={() => handlePageChange(table.getState().pagination.pageIndex - 1)}
+                                disabled={!table.getCanPreviousPage()}
+                                className="h-7 px-3 bg-surface-1 border border-border/40 text-muted-foreground hover:text-primary disabled:opacity-30 transition-all flex items-center"
+                            >
+                                <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button
+                                onClick={() => handlePageChange(table.getState().pagination.pageIndex + 1)}
+                                disabled={!table.getCanNextPage()}
+                                className="h-7 px-3 bg-surface-1 border border-border/40 text-muted-foreground hover:text-primary disabled:opacity-30 transition-all flex items-center"
+                            >
+                                <ChevronRight className="w-4 h-4" />
+                            </button>
+                        </div>
                     </div>
-                    <div className="flex gap-1">
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => handlePageChange(table.getState().pagination.pageIndex - 1)}
-                            disabled={!table.getCanPreviousPage()}
-                            className="h-7 w-7 bg-zinc-900 border-zinc-800"
-                        >
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => handlePageChange(table.getState().pagination.pageIndex + 1)}
-                            disabled={!table.getCanNextPage()}
-                            className="h-7 w-7 bg-zinc-900 border-zinc-800"
-                        >
-                            <ChevronRight className="w-3.5 h-3.5" />
-                        </Button>
-                    </div>
-                </div>
+                )}
             </div>
         </div>
     );

@@ -151,20 +151,20 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
     if (!isMounted) return (
         <div className="px-4 md:px-8 pb-24 min-h-screen">
             <div className="pt-8 mb-6 space-y-2">
-                <div className="h-8 w-64 rounded-lg bg-[rgba(255,255,255,0.05)] animate-pulse" />
-                <div className="h-4 w-96 rounded-md bg-[rgba(255,255,255,0.05)] animate-pulse" />
+                <div className="h-8 w-64 rounded-none bg-surface-1 animate-pulse" />
+                <div className="h-4 w-96 rounded-none bg-surface-1 animate-pulse" />
             </div>
             <div className="flex gap-2 mb-6">
                 {[...Array(4)].map((_, i) => (
-                    <div key={i} className="h-9 w-36 rounded-full bg-[rgba(255,255,255,0.05)] animate-pulse" style={{ animationDelay: `${i * 0.1}s` }} />
+                    <div key={i} className="h-9 w-36 rounded-none bg-surface-1 animate-pulse" style={{ animationDelay: `${i * 0.1}s` }} />
                 ))}
             </div>
             <div className="grid grid-cols-12 gap-4">
-                <div className="col-span-12 h-24 rounded-2xl bg-[rgba(255,255,255,0.05)] animate-pulse" />
-                <div className="col-span-8 h-64 rounded-2xl bg-[rgba(255,255,255,0.05)] animate-pulse" style={{ animationDelay: '0.1s' }} />
-                <div className="col-span-4 h-64 rounded-2xl bg-[rgba(255,255,255,0.05)] animate-pulse" style={{ animationDelay: '0.15s' }} />
-                <div className="col-span-6 h-48 rounded-2xl bg-[rgba(255,255,255,0.05)] animate-pulse" style={{ animationDelay: '0.2s' }} />
-                <div className="col-span-6 h-48 rounded-2xl bg-[rgba(255,255,255,0.05)] animate-pulse" style={{ animationDelay: '0.25s' }} />
+                <div className="col-span-12 h-24 rounded-none bg-surface-1 animate-pulse" />
+                <div className="col-span-8 h-64 rounded-none bg-surface-1 animate-pulse" style={{ animationDelay: '0.1s' }} />
+                <div className="col-span-4 h-64 rounded-none bg-surface-1 animate-pulse" style={{ animationDelay: '0.15s' }} />
+                <div className="col-span-6 h-48 rounded-none bg-surface-1 animate-pulse" style={{ animationDelay: '0.2s' }} />
+                <div className="col-span-6 h-48 rounded-none bg-surface-1 animate-pulse" style={{ animationDelay: '0.25s' }} />
             </div>
         </div>
     );
@@ -174,8 +174,8 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
 
     return (
         <div ref={containerRef} className={cn(
-            "pb-24 transition-all duration-700 min-h-screen bg-[#0a0b0e] bg-[radial-gradient(#1f2230_1px,transparent_1px)] bg-[size:32px_32px] rounded-md",
-            isTheaterMode ? "pt-10 bg-[#050505] px-4 md:px-10" : ""
+            "pb-24 transition-all duration-700 min-h-screen bg-background bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[size:32px_32px] rounded-none",
+            isTheaterMode ? "pt-10 bg-background px-4 md:px-10" : ""
         )}>
             {/* Standardized Page Header - Hidden in Theater Mode */}
             {!isTheaterMode && (
@@ -197,7 +197,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                         initial={{ opacity: 0, x: 10 }}
                                         animate={{ opacity: 1, x: 0 }}
                                         exit={{ opacity: 0 }}
-                                        className="flex items-center gap-1.5 text-emerald-500 text-[10px] font-bold uppercase tracking-widest bg-emerald-500/5 px-3 py-1.5 rounded-md border border-emerald-500/20"
+                                        className="flex items-center gap-1.5 text-success text-[10px] font-bold uppercase tracking-widest bg-success/5 px-3 py-1.5 rounded-none border border-success/20"
                                     >
                                         <CloudCheck className="w-3.5 h-3.5" />
                                         <span>Sync Complete</span>
@@ -208,7 +208,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                             <Button
                                 onClick={toggleTheaterMode}
                                 variant={isTheaterMode ? "default" : "outline"}
-                                className="h-8 gap-2 bg-[#0a0b0e] border-[#1f2230] hover:bg-[#161922] text-[10px] font-bold uppercase tracking-widest rounded-md"
+                                className="h-8 gap-2 bg-surface-0 border border-border hover:bg-surface-1 text-foreground text-[10px] font-bold uppercase tracking-widest rounded-none"
                             >
                                 {isTheaterMode ? (
                                     <>
@@ -227,8 +227,8 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                 onClick={() => setIsEditing(!isEditing)}
                                 variant={isEditing ? "default" : "outline"}
                                 className={cn(
-                                    "h-8 gap-2 text-[10px] font-bold uppercase tracking-widest rounded-md",
-                                    isEditing ? "bg-blue-600 hover:bg-blue-700" : "bg-[#0a0b0e] border-[#1f2230] hover:bg-[#161922]"
+                                    "h-8 gap-2 text-[10px] font-bold uppercase tracking-widest rounded-none",
+                                    isEditing ? "bg-info hover:bg-info/90 text-white" : "bg-surface-0 border border-border hover:bg-surface-1"
                                 )}
                             >
                                 {isEditing ? (
@@ -248,7 +248,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                 <Button
                                     onClick={() => setIsWidgetPanelOpen(true)}
                                     variant="default"
-                                    className="h-8 gap-2 bg-blue-600 hover:bg-blue-700 text-[10px] font-bold uppercase tracking-widest rounded-md"
+                                    className="h-8 gap-2 bg-info hover:bg-info/90 text-white text-[10px] font-bold uppercase tracking-widest rounded-none"
                                 >
                                     <Plus size={14} />
                                     <span>Add Logic</span>
@@ -277,12 +277,12 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                             className="w-full max-w-4xl max-h-[85vh] overflow-hidden"
                             onClick={e => e.stopPropagation()}
                         >
-                            <Card className="p-6 bg-surface/95 backdrop-blur-xl border border-[rgba(255,255,255,0.1)]">
+                            <Card className="p-6 bg-surface-0/95 backdrop-blur-xl border border-border rounded-none">
                                 {/* Header */}
                                 <div className="flex items-center justify-between mb-6">
                                     <div className="flex items-center gap-3">
-                                        <div className="p-2 rounded-xl bg-[rgba(6,182,212,0.2)]">
-                                            <Plus className="w-6 h-6 text-primary" />
+                                        <div className="p-2 rounded-none bg-info/20">
+                                            <Plus className="w-6 h-6 text-info" />
                                         </div>
                                         <div>
                                             <h2 className="text-xl font-bold">Add Widget</h2>
@@ -295,7 +295,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                         variant="ghost"
                                         size="icon"
                                         onClick={() => setIsWidgetPanelOpen(false)}
-                                        className="hover:bg-[rgba(255,255,255,0.1)]"
+                                        className="hover:bg-surface-2 rounded-none"
                                     >
                                         <X className="w-5 h-5" />
                                     </Button>
@@ -306,10 +306,10 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                     <button
                                         onClick={() => setSelectedCategory('all')}
                                         className={cn(
-                                            "px-3 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-widest border transition-all",
+                                            "px-3 py-1.5 rounded-none text-[10px] font-bold uppercase tracking-widest border transition-all",
                                             selectedCategory === 'all'
-                                                ? "bg-[rgba(6,182,212,0.2)] border-primary text-primary"
-                                                : "bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.1)]"
+                                                ? "bg-info/20 border-info text-info"
+                                                : "bg-surface-1 border-border text-foreground-muted hover:text-foreground hover:bg-surface-2"
                                         )}
                                     >
                                         All
@@ -320,10 +320,10 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                             key={cat}
                                             onClick={() => setSelectedCategory(cat)}
                                             className={cn(
-                                                "px-3 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-widest border transition-all",
+                                                "px-3 py-1.5 rounded-none text-[10px] font-bold uppercase tracking-widest border transition-all",
                                                 selectedCategory === cat
-                                                    ? "bg-[rgba(6,182,212,0.2)] border-primary text-primary"
-                                                    : "bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.1)]"
+                                                    ? "bg-info/20 border-info text-info"
+                                                    : "bg-surface-1 border-border text-foreground-muted hover:text-foreground hover:bg-surface-2"
                                             )}
                                         >
                                             {cat}
@@ -340,7 +340,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                         placeholder="Search widgets, categories, data sources..."
                                         value={widgetSearchQuery}
                                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setWidgetSearchQuery(e.target.value)}
-                                        className="w-full h-10 pl-10 pr-4 rounded-lg bg-[rgba(0,0,0,0.2)] border border-[rgba(255,255,255,0.1)] text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] focus:border-[rgba(6,182,212,0.5)] transition-all"
+                                        className="w-full h-10 pl-10 pr-4 rounded-none bg-surface-1 border border-border text-[11px] font-bold uppercase tracking-widest focus:outline-none focus:ring-1 focus:ring-info focus:border-info transition-all placeholder:text-foreground-muted/50"
                                     />
                                 </div>
 
@@ -348,8 +348,8 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                 <div className="max-h-[55vh] overflow-y-auto space-y-6 pr-2 custom-scrollbar">
                                     {Object.entries(groupedDefinitions).map(([category, widgets]) => (
                                         <div key={category}>
-                                            <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3 flex items-center gap-2">
-                                                <span className="w-2 h-2 rounded-full bg-[rgba(6,182,212,0.5)]" />
+                                            <h3 className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted mb-3 flex items-center gap-2">
+                                                <span className="w-2 h-2 rounded-none bg-info/50" />
                                                 {category}
                                             </h3>
                                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -359,10 +359,10 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                                                         whileHover={{ scale: 1.02 }}
                                                         whileTap={{ scale: 0.98 }}
                                                         onClick={() => handleAddWidget(def.id)}
-                                                        className="p-4 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(6,182,212,0.3)] hover:bg-[rgba(255,255,255,0.1)] text-left transition-all group"
+                                                        className="p-4 rounded-none bg-surface-1 border border-border hover:border-info/30 hover:bg-surface-2 text-left transition-all group"
                                                     >
                                                         <div className="flex items-start gap-3">
-                                                            <div className="p-2 rounded-lg bg-[rgba(6,182,212,0.1)] text-primary group-hover:bg-[rgba(6,182,212,0.2)] transition-colors">
+                                                            <div className="p-2 rounded-none bg-info/10 text-info group-hover:bg-info/20 transition-colors">
                                                                 <def.icon className="w-4 h-4" />
                                                             </div>
                                                             <div className="flex-1 min-w-0">
@@ -415,12 +415,12 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
                     <Button
                         onClick={() => toggleTheaterMode()}
                         variant="ghost"
-                        className="h-10 pl-2 pr-4 rounded-full bg-[rgba(0,0,0,0.4)] backdrop-blur-xl border border-[rgba(255,255,255,0.1)] text-muted-foreground hover:text-white hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)] hover:shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all duration-500 gap-3 group"
+                        className="h-10 pl-2 pr-4 rounded-none bg-background/40 backdrop-blur-xl border border-border text-foreground-muted hover:text-foreground hover:bg-surface-1 transition-all duration-500 gap-3 group"
                     >
-                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-[rgba(255,255,255,0.05)] group-hover:bg-[rgba(255,255,255,0.1)] transition-colors border border-[rgba(255,255,255,0.05)]">
-                             <Minimize className="w-3 h-3 text-[rgba(255,255,255,0.7)] group-hover:text-white transition-colors" />
+                        <div className="flex items-center justify-center w-6 h-6 rounded-none bg-foreground/5 group-hover:bg-foreground/10 transition-colors border border-border">
+                             <Minimize className="w-3 h-3 text-foreground-muted group-hover:text-foreground transition-colors" />
                         </div>
-                        <span className="text-xs font-medium tracking-widest opacity-80 group-hover:opacity-100">EXIT VIEW</span>
+                        <span className="text-[10px] font-bold tracking-widest uppercase">EXIT VIEW</span>
                     </Button>
                 </div>
             )}

@@ -136,7 +136,7 @@ export function ProfileCreateModal({
 
         try {
             await onSubmit(formData);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("[PROFILE_SAVE_ERROR]", err);
 
             // [2026-05-06]
@@ -145,20 +145,23 @@ export function ProfileCreateModal({
             //           Previously it might show [object Object] or just "Operation failed".
             let message = 'Operation failed';
 
-            if (err.detail) {
-                if (typeof err.detail === 'string') {
-                    message = err.detail;
-                } else if (Array.isArray(err.detail)) {
+            const errorData = err as { detail?: unknown; message?: string };
+
+            if (errorData.detail) {
+                if (typeof errorData.detail === 'string') {
+                    message = errorData.detail;
+                } else if (Array.isArray(errorData.detail)) {
                     // Format: "Field: message, Field2: message2"
-                    message = err.detail.map((d: any) => {
-                        const loc = d.loc?.join('.') || 'unknown';
-                        return `${loc}: ${d.msg}`;
+                    message = errorData.detail.map((detail) => {
+                        const entry = detail as { loc?: Array<string | number>; msg?: string };
+                        const loc = entry.loc?.join('.') || 'unknown';
+                        return `${loc}: ${entry.msg || 'Unknown error'}`;
                     }).join(' | ');
-                } else if (typeof err.detail === 'object') {
-                    message = JSON.stringify(err.detail);
+                } else if (typeof errorData.detail === 'object') {
+                    message = JSON.stringify(errorData.detail);
                 }
-            } else if (err.message) {
-                message = err.message;
+            } else if (errorData.message) {
+                message = errorData.message;
             }
 
             setFormError(message);

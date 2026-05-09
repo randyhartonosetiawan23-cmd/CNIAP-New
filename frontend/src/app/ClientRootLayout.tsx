@@ -58,7 +58,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 {/* Page Content */}
                 <main className={cn(
                     "flex-1 transition-all duration-500 w-full min-w-0 overflow-x-hidden",
-                    isTheaterMode ? "p-0" : "p-4 md:p-6 lg:p-8"
+                    isTheaterMode ? "p-0" : "p-2 md:p-4 lg:p-5"
                 )}>
                     <div className={cn(
                         "w-full animate-fade-in mx-auto",
@@ -67,6 +67,8 @@ function AppContent({ children }: { children: React.ReactNode }) {
                         {children}
                     </div>
                 </main>
+
+                {/* Global Workspace Footer removed per request */}
             </div>
         </div>
     );

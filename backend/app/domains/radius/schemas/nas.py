@@ -44,7 +44,7 @@ class NasBase(BaseModel):
         # Handle both SecretStr and plain string values
         if isinstance(v, str):
             val = v
-        elif hasattr(v, 'get_secret_value'):
+        elif hasattr(v, "get_secret_value"):
             val = v.get_secret_value()
         else:
             val = str(v)
@@ -56,7 +56,9 @@ class NasBase(BaseModel):
         if len(val) > 64:
             raise ValueError("Shared secret is too long (max 64).")
         if not any(c.isalpha() for c in val) or not any(c.isdigit() for c in val):
-            raise ValueError("Shared secret must contain at least one letter and one digit.")
+            raise ValueError(
+                "Shared secret must contain at least one letter and one digit."
+            )
         return v
 
     model_config = ConfigDict(
@@ -149,6 +151,13 @@ class NasBase(BaseModel):
         description="IP Address atau Hostname alternatif untuk NAS ini.",
     )
 
+    # [OPERATIONAL IDENTITY]
+    vendor: str | None = Field(default=None, max_length=64)
+    model: str | None = Field(default=None, max_length=64)
+    firmware_version: str | None = Field(default=None, max_length=32)
+    management_mac: str | None = Field(default=None, max_length=17)
+    interface_info: dict[str, Any] = Field(default_factory=dict)
+
     # -------------------------------------------------------------------------
     # [HARDENING] Failsafe Validators for DB Interoperability
     # -------------------------------------------------------------------------
@@ -233,7 +242,9 @@ class NasBase(BaseModel):
             raise ValueError("nasname cannot be empty")
 
         # RFC 1123 / RFC 1035 compatible regex for hostname/IP
-        if not re.match(r"^[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9]$|^[a-zA-Z0-9]$|^[0-9.]+$", val):
+        if not re.match(
+            r"^[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9]$|^[a-zA-Z0-9]$|^[0-9.]+$", val
+        ):
             msg = "nasname must be a valid IP address or hostname (alphanumeric, dots, dashes)."
             raise ValueError(msg)
 
@@ -265,7 +276,9 @@ class NasBase(BaseModel):
         for tag in v:
             if not isinstance(tag, str):
                 continue
-            tag_clean = tag.strip().lower() # Enforce lowercase for tags for consistency
+            tag_clean = (
+                tag.strip().lower()
+            )  # Enforce lowercase for tags for consistency
             if not tag_clean:
                 continue
             if len(tag_clean) > 32:
@@ -312,7 +325,7 @@ class NasBase(BaseModel):
             return "front"
         face = v.strip().lower()
         if face not in cls.ALLOWED_RACK_FACES:
-            return "front" # Failsafe default
+            return "front"  # Failsafe default
         return face
 
 
@@ -490,6 +503,42 @@ class NasRead(NasBase):
         description="Indikator apakah shared secret sudah dikonfigurasi.",
     )
 
+    # [TELEMETRY] Real-time operational data (cached from DeviceStatus)
+    is_online: bool = Field(default=False, description="Current operational status.")
+    mac_address: str | None = Field(default=None, description="Hardware MAC Address.")
+    cpu_percent: float | None = Field(
+        default=None, description="Current CPU utilization."
+    )
+    memory_percent: float | None = Field(
+        default=None, description="Current RAM utilization."
+    )
+    uptime_seconds: int | None = Field(
+        default=None, description="Device uptime in seconds."
+    )
+    active_sessions: int | None = Field(
+        default=None, description="Active RADIUS sessions."
+    )
+    traffic_in_bps: int | None = Field(
+        default=None, description="Inbound throughput (bps)."
+    )
+    traffic_out_bps: int | None = Field(
+        default=None, description="Outbound throughput (bps)."
+    )
+
+    # Connectivity
+    latency_ms: float | None = Field(default=None, description="Round-trip time (ms).")
+    packet_loss: float | None = Field(
+        default=None, description="Packet loss percentage."
+    )
+    availability_pct: float | None = Field(
+        default=None, description="SLA Availability percentage."
+    )
+
+    last_seen: datetime | None = Field(
+        default=None, description="Last telemetry synchronization."
+    )
+    uptime_human: str | None = Field(default=None, description="Human readable uptime.")
+
     created_at: datetime | None = None
     created_by: str | None = None
 
@@ -512,6 +561,18 @@ class NasRead(NasBase):
 
         # 2. Hard-mask the secret value before sending to client
         self.secret = "********"  # noqa: S105
+
+        # 3. Compute Human Uptime if available
+        if self.uptime_seconds is not None:
+            days, rem = divmod(self.uptime_seconds, 86400)
+            hours, rem = divmod(rem, 3600)
+            minutes, _ = divmod(rem, 60)
+            if days > 0:
+                self.uptime_human = f"{days}d {hours}h"
+            elif hours > 0:
+                self.uptime_human = f"{hours}h {minutes}m"
+            else:
+                self.uptime_human = f"{minutes}m"
 
         return self
 

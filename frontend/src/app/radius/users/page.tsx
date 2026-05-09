@@ -56,16 +56,6 @@ import { useConfirmAction } from '@/hooks/useConfirmAction';
 const FILTER_STORAGE_KEY = 'user-inventory-filters-v2';
 const RECENT_SEARCHES_KEY = 'user-inventory-recent-searches-v2';
 
-function readStoredJson<T>(key: string, fallback: T): T {
-    if (typeof window === 'undefined') return fallback;
-    try {
-        const raw = window.localStorage.getItem(key);
-        return raw ? JSON.parse(raw) as T : fallback;
-    } catch {
-        return fallback;
-    }
-}
-
 function writeStoredJson(key: string, value: unknown) {
     if (typeof window === 'undefined') return;
     try {
@@ -300,15 +290,15 @@ export default function RadiusUsersPage() {
                     <PageHeader
                         title={
                             <div className="flex items-center gap-4">
-                                <div className="p-2.5 rounded-none bg-zinc-950 border border-zinc-800 shadow-none">
-                                    <Shield className="w-6 h-6 text-zinc-100" />
+                                <div className="p-2.5 rounded-none bg-surface-1 border border-border shadow-none">
+                                    <Shield className="w-6 h-6 text-foreground" />
                                 </div>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-3">
-                                        <span className="text-zinc-100 font-bold tracking-tight text-2xl">
+                                        <span className="text-foreground font-bold tracking-tight text-2xl">
                                             RADIUS Identities
                                         </span>
-                                        <div className="px-2 py-0.5 rounded-none bg-zinc-800 border border-zinc-800 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                                        <div className="px-2 py-0.5 rounded-none bg-surface-2 border border-border text-[10px] font-bold uppercase tracking-widest text-foreground-muted">
                                             Vault
                                         </div>
                                     </div>
@@ -317,7 +307,7 @@ export default function RadiusUsersPage() {
                                             <div className="h-1.5 w-1.5 rounded-none bg-emerald-500" />
                                             <span className="text-[9px] text-emerald-400 font-bold uppercase tracking-wider">Operational</span>
                                         </div>
-                                        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest ml-1">
+                                        <span className="text-[10px] text-foreground-muted font-bold uppercase tracking-widest ml-1">
                                             Real-time synchronization active
                                         </span>
                                     </div>
@@ -331,7 +321,7 @@ export default function RadiusUsersPage() {
                                     variant="outline"
                                     size="sm"
                                     onClick={() => setIsBulkModalOpen(true)}
-                                    className="h-10 px-6 rounded-none bg-zinc-900 border-zinc-800 text-zinc-400 font-bold uppercase tracking-widest text-[10px] hover:text-zinc-100 hover:bg-zinc-800 transition-all"
+                                    className="h-10 px-6 rounded-none bg-surface-1 border-border text-foreground-muted font-bold uppercase tracking-widest text-[10px] hover:text-foreground hover:bg-surface-2 transition-all"
                                 >
                                     <FileImport className="w-4 h-4 mr-2" /> Bulk Provisioning
                                 </Button>
@@ -339,7 +329,7 @@ export default function RadiusUsersPage() {
                                     variant="default"
                                     size="sm"
                                     onClick={openCreate}
-                                    className="h-10 font-bold tracking-wider px-6 uppercase text-[11px] rounded-none bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-all border-none"
+                                    className="h-10 font-bold tracking-wider px-6 uppercase text-[11px] rounded-none bg-foreground text-background hover:bg-foreground/90 transition-all border-none"
                                 >
                                     <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> New Identity
                                 </Button>
@@ -411,7 +401,7 @@ export default function RadiusUsersPage() {
                             value={formData.username}
                             onChange={e => setFormData({ ...formData, username: e.target.value })}
                             placeholder="e.g. NOC-ADMIN@CNIAP"
-                            className="bg-transparent border-none rounded-none uppercase text-[11px] font-bold tracking-widest placeholder:text-zinc-700 h-8 p-0 focus-visible:ring-0"
+                            className="bg-transparent border-none rounded-none uppercase text-[11px] font-bold tracking-widest placeholder:text-foreground-muted/50 h-8 p-0 focus-visible:ring-0"
                         />
                     </IndustrialFormField>
                     <IndustrialFormField label={editingUser ? "Credential Rotation (Optional)" : "Primary Passphrase"}>
@@ -420,7 +410,7 @@ export default function RadiusUsersPage() {
                             value={formData.password}
                             onChange={e => setFormData({ ...formData, password: e.target.value })}
                             placeholder="OPERATIONAL-PASSPHRASE"
-                            className="bg-transparent border-none rounded-none text-[11px] placeholder:text-zinc-700 h-8 p-0 focus-visible:ring-0"
+                            className="bg-transparent border-none rounded-none text-[11px] placeholder:text-foreground-muted/50 h-8 p-0 focus-visible:ring-0"
                         />
                     </IndustrialFormField>
                     <IndustrialFormField label="Full Operational Name">
@@ -428,7 +418,7 @@ export default function RadiusUsersPage() {
                             value={formData.full_name}
                             onChange={e => setFormData({ ...formData, full_name: e.target.value })}
                             placeholder="INDIVIDUAL NAME / SERVICE ROLE"
-                            className="bg-transparent border-none rounded-none uppercase text-[11px] font-bold tracking-widest placeholder:text-zinc-700 h-8 p-0 focus-visible:ring-0"
+                            className="bg-transparent border-none rounded-none uppercase text-[11px] font-bold tracking-widest placeholder:text-foreground-muted/50 h-8 p-0 focus-visible:ring-0"
                         />
                     </IndustrialFormField>
                     <IndustrialFormField label="Service Policies (Groups)">
@@ -436,9 +426,9 @@ export default function RadiusUsersPage() {
                             <select
                                 value={newGroup}
                                 onChange={e => setNewGroup(e.target.value)}
-                                className="flex h-8 w-full rounded-none border border-zinc-900 bg-zinc-950 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-zinc-100 placeholder:text-zinc-700 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex h-8 w-full rounded-none border border-border bg-surface-1 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground placeholder:text-foreground-muted/50 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <option value="" disabled className="text-zinc-600 font-normal">-- SELECT PROFILE --</option>
+                                <option value="" disabled className="text-foreground-muted font-normal">-- SELECT PROFILE --</option>
                                 {availableGroups.filter(g => !formData.groups.includes(g)).map(g => (
                                     <option key={g} value={g}>{g}</option>
                                 ))}
@@ -451,22 +441,22 @@ export default function RadiusUsersPage() {
                                         setNewGroup('');
                                     }
                                 }}
-                                className="bg-zinc-800 hover:bg-zinc-700 text-white rounded-none uppercase text-[9px] font-bold px-5 h-8 font-mono"
+                                className="bg-surface-2 hover:bg-surface-2/80 text-foreground rounded-none uppercase text-[9px] font-bold px-5 h-8 font-mono"
                             >
                                 Assign
                             </Button>
                         </div>
-                        <div className="flex flex-wrap gap-2 pt-3 mt-3 border-t border-zinc-900 min-h-[30px]">
+                        <div className="flex flex-wrap gap-2 pt-3 mt-3 border-t border-border min-h-[30px]">
                             {formData.groups.length > 0 ? formData.groups.map(g => (
-                                <Badge key={g} variant="secondary" className="gap-2 bg-zinc-900 border-zinc-800 text-zinc-400 rounded-none text-[9px] uppercase font-bold tracking-widest">
+                                <Badge key={g} variant="secondary" className="gap-2 bg-surface-1 border-border text-foreground-muted rounded-none text-[9px] uppercase font-bold tracking-widest">
                                     {g}
-                                    <Plus className="w-3 h-3 rotate-45 cursor-pointer text-zinc-600 hover:text-red-400 transition-colors" onClick={() => setFormData({
+                                    <Plus className="w-3 h-3 rotate-45 cursor-pointer text-foreground-muted hover:text-destructive transition-colors" onClick={() => setFormData({
                                         ...formData,
                                         groups: formData.groups.filter(x => x !== g)
                                     })} />
                                 </Badge>
                             )) : (
-                                <span className="text-[9px] text-zinc-700 font-bold uppercase tracking-widest italic">No policies assigned</span>
+                                <span className="text-[9px] text-foreground-muted/50 font-bold uppercase tracking-widest italic">No policies assigned</span>
                             )}
                         </div>
                     </IndustrialFormField>
@@ -474,7 +464,7 @@ export default function RadiusUsersPage() {
                         <Button 
                             type="submit" 
                             disabled={isSubmitting}
-                            className="w-full bg-zinc-100 text-zinc-950 hover:bg-zinc-200 rounded-none uppercase text-[11px] font-bold tracking-[0.2em] h-14 border-none shadow-2xl font-mono"
+                            className="w-full bg-foreground text-background hover:bg-foreground/90 rounded-none uppercase text-[11px] font-bold tracking-[0.2em] h-14 border-none shadow-2xl font-mono"
                         >
                             {isSubmitting ? "Processing Registry..." : editingUser ? 'Update Operational Context' : 'Commission Identity'}
                         </Button>

@@ -186,15 +186,15 @@ export default function InfrastructurePage() {
                     ]}
                     actions={
                         <div className="flex items-center gap-3">
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-[rgba(255,255,255,0.05)] backdrop-blur-md rounded-lg border border-[rgba(255,255,255,0.1)]">
-                                <Building2 className="w-4 h-4 text-indigo-400" />
-                                <span className="text-xs font-medium text-slate-300">
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-2 border border-border">
+                                <Building2 className="w-4 h-4 text-info" />
+                                <span className="text-xs font-bold text-foreground-secondary">
                                     {treeMapData.length > 0 ? "1 Site" : "0 Sites"}
                                 </span>
                             </div>
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-[rgba(255,255,255,0.05)] backdrop-blur-md rounded-lg border border-[rgba(255,255,255,0.1)]">
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-2 border border-border">
                                 <Layers className="w-4 h-4 text-cyan-400" />
-                                <span className="text-xs font-medium text-slate-300">
+                                <span className="text-xs font-bold text-foreground-secondary">
                                     {treeMapData.length > 0 ? (treeMapData[0].children?.length ?? 0) : 0} Floors
                                 </span>
                             </div>
@@ -217,8 +217,8 @@ export default function InfrastructurePage() {
                                 colorScheme="indigo"
                             />
                         ) : (
-                            <div className="h-125 flex items-center justify-center border border-[rgba(255,255,255,0.1)] rounded-xl bg-[rgba(255,255,255,0.05)]">
-                                <p className="text-muted-foreground">{error || "No data"}</p>
+                            <div className="h-125 flex items-center justify-center border border-border bg-surface-2/50 rounded-none">
+                                <p className="text-foreground-muted">{error || "No data"}</p>
                             </div>
                         )}
                     </div>
@@ -227,19 +227,19 @@ export default function InfrastructurePage() {
                     <div className="col-span-12 lg:col-span-4 space-y-6">
                         {/* Selected Node Info */}
                         <Card className="p-6">
-                            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                <Server className="w-5 h-5 text-indigo-400" />
+                            <h3 className="text-sm font-bold text-foreground mb-4 flex items-center gap-2 uppercase tracking-wider">
+                                <Server className="w-4 h-4 text-info" />
                                 Selected Location
                             </h3>
                             {selectedNode ? (
                                 <div className="space-y-3">
-                                    <div className="p-4 bg-[rgba(255,255,255,0.05)] rounded-xl border border-[rgba(255,255,255,0.1)]">
-                                        <p className="text-xl font-bold text-white">
+                                    <div className="p-4 bg-surface-2 border border-border rounded-none">
+                                        <p className="text-xl font-black text-foreground">
                                             {selectedNode.name}
                                         </p>
                                         {selectedNode.meta && (
                                             <>
-                                                <p className="text-xs text-indigo-400 uppercase mt-1">
+                                                <p className="text-[10px] text-info font-bold uppercase mt-1 tracking-widest">
                                                     {selectedNode.meta.type}
                                                 </p>
                                                 <div className="mt-2">
@@ -252,14 +252,14 @@ export default function InfrastructurePage() {
                                             </>
                                         )}
                                         {selectedNode.value !== undefined && (
-                                            <p className="text-sm text-gray-400 mt-2">
+                                            <p className="text-xs font-bold text-foreground-muted mt-3">
                                                 Volume: {(selectedNode.value / (1024 * 1024)).toFixed(1)} MB
                                             </p>
                                         )}
                                     </div>
                                 </div>
                             ) : (
-                                <p className="text-gray-500 text-sm">
+                                <p className="text-foreground-muted text-xs font-medium">
                                     Click on a location in the treemap to view details
                                 </p>
                             )}
@@ -267,8 +267,8 @@ export default function InfrastructurePage() {
 
                         {/* Gauges - Real-time System Metrics */}
                         <Card className="p-6">
-                            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                <Activity className="w-5 h-5 text-cyan-400" />
+                            <h3 className="text-sm font-bold text-foreground mb-4 flex items-center gap-2 uppercase tracking-wider">
+                                <Activity className="w-4 h-4 text-cyan-400" />
                                 System Health (Real-time)
                             </h3>
                             <div className="flex justify-around">
@@ -296,9 +296,9 @@ export default function InfrastructurePage() {
                             />
                         ) : (
                             <Card className="h-87.5 flex items-center justify-center">
-                                <div className="text-center text-gray-500">
-                                    <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-500/50" />
-                                    <p className="text-sm">Traffic flow data unavailable</p>
+                                <div className="text-center text-foreground-muted">
+                                    <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-warning/50" />
+                                    <p className="text-xs font-bold uppercase tracking-widest">Traffic flow data unavailable</p>
                                 </div>
                             </Card>
                         )}
@@ -315,9 +315,9 @@ export default function InfrastructurePage() {
                             />
                         ) : (
                             <Card className="h-87.5 flex items-center justify-center">
-                                <div className="text-center text-gray-500">
-                                    <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-500/50" />
-                                    <p className="text-sm">Performance data unavailable</p>
+                                <div className="text-center text-foreground-muted">
+                                    <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-warning/50" />
+                                    <p className="text-xs font-bold uppercase tracking-widest">Performance data unavailable</p>
                                 </div>
                             </Card>
                         )}

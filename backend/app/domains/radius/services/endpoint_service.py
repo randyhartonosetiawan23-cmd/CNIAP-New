@@ -110,8 +110,7 @@ class EndpointService(CRUDBase[NetworkEndpoint, EndpointCreate, EndpointUpdate])
         session: AsyncSession,
         site_id: int,
     ) -> list[NetworkEndpoint]:
-        """Ambil semua endpoint yang di-tag ke Site/Gedung tertentu.
-        """
+        """Ambil semua endpoint yang di-tag ke Site/Gedung tertentu."""
         stmt = select(NetworkEndpoint).where(NetworkEndpoint.site_id == site_id)
         res = await session.execute(stmt)
         endpoints = list(res.scalars().all())

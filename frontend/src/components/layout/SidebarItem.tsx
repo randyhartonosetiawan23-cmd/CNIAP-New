@@ -102,14 +102,14 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                         aria-expanded={hasChildren ? isOpen : undefined}
                         role={hasChildren ? "button" : undefined}
                         className={cn(
-                            "group flex items-center gap-2.5 px-2 py-1.5 text-[12.5px] font-medium transition-colors duration-150 relative rounded-md mx-1",
-                            collapsed ? "justify-center px-0 py-2.5 mx-0 rounded-none w-full" : "",
+                            "group flex items-center gap-4 px-3 py-2 text-[13px] font-semibold transition-all duration-150 relative rounded-none mx-0",
+                            collapsed ? "justify-center px-0 py-3 mx-0 w-full" : "",
                             isExactActive && !hasChildren
-                                ? "text-zinc-100 bg-white/[0.07]"
-                                : "text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]",
+                                ? "text-zinc-100 bg-white/[0.04] shadow-[inset_0_0_12px_rgba(255,255,255,0.02)]"
+                                : "text-muted-foreground hover:text-zinc-100 hover:bg-white/[0.02]",
                             isActive && hasChildren && "text-zinc-100"
                         )}
-                        style={collapsed ? undefined : { marginLeft: depth > 0 ? `${depth * 10}px` : "0px" }}
+                        style={collapsed ? undefined : { marginLeft: depth > 0 ? `${depth * 8}px` : "0px" }}
                     >
                         {isExactActive && !hasChildren && !collapsed && (
                             <motion.div
@@ -122,7 +122,7 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                                     damping: 38,
                                     mass: 1
                                 }}
-                                className="absolute left-[-4px] top-[22%] h-[56%] w-[2px] bg-blue-500 rounded-r-sm z-10"
+                                className="absolute left-0 top-1 bottom-1 w-[2px] bg-primary shadow-[0_0_12px_rgba(0,111,255,0.3)] z-10"
                             />
                         )}
 
@@ -131,25 +131,27 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                                 "shrink-0 transition-colors duration-150",
                                 collapsed ? "w-[18px] h-[18px]" : "w-4 h-4",
                                 isExactActive
-                                    ? "text-blue-400"
+                                    ? "text-primary"
                                     : "text-zinc-500 group-hover:text-zinc-300"
                             )}
+                            strokeWidth={2}
                         />
 
                         {!collapsed && (
                             <div className="flex-1 flex items-center justify-between overflow-hidden">
                                 <span className={cn(
-                                    "truncate",
-                                    isActive ? "text-zinc-100" : "text-zinc-400 group-hover:text-zinc-200"
+                                    "truncate font-semibold tracking-tight",
+                                    isActive ? "text-zinc-100" : "text-muted-foreground group-hover:text-zinc-200"
                                 )}>
                                     {item.name}
                                 </span>
                                 {hasChildren && (
                                     <ChevronDown
-                                        size={13}
+                                        size={12}
+                                        strokeWidth={2}
                                         className={cn(
-                                            "transition-transform duration-200 text-zinc-600",
-                                            isOpen && "rotate-180"
+                                            "transition-transform duration-200 text-zinc-700",
+                                            isOpen && "rotate-180 text-primary"
                                         )}
                                     />
                                 )}
@@ -163,10 +165,10 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                         <TooltipContent
                             side="right"
                             sideOffset={12}
-                            className="bg-zinc-900 border border-zinc-800 text-zinc-100 text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-none shadow-2xl z-[9999]"
+                            className="bg-zinc-900 border border-border text-zinc-100 text-[11px] font-medium px-3 py-1.5 rounded-none shadow-2xl z-[9999]"
                         >
                             {item.name}
-                            <TooltipArrow className="fill-zinc-800" />
+                            <TooltipArrow className="fill-border" />
                         </TooltipContent>
                     </TooltipPortal>
                 )}
@@ -180,10 +182,9 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="overflow-hidden"
+                        className="overflow-hidden bg-white/[0.01]"
                     >
-                        {/* [2026-05-01] CHANGE: Submenu connector border matches new sidebar bg (#1f2230), no visual pollution */}
-                        <div className="mt-0.5 mb-0.5 space-y-0.5 border-l border-[#1f2230] ml-4 pl-1">
+                        <div className="space-y-0.5 border-l border-border/20 ml-5">
                             {item.children?.map((child) => (
                                 <SidebarItem
                                     key={child.path}

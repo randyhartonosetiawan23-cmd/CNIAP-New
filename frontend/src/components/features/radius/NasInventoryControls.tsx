@@ -27,6 +27,7 @@ interface NasInventoryControlsProps {
     setPageSize: (size: number) => void;
     filteredCount: number;
     totalCount: number;
+    hideSearch?: boolean;
 }
 
 export function NasInventoryControls({
@@ -43,7 +44,8 @@ export function NasInventoryControls({
     filteredCount,
     totalCount,
     pageSize,
-    setPageSize
+    setPageSize,
+    hideSearch = false
 }: NasInventoryControlsProps) {
     const toggleFilter = <K extends keyof NasInventoryFilters>(key: K, value: string) => {
         const current = filters[key] as string[];
@@ -56,7 +58,7 @@ export function NasInventoryControls({
         <IndustrialControlBar
             query={filters.query}
             onQueryChange={(q) => setFilters({ ...filters, query: q })}
-            placeholder="SEARCH INFRASTRUCTURE REGISTRY (IP, NAME, ZONE)..."
+            placeholder="Search NAS Node or Deployment Zone (IP, Name, Zone)..."
             onRefresh={onRefresh}
             isRefreshing={isRefreshing}
             onReset={onClearFilters}
@@ -65,11 +67,11 @@ export function NasInventoryControls({
             onToggleAdvanced={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
             isAdvancedOpen={isFilterPanelOpen}
             activeFiltersCount={activeFiltersCount}
-            metadataLeft={`REGISTRY SCOPE  ${filteredCount}/${totalCount}`}
-            metadataRight="FLEET REAL-TIME"
+            metadataLeft={`Registry Scope: ${filteredCount}/${totalCount}`}
+            hideSearch={hideSearch}
         >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <IndustrialFilterSection title="Infrastructure Zone">
+                <IndustrialFilterSection title="Infrastructure zone">
                     {zoneOptions.map(z => (
                         <IndustrialFilterChip
                             key={z}
@@ -80,18 +82,27 @@ export function NasInventoryControls({
                     ))}
                 </IndustrialFilterSection>
 
-                <IndustrialFilterSection title="Operational Status">
-                    {(['operational', 'warning', 'critical', 'offline'] as NasInventoryStatus[]).map(s => (
-                        <IndustrialFilterChip
-                            key={s}
-                            label={s}
-                            active={filters.statuses.includes(s)}
-                            onClick={() => toggleFilter('statuses', s)}
-                        />
-                    ))}
+                <IndustrialFilterSection title="Operational status">
+                    {(['operational', 'warning', 'critical', 'offline', 'maintenance'] as NasInventoryStatus[]).map(s => {
+                         const labelMap: Record<string, string> = {
+                             operational: 'Healthy',
+                             warning: 'Degraded',
+                             critical: 'Critical Failure',
+                             offline: 'Offline',
+                             maintenance: 'Maintenance'
+                         };
+                         return (
+                            <IndustrialFilterChip
+                                key={s}
+                                label={labelMap[s] || s}
+                                active={filters.statuses.includes(s)}
+                                onClick={() => toggleFilter('statuses', s)}
+                            />
+                         );
+                    })}
                 </IndustrialFilterSection>
 
-                <IndustrialFilterSection title="Vendor Architecture">
+                <IndustrialFilterSection title="Vendor architecture">
                     {vendorOptions.map(v => (
                         <IndustrialFilterChip
                             key={v}

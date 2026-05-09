@@ -474,6 +474,7 @@ export async function getAccountingRecords(params?: {
  */
 export async function getAuthLogs(params?: {
     username?: string;
+    nas_ip?: string;
     reply?: "accept" | "reject" | "challenge";
     limit?: number;
     offset?: number;
@@ -482,6 +483,7 @@ export async function getAuthLogs(params?: {
 }) {
     const sp = new URLSearchParams();
     if (params?.username) sp.set("username", params.username);
+    if (params?.nas_ip) sp.set("nas_ip", params.nas_ip);
     if (params?.reply) sp.set("reply", params.reply);
     if (params?.limit) sp.set("limit", params.limit.toString());
     if (params?.offset) sp.set("offset", params.offset.toString());

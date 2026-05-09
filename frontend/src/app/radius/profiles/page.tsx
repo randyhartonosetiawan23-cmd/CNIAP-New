@@ -18,11 +18,6 @@ import {
     IconPlus as Plus,
     IconShieldLock as Shield,
     IconBolt as Bolt,
-    IconSettings as Settings,
-    IconTrash as Trash,
-    IconInfoCircle,
-    IconFileImport,
-    IconDownload
 } from '@tabler/icons-react';
 
 // Radius Profile Components
@@ -75,6 +70,11 @@ const PROFILE_PRESET_KEY = 'profile-inventory-presets-v1';
 const BW_FILTER_KEY = 'bandwidth-inventory-filters-v1';
 const BW_SAVED_KEY = 'bandwidth-inventory-saved-filters-v1';
 
+type ApiEnvelope<T> = {
+    items?: T[];
+    data?: T[];
+};
+
 function readStoredJson<T>(key: string, fallback: T): T {
     if (typeof window === 'undefined') return fallback;
     try {
@@ -90,6 +90,19 @@ function writeStoredJson(key: string, value: unknown) {
     try {
         window.localStorage.setItem(key, JSON.stringify(value));
     } catch { }
+}
+
+function extractItems<T>(payload: unknown): T[] {
+    if (Array.isArray(payload)) {
+        return payload as T[];
+    }
+
+    if (payload && typeof payload === 'object') {
+        const envelope = payload as ApiEnvelope<T>;
+        return envelope.items || envelope.data || [];
+    }
+
+    return [];
 }
 
 export default function RadiusProfilesPage() {
@@ -132,15 +145,13 @@ export default function RadiusProfilesPage() {
         setLoading(true);
         try {
             const [pList, bList] = await Promise.all([
-                getRadiusProfiles(),
-                getBandwidthProfiles()
+                getRadiusProfiles() as Promise<unknown>,
+                getBandwidthProfiles() as Promise<unknown>
             ]);
 
-            const pItems = Array.isArray(pList) ? pList : ((pList as any)?.items || []);
-            setProfiles(pItems as RadiusProfile[]);
+            setProfiles(extractItems<RadiusProfile>(pList));
 
-            const bwItems = Array.isArray(bList) ? bList : ((bList as any)?.data || (bList as any)?.items || []);
-            setBwProfiles(bwItems);
+            setBwProfiles(extractItems<BandwidthProfile>(bList));
         } catch {
             showError("Fetch Failed", "Could not synchronize with core services.");
         } finally {
@@ -149,7 +160,11 @@ export default function RadiusProfilesPage() {
     }, [showError]);
 
     useEffect(() => {
-        void fetchData();
+        const timer = window.setTimeout(() => {
+            void fetchData();
+        }, 0);
+
+        return () => window.clearTimeout(timer);
     }, [fetchData]);
 
     // === GROUP HANDLERS ===
@@ -329,24 +344,24 @@ export default function RadiusProfilesPage() {
             >
                 <div className="flex flex-col gap-1">
                     <TieredBreadcrumbs currentTier="global" />
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2 border-b border-zinc-900">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2 border-b border-border">
                         <PageHeader
                             title={
                                 <div className="flex items-center gap-4">
-                                    <div className="p-2.5 rounded-none bg-zinc-950 border border-zinc-800 shadow-none">
-                                        <Shield className="w-6 h-6 text-zinc-100" />
+                                    <div className="p-2.5 rounded-none bg-surface-0 border border-border shadow-none">
+                                        <Shield className="w-6 h-6 text-foreground" />
                                     </div>
                                     <div className="flex flex-col">
                                         <div className="flex items-center gap-3">
-                                            <span className="text-zinc-100 font-bold tracking-tight text-2xl">
+                                            <span className="text-foreground font-black tracking-tight text-2xl uppercase">
                                                 Registry Management
                                             </span>
-                                            <div className="px-2 py-0.5 rounded-none bg-zinc-800 border border-zinc-700 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                                            <div className="px-2 py-0.5 rounded-none bg-surface-2 border border-border text-[9px] font-bold uppercase tracking-widest text-foreground-muted">
                                                 Unified Policy
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 mt-1">
-                                            <span className="text-[10px] text-zinc-500 font-medium tracking-tight uppercase letter-spacing-widest">
+                                            <span className="text-[10px] text-foreground-muted font-bold tracking-widest uppercase">
                                                 Authoritative RADIUS Profiles & QoS Templates
                                             </span>
                                         </div>
@@ -361,7 +376,7 @@ export default function RadiusProfilesPage() {
                                             variant="default"
                                             size="sm"
                                             onClick={() => { setEditingProfile(null); setIsProfileModalOpen(true); }}
-                                            className="h-10 font-bold tracking-wider px-6 uppercase text-[11px] rounded-none bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-all border-none"
+                                            className="h-10 font-bold tracking-widest px-6 uppercase text-[10px] rounded-none bg-foreground text-background hover:bg-foreground/90 transition-all border-none focus-ring"
                                         >
                                             <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> New Profile
                                         </Button>
@@ -370,7 +385,7 @@ export default function RadiusProfilesPage() {
                                             variant="default"
                                             size="sm"
                                             onClick={() => { setEditingBwProfile(null); setIsBwModalOpen(true); }}
-                                            className="h-10 font-bold tracking-wider px-6 uppercase text-[11px] rounded-none bg-zinc-100 text-zinc-950 hover:bg-zinc-200 transition-all border-none"
+                                            className="h-10 font-bold tracking-widest px-6 uppercase text-[10px] rounded-none bg-foreground text-background hover:bg-foreground/90 transition-all border-none focus-ring"
                                         >
                                             <Plus className="w-4 h-4 mr-2 stroke-[3px]" /> Commit Template
                                         </Button>
@@ -387,7 +402,7 @@ export default function RadiusProfilesPage() {
                                 ]}
                                 defaultTab={activeTab}
                                 onChange={setActiveTab}
-                                className="bg-zinc-950 border border-zinc-800 p-1 rounded-none shadow-none"
+                                className="bg-surface-0 border border-border p-1 rounded-none shadow-none"
                             />
                         </div>
                     </div>
@@ -436,8 +451,8 @@ export default function RadiusProfilesPage() {
                         <IndustrialRegistry transparent>
                             <div className="flex flex-col gap-6">
                                 <div className="flex items-center gap-2.5 px-1">
-                                    <div className="w-1.5 h-1.5 bg-zinc-500 rounded-none" />
-                                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Telemetry Plane</span>
+                                    <div className="w-1.5 h-1.5 bg-foreground-muted rounded-none" />
+                                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted">Telemetry Plane</span>
                                 </div>
                                 <BandwidthStats profiles={bwProfiles} />
                             </div>
@@ -446,8 +461,8 @@ export default function RadiusProfilesPage() {
                         <IndustrialRegistry transparent>
                             <div className="flex flex-col gap-6">
                                 <div className="flex items-center gap-2.5 px-1">
-                                    <div className="w-1.5 h-1.5 bg-zinc-500 rounded-none" />
-                                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Registry Scope</span>
+                                    <div className="w-1.5 h-1.5 bg-foreground-muted rounded-none" />
+                                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground-muted">Registry Scope</span>
                                 </div>
                                 <BandwidthInventoryControls
                                     filters={bwFilters}

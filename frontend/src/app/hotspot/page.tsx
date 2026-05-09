@@ -175,28 +175,28 @@ export default function HotspotDashboard() {
                 <MetricCard
                     title="Live Sessions"
                     value={stats?.active_sessions?.toLocaleString() || '0'}
-                    icon={<Users className="w-5 h-5 text-blue-500" />}
+                    icon={<Users className="w-5 h-5 text-info" />}
                     trend={{ value: 12, isPositive: true }}
                     loading={isLoading}
                 />
                 <MetricCard
                     title="Vouchers Today"
                     value={stats?.vouchers_used_today?.toLocaleString() || '0'}
-                    icon={<Ticket className="w-5 h-5 text-emerald-400" />}
+                    icon={<Ticket className="w-5 h-5 text-success" />}
                     trend={{ value: 8, isPositive: true }}
                     loading={isLoading}
                 />
                 <MetricCard
                     title="Unique Devices"
                     value={stats?.unique_devices?.toLocaleString() || '0'}
-                    icon={<Activity className="w-5 h-5 text-amber-400" />}
+                    icon={<Activity className="w-5 h-5 text-warning" />}
                     loading={isLoading}
                     onClick={() => router.push('/hotspot/devices')}
                 />
                 <MetricCard
                     title="Total Users"
                     value={stats?.total_users?.toLocaleString() || '0'}
-                    icon={<ShieldCheck className="w-5 h-5 text-cyan-400" />}
+                    icon={<ShieldCheck className="w-5 h-5 text-info" />}
                     loading={isLoading}
                 />
                 <MetricCard
@@ -220,7 +220,7 @@ export default function HotspotDashboard() {
                     <div className="flex items-center justify-between mb-6 gap-4">
                         <div>
                             <h3 className="font-bold flex items-center gap-2 text-foreground">
-                                <Activity className="w-5 h-5 text-blue-500" />
+                                <Activity className="w-5 h-5 text-info" />
                                 Operational Pulse
                             </h3>
                             <p className="text-xs text-foreground-muted mt-1">Live throughput, portal state, and policy coverage.</p>
@@ -231,20 +231,20 @@ export default function HotspotDashboard() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="p-4 rounded-xl bg-[rgba(6,182,212,0.05)] border border-[rgba(6,182,212,0.12)]">
-                            <p className="text-[10px] uppercase font-bold tracking-widest text-blue-500/70">Global Throughput</p>
+                        <div className="p-4 rounded-none bg-info/5 border border-info/10">
+                            <p className="text-[10px] uppercase font-bold tracking-widest text-info">Global Throughput</p>
                             <div className="mt-2 flex items-baseline gap-2">
-                                <span className="text-2xl font-black text-white">{stats?.throughput_down.toFixed(1) || '0.0'}</span>
+                                <span className="text-2xl font-black text-foreground">{stats?.throughput_down.toFixed(1) || '0.0'}</span>
                                 <span className="text-xs font-bold text-foreground-muted">Mbps down</span>
                             </div>
                             <div className="mt-1 flex items-baseline gap-2 text-sm font-bold text-foreground-muted">
-                                <ArrowUpRight className="w-4 h-4 text-blue-500" />
+                                <ArrowUpRight className="w-4 h-4 text-info" />
                                 <span>{stats?.throughput_up.toFixed(1) || '0.0'} Mbps up</span>
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-xl bg-[rgba(16,185,129,0.05)] border border-[rgba(16,185,129,0.12)]">
-                            <p className="text-[10px] uppercase font-bold tracking-widest text-emerald-400/80">Portal Overview</p>
+                        <div className="p-4 rounded-none bg-success/5 border border-success/10">
+                            <p className="text-[10px] uppercase font-bold tracking-widest text-success">Portal Overview</p>
                             <div className="mt-2 space-y-2 text-sm text-foreground-muted">
                                 <p className="font-bold text-foreground">{portalConfig?.name || 'Portal configuration unavailable'}</p>
                                 <p>Methods: {portalMethods.length > 0 ? portalMethods.join(', ') : 'none enabled'}</p>
@@ -252,17 +252,17 @@ export default function HotspotDashboard() {
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-xl bg-[rgba(245,158,11,0.05)] border border-[rgba(245,158,11,0.12)]">
-                            <p className="text-[10px] uppercase font-bold tracking-widest text-amber-400/80">Voucher Control</p>
+                        <div className="p-4 rounded-none bg-warning/5 border border-warning/10">
+                            <p className="text-[10px] uppercase font-bold tracking-widest text-warning">Voucher Control</p>
                             <div className="mt-2 flex items-baseline gap-2">
-                                <span className="text-2xl font-black text-white">{voucherBatches.length}</span>
+                                <span className="text-2xl font-black text-foreground">{voucherBatches.length}</span>
                                 <span className="text-xs font-bold text-foreground-muted">generated batches</span>
                             </div>
                             <p className="mt-1 text-sm text-foreground-muted">Generate, inspect, and print voucher sets from the operational console.</p>
                         </div>
 
-                        <div className="p-4 rounded-xl bg-[rgba(168,85,247,0.05)] border border-[rgba(168,85,247,0.12)]">
-                            <p className="text-[10px] uppercase font-bold tracking-widest text-fuchsia-400/80">RouterOS Drift</p>
+                        <div className="p-4 rounded-none bg-primary/5 border border-primary/10">
+                            <p className="text-[10px] uppercase font-bold tracking-widest text-primary">RouterOS Drift</p>
                             <div className="mt-2 flex items-center gap-3 flex-wrap">
                                 <span className="text-sm font-bold text-foreground">Missing</span>
                                 <Badge variant="destructive" className="text-[9px] py-0 px-2 h-5">{routerSync?.missing_on_router.length ?? 0}</Badge>
@@ -277,7 +277,7 @@ export default function HotspotDashboard() {
                 <Card className="p-6 overflow-hidden relative group bg-surface-1 border-border/50">
                     <div className="flex items-center justify-between mb-4 gap-4">
                         <h3 className="font-bold flex items-center gap-2 text-foreground">
-                            <Router className="w-5 h-5 text-blue-500" />
+                            <Router className="w-5 h-5 text-info" />
                             RouterOS Compliance
                         </h3>
                         <Button variant="outline" size="sm" onClick={handleRouterSync} isLoading={isRouterSyncing} className="h-8 text-xs">
@@ -286,19 +286,19 @@ export default function HotspotDashboard() {
                     </div>
 
                     <div className="space-y-3 text-sm">
-                        <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                        <div className="flex items-center justify-between rounded-none bg-surface-2 px-3 py-2">
                             <span className="text-foreground-muted">MAC bindings</span>
                             <span className="font-bold text-foreground">{macBindings.length}</span>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                        <div className="flex items-center justify-between rounded-none bg-surface-2 px-3 py-2">
                             <span className="text-foreground-muted">Voucher batches</span>
                             <span className="font-bold text-foreground">{voucherBatches.length}</span>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                        <div className="flex items-center justify-between rounded-none bg-surface-2 px-3 py-2">
                             <span className="text-foreground-muted">Portal methods</span>
                             <span className="font-bold text-foreground">{portalMethods.length}</span>
                         </div>
-                        <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                        <div className="flex items-center justify-between rounded-none bg-surface-2 px-3 py-2">
                             <span className="text-foreground-muted">Voucher login</span>
                             <Badge variant={portalConfig?.voucher_login_enabled ? 'success' : 'warning'} className="text-[9px] py-0 px-2 h-5 uppercase tracking-wider">
                                 {portalConfig?.voucher_login_enabled ? 'Enabled' : 'Disabled'}
@@ -307,7 +307,7 @@ export default function HotspotDashboard() {
                     </div>
 
                     {routerSync && (
-                        <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-foreground-muted">
+                        <div className="mt-4 rounded-none border border-border bg-surface-2 p-3 text-xs text-foreground-muted">
                             <p className="font-bold text-foreground mb-2">Latest reconciliation</p>
                             <p>Missing on router: {routerSync.missing_on_router.length}</p>
                             <p>Orphan on router: {routerSync.orphan_on_router.length}</p>
@@ -329,24 +329,24 @@ export default function HotspotDashboard() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="p-4 rounded-xl bg-[rgba(16,185,129,0.05)] border border-[rgba(16,185,129,0.1)] flex items-center justify-between group/metric hover:bg-[rgba(16,185,129,0.1)] transition-all">
+                        <div className="p-4 rounded-none bg-success/5 border border-success/10 flex items-center justify-between group/metric hover:bg-success/10 transition-all">
                             <div>
-                                <p className="text-[10px] uppercase font-bold text-[rgba(16,185,129,0.7)] tracking-widest">Global Download</p>
-                                <p className="text-2xl font-black text-white">{stats?.throughput_down.toFixed(1) || '0.0'} <span className="text-xs font-bold text-foreground-muted">Mbps</span></p>
+                                <p className="text-[10px] uppercase font-bold text-success tracking-widest">Global Download</p>
+                                <p className="text-2xl font-black text-foreground">{stats?.throughput_down.toFixed(1) || '0.0'} <span className="text-xs font-bold text-foreground-muted">Mbps</span></p>
                             </div>
-                            <ArrowDownRight className="w-8 h-8 text-emerald-500 group-hover/metric:translate-y-1 transition-transform" />
+                            <ArrowDownRight className="w-8 h-8 text-success group-hover/metric:translate-y-1 transition-transform" />
                         </div>
-                        <div className="p-4 rounded-xl bg-[rgba(6,182,212,0.05)] border border-[rgba(6,182,212,0.1)] flex items-center justify-between group/metric hover:bg-[rgba(6,182,212,0.1)] transition-all">
+                        <div className="p-4 rounded-none bg-info/5 border border-info/10 flex items-center justify-between group/metric hover:bg-info/10 transition-all">
                             <div>
-                                <p className="text-[10px] uppercase font-bold text-[rgba(6,182,212,0.7)] tracking-widest">Global Upload</p>
-                                <p className="text-2xl font-black text-white">{stats?.throughput_up.toFixed(1) || '0.0'} <span className="text-xs font-bold text-foreground-muted">Mbps</span></p>
+                                <p className="text-[10px] uppercase font-bold text-info tracking-widest">Global Upload</p>
+                                <p className="text-2xl font-black text-foreground">{stats?.throughput_up.toFixed(1) || '0.0'} <span className="text-xs font-bold text-foreground-muted">Mbps</span></p>
                             </div>
-                            <ArrowUpRight className="w-8 h-8 text-primary group-hover/metric:-translate-y-1 transition-transform" />
+                            <ArrowUpRight className="w-8 h-8 text-info group-hover/metric:-translate-y-1 transition-transform" />
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                        <div className="p-4 rounded-xl bg-[rgba(255,255,255,0.03)] border border-white/5">
+                        <div className="p-4 rounded-none bg-surface-2/40 border border-border">
                             <p className="text-[10px] uppercase font-bold tracking-widest text-foreground-muted">OAuth Identities</p>
                             <div className="mt-3 space-y-3">
                                 {identities.slice(0, 4).map((identity) => (
@@ -371,7 +371,7 @@ export default function HotspotDashboard() {
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-xl bg-[rgba(255,255,255,0.03)] border border-white/5">
+                        <div className="p-4 rounded-none bg-surface-2/40 border border-border">
                             <div className="flex items-center justify-between mb-3">
                                 <p className="text-[10px] uppercase font-bold tracking-widest text-foreground-muted">Recent Devices</p>
                                 <Button variant="ghost" size="sm" className="h-5 text-[9px] px-2 font-bold" onClick={() => router.push('/hotspot/devices')}>
@@ -399,7 +399,7 @@ export default function HotspotDashboard() {
                 </Card>
 
                 <Card className="p-0 flex flex-col bg-surface-1 border-border/50 overflow-hidden">
-                    <div className="p-5 border-b border-border/50 flex items-center justify-between bg-[rgba(0,0,0,0.05)]">
+                    <div className="p-5 border-b border-border/50 flex items-center justify-between bg-surface-2/50">
                         <h3 className="font-bold flex items-center gap-2 text-foreground">
                             <History className="w-5 h-5 text-amber-400" />
                             Live Auth Sessions
@@ -409,7 +409,7 @@ export default function HotspotDashboard() {
                     <ScrollArea className="flex-1 p-3 max-h-[400px]">
                         <SessionMonitor title="Live Auth Sessions" compact showMetrics={false} />
                     </ScrollArea>
-                    <div className="p-4 border-t border-border/50 bg-[rgba(0,0,0,0.05)]">
+                    <div className="p-4 border-t border-border/50 bg-surface-2/50">
                         <Button
                             variant="outline"
                             className="w-full text-xs gap-2 border-dashed border-[rgba(6,182,212,0.4)] hover:border-primary hover:bg-[rgba(6,182,212,0.1)] text-primary font-bold uppercase tracking-wider"

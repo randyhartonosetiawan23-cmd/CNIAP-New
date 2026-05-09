@@ -115,17 +115,56 @@ export interface Nas {
     tags: string[];
     aliases: string[];
     extra_data: Record<string, unknown>;
+    
+    // [OPERATIONAL IDENTITY]
+    vendor: string | null;
+    model: string | null;
+    firmware_version: string | null;
+    management_mac: string | null;
+    interface_info: Record<string, unknown>;
+
     site_id: number | null;
     rack_id: number | null;
     room_id: number | null;
     rack_position: number | null;
     rack_face: string | null;
     secret: string; // Will be masked '********' from API
+    
+    // [TELEMETRY] Operational Data
+    is_online: boolean;
+    mac_address: string | null;
+    cpu_percent: number | null;
+    memory_percent: number | null;
+    uptime_seconds: number | null;
+    uptime_human: string | null;
+    active_sessions: number | null;
+    traffic_in_bps: number | null;
+    traffic_out_bps: number | null;
+    
+    // Connectivity & SLA
+    latency_ms: number | null;
+    packet_loss: number | null;
+    availability_pct: number | null;
+    
+    last_seen: string | null;
+    
+    // [ENRICHED] Join data
+    site_name: string | null;
+    rack_name: string | null;
+    has_secret: boolean;
+
     created_at: string | null;
     created_by: string | null;
 }
 
-export interface NasCreate extends Omit<Nas, 'id' | 'created_at' | 'created_by' | 'secret'> {
+export interface NasCreate extends Omit<Nas, 
+    'id' | 'created_at' | 'created_by' | 'secret' |
+    'is_online' | 'cpu_percent' | 'memory_percent' | 'uptime_seconds' | 'uptime_human' |
+    'active_sessions' | 'traffic_in_bps' | 'traffic_out_bps' | 'last_seen' |
+    'latency_ms' | 'packet_loss' | 'availability_pct' |
+    'vendor' | 'model' | 'firmware_version' | 'management_mac' | 'interface_info' |
+    'mac_address' | 'site_name' | 'rack_name' | 'has_secret'
+> {
     secret: string;
 }
 
@@ -137,6 +176,8 @@ export interface NasHealthResult {
     shortname: string | null;
     status: 'online' | 'offline' | 'unknown';
     latency_ms: number | null;
+    packet_loss: number | null;
+    availability_pct: number | null;
     last_check: string;
     error: string | null;
 }

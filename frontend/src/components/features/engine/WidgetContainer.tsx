@@ -38,24 +38,24 @@ export function WidgetContainer({ instance, definition, isEditing, children }: W
     return (
         <div
             className={cn(
-                "h-full flex flex-col rounded-md overflow-hidden relative group transition-all duration-300",
-                "bg-[#111318] border border-[#1f2230]",
-                !isEditing && "hover:border-zinc-700 shadow-2xl",
-                isEditing && "border-dashed border-blue-500/40 bg-blue-500/5"
+                "h-full flex flex-col rounded-none overflow-hidden relative group transition-all duration-300",
+                "bg-surface-0 border border-border",
+                !isEditing && "hover:border-border-strong shadow-2xl",
+                isEditing && "border-dashed border-info/40 bg-info/5"
             )}
         >
             {/* DRAG HANDLE & HEADER - "Stealth" Transparency */}
             <div className={cn(
                 "px-4 pt-3 pb-2 flex items-start justify-between select-none z-20",
-                "bg-gradient-to-b from-white/5 to-transparent",
-                isEditing ? "cursor-move draggable-handle bg-blue-600/10" : "draggable-handle"
+                "bg-gradient-to-b from-foreground/5 to-transparent",
+                isEditing ? "cursor-move draggable-handle bg-info/10" : "draggable-handle"
             )}>
                 <div className="flex flex-col gap-1 overflow-hidden">
                     <div className="flex items-center gap-2 overflow-hidden">
-                        <div className="p-1.5 rounded bg-zinc-800/50 ring-1 ring-[#1f2230] group-hover:bg-blue-600/20 group-hover:ring-blue-500/40 transition-colors">
-                            <definition.icon className="w-3.5 h-3.5 text-zinc-400 group-hover:text-blue-400 transition-colors" />
+                        <div className="p-1.5 rounded-none bg-surface-2 ring-1 ring-border group-hover:bg-info/20 group-hover:ring-info/40 transition-colors">
+                            <definition.icon className="w-3.5 h-3.5 text-foreground-muted group-hover:text-info transition-colors" />
                         </div>
-                        <span className="text-xs font-bold uppercase tracking-widest text-zinc-300 group-hover:text-white transition-colors truncate">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted group-hover:text-foreground transition-colors truncate">
                             {title}
                         </span>
                         <TooltipProvider>
@@ -97,17 +97,17 @@ export function WidgetContainer({ instance, definition, isEditing, children }: W
                     {hasMeta && (
                         <div className="flex flex-wrap items-center gap-1.5">
                             {scopeLabel && (
-                                <span className="text-[9px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider truncate max-w-[120px]">
+                                <span className="text-[9px] bg-info/10 text-info border border-info/20 px-1.5 py-0.5 rounded-none font-bold uppercase tracking-wider truncate max-w-[120px]">
                                     {scopeLabel}
                                 </span>
                             )}
                             {typeof refreshInterval === "number" && (
-                                <span className="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                                <span className="text-[9px] bg-success/10 text-success border border-success/20 px-1.5 py-0.5 rounded-none font-bold uppercase tracking-wider">
                                     {refreshInterval}S Sync
                                 </span>
                             )}
                             {dataSourceProvider && (
-                                <span className="text-[9px] bg-zinc-800/50 text-zinc-400 border border-zinc-700/50 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                                <span className="text-[9px] bg-surface-2 text-foreground-muted border border-border px-1.5 py-0.5 rounded-none font-bold uppercase tracking-wider">
                                     {dataSourceProvider}
                                 </span>
                             )}
@@ -173,7 +173,7 @@ export function WidgetContainer({ instance, definition, isEditing, children }: W
 
             {/* EDIT OVERLAY */}
             {isEditing && (
-                <div className="absolute inset-0 bg-[rgba(6,182,212,0.05)] pointer-events-none border-2 border-[rgba(6,182,212,0.2)] rounded-xl z-30 animate-pulse" />
+                <div className="absolute inset-0 bg-info/5 pointer-events-none border-2 border-info/20 rounded-none z-30 animate-pulse" />
             )}
         </div>
     );

@@ -54,6 +54,12 @@ CurrentUserGeneral = deps.CurrentUserDep
     response_model=LoginResponse | MFARequiredResponse,
     dependencies=get_rate_limit_dependencies("auth"),
 )
+@router.post(
+    "/login/",
+    response_model=LoginResponse | MFARequiredResponse,
+    dependencies=get_rate_limit_dependencies("auth"),
+    include_in_schema=False,
+)
 async def login(
     request: Request,
     login_data: LoginRequest,

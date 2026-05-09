@@ -4,13 +4,39 @@
  * [OWASP A7] XSS Prevention
  */
 
-// Build API URL - ensure it always ends with /api/v1
+// Build API URL - ensure it always ends with /api/v1 and respects the app base path.
+const APP_BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
 const baseUrl = process.env.NEXT_PUBLIC_API_URL || "";
-const API_URL = baseUrl.endsWith("/api/v1")
-  ? baseUrl
-  : baseUrl 
-    ? `${baseUrl}/api/v1` 
-    : "/api/v1"; 
+
+function normalizeApiBaseUrl(rawBaseUrl: string): string {
+  const trimmedBaseUrl = rawBaseUrl.replace(/\/+$/, "");
+
+  if (!trimmedBaseUrl) {
+    return `${APP_BASE_PATH}/api/v1`;
+  }
+
+  if (/^https?:\/\//i.test(trimmedBaseUrl)) {
+    return trimmedBaseUrl.endsWith("/api/v1")
+      ? trimmedBaseUrl
+      : `${trimmedBaseUrl}/api/v1`;
+  }
+
+  if (trimmedBaseUrl.startsWith("/")) {
+    if (trimmedBaseUrl.startsWith("/api/v1")) {
+      return `${APP_BASE_PATH}${trimmedBaseUrl}`;
+    }
+
+    return trimmedBaseUrl.endsWith("/api/v1")
+      ? trimmedBaseUrl
+      : `${trimmedBaseUrl}/api/v1`;
+  }
+
+  return trimmedBaseUrl.endsWith("/api/v1")
+    ? `/${trimmedBaseUrl}`
+    : `/${trimmedBaseUrl}/api/v1`;
+}
+
+const API_URL = normalizeApiBaseUrl(baseUrl);
 const TOKEN_KEY = "campus_nms_token";
 
 // ============================================================================
@@ -131,7 +157,11 @@ export async function apiFetch<T>(
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch(`${API_URL}${endpoint}`, {
+    const finalUrl = `${API_URL}${endpoint}`;
+    if (endpoint.includes('/nas/health')) {
+      console.info(`[API-DEBUG] Fetching NAS Health: ${finalUrl}`);
+    }
+    const response = await fetch(finalUrl, {
       ...options,
       headers,
       signal: controller.signal,

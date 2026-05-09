@@ -147,8 +147,7 @@ class RadiusUserCreate(RadiusUserBase):
 
 
 class RadiusUserUpdate(BaseModel):
-    """Partial update (PATCH) untuk user RADIUS.
-    """
+    """Partial update (PATCH) untuk user RADIUS."""
 
     model_config = ConfigDict(
         extra="forbid",

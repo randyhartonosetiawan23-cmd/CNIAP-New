@@ -30,8 +30,9 @@ type Config struct {
 	// SNMP settings
 	SNMPCommunity   string
 	SNMPVersion     string
-	SNMPTimeout     int
-	SNMPConcurrency int
+	SNMPTimeout         int
+	SNMPConcurrency     int
+	SNMPPollingInterval int
 
 	// SNMPv3 Settings
 	SNMPv3ContextName  string
@@ -91,8 +92,9 @@ func Load() *Config {
 		// SNMP
 		SNMPCommunity:   getEnv("SNMP_COMMUNITY", "public"),
 		SNMPVersion:     getEnv("SNMP_VERSION", "2c"),
-		SNMPTimeout:     getEnvInt("SNMP_TIMEOUT", 5),
-		SNMPConcurrency: getEnvInt("SNMP_CONCURRENCY", 50),
+		SNMPTimeout:         getEnvInt("SNMP_TIMEOUT", 5),
+		SNMPConcurrency:     getEnvInt("SNMP_CONCURRENCY", 50),
+		SNMPPollingInterval: getEnvInt("SNMP_POLLING_INTERVAL", 10),
 
 		// SNMPv3
 		SNMPv3ContextName:  getEnv("SNMP_V3_CONTEXT", ""),

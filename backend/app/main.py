@@ -276,11 +276,34 @@ def get_lifespan() -> Any:
         async def worker_lifespan(_app: FastAPI) -> AsyncGenerator[None]:
             import os
 
-            # [STABILITY] Workers handle their own resource lifecycle via TaskIQ.
-            # We provide a dummy lifespan to prevent FastAPI from trying to
-            # manage resources (like the broker) which would clash with TaskIQ's own lifecycle.
+            # [2026-05-08] AI-ASSISTANT
+            # CHANGE  : Added cache.init_cache() to worker startup lifecycle
+            # REASON  : Workers were running without Redis because worker_lifespan
+            #           only yielded without initializing the cache singleton.
+            #           This caused cache.lock.no_redis warnings on every
+            #           distributed_lock() call, disabling cross-worker coordination.
+            # IMPACT  : maintenance_tasks, automation_tasks — all distributed locks
+            # REF     : none
             logger.info("worker.lifespan.started", pid=os.getpid())
+
+            # Init Redis for distributed locking in worker tasks
+            try:
+                from app.core.cache import cache
+                await cache.init_cache()
+                logger.info("worker.redis.initialized")
+            except Exception as e:
+                logger.warning("worker.redis.failed", error=str(e))
+
             yield
+
+            # Graceful Redis shutdown
+            try:
+                from app.core.cache import cache
+                await cache.close()
+                logger.info("worker.redis.closed")
+            except Exception:
+                pass
+
             logger.info("worker.lifespan.stopped", pid=os.getpid())
 
         return worker_lifespan

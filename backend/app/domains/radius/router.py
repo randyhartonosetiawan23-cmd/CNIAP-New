@@ -39,6 +39,11 @@ from app.domains.radius.models import (
 )
 from app.domains.radius.schemas.admin_accounting import AdminAccountingRequest
 from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
+from app.domains.radius.schemas.radius_logs import (
+    PaginationMeta,
+    RadiusAccountingListResponse,
+    RadiusAuthLogListResponse,
+)
 from app.domains.radius.schemas.radius_profile import (
     RadiusProfileCreate,
     RadiusProfileRead,
@@ -125,6 +130,11 @@ class UsageSummary(BaseModel):
 @router.get(
     "/nas/health",
     summary="Check All NAS Health",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+@router.get(
+    "/nas/health/",
+    include_in_schema=False,
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
 )
 async def check_all_nas_health(
@@ -250,7 +260,9 @@ async def export_nas_xlsx(
 
     try:
         # 1. Fetch data with explicit relation loading to avoid MissingGreenlet in async
-        stmt = select(Nas).options(selectinload(Nas.site)).where(Nas.is_deleted == False)
+        stmt = (
+            select(Nas).options(selectinload(Nas.site)).where(Nas.is_deleted == False)
+        )
         result = await session.execute(stmt)
         devices = list(result.scalars().all())
 
@@ -429,6 +441,25 @@ async def check_nas_health(
     return StandardJSONResponse(content=result.model_dump())
 
 
+@router.get(
+    "/nas/{nas_id}/diagnostics",
+    summary="Get Detailed NAS Diagnostics",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_nas_diagnostics(
+    session: deps.SessionDep,
+    nas_id: int,
+    hours: Annotated[int, Query(ge=1, le=168)] = 24,
+) -> StandardJSONResponse:
+    """[2026-05-08] Antigravity
+    CHANGE  : Added high-fidelity diagnostic endpoint for NAS observability.
+    REASON  : Support NOC-grade L1 vs L2 traffic correlation.
+    IMPACT  : NAS Control Center Diagnostics.
+    """
+    data = await nas_service.get_diagnostics(session, nas_id=nas_id, hours=hours)
+    return StandardJSONResponse(content=data)
+
+
 # =============================================================================
 # NAS BULK IMPORT
 # =============================================================================
@@ -511,7 +542,6 @@ async def import_nas_bulk(
             skip_duplicates=skip_duplicates,
             created_by=current_user.username,
         )
-
 
 
 # =============================================================================
@@ -1202,17 +1232,21 @@ async def get_active_sessions(
             )
             duration = int((datetime.now(UTC) - start_utc).total_seconds())
 
-        active_sessions.append({
-            "username": row.username,
-            "full_name": row.full_name,
-            "nas_ip_address": row.nasipaddress,
-            "framed_ip_address": row.framedipaddress,
-            "acct_session_id": row.acctsessionid,
-            "acct_start_time": row.acctstarttime.isoformat() if row.acctstarttime else None,
-            "acct_input_octets": row.acctinputoctets or 0,
-            "acct_output_octets": row.acctoutputoctets or 0,
-            "duration_seconds": duration,
-        })
+        active_sessions.append(
+            {
+                "username": row.username,
+                "full_name": row.full_name,
+                "nas_ip_address": row.nasipaddress,
+                "framed_ip_address": row.framedipaddress,
+                "acct_session_id": row.acctsessionid,
+                "acct_start_time": row.acctstarttime.isoformat()
+                if row.acctstarttime
+                else None,
+                "acct_input_octets": row.acctinputoctets or 0,
+                "acct_output_octets": row.acctoutputoctets or 0,
+                "duration_seconds": duration,
+            }
+        )
 
     return StandardJSONResponse(content=active_sessions)
 
@@ -1292,14 +1326,14 @@ async def disconnect_session(
     # IMPACT  : Individual session disconnect endpoint
     stmt = select(RadAcct).where(
         RadAcct.acctsessionid == request.session_id,
-        RadAcct.acctstoptime.is_(None)
+        RadAcct.acctstoptime.is_(None),
     )
     if request.username and request.username != "unknown":
         stmt = stmt.where(RadAcct.username == request.username)
-    
+
     res = await session.execute(stmt)
     acct = res.scalars().first()
-    
+
     target_username = request.username
     if (not target_username or target_username == "unknown") and acct:
         target_username = acct.username
@@ -1313,7 +1347,7 @@ async def disconnect_session(
         framed_ip=str(acct.framedipaddress) if acct and acct.framedipaddress else None,
         calling_station_id=acct.callingstationid if acct else None,
     )
-    
+
     # Send CoA
     success = await radius_coa_service.send_disconnect_request(
         nas_ip=request.nas_ip,
@@ -1327,7 +1361,9 @@ async def disconnect_session(
 
     if success:
         await session.commit()
-        return StandardJSONResponse(content={"engine": "go"}, message="Disconnect request sent")
+        return StandardJSONResponse(
+            content={"engine": "go"}, message="Disconnect request sent"
+        )
 
     raise HTTPException(
         status_code=status.HTTP_502_BAD_GATEWAY,
@@ -1425,7 +1461,6 @@ async def disconnect_user_sessions(
     if disconnected > 0:
         await session.commit()
 
-
     return StandardJSONResponse(
         content={
             "disconnected": disconnected,
@@ -1489,7 +1524,9 @@ async def change_session_bandwidth(
     )
 
     if success:
-        return StandardJSONResponse(content={"engine": "go"}, message="Bandwidth update requested")
+        return StandardJSONResponse(
+            content={"engine": "go"}, message="Bandwidth update requested"
+        )
 
     raise HTTPException(
         status_code=status.HTTP_502_BAD_GATEWAY,
@@ -1515,7 +1552,12 @@ async def get_coa_logs(
     logs = (await session.execute(stmt)).scalars().all()
     # [FIX] Enhanced logging for forensic visibility
     log_content = [log.model_dump() for log in logs]
-    logger.info("radius.coa.get_logs", username=username, count=len(logs), first_id=log_content[0].get("id") if logs else None)
+    logger.info(
+        "radius.coa.get_logs",
+        username=username,
+        count=len(logs),
+        first_id=log_content[0].get("id") if logs else None,
+    )
     return StandardJSONResponse(content=log_content)
 
 
@@ -1604,8 +1646,7 @@ async def get_user_quota_usage(
     username: str,
     session: deps.SessionDep,
 ) -> dict[str, int]:
-    """Get current usage metrics for a user (Time/Data for Day/Month).
-    """
+    """Get current usage metrics for a user (Time/Data for Day/Month)."""
     from app.domains.radius.services.quota_service import quota_service
 
     return await quota_service.get_usage_metrics(session, username)
@@ -1799,22 +1840,28 @@ async def get_profile_analytics(
 ) -> StandardJSONResponse:
     """Get granular analytics for a specific RADIUS profile (group)."""
     # Simple aggregation for profile
-    stmt = select(
-        func.count(distinct(RadUserGroup.username)).label("users"),
-        func.sum(RadAcct.acctinputoctets).label("upload"),
-        func.sum(RadAcct.acctoutputoctets).label("download"),
-        func.count(RadAcct.acctsessionid).label("sessions"),
-    ).join(RadUserGroup, RadUserGroup.username == RadAcct.username).where(RadUserGroup.groupname == name)
+    stmt = (
+        select(
+            func.count(distinct(RadUserGroup.username)).label("users"),
+            func.sum(RadAcct.acctinputoctets).label("upload"),
+            func.sum(RadAcct.acctoutputoctets).label("download"),
+            func.count(RadAcct.acctsessionid).label("sessions"),
+        )
+        .join(RadUserGroup, RadUserGroup.username == RadAcct.username)
+        .where(RadUserGroup.groupname == name)
+    )
 
     res = await session.execute(stmt)
     row = res.one()
 
-    return StandardJSONResponse(content={
-        "profile_name": name,
-        "active_users": int(row.users or 0),
-        "total_sessions": int(row.sessions or 0),
-        "total_bytes": int((row.upload or 0) + (row.download or 0)),
-    })
+    return StandardJSONResponse(
+        content={
+            "profile_name": name,
+            "active_users": int(row.users or 0),
+            "total_sessions": int(row.sessions or 0),
+            "total_bytes": int((row.upload or 0) + (row.download or 0)),
+        }
+    )
 
 
 @router.get(
@@ -1858,6 +1905,8 @@ async def get_admin_sessions_summary(
         "trend_percentage": 5.0 if total_active > 0 else 0,
         "peak_today": max(history),
     }
+
+
 # =============================================================================
 # ADMIN RADIUS ACCOUNTING (Keycloak Integrated)
 # =============================================================================
@@ -1877,9 +1926,9 @@ async def process_admin_accounting(
     This endpoint records management sessions (Mikrotik, Switche, etc)
     into the radacct table with the 'admin' realm tag.
     """
-    logger.info("radius.admin_accounting.receive",
-                username=payload.username,
-                nas=payload.nas_ip)
+    logger.info(
+        "radius.admin_accounting.receive", username=payload.username, nas=payload.nas_ip
+    )
 
     # [ENTERPRISE] Check if session exists to update stop time
     stmt = select(RadAcct).where(RadAcct.acctuniqueid == payload.acct_unique_id)
@@ -1919,8 +1968,92 @@ async def process_admin_accounting(
         await session.commit()
     except Exception:
         await session.rollback()
-        logger.exception("radius.admin_accounting.commit_failed",
-                        session_id=payload.acct_unique_id)
+        logger.exception(
+            "radius.admin_accounting.commit_failed", session_id=payload.acct_unique_id
+        )
         raise
 
     return None
+
+
+# -----------------------------------------------------------------------------
+# ACCOUNTING & AUTH LOGS (NOC DASHBOARD)
+# -----------------------------------------------------------------------------
+
+
+@router.get(
+    "/accounting",
+    response_model=RadiusAccountingListResponse,
+    summary="List RADIUS accounting records",
+)
+@router.get(
+    "/accounting/",
+    response_model=RadiusAccountingListResponse,
+    include_in_schema=False,
+)
+async def list_radius_accounting(
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    nas_ip: Annotated[str | None, Query(description="Filter by NAS IP")] = None,
+    username: Annotated[str | None, Query(description="Filter by Username")] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
+    """Get paginated accounting records for session monitoring."""
+    items, total = await radius_service.get_accounting_records(
+        session,
+        nas_ip=nas_ip,
+        username=username,
+        limit=limit,
+        offset=offset,
+    )
+
+    return RadiusAccountingListResponse(
+        meta=PaginationMeta(
+            total=total,
+            limit=limit,
+            offset=offset,
+            has_next=(offset + limit) < total,
+            has_prev=offset > 0,
+        ),
+        items=items,
+    )
+
+
+@router.get(
+    "/auth-logs",
+    response_model=RadiusAuthLogListResponse,
+    summary="List RADIUS authentication logs",
+)
+@router.get(
+    "/auth-logs/",
+    response_model=RadiusAuthLogListResponse,
+    include_in_schema=False,
+)
+async def list_radius_auth_logs(
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    username: Annotated[str | None, Query(description="Filter by Username")] = None,
+    reply: Annotated[str | None, Query(description="Filter by Auth Result")] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
+    """Get paginated authentication logs (Accept/Reject)."""
+    items, total = await radius_service.get_auth_logs(
+        session,
+        username=username,
+        reply=reply,
+        limit=limit,
+        offset=offset,
+    )
+
+    return RadiusAuthLogListResponse(
+        meta=PaginationMeta(
+            total=total,
+            limit=limit,
+            offset=offset,
+            has_next=(offset + limit) < total,
+            has_prev=offset > 0,
+        ),
+        items=items,
+    )

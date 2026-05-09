@@ -31,11 +31,11 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             )}
                         </div>
                         <div className="flex flex-col gap-1.5">
-                            <div className="text-[11px] font-black uppercase tracking-[0.2em] text-white leading-none">
-                                {selectedCount} Assets Selected
+                            <div className="text-[11px] font-bold tracking-tight text-white leading-none">
+                                {selectedCount} assets selected
                             </div>
-                            <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-zinc-400 leading-none">
-                                Batch Operations Pending
+                            <div className="text-[10px] font-bold tracking-tight text-zinc-400 leading-none">
+                                Batch operations pending
                             </div>
                         </div>
                     </div>
@@ -45,7 +45,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             variant="ghost" 
                             size="sm" 
                             disabled={loading}
-                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-emerald-500 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/50 rounded-none transition-all disabled:opacity-50" 
+                            className="h-11 px-6 text-[10px] font-bold tracking-tight text-emerald-500 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/50 rounded-none transition-all disabled:opacity-50" 
                             onClick={() => onAction('enable')}
                         >
                             <Power className="w-4 h-4 mr-3" /> Enable
@@ -54,7 +54,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             variant="ghost" 
                             size="sm" 
                             disabled={loading} 
-                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-amber-500 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/50 rounded-none transition-all" 
+                            className="h-11 px-6 text-[10px] font-bold tracking-tight text-amber-500 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/50 rounded-none transition-all" 
                             onClick={() => onAction('disable')}
                         >
                             <PowerOff className="w-4 h-4 mr-3" /> Disable
@@ -63,7 +63,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             variant="ghost" 
                             size="sm" 
                             disabled={loading}
-                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-rose-500 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/50 rounded-none transition-all disabled:opacity-50" 
+                            className="h-11 px-6 text-[10px] font-bold tracking-tight text-rose-500 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/50 rounded-none transition-all disabled:opacity-50" 
                             onClick={() => onAction('delete')}
                         >
                             <Trash2 className="w-4 h-4 mr-3" /> Batch Decommission
@@ -75,7 +75,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             variant="ghost" 
                             size="sm" 
                             disabled={loading}
-                            className="h-11 px-6 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent hover:border-zinc-700 rounded-none transition-all disabled:opacity-50" 
+                            className="h-11 px-6 text-[10px] font-bold tracking-tight text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent hover:border-zinc-700 rounded-none transition-all disabled:opacity-50" 
                             onClick={onClear}
                         >
                             <Close className="w-4 h-4 mr-3" /> Dismiss

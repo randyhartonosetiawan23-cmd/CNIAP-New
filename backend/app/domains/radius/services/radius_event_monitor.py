@@ -69,7 +69,9 @@ class RadiusEventMonitor:
 
         for auth in new_auths:
             # Fetch metadata for full name
-            stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username == auth.username)
+            stmt_meta = select(RadiusUserMetadata).where(
+                RadiusUserMetadata.username == auth.username
+            )
             meta = (await session.execute(stmt_meta)).scalar_one_or_none()
 
             # Broadcast auth event as a system notification/alert
@@ -102,7 +104,9 @@ class RadiusEventMonitor:
 
         for acct in new_accts:
             # Fetch metadata for full name
-            stmt_meta = select(RadiusUserMetadata).where(RadiusUserMetadata.username == acct.username)
+            stmt_meta = select(RadiusUserMetadata).where(
+                RadiusUserMetadata.username == acct.username
+            )
             meta = (await session.execute(stmt_meta)).scalar_one_or_none()
 
             # Determine action

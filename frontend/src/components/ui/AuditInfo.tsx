@@ -70,7 +70,7 @@ const dataSourceConfigs: Record<DataSource, DataSourceConfig> = {
     cache: {
         label: 'Cached',
         icon: Clock,
-        color: 'text-yellow-400',
+        color: 'text-warning',
         description: 'Cached data (may not be real-time)',
     },
 };
@@ -97,9 +97,9 @@ export function DataSourceBadge({ source, showLabel = true, size = 'sm' }: DataS
 
     return (
         <InfoTooltip title={`Data Source: ${config.label}`} content={config.description}>
-            <span className={`inline-flex items-center ${sizeClasses[size]} rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] ${config.color}`}>
+            <span className={`inline-flex items-center ${sizeClasses[size]} rounded-none bg-surface-2/40 border border-border ${config.color}`}>
                 <Icon className={iconSizes[size]} />
-                {showLabel && <span>{config.label}</span>}
+                {showLabel && <span className="font-bold tracking-tight uppercase text-[9px]">{config.label}</span>}
             </span>
         </InfoTooltip>
     );
@@ -136,10 +136,10 @@ export function LastModifiedBy({ username, timestamp, action = 'Modified' }: Las
             title={`${action} by ${username}`}
             content={timestamp.toLocaleString()}
         >
-            <span className="inline-flex items-center gap-1.5 text-xs text-gray-500">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-foreground-muted">
                 <User className="w-3 h-3" />
-                <span>{username}</span>
-                <span className="text-gray-600">•</span>
+                <span className="text-foreground-secondary">{username}</span>
+                <span className="text-border-strong mx-0.5">•</span>
                 <span>{formatTimeAgo()}</span>
             </span>
         </InfoTooltip>
@@ -174,7 +174,7 @@ export function TimestampBadge({ timestamp, label, showRelative = true }: Timest
             title={label || 'Timestamp'}
             content={timestamp.toLocaleString()}
         >
-            <span className="inline-flex items-center gap-1.5 text-xs text-gray-500">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-foreground-muted">
                 <Clock className="w-3 h-3" />
                 {showRelative ? formatTimeAgo() : timestamp.toLocaleTimeString()}
             </span>

@@ -425,17 +425,17 @@ export function TrafficTrendChart({
         return (
             <div className="flex-1 flex flex-col relative z-10">
                 {isError ? (
-                    <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] bg-zinc-900/20 border border-zinc-800/50">
-                        <div className="w-12 h-12 rounded-none border border-red-900/50 bg-red-950/20 flex items-center justify-center mb-6">
-                            <span className="text-red-500 font-black">!</span>
+                    <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] bg-surface-1/20 border border-border/50">
+                        <div className="w-12 h-12 rounded-none border border-destructive/50 bg-destructive/10 flex items-center justify-center mb-6">
+                            <span className="text-destructive font-black">!</span>
                         </div>
-                        <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-red-500 mb-2">Telemetry Acquisition Failure</h4>
-                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest max-w-xs text-center mb-8">
+                        <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-destructive mb-2">Telemetry Acquisition Failure</h4>
+                        <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest max-w-xs text-center mb-8">
                             {error instanceof Error ? error.message : "The connection to the analytics stream was interrupted."}
                         </p>
                         <button
                             onClick={() => refetch()}
-                            className="px-6 py-2 bg-zinc-100 text-zinc-950 text-[10px] font-black uppercase tracking-widest hover:bg-white transition-colors"
+                            className="px-6 py-2 bg-foreground text-background text-[10px] font-black uppercase tracking-widest hover:bg-foreground/90 transition-colors"
                         >
                             Re-establish Stream
                         </button>
@@ -443,101 +443,101 @@ export function TrafficTrendChart({
                 ) : isLoading && !data ? (
                     <div className="space-y-6 animate-pulse">
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                            <div className="lg:col-span-1 h-32 bg-zinc-900 border border-zinc-800" />
+                            <div className="lg:col-span-1 h-32 bg-surface-1 border border-border" />
                             <div className="lg:col-span-2 grid grid-cols-4 gap-3">
-                                {[1, 2, 3, 4, 5, 6, 7, 8].map(i => <div key={i} className="h-16 bg-zinc-900/40 border border-zinc-800/60" />)}
+                                {[1, 2, 3, 4, 5, 6, 7, 8].map(i => <div key={i} className="h-16 bg-surface-1/40 border border-border/60" />)}
                             </div>
                         </div>
-                        <div className="h-80 bg-zinc-900/20 border border-zinc-800/40" />
+                        <div className="h-80 bg-surface-1/20 border border-border/40" />
                     </div>
                 ) : xAxisData.length > 0 ? (
                     <div className="space-y-6">
                         <div className="space-y-4">
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                                 {/* SECTION: RX TELEMETRY */}
-                                <div className="p-5 bg-zinc-900 border border-zinc-800 border-t-2 border-t-primary/40 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
+                                <div className="p-5 bg-surface-1 border border-border border-t-2 border-t-primary/40 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2.5">
                                                 <div className="w-1 h-3 bg-primary" />
-                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">RX Traffic</p>
+                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted">RX Traffic</p>
                                             </div>
                                             <ArrowDown className="w-3.5 h-3.5 text-primary animate-pulse" />
                                         </div>
                                         <div className="flex items-baseline gap-2">
-                                            <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
+                                            <p className="text-[32px] font-black tracking-tight text-foreground font-mono leading-none">
                                                 {formatBytes(totalDown).split(' ')[0]}
                                             </p>
-                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                            <p className="text-[12px] font-bold text-foreground-muted uppercase tracking-widest">
                                                 {formatBytes(totalDown).split(' ')[1]}
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-800/60">
+                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/60">
                                         <div className="flex flex-col">
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Peak RX</span>
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-0.5">Peak RX</span>
                                             <span className="text-[11px] font-bold font-mono text-primary">{formatBytes(peakDown)}/s</span>
                                         </div>
                                         <div className="flex flex-col">
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Avg RX</span>
-                                            <span className="text-[11px] font-bold font-mono text-zinc-400">{formatBytes(avgDown)}/s</span>
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-0.5">Avg RX</span>
+                                            <span className="text-[11px] font-bold font-mono text-foreground-muted">{formatBytes(avgDown)}/s</span>
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* SECTION: TX TELEMETRY */}
-                                <div className="p-5 bg-zinc-900 border border-zinc-800 border-t-2 border-t-primary/20 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
+                                <div className="p-5 bg-surface-1 border border-border border-t-2 border-t-primary/20 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2.5">
                                                 <div className="w-1 h-3 bg-primary/60" />
-                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">TX Traffic</p>
+                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted">TX Traffic</p>
                                             </div>
                                             <ArrowUp className="w-3.5 h-3.5 text-primary/60" />
                                         </div>
                                         <div className="flex items-baseline gap-2">
-                                            <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
+                                            <p className="text-[32px] font-black tracking-tight text-foreground font-mono leading-none">
                                                 {formatBytes(totalUp).split(' ')[0]}
                                             </p>
-                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                            <p className="text-[12px] font-bold text-foreground-muted uppercase tracking-widest">
                                                 {formatBytes(totalUp).split(' ')[1]}
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-800/60">
+                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/60">
                                         <div className="flex flex-col">
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Peak TX</span>
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-0.5">Peak TX</span>
                                             <span className="text-[11px] font-bold font-mono text-primary/80">{formatBytes(peakUp)}/s</span>
                                         </div>
                                         <div className="flex flex-col">
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Avg TX</span>
-                                            <span className="text-[11px] font-bold font-mono text-zinc-400">{formatBytes(avgUp)}/s</span>
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-0.5">Avg TX</span>
+                                            <span className="text-[11px] font-bold font-mono text-foreground-muted">{formatBytes(avgUp)}/s</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
                             {/* SECTION: NODE CONTEXT */}
-                            <div className="p-5 bg-zinc-900 border border-zinc-800 border-l-2 border-l-zinc-700">
+                            <div className="p-5 bg-surface-1 border border-border border-l-2 border-l-border-strong">
                                 <div className="flex items-center gap-2.5 mb-6">
-                                    <div className="w-1 h-3 bg-zinc-700" />
-                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Node Monitoring Details</p>
+                                    <div className="w-1 h-3 bg-border-strong" />
+                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted">Node Monitoring Details</p>
                                 </div>
                                 <div className="grid grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_1fr] gap-y-6 lg:gap-0">
-                                    <div className="flex flex-col border-r border-zinc-800/50 pr-4">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Data Points</span>
-                                        <span className="text-[12px] font-bold font-mono text-zinc-300">{xAxisData.length} pts</span>
+                                    <div className="flex flex-col border-r border-border/50 pr-4">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-1 whitespace-nowrap">Data Points</span>
+                                        <span className="text-[12px] font-bold font-mono text-foreground-secondary">{xAxisData.length} pts</span>
                                     </div>
-                                    <div className="flex flex-col lg:border-r border-zinc-800/50 lg:px-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Granularity</span>
-                                        <span className="text-[12px] font-bold font-mono text-zinc-300 uppercase">{effectiveInterval}</span>
+                                    <div className="flex flex-col lg:border-r border-border/50 lg:px-6">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-1 whitespace-nowrap">Granularity</span>
+                                        <span className="text-[12px] font-bold font-mono text-foreground-secondary uppercase">{effectiveInterval}</span>
                                     </div>
-                                    <div className="flex flex-col border-r border-zinc-800/50 lg:px-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">NAS IP</span>
-                                        <span className="text-[12px] font-bold font-mono text-zinc-400">{nasIp || '127.0.0.1'}</span>
+                                    <div className="flex flex-col border-r border-border/50 lg:px-6">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-1 whitespace-nowrap">NAS IP</span>
+                                        <span className="text-[12px] font-bold font-mono text-foreground-muted">{nasIp || '127.0.0.1'}</span>
                                     </div>
                                     <div className="flex flex-col lg:pl-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Link Status</span>
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-1 whitespace-nowrap">Link Status</span>
                                         <div className="flex items-center gap-2">
                                             <div className="w-1.5 h-1.5 bg-success animate-pulse" />
                                             <span className="text-[11px] font-bold font-mono text-success uppercase tracking-widest">Connected</span>
@@ -547,7 +547,7 @@ export function TrafficTrendChart({
                             </div>
                         </div>
 
-                        <div className="w-full mt-4 bg-zinc-900/20 border border-zinc-800/40 relative">
+                        <div className="w-full mt-4 bg-surface-1/20 border border-border/40 relative">
                             <LineChart
                                 data={chartData}
                                 xAxis={xAxisData}
@@ -561,39 +561,39 @@ export function TrafficTrendChart({
                             />
                         </div>
 
-                        <div className="grid grid-cols-1 gap-4 border border-zinc-800/40 bg-zinc-900/20 p-4 lg:grid-cols-3">
-                            <div className="space-y-1 border-b border-zinc-800/60 pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-4">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Selected Range</p>
-                                <p className="text-xs font-semibold text-zinc-300">{report.selectedRangeLabel}</p>
-                                <p className="text-lg font-black text-zinc-100">{formatBytes(report.selectedTotalBytes)}</p>
-                                <p className="text-[10px] text-zinc-500">{report.selectedSessions} sessions</p>
+                        <div className="grid grid-cols-1 gap-4 border border-border/40 bg-surface-1/20 p-4 lg:grid-cols-3">
+                            <div className="space-y-1 border-b border-border/60 pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-4">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">Selected Range</p>
+                                <p className="text-xs font-semibold text-foreground-secondary">{report.selectedRangeLabel}</p>
+                                <p className="text-lg font-black text-foreground">{formatBytes(report.selectedTotalBytes)}</p>
+                                <p className="text-[10px] text-foreground-muted">{report.selectedSessions} sessions</p>
                             </div>
-                            <div className="space-y-1 border-b border-zinc-800/60 pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:px-4">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Year to Date</p>
-                                <p className="text-lg font-black text-zinc-100">{formatBytes(report.ytdTotalBytes)}</p>
-                                <p className="text-[10px] text-zinc-500">Total traffic in current year</p>
+                            <div className="space-y-1 border-b border-border/60 pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:px-4">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">Year to Date</p>
+                                <p className="text-lg font-black text-foreground">{formatBytes(report.ytdTotalBytes)}</p>
+                                <p className="text-[10px] text-foreground-muted">Total traffic in current year</p>
                             </div>
                             <div className="space-y-1 lg:pl-4">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Current Month</p>
-                                <p className="text-lg font-black text-zinc-100">{formatBytes(report.currentMonthBytes)}</p>
-                                <p className="text-[10px] text-zinc-500">Traffic for this month</p>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">Current Month</p>
+                                <p className="text-lg font-black text-foreground">{formatBytes(report.currentMonthBytes)}</p>
+                                <p className="text-[10px] text-foreground-muted">Traffic for this month</p>
                             </div>
                         </div>
 
-                        <div className="border border-zinc-800/40 bg-zinc-900/20 p-4">
+                        <div className="border border-border/40 bg-surface-1/20 p-4">
                             <div className="mb-3 flex items-center justify-between">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Monthly Breakdown (Current Year)</p>
-                                <p className="text-[10px] text-zinc-500">{format(new Date(), "yyyy")}</p>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">Monthly Breakdown (Current Year)</p>
+                                <p className="text-[10px] text-foreground-muted">{format(new Date(), "yyyy")}</p>
                             </div>
                             <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
                                 {report.monthRows.map((month) => (
-                                    <div key={month.monthLabel} className="rounded border border-zinc-800 bg-zinc-900 p-2.5">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{month.monthLabel}</p>
-                                        <p className="mt-1 text-xs font-semibold text-zinc-100">{formatBytes(month.totalBytes)}</p>
+                                    <div key={month.monthLabel} className="rounded-none border border-border bg-surface-1 p-2.5">
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted">{month.monthLabel}</p>
+                                        <p className="mt-1 text-xs font-semibold text-foreground">{formatBytes(month.totalBytes)}</p>
                                     </div>
                                 ))}
                                 {report.monthRows.length === 0 && (
-                                    <p className="col-span-full text-xs text-zinc-500">No monthly report data available yet.</p>
+                                    <p className="col-span-full text-xs text-foreground-muted">No monthly report data available yet.</p>
                                 )}
                             </div>
                         </div>
@@ -611,15 +611,15 @@ export function TrafficTrendChart({
     }
 
     return (
-        <div className="flex flex-col h-full bg-zinc-950 relative group">
-            <div className="flex flex-col lg:flex-row items-start justify-between gap-6 mb-10 pb-6 border-b border-zinc-800/50">
+        <div className="flex flex-col h-full bg-surface-0 relative group">
+            <div className="flex flex-col lg:flex-row items-start justify-between gap-6 mb-10 pb-6 border-b border-border/50">
                 <div className="flex gap-4">
                     <div className="w-1 h-12 bg-primary shrink-0" />
                     <div className="space-y-1">
-                        <h3 className="text-[16px] font-bold uppercase tracking-[0.15em] text-zinc-200 leading-tight">
+                        <h3 className="text-[16px] font-bold uppercase tracking-[0.15em] text-foreground leading-tight">
                             Network Analytics
                         </h3>
-                        <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-[0.1em] max-w-sm leading-relaxed">
+                        <p className="text-[10px] font-medium text-foreground-muted uppercase tracking-[0.1em] max-w-sm leading-relaxed">
                             Infrastructure Performance Monitoring
                         </p>
                     </div>
@@ -628,12 +628,12 @@ export function TrafficTrendChart({
                 {showControls && (
                     <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
                         {/* TYPE SWITCHER */}
-                        <div className="flex items-center bg-zinc-900 border border-zinc-800 h-8 p-0.5">
+                        <div className="flex items-center bg-surface-1 border border-border h-8 p-0.5">
                             <button
                                 onClick={() => setChartType('line')}
                                 className={cn(
                                     "px-3 h-full text-[9px] font-black uppercase tracking-widest transition-all",
-                                    chartType === 'line' ? "bg-zinc-800 text-primary" : "text-zinc-600 hover:text-zinc-400"
+                                    chartType === 'line' ? "bg-surface-2 text-primary" : "text-foreground-muted hover:text-foreground"
                                 )}
                             >
                                 Line
@@ -642,7 +642,7 @@ export function TrafficTrendChart({
                                 onClick={() => setChartType('bar')}
                                 className={cn(
                                     "px-3 h-full text-[9px] font-black uppercase tracking-widest transition-all",
-                                    chartType === 'bar' ? "bg-zinc-800 text-primary/80" : "text-zinc-600 hover:text-zinc-400"
+                                    chartType === 'bar' ? "bg-surface-2 text-primary/80" : "text-foreground-muted hover:text-foreground"
                                 )}
                             >
                                 Bar
@@ -650,14 +650,14 @@ export function TrafficTrendChart({
                         </div>
 
                         {/* INTERVAL SELECTOR */}
-                        <div className="flex items-center bg-zinc-900 h-8 p-0.5 border border-zinc-800">
+                        <div className="flex items-center bg-surface-1 h-8 p-0.5 border border-border">
                             {(["hour", "day", "week", "month", "year"] as const).map(i => (
                                 <button
                                     key={i}
                                     onClick={() => handleGranularityChange(i)}
                                     className={cn(
                                         "px-2.5 h-full flex items-center justify-center text-[9px] font-black uppercase tracking-[0.1em] transition-all",
-                                        intervalSelection === i ? "text-zinc-950 bg-zinc-100" : "text-zinc-500 hover:text-zinc-200"
+                                        intervalSelection === i ? "text-background bg-foreground" : "text-foreground-muted hover:text-foreground"
                                     )}
                                 >
                                     {i}
@@ -672,8 +672,8 @@ export function TrafficTrendChart({
                                 className={cn(
                                     "flex items-center gap-2 px-3 h-8 text-[9px] font-black uppercase tracking-widest border transition-all",
                                     intervalSelection === "custom"
-                                        ? "bg-zinc-100 text-zinc-950 border-zinc-100"
-                                        : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:border-zinc-700 hover:text-zinc-200"
+                                        ? "bg-foreground text-background border-foreground"
+                                        : "bg-surface-1 text-foreground-muted border-border hover:border-border-strong hover:text-foreground"
                                 )}
                             >
                                 <CalendarIcon className="w-3 h-3" />
@@ -682,7 +682,7 @@ export function TrafficTrendChart({
 
                             <button
                                 onClick={() => refetch()}
-                                className="flex items-center justify-center w-8 h-8 bg-zinc-900 text-zinc-600 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-all group"
+                                className="flex items-center justify-center w-8 h-8 bg-surface-1 text-foreground-muted border border-border hover:text-foreground hover:border-border-strong transition-all group"
                                 title="Refresh Stream"
                             >
                                 <RefreshCcw className={cn("w-3 h-3", isLoading && "animate-spin text-primary")} />
@@ -703,10 +703,10 @@ export function TrafficTrendChart({
                             onAnimationStart={() => setIsExpanded(false)}
                             className={cn("mb-6", isExpanded ? "overflow-visible" : "overflow-hidden")}
                         >
-                            <div className="p-4 bg-zinc-900/50 border border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div className="p-4 bg-surface-1/50 border border-border flex flex-col sm:flex-row items-center justify-between gap-4">
                                 <div className="flex items-center gap-3">
                                     <div className="w-1.5 h-1.5 bg-primary" />
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Select custom observation period</span>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-foreground-muted">Select custom observation period</span>
                                 </div>
                                 <DateRangePicker
                                     value={customRange}
@@ -721,17 +721,17 @@ export function TrafficTrendChart({
 
             <div className="flex-1 flex flex-col relative z-10">
                 {isError ? (
-                    <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] bg-zinc-900/20 border border-zinc-800/50">
-                        <div className="w-12 h-12 rounded-none border border-red-900/50 bg-red-950/20 flex items-center justify-center mb-6">
-                            <span className="text-red-500 font-black">!</span>
+                    <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] bg-surface-1/20 border border-border/50">
+                        <div className="w-12 h-12 rounded-none border border-destructive/50 bg-destructive/10 flex items-center justify-center mb-6">
+                            <span className="text-destructive font-black">!</span>
                         </div>
-                        <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-red-500 mb-2">Telemetry Acquisition Failure</h4>
-                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest max-w-xs text-center mb-8">
+                        <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-destructive mb-2">Telemetry Acquisition Failure</h4>
+                        <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest max-w-xs text-center mb-8">
                             {error instanceof Error ? error.message : "The connection to the analytics stream was interrupted."}
                         </p>
                         <button
                             onClick={() => refetch()}
-                            className="px-6 py-2 bg-zinc-100 text-zinc-950 text-[10px] font-black uppercase tracking-widest hover:bg-white transition-colors"
+                            className="px-6 py-2 bg-foreground text-background text-[10px] font-black uppercase tracking-widest hover:bg-foreground/90 transition-colors"
                         >
                             Re-establish Stream
                         </button>
@@ -739,101 +739,101 @@ export function TrafficTrendChart({
                 ) : isLoading && !data ? (
                     <div className="space-y-6 animate-pulse">
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                            <div className="lg:col-span-1 h-32 bg-zinc-900 border border-zinc-800" />
+                            <div className="lg:col-span-1 h-32 bg-surface-1 border border-border" />
                             <div className="lg:col-span-2 grid grid-cols-4 gap-3">
-                                {[1, 2, 3, 4, 5, 6, 7, 8].map(i => <div key={i} className="h-16 bg-zinc-900/40 border border-zinc-800/60" />)}
+                                {[1, 2, 3, 4, 5, 6, 7, 8].map(i => <div key={i} className="h-16 bg-surface-1/40 border border-border/60" />)}
                             </div>
                         </div>
-                        <div className="h-80 bg-zinc-900/20 border border-zinc-800/40" />
+                        <div className="h-80 bg-surface-1/20 border border-border/40" />
                     </div>
                 ) : xAxisData.length > 0 ? (
                     <div className="space-y-6">
                         <div className="space-y-4">
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                                 {/* SECTION: RX TELEMETRY */}
-                                <div className="p-5 bg-zinc-900 border border-zinc-800 border-t-2 border-t-primary/40 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
+                                <div className="p-5 bg-surface-1 border border-border border-t-2 border-t-primary/40 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2.5">
                                                 <div className="w-1 h-3 bg-primary" />
-                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">RX Traffic</p>
+                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted">RX Traffic</p>
                                             </div>
                                             <ArrowDown className="w-3.5 h-3.5 text-primary animate-pulse" />
                                         </div>
                                         <div className="flex items-baseline gap-2">
-                                            <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
+                                            <p className="text-[32px] font-black tracking-tight text-foreground font-mono leading-none">
                                                 {formatBytes(totalDown).split(' ')[0]}
                                             </p>
-                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                            <p className="text-[12px] font-bold text-foreground-muted uppercase tracking-widest">
                                                 {formatBytes(totalDown).split(' ')[1]}
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-800/60">
+                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/60">
                                         <div className="flex flex-col">
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Peak RX</span>
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-0.5">Peak RX</span>
                                             <span className="text-[11px] font-bold font-mono text-primary">{formatBytes(peakDown)}/s</span>
                                         </div>
                                         <div className="flex flex-col">
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Avg RX</span>
-                                            <span className="text-[11px] font-bold font-mono text-zinc-400">{formatBytes(avgDown)}/s</span>
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-0.5">Avg RX</span>
+                                            <span className="text-[11px] font-bold font-mono text-foreground-muted">{formatBytes(avgDown)}/s</span>
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* SECTION: TX TELEMETRY */}
-                                <div className="p-5 bg-zinc-900 border border-zinc-800 border-t-2 border-t-primary/20 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
+                                <div className="p-5 bg-surface-1 border border-border border-t-2 border-t-primary/20 flex flex-col justify-between min-h-[130px] relative overflow-hidden">
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2.5">
                                                 <div className="w-1 h-3 bg-primary/60" />
-                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">TX Traffic</p>
+                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted">TX Traffic</p>
                                             </div>
                                             <ArrowUp className="w-3.5 h-3.5 text-primary/60" />
                                         </div>
                                         <div className="flex items-baseline gap-2">
-                                            <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
+                                            <p className="text-[32px] font-black tracking-tight text-foreground font-mono leading-none">
                                                 {formatBytes(totalUp).split(' ')[0]}
                                             </p>
-                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                            <p className="text-[12px] font-bold text-foreground-muted uppercase tracking-widest">
                                                 {formatBytes(totalUp).split(' ')[1]}
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-800/60">
+                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/60">
                                         <div className="flex flex-col">
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Peak TX</span>
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-0.5">Peak TX</span>
                                             <span className="text-[11px] font-bold font-mono text-primary/80">{formatBytes(peakUp)}/s</span>
                                         </div>
                                         <div className="flex flex-col">
-                                            <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-0.5">Avg TX</span>
-                                            <span className="text-[11px] font-bold font-mono text-zinc-400">{formatBytes(avgUp)}/s</span>
+                                            <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-0.5">Avg TX</span>
+                                            <span className="text-[11px] font-bold font-mono text-foreground-muted">{formatBytes(avgUp)}/s</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
                             {/* SECTION: NODE CONTEXT */}
-                            <div className="p-5 bg-zinc-900 border border-zinc-800 border-l-2 border-l-zinc-700">
+                            <div className="p-5 bg-surface-1 border border-border border-l-2 border-l-border-strong">
                                 <div className="flex items-center gap-2.5 mb-6">
-                                    <div className="w-1 h-3 bg-zinc-700" />
-                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Node Monitoring Details</p>
+                                    <div className="w-1 h-3 bg-border-strong" />
+                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground-muted">Node Monitoring Details</p>
                                 </div>
                                 <div className="grid grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_1fr] gap-y-6 lg:gap-0">
-                                    <div className="flex flex-col border-r border-zinc-800/50 pr-4">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Data Points</span>
-                                        <span className="text-[12px] font-bold font-mono text-zinc-300">{xAxisData.length} pts</span>
+                                    <div className="flex flex-col border-r border-border/50 pr-4">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-1 whitespace-nowrap">Data Points</span>
+                                        <span className="text-[12px] font-bold font-mono text-foreground-secondary">{xAxisData.length} pts</span>
                                     </div>
-                                    <div className="flex flex-col lg:border-r border-zinc-800/50 lg:px-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Sampling</span>
-                                        <span className="text-[12px] font-bold font-mono text-zinc-300">{effectiveInterval === 'hour' ? '60m' : '24h'}</span>
+                                    <div className="flex flex-col lg:border-r border-border/50 lg:px-6">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-1 whitespace-nowrap">Sampling</span>
+                                        <span className="text-[12px] font-bold font-mono text-foreground-secondary">{effectiveInterval === 'hour' ? '60m' : '24h'}</span>
                                     </div>
-                                    <div className="flex flex-col border-r border-zinc-800/50 lg:px-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">NAS IP</span>
-                                        <span className="text-[12px] font-bold font-mono text-zinc-400">{nasIp || '127.0.0.1'}</span>
+                                    <div className="flex flex-col border-r border-border/50 lg:px-6">
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-1 whitespace-nowrap">NAS IP</span>
+                                        <span className="text-[12px] font-bold font-mono text-foreground-muted">{nasIp || '127.0.0.1'}</span>
                                     </div>
                                     <div className="flex flex-col lg:pl-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Link Status</span>
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-foreground-muted/60 mb-1 whitespace-nowrap">Link Status</span>
                                         <div className="flex items-center gap-2">
                                             <div className="w-1.5 h-1.5 bg-success animate-pulse" />
                                             <span className="text-[11px] font-bold font-mono text-success uppercase tracking-widest">Connected</span>
@@ -843,7 +843,7 @@ export function TrafficTrendChart({
                             </div>
                         </div>
 
-                        <div className="w-full mt-4 bg-zinc-900/20 border border-zinc-800/40 relative">
+                        <div className="w-full mt-4 bg-surface-1/20 border border-border/40 relative">
                             <LineChart
                                 data={chartData}
                                 xAxis={xAxisData}

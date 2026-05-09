@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import React, { useState } from 'react';
+import { cn } from "@/lib/utils";
 
 // =============================================================================
 // TYPES
@@ -47,29 +48,21 @@ export function Tabs({ tabs, defaultTab, onChange, className = '' }: TabsProps) 
     return (
         <div className={`flex ${className}`}>
             <div
-                className="inline-flex p-1 rounded-xl border"
-                style={{
-                    backgroundColor: 'var(--color-background-secondary)',
-                    borderColor: 'var(--color-border)',
-                }}
+                className="inline-flex p-1 rounded-none border bg-surface-2 border-border"
             >
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}
                         onClick={() => handleTabChange(tab.id)}
-                        className="relative px-4 py-2 text-sm font-medium transition-colors rounded-lg"
-                        style={{
-                            color: activeTab === tab.id ? 'var(--color-primary)' : 'var(--color-foreground-muted)',
-                        }}
+                        className={cn(
+                            "relative px-4 py-2 text-xs font-bold tracking-tight transition-all rounded-none uppercase select-none focus-ring",
+                            activeTab === tab.id ? "text-primary" : "text-foreground-muted hover:text-foreground-secondary"
+                        )}
                     >
                         {activeTab === tab.id && (
                             <motion.div
                                 layoutId="activeTab"
-                                className="absolute inset-0 rounded-lg"
-                                style={{
-                                    backgroundColor: 'var(--color-primary-glow)',
-                                    border: '1px solid var(--color-primary)',
-                                }}
+                                className="absolute inset-0 rounded-none bg-primary/10 border-b-2 border-primary"
                                 transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                             />
                         )}
@@ -78,11 +71,7 @@ export function Tabs({ tabs, defaultTab, onChange, className = '' }: TabsProps) 
                             {tab.label}
                             {tab.badge !== undefined && tab.badge > 0 && (
                                 <span
-                                    className="px-1.5 py-0.5 text-[10px] font-bold rounded-full"
-                                    style={{
-                                        backgroundColor: 'var(--color-primary)',
-                                        color: 'white',
-                                    }}
+                                    className="px-1.5 py-0.5 text-[9px] font-bold rounded-none bg-primary text-primary-foreground"
                                 >
                                     {tab.badge > 99 ? '99+' : tab.badge}
                                 </span>

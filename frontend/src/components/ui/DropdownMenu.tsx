@@ -27,7 +27,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
     <DropdownMenuPrimitive.SubTrigger
         ref={ref}
         className={cn(
-            "flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none text-slate-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white data-[state=open]:bg-[rgba(255,255,255,0.05)]",
+            "flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none text-zinc-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white data-[state=open]:bg-[rgba(255,255,255,0.05)]",
             inset && "pl-8",
             className
         )}
@@ -46,7 +46,7 @@ const DropdownMenuSubContent = React.forwardRef<
     <DropdownMenuPrimitive.SubContent
         ref={ref}
         className={cn(
-            "z-50 min-w-[8rem] overflow-hidden rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#0a0a14]/95 backdrop-blur-xl p-1 text-slate-200 shadow-2xl shadow-[rgba(0,0,0,0.4)]",
+            "z-50 min-w-[8rem] overflow-hidden rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#0a0a14]/95 backdrop-blur-xl p-1 text-zinc-200 shadow-2xl shadow-[rgba(0,0,0,0.4)]",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
             "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -69,7 +69,7 @@ const DropdownMenuContent = React.forwardRef<
             sideOffset={sideOffset}
             className={cn(
                 "z-50 min-w-[10rem] overflow-hidden rounded-xl border border-[rgba(255,255,255,0.1)]",
-                "bg-[#0a0a14]/95 backdrop-blur-xl p-1.5 text-slate-200",
+                "bg-[#0a0a14]/95 backdrop-blur-xl p-1.5 text-zinc-200",
                 "shadow-2xl shadow-[rgba(0,0,0,0.5)]",
                 "data-[state=open]:animate-in data-[state=closed]:animate-out",
                 "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
@@ -94,7 +94,7 @@ const DropdownMenuItem = React.forwardRef<
         ref={ref}
         className={cn(
             "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
-            "text-slate-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
+            "text-zinc-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
             "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
             inset && "pl-8",
             className
@@ -132,7 +132,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
         ref={ref}
         className={cn(
             "relative flex cursor-pointer select-none items-center rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
-            "text-slate-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
+            "text-zinc-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
             "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
             className
         )}
@@ -157,7 +157,7 @@ const DropdownMenuRadioItem = React.forwardRef<
         ref={ref}
         className={cn(
             "relative flex cursor-pointer select-none items-center rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
-            "text-slate-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
+            "text-zinc-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
             "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
             className
         )}
@@ -182,7 +182,7 @@ const DropdownMenuLabel = React.forwardRef<
     <DropdownMenuPrimitive.Label
         ref={ref}
         className={cn(
-            "px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500 select-none",
+            "px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500 select-none",
             inset && "pl-8",
             className
         )}
@@ -209,7 +209,7 @@ const DropdownMenuShortcut = ({
 }: React.HTMLAttributes<HTMLSpanElement>) => {
     return (
         <span
-            className={cn("ml-auto text-[10px] font-mono tracking-widest text-slate-500", className)}
+            className={cn("ml-auto text-[10px] font-mono tracking-widest text-zinc-500", className)}
             {...props}
         />
     )

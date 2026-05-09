@@ -6,19 +6,19 @@ import { IconLoader2 as Loader2 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-    "inline-flex items-center justify-center whitespace-nowrap rounded-none text-sm font-black uppercase tracking-widest transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-600 focus-visible:ring-offset-1 focus-visible:ring-offset-zinc-950 disabled:pointer-events-none disabled:opacity-40 active:scale-[0.98]",
+    "inline-flex items-center justify-center whitespace-nowrap rounded-none text-sm font-bold tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40 active:scale-[0.98]",
     {
         variants: {
             variant: {
-                default: "bg-zinc-300 text-zinc-950 hover:bg-zinc-400 hover:text-zinc-950 border border-transparent shadow-none",
+                default: "bg-primary text-primary-foreground hover:bg-primary/90 border border-transparent shadow-none",
                 destructive:
-                    "bg-rose-950 text-zinc-300 hover:bg-rose-900 border border-transparent",
+                    "bg-destructive text-destructive-foreground hover:bg-destructive/90 border border-transparent",
                 outline:
-                    "border border-zinc-800 bg-transparent hover:bg-zinc-900 hover:text-zinc-200 text-zinc-300 hover:border-zinc-700",
+                    "border border-border bg-transparent hover:bg-surface-highlight hover:text-foreground text-foreground-muted hover:border-border-strong",
                 secondary:
-                    "bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 hover:text-zinc-200",
-                ghost: "hover:bg-zinc-900 hover:text-zinc-200 text-zinc-300 border border-transparent hover:border-zinc-800",
-                link: "text-zinc-300 underline-offset-4 hover:underline hover:text-zinc-200",
+                    "bg-surface-2 text-foreground-secondary hover:bg-surface-highlight border border-border hover:border-border-strong hover:text-foreground",
+                ghost: "hover:bg-surface-highlight hover:text-foreground text-foreground-muted border border-transparent hover:border-border",
+                link: "text-foreground-muted underline-offset-4 hover:underline hover:text-foreground",
             },
             size: {
                 default: "h-11 px-6 py-2.5",

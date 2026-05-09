@@ -52,7 +52,7 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
             {/* 1. Hardware Resource Plane */}
             <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-                    <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    <div className="flex items-center gap-2 text-[11px] font-bold tracking-tight text-zinc-400">
                         <Activity size={14} className="text-rose-500" />
                         Hardware Resource Plane
                     </div>
@@ -85,7 +85,7 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
             {/* 2. Traffic Analytics */}
             <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-                    <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    <div className="flex items-center gap-2 text-[11px] font-bold tracking-tight text-zinc-400">
                         <Network size={14} className="text-blue-500" />
                         Throughput Trend Analysis
                     </div>
@@ -104,24 +104,24 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
                 <Card className="p-6 bg-zinc-950 border-zinc-800">
                     <div className="flex items-center gap-3 mb-6">
                         <Server size={14} className="text-zinc-500" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Infrastructure Context</span>
+                        <span className="text-[11px] font-bold tracking-tight text-zinc-400">Infrastructure Context</span>
                     </div>
                     <div className="grid grid-cols-2 gap-y-6">
                         <div className="flex flex-col gap-1">
-                            <span className="text-[9px] font-bold text-zinc-500 uppercase">Architecture</span>
-                            <span className="text-xs font-bold text-zinc-200 uppercase">{nas.type || 'Generic'}</span>
+                            <span className="text-[9px] font-bold text-zinc-500">Architecture</span>
+                            <span className="text-xs font-bold text-zinc-200">{nas.type || 'Generic'}</span>
                         </div>
                         <div className="flex flex-col gap-1 text-right">
-                            <span className="text-[9px] font-bold text-zinc-500 uppercase">Registry ID</span>
+                            <span className="text-[9px] font-bold text-zinc-500">Registry ID</span>
                             <span className="text-xs font-mono font-bold text-zinc-200">#{nas.id || 'N/A'}</span>
                         </div>
                         <div className="flex flex-col gap-1">
-                            <span className="text-[9px] font-bold text-zinc-500 uppercase">Radius Port</span>
+                            <span className="text-[9px] font-bold text-zinc-500">RADIUS Port</span>
                             <span className="text-xs font-bold text-zinc-200">{nas.ports || 1812}</span>
                         </div>
                         <div className="flex flex-col gap-1 text-right">
-                            <span className="text-[9px] font-bold text-zinc-500 uppercase">SNMP Version</span>
-                            <span className="text-xs font-bold text-zinc-200 uppercase">{nas.snmp_version || 'v2c'}</span>
+                            <span className="text-[9px] font-bold text-zinc-500">SNMP Version</span>
+                            <span className="text-xs font-bold text-zinc-200">{nas.snmp_version || 'v2c'}</span>
                         </div>
                     </div>
                 </Card>
@@ -130,8 +130,8 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
                     <div className="p-4 rounded-full bg-emerald-500/5 border border-emerald-500/10 mb-4">
                         <Shield size={32} className="text-emerald-500/40" />
                     </div>
-                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Security State</h4>
-                    <p className="text-lg font-black text-zinc-100 uppercase tracking-tighter mt-1">
+                    <h4 className="text-[11px] font-bold tracking-tight text-zinc-400">Security State</h4>
+                    <p className="text-lg font-bold text-zinc-100 tracking-tight mt-1">
                         {nas.has_secret ? "Compliant" : "Risk Detected"}
                     </p>
                     <p className="text-[10px] text-zinc-500 mt-2">

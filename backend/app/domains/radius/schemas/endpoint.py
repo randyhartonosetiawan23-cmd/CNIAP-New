@@ -160,8 +160,7 @@ class EndpointBase(BaseModel):
 
 
 class EndpointCreate(EndpointBase):
-    """Payload untuk membuat endpoint baru.
-    """
+    """Payload untuk membuat endpoint baru."""
 
 
 # ============================================================================
@@ -224,8 +223,7 @@ class EndpointUpdate(BaseModel):
 
 
 class EndpointRead(EndpointBase):
-    """Representasi endpoint ke client.
-    """
+    """Representasi endpoint ke client."""
 
     id: int
     created_at: datetime | None = None

@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Column, DateTime, Index, Text, text
+from sqlalchemy import Column, DateTime, Index, Text, text, Enum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
@@ -62,7 +62,11 @@ class MonitoringAlert(SQLModel, table=True):
 
     # Source identification
     source: AlertSource = Field(
-        default=AlertSource.INTERNAL,
+        sa_column=Column(
+            Enum(AlertSource, name="alertsource", native_enum=True),
+            nullable=False,
+            server_default=AlertSource.INTERNAL.value,
+        ),
         description="Alert source system.",
     )
     external_id: str | None = Field(
@@ -86,7 +90,11 @@ class MonitoringAlert(SQLModel, table=True):
 
     # Alert details
     severity: AlertSeverity = Field(
-        default=AlertSeverity.INFO,
+        sa_column=Column(
+            Enum(AlertSeverity, name="alertseverity", native_enum=True),
+            nullable=False,
+            server_default=AlertSeverity.INFO.value,
+        ),
         description="Alert severity level.",
     )
     title: str = Field(
@@ -101,7 +109,11 @@ class MonitoringAlert(SQLModel, table=True):
 
     # Status tracking
     status: AlertStatus = Field(
-        default=AlertStatus.ACTIVE,
+        sa_column=Column(
+            Enum(AlertStatus, name="alertstatus", native_enum=True),
+            nullable=False,
+            server_default=AlertStatus.ACTIVE.value,
+        ),
         description="Current alert status.",
     )
 
@@ -200,6 +212,7 @@ class DeviceStatus(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True)),
     )
     uptime_seconds: int | None = Field(default=None)
+    mac_address: str | None = Field(default=None, max_length=17)
 
     # Metrics (cached from Zabbix)
     cpu_percent: float | None = Field(default=None)
@@ -211,6 +224,11 @@ class DeviceStatus(SQLModel, table=True):
     # Traffic (bytes per second)
     traffic_in_bps: int | None = Field(default=None)
     traffic_out_bps: int | None = Field(default=None)
+
+    # Connectivity & SLA (from SNMP/Ping)
+    latency_ms: float | None = Field(default=None, description="Round-trip time in milliseconds")
+    packet_loss: float | None = Field(default=None, description="Percentage of packet loss")
+    availability_pct: float | None = Field(default=None, description="Availability SLA percentage")
 
     # Additional metrics
     metrics: dict[str, Any] = Field(

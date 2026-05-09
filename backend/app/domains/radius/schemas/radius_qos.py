@@ -31,8 +31,10 @@ class RadiusBandwidthProfileBase(BaseModel):
     download_min_limit: int | None = None
     max_data_mb: int | None = None
 
+
 class RadiusBandwidthProfileCreate(RadiusBandwidthProfileBase):
     pass
+
 
 class RadiusBandwidthProfileUpdate(BaseModel):
     name: str | None = None
@@ -49,6 +51,7 @@ class RadiusBandwidthProfileUpdate(BaseModel):
     upload_min_limit: int | None = None
     download_min_limit: int | None = None
     max_data_mb: int | None = None
+
 
 class RadiusBandwidthProfileRead(RadiusBandwidthProfileBase):
     id: int

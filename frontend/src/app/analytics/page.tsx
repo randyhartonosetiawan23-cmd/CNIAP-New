@@ -16,6 +16,7 @@
 import {
     DonutChart,
     HorizontalBarChart,
+    CalendarHeatmap,
 } from '@/components/features/charts';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -28,32 +29,19 @@ import { SystemAutomationWidget } from '@/components/features/widgets/SystemAuto
 import { TopTalkersWidget } from '@/components/features/widgets/TopTalkersWidget';
 import { TopWebsitesWidget } from '@/components/features/widgets/TopWebsitesWidget';
 import { TrendForecastWidget } from '@/components/features/widgets/TrendForecastWidget';
-import type { WidgetConfig } from '@/components/features/widgets/WidgetSelector';
 import { WidgetSelector } from '@/components/features/widgets/WidgetSelector';
 import { apiFetch } from '@/lib/api-client';
 import { DateRangePicker, type DateRange } from '@/components/ui/DateRangePicker';
 import { startOfDay, subDays } from 'date-fns';
 import {
     BarChart3,
-    Loader2,
     Plus,
     Server,
     TrendingUp,
     Users,
     Wifi,
-    Zap,
 } from 'lucide-react';
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-
-// Lazy Load Heavy Chart Components
-const SunburstChart = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.SunburstChart })));
-const BarRaceChart = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.BarRaceChart })));
-const CalendarHeatmap = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.CalendarHeatmap })));
-const TimelineChart = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.TimelineChart })));
-const NetworkGraph = lazy(() => import('@/components/features/charts').then(mod => ({ default: mod.NetworkGraph })));
-const LiquidFillChart = lazy(() => import('@/components/features/charts/LiquidFillChart').then(mod => ({ default: mod.LiquidFillChart })));
-
-import { WidgetSkeleton } from '@/components/ui/Skeleton';
+import { useCallback, useEffect, useState } from 'react';
 
 // Types for API responses
 interface ProtocolStats {
@@ -75,7 +63,6 @@ interface DashboardStats {
 
 export default function AnalyticsPage() {
     const [isWidgetSelectorOpen, setIsWidgetSelectorOpen] = useState(false);
-    const [loading, setLoading] = useState(true);
     const [dateRange, setDateRange] = useState<DateRange>({
         from: startOfDay(subDays(new Date(), 7)),
         to: new Date()
@@ -90,53 +77,22 @@ export default function AnalyticsPage() {
     });
     const [protocolData, setProtocolData] = useState<ProtocolStats[]>([]);
     const [topDestinations, setTopDestinations] = useState<DestinationStats[]>([]);
-    
-    interface SunburstNode {
-        name: string;
-        value?: number;
-        children?: SunburstNode[];
-    }
     interface CalendarDataPoint {
         date: string;
         value: number;
     }
-    interface TimelineEvent {
-        time: string;
-        title: string;
-        type: 'info' | 'warning' | 'error' | 'success';
-        description?: string;
-    }
-
-    const [sunburstData, setSunburstData] = useState<SunburstNode[]>([]);
-    const [barRaceData, setBarRaceData] = useState<{ name: string; value: number }[]>([]);
     const [calendarData, setCalendarData] = useState<CalendarDataPoint[]>([]);
-    const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
-    const [networkData, setNetworkData] = useState<{ nodes: { id: string; name: string }[]; links: { source: string; target: string }[] }>({ nodes: [], links: [] });
-    const [systemMetrics, setSystemMetrics] = useState({ cpu: 0, memory: 0, storage: 0 });
 
     const fetchAnalyticsData = useCallback(async () => {
         try {
-            setLoading(true);
             const start = dateRange.from.toISOString();
             const end = dateRange.to.toISOString();
 
-            // Fetch all data in parallel
-            const [
-                statsRes,
-                protocolRes,
-                destRes,
-                talkersRes,
-                dailyRes,
-                auditRes,
-                topoRes,
-            ] = await Promise.allSettled([
+            const [statsRes, protocolRes, destRes, dailyRes] = await Promise.allSettled([
                 apiFetch<DashboardStats>('/analytics/dashboard/stats'),
                 apiFetch<{ protocols: ProtocolStats[] }>(`/analytics/protocols?start_time=${start}&end_time=${end}`),
                 apiFetch<{ destinations: DestinationStats[] }>(`/analytics/destinations?start_time=${start}&end_time=${end}`),
-                apiFetch<{ talkers: { username: string; total_bytes: number }[] }>(`/analytics/top-talkers?limit=10&start_time=${start}&end_time=${end}`),
                 apiFetch<{ period_start: string; total_bytes: number }[]>(`/analytics/daily?days=365`),
-                apiFetch<{ logs: { created_at: string; action: string; details: string; level: string }[] }>(`/audit/logs?limit=20&start_time=${start}&end_time=${end}`),
-                apiFetch<{ nodes: { id: string; label: string }[]; edges: { source: string; target: string }[] }>('/topology/visual/enhanced'),
             ]);
 
             // Process dashboard stats
@@ -154,27 +110,6 @@ export default function AnalyticsPage() {
                 setTopDestinations(destRes.value.destinations);
             }
 
-            // Process top talkers for sunburst and bar race
-            if (talkersRes.status === 'fulfilled' && talkersRes.value?.talkers) {
-                const talkers = talkersRes.value.talkers;
-                const grouped = talkers.reduce((acc, t) => {
-                    const group = t.username.charAt(0).toUpperCase();
-                    if (!acc[group]) acc[group] = [];
-                    acc[group].push({ name: t.username, value: t.total_bytes });
-                    return acc;
-                }, {} as Record<string, SunburstNode[]>);
-
-                setSunburstData(Object.entries(grouped).map(([key, children]): SunburstNode => ({
-                    name: `Group ${key}`,
-                    children,
-                })));
-
-                setBarRaceData(talkers.slice(0, 8).map(t => ({
-                    name: t.username,
-                    value: Math.round(t.total_bytes / (1024 * 1024)), // Convert to MB
-                })));
-            }
-
             // Process daily data for calendar heatmap
             if (dailyRes.status === 'fulfilled' && dailyRes.value) {
                 setCalendarData(dailyRes.value.map(d => ({
@@ -183,52 +118,17 @@ export default function AnalyticsPage() {
                 })));
             }
 
-            // Process audit logs for timeline
-            if (auditRes.status === 'fulfilled' && auditRes.value?.logs) {
-                const mapLogLevel = (level: string): 'info' | 'warning' | 'error' | 'success' => {
-                    if (level === 'error' || level === 'critical') return 'error';
-                    if (level === 'warning') return 'warning';
-                    if (level === 'success') return 'success';
-                    return 'info';
-                };
-                setTimelineEvents(auditRes.value.logs.map(log => ({
-                    time: log.created_at,
-                    title: log.action,
-                    description: log.details || '',
-                    type: mapLogLevel(log.level),
-                })));
-            }
-
-            // Process topology for network graph
-            if (topoRes.status === 'fulfilled' && topoRes.value) {
-                const topo = topoRes.value;
-                setNetworkData({
-                    nodes: (topo.nodes || []).map(n => ({ id: n.id, name: n.label || n.id })),
-                    links: (topo.edges || []).map(e => ({ source: e.source, target: e.target })),
-                });
-            }
-
-            // Fetch system metrics
-            try {
-                const metrics = await apiFetch<{ cpu: number; memory: number; disk: number }>('/monitoring/system/metrics');
-                if (metrics) {
-                    setSystemMetrics({
-                        cpu: metrics.cpu || 0,
-                        memory: metrics.memory || 0,
-                        storage: metrics.disk || 0,
-                    });
-                }
-            } catch { /* ignore */ }
-
         } catch (err) {
             console.error('Failed to fetch analytics data:', err);
-        } finally {
-            setLoading(false);
         }
     }, [dateRange]);
 
     useEffect(() => {
-        void fetchAnalyticsData();
+        const timer = window.setTimeout(() => {
+            void fetchAnalyticsData();
+        }, 0);
+
+        return () => window.clearTimeout(timer);
     }, [fetchAnalyticsData]);
 
     return (
@@ -254,47 +154,47 @@ export default function AnalyticsPage() {
 
             {/* Quick Stats Row */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <Card className="p-4 border-zinc-800 bg-zinc-950/50">
+                <Card className="p-4 border-border bg-surface-1/50 rounded-none">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-none bg-indigo-500/10 border border-indigo-500/20">
-                            <Users className="w-5 h-5 text-indigo-400" />
+                        <div className="p-3 rounded-none bg-info/10 border border-info/20">
+                            <Users className="w-5 h-5 text-info" />
                         </div>
                         <div>
-                            <p className="text-2xl font-black text-white tracking-tighter">{dashboardStats.active_users.toLocaleString()}</p>
-                            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Active Users</p>
+                            <p className="text-2xl font-black text-foreground tracking-tighter">{dashboardStats.active_users.toLocaleString()}</p>
+                            <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">Active Users</p>
                         </div>
                     </div>
                 </Card>
-                <Card className="p-4 border-zinc-800 bg-zinc-950/50">
+                <Card className="p-4 border-border bg-surface-1/50 rounded-none">
                     <div className="flex items-center gap-3">
                         <div className="p-3 rounded-none bg-cyan-500/10 border border-cyan-500/20">
                             <Wifi className="w-5 h-5 text-cyan-400" />
                         </div>
                         <div>
-                            <p className="text-2xl font-black text-white tracking-tighter">{dashboardStats.total_aps || '--'}</p>
-                            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Nodes Active</p>
+                            <p className="text-2xl font-black text-foreground tracking-tighter">{dashboardStats.total_aps || '--'}</p>
+                            <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">Nodes Active</p>
                         </div>
                     </div>
                 </Card>
-                <Card className="p-4 border-zinc-800 bg-zinc-950/50">
+                <Card className="p-4 border-border bg-surface-1/50 rounded-none">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-none bg-emerald-500/10 border border-emerald-500/20">
-                            <Server className="w-5 h-5 text-emerald-400" />
+                        <div className="p-3 rounded-none bg-success/10 border border-success/20">
+                            <Server className="w-5 h-5 text-success" />
                         </div>
                         <div>
-                            <p className="text-2xl font-black text-white tracking-tighter">{dashboardStats.total_servers || '--'}</p>
-                            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Infrastructure</p>
+                            <p className="text-2xl font-black text-foreground tracking-tighter">{dashboardStats.total_servers || '--'}</p>
+                            <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">Infrastructure</p>
                         </div>
                     </div>
                 </Card>
-                <Card className="p-4 border-zinc-800 bg-zinc-950/50">
+                <Card className="p-4 border-border bg-surface-1/50 rounded-none">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-none bg-amber-500/10 border border-amber-500/20">
-                            <TrendingUp className="w-5 h-5 text-amber-400" />
+                        <div className="p-3 rounded-none bg-warning/10 border border-warning/20">
+                            <TrendingUp className="w-5 h-5 text-warning" />
                         </div>
                         <div>
-                            <p className="text-2xl font-black text-white tracking-tighter">{dashboardStats.uptime_percent ? `${dashboardStats.uptime_percent}%` : '--'}</p>
-                            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Service SLA</p>
+                            <p className="text-2xl font-black text-foreground tracking-tighter">{dashboardStats.uptime_percent ? `${dashboardStats.uptime_percent}%` : '--'}</p>
+                            <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">Service SLA</p>
                         </div>
                     </div>
                 </Card>
@@ -353,21 +253,19 @@ export default function AnalyticsPage() {
 
                 {/* Activity Calendar Heatmap */}
                 <div className="col-span-12">
-                    <Suspense fallback={<WidgetSkeleton />}>
-                        <CalendarHeatmap
-                            data={calendarData}
-                            title="Annual Network Activity Index"
-                            year={new Date().getFullYear()}
-                            height={180}
-                        />
-                    </Suspense>
+                    <CalendarHeatmap
+                        data={calendarData}
+                        title="Annual Network Activity Index"
+                        year={new Date().getFullYear()}
+                        height={180}
+                    />
                 </div>
             </div>
 
             {/* Footer Branding */}
-            <div className="mt-10 pt-6 border-t border-zinc-800/50 text-center">
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-600">
-                    CNIAP <span className="text-zinc-800">•</span> ENTERPRISE ANALYSIS ENGINE <span className="text-zinc-800">•</span> VER 0.9.0
+            <div className="mt-10 pt-6 border-t border-border/50 text-center">
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-foreground-muted">
+                    CNIAP <span className="text-border-strong">•</span> ENTERPRISE ANALYSIS ENGINE <span className="text-border-strong">•</span> VER 0.9.0
                 </p>
             </div>
 
@@ -375,7 +273,7 @@ export default function AnalyticsPage() {
             <WidgetSelector
                 isOpen={isWidgetSelectorOpen}
                 onClose={() => setIsWidgetSelectorOpen(false)}
-                onSelect={(w) => console.log('Selected:', w)}
+                onSelect={() => {}}
             />
         </PageContainer>
     );
