@@ -63,9 +63,19 @@ export function extractRadiusMetric(nas: NasRow, key: string, fallback: number =
 }
 
 export function deriveStandardStatus(nas: NasRow): NasInventoryStatus {
+    if (!nas.is_enabled) return 'unmanaged';
+    if (!nas.is_online) return 'offline';
+
     const latency = nas.latency_ms ?? 0;
-    if (latency > 180) return 'critical';
-    if (latency > 100) return 'warning';
+    const cpu = nas.cpu_percent ?? 0;
+    const mem = nas.memory_percent ?? 0;
+
+    // Critical thresholds
+    if (latency > 250 || cpu > 95 || mem > 98) return 'critical';
+    
+    // Warning thresholds
+    if (latency > 100 || cpu > 85 || mem > 90) return 'warning';
+
     return 'operational';
 }
 

@@ -16,7 +16,7 @@ import {
     IconChevronRight as ChevronRight
 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
-import type { NasRow, NasHealthResult, NasInventoryStatus } from '../nas-inventory.types';
+import type { NasRow, NasInventoryStatus } from '../nas-inventory.types';
 import {
     deriveStandardStatus
 } from './nas-inventory.utils';
@@ -44,12 +44,12 @@ export function NasTable({
     selectedNas = [],
     onSelectionChange = () => { },
     hidePagination = false,
-    footer
+    footer: _footer
 }: NasTableProps): React.ReactElement {
 
     const columns = useMemo((): Column<NasRow>[] => [
         {
-            header: 'Infrastructure Identity',
+            header: 'NAS Information',
             columns: [
                 {
                     header: 'Identity',
@@ -72,7 +72,7 @@ export function NasTable({
                     )
                 },
                 {
-                    header: 'Hardware Specification',
+                    header: 'Device Info',
                     cell: (n) => (
                         <div className="flex flex-col">
                             <span className="text-zinc-400 font-medium tabular-nums text-[11px]">
@@ -87,7 +87,7 @@ export function NasTable({
             ]
         },
         {
-            header: 'Network & Health',
+            header: 'RADIUS Configuration',
             columns: [
                 {
                     header: 'RADIUS Config',
@@ -103,18 +103,18 @@ export function NasTable({
                     )
                 },
                 {
-                    header: 'Operational Status',
+                    header: 'Status',
                     align: 'center',
                     cell: (n) => {
                         const status = deriveStandardStatus(n);
 
                         const config: Record<NasInventoryStatus, { color: string; bg: string; label: string }> = {
-                            operational: { color: 'text-emerald-400', bg: 'bg-emerald-500/10', label: 'Online' },
+                            operational: { color: 'text-emerald-400', bg: 'bg-emerald-500/10', label: 'Active' },
                             warning: { color: 'text-amber-400', bg: 'bg-amber-500/10', label: 'Degraded' },
                             critical: { color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'Critical' },
-                            offline: { color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'Offline' }, // Red for Down/Offline
-                            maintenance: { color: 'text-purple-400', bg: 'bg-purple-500/10', label: 'Maint' },
-                            unmanaged: { color: 'text-zinc-500', bg: 'bg-zinc-900', label: 'Unmanaged' } // Gray for Disabled/Unknown
+                            offline: { color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'Offline' },
+                            maintenance: { color: 'text-purple-400', bg: 'bg-purple-500/10', label: 'Maintenance' },
+                            unmanaged: { color: 'text-zinc-500', bg: 'bg-zinc-900', label: 'Disabled' }
                         };
 
                         const { color, bg, label } = config[status] || config.operational;
@@ -133,7 +133,7 @@ export function NasTable({
             ]
         },
         {
-            header: 'Performance Telemetry',
+            header: 'Monitoring (24h)',
             columns: [
                 {
                     header: 'Sessions',
@@ -160,7 +160,7 @@ export function NasTable({
                     }
                 },
                 {
-                    header: 'Throughput (IN/OUT)',
+                    header: 'Traffic (In/Out)',
                     align: 'right',
                     cell: (n) => {
                         const formatBandwidth = (bps: number) => {
@@ -204,7 +204,7 @@ export function NasTable({
             header: 'Compliance',
             columns: [
                 {
-                    header: 'Monitoring',
+                    header: 'Health',
                     cell: (n) => (
                         <div className="flex items-center gap-2">
                             <div className={cn("w-1.5 h-1.5 rounded-full", n.is_monitored ? "bg-emerald-500" : "bg-zinc-700")} />
@@ -231,13 +231,13 @@ export function NasTable({
     ], [sites, onAnalytics]);
 
     return (
-        <div className="relative bg-[#0c0c0d]">
+        <div className="relative bg-[#0c0c0e]">
             <DataTable<NasRow>
                 data={data}
                 columns={columns}
                 loading={loading}
                 actions={(n: NasRow) => (
-                    <div className="flex items-center gap-1 opacity-20 group-hover:opacity-100 transition-all duration-200">
+                    <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
                         <button
                             onClick={() => onEdit(n)}
                             className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
@@ -264,9 +264,9 @@ export function NasTable({
                 density="compact"
                 hidePagination={hidePagination}
                 borderless
-                rowClassName="group transition-colors hover:bg-zinc-900/40"
+                rowClassName="group"
                 footer={(table) => (
-                    <td colSpan={11} className="px-4 py-1.5 bg-zinc-900/50">
+                    <td colSpan={11} className="px-4 py-2 bg-[#0f0f11] border-t border-zinc-800/50">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
                                 <span>Registry Navigation</span>

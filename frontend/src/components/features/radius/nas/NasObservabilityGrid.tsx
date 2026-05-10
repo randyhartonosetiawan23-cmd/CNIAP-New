@@ -46,11 +46,11 @@ function TrendWidget({ title, value, change, isPositive, icon, color, sparklineD
     };
 
     return (
-        <div className="bg-zinc-900 border-r border-zinc-800 p-3 flex flex-col gap-8 hover:bg-zinc-800/50 transition-all last:border-r-0">
+        <div className="bg-[#111113] border-r border-zinc-800/50 p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all last:border-r-0">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <span className={cn(iconColors[color])}>
-                        {React.cloneElement(icon as React.ReactElement, { size: 16 } as any)}
+                        {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
                     </span>
                     <span className="text-[11px] font-black text-zinc-400 tracking-wider">
                         {title}
@@ -59,8 +59,8 @@ function TrendWidget({ title, value, change, isPositive, icon, color, sparklineD
                 {change && (
                     <div className={cn(
                         "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded-sm border",
-                        parseFloat(change) === 0 ? "text-zinc-600 bg-zinc-950/50 border-zinc-800/50" :
-                            isPositive ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" : "text-rose-500 bg-rose-500/10 border-rose-500/20"
+                        parseFloat(change) === 0 ? "text-zinc-600 bg-zinc-950/30 border-zinc-800/20" :
+                            isPositive ? "text-emerald-500 bg-emerald-500/5 border-emerald-500/10" : "text-rose-500 bg-rose-500/5 border-rose-500/10"
                     )}>
                         {parseFloat(change) > 0 ? '+' : ''}{change}%
                     </div>
@@ -72,12 +72,13 @@ function TrendWidget({ title, value, change, isPositive, icon, color, sparklineD
                     {value}
                 </span>
 
-                {sparklineData && sparklineData.some(v => v !== 0) && (
+                {sparklineData && sparklineData.length > 1 && sparklineData.some(v => v !== 0) && (
                     <div className="flex-1 h-7 max-w-[80px] relative opacity-40">
                         {(() => {
-                            const maxVal = Math.max(...sparklineData) || 1;
-                            const points = sparklineData.map((d, i) => {
-                                const x = (i / (sparklineData.length - 1)) * 100;
+                            const data = sparklineData!;
+                            const maxVal = Math.max(...data) || 1;
+                            const points = data.map((d, i) => {
+                                const x = (i / (data.length - 1)) * 100;
                                 const y = 40 - (d / maxVal) * 35; // Leave 5px padding
                                 return `${x} ${y}`;
                             }).join(' L ');
@@ -120,9 +121,11 @@ interface NasObservabilityGridProps {
         incidents?: number[];
         loss?: number[];
     };
+    trafficChange?: string;
+    sessionsChange?: string;
 }
 
-export function NasObservabilityGrid({ stats, telemetryTrend }: NasObservabilityGridProps) {
+export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0.0", sessionsChange = "0.0" }: NasObservabilityGridProps) {
     // Dynamic logic for color signaling
     const slaColor: 'success' | 'warning' | 'danger' =
         stats.availability >= 99.9 ? 'success' :
@@ -133,16 +136,16 @@ export function NasObservabilityGrid({ stats, telemetryTrend }: NasObservability
     return (
         <div className="grid grid-cols-2 lg:grid-cols-5 bg-zinc-900 border-b border-zinc-800">
             <TrendWidget
-                title="Infrastructure Inventory"
+                title="Total NAS Assets"
                 value={stats.total.toLocaleString()}
                 icon={<Activity />}
                 color="neutral"
             />
             <TrendWidget
-                title="Network Throughput"
+                title="Network Traffic"
                 value={stats.throughput}
-                change="0.0"
-                isPositive={true}
+                change={trafficChange}
+                isPositive={parseFloat(trafficChange) >= 0}
                 icon={<ArrowUpRight />}
                 color="live"
                 sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
@@ -150,20 +153,20 @@ export function NasObservabilityGrid({ stats, telemetryTrend }: NasObservability
             <TrendWidget
                 title="Active Sessions"
                 value={stats.sessions.toLocaleString()}
-                change="0.0"
-                isPositive={true}
+                change={sessionsChange}
+                isPositive={parseFloat(sessionsChange) >= 0}
                 icon={<Users />}
                 color="success"
                 sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
             />
             <TrendWidget
-                title="Operational Health Alerts"
+                title="System Alerts"
                 value={stats.degraded.toString()}
                 icon={<AlertCircle />}
                 color={alertColor}
             />
             <TrendWidget
-                title="Service Availability SLA"
+                title="Availability (24h)"
                 value={`${stats.availability.toFixed(2)}%`}
                 icon={<WaveSine />}
                 color={slaColor}

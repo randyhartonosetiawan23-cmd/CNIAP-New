@@ -1,8 +1,6 @@
 "use client";
 
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '@/components/ui/Button';
 import { IconCircleCheck as CheckCircle, IconPower as Power, IconBoltOff as PowerOff, IconTrash as Trash2, IconX as Close } from '@tabler/icons-react';
 
 interface NasBulkActionsProps {
@@ -16,7 +14,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
     return (
         <>
             {selectedCount > 0 && (
-                <div className="sticky bottom-0 left-0 right-0 bg-[#0c0c0d] border-t border-zinc-800/80 px-6 py-3 flex items-center justify-between z-50 backdrop-blur-md">
+                <div className="sticky bottom-0 left-0 right-0 bg-[#0f0f11] border-t border-zinc-800/50 px-6 py-4 flex items-center justify-between z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
                     <div className="flex items-center gap-5">
                         <div className="flex items-center justify-center w-8 h-8 bg-emerald-500/5 border border-emerald-500/20 text-emerald-400">
                             {loading ? (
@@ -31,11 +29,11 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                                     {selectedCount.toString().padStart(2, '0')}
                                 </span>
                                 <span className="text-[10px] font-bold text-zinc-400 tracking-wide">
-                                    {selectedCount === 1 ? 'Node' : 'Nodes'} Identified
+                                    {selectedCount === 1 ? 'Network Entity' : 'Network Entities'} Tagged
                                 </span>
                             </div>
                             <span className="text-[9px] font-medium text-zinc-600 tracking-tight leading-none">
-                                Pending batch execution in registry
+                                Ready for batch administrative execution
                             </span>
                         </div>
                     </div>
@@ -44,26 +42,26 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                         <div className="flex items-center bg-zinc-900/30 border border-zinc-800/50 p-1 rounded-sm">
                             <button 
                                 disabled={loading}
-                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400 transition-all flex items-center gap-2 disabled:opacity-30" 
+                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('enable')}
                             >
-                                <Power size={14} /> Activate
+                                <Power size={14} /> Enable Node
                             </button>
                             <div className="w-px h-4 bg-zinc-800/50" />
                             <button 
                                 disabled={loading} 
-                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-amber-500 hover:bg-amber-500/10 hover:text-amber-400 transition-all flex items-center gap-2 disabled:opacity-30" 
+                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-amber-500 hover:bg-amber-500/10 hover:text-amber-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('disable')}
                             >
-                                <PowerOff size={14} /> Suspend
+                                <PowerOff size={14} /> Disable Node
                             </button>
                             <div className="w-px h-4 bg-zinc-800/50" />
                             <button 
                                 disabled={loading}
-                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-rose-500 hover:bg-rose-500/10 hover:text-rose-400 transition-all flex items-center gap-2 disabled:opacity-30" 
+                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-rose-500 hover:bg-rose-500/10 hover:text-rose-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('delete')}
                             >
-                                <Trash2 size={14} /> Purge Registry
+                                <Trash2 size={14} /> Purge Record
                             </button>
                         </div>
                         
@@ -71,10 +69,10 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                         
                         <button 
                             disabled={loading}
-                            className="px-3 py-1.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-200 transition-all flex items-center gap-2" 
+                            className="px-3 py-1.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-200 flex items-center gap-2" 
                             onClick={onClear}
                         >
-                            <Close size={14} /> Abort Action
+                            <Close size={14} /> Clear Selection
                         </button>
                     </div>
                 </div>

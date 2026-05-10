@@ -78,6 +78,7 @@ interface DataTableProps<T> {
     rowClassName?: string | ((item: T) => string);
     footer?: React.ReactNode | ((table: Table<T>) => React.ReactNode);
     minRows?: number;
+    zebra?: boolean;
 }
 
 export function DataTable<T extends { id: number | string }>({
@@ -111,6 +112,7 @@ export function DataTable<T extends { id: number | string }>({
     rowClassName,
     footer,
     minRows = 10,
+    zebra = true,
 }: DataTableProps<T>) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
@@ -397,23 +399,26 @@ export function DataTable<T extends { id: number | string }>({
                                 ))
                             ) : table.getRowModel().rows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={tableColumns.length} className=" text-center bg-surface-0">
-                                        <div className="flex flex-col items-center gap-3 opacity-30">
-                                            {emptyIcon || <FileX2 className="w-10 h-10" strokeWidth={1} />}
-                                            <div className="flex flex-col gap-1">
-                                                <div className="text-[11px] font-semibold text-foreground">{emptyTitle}</div>
-                                                <div className="text-[10px] font-medium text-muted-foreground">{emptyDescription}</div>
+                                    <td colSpan={tableColumns.length} className="bg-surface-0/20">
+                                        <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-40">
+                                            <div className="w-12 h-12 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-600">
+                                                {emptyIcon || <FileX2 size={24} strokeWidth={1.5} />}
+                                            </div>
+                                            <div className="flex flex-col items-center gap-1 text-center">
+                                                <div className="text-[11px] font-bold text-zinc-300 tracking-wider uppercase">{emptyTitle}</div>
+                                                <div className="text-[10px] font-medium text-zinc-500 max-w-[200px]">{emptyDescription}</div>
                                             </div>
                                         </div>
                                     </td>
                                 </tr>
                             ) : (
-                                table.getRowModel().rows.map(row => (
+                                table.getRowModel().rows.map((row, idx) => (
                                     <tr
                                         key={row.id}
                                         className={cn(
-                                            "group transition-all duration-150 last:border-0",
-                                            row.getIsSelected() ? "bg-primary/5" : "hover:bg-primary/[0.03]",
+                                            "group transition-all duration-150 border-b border-zinc-800/10 last:border-0",
+                                            zebra && idx % 2 === 0 ? "bg-[#0c0c0e]" : "bg-[#0f0f11]",
+                                            row.getIsSelected() ? "bg-blue-600/5" : "hover:bg-zinc-800/40",
                                             typeof rowClassName === 'function' ? rowClassName(row.original) : rowClassName
                                         )}
                                     >
@@ -442,19 +447,26 @@ export function DataTable<T extends { id: number | string }>({
                             )}
 
                             {/* Fill empty rows to maintain consistent height */}
+                            {/* Fill empty rows to maintain consistent height */}
                             {!loading && table.getRowModel().rows.length < minRows && (
-                                Array.from({ length: minRows - table.getRowModel().rows.length }).map((_, i) => (
-                                    <tr key={`empty-${i}`} className="border-b border-border/5 last:border-0 opacity-20">
-                                        {tableColumns.map((_, j) => (
-                                            <td key={j} className={cn(
-                                                "px-4",
-                                                density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4'
-                                            )}>
-                                                <div className="h-4" />
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))
+                                Array.from({ length: minRows - table.getRowModel().rows.length }).map((_, i) => {
+                                    const idx = table.getRowModel().rows.length + i;
+                                    return (
+                                        <tr key={`empty-${i}`} className={cn(
+                                            "border-b border-zinc-800/5 last:border-0",
+                                            zebra && idx % 2 === 0 ? "bg-[#0c0c0e]/30" : "bg-[#0f0f11]/30"
+                                        )}>
+                                            {tableColumns.map((_, j) => (
+                                                <td key={j} className={cn(
+                                                    "px-4",
+                                                    density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4'
+                                                )}>
+                                                    <div className="h-4" />
+                                                </td>
+                                            ))}
+                                        </tr>
+                                    );
+                                })
                             )}
 
                             {footer && (

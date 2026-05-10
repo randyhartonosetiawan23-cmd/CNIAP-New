@@ -26,6 +26,7 @@ interface NasImportDrawerProps {
     isOpen: boolean;
     onClose: () => void;
     onSuccess: () => void;
+    title?: string;
 }
 
 interface ImportResult {
@@ -36,7 +37,7 @@ interface ImportResult {
     errors: Array<{ row: number; nasname: string; error: string }>;
 }
 
-export function NasImportDrawer({ isOpen, onClose, onSuccess }: NasImportDrawerProps) {
+export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastructure Manifest Ingestion" }: NasImportDrawerProps) {
     const [file, setFile] = useState<File | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [skipDuplicates, setSkipDuplicates] = useState(true);
@@ -90,7 +91,7 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess }: NasImportDrawerP
         <IndustrialDrawer
             isOpen={isOpen}
             onClose={onClose}
-            title="Infrastructure Manifest Import"
+            title={title}
             subtitle="Bulk provisioning protocol via CSV or XLSX infrastructure manifests"
             width="max-w-2xl"
             footer={
@@ -101,17 +102,17 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess }: NasImportDrawerP
                                 variant="ghost"
                                 onClick={onClose}
                                 disabled={isUploading}
-                                className="h-10 px-6 font-bold text-[11px] text-zinc-500 hover:text-zinc-100 transition-all"
+                                className="h-10 px-6 font-bold text-[11px] text-zinc-500 hover:text-zinc-100 transition-all uppercase tracking-widest"
                             >
-                                Cancel
+                                Abort
                             </Button>
                             <Button
                                 onClick={handleUpload}
                                 disabled={!file || isUploading}
                                 isLoading={isUploading}
-                                className="h-10 bg-zinc-100 hover:bg-white text-zinc-950 rounded-none px-8 font-bold text-[11px] shadow-lg transition-all"
+                                className="h-10 bg-zinc-100 hover:bg-white text-zinc-950 rounded-none px-8 font-bold text-[11px] shadow-lg transition-all uppercase tracking-widest"
                             >
-                                Execute Provisioning
+                                Execute Ingestion
                             </Button>
                         </>
                     ) : (

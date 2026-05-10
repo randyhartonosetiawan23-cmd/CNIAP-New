@@ -10,31 +10,26 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { apiFetch } from '@/lib/api-client';
 import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
-import { NasCreateDrawer } from '@/components/features/radius/nas/NasCreateDrawer';
+import { NasRegistrationModal } from '@/components/features/radius/nas/NasRegistrationModal';
 import { NasImportDrawer } from '@/components/features/radius/nas/NasImportDrawer';
 import { NasControlHeader } from '@/components/features/radius/nas/NasControlHeader';
 import { NasObservabilityGrid } from '@/components/features/radius/nas/NasObservabilityGrid';
-import { NasDetailPanel } from '@/components/features/radius/nas/NasDetailPanel';
-import { IndustrialRegistry } from '@/components/ui/IndustrialRegistry';
+import { NasDetailModal } from '@/components/features/radius/nas/NasDetailModal';
 import {
     DEFAULT_NAS_INVENTORY_FILTERS,
     type NasInventoryFilters,
-    type NasRow,
-    type NasHealthResult
+    type NasRow
 } from '@/components/features/radius/nas-inventory.types';
 import {
     deriveStandardStatus,
     matchQuery,
     formatThroughput
 } from '@/components/features/radius/nas/nas-inventory.utils';
-import { NasOperationalEvents } from '@/components/features/radius/nas/NasOperationalEvents';
 import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
-import { motion, AnimatePresence } from 'framer-motion';
 import type { NasCreate, Site } from '@/types';
-import { exportNasXlsx, getAuthLogs } from '@/services/radiusApi';
-import { IconActivity as Activity } from '@tabler/icons-react';
+import { exportNasXlsx, getAuthLogs, getNetworkUsageTrends } from '@/services/radiusApi';
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
 
@@ -77,8 +72,8 @@ function extractCollection<T>(payload: unknown): T[] {
 export default function NasPage() {
     const [nasList, setNasList] = useState<NasRow[]>([]);
     const [sites, setSites] = useState<Site[]>([]);
-    const [racks, setRacks] = useState<any[]>([]);
-    const [rooms, setRooms] = useState<any[]>([]);
+    const [racks, setRacks] = useState<unknown[]>([]);
+    const [rooms, setRooms] = useState<unknown[]>([]);
     const [loading, setLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -93,9 +88,8 @@ export default function NasPage() {
     const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
     const [telemetryTrend, setTelemetryTrend] = useState({
-        // Initial seeds representing roughly 12-24 hours of data (30-60 min intervals)
-        traffic: [120, 150, 180, 140, 160, 210, 190, 250, 230, 280, 310, 290, 320, 350, 380],
-        sessions: [400, 450, 420, 500, 550, 600, 580, 650, 700, 750, 820, 800, 850, 900, 920],
+        traffic: Array(15).fill(0),
+        sessions: Array(15).fill(0),
     });
 
     const { showSuccess, showError } = useToast();
@@ -111,8 +105,8 @@ export default function NasPage() {
                 apiFetch<unknown>('/topology/rooms', {}).catch(() => [])
             ]);
             setSites(extractCollection<Site>(sitesData));
-            setRacks(extractCollection<any>(racksData));
-            setRooms(extractCollection<any>(roomsData));
+            setRacks(extractCollection<unknown>(racksData));
+            setRooms(extractCollection<unknown>(roomsData));
         } catch { }
     }, []);
 
@@ -134,14 +128,12 @@ export default function NasPage() {
             setLastSyncTime(timeStr);
 
             // Fetch Auth Logs occasionally or on demand
-            if (!silent) {
-                getAuthLogs({ limit: 100, start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() })
-                    .then(res => {
-                        const failedCount = (res.items || []).filter((entry) => entry.reply.toLowerCase() !== 'accept').length;
-                        setStatsState(prev => ({ ...prev, failedAuth: failedCount }));
-                    })
-                    .catch(() => { });
-            }
+            getAuthLogs({ limit: 100, start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() })
+                .then(res => {
+                    const failedCount = (res.items || []).filter((entry) => entry.reply.toLowerCase() !== 'accept').length;
+                    setStatsState(prev => ({ ...prev, failedAuth: failedCount }));
+                })
+                .catch(() => { });
         } catch {
             showError('Failed to synchronize infrastructure registry.');
             setIsApiHealthy(false);
@@ -151,37 +143,67 @@ export default function NasPage() {
         }
     }, [showError]);
 
+    const fetchTrendData = useCallback(async () => {
+        try {
+            const trends = await getNetworkUsageTrends({ granularity: 'hour', limit: 15 });
+            if (trends && trends.length > 0) {
+                setTelemetryTrend({
+                    traffic: trends.map(t => (t.download_mbps || 0) + (t.upload_mbps || 0)),
+                    sessions: trends.map(t => t.sessions || 0),
+                });
+            }
+        } catch { }
+    }, []);
+
+    const updateLiveTrend = useCallback(() => {
+        setTelemetryTrend(prev => {
+            const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
+            const totalSessions = nasList.reduce((acc, n) => acc + (n.active_sessions || 0), 0);
+            
+            const traffic = [...prev.traffic];
+            const sessions = [...prev.sessions];
+            
+            // Update the LAST point with current live data
+            if (traffic.length > 0) traffic[traffic.length - 1] = totalBps / 1000000;
+            if (sessions.length > 0) sessions[sessions.length - 1] = totalSessions;
+            
+            return { traffic, sessions };
+        });
+    }, [nasList]);
+
     // Initial fetch
     useEffect(() => {
-        void fetchInfrastructure();
-        void fetchNas();
-    }, [fetchInfrastructure, fetchNas]);
+        const init = async () => {
+            await Promise.all([
+                fetchInfrastructure(),
+                fetchNas(),
+                fetchTrendData()
+            ]);
+        };
+        void init();
+    }, [fetchInfrastructure, fetchNas, fetchTrendData]);
 
-    // [REAL-TIME] 5s High-frequency Telemetry Sync (Optimized: NAS only)
+    // [REAL-TIME] 5s Sync
     useEffect(() => {
         const interval = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 void fetchNas({ silent: true });
+                updateLiveTrend();
             }
         }, 5000);
         return () => clearInterval(interval);
-    }, [fetchNas]);
+    }, [fetchNas, updateLiveTrend]);
 
-    // [STABLE TREND] 30m Interval for Sparkline Data Points
+    // [STABLE TREND] 1h Interval to push new data points
     useEffect(() => {
         const interval = setInterval(() => {
-            setTelemetryTrend(prev => {
-                const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
-                const totalSessions = nasList.reduce((acc, n) => acc + (n.active_sessions || 0), 0);
-                
-                return {
-                    traffic: [...prev.traffic, totalBps / 1000000].slice(-15),
-                    sessions: [...prev.sessions, totalSessions].slice(-15)
-                };
-            });
-        }, 30 * 60 * 1000); // 30 Minutes
+            setTelemetryTrend(prev => ({
+                traffic: [...prev.traffic, prev.traffic[prev.traffic.length - 1] || 0].slice(-15),
+                sessions: [...prev.sessions, prev.sessions[prev.sessions.length - 1] || 0].slice(-15)
+            }));
+        }, 60 * 60 * 1000); 
         return () => clearInterval(interval);
-    }, [nasList]);
+    }, []);
 
     const filteredNasList = useMemo(() => {
         return nasList.filter(nas => {
@@ -283,7 +305,7 @@ export default function NasPage() {
     };
 
     return (
-        <div className="min-h-screen bg-zinc-950 text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
+        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
             <NasControlHeader 
                 stats={stats}
                 query={inventoryFilters.query}
@@ -305,24 +327,41 @@ export default function NasPage() {
                 sites={sites}
             />
 
-            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-zinc-950">
+            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
                 <div className="flex flex-col min-h-full gap-2">
                     
                     {/* 1. Observability Grid (Minimalist Stats) */}
-                    <section className="bg-zinc-900 border-b border-zinc-800">
-                        <NasObservabilityGrid stats={stats} telemetryTrend={telemetryTrend} />
+                    <section className="bg-[#111113] border-b border-zinc-800/30">
+                        {(() => {
+                            const calcChange = (arr: number[]) => {
+                                if (arr.length < 2) return 0;
+                                const current = arr[arr.length - 1];
+                                const previous = arr[arr.length - 2];
+                                if (previous === 0) return 0;
+                                return ((current - previous) / previous) * 100;
+                            };
+
+                            return (
+                                <NasObservabilityGrid 
+                                    stats={stats} 
+                                    telemetryTrend={telemetryTrend} 
+                                    trafficChange={calcChange(telemetryTrend.traffic).toFixed(1)}
+                                    sessionsChange={calcChange(telemetryTrend.sessions).toFixed(1)}
+                                />
+                            );
+                        })()}
                     </section>
 
                     {/* 2. Main Workspace */}
                     <div className="flex-1 flex flex-col">
-                        <div className="flex flex-col bg-zinc-900 shadow-xl shadow-black/40">
+                        <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
                             <NasBulkActions
                                 selectedCount={selectedNas.length}
                                 onAction={handleBulkAction}
                                 onClear={() => setSelectedNas([])}
                                 loading={isRefreshing}
                             />
-                            <div className="border-t border-zinc-800">
+                            <div className="border-t border-zinc-800/30">
                                 <NasTable
                                     data={filteredNasList}
                                     sites={sites}
@@ -340,64 +379,52 @@ export default function NasPage() {
                 </div>
             </main>
 
-            {/* Operational Detail Panel (Centered - No Animation) */}
-            {activeNas && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-                    <div className="w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl">
-                        <NasDetailPanel 
-                            nas={activeNas} 
-                            onClose={() => setActiveNas(null)} 
-                        />
-                    </div>
-                </div>
-            )}
+            {/* Administrative Command Overlays */}
+            <NasDetailModal 
+                nas={activeNas} 
+                onClose={() => setActiveNas(null)} 
+            />
 
-            {/* Registration Modal (Centered - No Animation) */}
-            {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-                    <div className="w-full max-w-2xl bg-zinc-950 border border-zinc-800 shadow-2xl">
-                        <NasCreateDrawer
-                            isOpen={isModalOpen}
-                            onClose={() => setIsModalOpen(false)}
-                            onSubmit={handleSubmit}
-                            initialData={editingNas || {
-                                nasname: '',
-                                shortname: '',
-                                type: 'mikrotik',
-                                ports: 1812,
-                                server: null,
-                                community: 'public',
-                                snmp_version: 'v2c',
-                                snmp_port: 161,
-                                zabbix_host_id: null,
-                                rack_id: null,
-                                room_id: null,
-                                is_monitored: true,
-                                is_enabled: true,
-                                description: '',
-                                comment: '',
-                                tags: [],
-                                extra_data: {},
-                                aliases: [],
-                                site_id: null,
-                                rack_position: null,
-                                rack_face: 'front',
-                                secret: ''
-                            } as NasCreate}
-                            isEditing={!!editingNas}
-                            sites={sites}
-                            racks={racks}
-                            rooms={rooms}
-                            isSubmitting={isSubmitting}
-                        />
-                    </div>
-                </div>
-            )}
+            <NasRegistrationModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onSubmit={handleSubmit}
+                initialData={editingNas || {
+                    nasname: '',
+                    shortname: '',
+                    type: 'mikrotik',
+                    ports: 1812,
+                    server: null,
+                    community: 'public',
+                    snmp_version: 'v2c',
+                    snmp_port: 161,
+                    zabbix_host_id: null,
+                    rack_id: null,
+                    room_id: null,
+                    is_monitored: true,
+                    is_enabled: true,
+                    description: '',
+                    comment: '',
+                    tags: [],
+                    extra_data: {},
+                    aliases: [],
+                    site_id: null,
+                    rack_position: null,
+                    rack_face: 'front',
+                    secret: ''
+                } as NasCreate}
+                isEditing={!!editingNas}
+                sites={sites}
+                racks={racks as any}
+                rooms={rooms as any}
+                isSubmitting={isSubmitting}
+            />
 
             <NasImportDrawer
                 isOpen={isImportModalOpen}
                 onClose={() => setIsImportModalOpen(false)}
                 onSuccess={fetchNas}
+                title="Batch Node Ingestion"
             />
         </div>
     );

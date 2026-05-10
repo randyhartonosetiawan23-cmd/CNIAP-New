@@ -95,7 +95,7 @@ export function NasControlHeader({
     lastSyncTime
 }: NasControlHeaderProps) {
     return (
-        <header className="h-20 min-h-[80px] bg-zinc-900/50 border-b border-zinc-800/60 px-8 flex items-center justify-between sticky top-0 z-50 backdrop-blur-md">
+        <header className="h-20 min-h-[80px] bg-[#111113] border-b border-zinc-800/50 px-8 flex items-center justify-between sticky top-0 z-50 shadow-lg shadow-black/20">
             {/* Left: Identity & Status */}
             <div className="flex items-center gap-10">
                 <div className="flex items-center gap-6">
@@ -104,7 +104,7 @@ export function NasControlHeader({
                     </div>
                     <div className="flex flex-col justify-center">
                         <h1 className="text-[18px] font-bold text-zinc-200 tracking-tight leading-none">
-                            Nas Registry
+                            NAS Management
                         </h1>
                         <div className="flex items-center gap-4 mt-2.5">
                             <div className="flex items-center gap-2">
@@ -115,12 +115,12 @@ export function NasControlHeader({
                                         : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
                                 )} />
                                 <span className="text-[11px] text-zinc-400 font-semibold tracking-tight">
-                                    {isApiHealthy ? 'Radius Active' : 'Service Offline'}
+                                    {isApiHealthy ? 'Auth Service: Active' : 'Auth Service: Offline'}
                                 </span>
                             </div>
                             <span className="text-zinc-800 font-bold text-[10px]">•</span>
                             <div className="flex items-center gap-2">
-                                <span className="text-[10px] text-zinc-400 font-bold tracking-tighter uppercase opacity-80">Last Sync</span>
+                                <span className="text-[10px] text-zinc-400 font-bold tracking-tighter opacity-80">Last Sync</span>
                                 <span className="text-[11px] text-zinc-100 font-mono font-bold tracking-tight">{lastSyncTime}</span>
                             </div>
                         </div>
@@ -134,8 +134,8 @@ export function NasControlHeader({
                     <Search size={14} className="absolute left-3 text-zinc-600 group-focus-within:text-zinc-400 transition-colors" />
                     <input 
                         type="text" 
-                        placeholder="Search assets..." 
-                        className="bg-zinc-900/80 border border-zinc-800 pl-9 pr-4 h-10 w-48 lg:w-72 text-[12px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-700 focus:bg-zinc-900 transition-all rounded-sm"
+                        placeholder="Search NAS (IP, Identity, Vendor)..." 
+                        className="bg-zinc-900/80 border border-zinc-800 pl-9 pr-4 h-10 w-48 lg:w-80 text-[12px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-700 focus:bg-zinc-900 transition-all rounded-none"
                         value={query}
                         onChange={(e) => onQueryChange(e.target.value)}
                     />
@@ -147,7 +147,7 @@ export function NasControlHeader({
                         className="h-10 px-4 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-2.5 text-[12px] font-medium rounded-sm whitespace-nowrap"
                     >
                         <Filter size={18} className="text-zinc-400" />
-                        <span className="hidden sm:inline">Advanced Filters</span>
+                        <span className="hidden sm:inline">Filter Parameters</span>
                     </button>
 
                     <div className="w-px h-5 bg-zinc-800 mx-1" />
@@ -165,7 +165,7 @@ export function NasControlHeader({
                         className="h-10 px-5 bg-zinc-200 hover:bg-white text-zinc-950 text-[12px] font-bold flex items-center gap-2.5 transition-all active:scale-95 ml-2 rounded-sm whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
                     >
                         <Plus size={18} strokeWidth={3} />
-                        <span>Add Asset</span>
+                        <span>Add NAS</span>
                     </button>
 
                     <button 

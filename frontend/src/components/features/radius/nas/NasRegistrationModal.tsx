@@ -1,0 +1,440 @@
+// [2026-05-10] Antigravity
+// CHANGE  : Redesigned Node Registration into a centered 'WinBox-style' Modal
+// REASON  : User feedback: Sidebar layout was restrictive; WinBox style provides better density and focus
+// IMPACT  : NAS Registration & Edit flow; improved operational UX
+// REF     : WINBOX-UX-REDESIGN, NOC-GRADE-UI
+
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { cn } from "@/lib/utils";
+import {
+    Dialog,
+    DialogContent,
+    DialogClose,
+} from "@/components/ui/Dialog";
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Label } from "@/components/ui/Label";
+import { TabPanel, useTabs } from '@/components/ui/Tabs';
+import {
+    IconNetwork as Network,
+    IconDatabase as Database,
+    IconAlertCircle as AlertCircle,
+    IconShieldLock as ShieldLock,
+    IconActivity as Activity,
+    IconFileDescription as FileDescription,
+    IconServer as Server,
+    IconBox as Box,
+    IconX as X
+} from '@tabler/icons-react';
+import type { NasCreate, Site } from '@/types';
+
+interface IndustrialFieldProps {
+    label: string;
+    error?: string;
+    children: React.ReactNode;
+    className?: string;
+}
+
+const IndustrialField = ({ label, error, children, className }: IndustrialFieldProps) => {
+    return (
+        <div className={cn("flex flex-col gap-1", className)}>
+            <div className="flex items-center justify-between px-1">
+                <label className="text-[10px] font-bold text-zinc-400 tracking-wider normal-case">
+                    {label}
+                </label>
+                {error && (
+                    <span className="text-[9px] font-bold text-rose-500">
+                        Error
+                    </span>
+                )}
+            </div>
+            <div className="relative group/field">
+                {children}
+                {error && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-rose-500">
+                        <AlertCircle size={14} />
+                    </div>
+                )}
+            </div>
+            {error && (
+                <p className="text-[9px] font-medium text-rose-500/80 px-1 mt-0.5 leading-none">
+                    {error}
+                </p>
+            )}
+        </div>
+    );
+};
+
+interface Rack { id: number; name: string; site_id?: number | null; }
+interface Room { id: number; name: string; floor?: string; }
+
+interface NasRegistrationModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onSubmit: (data: NasCreate) => Promise<void>;
+    initialData: NasCreate;
+    isEditing: boolean;
+    sites: Site[];
+    racks: Rack[];
+    rooms: Room[];
+    isSubmitting: boolean;
+}
+
+const STANDARD_VENDORS = ['mikrotik', 'cisco', 'ruijie', 'ubiquiti', 'huawei', 'aruba', 'juniper', 'hp', 'fortinet', 'other'];
+
+export function NasRegistrationModal({
+    isOpen,
+    onClose,
+    onSubmit,
+    initialData,
+    isEditing,
+    sites,
+    racks,
+    rooms,
+    isSubmitting
+}: NasRegistrationModalProps) {
+    const [formData, setFormData] = useState<NasCreate>(initialData);
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const [formError, setFormError] = useState('');
+    const [isCustomType, setIsCustomType] = useState(false);
+    const { activeTab, setActiveTab } = useTabs('general');
+
+    useEffect(() => {
+        if (isOpen) {
+            setFormData(initialData);
+            setFieldErrors({});
+            setFormError('');
+            setActiveTab('core');
+            const currentType = initialData.type || 'mikrotik';
+            setIsCustomType(!STANDARD_VENDORS.includes(currentType));
+        }
+    }, [isOpen]); // Only reset when modal opens
+
+    const handleChange = (key: keyof NasCreate, value: unknown) => {
+        if (key === 'type' && value === 'custom') {
+            setIsCustomType(true);
+            setFormData(prev => ({ ...prev, type: '' }));
+            return;
+        } else if (key === 'type') {
+            setIsCustomType(false);
+        }
+        setFormData(prev => ({ ...prev, [key]: value }));
+    };
+
+    const validate = () => {
+        const errors: Record<string, string> = {};
+        if (!formData.nasname) errors.nasname = "IP/FQDN required";
+        if (!formData.shortname) errors.shortname = "Identity required";
+        if (!isEditing && !formData.secret) errors.secret = "Secret required";
+        if (!formData.type) errors.type = "Vendor required";
+        
+        setFieldErrors(errors);
+        return Object.keys(errors).length === 0;
+    };
+
+    const handleAction = async (applyOnly = false) => {
+        if (!validate()) {
+            setFormError('Required fields are missing');
+            return;
+        }
+        setFormError('');
+        try {
+            await onSubmit(formData);
+            if (!applyOnly) onClose();
+        } catch (err: unknown) {
+            const error = err as Error;
+            setFormError(error.message || 'Operation failed');
+        }
+    };
+
+    const navTabs = [
+        { id: 'core', label: 'Core Configuration', icon: <Server size={14} /> },
+        { id: 'monitoring', label: 'Monitoring & Telemetry', icon: <Activity size={14} /> },
+        { id: 'inventory', label: 'Asset Inventory', icon: <Database size={14} /> }
+    ];
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent className="max-w-4xl bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded-none [&>button]:hidden">
+                {/* WinBox Title Bar */}
+                <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none cursor-move">
+                    <div className="flex items-center gap-2">
+                        <div className="w-5 h-5 bg-zinc-800 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner">
+                            <Server size={14} className="stroke-[2.5px]" />
+                        </div>
+                        <span className="text-[11px] font-bold text-zinc-300 tracking-tight !normal-case">
+                            {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add New NAS Registry'}
+                        </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group">
+                            <X size={14} className="text-zinc-400 group-hover:text-rose-500" />
+                        </DialogClose>
+                    </div>
+                </div>
+
+                <div className="flex h-[600px]">
+                    {/* Industrial Zinc Rail */}
+                    <div className="w-52 bg-[#0c0c0e] border-r border-zinc-900/80 p-1.5 flex flex-col gap-0.5">
+                        {navTabs.map(tab => (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id)}
+                                className={cn(
+                                    "flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold transition-all border-l-2 !normal-case",
+                                    activeTab === tab.id 
+                                        ? "bg-zinc-900/50 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]" 
+                                        : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30"
+                                )}
+                            >
+                                <span className={cn("transition-colors", activeTab === tab.id ? "text-zinc-100" : "text-zinc-600")}>
+                                    {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; stroke?: number }>, { size: 14, stroke: 2.5 })}
+                                </span>
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Content Area */}
+                    <div className="flex-1 flex flex-col bg-zinc-950">
+                        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                            {formError && (
+                                <div className="mb-6 p-3 bg-rose-500/5 border border-rose-500/20 flex items-center gap-3">
+                                    <AlertCircle size={16} className="text-rose-500" />
+                                    <span className="text-[10px] font-bold text-rose-500 tracking-tight">{formError}</span>
+                                </div>
+                            )}
+
+                            <TabPanel value="core" activeTab={activeTab}>
+                                <div className="space-y-6">
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <IndustrialField label="Address (IP/FQDN)" error={fieldErrors.nasname}>
+                                            <Input
+                                                placeholder="e.g., 10.10.10.254 or core-router-01.local"
+                                                value={formData.nasname || ''}
+                                                onChange={(e) => handleChange('nasname', e.target.value)}
+                                                className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded-none font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+                                            />
+                                        </IndustrialField>
+                                        <IndustrialField label="Identity (Short Name)" error={fieldErrors.shortname}>
+                                            <Input
+                                                placeholder="Router-Core-01"
+                                                value={formData.shortname || ''}
+                                                onChange={(e) => handleChange('shortname', e.target.value)}
+                                                className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded-none font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+                                            />
+                                        </IndustrialField>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <IndustrialField label="Vendor Profile" error={fieldErrors.type}>
+                                            <div className="space-y-2">
+                                                <Select
+                                                    value={isCustomType ? 'custom' : (formData.type || 'mikrotik')}
+                                                    onValueChange={(val) => handleChange('type', val)}
+                                                >
+                                                    <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
+                                                        <SelectValue className="!normal-case" />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
+                                                        <SelectItem value="mikrotik" className="text-[11px] text-zinc-300 !normal-case">MikroTik RouterOS</SelectItem>
+                                                        <SelectItem value="cisco" className="text-[11px] text-zinc-300 !normal-case">Cisco IOS</SelectItem>
+                                                        <SelectItem value="ruijie" className="text-[11px] text-zinc-300 !normal-case">Ruijie Networks</SelectItem>
+                                                        <SelectItem value="ubiquiti" className="text-[11px] text-zinc-300 !normal-case">Ubiquiti UniFi</SelectItem>
+                                                        <SelectItem value="huawei" className="text-[11px] text-zinc-300 !normal-case">Huawei VRP</SelectItem>
+                                                        <SelectItem value="aruba" className="text-[11px] text-zinc-300 !normal-case">ArubaOS</SelectItem>
+                                                        <SelectItem value="juniper" className="text-[11px] text-zinc-300 !normal-case">Juniper Junos</SelectItem>
+                                                        <SelectItem value="custom" className="border-t border-zinc-800 mt-1 text-[11px] text-zinc-300 !normal-case">Manual Entry</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </IndustrialField>
+                                        <IndustrialField label="RADIUS Port">
+                                            <Input
+                                                type="number"
+                                                value={formData.ports || 1812}
+                                                onChange={(e) => handleChange('ports', Number(e.target.value))}
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200"
+                                            />
+                                        </IndustrialField>
+                                    </div>
+
+                                    <IndustrialField label="Shared Secret" error={fieldErrors.secret}>
+                                        <Input
+                                            type="password"
+                                            placeholder={isEditing ? "••••••••" : "Min. 8 characters"}
+                                            value={formData.secret || ''}
+                                            onChange={(e) => handleChange('secret', e.target.value)}
+                                            className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
+                                        />
+                                    </IndustrialField>
+                                </div>
+                            </TabPanel>
+
+                            <TabPanel value="monitoring" activeTab={activeTab}>
+                                <div className="space-y-6">
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <IndustrialField label="SNMP Version">
+                                            <Select
+                                                value={formData.snmp_version || 'v2c'}
+                                                onValueChange={(val) => handleChange('snmp_version', val)}
+                                            >
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
+                                                    <SelectValue className="!normal-case" />
+                                                </SelectTrigger>
+                                                <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
+                                                    <SelectItem value="v1" className="text-[11px] text-zinc-300 !normal-case">Version 1</SelectItem>
+                                                    <SelectItem value="v2c" className="text-[11px] text-zinc-300 !normal-case">Version 2c</SelectItem>
+                                                    <SelectItem value="v3" className="text-[11px] text-zinc-300 !normal-case">Version 3</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </IndustrialField>
+                                        <IndustrialField label="SNMP Port">
+                                            <Input
+                                                type="number"
+                                                value={formData.snmp_port || 161}
+                                                onChange={(e) => handleChange('snmp_port', Number(e.target.value))}
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200"
+                                            />
+                                        </IndustrialField>
+                                    </div>
+                                    <IndustrialField label="Read Community">
+                                        <div className="relative">
+                                            <Input
+                                                value={formData.community || ''}
+                                                onChange={(e) => handleChange('community', e.target.value)}
+                                                className="h-9 bg-zinc-900 border-zinc-800 pl-10 rounded-none font-bold text-[11px] text-zinc-200"
+                                            />
+                                            <Database className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" size={14} />
+                                        </div>
+                                    </IndustrialField>
+
+                                    <div className="flex flex-col gap-3 pt-6 border-t border-zinc-900">
+                                        <div className="flex items-center gap-3 group/cb">
+                                            <Checkbox
+                                                id="is_enabled"
+                                                checked={formData.is_enabled}
+                                                onCheckedChange={(val) => handleChange('is_enabled', !!val)}
+                                                className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded-none transition-colors"
+                                            />
+                                            <Label htmlFor="is_enabled" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors normal-case">Enable RADIUS Service</Label>
+                                        </div>
+                                        <div className="flex items-center gap-3 group/cb">
+                                            <Checkbox
+                                                id="is_monitored"
+                                                checked={formData.is_monitored}
+                                                onCheckedChange={(val) => handleChange('is_monitored', !!val)}
+                                                className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded-none transition-colors"
+                                            />
+                                            <Label htmlFor="is_monitored" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors normal-case">Enable Health Telemetry</Label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </TabPanel>
+
+                            <TabPanel value="inventory" activeTab={activeTab}>
+                                <div className="space-y-6">
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <IndustrialField label="Deployment Site">
+                                            <Select
+                                                value={String(formData.site_id || 'null')}
+                                                onValueChange={(val) => handleChange('site_id', val === 'null' ? null : Number(val))}
+                                            >
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
+                                                    <SelectValue className="!normal-case" />
+                                                </SelectTrigger>
+                                                <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
+                                                    <SelectItem value="null" className="text-[11px] text-zinc-300 !normal-case">Unassigned</SelectItem>
+                                                    {sites.map(s => <SelectItem key={s.id} value={String(s.id)} className="text-[11px] text-zinc-300 !normal-case">{s.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </IndustrialField>
+                                        <IndustrialField label="Rack Location">
+                                            <Select
+                                                value={String(formData.rack_id || 'null')}
+                                                onValueChange={(val) => handleChange('rack_id', val === 'null' ? null : Number(val))}
+                                            >
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
+                                                    <SelectValue className="!normal-case" />
+                                                </SelectTrigger>
+                                                <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
+                                                    <SelectItem value="null" className="text-[11px] text-zinc-300 !normal-case">Unassigned</SelectItem>
+                                                    {racks.filter((r) => !formData.site_id || r.site_id === formData.site_id).map((r) => (
+                                                        <SelectItem key={r.id} value={String(r.id)} className="text-[11px] text-zinc-300 !normal-case">{r.name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </IndustrialField>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <IndustrialField label="Room / Zone">
+                                            <Select
+                                                value={String(formData.room_id || 'null')}
+                                                onValueChange={(val) => handleChange('room_id', val === 'null' ? null : Number(val))}
+                                            >
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
+                                                    <SelectValue className="!normal-case" />
+                                                </SelectTrigger>
+                                                <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
+                                                    <SelectItem value="null" className="text-[11px] text-zinc-300 !normal-case">Unassigned</SelectItem>
+                                                    {rooms.map((rm) => <SelectItem key={rm.id} value={String(rm.id)} className="text-[11px] text-zinc-300 !normal-case">{rm.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </IndustrialField>
+                                        <IndustrialField label="Network Aliases">
+                                            <Input
+                                                placeholder="Comma separated IP/MAC..."
+                                                value={formData.aliases ? formData.aliases.join(', ') : ''}
+                                                onChange={(e) => handleChange('aliases', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
+                                            />
+                                        </IndustrialField>
+                                    </div>
+
+                                    <IndustrialField label="Administrative Notes">
+                                        <textarea
+                                            placeholder="Hardware revision, maintenance history, or operational notes..."
+                                            value={formData.comment || ''}
+                                            onChange={(e) => handleChange('comment', e.target.value)}
+                                            className="w-full h-24 bg-zinc-900 border border-zinc-800 p-3 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:border-zinc-700 outline-none resize-none custom-scrollbar"
+                                        />
+                                    </IndustrialField>
+                                </div>
+                            </TabPanel>
+                        </div>
+
+                        {/* WinBox Style Action Buttons */}
+                        <div className="h-[52px] bg-zinc-900 border-t border-zinc-800 px-6 flex items-center justify-end gap-2">
+                            <Button
+                                onClick={() => handleAction(false)}
+                                disabled={isSubmitting}
+                                className="h-8 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all"
+                            >
+                                Save Changes
+                            </Button>
+                            <Button
+                                onClick={onClose}
+                                disabled={isSubmitting}
+                                className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={() => handleAction(true)}
+                                isLoading={isSubmitting}
+                                className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
+                            >
+                                Apply Settings
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
