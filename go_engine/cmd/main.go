@@ -9,6 +9,11 @@
 //   - Config Deployment: SSH/Netconf/API based config push (Worker)
 //   - CoA Operations: Mass RADIUS Change of Authorization (RFC 5176)
 //   - SNMP Polling: High-frequency device metrics collection
+//   - RADIUS Accounting (Real-time): Session state management for Dynamic Bandwidth (Redis-backed)
+//
+// Non-Responsibilities:
+//   - Historical Telemetry Persistence (delegated to Rust Engine / TimescaleDB)
+//   - Flow Analytics (delegated to Rust Engine)
 //
 // Integration:
 //   - Receives jobs from RabbitMQ (published by TaskIQ/FastAPI)
@@ -184,7 +189,7 @@ func main() {
 		HostName: cfg.ZabbixHostName,
 	}
 
-	zabbixHandler, err := zabbix.NewHandler(zabbixCfg, publisher)
+	zabbixHandler, err := zabbix.NewHandler(zabbixCfg, publisher, cacheClient)
 	if err != nil {
 		slog.Warn("Zabbix handler init failed", "error", err)
 	}
@@ -207,8 +212,9 @@ func main() {
 	// START ZABBIX ALERT POLLING
 	// ==================================================================
 	if cfg.ZabbixURL != "" {
-		go zabbixHandler.StartPolling(ctx)
-		slog.Info("Zabbix alert polling started", "url", cfg.ZabbixURL)
+		go zabbixHandler.StartAlertPolling(ctx)
+		go zabbixHandler.StartMetricPolling(ctx)
+		slog.Info("Zabbix observability pipeline started", "url", cfg.ZabbixURL)
 	}
 
 	// ==================================================================

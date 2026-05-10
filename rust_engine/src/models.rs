@@ -108,3 +108,40 @@ pub struct RadiusLogRecord {
     pub input_octets: u64,
     pub output_octets: u64,
 }
+
+/// [2026-05-09] Antigravity
+/// Telemetry update from Go Engine Zabbix Poller
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct TelemetryUpdate {
+    pub zabbix_host_id: String,
+    pub last_seen: String,
+    pub is_online: bool,
+    #[serde(default)]
+    pub cpu_percent: f64,
+    #[serde(default)]
+    pub memory_percent: f64,
+    #[serde(default)]
+    pub traffic_in_bps: i64,
+    #[serde(default)]
+    pub traffic_out_bps: i64,
+    #[serde(default)]
+    pub latency_ms: f64,
+    #[serde(default)]
+    pub uptime_seconds: i64,
+    #[serde(default)]
+    pub mac_address: Option<String>,
+    #[serde(default)]
+    pub model: Option<String>,
+    #[serde(default)]
+    pub firmware_version: Option<String>,
+    #[serde(default)]
+    pub vendor: Option<String>,
+    #[serde(default)]
+    pub packets_in: i64,
+    #[serde(default)]
+    pub packets_out: i64,
+    #[serde(default)]
+    pub speed_in: i64,
+    #[serde(default)]
+    pub speed_out: i64,
+}

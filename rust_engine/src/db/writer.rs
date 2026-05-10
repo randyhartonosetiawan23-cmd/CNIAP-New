@@ -69,6 +69,7 @@ impl FlowWriter {
         let table = match result.window_type {
             WindowType::OneMinute => "flow_stats_1min",
             WindowType::FiveMinute => "flow_stats_5min",
+            WindowType::Realtime => return Ok(0), // Real-time telemetry is for Redis only
         };
 
         let mut written = 0;

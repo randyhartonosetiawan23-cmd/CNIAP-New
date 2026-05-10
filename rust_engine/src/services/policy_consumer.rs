@@ -21,8 +21,8 @@ use futures_util::StreamExt;
 use lapin::{
     Connection, ConnectionProperties,
     options::{
-        BasicAckOptions, BasicConsumeOptions, BasicPublishOptions, BasicQosOptions,
-        ExchangeDeclareOptions, QueueBindOptions, QueueDeclareOptions,
+        BasicAckOptions, BasicConsumeOptions,
+        QueueBindOptions, QueueDeclareOptions,
     },
     types::FieldTable,
 };

@@ -189,6 +189,14 @@ type Interface struct {
 	Port  string `json:"port"`
 }
 
+// Item represents a Zabbix item
+type Item struct {
+	ItemID    string `json:"itemid"`
+	Key       string `json:"key_"`
+	LastValue string `json:"lastvalue"`
+	ValueType int    `json:"value_type"` // 0 - float, 1 - character, 2 - log, 3 - unsigned, 4 - text
+}
+
 // CreateHost creates a new host in Zabbix
 func (c *Client) CreateHost(host *Host) (string, error) {
 	params := map[string]any{
@@ -342,4 +350,75 @@ type HistoryValue struct {
 // GetProblems retrieves active problems
 func (c *Client) GetProblems(params map[string]any) (any, error) {
 	return c.call("problem.get", params)
+}
+
+// GetHostByIP retrieves a single host by its interface IP
+func (c *Client) GetHostByIP(ip string) (*Host, error) {
+	params := map[string]any{
+		"output": "extend",
+		"filter": map[string]any{
+			"ip": []string{ip},
+		},
+		"selectInterfaces": "extend",
+	}
+
+	result, err := c.call("hostinterface.get", params)
+	if err != nil {
+		return nil, err
+	}
+
+	interfaces, ok := result.([]any)
+	if !ok || len(interfaces) == 0 {
+		return nil, nil
+	}
+
+	// Get hostid from the first interface
+	iface, ok := interfaces[0].(map[string]any)
+	if !ok {
+		return nil, nil
+	}
+
+	hostID, ok := iface["hostid"].(string)
+	if !ok {
+		return nil, nil
+	}
+
+	// Get full host data
+	hosts, err := c.GetHosts(map[string]any{"hostid": hostID})
+	if err != nil || len(hosts) == 0 {
+		return nil, err
+	}
+
+	return &hosts[0], nil
+}
+
+// GetItems retrieves all items for a specific host
+func (c *Client) GetItems(hostID string) ([]Item, error) {
+	params := map[string]any{
+		"output": []string{"itemid", "key_", "lastvalue", "value_type"},
+		"hostids": hostID,
+		"filter": map[string]any{
+			"status": 0, // Enabled items only
+		},
+	}
+
+	result, err := c.call("item.get", params)
+	if err != nil {
+		return nil, err
+	}
+
+	itemsRaw, ok := result.([]any)
+	if !ok {
+		return nil, nil
+	}
+
+	items := make([]Item, 0, len(itemsRaw))
+	for _, it := range itemsRaw {
+		itemData, _ := json.Marshal(it)
+		var item Item
+		_ = json.Unmarshal(itemData, &item)
+		items = append(items, item)
+	}
+
+	return items, nil
 }

@@ -259,7 +259,7 @@ class RadiusCoAService:
             raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
         if calling_station_id:
             raw_attrs.append(
-                {"id": 31, "value": calling_station_id, "data_type": "string"}
+                {"id": 31, "value": calling_station_id, "data_type": "string"},
             )
 
         logger.info(

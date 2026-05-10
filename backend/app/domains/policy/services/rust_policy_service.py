@@ -3,14 +3,10 @@
 [POLICY] Handles communication with Rust Engine for policy offloading.
 """
 
-import json
 import time
 
 import httpx
-from aio_pika import Message, connect_robust
 from structlog import get_logger
-
-from app.core.config import settings
 
 logger = get_logger("policy.rust")
 
@@ -26,17 +22,19 @@ class RustPolicyService:
 
         try:
             from app.core.messaging import send_to_rust_engine
-            from app.domains.policy.services.deployment_service import PolicyUpdateMessage
-            
+            from app.domains.policy.services.deployment_service import (
+                PolicyUpdateMessage,
+            )
+
             # Construct payload matching Rust's expectations
             payload = PolicyUpdateMessage(
                 policy_version=int(time.time()),
-                rules=policies
+                rules=policies,
             )
-            
+
             await send_to_rust_engine(
                 queue="rust.policy.update",
-                message=payload
+                message=payload,
             )
             logger.info("Successfully queued policies for Rust Engine")
 

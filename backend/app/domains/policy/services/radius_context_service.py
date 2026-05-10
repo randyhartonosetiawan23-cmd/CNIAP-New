@@ -163,13 +163,15 @@ class RadiusContextService:
         # REASON  : Go Engine updates Redis immediately, whereas SQL (FreeRADIUS) may have lag.
         # IMPACT  : Real-time accuracy for bandwidth splitting logout transitions.
         try:
-            import redis.asyncio as redis
             import ssl
+
+            import redis.asyncio as redis
+
             from app.core.config import settings
 
             # Go Engine uses DB 1 for session cache
             redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
-            
+
             # [SECURITY] Use same SSL params as app.core.cache
             ssl_params = {}
             if settings.REDIS_SSL:
@@ -183,18 +185,18 @@ class RadiusContextService:
                 }
 
             r = await redis.from_url(
-                redis_url, 
+                redis_url,
                 decode_responses=True,
-                **ssl_params
+                **ssl_params,
             )
 
             async with r:
                 user_session_key = f"radius:user_sessions:{username}"
-                
+
                 # [RESILIENCE] Retry up to 3 times with 100ms delay to handle race condition
                 # where Go Engine hasn't finished writing to Redis yet.
                 import asyncio
-                for attempt in range(3):
+                for _attempt in range(3):
                     count = await r.scard(user_session_key)
                     if count > 0:
                         break

@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 use tracing::{debug, info};
@@ -94,7 +95,10 @@ impl TimeBucket {
 pub struct FlowAggregator {
     bucket_1min: TimeBucket,
     bucket_5min: TimeBucket,
+    bucket_realtime: HashMap<std::net::Ipv4Addr, (u64, u64)>, // exporter -> (bytes_in, bytes_out)
+    realtime_start: std::time::Instant,
     output_tx: mpsc::Sender<AggregationResult>,
+    cache_client: Option<Arc<crate::cache::CacheClient>>,
 }
 
 /// Result of an aggregation flush
@@ -107,28 +111,33 @@ pub struct AggregationResult {
     pub total_packets: u64,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WindowType {
+    Realtime, // 2s window for Redis telemetry
     OneMinute,
     FiveMinute,
 }
 
 impl FlowAggregator {
     pub fn new(output_tx: mpsc::Sender<AggregationResult>) -> Self {
-        Self::with_windows(output_tx, 60, 300)
+        Self::with_windows(output_tx, 60, 300, None)
     }
 
     pub fn with_windows(
         output_tx: mpsc::Sender<AggregationResult>,
         short_window_secs: u64,
         long_window_secs: u64,
+        cache_client: Option<Arc<crate::cache::CacheClient>>,
     ) -> Self {
         let short = short_window_secs.clamp(15, 300);
         let long = long_window_secs.max(short);
         Self {
             bucket_1min: TimeBucket::new(short),
             bucket_5min: TimeBucket::new(long),
+            bucket_realtime: HashMap::new(),
+            realtime_start: std::time::Instant::now(),
             output_tx,
+            cache_client,
         }
     }
 
@@ -148,6 +157,16 @@ impl FlowAggregator {
                     for flow in &flows {
                         self.bucket_1min.add_flow(flow);
                         self.bucket_5min.add_flow(flow);
+
+                        // [REAL-TIME] Simple per-exporter aggregation
+                        // Since NetFlow v5/v9 doesn't explicitly flag IN/OUT relative to the NAS 
+                        // in a generic way (it depends on interface direction), 
+                        // we treat all bytes seen as "Processed Traffic".
+                        // For more precision, we'd need interface mapping.
+                        let entry = self.bucket_realtime.entry(flow.exporter).or_insert((0, 0));
+                        // Heuristic: If dst_ip is in a local subnet, it's IN. 
+                        // For now, we sum all as a baseline 'throughput'.
+                        entry.0 += flow.bytes as u64; 
                     }
                     debug!("Processed {} flows in aggregator", flows.len());
                 }
@@ -159,6 +178,11 @@ impl FlowAggregator {
                     if self.bucket_5min.should_flush() {
                         self.flush_bucket(WindowType::FiveMinute).await;
                     }
+
+                    // [REAL-TIME] Flush every 2 seconds to Redis
+                    if self.realtime_start.elapsed() >= Duration::from_secs(2) {
+                        self.flush_realtime_telemetry().await;
+                    }
                 }
             }
         }
@@ -168,6 +192,7 @@ impl FlowAggregator {
         let bucket = match window_type {
             WindowType::OneMinute => &mut self.bucket_1min,
             WindowType::FiveMinute => &mut self.bucket_5min,
+            WindowType::Realtime => return, // Realtime is handled separately
         };
 
         let flows: Vec<AggregatedFlow> = bucket.flows.values().cloned().collect();
@@ -201,6 +226,42 @@ impl FlowAggregator {
         }
 
         bucket.reset();
+    }
+
+    /// High-frequency telemetry push to Redis
+    async fn flush_realtime_telemetry(&mut self) {
+        let elapsed = self.realtime_start.elapsed().as_secs_f64();
+        if elapsed < 0.1 { return; }
+
+        let cache: Arc<crate::cache::CacheClient> = match &self.cache_client {
+            Some(c) => c.clone(),
+            None => {
+                self.bucket_realtime.clear();
+                self.realtime_start = std::time::Instant::now();
+                return;
+            }
+        };
+
+        for (exporter, bytes) in self.bucket_realtime.drain() {
+            let bps = ((bytes.0 * 8) as f64 / elapsed) as u64;
+            let exporter_ip = exporter.to_string();
+            let cache_clone = cache.clone();
+
+            tokio::spawn(async move {
+                // 1. Map IP -> NAS ID
+                let lookup_key = format!("nas:lookup:ip:{}", exporter_ip);
+                if let Ok(Some(nas_id)) = cache_clone.get::<String>(&lookup_key).await {
+                    let state_key = format!("telemetry:nas:{}:state", nas_id);
+                    // 2. Update throughput (Physical Real-time)
+                    // We split bps between In/Out as a placeholder or sum it. 
+                    // Most NetFlow from NAS is 'outbound' from the interface perspective.
+                    let _ = cache_clone.hset(&state_key, "traffic_out_bps", &bps.to_string()).await;
+                    let _ = cache_clone.hset(&state_key, "status", "online").await;
+                }
+            });
+        }
+
+        self.realtime_start = std::time::Instant::now();
     }
 }
 

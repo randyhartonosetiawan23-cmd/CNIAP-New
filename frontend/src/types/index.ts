@@ -135,6 +135,7 @@ export interface Nas {
     mac_address: string | null;
     cpu_percent: number | null;
     memory_percent: number | null;
+    storage_percent: number | null;
     uptime_seconds: number | null;
     uptime_human: string | null;
     active_sessions: number | null;
@@ -159,7 +160,7 @@ export interface Nas {
 
 export interface NasCreate extends Omit<Nas, 
     'id' | 'created_at' | 'created_by' | 'secret' |
-    'is_online' | 'cpu_percent' | 'memory_percent' | 'uptime_seconds' | 'uptime_human' |
+    'is_online' | 'cpu_percent' | 'memory_percent' | 'storage_percent' | 'uptime_seconds' | 'uptime_human' |
     'active_sessions' | 'traffic_in_bps' | 'traffic_out_bps' | 'last_seen' |
     'latency_ms' | 'packet_loss' | 'availability_pct' |
     'vendor' | 'model' | 'firmware_version' | 'management_mac' | 'interface_info' |

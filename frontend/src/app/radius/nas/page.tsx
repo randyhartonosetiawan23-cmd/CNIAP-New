@@ -24,7 +24,8 @@ import {
 } from '@/components/features/radius/nas-inventory.types';
 import {
     deriveStandardStatus,
-    matchQuery
+    matchQuery,
+    formatThroughput
 } from '@/components/features/radius/nas/nas-inventory.utils';
 import { NasOperationalEvents } from '@/components/features/radius/nas/NasOperationalEvents';
 import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel';
@@ -75,8 +76,9 @@ function extractCollection<T>(payload: unknown): T[] {
 
 export default function NasPage() {
     const [nasList, setNasList] = useState<NasRow[]>([]);
-    const [healthMap, setHealthMap] = useState<Record<number, NasHealthResult>>({});
     const [sites, setSites] = useState<Site[]>([]);
+    const [racks, setRacks] = useState<any[]>([]);
+    const [rooms, setRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -86,6 +88,8 @@ export default function NasPage() {
     const [selectedNas, setSelectedNas] = useState<NasRow[]>([]);
     const [activeNas, setActiveNas] = useState<NasRow | null>(null);
     const [statsState, setStatsState] = useState(() => ({ failedAuth: 0 }));
+    const [isApiHealthy, setIsApiHealthy] = useState(true);
+    const [lastSyncTime, setLastSyncTime] = useState<string>('Never');
     const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
 
@@ -94,79 +98,107 @@ export default function NasPage() {
 
     useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, inventoryFilters); }, [inventoryFilters]);
 
+    const fetchInfrastructure = useCallback(async () => {
+        try {
+            const [sitesData, racksData, roomsData] = await Promise.all([
+                apiFetch<unknown>('/topology/sites', {}).catch(() => []),
+                apiFetch<unknown>('/topology/racks', {}).catch(() => []),
+                apiFetch<unknown>('/topology/rooms', {}).catch(() => [])
+            ]);
+            setSites(extractCollection<Site>(sitesData));
+            setRacks(extractCollection<any>(racksData));
+            setRooms(extractCollection<any>(roomsData));
+        } catch { }
+    }, []);
+
     const fetchNas = useCallback(async (options?: { silent?: boolean }) => {
         const silent = options?.silent ?? false;
         if (!silent) setLoading(true);
         else setIsRefreshing(true);
 
         try {
-            const [nasData, sitesData] = await Promise.all([
-                apiFetch<unknown>('/radius/nas', {}),
-                apiFetch<unknown>('/topology/sites', {}).catch(() => [])
-            ]);
-
-            // [ROBUSTNESS] Multi-layered extraction to handle various envelope states
+            const nasData = await apiFetch<unknown>('/radius/nas', {});
             const list = extractCollection<NasRow>(nasData);
             setNasList(list);
+            
+            setIsApiHealthy(true);
+            const now = new Date();
+            const timeStr = [now.getHours(), now.getMinutes(), now.getSeconds()]
+                .map(n => n.toString().padStart(2, '0'))
+                .join(':');
+            setLastSyncTime(timeStr);
 
-            const siteList = extractCollection<Site>(sitesData);
-            setSites(siteList);
-
-            getAuthLogs({ limit: 100, start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() })
-                .then(res => {
-                    const failedCount = (res.items || []).filter((entry) => entry.reply.toLowerCase() !== 'accept').length;
-                    setStatsState(prev => ({ ...prev, failedAuth: failedCount }));
-                })
-                .catch(() => { /* keep registry stable if auth log sync fails */ });
-
-            // Fetch health in background
-            apiFetch<unknown>('/radius/nas/health/', {}).then(res => {
-                const results = extractCollection<NasHealthResult>(res);
-                const map: Record<number, NasHealthResult> = {};
-                results.forEach((h) => { if (h.nas_id) map[h.nas_id] = h; });
-                setHealthMap(map);
-            }).catch(() => { /* keep registry stable if health sync fails */ });
-
+            // Fetch Auth Logs occasionally or on demand
+            if (!silent) {
+                getAuthLogs({ limit: 100, start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() })
+                    .then(res => {
+                        const failedCount = (res.items || []).filter((entry) => entry.reply.toLowerCase() !== 'accept').length;
+                        setStatsState(prev => ({ ...prev, failedAuth: failedCount }));
+                    })
+                    .catch(() => { });
+            }
         } catch {
             showError('Failed to synchronize infrastructure registry.');
-            setNasList([]);
+            setIsApiHealthy(false);
         } finally {
             setLoading(false);
             setIsRefreshing(false);
         }
     }, [showError]);
 
+    // Initial fetch
     useEffect(() => {
-        const timer = setTimeout(() => {
-            void fetchNas();
-        }, 0);
-        return () => clearTimeout(timer);
+        void fetchInfrastructure();
+        void fetchNas();
+    }, [fetchInfrastructure, fetchNas]);
+
+    // [REAL-TIME] 5s High-frequency Telemetry Sync (Optimized: NAS only)
+    useEffect(() => {
+        const interval = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                void fetchNas({ silent: true });
+            }
+        }, 5000);
+        return () => clearInterval(interval);
     }, [fetchNas]);
 
     const filteredNasList = useMemo(() => {
         return nasList.filter(nas => {
-            const health = healthMap[nas.id];
             const site = sites.find(s => s.id === nas.site_id);
-            const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas, health));
+            const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas));
             const matchesVendor = inventoryFilters.vendors.length === 0 || inventoryFilters.vendors.includes(nas.type || 'other');
             return matchQuery(nas, site?.name || null, inventoryFilters.query) && matchesStatus && matchesVendor;
         });
-    }, [nasList, healthMap, sites, inventoryFilters]);
+    }, [nasList, sites, inventoryFilters]);
 
     const stats = useMemo(() => {
-        const monitored = nasList.filter(n => n.is_monitored);
-        const onlineCount = monitored.filter(n => healthMap[n.id]?.status === 'online').length;
+        let onlineCount = 0;
+        let degradedCount = 0;
+        let totalSessions = 0;
+        let totalBps = 0;
+        let monitoredCount = 0;
+
+        for (const n of nasList) {
+            if (n.is_monitored) {
+                monitoredCount++;
+                if (n.is_online) onlineCount++;
+                if ((n.latency_ms || 0) > 100) degradedCount++;
+            }
+            totalSessions += (n.active_sessions || 0);
+            totalBps += (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0);
+        }
+        
         return {
             total: nasList.length,
             online: onlineCount,
-            offline: monitored.length - onlineCount,
-            degraded: monitored.filter(n => (healthMap[n.id]?.latency_ms || 0) > 100).length,
-            sessions: nasList.reduce((acc, n) => acc + (n.active_sessions || 0), 0),
-            throughput: ((nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0)) / 1000000).toFixed(1),
+            offline: monitoredCount - onlineCount,
+            degraded: degradedCount,
+            sessions: totalSessions,
+            throughput: formatThroughput(totalBps),
             failedAuth: statsState.failedAuth,
-            availability: monitored.length > 0 ? Math.round((onlineCount / monitored.length) * 100) : 100
+            availability: monitoredCount > 0 ? (onlineCount / monitoredCount) * 100 : 100
         };
-    }, [nasList, healthMap, statsState.failedAuth]);
+    }, [nasList, statsState.failedAuth]);
 
     const handleSubmit = async (formData: NasCreate) => {
         setIsSubmitting(true);
@@ -230,7 +262,7 @@ export default function NasPage() {
     };
 
     return (
-        <div className="min-h-screen bg-zinc-950 text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col overflow-hidden">
+        <div className="min-h-screen bg-zinc-950 text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
             <NasControlHeader 
                 stats={stats}
                 query={inventoryFilters.query}
@@ -240,6 +272,8 @@ export default function NasPage() {
                 onRefresh={() => fetchNas({ silent: true })}
                 onExport={handleExport}
                 onFilterToggle={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
+                isApiHealthy={isApiHealthy}
+                lastSyncTime={lastSyncTime}
             />
 
             <NasFilterPanel 
@@ -270,7 +304,6 @@ export default function NasPage() {
                             <div className="border-t border-zinc-800">
                                 <NasTable
                                     data={filteredNasList}
-                                    healthMap={healthMap}
                                     sites={sites}
                                     loading={loading}
                                     onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
@@ -300,49 +333,34 @@ export default function NasPage() {
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 onSubmit={handleSubmit}
-                initialData={editingNas ? {
-                    nasname: editingNas.nasname,
-                    shortname: editingNas.shortname || '',
-                    type: editingNas.type || 'mikrotik',
-                    ports: editingNas.ports || 1812,
-                    secret: '',
-                    server: editingNas.server || '',
-                    community: 'public',
-                    snmp_version: 'v2c',
-                    snmp_port: 161,
-                    is_monitored: editingNas.is_monitored ?? true,
-                    is_enabled: editingNas.is_enabled ?? true,
-                    site_id: editingNas.site_id,
-                    description: editingNas.description || '',
-                    comment: editingNas.comment || '',
-                    tags: editingNas.tags || [],
-                    extra_data: editingNas.extra_data || {},
-                } as NasCreate : {
+                initialData={editingNas || {
                     nasname: '',
                     shortname: '',
                     type: 'mikrotik',
                     ports: 1812,
-                    secret: '',
-                    server: '',
+                    server: null,
                     community: 'public',
                     snmp_version: 'v2c',
                     snmp_port: 161,
-                    is_monitored: true,
-                    is_enabled: true,
-                    site_id: null,
-                    description: '',
-                    comment: '',
-                    tags: [],
-                    aliases: [],
-                    extra_data: {},
                     zabbix_host_id: null,
                     rack_id: null,
                     room_id: null,
+                    is_monitored: true,
+                    is_enabled: true,
+                    description: '',
+                    comment: '',
+                    tags: [],
+                    extra_data: {},
+                    aliases: [],
+                    site_id: null,
                     rack_position: null,
-                    rack_face: null,
+                    rack_face: 'front',
+                    secret: ''
                 } as NasCreate}
                 isEditing={!!editingNas}
                 sites={sites}
+                racks={racks}
+                rooms={rooms}
                 isSubmitting={isSubmitting}
             />
 

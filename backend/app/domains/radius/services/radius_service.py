@@ -417,7 +417,7 @@ class RadiusService:
 
         # 5. Fetch Metadata
         stmt_meta = select(RadiusUserMetadata).where(
-            RadiusUserMetadata.username == username
+            RadiusUserMetadata.username == username,
         )
         res_meta = await session.execute(stmt_meta)
         meta = res_meta.scalars().first()
@@ -474,7 +474,7 @@ class RadiusService:
         all_replies = res_replies.scalars().all()
         # 4. Fetch Metadata
         stmt_meta = select(RadiusUserMetadata).where(
-            RadiusUserMetadata.username.in_(usernames)
+            RadiusUserMetadata.username.in_(usernames),
         )
         res_meta = await session.execute(stmt_meta)
         all_meta = res_meta.scalars().all()
@@ -616,7 +616,7 @@ class RadiusService:
             # 5. Update Metadata if provided
             if user_in.full_name is not None:
                 stmt_meta = select(RadiusUserMetadata).where(
-                    RadiusUserMetadata.username == username
+                    RadiusUserMetadata.username == username,
                 )
                 res_meta = await session.execute(stmt_meta)
                 db_meta = res_meta.scalars().first()
@@ -792,7 +792,7 @@ class RadiusService:
             )
             await session.execute(
                 delete(RadiusUserMetadata).where(
-                    RadiusUserMetadata.username == username
+                    RadiusUserMetadata.username == username,
                 ),
             )
             result = await session.execute(
@@ -1107,7 +1107,7 @@ class RadiusService:
 
             if groupname:
                 stmt = stmt.join(
-                    RadUserGroup, RadUserGroup.username == RadAcct.username
+                    RadUserGroup, RadUserGroup.username == RadAcct.username,
                 )
                 stmt = stmt.where(RadUserGroup.groupname == groupname)
             if start_date:
@@ -1140,7 +1140,7 @@ class RadiusService:
                 rows = await _query_from_radacct()
         else:
             rows = await _query_usage(
-                AnalyticsDailyUsage, AnalyticsDailyUsage.day_bucket
+                AnalyticsDailyUsage, AnalyticsDailyUsage.day_bucket,
             )
             if not rows:
                 # Fallback: derive higher-level buckets from hourly analytics.
@@ -1153,7 +1153,7 @@ class RadiusService:
                     groupname=groupname,
                 )
                 rows = await _query_usage(
-                    AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket
+                    AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket,
                 )
             if not rows:
                 logger.info(
@@ -1233,7 +1233,7 @@ class RadiusService:
                     AnalyticsDailyUsage.username.label("identity"),
                     func.sum(
                         AnalyticsDailyUsage.total_upload
-                        + AnalyticsDailyUsage.total_download
+                        + AnalyticsDailyUsage.total_download,
                     ).label("total_bytes"),
                     func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                 )
@@ -1246,7 +1246,7 @@ class RadiusService:
                     AnalyticsDailyUsage.nas_ip.label("identity"),
                     func.sum(
                         AnalyticsDailyUsage.total_upload
-                        + AnalyticsDailyUsage.total_download
+                        + AnalyticsDailyUsage.total_download,
                     ).label("total_bytes"),
                     func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                 )
@@ -1260,7 +1260,7 @@ class RadiusService:
                     AnalyticsDailyUsage.groupname.label("identity"),
                     func.sum(
                         AnalyticsDailyUsage.total_upload
-                        + AnalyticsDailyUsage.total_download
+                        + AnalyticsDailyUsage.total_download,
                     ).label("total_bytes"),
                     func.sum(AnalyticsDailyUsage.total_sessions).label("sessions"),
                 )

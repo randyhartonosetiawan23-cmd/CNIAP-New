@@ -16,6 +16,7 @@ import {
     type ColumnDef,
     type HeaderContext,
     type CellContext,
+    type Table,
 } from '@tanstack/react-table';
 import {
     IconChevronLeft as ChevronLeft,
@@ -40,7 +41,7 @@ export interface Column<T> {
     cell?: (item: T) => React.ReactNode;
     sortable?: boolean;
     width?: string;
-    className?: string; 
+    className?: string;
     align?: 'left' | 'center' | 'right';
     id?: string;
     columns?: Column<T>[];
@@ -75,7 +76,7 @@ interface DataTableProps<T> {
     hidePagination?: boolean;
     borderless?: boolean;
     rowClassName?: string | ((item: T) => string);
-    footer?: React.ReactNode | ((table: any) => React.ReactNode);
+    footer?: React.ReactNode | ((table: Table<T>) => React.ReactNode);
     minRows?: number;
 }
 
@@ -165,10 +166,10 @@ export function DataTable<T extends { id: number | string }>({
                     const cellContent = col.cell ? col.cell(row.original) : (col.accessorKey ? ((row.original as Record<string, unknown>)[col.accessorKey as string] ?? '-') : '-');
                     return (
                         <div className={cn(
-                            "font-mono tabular-nums tracking-tight transition-colors duration-200",
+                            "font-mono tabular-nums tracking-tight transition-all duration-200",
                             isClientSide && "text-[11.5px]"
                         )}>
-                            {cellContent as React.ReactNode}
+                            {typeof cellContent === 'number' ? cellContent.toFixed(2) : cellContent as React.ReactNode}
                         </div>
                     );
                 },
@@ -317,8 +318,8 @@ export function DataTable<T extends { id: number | string }>({
                             </button>
                         )}
                         {onCreate && (
-                            <button 
-                                onClick={onCreate} 
+                            <button
+                                onClick={onCreate}
                                 className="h-8 bg-primary text-white text-[10px] font-bold px-4 tracking-widest shadow-[0_0_15px_rgba(0,111,255,0.2)] hover:shadow-[0_0_25px_rgba(0,111,255,0.4)] transition-all"
                             >
                                 <Plus className="w-3.5 h-3.5 mr-2 inline" />
@@ -396,12 +397,12 @@ export function DataTable<T extends { id: number | string }>({
                                 ))
                             ) : table.getRowModel().rows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={tableColumns.length} className="px-4 py-20 text-center bg-surface-0">
+                                    <td colSpan={tableColumns.length} className=" text-center bg-surface-0">
                                         <div className="flex flex-col items-center gap-3 opacity-30">
                                             {emptyIcon || <FileX2 className="w-10 h-10" strokeWidth={1} />}
                                             <div className="flex flex-col gap-1">
                                                 <div className="text-[11px] font-semibold text-foreground">{emptyTitle}</div>
-                                                    <div className="text-[10px] font-medium text-muted-foreground">{emptyDescription}</div>
+                                                <div className="text-[10px] font-medium text-muted-foreground">{emptyDescription}</div>
                                             </div>
                                         </div>
                                     </td>

@@ -57,7 +57,7 @@ class NasBase(BaseModel):
             raise ValueError("Shared secret is too long (max 64).")
         if not any(c.isalpha() for c in val) or not any(c.isdigit() for c in val):
             raise ValueError(
-                "Shared secret must contain at least one letter and one digit."
+                "Shared secret must contain at least one letter and one digit.",
             )
         return v
 
@@ -243,7 +243,7 @@ class NasBase(BaseModel):
 
         # RFC 1123 / RFC 1035 compatible regex for hostname/IP
         if not re.match(
-            r"^[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9]$|^[a-zA-Z0-9]$|^[0-9.]+$", val
+            r"^[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9]$|^[a-zA-Z0-9]$|^[0-9.]+$", val,
         ):
             msg = "nasname must be a valid IP address or hostname (alphanumeric, dots, dashes)."
             raise ValueError(msg)
@@ -507,35 +507,38 @@ class NasRead(NasBase):
     is_online: bool = Field(default=False, description="Current operational status.")
     mac_address: str | None = Field(default=None, description="Hardware MAC Address.")
     cpu_percent: float | None = Field(
-        default=None, description="Current CPU utilization."
+        default=None, description="Current CPU utilization.",
     )
     memory_percent: float | None = Field(
-        default=None, description="Current RAM utilization."
+        default=None, description="Current RAM utilization.",
+    )
+    storage_percent: float | None = Field(
+        default=None, description="Current Storage/Disk utilization.",
     )
     uptime_seconds: int | None = Field(
-        default=None, description="Device uptime in seconds."
+        default=None, description="Device uptime in seconds.",
     )
     active_sessions: int | None = Field(
-        default=None, description="Active RADIUS sessions."
+        default=None, description="Active RADIUS sessions.",
     )
     traffic_in_bps: int | None = Field(
-        default=None, description="Inbound throughput (bps)."
+        default=None, description="Inbound throughput (bps).",
     )
     traffic_out_bps: int | None = Field(
-        default=None, description="Outbound throughput (bps)."
+        default=None, description="Outbound throughput (bps).",
     )
 
     # Connectivity
     latency_ms: float | None = Field(default=None, description="Round-trip time (ms).")
     packet_loss: float | None = Field(
-        default=None, description="Packet loss percentage."
+        default=None, description="Packet loss percentage.",
     )
     availability_pct: float | None = Field(
-        default=None, description="SLA Availability percentage."
+        default=None, description="SLA Availability percentage.",
     )
 
     last_seen: datetime | None = Field(
-        default=None, description="Last telemetry synchronization."
+        default=None, description="Last telemetry synchronization.",
     )
     uptime_human: str | None = Field(default=None, description="Human readable uptime.")
 

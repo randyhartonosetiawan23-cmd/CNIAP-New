@@ -78,6 +78,8 @@ interface NasControlHeaderProps {
     onRefresh: () => void;
     onExport: () => void;
     onFilterToggle: () => void;
+    isApiHealthy: boolean;
+    lastSyncTime: string;
 }
 
 export function NasControlHeader({
@@ -88,7 +90,9 @@ export function NasControlHeader({
     onBatchImport,
     onRefresh,
     onExport,
-    onFilterToggle
+    onFilterToggle,
+    isApiHealthy,
+    lastSyncTime
 }: NasControlHeaderProps) {
     return (
         <header className="h-20 min-h-[80px] bg-zinc-900/50 border-b border-zinc-800/60 px-8 flex items-center justify-between sticky top-0 z-50 backdrop-blur-md">
@@ -104,12 +108,20 @@ export function NasControlHeader({
                         </h1>
                         <div className="flex items-center gap-4 mt-2.5">
                             <div className="flex items-center gap-2">
-                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                                <span className="text-[11px] text-zinc-400 font-semibold tracking-tight">Radius Active</span>
+                                <div className={cn(
+                                    "w-1.5 h-1.5 rounded-full transition-all duration-500",
+                                    isApiHealthy 
+                                        ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" 
+                                        : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
+                                )} />
+                                <span className="text-[11px] text-zinc-400 font-semibold tracking-tight">
+                                    {isApiHealthy ? 'Radius Active' : 'Service Offline'}
+                                </span>
                             </div>
                             <span className="text-zinc-800 font-bold text-[10px]">•</span>
                             <div className="flex items-center gap-2">
-                                <span className="text-[11px] text-zinc-400 font-semibold tracking-tight">Real-time Sync</span>
+                                <span className="text-[10px] text-zinc-400 font-bold tracking-tighter uppercase opacity-80">Last Sync</span>
+                                <span className="text-[11px] text-zinc-100 font-mono font-bold tracking-tight">{lastSyncTime}</span>
                             </div>
                         </div>
                     </div>

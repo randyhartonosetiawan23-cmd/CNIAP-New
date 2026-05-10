@@ -309,7 +309,7 @@ class QuotaService:
 
                         # Resolve NAS by primary IP or alias for robust CoA delivery
                         nas = await nas_service.get_by_any_ip(
-                            session, str(acct.nasipaddress)
+                            session, str(acct.nasipaddress),
                         )
 
                         if nas and nas.secret:
@@ -409,7 +409,7 @@ class QuotaService:
                             }
 
                         r = await redis.from_url(
-                            redis_url, decode_responses=True, **ssl_params
+                            redis_url, decode_responses=True, **ssl_params,
                         )
                         async with r:
                             user_session_key = f"radius:user_sessions:{username}"
@@ -435,7 +435,7 @@ class QuotaService:
                                             nasipaddress=d.get("nas_ip"),
                                             framedipaddress=d.get("framed_ip"),
                                             callingstationid=d.get(
-                                                "calling_station_id"
+                                                "calling_station_id",
                                             ),
                                         )
                                         active_sessions.append(mock_acct)
@@ -448,19 +448,19 @@ class QuotaService:
                             )
                     except Exception as e:
                         logger.warning(
-                            "quota.dynamic_split.redis_fallback_failed", error=str(e)
+                            "quota.dynamic_split.redis_fallback_failed", error=str(e),
                         )
 
                 n_sessions = len(active_sessions)
                 if n_sessions == 0:
                     logger.debug(
-                        "quota.dynamic_split.skip_no_sessions", username=username
+                        "quota.dynamic_split.skip_no_sessions", username=username,
                     )
                     continue
 
                 # Fetch base bandwidth
                 bp_stmt = select(RadiusBandwidthProfile).where(
-                    RadiusBandwidthProfile.id == profile_id
+                    RadiusBandwidthProfile.id == profile_id,
                 )
                 bp_res = await session.execute(bp_stmt)
                 bp = bp_res.scalars().first()
@@ -477,7 +477,7 @@ class QuotaService:
 
                         # Resolve NAS by primary IP or alias for robust CoA delivery
                         nas = await nas_service.get_by_any_ip(
-                            session, str(acct.nasipaddress)
+                            session, str(acct.nasipaddress),
                         )
 
                         if nas and nas.secret:

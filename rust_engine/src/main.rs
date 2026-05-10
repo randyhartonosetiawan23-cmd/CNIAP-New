@@ -36,12 +36,14 @@
 //! - **Session Correlator**: Map RADIUS sessions to flow data
 //! - **High-Performance Cache**: Sub-millisecond MAC/IP lookups
 //! - **Policy Evaluation**: Low-latency policy rule evaluation
+//! - **RADIUS Accounting (Historical)**: Persistence of usage trends to TimescaleDB
 //!
 //! ## Non-Responsibilities (delegated to other components):
 //! - Policy CRUD (FastAPI)
 //! - Authentication decisions (FreeRADIUS)
 //! - Configuration deployment (Go Engine)
 //! - Background job orchestration (TaskIQ)
+//! - Real-time Session State Management (delegated to Go Engine / Redis)
 //!
 //! ## Integration:
 //! - **Input**: UDP flows from routers/switches
@@ -91,6 +93,7 @@ use db::{DbConfig, FlowReader, FlowWriter};
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
+use services::telemetry_consumer::spawn_telemetry_consumer;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::sync::RwLock;
@@ -103,6 +106,7 @@ struct AppState {
     flow_reader: Option<FlowReader>,
     anomaly_detector: Option<Arc<FlowAnomalyDetector>>,
     websocket_hub: Arc<WebSocketHub>,
+    cache_client: Option<Arc<crate::cache::CacheClient>>,
 }
 
 /// Health check endpoint for Docker/Kubernetes probes
@@ -544,10 +548,11 @@ async fn main() -> std::io::Result<()> {
         }
     };
 
-    let _cache_client = match cache::CacheClient::new(&redis_url_with_db) {
+    let cache_client = match cache::CacheClient::new(&redis_url_with_db) {
         Ok(client) => {
+            let shared = Arc::new(client);
             info!("Cache client initialized (Redis DB: {})", config.redis_db);
-            Some(client)
+            Some(shared)
         },
         Err(e) => {
             log::error!("Failed to connect to Redis: {}", e);
@@ -626,6 +631,14 @@ async fn main() -> std::io::Result<()> {
         },
     };
 
+    // [2026-05-09] Antigravity
+    // CHANGE  : Start TelemetryConsumer after DB pool is ready
+    // REASON  : Prevent "undeclared variable" compilation error
+    if let Some(ref pool) = netflow_db_pool {
+        let _telemetry_handle = spawn_telemetry_consumer(pool.clone(), Arc::clone(&config_arc));
+        info!("[telemetry] Telemetry Consumer initialized (listening for updates on go.telemetry.nas.update)");
+    }
+
     // Store anomaly detector for API access
     let anomaly_detector_for_api = if let Some(pool) = netflow_db_pool {
         let netflow_service = std::sync::Arc::new(
@@ -633,6 +646,7 @@ async fn main() -> std::io::Result<()> {
                 pool,
                 netflow_port,
                 Arc::new(queue_client.clone()),
+                cache_client.clone(),
                 agg_tx,
                 config.aggregation_window_secs,
             ),
@@ -729,12 +743,17 @@ async fn main() -> std::io::Result<()> {
         flow_reader,
         anomaly_detector: anomaly_detector_for_api,
         websocket_hub: websocket_hub.clone(),
+        cache_client: cache_client.clone(),
     });
 
     // ==================================================================
     // INITIALIZE ACCOUNTING RECEIVER & WRITER
     // ==================================================================
-    let accounting_state = Arc::new(accounting::AccountingState::new());
+    let accounting_state = if let Some(ref cache) = cache_client {
+        Arc::new(accounting::AccountingState::with_cache(cache.clone()))
+    } else {
+        Arc::new(accounting::AccountingState::new())
+    };
     let accounting_data = web::Data::new(accounting_state.clone());
     
     let db_url_for_accounting = config.database_url.clone();

@@ -25,8 +25,15 @@ import {
     IconFingerprint as Fingerprint,
     IconShieldLock as ShieldLock,
     IconActivity as Activity,
-    IconFileDescription as FileDescription
+    IconFileDescription as FileDescription,
+    IconInfoCircle as InfoCircle
 } from '@tabler/icons-react';
+import { 
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/Tooltip";
 import type { NasCreate, Site } from '@/types';
 
 /**
@@ -39,15 +46,32 @@ interface IndustrialFieldProps {
     error?: string;
     children: React.ReactNode;
     className?: string;
+    tooltip?: string;
 }
 
-const IndustrialField = ({ label, hint, error, children, className }: IndustrialFieldProps) => {
+const IndustrialField = ({ label, hint, error, children, className, tooltip }: IndustrialFieldProps) => {
     return (
         <div className={cn("flex flex-col gap-1.5 group/field relative min-w-0", className)}>
             <div className="flex items-baseline justify-between min-h-[14px] px-0.5 mb-1 gap-4">
-                <label className="text-[10px] font-bold text-zinc-100/95 tracking-tight leading-none truncate pr-4">
-                    {label}
-                </label>
+                <div className="flex items-center gap-1.5 min-w-0">
+                    <label className="text-[10px] font-bold text-zinc-100/95 tracking-tight leading-none truncate uppercase">
+                        {label}
+                    </label>
+                    {tooltip && (
+                        <TooltipProvider delayDuration={100}>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <button type="button" className="text-zinc-500 hover:text-primary transition-colors cursor-help">
+                                        <InfoCircle className="w-2.5 h-2.5" />
+                                    </button>
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="bg-zinc-900 border-zinc-800 text-[9px] font-bold tracking-tight text-zinc-100 max-w-[200px]">
+                                    {tooltip}
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    )}
+                </div>
                 {hint && !error && (
                     <span className="text-[8px] font-bold text-zinc-500/90 tracking-tight leading-none whitespace-nowrap">
                         {hint}
@@ -92,6 +116,8 @@ interface NasCreateDrawerProps {
     initialData: NasCreate;
     isEditing: boolean;
     sites: Site[];
+    racks: any[];
+    rooms: any[];
     isSubmitting: boolean;
 }
 
@@ -105,6 +131,8 @@ export function NasCreateDrawer({
     initialData,
     isEditing,
     sites,
+    racks,
+    rooms,
     isSubmitting
 }: NasCreateDrawerProps) {
     const [formData, setFormData] = useState<NasCreate>(initialData);
@@ -243,52 +271,57 @@ export function NasCreateDrawer({
         <IndustrialDrawer
             isOpen={isOpen}
             onClose={onClose}
-            title={isEditing ? 'Node provisioning update' : 'New node registration'}
+            title={isEditing ? 'Node Provisioning Update' : 'New Node Registration'}
             subtitle={isEditing 
-                ? `Modifying configuration for ${formData.shortname || formData.nasname}`
-                : 'Initialize network access server registration protocol'
+                ? `Synchronizing operational parameters for ${formData.shortname || formData.nasname}`
+                : 'Initialize network access server registration protocol and telemetry channel'
             }
             width="max-w-2xl"
             footer={
-                <div className="flex items-center justify-end gap-3">
+                <div className="flex items-center justify-end gap-4 px-2">
                     <Button
                         variant="ghost"
                         type="button"
                         onClick={onClose}
                         disabled={isSubmitting}
-                        className="h-10 px-6 font-bold text-[11px] text-zinc-500 hover:text-zinc-100 transition-all"
+                        className="h-10 px-6 font-bold text-[10px] tracking-widest text-zinc-500 hover:text-zinc-100 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-all uppercase"
                     >
-                        Cancel
+                        Abort Registration
                     </Button>
                     <Button
                         onClick={handleSubmit}
                         isLoading={isSubmitting}
-                        className="h-10 bg-zinc-100 hover:bg-white text-zinc-950 rounded-none px-8 font-bold text-[11px] shadow-lg transition-all"
+                        className="h-10 bg-zinc-100 hover:bg-white text-zinc-950 rounded-none px-10 font-black text-[10px] tracking-[0.15em] shadow-[0_4px_20px_rgba(255,255,255,0.1)] transition-all uppercase"
                     >
-                        {isEditing ? "Synchronize changes" : "Execute registration"}
+                        {isEditing ? "Synchronize Changes" : "Execute Provisioning"}
                     </Button>
                 </div>
             }
         >
             <form onSubmit={handleSubmit} className="space-y-8">
                 {formError && (
-                    <div className="p-4 bg-rose-500/10 border border-rose-500/20 flex items-center gap-3">
-                        <AlertCircle className="w-4 h-4 text-rose-500" />
-                        <p className="text-[10px] font-bold text-rose-500 tracking-tight">{formError}</p>
+                    <div className="p-4 bg-rose-500/5 border-l-2 border-rose-500 flex items-center gap-4 animate-in slide-in-from-top-2 duration-300">
+                        <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-black text-rose-500 tracking-widest uppercase">System Validation Alert</span>
+                            <p className="text-[10px] font-bold text-rose-400/90 tracking-tight leading-none mt-0.5">{formError}</p>
+                        </div>
                     </div>
                 )}
 
                     {/* Unified Form Container */}
                     <div className="space-y-5">
-                        {/* Identity Section */}
-                        <div className="p-6 rounded-none bg-zinc-950 border border-zinc-800 space-y-5 relative group/card transition-colors hover:border-zinc-800-strong">
+                        {/* Identity Registry Section */}
+                        <div className="p-7 rounded-none bg-zinc-950/40 backdrop-blur-md border border-zinc-800/60 space-y-7 relative group/card transition-all hover:border-zinc-700/80">
+                            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-zinc-800 to-transparent" />
+                            
                             <div className="flex items-center gap-4">
-                                <div className="flex-none w-10 h-10  bg-zinc-800 border border-zinc-800 flex items-center justify-center text-zinc-100">
-                                    <Fingerprint className="w-6 h-6" />
+                                <div className="flex-none w-14 h-14 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 group-hover/card:text-primary group-hover/card:border-primary/30 transition-all duration-300">
+                                    <Fingerprint className="w-7 h-7 opacity-50 group-hover/card:opacity-100" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <h4 className="text-[10px] font-bold tracking-tight text-zinc-100 leading-tight">Identity registry</h4>
-                                    <p className="text-[9px] font-medium text-zinc-500 tracking-tight leading-none mt-1 opacity-80">Network addressing and nomenclature</p>
+                                    <h4 className="text-[12px] font-black tracking-[0.25em] text-zinc-100 uppercase">Infrastructure Identity</h4>
+                                    <p className="text-[9px] font-bold text-zinc-500 tracking-widest uppercase mt-1 opacity-50">Network Topology & Node Addressing</p>
                                 </div>
                             </div>
 
@@ -305,8 +338,8 @@ export function NasCreateDrawer({
                                             onChange={(e) => handleChange('nasname', e.target.value)}
                                             required
                                             className={cn(
-                                                "h-10 bg-zinc-800 border-zinc-800 px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-500/50 outline-none focus:ring-0",
-                                                fieldErrors.nasname && "border-destructive bg-destructive/10 focus:border-destructive"
+                                                "h-10 bg-zinc-900/50 border-zinc-800 px-11 focus:border-primary/50 transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-400 focus:placeholder:text-zinc-500 outline-none focus:ring-0",
+                                                fieldErrors.nasname && "border-destructive/50 bg-destructive/5 focus:border-destructive"
                                             )}
                                         />
                                         <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
@@ -364,15 +397,17 @@ export function NasCreateDrawer({
                             </div>
                         </div>
 
-                        {/* Security Section */}
-                        <div className="p-6 rounded-none bg-zinc-950 border border-zinc-800 space-y-5 relative group/card transition-colors hover:border-zinc-800-strong">
+                        {/* Security Plane Section */}
+                        <div className="p-7 rounded-none bg-zinc-950/40 backdrop-blur-md border border-zinc-800/60 space-y-7 relative group/card transition-all hover:border-zinc-700/80">
+                            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-zinc-800 to-transparent" />
+                            
                             <div className="flex items-center gap-4">
-                                <div className="flex-none w-10 h-10 bg-zinc-800 border border-zinc-800 flex items-center justify-center text-zinc-100">
-                                    <ShieldLock className="w-6 h-6" />
+                                <div className="flex-none w-14 h-14 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 group-hover/card:text-rose-500 group-hover/card:border-rose-500/30 transition-all duration-300">
+                                    <ShieldLock className="w-7 h-7 opacity-50 group-hover/card:opacity-100" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <h4 className="text-[10px] font-bold tracking-tight text-zinc-100 leading-tight">Security plane</h4>
-                                    <p className="text-[9px] font-medium text-zinc-500 tracking-tight leading-none mt-1 opacity-80">Authentication policy and shared secrets</p>
+                                    <h4 className="text-[12px] font-black tracking-[0.25em] text-zinc-100 uppercase">RADIUS Protocol Plane</h4>
+                                    <p className="text-[9px] font-bold text-zinc-500 tracking-widest uppercase mt-1 opacity-50">Auth Policy & Shared Credentials</p>
                                 </div>
                             </div>
 
@@ -419,7 +454,12 @@ export function NasCreateDrawer({
                                     </div>
                                 </IndustrialField>
 
-                                <IndustrialField label="Radius port" hint="Standard 1812" error={fieldErrors.ports}>
+                                <IndustrialField 
+                                    label="Radius port" 
+                                    hint="Standard 1812" 
+                                    error={fieldErrors.ports}
+                                    tooltip="Port used for RADIUS Authentication. Standard is 1812, accounting usually 1813."
+                                >
                                     <div className="relative group/input">
                                         <Input
                                             type="number"
@@ -427,7 +467,7 @@ export function NasCreateDrawer({
                                             value={formData.ports || ''}
                                             onChange={(e) => handleChange('ports', e.target.value ? Number(e.target.value) : null)}
                                             className={cn(
-                                                "h-10 bg-zinc-800 border-zinc-800 px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-500/50 outline-none focus:ring-0",
+                                                "h-10 bg-zinc-800 border-zinc-800 px-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-zinc-100 placeholder:text-zinc-400 outline-none focus:ring-0",
                                                 fieldErrors.ports && "border-destructive bg-destructive/10 focus:border-destructive"
                                             )}
                                         />
@@ -463,14 +503,16 @@ export function NasCreateDrawer({
                         </div>
 
                         {/* Management Section */}
-                        <div className="p-6 rounded-none bg-zinc-950 border border-zinc-800 space-y-5 relative group/card transition-colors hover:border-zinc-800-strong">
+                        <div className="p-7 rounded-none bg-zinc-950/40 backdrop-blur-md border border-zinc-800/60 space-y-7 relative group/card transition-all hover:border-zinc-700/80">
+                            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-zinc-800 to-transparent" />
+                            
                             <div className="flex items-center gap-4">
-                                <div className="flex-none w-10 h-10 bg-zinc-800 border border-zinc-800 flex items-center justify-center text-zinc-100">
-                                    <Activity className="w-6 h-6" />
+                                <div className="flex-none w-14 h-14 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 group-hover/card:text-emerald-500 group-hover/card:border-emerald-500/30 transition-all duration-300">
+                                    <Activity className="w-7 h-7 opacity-50 group-hover/card:opacity-100" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <h4 className="text-[10px] font-bold tracking-tight text-zinc-100 leading-tight">Management layer</h4>
-                                    <p className="text-[9px] font-medium text-zinc-500 tracking-tight leading-none mt-1 opacity-80">Topology zone and health monitoring</p>
+                                    <h4 className="text-[12px] font-black tracking-[0.25em] text-zinc-100 uppercase">Operational Layer</h4>
+                                    <p className="text-[9px] font-bold text-zinc-500 tracking-widest uppercase mt-1 opacity-50">Monitoring Channels & Telemetry Config</p>
                                 </div>
                             </div>
 
@@ -497,7 +539,11 @@ export function NasCreateDrawer({
                                     </div>
                                 </IndustrialField>
 
-                                <IndustrialField label="Snmp version" error={fieldErrors.snmp_version}>
+                                <IndustrialField 
+                                    label="Snmp version" 
+                                    error={fieldErrors.snmp_version}
+                                    tooltip="v2c: Standard community-based. v3: Secure user-based authentication."
+                                >
                                     <div className="relative">
                                         <Select
                                             value={formData.snmp_version || 'v2c'}
@@ -511,8 +557,46 @@ export function NasCreateDrawer({
                                             </SelectTrigger>
                                             <SelectContent className="bg-zinc-800 border-zinc-800">
                                                 <SelectItem value="v1" className="text-zinc-100 font-bold tracking-tight text-[10px]">SNMP v1</SelectItem>
-                                                <SelectItem value="v2c" className="text-zinc-100 font-bold tracking-tight text-[10px]">SNMP v2c</SelectItem>
-                                                <SelectItem value="v3" className="text-zinc-100 font-bold tracking-tight text-[10px]">SNMP v3</SelectItem>
+                                                <SelectItem value="v2c" className="text-zinc-100 font-bold tracking-tight text-[10px]">SNMP v2c (Recommended)</SelectItem>
+                                                <SelectItem value="v3" className="text-zinc-100 font-bold tracking-tight text-[10px]">SNMP v3 (Secure)</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </IndustrialField>
+
+                                <IndustrialField label="Target rack" error={fieldErrors.rack_id}>
+                                    <div className="relative">
+                                        <Select
+                                            value={String(formData.rack_id || 'null')}
+                                            onValueChange={(val) => handleChange('rack_id', val === 'null' ? null : Number(val))}
+                                        >
+                                            <SelectTrigger className="h-10 bg-zinc-800 border-zinc-800 rounded-none text-zinc-100 font-bold text-[11px] tracking-tight">
+                                                <SelectValue placeholder="Select Rack" />
+                                            </SelectTrigger>
+                                            <SelectContent className="bg-zinc-800 border-zinc-800">
+                                                <SelectItem value="null" className="text-zinc-100 font-bold tracking-tight text-[10px]">Unassigned</SelectItem>
+                                                {racks.filter(r => !formData.site_id || r.site_id === formData.site_id).map(rack => (
+                                                    <SelectItem key={rack.id} value={String(rack.id)} className="text-zinc-100 font-bold tracking-tight text-[10px]">{rack.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </IndustrialField>
+
+                                <IndustrialField label="Room / floor" error={fieldErrors.room_id}>
+                                    <div className="relative">
+                                        <Select
+                                            value={String(formData.room_id || 'null')}
+                                            onValueChange={(val) => handleChange('room_id', val === 'null' ? null : Number(val))}
+                                        >
+                                            <SelectTrigger className="h-10 bg-zinc-800 border-zinc-800 rounded-none text-zinc-100 font-bold text-[11px] tracking-tight">
+                                                <SelectValue placeholder="Select Room" />
+                                            </SelectTrigger>
+                                            <SelectContent className="bg-zinc-800 border-zinc-800">
+                                                <SelectItem value="null" className="text-zinc-100 font-bold tracking-tight text-[10px]">Unassigned</SelectItem>
+                                                {rooms.map(room => (
+                                                    <SelectItem key={room.id} value={String(room.id)} className="text-zinc-100 font-bold tracking-tight text-[10px]">{room.name} ({room.floor}F)</SelectItem>
+                                                ))}
                                             </SelectContent>
                                         </Select>
                                     </div>

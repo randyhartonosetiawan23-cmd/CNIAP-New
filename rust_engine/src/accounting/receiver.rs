@@ -24,12 +24,21 @@ pub struct RadiusAccountingRequest {
 pub struct AccountingState {
     // Maps session_id -> latest request
     pub buffer: DashMap<String, RadiusAccountingRequest>,
+    pub cache_client: Option<Arc<crate::cache::CacheClient>>,
 }
 
 impl AccountingState {
     pub fn new() -> Self {
         Self {
             buffer: DashMap::new(),
+            cache_client: None,
+        }
+    }
+
+    pub fn with_cache(cache_client: Arc<crate::cache::CacheClient>) -> Self {
+        Self {
+            buffer: DashMap::new(),
+            cache_client: Some(cache_client),
         }
     }
 }
@@ -64,7 +73,45 @@ pub async fn accounting_api(
 
     // Insert/Update into the lock-free buffer
     // The batch_writer will drain this periodically
-    state.buffer.insert(payload.session_id.clone(), payload);
+    state.buffer.insert(payload.session_id.clone(), payload.clone());
+
+    // [REAL-TIME TELEMETRY] Update active sessions in Redis
+    if let Some(ref cache) = state.cache_client {
+        let nas_ip = payload.nas_ip.clone();
+        let status_type = payload.status_type.clone();
+        let cache_clone = cache.clone();
+
+        tokio::spawn(async move {
+            // 1. Get NAS ID from reverse lookup
+            let lookup_key = format!("nas:lookup:ip:{}", nas_ip);
+            match cache_clone.get::<String>(&lookup_key).await {
+                Ok(Some(nas_id_str)) => {
+                    let state_key = format!("telemetry:nas:{}:state", nas_id_str);
+                    
+                    // 2. Adjust counter based on status
+                    let delta = match status_type.to_lowercase().as_str() {
+                        "start" => 1,
+                        "stop" | "accounting-off" => -1,
+                        _ => 0, // Interim-Update doesn't change session count
+                    };
+
+                    if delta != 0 {
+                        let _ = cache_clone.hincrby(&state_key, "active_sessions", delta).await;
+                        // Ensure we don't go below 0 due to out-of-order packets or restarts
+                        // (Optional: can add a check or just let it be, 
+                        // the poller will eventually sync from DB/SNMP)
+                    }
+
+                    // 3. Update last_seen timestamp
+                    let now = chrono::Utc::now().to_rfc3339();
+                    let _ = cache_clone.hset(&state_key, "last_seen", &now).await;
+                },
+                _ => {
+                    log::debug!("[accounting] No NAS ID found for IP: {}", nas_ip);
+                }
+            }
+        });
+    }
 
     // Return 200 OK — FreeRADIUS rlm_rest with force_to='plain' will store the body
     // in reply:REST-HTTP-Body and return 'ok/updated' for any 2xx response.

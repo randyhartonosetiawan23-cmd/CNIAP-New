@@ -1,6 +1,7 @@
 import asyncio
 import secrets
 import string
+from datetime import UTC, datetime
 from ipaddress import AddressValueError, ip_address
 from typing import TYPE_CHECKING, Any
 
@@ -12,9 +13,11 @@ from structlog import get_logger
 from app.core.cache import cache
 from app.core.config import settings
 from app.domains.observability.models.monitoring_model import DeviceStatus
-from app.domains.observability.services.zabbix_service import zabbix_service
-from app.domains.radius.models import Nas
+from app.domains.observability.services.zabbix_rpc_service import zabbix_rpc_service
+from app.domains.radius.models.radius_models import Nas
 from app.domains.radius.schemas.nas import NasCreate, NasUpdate
+from app.domains.topology.models.topology import Rack, Site
+from app.security.encryption import field_encryption
 from app.services.base import CRUDBase
 
 if TYPE_CHECKING:
@@ -64,8 +67,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 DeviceStatus.availability_pct,
                 DeviceStatus.updated_at.label("last_seen"),
                 DeviceStatus.mac_address,
+                Site.name.label("site_name"),
+                Rack.name.label("rack_name"),
             )
             .outerjoin(DeviceStatus, Nas.id == DeviceStatus.nas_id)
+            .outerjoin(Site, Nas.site_id == Site.id)
+            .outerjoin(Rack, Nas.rack_id == Rack.id)
             .where(Nas.id == id)
         )
         result = await session.execute(stmt)
@@ -74,65 +81,257 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         if not row:
             return None
 
-        nas_obj = row["Nas"]
-        nas_obj.__dict__["is_online"] = (
-            row["is_online"] if row["is_online"] is not None else False
-        )
-        nas_obj.__dict__["cpu_percent"] = row["cpu_percent"]
-        nas_obj.__dict__["memory_percent"] = row["memory_percent"]
-        nas_obj.__dict__["uptime_seconds"] = row["uptime_seconds"]
-        nas_obj.__dict__["active_sessions"] = row["active_sessions"]
-        nas_obj.__dict__["traffic_in_bps"] = row["traffic_in_bps"]
-        nas_obj.__dict__["traffic_out_bps"] = row["traffic_out_bps"]
-        nas_obj.__dict__["latency_ms"] = row["latency_ms"]
-        nas_obj.__dict__["packet_loss"] = row["packet_loss"]
-        nas_obj.__dict__["availability_pct"] = row["availability_pct"]
-        nas_obj.__dict__["last_seen"] = row["last_seen"]
-        nas_obj.__dict__["mac_address"] = row["mac_address"]
+        return await self._overlay_telemetry(row["Nas"], row, session=session)
 
-        # [TELEMETRY] Overlay real-time Redis data for high-frequency NOC monitoring (DB 1)
-        tel_key = f"telemetry:nas:{nas_obj.id}:state"
-        raw_tel = await cache.hgetall(tel_key, db_index=settings.REDIS_DB_GO)
+    async def get_multi_with_total(
+        self,
+        session: AsyncSession,
+        *,
+        skip: int = 0,
+        limit: int = 100,
+        filter_soft_deleted: bool = True,
+    ) -> tuple[list[Nas], int]:
+        """Retrieve multiple records with total count and telemetry overlay."""
+        # 1. Query Total
+        stmt_count = select(func.count(Nas.id)).where(Nas.is_deleted.is_(False))
+        result_count = await session.execute(stmt_count)
+        total = result_count.scalar_one()
 
-        if raw_tel:
-            nas_obj.__dict__.update(
-                {
-                    "is_online": raw_tel.get("status") == "online",
-                    "cpu_percent": float(raw_tel.get("cpu_pct", 0))
-                    if raw_tel.get("cpu_pct")
-                    else nas_obj.__dict__.get("cpu_percent", 0),
-                    "memory_percent": float(raw_tel.get("mem_pct", 0))
-                    if raw_tel.get("mem_pct")
-                    else nas_obj.__dict__.get("memory_percent", 0),
-                    "uptime_seconds": int(raw_tel.get("uptime", 0))
-                    if raw_tel.get("uptime")
-                    else nas_obj.__dict__.get("uptime_seconds", 0),
-                    "active_sessions": int(raw_tel.get("sessions", 0))
-                    if raw_tel.get("sessions")
-                    else nas_obj.__dict__.get("active_sessions", 0),
-                    "traffic_in_bps": int(raw_tel.get("in_bps", 0))
-                    if raw_tel.get("in_bps")
-                    else nas_obj.__dict__.get("traffic_in_bps", 0),
-                    "traffic_out_bps": int(raw_tel.get("out_bps", 0))
-                    if raw_tel.get("out_bps")
-                    else nas_obj.__dict__.get("traffic_out_bps", 0),
-                    "latency_ms": float(raw_tel.get("latency", 0))
-                    if raw_tel.get("latency")
-                    else nas_obj.__dict__.get("latency_ms", 0.0),
-                    "packet_loss": float(raw_tel.get("loss", 0))
-                    if raw_tel.get("loss")
-                    else nas_obj.__dict__.get("packet_loss", 0.0),
-                    "availability_pct": float(raw_tel.get("availability", 100))
-                    if raw_tel.get("availability")
-                    else nas_obj.__dict__.get("availability_pct", 100.0),
-                    "last_seen": raw_tel.get("last_seen")
-                    or nas_obj.__dict__.get("last_seen"),
-                    "mac_address": raw_tel.get("mac")
-                    or nas_obj.__dict__.get("mac_address"),
-                }
+        # 2. Query Items with Join
+        stmt = (
+            select(
+                Nas,
+                DeviceStatus.is_online,
+                DeviceStatus.cpu_percent,
+                DeviceStatus.memory_percent,
+                DeviceStatus.uptime_seconds,
+                DeviceStatus.active_clients.label("active_sessions"),
+                DeviceStatus.traffic_in_bps,
+                DeviceStatus.traffic_out_bps,
+                DeviceStatus.latency_ms,
+                DeviceStatus.packet_loss,
+                DeviceStatus.availability_pct,
+                DeviceStatus.updated_at.label("last_seen"),
+                DeviceStatus.mac_address,
+                Site.name.label("site_name"),
+                Rack.name.label("rack_name"),
             )
+            .outerjoin(DeviceStatus, Nas.id == DeviceStatus.nas_id)
+            .outerjoin(Site, Nas.site_id == Site.id)
+            .outerjoin(Rack, Nas.rack_id == Rack.id)
+            .where(Nas.is_deleted.is_(False))
+            .offset(skip)
+            .limit(limit)
+        )
+        result = await session.execute(stmt)
+        rows = result.mappings().all()
+
+        tasks = [self._overlay_telemetry(row["Nas"], row, session=session) for row in rows]
+        items = list(await asyncio.gather(*tasks))
+
+        return items, total
+
+    async def get_multi(
+        self,
+        session: AsyncSession,
+        *,
+        skip: int = 0,
+        limit: int = 100,
+    ) -> list[Nas]:
+        """Retrieve multiple records with telemetry overlay."""
+        items, _ = await self.get_multi_with_total(session, skip=skip, limit=limit)
+        return items
+
+    async def _overlay_telemetry(
+        self,
+        nas_obj: Nas,
+        row: Any,
+        session: AsyncSession | None = None,
+        force_assets: bool = False,
+    ) -> Nas:
+        """Helper to overlay Redis and DB telemetry onto a Nas object.
+
+        [2026-05-09] Antigravity
+        CHANGE  : Added session support and asset persistence logic.
+        REASON  : User requested permanent storage of discovered MAC/Firmware.
+        """
+        # [TELEMETRY] Overlay real-time data from Go Engine (via RPC service)
+        raw_tel = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname) or {}
+
+        # 1. Start with Database Fallbacks (from DeviceStatus join)
+        tel_data = {
+            "is_online": row["is_online"] if row["is_online"] is not None else False,
+            "cpu_percent": row["cpu_percent"] or 0.0,
+            "memory_percent": row["memory_percent"] or 0.0,
+            "storage_percent": 0.0,
+            "uptime_seconds": row["uptime_seconds"] or 0,
+            "active_sessions": row["active_sessions"] or 0,
+            "traffic_in_bps": row["traffic_in_bps"] or 0,
+            "traffic_out_bps": row["traffic_out_bps"] or 0,
+            "latency_ms": row["latency_ms"] or 0.0,
+            "packet_loss": row["packet_loss"] or 0.0,
+            "availability_pct": row["availability_pct"] or 100.0,
+            "last_seen": row["last_seen"],
+            "mac_address": row["mac_address"] or getattr(nas_obj, "management_mac", None),
+            "site_name": row.get("site_name"),
+            "rack_name": row.get("rack_name"),
+            "vendor": getattr(nas_obj, "vendor", None),
+            "model": getattr(nas_obj, "model", None),
+        }
+
+        # 2. Overlay with Redis/Zabbix High-Frequency Data
+        if raw_tel:
+            mapping = {
+                "is_online": ("is_online", bool),
+                "cpu_percent": ("cpu_percent", float),
+                "memory_percent": ("memory_percent", float),
+                "uptime_seconds": ("uptime_seconds", int),
+                "active_sessions": ("active_sessions", int),
+                "active_clients": ("active_sessions", int), # Support both naming conventions
+                "traffic_in_bps": ("traffic_in_bps", int),
+                "traffic_out_bps": ("traffic_out_bps", int),
+                "latency_ms": ("latency_ms", float),
+                "last_seen": ("last_seen", str),
+                "mac_address": ("mac_address", str),
+                "vendor": ("vendor", str),
+                "model": ("model", str),
+                "firmware_version": ("firmware_version", str),
+            }
+            for target_key, (source_key, type_cast) in mapping.items():
+                if source_key in raw_tel:
+                    try:
+                        val = raw_tel[source_key]
+                        if val is not None:
+                            tel_data[target_key] = type_cast(val)
+                    except (ValueError, TypeError):
+                        pass
+
+        # 2.5 [REALTIME ENRICHMENT] Fetch high-fidelity data from Zabbix
+        # Frequency Control:
+        # - Metrics (CPU/RAM): Every 60 seconds
+        # - Assets (MAC/Firmware): Every 7 days OR if missing OR if force_assets=True
+
+        tel_data.get("last_seen")
+        now = datetime.now(UTC)
+
+        # Check if assets need update
+        last_asset_sync_str = nas_obj.extra_data.get("last_asset_sync")
+        last_asset_sync = datetime.fromisoformat(last_asset_sync_str) if last_asset_sync_str else None
+
+        needs_assets = (
+            force_assets or
+            not last_asset_sync or
+            (now - last_asset_sync).days >= 7 or
+            not nas_obj.management_mac or
+            "11:22:33" in (nas_obj.management_mac or "")
+        )
+
+        # 1. Try to fetch from local DeviceStatus table first (TimescaleDB / Rust Cache)
+        # [PERF] This is much faster than Zabbix API calls.
+        stmt = select(DeviceStatus).where(DeviceStatus.nas_id == nas_obj.id)
+        result = await session.execute(stmt)
+        db_status = result.scalar_one_or_none()
+
+        if db_status:
+            # Check freshness (e.g., 5 minutes)
+            is_stale = False
+            if db_status.last_seen:
+                age = (datetime.now(UTC) - db_status.last_seen.replace(tzinfo=UTC)).total_seconds()
+                is_stale = age > 300 # 5 minutes threshold
+
+            if not is_stale:
+                # Use DB data (Fast Path)
+                tel_data.update({
+                    "is_online": db_status.is_online,
+                    "last_seen": db_status.last_seen,
+                    "uptime_seconds": db_status.uptime_seconds,
+                    "mac_address": db_status.mac_address,
+                    "cpu_percent": db_status.cpu_percent,
+                    "memory_percent": db_status.memory_percent,
+                    "traffic_in_bps": db_status.traffic_in_bps,
+                    "traffic_out_bps": db_status.traffic_out_bps,
+                })
+
+        # 2. Fallback / Enrichment from Zabbix (Slow Path)
+        # If DB data is missing, stale, or incomplete, we call Zabbix
+        if not tel_data.get("mac_address") or not tel_data.get("last_seen") or needs_assets:
+            # Trigger immediate poll if data is missing or assets are requested
+            await zabbix_rpc_service.trigger_poll(nas_obj.nasname)
+
+            # Try reading from Redis (populated by Go Engine periodic polling)
+            zbx_data = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname)
+            if zbx_data:
+                tel_data.update(zbx_data)
+
+                # Sync discovered assets if present
+                assets_changed = False
+                if "mac_address" in zbx_data and zbx_data["mac_address"] != nas_obj.management_mac:
+                    nas_obj.management_mac = zbx_data["mac_address"]
+                    assets_changed = True
+
+                if assets_changed and session:
+                    session.add(nas_obj)
+
+        # 3. Final Mapping to Nas Object (Safe Injection for Pydantic Serialization)
+        # We use __dict__ update to bypass SQLModel's strict column validation
+        nas_obj.__dict__.update({k: v for k, v in tel_data.items() if v is not None})
+
+        # Explicitly preserve site/rack names for UI
+        if row.get("site_name"):
+            nas_obj.__dict__["site_name"] = row["site_name"]
+        if row.get("rack_name"):
+            nas_obj.__dict__["rack_name"] = row["rack_name"]
 
         return nas_obj
+
+    async def sync_all_to_redis(self, session: AsyncSession) -> dict[str, int]:
+        """[POLLER SYNC] Reconcile all NAS devices to Redis DB 1.
+
+        Useful for:
+        - Recovery after Redis flush.
+        - Ensuring Go Engine sees all devices after architecture changes.
+        """
+        stmt = select(Nas).where(Nas.is_deleted.is_(False))
+        result = await session.execute(stmt)
+        nas_items = result.scalars().all()
+
+        count = 0
+        for nas in nas_items:
+            # 1. Metadata
+            await cache.hset(
+                f"nas:meta:{nas.id}",
+                mapping={
+                    "ip": nas.nasname,
+                    "community": nas.community or "public",
+                },
+                db_index=settings.REDIS_DB_GO,
+            )
+            # 1.5 Reverse lookup for IP -> ID
+            await cache.set(
+                f"nas:lookup:ip:{nas.nasname}",
+                str(nas.id),
+                db_index=settings.REDIS_DB_GO,
+            )
+            # 2. State (nx to prevent wiping real-time data if already exists)
+            # However, ensure fields exist.
+            await cache.hset(
+                f"telemetry:nas:{nas.id}:state",
+                mapping={
+                    "status": "offline",
+                    "cpu_pct": 0,
+                    "mem_pct": 0,
+                    "disk_pct": 0,
+                    "uptime": 0,
+                    "active_sessions": 0,
+                    "traffic_in_bps": 0,
+                    "traffic_out_bps": 0,
+                },
+                db_index=settings.REDIS_DB_GO,
+            )
+            count += 1
+
+        logger.info("nas.service.sync_all_to_redis.complete", count=count)
+        return {"synced": count}
 
     async def get_by_nasname(
         self,
@@ -202,127 +401,6 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
     # ENRICHED READ (JOIN DeviceStatus)
     # ------------------------------------------------------------------
 
-    async def get_multi_with_total(
-        self,
-        session: AsyncSession,
-        *,
-        skip: int = 0,
-        limit: int = 100,
-        filter_soft_deleted: bool = True,
-    ) -> tuple[list[Any], int]:
-        """Fetch multiple NAS with telemetry from high-performance Redis cache or DB."""
-
-        # [PERF] First check for a full list cache to avoid DB heavy lifting
-        cache_key_list = "nas:inventory:list:default"
-        use_list_cache = skip == 0 and limit == 100 and filter_soft_deleted
-
-        if use_list_cache:
-            try:
-                cached_data = await cache.get(cache_key_list)
-                if cached_data:
-                    logger.debug("nas.service.get_multi.list_cache_hit")
-                    items = []
-                    for item in cached_data["items"]:
-                        try:
-                            # Use model_validate safely
-                            items.append(Nas.model_validate(item))
-                        except Exception:
-                            logger.warning("nas.service.get_multi.cache_validation_failed", item_id=item.get('id'))
-                            continue
-                    
-                    if items:
-                        for i, item in enumerate(items):
-                            if i < len(cached_data.get("telemetry", [])):
-                                item.__dict__.update(cached_data["telemetry"][i])
-                        return items, cached_data["total"]
-            except Exception as e:
-                logger.warning("nas.service.get_multi.cache_read_failed", error=str(e))
-
-        # 1. Base query for NAS inventory
-        stmt = select(Nas).where(Nas.is_deleted.is_(False)).order_by(Nas.nasname)
-
-        # 2. Total Count
-        count_stmt = select(func.count(Nas.id)).where(Nas.is_deleted.is_(False))
-        total_result = await session.execute(count_stmt)
-        total = total_result.scalar_one()
-
-        # 3. Paginated Items
-        stmt = stmt.offset(skip).limit(limit)
-        result = await session.execute(stmt)
-        nas_items = result.scalars().all()
-
-        # [ENTERPRISE] Real-time Telemetry Overlay from Redis Hashes
-        # [PERF] Use asyncio.gather for parallel fetching
-        enriched_items = []
-        telemetry_snap = []
-
-        async def fetch_telemetry(nas: Nas) -> dict[str, Any]:
-            tel_key = f"telemetry:nas:{nas.id}:state"
-            try:
-                raw_tel = await cache.hgetall(tel_key, db_index=settings.REDIS_DB_GO)
-                if not raw_tel:
-                    return {}
-                
-                return {
-                    "is_online": raw_tel.get("status") == "online",
-                    "cpu_percent": float(raw_tel.get("cpu_pct", 0)) if raw_tel.get("cpu_pct") else 0.0,
-                    "memory_percent": float(raw_tel.get("mem_pct", 0)) if raw_tel.get("mem_pct") else 0.0,
-                    "uptime_seconds": int(raw_tel.get("uptime", 0)) if raw_tel.get("uptime") else 0,
-                    "active_sessions": int(raw_tel.get("sessions", 0)) if raw_tel.get("sessions") else 0,
-                    "traffic_in_bps": int(raw_tel.get("in_bps", 0)) if raw_tel.get("in_bps") else 0,
-                    "traffic_out_bps": int(raw_tel.get("out_bps", 0)) if raw_tel.get("out_bps") else 0,
-                    "latency_ms": float(raw_tel.get("latency", 0)) if raw_tel.get("latency") else 0.0,
-                    "packet_loss": float(raw_tel.get("loss", 0)) if raw_tel.get("loss") else 0.0,
-                    "availability_pct": float(raw_tel.get("availability", 100)) if raw_tel.get("availability") else 100.0,
-                    "last_seen": raw_tel.get("last_seen") if raw_tel.get("last_seen") else None,
-                    "mac_address": raw_tel.get("mac"),
-                }
-            except Exception as e:
-                logger.warning("nas.service.get_multi.telemetry_fetch_failed", nas_id=nas.id, error=str(e))
-                return {}
-
-        tel_results = await asyncio.gather(*[fetch_telemetry(nas) for nas in nas_items])
-
-        for nas, tel in zip(nas_items, tel_results):
-            # Default fallback telemetry
-            default_tel = {
-                "is_online": False,
-                "cpu_percent": 0.0,
-                "memory_percent": 0.0,
-                "uptime_seconds": 0,
-                "active_sessions": 0,
-                "traffic_in_bps": 0,
-                "traffic_out_bps": 0,
-                "latency_ms": 0.0,
-                "packet_loss": 0.0,
-                "availability_pct": 100.0,
-                "last_seen": None,
-                "mac_address": None,
-            }
-            
-            # Update with actual telemetry if available
-            if tel:
-                default_tel.update(tel)
-            
-            nas.__dict__.update(default_tel)
-            enriched_items.append(nas)
-            telemetry_snap.append(default_tel)
-
-        if use_list_cache:
-            try:
-                await cache.set(
-                    cache_key_list,
-                    {
-                        "items": [item.model_dump() for item in enriched_items],
-                        "telemetry": telemetry_snap,
-                        "total": total,
-                    },
-                    ttl=5,
-                )
-            except Exception as e:
-                logger.warning("nas.service.get_multi.cache_write_failed", error=str(e))
-
-        return enriched_items, total
 
     # ------------------------------------------------------------------
     # Override CREATE dengan guard tambahan
@@ -450,12 +528,22 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         # [TELEMETRY] Seed Redis for Go Engine SNMP Poller (DB 1)
         # Metadata for polling (IP and Community)
+        # [SECURITY] Decrypt community string for Go Engine (RAW required)
+        raw_community = (
+            field_encryption.decrypt(nas.community) if nas.community else "public"
+        )
         await cache.hset(
             f"nas:meta:{nas.id}",
             mapping={
                 "ip": nas.nasname,
-                "community": nas.community or "public",
+                "community": raw_community,
             },
+            db_index=settings.REDIS_DB_GO,
+        )
+        # Reverse lookup for IP -> ID (Used by Rust Engine)
+        await cache.set(
+            f"nas:lookup:ip:{nas.nasname}",
+            str(nas.id),
             db_index=settings.REDIS_DB_GO,
         )
         # Initial telemetry state so Poller discovers it via Keys("telemetry:nas:*:state")
@@ -464,12 +552,23 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             mapping={
                 "status": "offline",
                 "last_seen": "",
+                "active_sessions": 0,
+                "traffic_in_bps": 0,
+                "traffic_out_bps": 0,
             },
             db_index=settings.REDIS_DB_GO,
         )
 
         # [PERF] Invalidate inventory list cache
         await cache.delete("nas:inventory:list:default")
+
+        # [TELEMETRY] Trigger Zabbix Registration if monitored
+        if nas.is_monitored:
+            from app.domains.observability.services.zabbix_rpc_service import (
+                zabbix_rpc_service,
+            )
+            await zabbix_rpc_service.trigger_poll(nas.nasname)
+            logger.info("nas.create.zabbix_sync_triggered", nasname=nas.nasname)
 
         return nas
 
@@ -576,16 +675,31 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         # [TELEMETRY] Update Redis metadata for Go Engine SNMP Poller
         if cache.redis:
-            await cache.redis.hset(
+            # [FIX] Ensure we write to DB 1 (Go Engine DB)
+            await cache.hset(
                 f"nas:meta:{nas.id}",
                 mapping={
                     "ip": nas.nasname,
                     "community": nas.community or "public",
                 },
+                db_index=settings.REDIS_DB_GO,
             )
-            # Ensure the telemetry state key exists so it gets polled
-            await cache.redis.hsetnx(
-                f"telemetry:nas:{nas.id}:state", "status", "offline"
+            # Ensure reverse lookup for IP -> ID is updated
+            if nas.nasname != nasname_before:
+                await cache.delete(
+                    f"nas:lookup:ip:{nasname_before}",
+                    db_index=settings.REDIS_DB_GO,
+                )
+            await cache.set(
+                f"nas:lookup:ip:{nas.nasname}",
+                str(nas.id),
+                db_index=settings.REDIS_DB_GO,
+            )
+            # Ensure the telemetry state key exists
+            await cache.hset(
+                f"telemetry:nas:{nas.id}:state",
+                mapping={"status": "offline"},
+                db_index=settings.REDIS_DB_GO,
             )
 
         # [PERF] Invalidate inventory list cache
@@ -606,11 +720,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             if obj.is_monitored:
                 # Cleanup external monitoring *before* or *after* DB delete?
                 # Ideally via background job, but here inline for simplicity.
-                await zabbix_service.delete_host_if_exists(obj)
+                if obj.zabbix_host_id:
+                    await zabbix_rpc_service.delete_host(obj.zabbix_host_id)
 
             # [REDIS SYNC] Cleanup secret from Redis (Go Engine DB)
             await cache.delete(
-                f"nas:secret:{obj.nasname}", db_index=settings.REDIS_DB_GO
+                f"nas:secret:{obj.nasname}", db_index=settings.REDIS_DB_GO,
             )
 
             # [PERF] Invalidate inventory list cache
@@ -618,8 +733,13 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
             # [POLLER SYNC] Cleanup metadata (DB 1)
             await cache.delete(f"nas:meta:{obj.id}", db_index=settings.REDIS_DB_GO)
+            await cache.delete(f"nas:lookup:ip:{obj.nasname}", db_index=settings.REDIS_DB_GO)
             await cache.delete(
-                f"telemetry:nas:{obj.id}:state", db_index=settings.REDIS_DB_GO
+                f"telemetry:nas:{obj.id}:state", db_index=settings.REDIS_DB_GO,
+            )
+            # Also cleanup IP-based state used by Go
+            await cache.delete(
+                f"telemetry:nas:{obj.nasname}:state", db_index=settings.REDIS_DB_GO,
             )
 
         return await super().remove(session, id=id, hard_delete=hard_delete)
@@ -662,12 +782,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 AnalyticsHourlyUsage.bucket,
                 func.sum(
                     AnalyticsHourlyUsage.total_upload
-                    + AnalyticsHourlyUsage.total_download
+                    + AnalyticsHourlyUsage.total_download,
                 ).label("total_bytes"),
             )
             .where(
                 AnalyticsHourlyUsage.nas_ip
-                == (select(Nas.nasname).where(Nas.id == nas_id).scalar_subquery())
+                == (select(Nas.nasname).where(Nas.id == nas_id).scalar_subquery()),
             )
             .where(AnalyticsHourlyUsage.bucket >= cutoff)
             .group_by(AnalyticsHourlyUsage.bucket)
@@ -676,7 +796,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         try:
             infra_res = await session.execute(
-                infra_query, {"nas_id": nas_id, "cutoff": cutoff}
+                infra_query, {"nas_id": nas_id, "cutoff": cutoff},
             )
             infra_data = [
                 {"timestamp": row[0].isoformat(), "bps": int(row[1])}

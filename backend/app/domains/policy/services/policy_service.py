@@ -88,18 +88,18 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
                 if "effect" in r_dict:
                     # [2026-05-07] Lowercase action to match Rust enum (permit/deny/allow)
                     r_dict["action"] = r_dict.pop("effect").lower()
-                
+
                 # [2026-05-07] Add default mode as Rust struct expects it
                 if "mode" not in r_dict:
                     r_dict["mode"] = "active"
-                
+
                 # [2026-05-07] AI-ASSISTANT
                 # CHANGE  : Wrap conditions in a list
                 # REASON  : Rust PolicyRule.conditions is Vec<Condition>. Database stores
                 #           root condition as a map. Wrapping ensures sequence type matching.
                 if "conditions" in r_dict and isinstance(r_dict["conditions"], dict):
                     r_dict["conditions"] = [r_dict["conditions"]]
-                
+
                 rules_payload.append(r_dict)
 
             await rust_policy_service.sync_policies(rules_payload)
@@ -409,12 +409,12 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
 
         # No rule matched - default permit
         logger.info(
-            "policy.evaluate.summary", 
-            scope=scope.value, 
+            "policy.evaluate.summary",
+            scope=scope.value,
             username=context.get("User-Name"),
             decision="permit",
             rule_id=None,
-            rule_name="default_permit"
+            rule_name="default_permit",
         )
         return {
             "decision": "permit",

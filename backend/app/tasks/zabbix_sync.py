@@ -7,9 +7,9 @@ from sqlalchemy import func
 from sqlmodel import select
 from structlog import get_logger
 
+from app.core.cache import cache
 from app.core.db import get_async_session
 from app.core.taskiq_broker import broker
-from app.core.cache import cache
 from app.domains.observability.models.monitoring_model import (
     DeviceMetrics,
     DeviceStatus,
@@ -122,12 +122,12 @@ def _extract_memory_percent(
 
 @broker.task(
     task_name="observability.sync_zabbix_status",
-    schedule=[
-        {
-            "cron": "*/5 * * * *",  # Every 5 minutes
-            "labels": {"description": "Sync Zabbix Host Status"},
-        },
-    ],
+    # schedule=[
+    #     {
+    #         "cron": "*/5 * * * *",  # Every 5 minutes
+    #         "labels": {"description": "Sync Zabbix Host Status"},
+    #     },
+    # ],
 )
 async def sync_zabbix_status_task() -> dict[str, Any]:
     """Sync Zabbix Host Status to Local DB (DeviceStatus).
@@ -250,7 +250,7 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                     if isinstance(inventory, list):
                         inventory = {}
                     mac_addr = inventory.get("macaddress_a", "") or inventory.get("macaddress_b", "")
-                    
+
                     d_status.mac_address = mac_addr
                     d_status.metrics = {
                         "zabbix_error": z_host.get("error", ""),
@@ -286,12 +286,14 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
 
 @broker.task(
     task_name="observability.sync_zabbix_metrics",
-    schedule=[
-        {
-            "cron": "*/1 * * * *",  # Every minute for near real-time operational analysis
-            "labels": {"description": "Collect Zabbix Device Metrics for ML Pipeline"},
-        },
-    ],
+    # [2026-05-10] Antigravity
+    # DEPRECATED: Polling moved to Go Engine for high-fidelity 30s updates.
+    # schedule=[
+    #     {
+    #         "cron": "*/1 * * * *",  # Every minute
+    #         "labels": {"description": "Collect Zabbix Device Metrics for ML Pipeline"},
+    #     },
+    # ],
 )
 async def sync_zabbix_metrics_task() -> dict[str, Any]:
     """Collect latest Zabbix host metrics and persist them to `DeviceMetrics`.
@@ -346,17 +348,17 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                 all_nas_names.add(nas.nasname)
                 if nas.aliases:
                     all_nas_names.update(nas.aliases)
-            
+
             session_counts_result = await session.execute(
                 select(RadAcct.nasipaddress, func.count())
                 .where(RadAcct.nasipaddress.in_(list(all_nas_names)), RadAcct.acctstoptime.is_(None))
-                .group_by(RadAcct.nasipaddress)
+                .group_by(RadAcct.nasipaddress),
             )
             raw_session_counts = {row[0]: row[1] for row in session_counts_result.all()}
-            
+
             # 4. [BATCH] Pre-fetch all DeviceStatus records
             status_result = await session.execute(
-                select(DeviceStatus).where(DeviceStatus.nas_id.in_([n.id for n in linked_nas]))
+                select(DeviceStatus).where(DeviceStatus.nas_id.in_([n.id for n in linked_nas])),
             )
             status_map = {s.nas_id: s for s in status_result.scalars().all()}
 
@@ -384,11 +386,11 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     # Extract uptime, trying multiple keys
                     uptime_seconds = 0
                     for u_key in (
-                        "system.uptime", 
-                        "system.net.uptime[sysUpTime.0]", 
+                        "system.uptime",
+                        "system.net.uptime[sysUpTime.0]",
                         "system.hw.uptime[hrSystemUptime.0]",
-                        "sysUpTimeInstance", 
-                        "hrSystemUptime.0"
+                        "sysUpTimeInstance",
+                        "hrSystemUptime.0",
                     ):
                         u_val = host_metrics.get(u_key)
                         if u_val is not None:
@@ -426,13 +428,13 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     # [UI INTEGRATION] Update Nas extra_data for frontend cards
                     # [CATEGORIZATION] Separate SNMP and RADIUS as requested by user
                     current_extra = dict(nas.extra_data) if nas.extra_data else {}
-                    
+
                     snmp_data = {
                         "cpu_usage": round(float(cpu_percent), 2) if cpu_percent is not None else 0,
                         "memory_usage": round(float(memory_percent), 2) if memory_percent is not None else 0,
                         "uptime_seconds": uptime_seconds,
                     }
-                    
+
                     current_extra.update({
                         "snmp": snmp_data,
                         "radius": {
@@ -482,7 +484,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                             # Set TTL of 120s to ensure state doesn't stay 'online' if sync dies
                             await cache.redis.expire(tel_key, 120)
                         except Exception as e:
-                            logger.error("nas.telemetry.redis_sync_failed", nas_id=nas.id, error=str(e))
+                            logger.exception("nas.telemetry.redis_sync_failed", nas_id=nas.id, error=str(e))
 
                 except Exception as e:
                     stats["errors"] += 1
@@ -493,7 +495,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     )
 
             await session.commit()
-            
+
             # [PERF] Invalidate inventory list cache so dashboard sees new telemetry immediately
             await cache.delete("nas:inventory:list:default")
 

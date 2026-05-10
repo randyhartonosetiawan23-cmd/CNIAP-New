@@ -221,11 +221,7 @@ impl CacheClient {
     /// Check if key exists (renamed from exists to avoid conflicts)
     #[allow(dead_code)]
     pub async fn contains_key(&self, key: &str) -> anyhow::Result<bool> {
-        let mut conn = self
-            .client
-            .get_multiplexed_async_connection()
-            .await
-            .context("Failed to get connection")?;
+        let mut conn = self.get_conn().await?;
 
         let exists: bool = redis::cmd("EXISTS")
             .arg(key)
@@ -234,5 +230,43 @@ impl CacheClient {
             .context("Failed to check existence")?;
 
         Ok(exists)
+    }
+
+    /// Update a hash field
+    pub async fn hset(&self, key: &str, field: &str, value: &str) -> anyhow::Result<()> {
+        let mut conn = self.get_conn().await?;
+
+        let _: () = redis::cmd("HSET")
+            .arg(key)
+            .arg(field)
+            .arg(value)
+            .query_async(&mut conn)
+            .await
+            .context("Failed to HSET")?;
+
+        Ok(())
+    }
+
+    /// Increment a hash field atomically
+    pub async fn hincrby(&self, key: &str, field: &str, delta: i64) -> anyhow::Result<i64> {
+        let mut conn = self.get_conn().await?;
+
+        let new_val: i64 = redis::cmd("HINCRBY")
+            .arg(key)
+            .arg(field)
+            .arg(delta)
+            .query_async(&mut conn)
+            .await
+            .context("Failed to HINCRBY")?;
+
+        Ok(new_val)
+    }
+
+    /// Get a multiplexed async connection
+    pub async fn get_conn(&self) -> anyhow::Result<redis::aio::MultiplexedConnection> {
+        self.client
+            .get_multiplexed_async_connection()
+            .await
+            .context("Failed to get multiplexed connection")
     }
 }

@@ -1,6 +1,5 @@
 import type { 
     NasRow, 
-    NasHealthResult, 
     NasInventoryStatus, 
     NasSeenBucket,
     NasHealthBucket,
@@ -63,39 +62,60 @@ export function extractRadiusMetric(nas: NasRow, key: string, fallback: number =
     return fallback;
 }
 
-export function deriveStandardStatus(nas: NasRow, health?: NasHealthResult): NasInventoryStatus {
-    if (nas.is_enabled === false) return 'maintenance';
-    if (!nas.is_monitored) return 'unmanaged';
-    if (!health) return 'warning';
-    if (health.status === 'offline') return 'offline';
-    if (health.error) return 'critical';
-    if ((health.latency_ms ?? 0) > 180) return 'critical';
-    if (health.status === 'unknown' || (health.latency_ms ?? 0) > 100) return 'warning';
+export function deriveStandardStatus(nas: NasRow): NasInventoryStatus {
+    const latency = nas.latency_ms ?? 0;
+    if (latency > 180) return 'critical';
+    if (latency > 100) return 'warning';
     return 'operational';
 }
 
-export function deriveSeenBucket(health?: NasHealthResult): NasSeenBucket {
-    if (!health) return 'unknown';
-    const ageMinutes = Math.max(0, (Date.now() - new Date(health.last_check).getTime()) / 60000);
+export function formatLatency(ms: number | null | undefined): string {
+    if (ms === null || ms === undefined) return '---';
+    return `${ms.toFixed(2)} ms`;
+}
+
+/**
+ * [2026-05-10] Antigravity
+ * Format raw bps to professional operational throughput string
+ */
+export function formatThroughput(bps: number | null | undefined): string {
+    if (bps === null || bps === undefined || bps === 0) return '0.0 Mbps';
+    if (bps >= 1000000000) return `${(bps / 1000000000).toFixed(2)} Gbps`;
+    return `${(bps / 1000000).toFixed(1)} Mbps`;
+}
+
+export function formatActiveSessions(count: number | null | undefined): string {
+    if (count === null || count === undefined) return '0';
+    return count.toLocaleString();
+}
+
+export function formatPackets(pps: number | null | undefined): string {
+    if (pps === null || pps === undefined || pps === 0) return '0 pps';
+    if (pps >= 1000000) return `${(pps / 1000000).toFixed(2)} Mpps`;
+    if (pps >= 1000) return `${(pps / 1000).toFixed(1)} kpps`;
+    return `${pps} pps`;
+}
+
+export function deriveSeenBucket(nas: NasRow): NasSeenBucket {
+    if (!nas.last_seen) return 'unknown';
+    const ageMinutes = Math.max(0, (Date.now() - new Date(nas.last_seen).getTime()) / 60000);
     if (ageMinutes <= 5) return 'fresh';
     if (ageMinutes <= 15) return 'recent';
     if (ageMinutes <= 60) return 'stale';
     return 'expired';
 }
 
-export function deriveHealthBucket(nas: NasRow, health?: NasHealthResult): NasHealthBucket {
+export function deriveHealthBucket(nas: NasRow): NasHealthBucket {
     if (!nas.is_monitored) return 'unknown';
-    if (!health) return 'offline';
-    if (health.status === 'offline') return 'offline';
-    if (health.error) return 'critical';
-    if ((health.latency_ms ?? 0) > 180) return 'critical';
-    if (health.status === 'unknown' || (health.latency_ms ?? 0) > 100) return 'warning';
+    if (!nas.is_online) return 'offline';
+    if ((nas.latency_ms ?? 0) > 180) return 'critical';
+    if ((nas.latency_ms ?? 0) > 100) return 'warning';
     return 'healthy';
 }
 
-export function deriveLatencyBucket(health?: NasHealthResult): NasLatencyBucket {
-    if (!health || health.status === 'offline') return 'unknown';
-    const ms = health.latency_ms ?? 0;
+export function deriveLatencyBucket(nas: NasRow): NasLatencyBucket {
+    if (!nas.is_online) return 'unknown';
+    const ms = nas.latency_ms ?? 0;
     if (ms <= 30) return 'low';
     if (ms <= 100) return 'moderate';
     if (ms <= 200) return 'high';
@@ -103,11 +123,11 @@ export function deriveLatencyBucket(health?: NasHealthResult): NasLatencyBucket 
 }
 
 export function deriveTrafficBucket(nas: NasRow): NasTrafficBucket {
-    const extra = extractExtraData(nas);
-    const bw = readNumber(extra, ['current_bandwidth_mbps', 'bandwidth_mbps']) || 0;
-    if (bw === 0) return 'unknown';
-    if (bw < 10) return 'light';
-    if (bw < 100) return 'moderate';
+    const bps = (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
+    if (bps === 0) return 'unknown';
+    const mbps = bps / 1000000;
+    if (mbps < 10) return 'light';
+    if (mbps < 500) return 'moderate';
     return 'heavy';
 }
 

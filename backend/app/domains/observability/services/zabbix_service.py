@@ -1346,11 +1346,12 @@ class ZabbixIntegrationService:
         Uses SNMP if community is provided, otherwise ICMP.
         """
         from sqlalchemy import select
+
         from app.core.db import get_async_session
         from app.domains.radius.models.radius_models import Nas
 
         logger.info("zabbix.nas.register_start")
-        
+
         # 1. Ensure "RADIUS Infrastructure" group exists
         group_name = "RADIUS Infrastructure"
         group = await self.client.get_host_group_by_name(group_name)
@@ -1364,31 +1365,31 @@ class ZabbixIntegrationService:
         # 2. Get Template IDs
         snmp_template_id = await self.client.get_template_by_name("Network Generic Device by SNMP")
         icmp_template_id = await self.client.get_template_by_name("ICMP Ping")
-        
+
         results = {"total": 0, "created": 0, "existing": 0, "errors": 0}
-        
+
         async with get_async_session() as session:
             nas_list = (await session.execute(select(Nas).where(Nas.is_deleted.is_(False)))).scalars().all()
             results["total"] = len(nas_list)
-            
+
             for nas in nas_list:
                 try:
                     # Check if already linked
                     if nas.zabbix_host_id:
                         results["existing"] += 1
                         continue
-                    
+
                     # Create new host
                     template_ids = []
                     if nas.community and snmp_template_id:
                         template_ids.append(snmp_template_id)
                     elif icmp_template_id:
                         template_ids.append(icmp_template_id)
-                    
+
                     host_name = nas.shortname or f"NAS-{nas.nasname}"
                     # Ensure host_name is unique in Zabbix (technical name must be unique)
                     # We'll use nasname (IP) as technical host name as it's unique.
-                    
+
                     logger.info("zabbix.nas.creating_host", host=nas.nasname, name=host_name)
                     created = await self.client.create_host(
                         host=nas.nasname,
@@ -1398,7 +1399,7 @@ class ZabbixIntegrationService:
                         template_ids=template_ids,
                         snmp_community=nas.community,
                     )
-                    
+
                     if created:
                         nas.zabbix_host_id = created["hostids"][0]
                         session.add(nas)
@@ -1407,13 +1408,13 @@ class ZabbixIntegrationService:
                     else:
                         results["errors"] += 1
                         logger.warning("zabbix.nas.create_failed_no_result", nas_id=nas.id)
-                        
+
                 except Exception as e:
                     results["errors"] += 1
                     logger.exception("zabbix.nas.registration_error", nas_id=nas.id, error=str(e))
-            
+
             await session.commit()
-            
+
         return results
 
 

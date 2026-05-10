@@ -13,11 +13,11 @@ import { Card } from "@/components/ui/Card";
 import { IndustrialMetricCard } from "@/components/ui/IndustrialMetricCard";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
 
-// [2026-05-07] Antigravity
-// CHANGE  : Cleaned up NasMonitoringPanel and fixed types (null safety)
-// REASON  : Resolve lint errors and improve type safety
-// IMPACT  : NAS Detail view
-// REF     : LINT-FIX-2026
+// [2026-05-09] Antigravity
+// CHANGE  : Synchronized metric keys with backend schema and integrated uptime_human
+// REASON  : Eliminate redundancy and fix 0% metric display bug (mismatched keys)
+// IMPACT  : NAS Monitoring Dashboard accuracy
+// REF     : REDUNDANCY-CLEANUP-2026
 
 interface NasMonitoringPanelProps {
     nas: {
@@ -28,24 +28,28 @@ interface NasMonitoringPanelProps {
         ports?: number | null;
         snmp_version?: string | null;
         has_secret?: boolean | null;
-        health?: {
-            latency_ms?: number | null;
-        } | null;
-        extra_data?: Record<string, number> | null;
+        mac_address?: string | null;
+        management_mac?: string | null;
+        vendor?: string | null;
+        model?: string | null;
+        firmware_version?: string | null;
+        // Real-time metrics from NasRead schema
+        cpu_percent?: number | null;
+        memory_percent?: number | null;
+        latency_ms?: number | null;
+        uptime_human?: string | null;
+        traffic_in_bps?: number | null;
+        traffic_out_bps?: number | null;
     };
 }
 
 export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
     if (!nas) return null;
 
-    // Helper to extract metrics similar to NasPage modal
-    const extractSnmpMetric = (data: Record<string, number> | undefined | null, key: string) => {
-        return data?.[key] || 0;
-    };
-
-    const cpuUsage = extractSnmpMetric(nas.extra_data, 'cpu_usage');
-    const memUsage = extractSnmpMetric(nas.extra_data, 'memory_usage');
-    const latency = nas.health?.latency_ms || 0;
+    const cpuUsage = nas.cpu_percent || 0;
+    const memUsage = nas.memory_percent || 0;
+    const latency = nas.latency_ms || 0;
+    const uptime = nas.uptime_human || "N/A";
 
     return (
         <div className="space-y-8">
@@ -55,6 +59,9 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
                     <div className="flex items-center gap-2 text-[11px] font-bold tracking-tight text-zinc-400">
                         <Activity size={14} className="text-rose-500" />
                         Hardware Resource Plane
+                    </div>
+                    <div className="text-[10px] font-mono text-zinc-500 bg-zinc-900/50 px-2 py-0.5 rounded border border-zinc-800/50">
+                        UPTIME: {uptime}
                     </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -108,20 +115,28 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
                     </div>
                     <div className="grid grid-cols-2 gap-y-6">
                         <div className="flex flex-col gap-1">
-                            <span className="text-[9px] font-bold text-zinc-500">Architecture</span>
-                            <span className="text-xs font-bold text-zinc-200">{nas.type || 'Generic'}</span>
+                            <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Vendor / Brand</span>
+                            <span className="text-xs font-bold text-zinc-200">{nas.vendor || nas.type || 'Generic'}</span>
                         </div>
                         <div className="flex flex-col gap-1 text-right">
-                            <span className="text-[9px] font-bold text-zinc-500">Registry ID</span>
-                            <span className="text-xs font-mono font-bold text-zinc-200">#{nas.id || 'N/A'}</span>
+                            <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Model / SKU</span>
+                            <span className="text-xs font-bold text-zinc-200">{nas.model || 'Unknown Model'}</span>
                         </div>
                         <div className="flex flex-col gap-1">
-                            <span className="text-[9px] font-bold text-zinc-500">RADIUS Port</span>
-                            <span className="text-xs font-bold text-zinc-200">{nas.ports || 1812}</span>
+                            <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Firmware</span>
+                            <span className="text-xs font-bold text-zinc-200">{nas.firmware_version || 'N/A'}</span>
                         </div>
                         <div className="flex flex-col gap-1 text-right">
-                            <span className="text-[9px] font-bold text-zinc-500">SNMP Version</span>
-                            <span className="text-xs font-bold text-zinc-200">{nas.snmp_version || 'v2c'}</span>
+                            <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Management MAC</span>
+                            <span className="text-xs font-mono font-bold text-blue-400 uppercase">{nas.management_mac || '---'}</span>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Registry ID</span>
+                            <span className="text-xs font-mono font-bold text-zinc-200">#{nas.id || 'N/A'}</span>
+                        </div>
+                        <div className="flex flex-col gap-1 text-right">
+                            <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">RADIUS Port</span>
+                            <span className="text-xs font-bold text-zinc-200">{nas.ports || 1812}</span>
                         </div>
                     </div>
                 </Card>
@@ -130,7 +145,7 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
                     <div className="p-4 rounded-full bg-emerald-500/5 border border-emerald-500/10 mb-4">
                         <Shield size={32} className="text-emerald-500/40" />
                     </div>
-                    <h4 className="text-[11px] font-bold tracking-tight text-zinc-400">Security State</h4>
+                    <h4 className="text-[11px] font-bold tracking-tight text-zinc-400 uppercase tracking-widest">Security State</h4>
                     <p className="text-lg font-bold text-zinc-100 tracking-tight mt-1">
                         {nas.has_secret ? "Compliant" : "Risk Detected"}
                     </p>

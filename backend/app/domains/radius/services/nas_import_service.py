@@ -108,7 +108,7 @@ class NasImportService:
         return prefix + rest
 
     async def _get_topology_cache(
-        self, session: AsyncSession
+        self, session: AsyncSession,
     ) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
         """Pre-fetch topology data for fast lookup during bulk import."""
         # Site cache (Code -> ID)
@@ -163,8 +163,8 @@ class NasImportService:
             if not nasname:
                 errors.append(
                     NasImportRowError(
-                        row=row_num, nasname="N/A", error="nasname is required"
-                    )
+                        row=row_num, nasname="N/A", error="nasname is required",
+                    ),
                 )
                 failed += 1
                 continue
@@ -176,7 +176,7 @@ class NasImportService:
                         row=row_num,
                         nasname=nasname,
                         error="Duplicate nasname in this manifest",
-                    )
+                    ),
                 )
                 failed += 1
                 continue
@@ -193,7 +193,7 @@ class NasImportService:
                             row=row_num,
                             nasname=nasname,
                             error="Infrastructure already registered in core",
-                        )
+                        ),
                     )
                     failed += 1
                     continue
@@ -212,7 +212,7 @@ class NasImportService:
                                 row=row_num,
                                 nasname=nasname,
                                 error=f"Site code '{site_code}' not found",
-                            )
+                            ),
                         )
                         failed += 1
                         continue
@@ -226,7 +226,7 @@ class NasImportService:
                                     row=row_num,
                                     nasname=nasname,
                                     error=f"Room '{room_name}' not found in site '{site_code}'",
-                                )
+                                ),
                             )
                             failed += 1
                             continue
@@ -240,7 +240,7 @@ class NasImportService:
                                         row=row_num,
                                         nasname=nasname,
                                         error=f"Rack '{rack_name}' not found in room '{room_name}'",
-                                    )
+                                    ),
                                 )
                                 failed += 1
                                 continue
@@ -268,7 +268,7 @@ class NasImportService:
                     comment=str(row.get("comment", "")).strip() or None,
                     community=str(row.get("community", "")).strip() or None,
                     snmp_version=self._parse_snmp_version(
-                        row.get("snmp_version", "v2c")
+                        row.get("snmp_version", "v2c"),
                     ),
                     snmp_port=int(row.get("snmp_port", 161))
                     if str(row.get("snmp_port", "")).isdigit()
@@ -289,10 +289,10 @@ class NasImportService:
 
             except ValidationError as e:
                 error_summary = "; ".join(
-                    [f"{err['loc'][-1]}: {err['msg']}" for err in e.errors()]
+                    [f"{err['loc'][-1]}: {err['msg']}" for err in e.errors()],
                 )
                 errors.append(
-                    NasImportRowError(row=row_num, nasname=nasname, error=error_summary)
+                    NasImportRowError(row=row_num, nasname=nasname, error=error_summary),
                 )
                 failed += 1
             except Exception:
@@ -302,7 +302,7 @@ class NasImportService:
                         row=row_num,
                         nasname=nasname,
                         error="System integrity fault during provisioning",
-                    )
+                    ),
                 )
                 failed += 1
 
@@ -336,7 +336,7 @@ class NasImportService:
             rows.append(normalized)
 
         return await self._process_nas_rows(
-            session, rows, skip_duplicates=skip_duplicates, created_by=created_by
+            session, rows, skip_duplicates=skip_duplicates, created_by=created_by,
         )
 
     async def import_nas_from_xlsx(
@@ -375,7 +375,7 @@ class NasImportService:
                 rows.append(row_dict)
 
             return await self._process_nas_rows(
-                session, rows, skip_duplicates=skip_duplicates, created_by=created_by
+                session, rows, skip_duplicates=skip_duplicates, created_by=created_by,
             )
         except Exception as e:
             if isinstance(e, ValueError):
@@ -407,7 +407,7 @@ class NasImportService:
 
         # Aesthetics
         header_fill = PatternFill(
-            start_color="18181B", end_color="18181B", fill_type="solid"
+            start_color="18181B", end_color="18181B", fill_type="solid",
         )
         header_font = Font(color="FFFFFF", bold=True)
 
@@ -463,7 +463,7 @@ class NasImportService:
                             site_display,
                             ", ".join(nas.tags) if nas.tags else "",
                             nas.comment or "",
-                        ]
+                        ],
                     )
                 except Exception as e:
                     logger.exception("nas_export.row_error", nasname=nas.nasname)
@@ -477,7 +477,7 @@ class NasImportService:
                 if lengths:
                     max_len = max(lengths)
                     ws.column_dimensions[column[0].column_letter].width = min(
-                        max_len + 4, 50
+                        max_len + 4, 50,
                     )
         except Exception:
             logger.exception("nas_export.resize_error")
@@ -517,7 +517,7 @@ class NasImportService:
                 "LAB-101",
                 "RACK-01",
                 "wireless,lab",
-            ]
+            ],
         )
 
         # Formatting
@@ -556,7 +556,7 @@ class NasImportService:
                 "room": "LAB-101",
                 "rack": "RACK-01",
                 "tags": "wireless,lab",
-            }
+            },
         )
         return output.getvalue().encode("utf-8")
 

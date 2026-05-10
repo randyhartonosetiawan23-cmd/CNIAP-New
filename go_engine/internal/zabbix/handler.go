@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 )
 
@@ -25,13 +26,20 @@ type Publisher interface {
 
 // Handler processes Zabbix sync requests
 type Handler struct {
-	config    *Config
-	client    *Client
-	publisher Publisher
+	config      *Config
+	client      *Client
+	publisher   Publisher
+	cacheClient CacheClient
+}
+
+// CacheClient interface for Redis interactions
+type CacheClient interface {
+	SetCache(key string, value any, expiration time.Duration) error
+	GetCache(key string, target any) error
 }
 
 // NewHandler creates a new Zabbix sync handler
-func NewHandler(cfg *Config, publisher Publisher) (*Handler, error) {
+func NewHandler(cfg *Config, publisher Publisher, cacheClient CacheClient) (*Handler, error) {
 	var client *Client
 	var err error
 
@@ -40,14 +48,14 @@ func NewHandler(cfg *Config, publisher Publisher) (*Handler, error) {
 		client, err = NewClient(cfg)
 		if err != nil {
 			log.Printf("[zabbix] Warning: Could not connect to Zabbix: %v", err)
-			// Continue without client - will report not configured
 		}
 	}
 
 	return &Handler{
-		config:    cfg,
-		client:    client,
-		publisher: publisher,
+		config:      cfg,
+		client:      client,
+		publisher:   publisher,
+		cacheClient: cacheClient,
 	}, nil
 }
 
@@ -78,8 +86,9 @@ type SyncResponse struct {
 	Created   int         `json:"created"`
 	Updated   int         `json:"updated"`
 	Skipped   int         `json:"skipped"`
-	Errors    []SyncError `json:"errors,omitempty"`
-	Timestamp time.Time   `json:"timestamp"`
+	Errors    []SyncError     `json:"errors,omitempty"`
+	Data      json.RawMessage `json:"data,omitempty"`
+	Timestamp time.Time       `json:"timestamp"`
 	Duration  float64     `json:"duration_ms"`
 }
 
@@ -115,12 +124,18 @@ func (h *Handler) Handle(ctx context.Context, body []byte) ([]byte, error) {
 	var err error
 
 	switch req.Action {
-	case "sync_hosts":
-		resp, err = h.syncHosts(ctx, &req)
-	case "sync_groups":
-		resp, err = h.syncGroups(ctx, &req)
 	case "get_hosts":
 		resp, err = h.getHosts(ctx, &req)
+	case "sync_hosts":
+		resp, err = h.syncHosts(ctx, &req)
+	case "get_items":
+		resp, err = h.getItems(ctx, &req)
+	case "get_host_by_ip":
+		resp, err = h.getHostByIP(ctx, &req)
+	case "poll_now":
+		// Immediate poll for specific IPs or all
+		go h.RunMetricPoll(ctx)
+		resp = SyncResponse{Status: "polling_started"}
 	default:
 		return nil, fmt.Errorf("unknown action: %s", req.Action)
 	}
@@ -310,52 +325,278 @@ func (h *Handler) syncGroups(_ context.Context, req *SyncRequest) (SyncResponse,
 }
 
 // getHosts retrieves hosts from Zabbix
-func (h *Handler) getHosts(_ context.Context, _ *SyncRequest) (SyncResponse, error) {
+func (h *Handler) getHosts(_ context.Context, req *SyncRequest) (SyncResponse, error) {
 	resp := SyncResponse{Status: "success"}
-	// Just validate connection works
-	_, err := h.client.GetHosts(nil)
+	
+	// Default filter or use from request if expanded in future
+	hosts, err := h.client.GetHosts(nil)
 	if err != nil {
 		return resp, err
 	}
+
+	resp.Data, _ = json.Marshal(hosts)
+	log.Printf("[zabbix] Retrieved %d hosts", len(hosts))
 	return resp, nil
 }
 
-// StartPolling starts the alert polling loop
-func (h *Handler) StartPolling(ctx context.Context) {
+// getItems retrieves items for a host
+func (h *Handler) getItems(_ context.Context, req *SyncRequest) (SyncResponse, error) {
+	resp := SyncResponse{Status: "success"}
+	if len(req.Hosts) == 0 {
+		return resp, fmt.Errorf("missing host spec")
+	}
+
+	// We use the first host IP to find hostid if needed, or assume first host spec has ID
+	// For now, let's assume spec.Host is the hostid or name
+	hostID := req.Hosts[0].Host
+	items, err := h.client.GetItems(hostID)
+	if err != nil {
+		return resp, err
+	}
+	resp.Data, _ = json.Marshal(items)
+	log.Printf("[zabbix] Retrieved %d items for host %s", len(items), hostID)
+	return resp, nil
+}
+
+// getHostByIP retrieves a host by IP
+func (h *Handler) getHostByIP(_ context.Context, req *SyncRequest) (SyncResponse, error) {
+	resp := SyncResponse{Status: "success"}
+	if len(req.Hosts) == 0 || req.Hosts[0].IP == "" {
+		return resp, fmt.Errorf("missing host IP")
+	}
+
+	host, err := h.client.GetHostByIP(req.Hosts[0].IP)
+	if err != nil {
+		return resp, err
+	}
+	if host == nil {
+		resp.Status = "not_found"
+		return resp, nil
+	}
+	resp.Data, _ = json.Marshal(host)
+	return resp, nil
+}
+
+// StartAlertPolling starts the alert polling loop (every 60s)
+func (h *Handler) StartAlertPolling(ctx context.Context) {
 	if h.client == nil {
-		log.Println("[zabbix] Client not configured, polling disabled")
+		log.Println("[zabbix] Client not configured, alert polling disabled")
 		return
 	}
 
 	log.Println("[zabbix] Starting alert polling")
-
 	ticker := time.NewTicker(60 * time.Second)
 	defer ticker.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
-			log.Println("[zabbix] Polling stopped")
 			return
 		case <-ticker.C:
 			alerts, err := h.client.FetchActiveAlerts(ctx)
 			if err != nil {
-				log.Printf("[zabbix] Failed to fetch alerts: %v", err)
+				log.Printf("[zabbix] Alert fetch failed: %v", err)
 				continue
 			}
-			log.Printf("[zabbix] Fetched %d active alerts", len(alerts))
-
-			// Publish alerts to queue for FastAPI to process
 			if h.publisher != nil && len(alerts) > 0 {
 				payload := map[string]any{
 					"alerts":    alerts,
-					"count":     len(alerts),
 					"timestamp": time.Now().UTC().Format(time.RFC3339),
 				}
-				if err := h.publisher.Publish(ctx, "go.zabbix.alerts", "ZabbixAlerts", payload, ""); err != nil {
-					log.Printf("[zabbix] Failed to publish alerts: %v", err)
-				}
+				_ = h.publisher.Publish(ctx, "go.zabbix.alerts", "ZabbixAlerts", payload, "")
 			}
 		}
 	}
+}
+
+// StartMetricPolling starts the periodic metric polling (every 30s)
+func (h *Handler) StartMetricPolling(ctx context.Context) {
+	if h.client == nil {
+		log.Println("[zabbix] Client not configured, metric polling disabled")
+		return
+	}
+
+	log.Println("[zabbix] Starting NAS metric polling")
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+
+	// Initial run
+	go h.RunMetricPoll(ctx)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			h.RunMetricPoll(ctx)
+		}
+	}
+}
+
+// RunMetricPoll performs a full metric sync for all Zabbix hosts
+func (h *Handler) RunMetricPoll(ctx context.Context) {
+	hosts, err := h.client.GetHosts(nil)
+	if err != nil {
+		log.Printf("[zabbix] Metric poll failed (get hosts): %v", err)
+		return
+	}
+
+	for _, host := range hosts {
+		// Only poll hosts with an IP (interfaces[0])
+		if len(host.Interfaces) == 0 || host.Interfaces[0].IP == "" {
+			continue
+		}
+
+		ip := host.Interfaces[0].IP
+		items, err := h.client.GetItems(host.HostID)
+		if err != nil {
+			log.Printf("[zabbix] Failed to get items for %s: %v", ip, err)
+			continue
+		}
+
+		telemetry := h.processItems(items)
+		telemetry["zabbix_host_id"] = host.HostID
+		telemetry["last_seen"] = time.Now().UTC().Format(time.RFC3339)
+		telemetry["is_online"] = true // If we got items, it's online
+
+		// Store in Redis: telemetry:nas:{ip}:state
+		if h.cacheClient != nil {
+			data, _ := json.Marshal(telemetry)
+			key := fmt.Sprintf("telemetry:nas:%s:state", ip)
+			_ = h.cacheClient.SetCache(key, string(data), 10*time.Minute)
+		}
+
+		// [2026-05-09] Antigravity
+		// CHANGE  : Added RabbitMQ publishing for TelemetryUpdate
+		// REASON  : Decoupling polling (Go) from persistence (Rust/Timescale)
+		// IMPACT  : rust_engine, timescale_db, nas_dashboard
+		if h.publisher != nil {
+			_ = h.publisher.Publish(ctx, "go.telemetry.nas.update", "TelemetryUpdate", telemetry, "")
+		}
+	}
+}
+
+func (h *Handler) processItems(items []Item) map[string]any {
+	data := make(map[string]any)
+	itemMap := make(map[string]string)
+	for _, it := range items {
+		itemMap[it.Key] = it.LastValue
+	}
+
+	// [PORTED FROM PYTHON] - High fidelity mapping
+	
+	// CPU Load (Average across all cores)
+	var cpuTotal float64
+	var cpuCount int
+	for k, v := range itemMap {
+		// Standard SNMP keys
+		if (contains(k, "hrProcessorLoad") || contains(k, "cpu.load") || contains(k, "cpu.util")) && v != "" {
+			var val float64
+			fmt.Sscanf(v, "%f", &val)
+			cpuTotal += val
+			cpuCount++
+		}
+	}
+	if cpuCount > 0 {
+		data["cpu_percent"] = cpuTotal / float64(cpuCount)
+	}
+
+	// Traffic
+	var inTraffic, outTraffic int64
+	for k, v := range itemMap {
+		if contains(k, "ifInOctets") && v != "" {
+			var val int64
+			fmt.Sscanf(v, "%d", &val)
+			inTraffic += val
+		}
+		if contains(k, "ifOutOctets") && v != "" {
+			var val int64
+			fmt.Sscanf(v, "%d", &val)
+			outTraffic += val
+		}
+	}
+	if inTraffic > 0 { data["traffic_in_bps"] = inTraffic }
+	if outTraffic > 0 { data["traffic_out_bps"] = outTraffic }
+
+	// Latency
+	if v, ok := itemMap["icmppingsec"]; ok && v != "" {
+		var val float64
+		fmt.Sscanf(v, "%f", &val)
+		data["latency_ms"] = val * 1000
+	}
+
+	// Memory
+	var totalMem, usedMem float64
+	for k, v := range itemMap {
+		if contains(k, "vm.memory.total") && v != "" {
+			fmt.Sscanf(v, "%f", &totalMem)
+		}
+		if contains(k, "vm.memory.used") && v != "" {
+			fmt.Sscanf(v, "%f", &usedMem)
+		}
+	}
+	if totalMem > 0 {
+		data["memory_percent"] = (usedMem / totalMem) * 100
+	}
+
+	// Uptime
+	for k, v := range itemMap {
+		if (contains(k, "system.uptime") || contains(k, "hrSystemUptime")) && v != "" {
+			var val int64
+			fmt.Sscanf(v, "%d", &val)
+			data["uptime_seconds"] = val
+			break
+		}
+	}
+
+	// --- ASSET DISCOVERY ---
+	
+	// MAC Address
+	if mac, ok := itemMap["if1.mac"]; ok && mac != "" {
+		data["mac_address"] = mac
+	} else if mac, ok := itemMap["chassis.mac"]; ok && mac != "" {
+		data["mac_address"] = mac
+	} else {
+		for k, v := range itemMap {
+			if contains(k, "net.if.mac") && v != "" {
+				data["mac_address"] = v
+				break
+			}
+		}
+	}
+
+	// Model & Firmware
+	if model, ok := itemMap["system.hw.model"]; ok && model != "" {
+		data["model"] = model
+	} else if desc, ok := itemMap["system.descr"]; ok && desc != "" {
+		// Take first line of description as model
+		lines := strings.Split(desc, "\n")
+		data["model"] = strings.TrimSpace(lines[0])
+	}
+
+	if fw, ok := itemMap["system.sw.os[mtxrLicVersion.0]"]; ok && fw != "" {
+		data["firmware_version"] = fw
+	} else if fw, ok := itemMap["system.sw.os"]; ok && fw != "" {
+		data["firmware_version"] = fw
+	}
+
+	// Vendor Detection
+	if desc, ok := itemMap["system.descr"]; ok && desc != "" {
+		lowerDesc := strings.ToLower(desc)
+		if strings.Contains(lowerDesc, "mikrotik") {
+			data["vendor"] = "MikroTik"
+		} else if strings.Contains(lowerDesc, "cisco") {
+			data["vendor"] = "Cisco"
+		} else if strings.Contains(lowerDesc, "ruijie") {
+			data["vendor"] = "Ruijie"
+		} else if strings.Contains(lowerDesc, "ubiquiti") || strings.Contains(lowerDesc, "u-boot") {
+			data["vendor"] = "Ubiquiti"
+		}
+	}
+
+	return data
+}
+
+func contains(s, substr string) bool {
+	return strings.Contains(s, substr)
 }

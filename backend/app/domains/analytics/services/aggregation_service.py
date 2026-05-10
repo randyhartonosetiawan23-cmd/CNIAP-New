@@ -394,7 +394,7 @@ class AggregationService:
         username: str | None = None,
     ) -> dict[str, object]:
         """Get aggregate summary for an arbitrary time period.
-        
+
         [2026-05-07]
         CHANGE  : Added generic period summary for analytics reports.
         REASON  : Support dashboard date range picker and report widget.
@@ -408,9 +408,9 @@ class AggregationService:
             and_(
                 RadAcct.acctstarttime >= start,
                 RadAcct.acctstarttime <= end,
-            )
+            ),
         )
-        
+
         # 2. Sessions & Users
         session_stmt = select(
             func.count(RadAcct.radacctid).label("total_sessions"),
@@ -419,7 +419,7 @@ class AggregationService:
             and_(
                 RadAcct.acctstarttime >= start,
                 RadAcct.acctstarttime <= end,
-            )
+            ),
         )
 
         if nas_ip:

@@ -6,14 +6,12 @@
 Purpose: Generate and download system reports (PDF/CSV).
 """
 
-from typing import TYPE_CHECKING
 
 from app.api import deps
 from app.core.responses import StandardJSONResponse
+from app.domains.analytics.schemas.report_schema import ReportRequest
 from app.domains.analytics.services.report_service import report_service
 from fastapi import APIRouter, HTTPException, Response
-
-from app.domains.analytics.schemas.report_schema import ReportRequest
 
 router = APIRouter(tags=["Reporting"])
 

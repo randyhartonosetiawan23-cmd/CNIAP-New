@@ -18,7 +18,6 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import select
 from structlog import get_logger
 
 from app.core.rabbitmq import rabbitmq_publisher

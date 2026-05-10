@@ -23,7 +23,6 @@ import {
 
 interface NasTableProps {
     data: NasRow[];
-    healthMap: Record<number, NasHealthResult>;
     sites: { id: number; name: string; code: string }[];
     onEdit: (nas: NasRow) => void;
     onDelete: (nas: NasRow) => void;
@@ -37,7 +36,6 @@ interface NasTableProps {
 
 export function NasTable({
     data,
-    healthMap,
     sites,
     onEdit,
     onDelete,
@@ -108,16 +106,15 @@ export function NasTable({
                     header: 'Operational Status',
                     align: 'center',
                     cell: (n) => {
-                        const health = healthMap[n.id];
-                        const status = deriveStandardStatus(n, health);
+                        const status = deriveStandardStatus(n);
                         
                         const config: Record<NasInventoryStatus, { color: string; bg: string; label: string }> = {
                             operational: { color: 'text-emerald-400', bg: 'bg-emerald-500/10', label: 'Online' },
                             warning: { color: 'text-amber-400', bg: 'bg-amber-500/10', label: 'Degraded' },
                             critical: { color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'Critical' },
-                            offline: { color: 'text-zinc-500', bg: 'bg-zinc-800/40', label: 'Offline' },
+                            offline: { color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'Offline' }, // Red for Down/Offline
                             maintenance: { color: 'text-purple-400', bg: 'bg-purple-500/10', label: 'Maint' },
-                            unmanaged: { color: 'text-zinc-600', bg: 'bg-zinc-900', label: 'Unmanaged' }
+                            unmanaged: { color: 'text-zinc-500', bg: 'bg-zinc-900', label: 'Unmanaged' } // Gray for Disabled/Unknown
                         };
 
                         const { color, bg, label } = config[status] || config.operational;
@@ -141,35 +138,46 @@ export function NasTable({
                 {
                     header: 'Sessions',
                     align: 'right',
-                    cell: (n) => (
-                        <div className="flex flex-col items-end gap-1">
-                            <span className="font-semibold text-zinc-200 tabular-nums text-[12px] leading-none">
-                                {(n.active_sessions ?? 0).toLocaleString()}
-                            </span>
-                            <div className="h-1 w-12 bg-zinc-800 rounded-full overflow-hidden">
-                                <div 
-                                    className="h-full bg-blue-500/60 transition-all duration-500" 
-                                    style={{ width: `${Math.min(100, ((n.active_sessions || 0) / 1000) * 100)}%` }} 
-                                />
+                    cell: (n) => {
+                        const sessions = n.active_sessions ?? 0;
+                        const isHigh = sessions > 800;
+                        return (
+                            <div className="flex flex-col items-end gap-1">
+                                <span className={cn(
+                                    "font-bold tabular-nums text-[12px] leading-none",
+                                    isHigh ? "text-amber-400" : "text-blue-400"
+                                )}>
+                                    {sessions.toLocaleString()}
+                                </span>
+                                <div className="h-1 w-12 bg-zinc-800 rounded-full overflow-hidden">
+                                    <div 
+                                        className={cn("h-full transition-all duration-500", isHigh ? "bg-amber-500/60" : "bg-blue-500/60")} 
+                                        style={{ width: `${Math.min(100, (sessions / 1000) * 100)}%` }} 
+                                    />
+                                </div>
                             </div>
-                        </div>
-                    )
+                        );
+                    }
                 },
                 {
                     header: 'Throughput (IN/OUT)',
                     align: 'right',
                     cell: (n) => {
-                        const inMbps = (n.traffic_in_bps || 0) / 1000000;
-                        const outMbps = (n.traffic_out_bps || 0) / 1000000;
+                        const formatBandwidth = (bps: number) => {
+                            const mbps = bps / 1000000;
+                            return mbps >= 1000 
+                                ? `${(mbps / 1000).toFixed(2)} Gb` 
+                                : `${mbps.toFixed(1)} Mb`;
+                        };
                         return (
-                            <div className="flex items-center gap-3 tabular-nums text-[11px] font-medium">
+                            <div className="flex items-center gap-3 tabular-nums text-[11px] font-bold">
                                 <div className="flex flex-col items-end">
-                                    <span className="text-zinc-500 text-[9px] font-semibold tracking-wider">Rx</span>
-                                    <span className="text-zinc-100">{inMbps.toFixed(1)} Mb</span>
+                                    <span className="text-zinc-500 text-[8px] font-bold tracking-widest uppercase opacity-60">Rx</span>
+                                    <span className="text-cyan-400">{formatBandwidth(n.traffic_in_bps || 0)}</span>
                                 </div>
                                 <div className="flex flex-col items-end">
-                                    <span className="text-zinc-500 text-[9px] font-semibold tracking-wider">Tx</span>
-                                    <span className="text-zinc-100">{outMbps.toFixed(1)} Mb</span>
+                                    <span className="text-zinc-500 text-[8px] font-bold tracking-widest uppercase opacity-60">Tx</span>
+                                    <span className="text-cyan-400">{formatBandwidth(n.traffic_out_bps || 0)}</span>
                                 </div>
                             </div>
                         );
@@ -179,8 +187,7 @@ export function NasTable({
                     header: 'Latency',
                     align: 'center',
                     cell: (n) => {
-                        const health = healthMap[n.id];
-                        const lat = health?.latency_ms || 0;
+                        const lat = n.latency_ms || 0;
                         return (
                             <span className={cn(
                                 "font-semibold tabular-nums text-[12px]",
@@ -221,7 +228,7 @@ export function NasTable({
                 }
             ]
         }
-    ], [healthMap, sites, onAnalytics]);
+    ], [sites, onAnalytics]);
 
     return (
         <div className="relative bg-[#0c0c0d]">
@@ -262,7 +269,7 @@ export function NasTable({
                     <td colSpan={11} className="px-4 py-1.5 bg-zinc-900/50">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
-                                <span>Registry navigation</span>
+                                <span>Registry Navigation</span>
                                 <div className="w-1 h-1 rounded-full bg-zinc-800" />
                                 <span className="text-zinc-300 font-mono">
                                     {table.getPageCount() > 1 

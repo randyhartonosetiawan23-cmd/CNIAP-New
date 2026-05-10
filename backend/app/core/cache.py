@@ -122,21 +122,49 @@ class Cache:
             await self.redis.close()
             logger.info("cache.redis.closed")
 
+    async def _get_target_redis(self, db_index: int | None) -> redis.Redis | None:
+        """Helper to get a Redis client for a specific DB index."""
+        if not self.redis:
+            return None
+        if db_index is None:
+            return self.redis
+
+        # [SECURITY] Re-use SSL params from main connection
+        ssl_params = {}
+        if settings.REDIS_SSL:
+            import ssl
+            cert_dir = settings.REDIS_CERT_DIR
+            ssl_params = {
+                "ssl_certfile": f"{cert_dir}/client.crt",
+                "ssl_keyfile": f"{cert_dir}/client.key",
+                "ssl_ca_certs": f"{cert_dir}/ca.crt",
+                "ssl_cert_reqs": ssl.CERT_REQUIRED,
+                "ssl_check_hostname": False,
+            }
+
+        # Build URL for target DB
+        base_url = str(settings.redis_uri).rsplit("/", 1)[0]
+        target_url = f"{base_url}/{db_index}"
+
+        return redis.from_url(
+            target_url,
+            encoding="utf-8",
+            decode_responses=True,
+            max_connections=10, # Ad-hoc connections should be limited
+            socket_timeout=5.0,
+            **ssl_params,
+        )
+
     async def get(self, key: str, db_index: int | None = None) -> Any:
         """[2026-05-08] Antigravity
         CHANGE  : Added db_index routing to GET operations.
         REASON  : Enable cross-DB lookups (e.g., TaskIQ results on DB 1).
         IMPACT  : Core caching and messaging layers.
         """
-        target_redis = self.redis
-        if db_index is not None and self.redis:
-            target_redis = self.redis.from_url(
-                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
-                decode_responses=True,
-            )
-
+        target_redis = await self._get_target_redis(db_index)
         if not target_redis:
             return None
+
         try:
             val = await target_redis.get(key)
             if val:
@@ -158,14 +186,7 @@ class Cache:
         """[PERF] Set value in cache with JSON serialization.
         Supports routing to specific Redis DB for engine sync.
         """
-        target_redis = self.redis
-        if db_index is not None and self.redis:
-            # Re-bind to specific DB if needed (ad-hoc client)
-            target_redis = self.redis.from_url(
-                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
-                decode_responses=True,
-            )
-
+        target_redis = await self._get_target_redis(db_index)
         if not target_redis:
             return
         try:
@@ -180,13 +201,7 @@ class Cache:
 
     async def delete(self, key: str, db_index: int | None = None) -> None:
         """[AUDIT] Delete key from cache with optional DB routing."""
-        target_redis = self.redis
-        if db_index is not None and self.redis:
-            target_redis = self.redis.from_url(
-                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
-                decode_responses=True,
-            )
-
+        target_redis = await self._get_target_redis(db_index)
         if not target_redis:
             return
         try:
@@ -247,13 +262,7 @@ class Cache:
         db_index: int | None = None,
     ) -> None:
         """[AUDIT] Set hash mapping with optional DB routing."""
-        target_redis = self.redis
-        if db_index is not None and self.redis:
-            target_redis = self.redis.from_url(
-                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
-                decode_responses=True,
-            )
-
+        target_redis = await self._get_target_redis(db_index)
         if not target_redis:
             return
         try:
@@ -266,13 +275,7 @@ class Cache:
 
     async def hgetall(self, key: str, db_index: int | None = None) -> dict[str, str]:
         """[AUDIT] Get all hash fields with optional DB routing."""
-        target_redis = self.redis
-        if db_index is not None and self.redis:
-            target_redis = self.redis.from_url(
-                str(settings.redis_uri).rsplit("/", 1)[0] + f"/{db_index}",
-                decode_responses=True,
-            )
-
+        target_redis = await self._get_target_redis(db_index)
         if not target_redis:
             return {}
         try:
