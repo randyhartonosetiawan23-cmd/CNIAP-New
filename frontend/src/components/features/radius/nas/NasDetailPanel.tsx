@@ -47,7 +47,7 @@ function DetailSection({ title, children, icon, color = "text-zinc-400" }: { tit
                 <div className={cn("flex-none p-1.5 bg-zinc-900 border border-zinc-800 group-hover/section:border-zinc-700 transition-colors", color)}>
                     {icon}
                 </div>
-                <h3 className="text-[10px] font-bold tracking-[0.2em] text-zinc-400 uppercase">{title}</h3>
+                <h3 className="text-[10px] font-bold tracking-wider text-zinc-400">{title}</h3>
             </div>
             <div className="space-y-2.5 px-0.5">
                 {children}
@@ -60,7 +60,7 @@ function TechnicalRow({ label, value, status, tooltip }: { label: string; value:
     return (
         <div className="flex items-center justify-between group/row">
             <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-tight group-hover/row:text-zinc-400 transition-colors">{label}</span>
+                <span className="text-[10px] font-bold text-zinc-500 tracking-tight group-hover/row:text-zinc-400 transition-colors">{label}</span>
                 {tooltip && (
                     <TooltipProvider delayDuration={100}>
                         <Tooltip>
@@ -101,16 +101,16 @@ export function NasDetailPanel({ nas, onClose }: NasDetailPanelProps) {
                 <div className="flex flex-col">
                     <div className="flex items-center gap-2.5">
                         <div className={cn(
-                            "w-2 h-2 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.4)] animate-pulse", 
-                            nas.is_online ? "bg-emerald-500" : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]"
+                            "w-2 h-2 rounded-full", 
+                            nas.is_online ? "bg-emerald-500" : "bg-rose-500"
                         )} />
                         <h2 className="text-[15px] font-bold text-zinc-100 tracking-tight">{nas.shortname || nas.nasname}</h2>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800/50">
+                        <span className="text-[9px] font-bold text-zinc-500 tracking-widest bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800/50">
                             {nas.vendor || 'Generic'}
                         </span>
-                        <span className="text-[9px] font-medium text-zinc-500 uppercase tracking-widest opacity-60">
+                        <span className="text-[9px] font-medium text-zinc-500 tracking-widest opacity-60">
                             Operational Diagnostics
                         </span>
                     </div>
@@ -176,7 +176,7 @@ export function NasDetailPanel({ nas, onClose }: NasDetailPanelProps) {
                 <DetailSection title="Network Throughput Analytics" icon={<Network size={14} />}>
                     <div className="space-y-4 pt-1">
                         <div className="space-y-1.5">
-                            <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-emerald-500">
+                            <div className="flex items-center justify-between text-[10px] font-black tracking-widest text-emerald-500">
                                 <span>Ingress Throughput</span>
                                 <span className="tabular-nums">{formatThroughput(nas.traffic_in_bps)}</span>
                             </div>
@@ -188,7 +188,7 @@ export function NasDetailPanel({ nas, onClose }: NasDetailPanelProps) {
                             </div>
                         </div>
                         <div className="space-y-1.5">
-                            <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-primary">
+                            <div className="flex items-center justify-between text-[10px] font-black tracking-widest text-primary">
                                 <span>Egress Throughput</span>
                                 <span className="tabular-nums">{formatThroughput(nas.traffic_out_bps)}</span>
                             </div>
@@ -202,15 +202,41 @@ export function NasDetailPanel({ nas, onClose }: NasDetailPanelProps) {
                     </div>
                 </DetailSection>
 
-                {/* 4. RADIUS Protocol Plane */}
-                <DetailSection title="RADIUS Protocol Plane" icon={<Users size={14} />}>
-                    <TechnicalRow label="Session Concurrency" value={formatActiveSessions(nas.active_sessions)} status="success" />
-                    <TechnicalRow label="Protocol Logic" value={nas.type === 'mikrotik' ? 'CoA-Native' : 'Standard'} status={nas.type === 'mikrotik' ? 'success' : 'warning'} />
-                    <TechnicalRow label="SNMP Channel" value={nas.snmp_version?.startsWith('v') ? nas.snmp_version : `v${nas.snmp_version || '2c'}`} />
-                    <TechnicalRow label="Control Port" value={(nas.ports || 1812).toString()} />
-                </DetailSection>
+                {/* 5. Physical Port Analytics (Zabbix discovery) */}
+                {nas.interfaces && nas.interfaces.length > 0 && (
+                    <DetailSection title="Physical Port Analytics" icon={<Network size={14} />} color="text-primary">
+                        <div className="border border-zinc-800/60 bg-black/20 overflow-hidden">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-zinc-800/60 bg-zinc-900/40">
+                                        <th className="px-3 py-2 text-[9px] font-black tracking-widest text-zinc-500">Interface</th>
+                                        <th className="px-3 py-2 text-[9px] font-black tracking-widest text-zinc-500 text-center">Status</th>
+                                        <th className="px-3 py-2 text-[9px] font-black tracking-widest text-zinc-500 text-right">Throughput</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {nas.interfaces.map((iface: any, idx: number) => (
+                                        <tr key={idx} className="border-b border-zinc-800/30 hover:bg-white/[0.02] transition-colors group/port">
+                                            <td className="px-3 py-2 text-[10px] font-bold text-zinc-400 group-hover/port:text-zinc-100">{iface.name}</td>
+                                            <td className="px-3 py-2 text-center">
+                                                <span className={cn(
+                                                    "inline-block w-1.5 h-1.5 rounded-full shadow-[0_0_5px_rgba(0,0,0,0.5)]",
+                                                    iface.status === 'up' ? "bg-emerald-500" : "bg-rose-500"
+                                                )} />
+                                            </td>
+                                            <td className="px-3 py-2 text-right space-y-0.5">
+                                                <div className="text-[10px] font-black tabular-nums text-emerald-500/80">{formatThroughput(iface.traffic_in_bps)}</div>
+                                                <div className="text-[10px] font-black tabular-nums text-primary/80">{formatThroughput(iface.traffic_out_bps)}</div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </DetailSection>
+                )}
 
-                {/* 5. Infrastructure Placement */}
+                {/* 6. Infrastructure Placement */}
                 <DetailSection title="Infrastructure Placement" icon={<MapPin size={14} />}>
                     <TechnicalRow label="Topology Zone" value={nas.site_name || '---'} />
                     <TechnicalRow label="Rack Identity" value={nas.rack_name || '---'} />

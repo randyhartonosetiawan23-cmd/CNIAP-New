@@ -243,7 +243,10 @@ impl TelemetryConsumer {
             .bind(update.speed_in)
             .bind(update.speed_out)
             .bind(update.uptime_seconds)
-            .bind(serde_json::json!({"source": "go_engine_telemetry"}))
+            .bind(serde_json::json!({
+                "source": "go_engine_telemetry",
+                "interfaces": update.interfaces
+            }))
             .execute(&self.pool)
             .await?;
         }

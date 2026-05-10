@@ -17,8 +17,8 @@ import {
 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import type { NasRow, NasHealthResult, NasInventoryStatus } from '../nas-inventory.types';
-import { 
-    deriveStandardStatus 
+import {
+    deriveStandardStatus
 } from './nas-inventory.utils';
 
 interface NasTableProps {
@@ -107,7 +107,7 @@ export function NasTable({
                     align: 'center',
                     cell: (n) => {
                         const status = deriveStandardStatus(n);
-                        
+
                         const config: Record<NasInventoryStatus, { color: string; bg: string; label: string }> = {
                             operational: { color: 'text-emerald-400', bg: 'bg-emerald-500/10', label: 'Online' },
                             warning: { color: 'text-amber-400', bg: 'bg-amber-500/10', label: 'Degraded' },
@@ -118,7 +118,7 @@ export function NasTable({
                         };
 
                         const { color, bg, label } = config[status] || config.operational;
-                        
+
                         return (
                             <div className={cn(
                                 "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border border-zinc-800/50",
@@ -150,9 +150,9 @@ export function NasTable({
                                     {sessions.toLocaleString()}
                                 </span>
                                 <div className="h-1 w-12 bg-zinc-800 rounded-full overflow-hidden">
-                                    <div 
-                                        className={cn("h-full transition-all duration-500", isHigh ? "bg-amber-500/60" : "bg-blue-500/60")} 
-                                        style={{ width: `${Math.min(100, (sessions / 1000) * 100)}%` }} 
+                                    <div
+                                        className={cn("h-full transition-all duration-500", isHigh ? "bg-amber-500/60" : "bg-blue-500/60")}
+                                        style={{ width: `${Math.min(100, (sessions / 1000) * 100)}%` }}
                                     />
                                 </div>
                             </div>
@@ -165,19 +165,19 @@ export function NasTable({
                     cell: (n) => {
                         const formatBandwidth = (bps: number) => {
                             const mbps = bps / 1000000;
-                            return mbps >= 1000 
-                                ? `${(mbps / 1000).toFixed(2)} Gb` 
+                            return mbps >= 1000
+                                ? `${(mbps / 1000).toFixed(2)} Gb`
                                 : `${mbps.toFixed(1)} Mb`;
                         };
                         return (
-                            <div className="flex items-center gap-3 tabular-nums text-[11px] font-bold">
+                            <div className="flex items-center gap-3 tabular-nums text-[11px] font-black">
                                 <div className="flex flex-col items-end">
-                                    <span className="text-zinc-500 text-[8px] font-bold tracking-widest uppercase opacity-60">Rx</span>
-                                    <span className="text-cyan-400">{formatBandwidth(n.traffic_in_bps || 0)}</span>
+                                    <span className="text-zinc-300 text-[8px] font-black tracking-widest opacity-50">Rx</span>
+                                    <span className="text-emerald-400 leading-none">{formatBandwidth(n.traffic_in_bps || 0)}</span>
                                 </div>
                                 <div className="flex flex-col items-end">
-                                    <span className="text-zinc-500 text-[8px] font-bold tracking-widest uppercase opacity-60">Tx</span>
-                                    <span className="text-cyan-400">{formatBandwidth(n.traffic_out_bps || 0)}</span>
+                                    <span className="text-zinc-300 text-[8px] font-black tracking-widest opacity-50">Tx</span>
+                                    <span className="text-blue-400 leading-none">{formatBandwidth(n.traffic_out_bps || 0)}</span>
                                 </div>
                             </div>
                         );
@@ -190,10 +190,10 @@ export function NasTable({
                         const lat = n.latency_ms || 0;
                         return (
                             <span className={cn(
-                                "font-semibold tabular-nums text-[12px]",
+                                "font-black tabular-nums text-[12px]",
                                 lat > 100 ? 'text-rose-400' : lat > 50 ? 'text-amber-400' : 'text-emerald-400'
                             )}>
-                                {lat > 0 ? `${lat} ms` : '--'}
+                                {lat > 0 ? `${lat.toFixed(2)} ms` : '--'}
                             </span>
                         );
                     }
@@ -238,19 +238,19 @@ export function NasTable({
                 loading={loading}
                 actions={(n: NasRow) => (
                     <div className="flex items-center gap-1 opacity-20 group-hover:opacity-100 transition-all duration-200">
-                        <button 
+                        <button
                             onClick={() => onEdit(n)}
                             className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
                         >
                             <Edit size={14} />
                         </button>
-                        <button 
+                        <button
                             onClick={() => onAnalytics(n)}
                             className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-zinc-800 transition-all"
                         >
                             <ExternalLink size={14} />
                         </button>
-                        <button 
+                        <button
                             onClick={() => onDelete(n)}
                             className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all"
                         >
@@ -272,13 +272,13 @@ export function NasTable({
                                 <span>Registry Navigation</span>
                                 <div className="w-1 h-1 rounded-full bg-zinc-800" />
                                 <span className="text-zinc-300 font-mono">
-                                    {table.getPageCount() > 1 
+                                    {table.getPageCount() > 1
                                         ? `Page ${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
                                         : `${data.length} Assets Synchronized`
                                     }
                                 </span>
                             </div>
-                            
+
                             <div className="flex items-center gap-6">
                                 <div className="flex items-center gap-2">
                                     <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Show</span>
@@ -289,8 +289,8 @@ export function NasTable({
                                                 onClick={() => table.setPageSize(size)}
                                                 className={cn(
                                                     "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
-                                                    table.getState().pagination.pageSize === size 
-                                                        ? "bg-zinc-800 text-zinc-100" 
+                                                    table.getState().pagination.pageSize === size
+                                                        ? "bg-zinc-800 text-zinc-100"
                                                         : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
                                                 )}
                                             >

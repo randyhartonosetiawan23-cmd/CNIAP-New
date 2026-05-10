@@ -483,13 +483,10 @@ func (h *Handler) processItems(items []Item) map[string]any {
 		itemMap[it.Key] = it.LastValue
 	}
 
-	// [PORTED FROM PYTHON] - High fidelity mapping
-	
-	// CPU Load (Average across all cores)
+	// 1. CPU Load
 	var cpuTotal float64
 	var cpuCount int
 	for k, v := range itemMap {
-		// Standard SNMP keys
 		if (contains(k, "hrProcessorLoad") || contains(k, "cpu.load") || contains(k, "cpu.util")) && v != "" {
 			var val float64
 			fmt.Sscanf(v, "%f", &val)
@@ -501,15 +498,15 @@ func (h *Handler) processItems(items []Item) map[string]any {
 		data["cpu_percent"] = cpuTotal / float64(cpuCount)
 	}
 
-	// Traffic
+	// 2. Aggregate Traffic (Fallback/Total)
 	var inTraffic, outTraffic int64
 	for k, v := range itemMap {
-		if contains(k, "ifInOctets") && v != "" {
+		if (contains(k, "ifInOctets") || contains(k, "traffic_in")) && v != "" {
 			var val int64
 			fmt.Sscanf(v, "%d", &val)
 			inTraffic += val
 		}
-		if contains(k, "ifOutOctets") && v != "" {
+		if (contains(k, "ifOutOctets") || contains(k, "traffic_out")) && v != "" {
 			var val int64
 			fmt.Sscanf(v, "%d", &val)
 			outTraffic += val
@@ -518,80 +515,69 @@ func (h *Handler) processItems(items []Item) map[string]any {
 	if inTraffic > 0 { data["traffic_in_bps"] = inTraffic }
 	if outTraffic > 0 { data["traffic_out_bps"] = outTraffic }
 
-	// Latency
+	// 3. Memory & Latency
 	if v, ok := itemMap["icmppingsec"]; ok && v != "" {
 		var val float64
 		fmt.Sscanf(v, "%f", &val)
 		data["latency_ms"] = val * 1000
 	}
-
-	// Memory
 	var totalMem, usedMem float64
 	for k, v := range itemMap {
-		if contains(k, "vm.memory.total") && v != "" {
-			fmt.Sscanf(v, "%f", &totalMem)
-		}
-		if contains(k, "vm.memory.used") && v != "" {
-			fmt.Sscanf(v, "%f", &usedMem)
-		}
+		if contains(k, "vm.memory.total") && v != "" { fmt.Sscanf(v, "%f", &totalMem) }
+		if contains(k, "vm.memory.used") && v != "" { fmt.Sscanf(v, "%f", &usedMem) }
 	}
-	if totalMem > 0 {
-		data["memory_percent"] = (usedMem / totalMem) * 100
-	}
+	if totalMem > 0 { data["memory_percent"] = (usedMem / totalMem) * 100 }
 
-	// Uptime
+	// 4. Asset Discovery (Model/Firmware/MAC/Vendor)
 	for k, v := range itemMap {
-		if (contains(k, "system.uptime") || contains(k, "hrSystemUptime")) && v != "" {
+		if contains(k, "system.uptime") && v != "" {
 			var val int64
 			fmt.Sscanf(v, "%d", &val)
 			data["uptime_seconds"] = val
-			break
 		}
 	}
-
-	// --- ASSET DISCOVERY ---
+	if mac, ok := itemMap["chassis.mac"]; ok && mac != "" { data["mac_address"] = mac }
+	if model, ok := itemMap["system.hw.model"]; ok && model != "" { data["model"] = model }
+	if fw, ok := itemMap["system.sw.os"]; ok && fw != "" { data["firmware_version"] = fw }
 	
-	// MAC Address
-	if mac, ok := itemMap["if1.mac"]; ok && mac != "" {
-		data["mac_address"] = mac
-	} else if mac, ok := itemMap["chassis.mac"]; ok && mac != "" {
-		data["mac_address"] = mac
-	} else {
-		for k, v := range itemMap {
-			if contains(k, "net.if.mac") && v != "" {
-				data["mac_address"] = v
-				break
-			}
-		}
-	}
-
-	// Model & Firmware
-	if model, ok := itemMap["system.hw.model"]; ok && model != "" {
-		data["model"] = model
-	} else if desc, ok := itemMap["system.descr"]; ok && desc != "" {
-		// Take first line of description as model
-		lines := strings.Split(desc, "\n")
-		data["model"] = strings.TrimSpace(lines[0])
-	}
-
-	if fw, ok := itemMap["system.sw.os[mtxrLicVersion.0]"]; ok && fw != "" {
-		data["firmware_version"] = fw
-	} else if fw, ok := itemMap["system.sw.os"]; ok && fw != "" {
-		data["firmware_version"] = fw
-	}
-
 	// Vendor Detection
 	if desc, ok := itemMap["system.descr"]; ok && desc != "" {
 		lowerDesc := strings.ToLower(desc)
-		if strings.Contains(lowerDesc, "mikrotik") {
-			data["vendor"] = "MikroTik"
-		} else if strings.Contains(lowerDesc, "cisco") {
-			data["vendor"] = "Cisco"
-		} else if strings.Contains(lowerDesc, "ruijie") {
-			data["vendor"] = "Ruijie"
-		} else if strings.Contains(lowerDesc, "ubiquiti") || strings.Contains(lowerDesc, "u-boot") {
-			data["vendor"] = "Ubiquiti"
+		if strings.Contains(lowerDesc, "mikrotik") { data["vendor"] = "MikroTik" }
+		else if strings.Contains(lowerDesc, "cisco") { data["vendor"] = "Cisco" }
+	}
+
+	// 5. PER-PORT INTERFACE METRICS
+	interfaceMap := make(map[string]map[string]any)
+	for k, v := range itemMap {
+		if v == "" { continue }
+		if strings.HasPrefix(k, "net.if.") {
+			parts := strings.SplitN(k, "[", 2)
+			if len(parts) < 2 { continue }
+			metricName := parts[0]
+			ifName := strings.TrimSuffix(parts[1], "]")
+			
+			if _, ok := interfaceMap[ifName]; !ok {
+				interfaceMap[ifName] = make(map[string]any)
+				interfaceMap[ifName]["name"] = ifName
+			}
+			var val float64
+			fmt.Sscanf(v, "%f", &val)
+			switch metricName {
+			case "net.if.in": interfaceMap[ifName]["traffic_in_bps"] = int64(val)
+			case "net.if.out": interfaceMap[ifName]["traffic_out_bps"] = int64(val)
+			case "net.if.speed": interfaceMap[ifName]["speed_bps"] = int64(val)
+			case "net.if.status":
+				statusStr := "unknown"
+				if val == 1 { statusStr = "up" } else if val == 2 { statusStr = "down" }
+				interfaceMap[ifName]["status"] = statusStr
+			}
 		}
+	}
+	if len(interfaceMap) > 0 {
+		interfaces := make([]any, 0, len(interfaceMap))
+		for _, ifData := range interfaceMap { interfaces = append(interfaces, ifData) }
+		data["interfaces"] = interfaces
 	}
 
 	return data

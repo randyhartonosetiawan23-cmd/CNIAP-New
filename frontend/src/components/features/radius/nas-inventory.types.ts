@@ -4,6 +4,35 @@ export type { NasHealthResult };
 export type NasRow = Nas & { 
     is_enabled?: boolean;
     has_secret?: boolean;
+    // [REAL-TIME TELEMETRY]
+    is_online?: boolean;
+    cpu_percent?: number;
+    memory_percent?: number;
+    storage_percent?: number;
+    latency_ms?: number;
+    packet_loss?: number;
+    uptime_seconds?: number;
+    uptime_human?: string;
+    traffic_in_bps?: number;
+    traffic_out_bps?: number;
+    packets_in?: number;
+    packets_out?: number;
+    last_seen?: string;
+    vendor?: string;
+    model?: string;
+    firmware_version?: string;
+    mac_address?: string;
+    active_sessions?: number;
+    interfaces?: Array<{
+        name: string;
+        index: number;
+        status: string;
+        speed_bps: number;
+        traffic_in_bps: number;
+        traffic_out_bps: number;
+        packets_in?: number;
+        packets_out?: number;
+    }>;
 };
 
 export type NasInventoryStatus = 'operational' | 'warning' | 'critical' | 'offline' | 'maintenance' | 'unmanaged';

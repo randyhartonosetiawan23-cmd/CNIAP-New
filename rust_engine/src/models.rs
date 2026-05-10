@@ -144,4 +144,20 @@ pub struct TelemetryUpdate {
     pub speed_in: i64,
     #[serde(default)]
     pub speed_out: i64,
+    #[serde(default)]
+    pub interfaces: Option<Vec<InterfaceMetric>>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct InterfaceMetric {
+    pub name: String,
+    pub index: i32,
+    pub status: String, // "up", "down", "testing", etc.
+    pub speed_bps: i64,
+    pub traffic_in_bps: i64,
+    pub traffic_out_bps: i64,
+    #[serde(default)]
+    pub packets_in: i64,
+    #[serde(default)]
+    pub packets_out: i64,
 }

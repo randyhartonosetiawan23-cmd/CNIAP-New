@@ -31,7 +31,7 @@ import { NasOperationalEvents } from '@/components/features/radius/nas/NasOperat
 import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
-import { AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import type { NasCreate, Site } from '@/types';
 import { exportNasXlsx, getAuthLogs } from '@/services/radiusApi';
 import { IconActivity as Activity } from '@tabler/icons-react';
@@ -92,6 +92,11 @@ export default function NasPage() {
     const [lastSyncTime, setLastSyncTime] = useState<string>('Never');
     const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+    const [telemetryTrend, setTelemetryTrend] = useState({
+        // Initial seeds representing roughly 12-24 hours of data (30-60 min intervals)
+        traffic: [120, 150, 180, 140, 160, 210, 190, 250, 230, 280, 310, 290, 320, 350, 380],
+        sessions: [400, 450, 420, 500, 550, 600, 580, 650, 700, 750, 820, 800, 850, 900, 920],
+    });
 
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
@@ -161,6 +166,22 @@ export default function NasPage() {
         }, 5000);
         return () => clearInterval(interval);
     }, [fetchNas]);
+
+    // [STABLE TREND] 30m Interval for Sparkline Data Points
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setTelemetryTrend(prev => {
+                const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
+                const totalSessions = nasList.reduce((acc, n) => acc + (n.active_sessions || 0), 0);
+                
+                return {
+                    traffic: [...prev.traffic, totalBps / 1000000].slice(-15),
+                    sessions: [...prev.sessions, totalSessions].slice(-15)
+                };
+            });
+        }, 30 * 60 * 1000); // 30 Minutes
+        return () => clearInterval(interval);
+    }, [nasList]);
 
     const filteredNasList = useMemo(() => {
         return nasList.filter(nas => {
@@ -289,7 +310,7 @@ export default function NasPage() {
                     
                     {/* 1. Observability Grid (Minimalist Stats) */}
                     <section className="bg-zinc-900 border-b border-zinc-800">
-                        <NasObservabilityGrid stats={stats} />
+                        <NasObservabilityGrid stats={stats} telemetryTrend={telemetryTrend} />
                     </section>
 
                     {/* 2. Main Workspace */}
@@ -319,50 +340,59 @@ export default function NasPage() {
                 </div>
             </main>
 
-            {/* Operational Detail Panel (UniFi style) */}
-            <AnimatePresence>
-                {activeNas && (
-                    <NasDetailPanel 
-                        nas={activeNas} 
-                        onClose={() => setActiveNas(null)} 
-                    />
-                )}
-            </AnimatePresence>
+            {/* Operational Detail Panel (Centered - No Animation) */}
+            {activeNas && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl">
+                        <NasDetailPanel 
+                            nas={activeNas} 
+                            onClose={() => setActiveNas(null)} 
+                        />
+                    </div>
+                </div>
+            )}
 
-            <NasCreateDrawer
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onSubmit={handleSubmit}
-                initialData={editingNas || {
-                    nasname: '',
-                    shortname: '',
-                    type: 'mikrotik',
-                    ports: 1812,
-                    server: null,
-                    community: 'public',
-                    snmp_version: 'v2c',
-                    snmp_port: 161,
-                    zabbix_host_id: null,
-                    rack_id: null,
-                    room_id: null,
-                    is_monitored: true,
-                    is_enabled: true,
-                    description: '',
-                    comment: '',
-                    tags: [],
-                    extra_data: {},
-                    aliases: [],
-                    site_id: null,
-                    rack_position: null,
-                    rack_face: 'front',
-                    secret: ''
-                } as NasCreate}
-                isEditing={!!editingNas}
-                sites={sites}
-                racks={racks}
-                rooms={rooms}
-                isSubmitting={isSubmitting}
-            />
+            {/* Registration Modal (Centered - No Animation) */}
+            {isModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="w-full max-w-2xl bg-zinc-950 border border-zinc-800 shadow-2xl">
+                        <NasCreateDrawer
+                            isOpen={isModalOpen}
+                            onClose={() => setIsModalOpen(false)}
+                            onSubmit={handleSubmit}
+                            initialData={editingNas || {
+                                nasname: '',
+                                shortname: '',
+                                type: 'mikrotik',
+                                ports: 1812,
+                                server: null,
+                                community: 'public',
+                                snmp_version: 'v2c',
+                                snmp_port: 161,
+                                zabbix_host_id: null,
+                                rack_id: null,
+                                room_id: null,
+                                is_monitored: true,
+                                is_enabled: true,
+                                description: '',
+                                comment: '',
+                                tags: [],
+                                extra_data: {},
+                                aliases: [],
+                                site_id: null,
+                                rack_position: null,
+                                rack_face: 'front',
+                                secret: ''
+                            } as NasCreate}
+                            isEditing={!!editingNas}
+                            sites={sites}
+                            racks={racks}
+                            rooms={rooms}
+                            isSubmitting={isSubmitting}
+                        />
+                    </div>
+                </div>
+            )}
 
             <NasImportDrawer
                 isOpen={isImportModalOpen}

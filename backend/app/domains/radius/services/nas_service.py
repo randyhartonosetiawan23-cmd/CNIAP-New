@@ -251,6 +251,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     "traffic_in_bps": db_status.traffic_in_bps,
                     "traffic_out_bps": db_status.traffic_out_bps,
                 })
+                # [NEW] Interface Metrics from JSONB
+                if db_status.extra and isinstance(db_status.extra, dict):
+                    if "interfaces" in db_status.extra:
+                        tel_data["interfaces"] = db_status.extra["interfaces"]
 
         # 2. Fallback / Enrichment from Zabbix (Slow Path)
         # If DB data is missing, stale, or incomplete, we call Zabbix
