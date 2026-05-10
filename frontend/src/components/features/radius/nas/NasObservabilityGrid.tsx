@@ -20,13 +20,14 @@ interface TrendWidgetProps {
     title: string;
     value: string;
     change?: string;
-    isPositive?: boolean;
+    negativeIsBad?: boolean;
     icon: React.ReactNode;
     color: 'success' | 'info' | 'live' | 'warning' | 'danger' | 'neutral';
     sparklineData?: number[];
+    subInfo?: string;
 }
 
-function TrendWidget({ title, value, change, isPositive, icon, color, sparklineData }: TrendWidgetProps) {
+function TrendWidget({ title, value, change, negativeIsBad = false, icon, color, sparklineData, subInfo }: TrendWidgetProps) {
     const colors = {
         success: 'text-emerald-400', // Emerald: Healthy/Sessions
         info: 'text-blue-400',       // Blue: Metrics/Info
@@ -45,6 +46,15 @@ function TrendWidget({ title, value, change, isPositive, icon, color, sparklineD
         neutral: 'text-zinc-500/70'
     };
 
+    const getChangeBadgeClass = (changeVal: string) => {
+        const num = parseFloat(changeVal);
+        if (num === 0) return "text-zinc-600 bg-zinc-950/30 border-zinc-800/20";
+        if (num > 0) return "text-emerald-500 bg-emerald-500/5 border-emerald-500/10";
+        // num < 0
+        if (negativeIsBad) return "text-rose-500 bg-rose-500/5 border-rose-500/10";
+        return "text-amber-500 bg-amber-500/5 border-amber-500/10";
+    };
+
     return (
         <div className="bg-[#111113] border-r border-zinc-800/50 p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all last:border-r-0">
             <div className="flex items-center justify-between">
@@ -52,15 +62,14 @@ function TrendWidget({ title, value, change, isPositive, icon, color, sparklineD
                     <span className={cn(iconColors[color])}>
                         {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
                     </span>
-                    <span className="text-[11px] font-black text-zinc-400 tracking-wider">
+                    <span className="text-[11px] font-black text-zinc-400 tracking-tight">
                         {title}
                     </span>
                 </div>
                 {change && (
                     <div className={cn(
                         "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded-sm border",
-                        parseFloat(change) === 0 ? "text-zinc-600 bg-zinc-950/30 border-zinc-800/20" :
-                            isPositive ? "text-emerald-500 bg-emerald-500/5 border-emerald-500/10" : "text-rose-500 bg-rose-500/5 border-rose-500/10"
+                        getChangeBadgeClass(change)
                     )}>
                         {parseFloat(change) > 0 ? '+' : ''}{change}%
                     </div>
@@ -68,18 +77,26 @@ function TrendWidget({ title, value, change, isPositive, icon, color, sparklineD
             </div>
 
             <div className="flex items-end justify-between gap-6">
-                <span className={cn("text-[24px] font-black tabular-nums leading-none tracking-tighter", color === 'neutral' ? 'text-zinc-100' : colors[color])}>
-                    {value}
-                </span>
+                <div className="flex flex-col gap-0.5">
+                    <span className={cn("text-[24px] font-black tabular-nums leading-none tracking-tighter", color === 'neutral' ? 'text-zinc-100' : colors[color])}>
+                        {value}
+                    </span>
+                    {subInfo && (
+                        <span className="text-[10px] text-zinc-500 tabular-nums">
+                            {subInfo}
+                        </span>
+                    )}
+                </div>
 
-                {sparklineData && sparklineData.length > 1 && sparklineData.some(v => v !== 0) && (
+                {sparklineData && sparklineData.length > 1 && (
                     <div className="flex-1 h-7 max-w-[80px] relative opacity-40">
                         {(() => {
                             const data = sparklineData!;
                             const maxVal = Math.max(...data) || 1;
+                            const allZero = data.every(v => v === 0);
                             const points = data.map((d, i) => {
                                 const x = (i / (data.length - 1)) * 100;
-                                const y = 40 - (d / maxVal) * 35; // Leave 5px padding
+                                const y = allZero ? 40 : 40 - (d / maxVal) * 35; // flat line at bottom when all zero
                                 return `${x} ${y}`;
                             }).join(' L ');
 
@@ -134,18 +151,18 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
     const alertColor: 'danger' | 'neutral' = stats.degraded > 0 ? 'danger' : 'neutral';
 
     return (
-        <div className="grid grid-cols-2 lg:grid-cols-5 bg-zinc-900 border-b border-zinc-800">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-900 border-b border-zinc-800">
             <TrendWidget
                 title="Total NAS Assets"
                 value={stats.total.toLocaleString()}
                 icon={<Activity />}
                 color="neutral"
+                subInfo={`${stats.online}/${stats.total} online`}
             />
             <TrendWidget
                 title="Network Traffic"
                 value={stats.throughput}
                 change={trafficChange}
-                isPositive={parseFloat(trafficChange) >= 0}
                 icon={<ArrowUpRight />}
                 color="live"
                 sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
@@ -154,13 +171,12 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
                 title="Active Sessions"
                 value={stats.sessions.toLocaleString()}
                 change={sessionsChange}
-                isPositive={parseFloat(sessionsChange) >= 0}
                 icon={<Users />}
                 color="success"
                 sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
             />
             <TrendWidget
-                title="System Alerts"
+                title="Degraded Nodes"
                 value={stats.degraded.toString()}
                 icon={<AlertCircle />}
                 color={alertColor}

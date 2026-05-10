@@ -366,9 +366,16 @@ export async function disconnectSession(
 /**
  * Get CoA Audit Logs for monitoring and troubleshooting
  */
-export async function getCoALogs(params?: { username?: string; limit?: number }) {
+export async function getCoALogs(params?: { 
+    username?: string; 
+    year?: number; 
+    month?: number; 
+    limit?: number 
+}) {
     const searchParams = new URLSearchParams();
     if (params?.username) searchParams.set("username", params.username);
+    if (params?.year) searchParams.set("year", params.year.toString());
+    if (params?.month) searchParams.set("month", params.month.toString());
     if (params?.limit) searchParams.set("limit", params.limit.toString());
 
     return apiFetch<CoAAudit[]>(`/radius/sessions/coa-logs?${searchParams}`);

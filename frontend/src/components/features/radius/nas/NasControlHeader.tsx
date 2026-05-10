@@ -13,64 +13,14 @@ import {
     IconRefresh as Refresh, 
     IconFilter as Filter, 
     IconDownload as Download,
-    IconActivity as Activity,
-    IconUsers as Users,
-    IconCircleCheck as CircleCheck,
-    IconCircleX as CircleX,
-    IconAlertTriangle as AlertTriangle,
     IconSearch as Search,
     IconDatabaseImport as Import,
-    IconChevronDown as ChevronDown,
     IconServer
 } from '@tabler/icons-react';
 
-interface OperationalMicroPanelProps {
-    label: string;
-    value: string | number;
-    subValue?: string;
-    status?: 'success' | 'warning' | 'danger' | 'info' | 'neutral';
-    icon?: React.ReactNode;
-}
-
-function OperationalMicroPanel({ label, value, subValue, status = 'neutral', icon }: OperationalMicroPanelProps) {
-    const statusColors = {
-        success: 'text-emerald-500',
-        warning: 'text-amber-500',
-        danger: 'text-rose-500',
-        info: 'text-blue-500',
-        neutral: 'text-zinc-500'
-    };
-
-    return (
-        <div className="flex flex-col gap-1 px-5 border-r border-zinc-800/50 last:border-0">
-            <span className="text-[10px] font-bold text-zinc-400 tracking-wider">
-                {label}
-            </span>
-            <div className="flex items-center gap-2">
-                <span className={cn("text-[14px] font-bold tabular-nums text-zinc-100 leading-none")}>
-                    {value}
-                </span>
-                {subValue && (
-                    <span className="text-[10px] font-medium text-zinc-500 leading-none">
-                        {subValue}
-                    </span>
-                )}
-            </div>
-        </div>
-    );
-}
+// OperationalMicroPanel removed as it's not currently used in the 3-zone layout
 
 interface NasControlHeaderProps {
-    stats: {
-        total: number;
-        online: number;
-        offline: number;
-        degraded: number;
-        sessions: number;
-        throughput: string;
-        failedAuth: number;
-        availability: number;
-    };
     query: string;
     onQueryChange: (q: string) => void;
     onAddNas: () => void;
@@ -80,10 +30,11 @@ interface NasControlHeaderProps {
     onFilterToggle: () => void;
     isApiHealthy: boolean;
     lastSyncTime: string;
+    isRefreshing?: boolean;
+    activeFilterCount?: number;
 }
 
 export function NasControlHeader({
-    stats,
     query,
     onQueryChange,
     onAddNas,
@@ -92,7 +43,9 @@ export function NasControlHeader({
     onExport,
     onFilterToggle,
     isApiHealthy,
-    lastSyncTime
+    lastSyncTime,
+    isRefreshing = false,
+    activeFilterCount = 0
 }: NasControlHeaderProps) {
     return (
         <header className="h-20 min-h-[80px] bg-[#111113] border-b border-zinc-800/50 px-8 flex items-center justify-between sticky top-0 z-50 shadow-lg shadow-black/20">
@@ -115,12 +68,12 @@ export function NasControlHeader({
                                         : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
                                 )} />
                                 <span className="text-[11px] text-zinc-400 font-semibold tracking-tight">
-                                    {isApiHealthy ? 'Auth Service: Active' : 'Auth Service: Offline'}
+                                    {isApiHealthy ? 'Auth service: Active' : 'Auth service: Offline'}
                                 </span>
                             </div>
                             <span className="text-zinc-800 font-bold text-[10px]">•</span>
                             <div className="flex items-center gap-2">
-                                <span className="text-[10px] text-zinc-400 font-bold tracking-tighter opacity-80">Last Sync</span>
+                                <span className="text-[10px] text-zinc-400 font-bold tracking-tighter opacity-80">Last sync</span>
                                 <span className="text-[11px] text-zinc-100 font-mono font-bold tracking-tight">{lastSyncTime}</span>
                             </div>
                         </div>
@@ -135,7 +88,7 @@ export function NasControlHeader({
                     <input 
                         type="text" 
                         placeholder="Search NAS (IP, Identity, Vendor)..." 
-                        className="bg-zinc-900/80 border border-zinc-800 pl-9 pr-4 h-10 w-48 lg:w-80 text-[12px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-700 focus:bg-zinc-900 transition-all rounded-none"
+                        className="bg-zinc-900/80 border border-zinc-800 pl-9 pr-4 h-10 w-48 md:w-64 lg:w-80 text-[12px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-700 focus:bg-zinc-900 transition-all rounded-none"
                         value={query}
                         onChange={(e) => onQueryChange(e.target.value)}
                     />
@@ -147,17 +100,32 @@ export function NasControlHeader({
                         className="h-10 px-4 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-2.5 text-[12px] font-medium rounded-sm whitespace-nowrap"
                     >
                         <Filter size={18} className="text-zinc-400" />
-                        <span className="hidden sm:inline">Filter Parameters</span>
+                        <span className="hidden sm:inline">Filter</span>
+                        {activeFilterCount > 0 && (
+                            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-[10px] font-bold text-zinc-950 leading-none">
+                                {activeFilterCount}
+                            </span>
+                        )}
                     </button>
 
                     <div className="w-px h-5 bg-zinc-800 mx-1" />
 
                     <button 
                         onClick={onRefresh}
-                        className="p-2.5 text-zinc-500 hover:text-zinc-200 transition-colors"
+                        className="h-10 px-3 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-2 text-[12px] font-medium rounded-sm"
                         title="Refresh"
                     >
-                        <Refresh size={20} />
+                        <Refresh size={20} className={cn(isRefreshing && "animate-spin")} />
+                        <span className="hidden sm:inline">Refresh</span>
+                    </button>
+
+                    <button 
+                        onClick={onExport}
+                        className="h-10 px-3 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-2 text-[12px] font-medium rounded-sm"
+                        title="Export registry"
+                    >
+                        <Download size={20} />
+                        <span className="hidden sm:inline">Export</span>
                     </button>
 
                     <button 
@@ -170,10 +138,11 @@ export function NasControlHeader({
 
                     <button 
                         onClick={onBatchImport}
-                        className="h-10 w-10 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center transition-all border border-zinc-700/50 rounded-sm"
-                        title="Batch Import"
+                        className="h-10 px-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center gap-2 transition-all border border-zinc-700/50 rounded-sm text-[12px] font-medium"
+                        title="Batch Import NAS"
                     >
                         <Import size={20} />
+                        <span className="hidden sm:inline">Import</span>
                     </button>
                 </div>
             </div>

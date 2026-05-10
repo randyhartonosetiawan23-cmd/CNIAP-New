@@ -658,16 +658,16 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
         },
         {
             "name": "Guest Limited",
-            "download_limit_kbps": 2048,  # 2 Mbps
-            "upload_limit_kbps": 1024,  # 1 Mbps
+            "download_limit_kbps": 15360,  # 15 Mbps (Upgraded as per User Request)
+            "upload_limit_kbps": 4096,   # 4 Mbps
             "allow_burst": True,
-            "burst_download_kbps": 5120,  # 5 Mbps burst
-            "burst_upload_kbps": 2048,  # 2 Mbps burst
-            "burst_threshold_download_kbps": 1536,
-            "burst_threshold_upload_kbps": 768,
+            "burst_download_kbps": 20480,  # 20 Mbps burst
+            "burst_upload_kbps": 8192,   # 8 Mbps burst
+            "burst_threshold_download_kbps": 10240,
+            "burst_threshold_upload_kbps": 3072,
             "burst_time_seconds": 15,
             "priority": 8,
-            "description": "Limited bandwidth for guest WiFi",
+            "description": "Upgraded guest bandwidth (15Mbps)",
         },
     ]
 
@@ -680,6 +680,12 @@ async def seed_internet_plans(session: AsyncSession) -> dict[str, int]:
         result = await session.execute(stmt)
         existing = result.scalars().first()
         if existing:
+            # [2026-05-10] CNIAP-Admin
+            # CHANGE: Update existing Guest profile if found (Idempotent update)
+            if bp_data["name"] == "Guest Limited":
+                existing.download_limit_kbps = bp_data["download_limit_kbps"]
+                existing.upload_limit_kbps = bp_data["upload_limit_kbps"]
+                session.add(existing)
             bp_map[bp_data["name"]] = existing.id
             bp_skipped += 1
             continue

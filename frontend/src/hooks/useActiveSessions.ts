@@ -1,4 +1,11 @@
-import { useState, useCallback, useEffect } from 'react';
+// [2026-05-10] Antigravity
+// CHANGE  : Refactored useActiveSessions to use TanStack Query
+// REASON  : Eliminate redundancy and implement NOC-grade data fetching patterns
+// IMPACT  : SessionMonitor, UserExplorer, RadiusDashboard
+// REF     : NOC-OPERATIONAL-REDESIGN
+
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { 
     getActiveSessions, 
     getSessionCounts, 
@@ -21,54 +28,51 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
         username, 
         nas_ip, 
         autoRefresh = true, 
-        refreshInterval = 30000 
+        refreshInterval = 15000 // NOC-standard 15s refresh
     } = options;
 
-    const [sessions, setSessions] = useState<ActiveSession[]>([]);
-    const [counts, setCounts] = useState<{ active_sessions: number; unique_users_today?: number }>({ active_sessions: 0 });
-    const [loading, setLoading] = useState(true);
+    const queryClient = useQueryClient();
     const { showSuccess, showError } = useToast();
     const { confirmAction } = useConfirmAction();
 
-    const fetchSessions = useCallback(async () => {
-        setLoading(true);
-        try {
-            const [sData, cData] = await Promise.all([
-                getActiveSessions({ username, nas_ip }),
-                getSessionCounts() as Promise<Record<string, number>>
-            ]);
-            setSessions(sData || []);
-            setCounts({
-                active_sessions: cData.active_sessions || 0,
-                unique_users_today: cData.unique_users_today
-            });
-        } catch {
-            showError("Session Fetch Error", "Could not retrieve active session list.");
-        } finally {
-            setLoading(false);
-        }
-    }, [username, nas_ip, showError]);
+    // Primary data query
+    const { 
+        data: sessions = [], 
+        isLoading: sessionsLoading, 
+        refetch: refreshSessions 
+    } = useQuery({
+        queryKey: ['radius', 'active-sessions', { username, nas_ip }],
+        queryFn: () => getActiveSessions({ username, nas_ip }),
+        refetchInterval: autoRefresh ? refreshInterval : false,
+        staleTime: 5000,
+    });
 
-    useEffect(() => {
-        const initFetch = async () => {
-            await fetchSessions();
-        };
-        
-        initFetch();
+    // Counts query
+    const { 
+        data: counts = { active_sessions: 0, unique_users_today: 0 }, 
+        isLoading: countsLoading 
+    } = useQuery({
+        queryKey: ['radius', 'session-counts'],
+        queryFn: getSessionCounts,
+        refetchInterval: autoRefresh ? refreshInterval : false,
+    });
 
-        if (autoRefresh) {
-            const interval = setInterval(fetchSessions, refreshInterval);
-            return () => clearInterval(interval);
-        }
-    }, [fetchSessions, autoRefresh, refreshInterval]);
+    const loading = sessionsLoading || countsLoading;
+
+    const refresh = useCallback(async () => {
+        await Promise.all([
+            refreshSessions(),
+            queryClient.invalidateQueries({ queryKey: ['radius', 'session-counts'] })
+        ]);
+    }, [refreshSessions, queryClient]);
 
     const handleDisconnect = async (session: ActiveSession) => {
         return new Promise<void>((resolve) => {
             confirmAction({
-                title: "Terminate Session",
-                message: `Are you sure you want to disconnect ${session.username}?`,
+                title: "Terminate session",
+                message: `Are you sure you want to disconnect ${session.username}? This will send a PoD (packet of disconnect) to ${session.nas_ip_address}.`,
                 type: 'danger',
-                confirmLabel: 'Disconnect',
+                confirmLabel: 'Terminate',
                 onConfirm: async () => {
                     try {
                         await disconnectSession({
@@ -76,11 +80,15 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
                             username: session.username,
                             session_id: session.acct_session_id || undefined
                         });
-                        showSuccess("CoA Sent", `Disconnect request for ${session.username} successful.`);
-                        await fetchSessions();
-                        resolve();
+                        showSuccess("Coa request sent", `Disconnect request for ${session.username} acknowledged by engine.`);
+                        
+                        // Optimistic invalidate
+                        setTimeout(() => {
+                            refresh();
+                            resolve();
+                        }, 1000);
                     } catch (error) {
-                        showError("CoA Failed", (error as Error).message);
+                        showError("Coa request failed", (error as Error).message);
                     }
                 }
             });
@@ -92,13 +100,16 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
             await changeBandwidth({
                 username: session.username,
                 nas_ip: session.nas_ip_address || '',
-                max_down_kbps: 51200,
+                max_down_kbps: 51200, // 50Mbps Boost
                 max_up_kbps: 51200
             });
-            showSuccess("CoA Sent", `Bandwidth boost applied to ${session.username}.`);
-            await fetchSessions();
+            showSuccess("Coa request sent", `Bandwidth boost applied to ${session.username}.`);
+            
+            // Invalidate trends and usage as well
+            queryClient.invalidateQueries({ queryKey: ['radius', 'usage-trends'] });
+            await refresh();
         } catch (error) {
-            showError("CoA Failed", (error as Error).message);
+            showError("Coa request failed", (error as Error).message);
         }
     };
 
@@ -106,8 +117,9 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
         sessions,
         counts,
         loading,
-        refresh: fetchSessions,
+        refresh,
         handleDisconnect,
         handleBoost
     };
 }
+

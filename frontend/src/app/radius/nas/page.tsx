@@ -11,7 +11,7 @@ import { apiFetch } from '@/lib/api-client';
 import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
 import { NasRegistrationModal } from '@/components/features/radius/nas/NasRegistrationModal';
-import { NasImportDrawer } from '@/components/features/radius/nas/NasImportDrawer';
+import { NasImportModal } from '@/components/features/radius/nas/NasImportModal';
 import { NasControlHeader } from '@/components/features/radius/nas/NasControlHeader';
 import { NasObservabilityGrid } from '@/components/features/radius/nas/NasObservabilityGrid';
 import { NasDetailModal } from '@/components/features/radius/nas/NasDetailModal';
@@ -28,6 +28,7 @@ import {
 import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
+import { useWebSocket, type WSEvent } from '@/hooks/useWebSocket';
 import type { NasCreate, Site } from '@/types';
 import { exportNasXlsx, getAuthLogs, getNetworkUsageTrends } from '@/services/radiusApi';
 
@@ -183,14 +184,42 @@ export default function NasPage() {
         void init();
     }, [fetchInfrastructure, fetchNas, fetchTrendData]);
 
-    // [REAL-TIME] 5s Sync
+    // [REAL-TIME] WebSocket Integration
+    // [2026-05-10] engineer@sistem.id
+    // CHANGE  : Added WebSocket listener for NasStatusChange events
+    // REASON  : Eliminate 5s UI latency for status/traffic updates
+    useWebSocket({
+        rooms: ['monitoring', 'dashboard'],
+        onEvent: useCallback((event: WSEvent) => {
+            if (event.type === 'NasStatusChange') {
+                const data = event.data as any;
+                setNasList(prev => prev.map(nas => {
+                    if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
+                        return {
+                            ...nas,
+                            is_online: data.is_online,
+                            traffic_in_bps: data.traffic_in_bps ?? nas.traffic_in_bps,
+                            traffic_out_bps: data.traffic_out_bps ?? nas.traffic_out_bps,
+                            cpu_percent: data.cpu_percent ?? nas.cpu_percent,
+                            memory_percent: data.memory_percent ?? nas.memory_percent,
+                            active_sessions: data.active_sessions ?? nas.active_sessions,
+                            last_seen: data.timestamp
+                        };
+                    }
+                    return nas;
+                }));
+            }
+        }, [])
+    });
+
+    // [FALLBACK] 30s Sync (Reduced from 5s since WS handles real-time updates)
     useEffect(() => {
         const interval = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 void fetchNas({ silent: true });
                 updateLiveTrend();
             }
-        }, 5000);
+        }, 30000);
         return () => clearInterval(interval);
     }, [fetchNas, updateLiveTrend]);
 
@@ -210,7 +239,8 @@ export default function NasPage() {
             const site = sites.find(s => s.id === nas.site_id);
             const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas));
             const matchesVendor = inventoryFilters.vendors.length === 0 || inventoryFilters.vendors.includes(nas.type || 'other');
-            return matchQuery(nas, site?.name || null, inventoryFilters.query) && matchesStatus && matchesVendor;
+            const matchesZone = inventoryFilters.zones.length === 0 || (nas.site_id && inventoryFilters.zones.includes(nas.site_id.toString()));
+            return matchQuery(nas, site?.name || null, inventoryFilters.query) && matchesStatus && matchesVendor && matchesZone;
         });
     }, [nasList, sites, inventoryFilters]);
 
@@ -277,7 +307,7 @@ export default function NasPage() {
             confirmDelete(`${selectedNas.length} Assets`, async () => {
                 try {
                     await Promise.all(selectedNas.map(n => apiFetch(`/radius/nas/${n.id}`, { method: 'DELETE' })));
-                    showSuccess('Bulk decommission complete.');
+                    showSuccess('Batch decommission complete.');
                     setSelectedNas([]);
                     fetchNas();
                 } catch { showError('Some operations failed.'); }
@@ -291,10 +321,10 @@ export default function NasPage() {
                 method: 'PATCH',
                 body: JSON.stringify({ is_enabled: action === 'enable' })
             })));
-            showSuccess(`Bulk ${action} complete.`);
+            showSuccess(`Batch ${action} complete.`);
             setSelectedNas([]);
             fetchNas();
-        } catch { showError('Bulk update failed.'); } finally { setIsRefreshing(false); }
+        } catch { showError('Orchestration failed.'); } finally { setIsRefreshing(false); }
     };
 
     const handleExport = async () => {
@@ -307,7 +337,6 @@ export default function NasPage() {
     return (
         <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
             <NasControlHeader 
-                stats={stats}
                 query={inventoryFilters.query}
                 onQueryChange={(q) => setInventoryFilters({ ...inventoryFilters, query: q })}
                 onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
@@ -317,6 +346,13 @@ export default function NasPage() {
                 onFilterToggle={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
                 isApiHealthy={isApiHealthy}
                 lastSyncTime={lastSyncTime}
+                isRefreshing={isRefreshing}
+                activeFilterCount={
+                    (inventoryFilters.statuses.length > 0 ? 1 : 0) +
+                    (inventoryFilters.vendors.length > 0 ? 1 : 0) +
+                    (inventoryFilters.zones.length > 0 ? 1 : 0) +
+                    (inventoryFilters.query.trim().length > 0 ? 1 : 0)
+                }
             />
 
             <NasFilterPanel 
@@ -325,6 +361,7 @@ export default function NasPage() {
                 filters={inventoryFilters}
                 onFiltersChange={setInventoryFilters}
                 sites={sites}
+                nasList={nasList}
             />
 
             <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
@@ -372,6 +409,14 @@ export default function NasPage() {
                                     selectedNas={selectedNas}
                                     onSelectionChange={setSelectedNas}
                                     hidePagination={true}
+                                    onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
+                                    hasActiveFilters={
+                                        inventoryFilters.statuses.length > 0 ||
+                                        inventoryFilters.vendors.length > 0 ||
+                                        inventoryFilters.zones.length > 0 ||
+                                        inventoryFilters.query.trim().length > 0
+                                    }
+                                    onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
                                 />
                             </div>
                         </div>
@@ -415,16 +460,15 @@ export default function NasPage() {
                 } as NasCreate}
                 isEditing={!!editingNas}
                 sites={sites}
-                racks={racks as any}
-                rooms={rooms as any}
+                racks={racks as never[]}
+                rooms={rooms as never[]}
                 isSubmitting={isSubmitting}
             />
 
-            <NasImportDrawer
+            <NasImportModal
                 isOpen={isImportModalOpen}
                 onClose={() => setIsImportModalOpen(false)}
                 onSuccess={fetchNas}
-                title="Batch Node Ingestion"
             />
         </div>
     );

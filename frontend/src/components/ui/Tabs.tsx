@@ -55,7 +55,7 @@ export function Tabs({ tabs, defaultTab, onChange, className = '' }: TabsProps) 
                         key={tab.id}
                         onClick={() => handleTabChange(tab.id)}
                         className={cn(
-                            "relative px-4 py-2 text-xs font-bold tracking-tight transition-all rounded-none uppercase select-none focus-ring",
+                            "relative px-4 py-2 text-xs font-bold tracking-tight transition-all rounded-none select-none focus-ring",
                             activeTab === tab.id ? "text-primary" : "text-foreground-muted hover:text-foreground-secondary"
                         )}
                     >

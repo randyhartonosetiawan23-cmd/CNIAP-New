@@ -53,36 +53,36 @@ export function RadiusQuickActions() {
 
     const actions = [
         {
-            name: "Update Quota",
+            name: "Update quota",
             icon: ShieldAlert,
             color: "text-amber-500",
             bg: "bg-amber-500/10",
-            onClick: () => handleAction("Update Quota", enforceQuotas, "Quota Enforcement Successful"),
+            onClick: () => handleAction("Update quota", enforceQuotas, "Quota enforcement successful"),
             description: "Disconnect users exceeding bandwidth limits."
         },
         {
-            name: "Reconcile Stale",
+            name: "Reconcile stale",
             icon: Database,
             color: "text-blue-500",
             bg: "bg-blue-500/10",
-            onClick: () => handleAction("Reconcile Stale", () => reconcileStaleSessions(60), "Stale Session Cleanup Successful"),
+            onClick: () => handleAction("Reconcile stale", () => reconcileStaleSessions(60), "Stale session cleanup successful"),
             description: "Clear ghost sessions inactive for > 60m."
         },
         {
-            name: "Export NAS Data",
+            name: "Export nas data",
             icon: Download,
             color: "text-emerald-500",
             bg: "bg-emerald-500/10",
             onClick: () => exportNasXlsx(),
-            description: "Download NAS inventory in XLSX format."
+            description: "Download nas inventory in xlsx format."
         }
     ];
 
     return (
         <section className="space-y-3">
             <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-zinc-100">Quick Actions</h3>
-                <p className="text-xs text-zinc-500">RADIUS administrative operations</p>
+                <h3 className="text-base font-semibold text-zinc-100">Quick actions</h3>
+                <p className="text-xs text-zinc-500">Radius administrative operations</p>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {actions.map((action) => (

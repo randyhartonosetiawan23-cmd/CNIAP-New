@@ -138,7 +138,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                                     color === 'danger' ? "bg-destructive shadow-destructive/40" :
                                     "bg-primary shadow-primary/40"
                                 )} />
-                                <div className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] group-hover:text-foreground-secondary transition-colors">
+                                <div className="text-[10px] font-bold text-muted-foreground tracking-tight group-hover:text-foreground-secondary transition-colors">
                                     {title}
                                 </div>
                             </div>
@@ -155,7 +155,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                                     {value}
                                 </span>
                                 {subValue && (
-                                    <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">
+                                    <span className="text-[9px] font-black text-zinc-600 tracking-widest">
                                         {subValue}
                                     </span>
                                 )}
@@ -172,11 +172,11 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                         
                         {trendObj && (
                             <div className={cn(
-                                "text-[9px] font-black tracking-widest uppercase flex items-center gap-1.5 transition-colors",
+                                "text-[9px] font-black tracking-widest flex items-center gap-1.5 transition-colors",
                                 trendObj.isPositive ? "text-success/60 group-hover:text-success" : "text-destructive/60 group-hover:text-destructive"
                             )}>
                                 {trendObj.isPositive ? <ArrowUpRight size={11} strokeWidth={3} /> : <ArrowDownRight size={11} strokeWidth={3} />}
-                                {trendObj.value}% {trendObj.label || 'PERFORMANCE'}
+                                {trendObj.value}% {trendObj.label || 'Performance'}
                             </div>
                         )}
                     </div>

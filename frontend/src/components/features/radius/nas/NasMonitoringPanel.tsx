@@ -1,14 +1,14 @@
 "use client";
 
 import React from "react";
-import { 
-    Activity, 
-    Zap, 
-    Server, 
-    Shield, 
-    Database,
-    Network
-} from "lucide-react";
+import {
+  IconActivity,
+  IconBolt,
+  IconServer,
+  IconShield,
+  IconDatabase,
+  IconNetwork,
+} from '@tabler/icons-react';
 import { Card } from "@/components/ui/Card";
 import { IndustrialMetricCard } from "@/components/ui/IndustrialMetricCard";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
@@ -57,7 +57,7 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
             <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                     <div className="flex items-center gap-2 text-[11px] font-bold tracking-tight text-zinc-400">
-                        <Activity size={14} className="text-rose-500" />
+                        <IconActivity size={14} className="text-rose-500" />
                         Hardware Resource Plane
                     </div>
                     <div className="text-[10px] font-mono text-zinc-500 bg-zinc-900/50 px-2 py-0.5 rounded border border-zinc-800/50">
@@ -69,21 +69,21 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
                         title="CPU Compute"
                         value={`${cpuUsage.toFixed(1)}%`}
                         subValue="System Load"
-                        icon={<Activity size={16} />}
+                        icon={<IconActivity size={16} />}
                         color={cpuUsage > 80 ? "danger" : cpuUsage > 60 ? "warning" : "neutral"}
                     />
                     <IndustrialMetricCard
                         title="Memory Heap"
                         value={`${memUsage.toFixed(1)}%`}
                         subValue="RAM Usage"
-                        icon={<Database size={16} />}
+                        icon={<IconDatabase size={16} />}
                         color={memUsage > 90 ? "danger" : memUsage > 75 ? "warning" : "info"}
                     />
                     <IndustrialMetricCard
                         title="Network Delay"
                         value={`${latency.toFixed(1)}ms`}
                         subValue="MS Latency"
-                        icon={<Zap size={16} />}
+                        icon={<IconBolt size={16} />}
                         color={latency > 100 ? "warning" : "success"}
                     />
                 </div>
@@ -93,7 +93,7 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
             <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                     <div className="flex items-center gap-2 text-[11px] font-bold tracking-tight text-zinc-400">
-                        <Network size={14} className="text-blue-500" />
+                        <IconNetwork size={14} className="text-blue-500" />
                         Throughput Trend Analysis
                     </div>
                 </div>
@@ -110,7 +110,7 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card className="p-6 bg-zinc-950 border-zinc-800">
                     <div className="flex items-center gap-3 mb-6">
-                        <Server size={14} className="text-zinc-500" />
+                        <IconServer size={14} className="text-zinc-500" />
                         <span className="text-[11px] font-bold tracking-tight text-zinc-400">Infrastructure Context</span>
                     </div>
                     <div className="grid grid-cols-2 gap-y-6">
@@ -143,7 +143,7 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
 
                 <Card className="p-6 bg-zinc-950 border-zinc-800 flex flex-col justify-center items-center text-center">
                     <div className="p-4 rounded-full bg-emerald-500/5 border border-emerald-500/10 mb-4">
-                        <Shield size={32} className="text-emerald-500/40" />
+                        <IconShield size={32} className="text-emerald-500/40" />
                     </div>
                     <h4 className="text-[11px] font-bold tracking-tight text-zinc-400 uppercase tracking-widest">Security State</h4>
                     <p className="text-lg font-bold text-zinc-100 tracking-tight mt-1">

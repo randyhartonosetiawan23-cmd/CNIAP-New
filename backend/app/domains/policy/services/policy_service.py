@@ -56,6 +56,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         """Get all active rules for a scope, ordered by priority.
         Used by evaluation engine at runtime.
         """
+        logger.info("policy.get_active_rules.start", scope=str(scope), scope_type=str(type(scope)))
         stmt = (
             select(PolicyRule)
             .where(
@@ -66,7 +67,9 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             .order_by(PolicyRule.priority.asc())  # 1 = Highest Priority
         )
         res = await session.execute(stmt)
-        return list(res.scalars().all())
+        rules = list(res.scalars().all())
+        logger.info("policy.get_active_rules.finish", scope=str(scope), count=len(rules))
+        return rules
 
     async def sync_all_active_policies(self, session: AsyncSession) -> int:
         """[SYNC] Force push all active rules to Rust Engine.
@@ -509,7 +512,9 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
 
         # Perform comparison
         try:
-            return self._compare(operator, actual, expected)
+            result = self._compare(operator, actual, expected)
+            logger.info("policy.condition.eval", field=field, actual=actual, operator=operator, expected=expected, is_match=result)
+            return result
         except Exception as e:
             logger.warning(
                 "policy.condition.error",

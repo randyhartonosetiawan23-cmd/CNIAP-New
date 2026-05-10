@@ -1542,13 +1542,23 @@ async def change_session_bandwidth(
 async def get_coa_logs(
     session: deps.SessionDep,
     username: str | None = None,
+    year: int | None = None,
+    month: int | None = None,
     limit: int = 50,
 ) -> StandardJSONResponse:
     """Retrieve audit history of CoA requests (Disconnect/Change Bandwidth)."""
-    stmt = select(CoAAudit).order_by(CoAAudit.created_at.desc()).limit(limit)
+    stmt = select(CoAAudit).order_by(CoAAudit.created_at.desc())
+    
     if username:
         stmt = stmt.where(func.lower(CoAAudit.username) == func.lower(username))
+    
+    # [2026-05-10] Antigravity: Added temporal filtering for NOC forensics
+    if year:
+        stmt = stmt.where(func.extract('year', CoAAudit.created_at) == year)
+    if month:
+        stmt = stmt.where(func.extract('month', CoAAudit.created_at) == month)
 
+    stmt = stmt.limit(limit)
     logs = (await session.execute(stmt)).scalars().all()
     # [FIX] Enhanced logging for forensic visibility
     log_content = [log.model_dump() for log in logs]

@@ -21,37 +21,37 @@ interface UserStatsProps {
 export function UserStats({ stats, loading }: UserStatsProps) {
     const cards = [
         {
-            title: "Registry Population",
+            title: "Registry population",
             value: stats.total,
-            subValue: "Total Identities",
+            subValue: "Total identities",
             icon: <UserCircle />,
             color: "neutral" as const
         },
         {
-            title: "Active Identities",
+            title: "Active identities",
             value: stats.active,
-            subValue: "Online Sessions",
+            subValue: "Online sessions",
             icon: <Activity />,
             color: "success" as const
         },
         {
-            title: "Access Restricted",
+            title: "Access restricted",
             value: stats.restricted,
-            subValue: "Disabled Accounts",
+            subValue: "Disabled accounts",
             icon: <ShieldLock />,
             color: "warning" as const
         },
         {
-            title: "Registry Integrity",
+            title: "Registry integrity",
             value: `${stats.compliance}%`,
-            subValue: "Policy Compliant",
+            subValue: "Policy compliant",
             icon: <ShieldLock />,
             color: "info" as const
         },
         {
-            title: "Recent Registration",
+            title: "Recent registration",
             value: stats.recentProvisioning,
-            subValue: "Last 24 Hours",
+            subValue: "Last 24 hours",
             icon: <UserCircle />,
             color: "neutral" as const
         }

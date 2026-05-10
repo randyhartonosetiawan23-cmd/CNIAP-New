@@ -83,6 +83,21 @@ pub enum WebSocketEvent {
         queue_depth: u64,
         timestamp: DateTime<Utc>,
     },
+    /// NAS device status change (online/offline/degraded)
+    /// Broadcast when Go Engine SNMP Poller detects a status change.
+    NasStatusChange {
+        nas_id: i32,
+        nas_ip: String,
+        nas_name: String,
+        status: String,        // "online" | "offline" | "degraded"
+        traffic_in_bps: i64,
+        traffic_out_bps: i64,
+        cpu_percent: f64,
+        memory_percent: f64,
+        active_sessions: i32,
+        latency_ms: f64,
+        timestamp: DateTime<Utc>,
+    },
     Ping,
     Pong,
 }
@@ -324,6 +339,36 @@ pub fn broadcast_policy_hit(
         rule_name: rule_name.to_string(),
         source_ip: source_ip.to_string(),
         action: action.to_string(),
+        timestamp: Utc::now(),
+    });
+}
+
+/// Broadcast NAS status change to all connected frontend clients.
+/// Called by TelemetryConsumer after processing a Go Engine telemetry update.
+pub fn broadcast_nas_status_change(
+    hub: &Arc<WebSocketHub>,
+    nas_id: i32,
+    nas_ip: &str,
+    nas_name: &str,
+    status: &str,
+    traffic_in_bps: i64,
+    traffic_out_bps: i64,
+    cpu_percent: f64,
+    memory_percent: f64,
+    active_sessions: i32,
+    latency_ms: f64,
+) {
+    hub.broadcast(WebSocketEvent::NasStatusChange {
+        nas_id,
+        nas_ip: nas_ip.to_string(),
+        nas_name: nas_name.to_string(),
+        status: status.to_string(),
+        traffic_in_bps,
+        traffic_out_bps,
+        cpu_percent,
+        memory_percent,
+        active_sessions,
+        latency_ms,
         timestamp: Utc::now(),
     });
 }

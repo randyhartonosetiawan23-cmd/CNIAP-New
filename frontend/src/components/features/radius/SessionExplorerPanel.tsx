@@ -1,63 +1,46 @@
+// [2026-05-10] Antigravity
+// CHANGE  : Modernized SessionExplorerPanel for high-density forensic lookup
+// REASON  : User feedback: align UI/UX patterns, eliminate legacy code, enforce industrial aesthetics
+// IMPACT  : RADIUS Session Explorer tab
+// REF     : NOC-UI-CONSISTENCY
+
 "use client";
 
-/**
- * Lightweight session list (legacy Session Explorer) — same data as Operations tab,
- * simplified table for quick NAS/IP lookup and single disconnect.
- */
-
-import { apiFetch } from "@/lib/api-client";
-import { getActiveSessions } from "@/services/radiusApi";
-import { Activity, Clock, Globe, Loader2, Monitor, RefreshCw, Search, Wifi, WifiOff } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useToast } from "@/context/ToastContext";
-import { useConfirmAction } from "@/hooks/useConfirmAction";
-
-import type { ActiveSession } from "@/services/radiusApi";
-
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { getActiveSessions } from '@/services/radiusApi';
+import { DataTable, type Column } from '@/components/ui/DataTable';
+import { 
+    IconSearch as Search,
+    IconWifiOff as WifiOff,
+    IconClock as Clock,
+    IconServer as Server,
+    IconUser as User,
+    IconActivity as Activity
+} from '@tabler/icons-react';
+import { formatBytes, formatDuration } from '@/lib/formatters';
+import { useToast } from '@/context/ToastContext';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
+import { apiFetch } from '@/lib/api-client';
+import type { ActiveSession } from '@/services/radiusApi';
 
 export function SessionExplorerPanel() {
-    const [sessions, setSessions] = useState<ActiveSession[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [search, setSearch] = useState("");
-    const [disconnecting, setDisconnecting] = useState<string | null>(null);
     const { showSuccess, showError } = useToast();
     const { confirmAction } = useConfirmAction();
 
-    const fetchSessions = async (isRefresh = false) => {
-        if (isRefresh) setRefreshing(true);
-        try {
-            const data = await getActiveSessions({ limit: 100 });
-            setSessions(data);
-        } catch (error) {
-            console.error("Failed to fetch sessions", error);
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    };
-
-    useEffect(() => {
-        const initialTimer = setTimeout(() => {
-            void fetchSessions();
-        }, 0);
-        const interval = setInterval(() => {
-            void fetchSessions(true);
-        }, 30000);
-        return () => {
-            clearTimeout(initialTimer);
-            clearInterval(interval);
-        };
-    }, []);
+    const { data: sessions = [], isLoading, refetch } = useQuery({
+        queryKey: ['radius', 'sessions', 'active', 'explorer'],
+        queryFn: () => getActiveSessions({ limit: 200 }),
+        refetchInterval: 30000,
+    });
 
     const handleDisconnect = (session: ActiveSession) => {
         confirmAction({
-            title: "Disconnect User?",
-            message: `Are you sure you want to disconnect ${session.username}? This will immediately terminate their active session.`,
+            title: "Disconnect User Session?",
+            message: `Are you sure you want to terminate the active session for ${session.username}?`,
             type: "danger",
             confirmLabel: "Disconnect",
             onConfirm: async () => {
-                setDisconnecting(session.acct_session_id);
                 try {
                     await apiFetch("/radius/sessions/disconnect", {
                         method: "POST",
@@ -68,177 +51,128 @@ export function SessionExplorerPanel() {
                             session_id: session.acct_session_id,
                         }),
                     });
-                    setSessions((prev) => prev.filter((s) => s.acct_session_id !== session.acct_session_id));
                     showSuccess("Session Terminated", `User ${session.username} has been disconnected.`);
+                    refetch();
                 } catch (error: unknown) {
                     showError("Disconnect Failed", error instanceof Error ? error.message : "Error disconnecting session");
-                } finally {
-                    setDisconnecting(null);
                 }
             },
         });
     };
 
-    const formatBytes = (bytes: number) => {
-        if (bytes === 0) return "0 B";
-        const k = 1024;
-        const sizes = ["B", "KB", "MB", "GB", "TB"];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-    };
+    const columns = useMemo((): Column<ActiveSession & { id: string }>[] => [
+        {
+            header: 'Identification',
+            columns: [
+                {
+                    header: 'User Principal',
+                    sortable: true,
+                    cell: (s) => (
+                        <div className="flex items-center gap-2 py-0.5">
+                            <User size={12} className="text-zinc-500" />
+                            <span className="font-bold text-zinc-100 text-[12px] tabular-nums">{s.username}</span>
+                        </div>
+                    )
+                }
+            ]
+        },
+        {
+            header: 'Network Topology',
+            columns: [
+                {
+                    header: 'Gateway Ip',
+                    cell: (s) => (
+                        <div className="flex items-center gap-2">
+                            <Server size={12} className="text-zinc-600" />
+                            <span className="text-[11px] text-zinc-400 font-mono">{s.nas_ip_address}</span>
+                        </div>
+                    )
+                },
+                {
+                    header: 'Station Ip',
+                    cell: (s) => (
+                        <span className="text-[11px] text-blue-400 font-mono font-bold">{s.framed_ip_address || '0.0.0.0'}</span>
+                    )
+                }
+            ]
+        },
+        {
+            header: 'Telemetry',
+            columns: [
+                {
+                    header: 'Uptime',
+                    cell: (s) => (
+                        <div className="flex items-center gap-2">
+                            <Clock size={12} className="text-zinc-600" />
+                            <span className="text-[11px] text-zinc-400 tabular-nums font-medium">
+                                {formatDuration(s.duration_seconds || 0)}
+                            </span>
+                        </div>
+                    )
+                },
+                {
+                    header: 'Traffic (In/Out)',
+                    align: 'right',
+                    cell: (s) => (
+                        <div className="flex items-center gap-3 tabular-nums text-[10px] font-bold">
+                            <span className="text-emerald-500">rx: {formatBytes(s.acct_output_octets)}</span>
+                            <span className="text-blue-500">tx: {formatBytes(s.acct_input_octets)}</span>
+                        </div>
+                    )
+                }
+            ]
+        }
+    ], []);
 
-    const formatDuration = (seconds: number) => {
-        const h = Math.floor(seconds / 3600);
-        const m = Math.floor((seconds % 3600) / 60);
-        const s = seconds % 60;
-        return `${h}h ${m}m ${s}s`;
-    };
-
-    const filtered = sessions.filter(
-        (s) =>
-            s.username.toLowerCase().includes(search.toLowerCase()) ||
-            s.framed_ip_address?.includes(search) ||
-            s.nas_ip_address?.includes(search)
-    );
+    const mappedData = useMemo(() => sessions.map((s, i) => ({
+        ...s,
+        id: s.acct_session_id || `exp-${i}`
+    })), [sessions]);
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h2 className="text-lg font-semibold tracking-tight text-foreground">Session Explorer</h2>
-                    <p className="text-sm mt-1 text-foreground-muted">Quick lookup and disconnect (30s refresh)</p>
-                </div>
-                <div className="flex items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={() => fetchSessions(true)}
-                        disabled={refreshing}
-                        className="p-2 rounded-xl hover:bg-muted transition-colors text-foreground-muted"
-                        title="Refresh"
-                    >
-                        <RefreshCw className={`w-5 h-5 ${refreshing ? "animate-spin" : ""}`} />
-                    </button>
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
-                        <input
-                            type="text"
-                            placeholder="Search sessions..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="pl-9 pr-4 py-2 rounded-xl border border-border bg-background text-sm w-full md:w-64 text-foreground"
-                        />
+        <div className="space-y-4">
+            <div className="bg-[#0c0c0e] border border-zinc-800/60 overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-2 bg-[#0f0f11] border-b border-zinc-800/60">
+                    <div className="flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-blue-500" />
+                        <h2 className="text-[11px] font-bold text-zinc-400 tracking-tight uppercase tracking-widest">Forensic Lookup Grid</h2>
+                    </div>
+                    <div className="text-[10px] font-bold text-zinc-600 tabular-nums">
+                        Sync Interval: 30s
                     </div>
                 </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="p-6 rounded-2xl border border-border bg-card">
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400">
-                            <Activity className="w-6 h-6" />
-                        </div>
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">Total Active</p>
-                            <h3 className="text-2xl font-bold text-foreground">{sessions.length}</h3>
-                        </div>
-                    </div>
-                </div>
-                <div className="p-6 rounded-2xl border border-border bg-card">
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 rounded-xl bg-purple-500/10 text-purple-400">
-                            <Globe className="w-6 h-6" />
-                        </div>
-                        <div>
-                            <p className="text-sm font-medium text-muted-foreground">Bandwidth (cumulative)</p>
-                            <h3 className="text-2xl font-bold text-foreground">
-                                {formatBytes(sessions.reduce((acc, s) => acc + s.acct_input_octets + s.acct_output_octets, 0))}
-                            </h3>
-                        </div>
-                    </div>
-                </div>
-                <div className="p-6 rounded-2xl border border-border bg-card">
-                    <div className="p-3 rounded-xl bg-green-500/10 text-green-400 w-fit mb-2">
-                        <Wifi className="w-6 h-6" />
-                    </div>
-                    <p className="text-xs text-muted-foreground">Explorer</p>
-                    <p className="text-sm font-medium text-green-500">Live</p>
-                </div>
-            </div>
-
-            <div className="rounded-2xl border border-border overflow-hidden bg-card">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-border bg-muted/50">
-                                <th className="px-6 py-4 font-medium text-muted-foreground">User</th>
-                                <th className="px-6 py-4 font-medium text-muted-foreground">NAS</th>
-                                <th className="px-6 py-4 font-medium text-muted-foreground">IP</th>
-                                <th className="px-6 py-4 font-medium text-muted-foreground">Usage</th>
-                                <th className="px-6 py-4 font-medium text-muted-foreground">Duration</th>
-                                <th className="px-6 py-4 font-medium text-muted-foreground text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">
-                                        <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
-                                        Loading sessions...
-                                    </td>
-                                </tr>
-                            ) : filtered.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">
-                                        No active sessions found.
-                                    </td>
-                                </tr>
-                            ) : (
-                                filtered.map((session) => (
-                                    <tr key={session.acct_session_id} className="hover:bg-muted/40 transition-colors">
-                                        <td className="px-6 py-4 font-medium text-foreground">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
-                                                    <Monitor className="w-4 h-4 text-muted-foreground" />
-                                                </div>
-                                                {session.username}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 text-muted-foreground">{session.nas_ip_address}</td>
-                                        <td className="px-6 py-4 font-mono text-muted-foreground">{session.framed_ip_address}</td>
-                                        <td className="px-6 py-4 text-muted-foreground">
-                                            <div className="flex flex-col text-xs">
-                                                <span>↓ {formatBytes(session.acct_input_octets)}</span>
-                                                <span>↑ {formatBytes(session.acct_output_octets)}</span>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 text-muted-foreground font-mono">
-                                            <div className="flex items-center gap-1.5 ">
-                                                <Clock className="w-3 h-3 opacity-50" />
-                                                {formatDuration(session.duration_seconds ?? 0)}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDisconnect(session)}
-                                                disabled={disconnecting === session.acct_session_id}
-                                                className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-500 transition-colors"
-                                                title="Disconnect Session"
-                                            >
-                                                {disconnecting === session.acct_session_id ? (
-                                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                                ) : (
-                                                    <WifiOff className="w-4 h-4" />
-                                                )}
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                <DataTable
+                    data={mappedData}
+                    columns={columns}
+                    loading={isLoading}
+                    onRefresh={refetch}
+                    enableSearch
+                    searchPlaceholder="Search by Principal, IP, or Gateway..."
+                    density="compact"
+                    borderless
+                    rowClassName="group"
+                    actions={(s) => (
+                        <button
+                            onClick={() => handleDisconnect(s)}
+                            className="p-1.5 text-zinc-600 hover:text-rose-500 hover:bg-rose-500/10 transition-all opacity-0 group-hover:opacity-100"
+                            title="Emergency Disconnect"
+                        >
+                            <WifiOff size={14} />
+                        </button>
+                    )}
+                    footer={(table) => (
+                        <td colSpan={10} className="px-4 py-2 bg-[#0c0c0e] border-t border-zinc-800/50">
+                            <div className="flex items-center justify-between text-[10px] font-bold text-zinc-700 tracking-tight">
+                                <span>High-Density Forensic Data Stream</span>
+                                <span>Total {table.getFilteredRowModel().rows.length} Sessions Indexed</span>
+                            </div>
+                        </td>
+                    )}
+                />
             </div>
         </div>
     );
+}
+ );
 }

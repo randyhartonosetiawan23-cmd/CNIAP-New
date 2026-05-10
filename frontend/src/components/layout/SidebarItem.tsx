@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useLayout } from "@/context/LayoutContext";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/config/navigation";
@@ -51,7 +51,6 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
     const searchParams = useSearchParams();
     const { toggleSidebar, isMobile } = useLayout();
     const [isOpen, setIsOpen] = useState(false);
-    const [prevPath, setPrevPath] = useState(pathname);
 
     const isActive = useMemo(() =>
         pathMatchesNav(item.path, pathname, searchParams) ||
@@ -61,20 +60,16 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
     const isExactActive = useMemo(() => pathMatchesNav(item.path, pathname, searchParams), [item.path, pathname, searchParams]);
     const hasChildren = item.children && item.children.length > 0;
 
-    // [2026-05-01] engineer@sistem.id
+    // [2026-05-10] engineer@sistem.id
     // CHANGE  : Moved path-change logic to useEffect.
-    // REASON  : Prevent state updates during render which causes UI lag and "broken" animation frames.
-    // IMPACT  : Sidebar navigation smoothness.
-    // [2026-05-01] engineer@sistem.id
-    // CHANGE  : Render-phase state synchronization.
-    // REASON  : React recommendation for updating state based on prop changes (pathname).
-    //           Avoids useEffect cascading renders and fixes lint error.
-    if (pathname !== prevPath) {
-        setPrevPath(pathname);
+    // REASON  : Prevent state updates during render which causes UI lag and blocks navigation clicks.
+    // IMPACT  : Sidebar navigation stability.
+    useEffect(() => {
         if (isActive && hasChildren) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setIsOpen(true);
         }
-    }
+    }, [isActive, hasChildren]);
 
     const handleClick = (e: React.MouseEvent) => {
         if (hasChildren) {

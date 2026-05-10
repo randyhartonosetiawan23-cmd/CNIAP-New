@@ -1,6 +1,5 @@
 import {
     Users,
-    Search,
     FileText,
     Wifi,
     CreditCard,
@@ -23,15 +22,12 @@ import {
     IconBriefcase,
     IconTrendingUp,
     IconChartBar,
-    IconCoin,
     IconArrowsExchange,
     IconReportAnalytics,
-    IconUserCog,
     IconUserPlus,
     IconShieldLock,
     IconKey,
     IconSchool,
-    IconDeviceTv,
     IconDeviceDesktop,
     IconTerminal2,
     IconServer,
@@ -116,14 +112,6 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 icon: IconHeartbeat,
                 path: "/radius/sessions",
                 allowedRoles: ["admin", "engineer", "operator"],
-                children: [
-                    {
-                        name: "Session Explorer",
-                        icon: Search,
-                        path: "/radius/sessions?view=explorer",
-                        allowedRoles: ["admin", "engineer", "operator"],
-                    },
-                ],
             },
             {
                 name: "Accounting Logs",
@@ -319,18 +307,10 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Network Business",
-                icon: IconCoin,
-                path: "/analytics",
+                name: "Traffic Flows",
+                icon: IconArrowsExchange,
+                path: "/analytics/flows",
                 allowedRoles: ["admin", "engineer", "viewer"],
-                children: [
-                    {
-                        name: "Traffic Flows",
-                        icon: IconArrowsExchange,
-                        path: "/analytics/flows",
-                        allowedRoles: ["admin", "engineer", "viewer"],
-                    },
-                ],
             },
             {
                 name: "System Reports",
@@ -344,18 +324,10 @@ export const NAVIGATION_CONFIG: NavSection[] = [
         title: "Platform Administration",
         items: [
             {
-                name: "Admin Directory",
-                icon: IconUserCog,
+                name: "User Management",
+                icon: IconUserPlus,
                 path: "/users",
                 allowedRoles: ["admin"],
-                children: [
-                    {
-                        name: "Bulk Import",
-                        icon: IconUserPlus,
-                        path: "/users/import",
-                        allowedRoles: ["admin"],
-                    },
-                ],
             },
             {
                 name: "Access Control",
@@ -376,18 +348,10 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "NOC Center",
-                icon: IconDeviceTv,
-                path: "/noc",
+                name: "NOC Wallboard",
+                icon: IconDeviceDesktop,
+                path: "/noc/wallboard",
                 allowedRoles: ["admin", "engineer", "operator"],
-                children: [
-                    {
-                        name: "Wallboard",
-                        icon: IconDeviceDesktop,
-                        path: "/noc/wallboard",
-                        allowedRoles: ["admin", "engineer", "operator"],
-                    },
-                ],
             },
             {
                 name: "Infrastructure Tools",

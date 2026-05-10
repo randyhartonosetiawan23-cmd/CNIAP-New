@@ -156,7 +156,13 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         REASON  : User requested permanent storage of discovered MAC/Firmware.
         """
         # [TELEMETRY] Overlay real-time data from Go Engine (via RPC service)
-        raw_tel = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname) or {}
+        # [2026-05-10] engineer@sistem.id
+        # CHANGE  : Use nas_id instead of nasname for telemetry lookup
+        # REASON  : Consistency with Go SNMP poller and unified Redis schema
+        raw_tel = await zabbix_rpc_service.get_nas_telemetry(nas_obj.id)
+        if not raw_tel:
+            # Fallback to nasname (IP) for transitional support
+            raw_tel = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname) or {}
 
         # 1. Start with Database Fallbacks (from DeviceStatus join)
         tel_data = {
@@ -263,7 +269,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             await zabbix_rpc_service.trigger_poll(nas_obj.nasname)
 
             # Try reading from Redis (populated by Go Engine periodic polling)
-            zbx_data = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname)
+            zbx_data = await zabbix_rpc_service.get_nas_telemetry(nas_obj.id)
+            if not zbx_data:
+                zbx_data = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname)
+            
             if zbx_data:
                 tel_data.update(zbx_data)
 

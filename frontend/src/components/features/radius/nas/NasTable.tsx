@@ -6,14 +6,16 @@
 
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
     IconEdit as Edit,
     IconTrash as Trash,
     IconExternalLink as ExternalLink,
     IconChevronLeft as ChevronLeft,
-    IconChevronRight as ChevronRight
+    IconChevronRight as ChevronRight,
+    IconFilter,
+    IconActivity,
 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import type { NasRow, NasInventoryStatus } from '../nas-inventory.types';
@@ -32,6 +34,9 @@ interface NasTableProps {
     onSelectionChange?: (selected: NasRow[]) => void;
     hidePagination?: boolean;
     footer?: React.ReactNode;
+    onAddNas?: () => void;
+    hasActiveFilters?: boolean;
+    onClearFilters?: () => void;
 }
 
 export function NasTable({
@@ -44,8 +49,26 @@ export function NasTable({
     selectedNas = [],
     onSelectionChange = () => { },
     hidePagination = false,
-    footer: _footer
+    footer: _footer,
+    onAddNas,
+    hasActiveFilters,
+    onClearFilters
 }: NasTableProps): React.ReactElement {
+
+    // Dynamic minRows: show 8 empty rows when filtered but no results, helps maintain visual structure
+    const minRowsValue = useMemo(
+        () => data.length === 0 && hasActiveFilters ? 8 : 0,
+        [data.length, hasActiveFilters]
+    );
+
+    const clearBtnRef = useRef<HTMLButtonElement | null>(null);
+
+    useEffect(() => {
+        if (data.length === 0 && hasActiveFilters) {
+            // Focus the Clear Filters CTA for keyboard users
+            clearBtnRef.current?.focus();
+        }
+    }, [data.length, hasActiveFilters]);
 
     const columns = useMemo((): Column<NasRow>[] => [
         {
@@ -68,11 +91,12 @@ export function NasTable({
                                     {n.nasname}
                                 </span>
                             </div>
+                            <ExternalLink size={10} className="opacity-0 group-hover/id:opacity-60 transition-opacity text-blue-400 mt-0.5" />
                         </div>
                     )
                 },
                 {
-                    header: 'Device Info',
+                    header: 'Device Information',
                     cell: (n) => (
                         <div className="flex flex-col">
                             <span className="text-zinc-400 font-medium tabular-nums text-[11px]">
@@ -90,7 +114,7 @@ export function NasTable({
             header: 'RADIUS Configuration',
             columns: [
                 {
-                    header: 'RADIUS Config',
+                    header: 'Connectivity',
                     cell: (n) => (
                         <div className="flex flex-col">
                             <span className="text-zinc-300 font-medium tabular-nums text-[11px]">
@@ -166,17 +190,17 @@ export function NasTable({
                         const formatBandwidth = (bps: number) => {
                             const mbps = bps / 1000000;
                             return mbps >= 1000
-                                ? `${(mbps / 1000).toFixed(2)} Gb`
-                                : `${mbps.toFixed(1)} Mb`;
+                                ? `${(mbps / 1000).toFixed(2)} Gbps`
+                                : `${mbps.toFixed(1)} Mbps`;
                         };
                         return (
                             <div className="flex items-center gap-3 tabular-nums text-[11px] font-black">
                                 <div className="flex flex-col items-end">
-                                    <span className="text-zinc-300 text-[8px] font-black tracking-widest opacity-50">Rx</span>
+                                    <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Rx</span>
                                     <span className="text-emerald-400 leading-none">{formatBandwidth(n.traffic_in_bps || 0)}</span>
                                 </div>
                                 <div className="flex flex-col items-end">
-                                    <span className="text-zinc-300 text-[8px] font-black tracking-widest opacity-50">Tx</span>
+                                    <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Tx</span>
                                     <span className="text-blue-400 leading-none">{formatBandwidth(n.traffic_out_bps || 0)}</span>
                                 </div>
                             </div>
@@ -215,7 +239,7 @@ export function NasTable({
                     )
                 },
                 {
-                    header: 'Lock',
+                    header: 'State',
                     align: 'center',
                     cell: (n) => (
                         <div className={cn(
@@ -227,11 +251,12 @@ export function NasTable({
                     )
                 }
             ]
-        }
+        },
     ], [sites, onAnalytics]);
 
     return (
         <div className="relative bg-[#0c0c0e]">
+
             <DataTable<NasRow>
                 data={data}
                 columns={columns}
@@ -264,62 +289,87 @@ export function NasTable({
                 density="compact"
                 hidePagination={hidePagination}
                 borderless
-                rowClassName="group"
+                rowClassName={cn("group", data.length === 0 && hasActiveFilters ? "opacity-40" : "")}
+                minRows={minRowsValue}
+                emptyAction={data.length === 0 ? (
+                    hasActiveFilters ? (
+                        <button
+                            onClick={onClearFilters}
+                            className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded-sm transition-all shadow-lg"
+                        >
+                            Clear Filters
+                        </button>
+                    ) : (
+                        <button
+                            onClick={() => onAddNas?.()}
+                            className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded-sm transition-all shadow-lg"
+                        >
+                            Add NAS
+                        </button>
+                    )
+                ) : null}
+                emptyIcon={hasActiveFilters ? <IconFilter size={28} className="text-zinc-700" /> : <IconActivity size={28} className="text-zinc-700" />}
+                emptyTitle={hasActiveFilters ? "No NAS matches current filters" : "No NAS registered"}
+                emptyDescription={hasActiveFilters ? "Try adjusting or clearing your active filters" : "Infrastructure registry is currently empty"}
                 footer={(table) => (
-                    <td colSpan={11} className="px-4 py-2 bg-[#0f0f11] border-t border-zinc-800/50">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
-                                <span>Registry Navigation</span>
-                                <div className="w-1 h-1 rounded-full bg-zinc-800" />
-                                <span className="text-zinc-300 font-mono">
-                                    {table.getPageCount() > 1
-                                        ? `Page ${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
-                                        : `${data.length} Assets Synchronized`
-                                    }
-                                </span>
-                            </div>
-
-                            <div className="flex items-center gap-6">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Show</span>
-                                    <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded-sm overflow-hidden">
-                                        {[10, 20, 50, 100].map((size) => (
-                                            <button
-                                                key={size}
-                                                onClick={() => table.setPageSize(size)}
-                                                className={cn(
-                                                    "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
-                                                    table.getState().pagination.pageSize === size
-                                                        ? "bg-zinc-800 text-zinc-100"
-                                                        : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
-                                                )}
-                                            >
-                                                {size}
-                                            </button>
-                                        ))}
-                                    </div>
+                    <td colSpan={11} className="px-4 py-3 bg-[#0f0f11] border-t border-zinc-800/50">
+                        {data.length > 0 && (
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
+                                    <span>Registry navigation</span>
+                                    <div className="w-1 h-1 rounded-full bg-zinc-800" />
+                                    <span className="text-zinc-300 font-mono">
+                                        {table.getPageCount() > 1
+                                            ? `Page ${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
+                                            : `${data.length} assets synchronized`
+                                        }
+                                    </span>
                                 </div>
 
-                                {table.getPageCount() > 1 && (
-                                    <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
-                                        <button
-                                            onClick={() => table.previousPage()}
-                                            disabled={!table.getCanPreviousPage()}
-                                            className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
-                                        >
-                                            <ChevronLeft size={14} />
-                                        </button>
-                                        <button
-                                            onClick={() => table.nextPage()}
-                                            disabled={!table.getCanNextPage()}
-                                            className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
-                                        >
-                                            <ChevronRight size={14} />
-                                        </button>
-                                    </div>
-                                )}
+                                <div className="flex items-center gap-6">
+                                    {!hidePagination && (
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Rows per page</span>
+                                            <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded-sm overflow-hidden">
+                                                {[10, 20, 50, 100].map((size) => (
+                                                    <button
+                                                        key={size}
+                                                        onClick={() => table.setPageSize(size)}
+                                                        className={cn(
+                                                            "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
+                                                            table.getState().pagination.pageSize === size
+                                                                ? "bg-zinc-800 text-zinc-100"
+                                                                : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
+                                                        )}
+                                                    >
+                                                        {size}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {table.getPageCount() > 1 && (
+                                        <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
+                                            <button
+                                                onClick={() => table.previousPage()}
+                                                disabled={!table.getCanPreviousPage()}
+                                                className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                            >
+                                                <ChevronLeft size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => table.nextPage()}
+                                                disabled={!table.getCanNextPage()}
+                                                className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                            >
+                                                <ChevronRight size={14} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </td>
                 )}
             />

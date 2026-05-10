@@ -231,7 +231,8 @@ func main() {
 	// ==================================================================
 	// START HIGH-FREQUENCY SNMP POLLER
 	// ==================================================================
-	poller := snmp.NewPoller(cacheClient, snmpHandler, time.Duration(cfg.SNMPPollingInterval)*time.Second)
+	poller := snmp.NewPoller(cacheClient, snmpHandler, time.Duration(cfg.SNMPPollingInterval)*time.Second).
+		WithPublisher(publisher) // [INTEGRATION] Publish telemetry to Rust Engine via RabbitMQ
 	go func() {
 		if err := poller.Start(ctx); err != nil {
 			slog.Error("SNMP Poller error", "error", err)

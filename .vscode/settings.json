@@ -60,5 +60,6 @@
   ],
   "python.languageServer": "Pylance",
   "python.analysis.indexing": false,
-  "python.analysis.typeCheckingMode": "off"
+  "python.analysis.typeCheckingMode": "off",
+  "typescript.autoClosingTags": false
 }

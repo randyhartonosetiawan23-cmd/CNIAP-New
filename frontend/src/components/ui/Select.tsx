@@ -22,7 +22,7 @@ const SelectTrigger = React.forwardRef<
     <SelectPrimitive.Trigger
         ref={ref}
         className={cn(
-            "flex h-10 w-full items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.24em] text-zinc-100 ring-offset-background placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-all shadow-[0_0_0_1px_rgba(255,255,255,0.03)]",
+            "flex h-10 w-full items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-[10px] font-bold text-zinc-100 ring-offset-background placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-all shadow-[0_0_0_1px_rgba(255,255,255,0.03)]",
             className
         )}
         {...props}
@@ -101,7 +101,7 @@ const SelectLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
     <SelectPrimitive.Label
         ref={ref}
-        className={cn("py-1.5 pl-8 pr-2 text-[9px] font-black uppercase tracking-[0.22em] text-zinc-500", className)}
+        className={cn("py-1.5 pl-8 pr-2 text-[9px] font-bold text-zinc-500", className)}
         {...props}
     />
 ));
@@ -114,7 +114,7 @@ const SelectItem = React.forwardRef<
     <SelectPrimitive.Item
         ref={ref}
         className={cn(
-            "relative flex min-h-10 w-full cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2 text-[10px] font-bold uppercase tracking-[0.22em] text-zinc-100 outline-none focus:bg-zinc-800/70 focus:text-zinc-50 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 transition-colors",
+            "relative flex min-h-10 w-full cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2 text-[10px] font-bold text-zinc-100 outline-none focus:bg-zinc-800/70 focus:text-zinc-50 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 transition-colors",
             className
         )}
         {...props}

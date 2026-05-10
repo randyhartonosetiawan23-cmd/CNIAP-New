@@ -2,7 +2,7 @@
  * ============================================================
  * 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
  * ============================================================
- * [DATE: 2026-04-30] engineer@sistem.id
+ * [DATE: 2026-04-30]
  * CHANGE      : Full polish pass on Authentication Gateway.
  *               Refined spacing, visual hierarchy, FeatureItem treatment,
  *               form section proportions, and modal layout.
@@ -212,7 +212,7 @@ export default function LoginPage() {
                         <Image src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} />
                     </div>
                     <h1 className="text-3xl font-black text-foreground tracking-tighter leading-none mb-2.5">CNIAP</h1>
-                    <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-[0.25em] opacity-80">Unified Core Management Plane</p>
+                    <p className="text-[10px] font-bold text-foreground-muted tracking-[0.25em] opacity-80">Unified Core Management Plane</p>
                 </div>
 
                 <div className="bg-surface-0 border border-border rounded-none p-8 shadow-[0_10px_14px_-10px_rgba(0,0,0,0.8)] relative overflow-hidden">
@@ -220,7 +220,7 @@ export default function LoginPage() {
 
                     {/* Form header */}
                     <div className="mb-6">
-                        <h2 className="text-lg font-bold text-foreground tracking-tight uppercase tracking-widest">
+                        <h2 className="text-lg font-bold text-foreground tracking-tight tracking-widest">
                             {step === 'mfa' ? "Verify identity" : "Authenticate to continue"}
                         </h2>
                     </div>
@@ -236,7 +236,7 @@ export default function LoginPage() {
                                 className="space-y-6"
                             >
                                 <div>
-                                    <Label htmlFor="identifier" className="text-[10px] font-bold text-foreground-muted mb-1.5 block uppercase tracking-widest">
+                                    <Label htmlFor="identifier" className="text-[10px] font-bold text-foreground-muted mb-1.5 block tracking-widest">
                                         Email or username
                                     </Label>
                                     <Input
@@ -265,7 +265,7 @@ export default function LoginPage() {
 
                                 <div>
                                     <div className="flex items-center justify-between mb-1.5">
-                                        <Label htmlFor="password" className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest">
+                                        <Label htmlFor="password" className="text-[10px] font-bold text-foreground-muted tracking-widest">
                                             Password
                                         </Label>
                                     </div>
@@ -291,7 +291,7 @@ export default function LoginPage() {
                                         </button>
                                     </div>
                                     {capsLockOn && (
-                                        <p className="text-[9px] font-bold text-amber-500/80 uppercase tracking-widest mt-2 flex items-center gap-1">
+                                        <p className="text-[9px] font-bold text-amber-500/80 tracking-widest mt-2 flex items-center gap-1">
                                             <AlertCircle size={10} /> Caps Lock Active
                                         </p>
                                     )}
@@ -314,7 +314,7 @@ export default function LoginPage() {
                                             </div>
                                             <div className="space-y-1">
                                                 <p className="text-sm font-bold text-foreground leading-none" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>{error.message}</p>
-                                                {error.suggestion && <p className="text-[11px] text-foreground-muted leading-relaxed font-bold uppercase tracking-tight">{error.suggestion}</p>}
+                                                {error.suggestion && <p className="text-[11px] text-foreground-muted leading-relaxed font-bold tracking-tight">{error.suggestion}</p>}
                                             </div>
                                         </motion.div>
                                     )}
@@ -324,7 +324,7 @@ export default function LoginPage() {
                                     type="submit"
                                     variant="default"
                                     disabled={isSubmitting || !identifier || !password}
-                                    className="w-full h-[46px] rounded-none font-black text-[11px] uppercase tracking-[0.2em] transition-all bg-foreground text-background hover:bg-foreground/90 active:scale-[0.98] disabled:opacity-40"
+                                    className="w-full h-[46px] rounded-none font-black text-[11px] tracking-[0.2em] transition-all bg-foreground text-background hover:bg-foreground/90 active:scale-[0.98] disabled:opacity-40"
                                 >
                                     {isSubmitting ? "Signing in..." : "Sign In"}
                                 </Button>
@@ -332,7 +332,7 @@ export default function LoginPage() {
                                 <div className="pt-6 flex flex-col items-center gap-4">
                                     <div className="flex items-center gap-4 w-full">
                                         <div className="h-px bg-zinc-800/60 flex-1" />
-                                        <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-[0.2em]">Platform SSO</span>
+                                        <span className="text-[10px] text-zinc-600 font-bold tracking-[0.2em]">Platform SSO</span>
                                         <div className="h-px bg-zinc-800/60 flex-1" />
                                     </div>
                                     
@@ -342,7 +342,7 @@ export default function LoginPage() {
                                             setIsSubmitting(true);
                                             window.location.href = "/api/v1/auth/saml/login";
                                         }}
-                                        className="w-full h-11 bg-surface-1 border border-border hover:border-border-strong text-foreground-muted hover:text-foreground rounded-none font-bold text-[11px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 hover:bg-surface-2"
+                                        className="w-full h-11 bg-surface-1 border border-border hover:border-border-strong text-foreground-muted hover:text-foreground rounded-none font-bold text-[11px] tracking-widest transition-all flex items-center justify-center gap-2 hover:bg-surface-2"
                                     >
                                         <Server size={14} className="text-foreground-muted" />
                                         Continue with SSO
@@ -351,7 +351,7 @@ export default function LoginPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowForgotModal(true)}
-                                        className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors mt-1 uppercase tracking-widest"
+                                        className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors mt-1 tracking-widest"
                                     >
                                         Forgot password?
                                     </button>
@@ -393,7 +393,7 @@ export default function LoginPage() {
                                             />
                                         ))}
                                     </div>
-                                    <p className="text-[10px] text-zinc-400 text-center uppercase tracking-widest">
+                                    <p className="text-[10px] text-zinc-400 text-center tracking-widest">
                                         Enter 6-digit authenticator code
                                     </p>
                                 </div>
@@ -402,7 +402,7 @@ export default function LoginPage() {
                                     type="submit"
                                     variant="default"
                                     disabled={isSubmitting || otpValues.some(v => !v)}
-                                    className="w-full h-[44px] rounded-none font-black text-[11px] uppercase tracking-[0.2em] transition-all bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+                                    className="w-full h-[44px] rounded-none font-black text-[11px] tracking-[0.2em] transition-all bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
                                 >
                                     {isSubmitting ? "Verifying..." : "Complete verification"}
                                 </Button>
@@ -417,13 +417,13 @@ export default function LoginPage() {
                 <div className="mt-8 flex flex-col items-center gap-5">
                     <div className="flex items-center gap-3">
                         <div className="h-px w-8 bg-border" />
-                        <span className="text-[9px] font-black text-foreground-muted uppercase tracking-[0.3em]">CNIAP Core Infrastructure</span>
+                        <span className="text-[9px] font-black text-foreground-muted tracking-[0.3em]">CNIAP Core Infrastructure</span>
                         <div className="h-px w-8 bg-border" />
                     </div>
                     <div className="flex items-center gap-8">
-                        <button onClick={() => setInfoModal({ open: true, type: 'legal' })} className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors tracking-widest uppercase">Legal Framework</button>
-                        <button onClick={() => setInfoModal({ open: true, type: 'privacy' })} className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors tracking-widest uppercase">Privacy Protocol</button>
-                        <button onClick={() => setInfoModal({ open: true, type: 'support' })} className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors tracking-widest uppercase">NOC Support</button>
+                        <button onClick={() => setInfoModal({ open: true, type: 'legal' })} className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors tracking-widest">Legal Framework</button>
+                        <button onClick={() => setInfoModal({ open: true, type: 'privacy' })} className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors tracking-widest">Privacy Protocol</button>
+                        <button onClick={() => setInfoModal({ open: true, type: 'support' })} className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors tracking-widest">NOC Support</button>
                     </div>
                 </div>
             </motion.div>
@@ -434,16 +434,16 @@ export default function LoginPage() {
                 <div className="flex items-center gap-4 font-mono text-[10px] tabular-nums">
                     <span className="flex items-center gap-2">
                         <span className={`h-1.5 w-1.5 rounded-none ${apiStatus === 'ONLINE' ? 'bg-success' : 'bg-destructive'}`} />
-                        <span className="text-foreground uppercase font-bold tracking-widest">API:{apiStatus}</span>
+                        <span className="text-foreground font-bold tracking-widest">API:{apiStatus}</span>
                         <span className="text-foreground-muted">/ {telemetry.latency}ms</span>
                     </span>
                     <span className="text-border">|</span>
                     <span className="flex items-center gap-1.5">
                         <Server className="w-3 h-3 text-foreground-muted" />
-                        <span className="text-foreground-secondary uppercase tracking-widest">Auth:NODE-01</span>
+                        <span className="text-foreground-secondary tracking-widest">Auth:NODE-01</span>
                     </span>
                 </div>
-                <div className="text-[9px] font-mono text-foreground-muted uppercase tracking-[0.4em]">
+                <div className="text-[9px] font-mono text-foreground-muted tracking-[0.4em]">
                     CNIAP Platform | Core v{APP_VERSION}
                 </div>
             </div>
@@ -470,19 +470,19 @@ export default function LoginPage() {
                                 <div className="p-2 bg-surface-1 rounded-none border border-border">
                                     <UserCog className="w-5 h-5 text-foreground-muted" />
                                 </div>
-                                <h3 className="text-lg font-bold text-foreground uppercase tracking-widest">Credential Recovery</h3>
+                                <h3 className="text-lg font-bold text-foreground tracking-widest">Credential Recovery</h3>
                             </div>
                             
                             <div className="space-y-4">
                                 <div className="p-4 bg-surface-1 border border-border rounded-none">
-                                    <h4 className="text-[10px] font-bold text-foreground-muted uppercase tracking-widest mb-2">Standard Protocol</h4>
-                                    <p className="text-sm text-foreground-muted leading-relaxed font-bold uppercase tracking-tight">
+                                    <h4 className="text-[10px] font-bold text-foreground-muted tracking-widest mb-2">Standard Protocol</h4>
+                                    <p className="text-sm text-foreground-muted leading-relaxed font-bold tracking-tight">
                                         Automated recovery is restricted. Please contact the <span className="text-foreground">Network Operations Center</span> or your immediate supervisor to initiate a manual identity verification.
                                     </p>
                                 </div>
                                 <Button
                                     onClick={() => setShowForgotModal(false)}
-                                    className="w-full h-11 bg-foreground text-background hover:bg-foreground/90 rounded-none font-black text-[11px] uppercase tracking-widest"
+                                    className="w-full h-11 bg-foreground text-background hover:bg-foreground/90 rounded-none font-black text-[11px] tracking-widest"
                                 >
                                     Return to Console
                                 </Button>
@@ -509,7 +509,7 @@ export default function LoginPage() {
                             exit={{ opacity: 0, scale: 0.98, y: 8 }}
                             className="relative w-full max-w-[500px] bg-surface-0 border border-border rounded-none shadow-2xl overflow-hidden p-10"
                         >
-                            <h3 className="text-lg font-bold text-foreground uppercase tracking-widest mb-6">
+                            <h3 className="text-lg font-bold text-foreground tracking-widest mb-6">
                                 {infoModal.type === 'legal' ? "Legal Framework" : infoModal.type === 'privacy' ? "Privacy Protocol" : "NOC Support"}
                             </h3>
                             
@@ -544,7 +544,7 @@ export default function LoginPage() {
                             
                             <Button
                                 onClick={() => setInfoModal(prev => ({ ...prev, open: false }))}
-                                className="w-full h-11 bg-foreground text-background hover:bg-foreground/90 rounded-none font-black text-[11px] uppercase tracking-widest mt-8"
+                                className="w-full h-11 bg-foreground text-background hover:bg-foreground/90 rounded-none font-black text-[11px] tracking-widest mt-8"
                             >
                                 Acknowledge
                             </Button>

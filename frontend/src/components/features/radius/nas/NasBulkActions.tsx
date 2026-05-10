@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { IconCircleCheck as CheckCircle, IconPower as Power, IconBoltOff as PowerOff, IconTrash as Trash2, IconX as Close } from '@tabler/icons-react';
 
 interface NasBulkActionsProps {
@@ -11,10 +11,20 @@ interface NasBulkActionsProps {
 }
 
 export function NasBulkActions({ selectedCount, onAction, onClear, loading = false }: NasBulkActionsProps) {
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && selectedCount > 0) {
+                onClear();
+            }
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [selectedCount, onClear]);
+
     return (
         <>
             {selectedCount > 0 && (
-                <div className="sticky bottom-0 left-0 right-0 bg-[#0f0f11] border-t border-zinc-800/50 px-6 py-4 flex items-center justify-between z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
+                <div className="fixed bottom-0 left-0 right-0 bg-[#0f0f11] border-t border-zinc-800/50 px-6 py-4 flex items-center justify-between z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
                     <div className="flex items-center gap-5">
                         <div className="flex items-center justify-center w-8 h-8 bg-emerald-500/5 border border-emerald-500/20 text-emerald-400">
                             {loading ? (
@@ -29,11 +39,11 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                                     {selectedCount.toString().padStart(2, '0')}
                                 </span>
                                 <span className="text-[10px] font-bold text-zinc-400 tracking-wide">
-                                    {selectedCount === 1 ? 'Network Entity' : 'Network Entities'} Tagged
+                                    {selectedCount === 1 ? 'Network entity' : 'Network entities'} tagged
                                 </span>
                             </div>
                             <span className="text-[9px] font-medium text-zinc-600 tracking-tight leading-none">
-                                Ready for batch administrative execution
+                                Pending orchestration execution
                             </span>
                         </div>
                     </div>
@@ -45,7 +55,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('enable')}
                             >
-                                <Power size={14} /> Enable Node
+                                <Power size={14} /> Enable node
                             </button>
                             <div className="w-px h-4 bg-zinc-800/50" />
                             <button 
@@ -53,7 +63,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-amber-500 hover:bg-amber-500/10 hover:text-amber-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('disable')}
                             >
-                                <PowerOff size={14} /> Disable Node
+                                <PowerOff size={14} /> Disable node
                             </button>
                             <div className="w-px h-4 bg-zinc-800/50" />
                             <button 
@@ -61,7 +71,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-rose-500 hover:bg-rose-500/10 hover:text-rose-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('delete')}
                             >
-                                <Trash2 size={14} /> Purge Record
+                                <Trash2 size={14} /> Decommission {selectedCount} node{selectedCount !== 1 ? 's' : ''}
                             </button>
                         </div>
                         
@@ -72,7 +82,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             className="px-3 py-1.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-200 flex items-center gap-2" 
                             onClick={onClear}
                         >
-                            <Close size={14} /> Clear Selection
+                            <Close size={14} /> Clear selection
                         </button>
                     </div>
                 </div>

@@ -6,7 +6,7 @@
 
 "use client";
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { 
     IconX as X, 
@@ -23,9 +23,19 @@ interface NasFilterPanelProps {
     filters: NasInventoryFilters;
     onFiltersChange: (filters: NasInventoryFilters) => void;
     sites: { id: number; name: string }[];
+    nasList: { site_id: number | null }[];
 }
 
-export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, sites }: NasFilterPanelProps) {
+export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, sites, nasList }: NasFilterPanelProps) {
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen, onClose]);
+
     if (!isOpen) return null;
 
     const toggleStatus = (status: NasInventoryStatus) => {
@@ -58,8 +68,13 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
         });
     };
 
+    const activeSiteIds = new Set(nasList.map(n => n.site_id).filter(Boolean));
+    const filteredSites = sites.filter(s => activeSiteIds.has(s.id));
+
     return (
-        <div className="absolute top-16 right-0 w-80 h-[calc(100vh-64px)] bg-[#0c0c0d] border-l border-zinc-800/60 shadow-xl z-[60] flex flex-col">
+        <>
+        <div className="fixed inset-0 z-[59]" onClick={onClose} />
+        <div className="fixed top-[80px] right-0 w-80 h-[calc(100vh-80px)] bg-[#0c0c0d] border-l border-zinc-800/60 shadow-xl z-[60] flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/40">
                 <div className="flex items-center gap-2">
                     <Filter size={16} className="text-zinc-400" />
@@ -126,21 +141,25 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                         <span className="text-[11px] font-semibold tracking-tight">Network Site</span>
                     </div>
                     <div className="space-y-1">
-                        {sites.map(site => (
-                            <button
-                                key={site.id}
-                                onClick={() => toggleSite(site.id.toString())}
-                                className={cn(
-                                    "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-all",
-                                    filters.zones.includes(site.id.toString())
-                                        ? "bg-blue-500/5 border-blue-500/20 text-blue-400"
-                                        : "bg-transparent border-transparent text-zinc-500 hover:bg-zinc-900"
-                                )}
-                            >
-                                {site.name}
-                                {filters.zones.includes(site.id.toString()) && <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" />}
-                            </button>
-                        ))}
+                        {filteredSites.length === 0 ? (
+                            <p className="text-[11px] text-zinc-600 italic px-3 py-2">No sites with registered NAS</p>
+                        ) : (
+                            filteredSites.map(site => (
+                                <button
+                                    key={site.id}
+                                    onClick={() => toggleSite(site.id.toString())}
+                                    className={cn(
+                                        "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-all",
+                                        filters.zones.includes(site.id.toString())
+                                            ? "bg-blue-500/5 border-blue-500/20 text-blue-400"
+                                            : "bg-transparent border-transparent text-zinc-500 hover:bg-zinc-900"
+                                    )}
+                                >
+                                    {site.name}
+                                    {filters.zones.includes(site.id.toString()) && <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" />}
+                                </button>
+                            ))
+                        )}
                     </div>
                 </div>
             </div>
@@ -156,9 +175,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                     onClick={onClose}
                     className="flex-1 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-[12px] font-semibold transition-all active:scale-95"
                 >
-                    Apply Filters
+                    Close
                 </button>
             </div>
         </div>
+        </>
     );
 }

@@ -459,11 +459,26 @@ func (h *Handler) RunMetricPoll(ctx context.Context) {
 		telemetry["last_seen"] = time.Now().UTC().Format(time.RFC3339)
 		telemetry["is_online"] = true // If we got items, it's online
 
-		// Store in Redis: telemetry:nas:{ip}:state
-		if h.cacheClient != nil {
+		// [2026-05-10] engineer@sistem.id
+		// CHANGE  : Unified telemetry key to use ID instead of IP.
+		// REASON  : Consistency with SNMP poller and single source of truth in backend.
+		nasID := ""
+		lookupKey := fmt.Sprintf("nas:lookup:ip:%s", ip)
+		if err := h.cacheClient.GetCache(lookupKey, &nasID); err == nil && nasID != "" {
+			// Store in Redis: telemetry:nas:{id}:state
+			data, _ := json.Marshal(telemetry)
+			key := fmt.Sprintf("telemetry:nas:%s:state", nasID)
+			_ = h.cacheClient.SetCache(key, string(data), 10*time.Minute)
+			
+			// Attach ID for RabbitMQ payload
+			telemetry["nas_id"] = nasID
+			telemetry["nas_ip"] = ip
+		} else {
+			// Fallback to IP if ID lookup fails (legacy or unmapped device)
 			data, _ := json.Marshal(telemetry)
 			key := fmt.Sprintf("telemetry:nas:%s:state", ip)
 			_ = h.cacheClient.SetCache(key, string(data), 10*time.Minute)
+			telemetry["nas_ip"] = ip
 		}
 
 		// [2026-05-09] Antigravity
@@ -543,8 +558,11 @@ func (h *Handler) processItems(items []Item) map[string]any {
 	// Vendor Detection
 	if desc, ok := itemMap["system.descr"]; ok && desc != "" {
 		lowerDesc := strings.ToLower(desc)
-		if strings.Contains(lowerDesc, "mikrotik") { data["vendor"] = "MikroTik" }
-		else if strings.Contains(lowerDesc, "cisco") { data["vendor"] = "Cisco" }
+		if strings.Contains(lowerDesc, "mikrotik") {
+			data["vendor"] = "MikroTik"
+		} else if strings.Contains(lowerDesc, "cisco") {
+			data["vendor"] = "Cisco"
+		}
 	}
 
 	// 5. PER-PORT INTERFACE METRICS

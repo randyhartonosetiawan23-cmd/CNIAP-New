@@ -62,6 +62,7 @@ interface DataTableProps<T> {
     emptyIcon?: React.ReactNode;
     emptyTitle?: string;
     emptyDescription?: string;
+    emptyAction?: React.ReactNode;
     totalCount?: number;
     page?: number;
     pageSize?: number;
@@ -96,6 +97,7 @@ export function DataTable<T extends { id: number | string }>({
     emptyIcon,
     emptyTitle = "No Results Found",
     emptyDescription = "System criteria returned zero results for this segment.",
+    emptyAction,
     totalCount,
     page = 1,
     pageSize = 20,
@@ -146,8 +148,8 @@ export function DataTable<T extends { id: number | string }>({
                             }}
                         >
                             <span className={cn(
-                                "text-[10px] font-bold tracking-tight transition-colors uppercase",
-                                isSorted ? "text-primary" : "text-zinc-300 group-hover:text-zinc-100"
+                                "text-[11.5px] font-bold tracking-normal transition-colors",
+                                isSorted ? "text-primary" : "text-zinc-400 group-hover:text-zinc-100"
                             )}>
                                 {col.header}
                             </span>
@@ -228,7 +230,7 @@ export function DataTable<T extends { id: number | string }>({
                 id: 'actions',
                 header: () => (
                     <div className="flex items-center justify-end px-1">
-                        <span className="text-[10px] font-bold tracking-tight text-zinc-300 uppercase">Options</span>
+                        <span className="text-[10px] font-bold tracking-tight text-zinc-500">Actions</span>
                     </div>
                 ),
                 cell: ({ row }) => (
@@ -286,10 +288,23 @@ export function DataTable<T extends { id: number | string }>({
         enableRowSelection: enableRowSelection,
     });
 
+    // [2026-05-10] engineer@sistem.id
+    // CHANGE  : Hardened selection change effect with deep comparison and stable ref.
+    // REASON  : Prevents "Maximum update depth exceeded" when onSelectionChange triggers parent re-renders.
+    // IMPACT  : Selection performance and stability.
+    const lastSelectionRef = React.useRef<string>("");
+    
     useEffect(() => {
         if (!onSelectionChange) return;
-        const selectedItems = table.getSelectedRowModel().rows.map(row => row.original);
-        onSelectionChange(selectedItems);
+        
+        const selectedRows = table.getSelectedRowModel().rows;
+        const currentIds = selectedRows.map(r => r.id).sort().join(",");
+        
+        if (currentIds !== lastSelectionRef.current) {
+            lastSelectionRef.current = currentIds;
+            const selectedItems = selectedRows.map(row => row.original);
+            onSelectionChange(selectedItems);
+        }
     }, [rowSelection, table, onSelectionChange]);
 
     const handlePageChange = (newPageIdx: number) => {
@@ -312,7 +327,7 @@ export function DataTable<T extends { id: number | string }>({
                         {onRefresh && (
                             <button
                                 onClick={onRefresh}
-                                className="h-8 px-3 bg-surface-1 border border-border/40 text-muted-foreground hover:text-primary hover:border-primary/40 transition-all text-[10px] font-bold tracking-widest flex items-center gap-2"
+                                className="h-8 px-3 bg-surface-1 border border-border/40 text-muted-foreground hover:text-primary hover:border-primary/40 transition-all text-[10px] font-bold tracking-tight flex items-center gap-2"
                                 disabled={loading}
                             >
                                 <Refresh className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
@@ -322,7 +337,7 @@ export function DataTable<T extends { id: number | string }>({
                         {onCreate && (
                             <button
                                 onClick={onCreate}
-                                className="h-8 bg-primary text-white text-[10px] font-bold px-4 tracking-widest shadow-[0_0_15px_rgba(0,111,255,0.2)] hover:shadow-[0_0_25px_rgba(0,111,255,0.4)] transition-all"
+                                className="h-8 bg-primary text-white text-[10px] font-bold px-4 tracking-tight shadow-[0_0_15px_rgba(0,111,255,0.2)] hover:shadow-[0_0_25px_rgba(0,111,255,0.4)] transition-all"
                             >
                                 <Plus className="w-3.5 h-3.5 mr-2 inline" />
                                 Add Node
@@ -387,7 +402,7 @@ export function DataTable<T extends { id: number | string }>({
                             {loading ? (
                                 Array.from({ length: 10 }).map((_, i) => (
                                     <tr key={i} className="border-b border-border/10">
-                                        {tableColumns.map((_, j) => (
+                                        {table.getVisibleFlatColumns().map((_, j) => (
                                             <td key={j} className={cn(
                                                 "px-4",
                                                 density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4'
@@ -399,14 +414,17 @@ export function DataTable<T extends { id: number | string }>({
                                 ))
                             ) : table.getRowModel().rows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={tableColumns.length} className="bg-surface-0/20">
-                                        <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-40">
-                                            <div className="w-12 h-12 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-600">
+                                    <td colSpan={table.getVisibleFlatColumns().length} className="bg-surface-0/20">
+                                        <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-100 animate-in fade-in zoom-in-95 duration-500">
+                                            <div className="w-12 h-12 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-600 shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]">
                                                 {emptyIcon || <FileX2 size={24} strokeWidth={1.5} />}
                                             </div>
                                             <div className="flex flex-col items-center gap-1 text-center">
-                                                <div className="text-[11px] font-bold text-zinc-300 tracking-wider uppercase">{emptyTitle}</div>
+                                                <div className="text-[11px] font-bold text-zinc-300 tracking-tight">{emptyTitle}</div>
                                                 <div className="text-[10px] font-medium text-zinc-500 max-w-[200px]">{emptyDescription}</div>
+                                                {emptyAction && (
+                                                    <div className="mt-3">{emptyAction}</div>
+                                                )}
                                             </div>
                                         </div>
                                     </td>
@@ -479,7 +497,7 @@ export function DataTable<T extends { id: number | string }>({
                 </div>
 
                 {!hidePagination && !footer && (
-                    <div className="p-3 border-t border-border/60 flex items-center justify-between text-[10px] font-bold text-muted-foreground bg-surface-1/40 tracking-widest">
+                    <div className="p-3 border-t border-border/60 flex items-center justify-between text-[10px] font-bold text-muted-foreground bg-surface-1/40 tracking-tight">
                         <div className="flex items-center gap-4">
                             <span>Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}</span>
                             {totalCount && <span className="text-zinc-700">| Total: {totalCount} Records</span>}

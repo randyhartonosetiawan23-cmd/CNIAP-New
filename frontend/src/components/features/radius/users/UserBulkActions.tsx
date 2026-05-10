@@ -37,11 +37,11 @@ export function UserBulkActions({
                         {selectedCount}
                     </div>
                     <div className="flex flex-col">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-100">
-                            Identities Selected
+                        <span className="text-[10px] font-bold tracking-tight text-zinc-100">
+                            Identities tagged
                         </span>
-                        <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest leading-none mt-0.5">
-                            Collective Registry Action
+                        <span className="text-[9px] text-zinc-500 font-bold leading-none mt-0.5">
+                            Orchestration execution
                         </span>
                     </div>
                 </div>
@@ -52,10 +52,10 @@ export function UserBulkActions({
                         size="sm"
                         disabled={loading}
                         onClick={() => onAction('enable')}
-                        className="h-9 px-4 rounded-none font-bold uppercase tracking-widest text-[10px] text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-all"
+                        className="h-9 px-4 rounded-none font-bold text-[10px] text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-all"
                     >
                         <CircleCheck className="w-4 h-4 mr-2" />
-                        Operational Restore
+                        Restore identities
                     </Button>
 
                     <Button
@@ -63,10 +63,10 @@ export function UserBulkActions({
                         size="sm"
                         disabled={loading}
                         onClick={() => onAction('disable')}
-                        className="h-9 px-4 rounded-none font-bold uppercase tracking-widest text-[10px] text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 transition-all"
+                        className="h-9 px-4 rounded-none font-bold text-[10px] text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 transition-all"
                     >
                         <CircleX className="w-4 h-4 mr-2" />
-                        Operational Suspend
+                        Suspend identities
                     </Button>
 
                     <div className="h-4 w-px bg-zinc-800 mx-2" />
@@ -76,10 +76,10 @@ export function UserBulkActions({
                         size="sm"
                         disabled={loading}
                         onClick={() => onAction('delete')}
-                        className="h-9 px-4 rounded-none font-bold uppercase tracking-widest text-[10px] text-red-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                        className="h-9 px-4 rounded-none font-bold text-[10px] text-red-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
                     >
                         <Trash className="w-4 h-4 mr-2" />
-                        Revoke Matrix
+                        Purge identities
                     </Button>
                 </div>
 
@@ -97,8 +97,8 @@ export function UserBulkActions({
             <div className="flex justify-center mt-2">
                 <div className="flex items-center gap-2 px-3 py-1 bg-amber-500/10 border border-amber-500/20">
                     <AlertTriangle className="w-3 h-3 text-amber-500" />
-                    <span className="text-[8px] font-bold text-amber-500 uppercase tracking-[0.2em]">
-                        Caution: Actions affect entire selection
+                    <span className="text-[8px] font-bold text-amber-500 tracking-tight">
+                        Security notice: Execution applies to all tagged items
                     </span>
                 </div>
             </div>

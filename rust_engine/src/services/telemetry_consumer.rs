@@ -2,6 +2,7 @@
 //!
 //! Consumes Zabbix telemetry updates from Go Engine via RabbitMQ
 //! and persists them to TimescaleDB (device_status and device_metrics).
+//! Also broadcasts NasStatusChange events to WebSocket clients.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -20,15 +21,24 @@ use tracing::{error, info, warn};
 
 use crate::config::Config;
 use crate::models::TelemetryUpdate;
+use crate::websocket::{WebSocketHub, broadcast_nas_status_change};
 
 pub struct TelemetryConsumer {
     pool: PgPool,
     config: Arc<Config>,
+    ws_hub: Option<Arc<WebSocketHub>>,
 }
 
 impl TelemetryConsumer {
     pub fn new(pool: PgPool, config: Arc<Config>) -> Self {
-        TelemetryConsumer { pool, config }
+        TelemetryConsumer { pool, config, ws_hub: None }
+    }
+
+    /// Attach a WebSocket hub so the consumer can push NasStatusChange events
+    /// to connected frontend clients after each telemetry DB update.
+    pub fn with_ws_hub(mut self, hub: Arc<WebSocketHub>) -> Self {
+        self.ws_hub = Some(hub);
+        self
     }
 
     pub async fn start(&self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
@@ -85,10 +95,16 @@ impl TelemetryConsumer {
                     // Go Engine wraps messages in an envelope
                     if let Ok(envelope) = serde_json::from_slice::<serde_json::Value>(&delivery.data) {
                         if let Some(payload) = envelope.get("payload") {
-                            if let Ok(update) = serde_json::from_value::<TelemetryUpdate>(payload.clone()) {
-                                info!("[telemetry_consumer] Received update for host {}", update.zabbix_host_id);
-                                if let Err(e) = self.process_update(update).await {
-                                    error!("[telemetry_consumer] Failed to process update: {}", e);
+                            match serde_json::from_value::<TelemetryUpdate>(payload.clone()) {
+                                Ok(update) => {
+                                    info!("[telemetry_consumer] Received update for host {} (NAS ID: {:?})", 
+                                        update.zabbix_host_id, update.nas_id);
+                                    if let Err(e) = self.process_update(update).await {
+                                        error!("[telemetry_consumer] Failed to process update: {}", e);
+                                    }
+                                },
+                                Err(e) => {
+                                    error!("[telemetry_consumer] Failed to deserialize payload: {}. Raw: {}", e, payload);
                                 }
                             }
                         }
@@ -162,6 +178,12 @@ impl TelemetryConsumer {
 
     async fn process_update(&self, update: TelemetryUpdate) -> Result<(), sqlx::Error> {
         // 1. Update DeviceStatus (UPSERT)
+        // [2026-05-10] engineer@sistem.id
+        // CHANGE  : Support lookup by nas_id OR zabbix_host_id
+        // REASON  : SNMP poller only knows nas_id; Zabbix poller knows zabbix_host_id.
+        let nas_id_int: Option<i32> = update.nas_id.as_deref()
+            .and_then(|s| s.parse::<i32>().ok());
+
         let res = sqlx::query(
             r#"
             UPDATE device_status 
@@ -176,7 +198,7 @@ impl TelemetryConsumer {
                 last_seen = NOW()
             FROM nas 
             WHERE device_status.nas_id = nas.id 
-              AND nas.zabbix_host_id = $8
+              AND (nas.id = $8 OR nas.zabbix_host_id = $9)
             RETURNING nas.id, nas.nasname
             "#,
         )
@@ -187,7 +209,8 @@ impl TelemetryConsumer {
         .bind(update.traffic_out_bps)
         .bind(update.latency_ms as f32)
         .bind(update.uptime_seconds)
-        .bind(update.zabbix_host_id)
+        .bind(nas_id_int)
+        .bind(&update.zabbix_host_id)
         .fetch_optional(&self.pool)
         .await?;
 
@@ -233,15 +256,15 @@ impl TelemetryConsumer {
                 "#,
             )
             .bind(nas_id)
-            .bind(nasname)
+            .bind(&nasname)
             .bind(update.cpu_percent as f32)
             .bind(update.memory_percent as f32)
-            .bind(update.traffic_in_bps)
-            .bind(update.traffic_out_bps)
-            .bind(update.packets_in)
-            .bind(update.packets_out)
-            .bind(update.speed_in)
-            .bind(update.speed_out)
+            .bind(0i64) // bytes_in (counter not yet available from Go SNMP)
+            .bind(0i64) // bytes_out (counter not yet available from Go SNMP)
+            .bind(0i64) // packets_in
+            .bind(0i64) // packets_out
+            .bind(update.traffic_in_bps) // speed_in (BPS)
+            .bind(update.traffic_out_bps) // speed_out (BPS)
             .bind(update.uptime_seconds)
             .bind(serde_json::json!({
                 "source": "go_engine_telemetry",
@@ -249,6 +272,27 @@ impl TelemetryConsumer {
             }))
             .execute(&self.pool)
             .await?;
+
+            // [INTEGRATION] Broadcast NasStatusChange to WebSocket clients
+            // so the frontend NasPage can update optimistically without waiting
+            // for the next 5-second polling cycle.
+            if let Some(hub) = &self.ws_hub {
+                let status = if update.is_online { "online" } else { "offline" };
+                broadcast_nas_status_change(
+                    hub,
+                    nas_id,
+                    &nasname,
+                    &nasname, // use nasname as display name; shortname not available here
+                    status,
+                    update.traffic_in_bps,
+                    update.traffic_out_bps,
+                    update.cpu_percent,
+                    update.memory_percent,
+                    update.active_sessions as i32,
+                    update.latency_ms,
+                );
+                info!("[telemetry_consumer] Broadcast NasStatusChange for nas_id={} status={}", nas_id, status);
+            }
         }
 
         Ok(())
@@ -259,8 +303,21 @@ pub fn spawn_telemetry_consumer(
     pool: PgPool,
     config: Arc<Config>,
 ) -> tokio::task::JoinHandle<()> {
+    spawn_telemetry_consumer_with_hub(pool, config, None)
+}
+
+pub fn spawn_telemetry_consumer_with_hub(
+    pool: PgPool,
+    config: Arc<Config>,
+    ws_hub: Option<Arc<WebSocketHub>>,
+) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
         let consumer = TelemetryConsumer::new(pool, config);
+        let consumer = if let Some(hub) = ws_hub {
+            consumer.with_ws_hub(hub)
+        } else {
+            consumer
+        };
         loop {
             if let Err(e) = consumer.start().await {
                 error!("[telemetry_consumer] Consumer crashed: {}. Restarting in 5s...", e);

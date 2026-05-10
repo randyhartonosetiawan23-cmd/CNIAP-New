@@ -77,9 +77,9 @@ class ZabbixRPCService:
         logger.warning("zabbix.rpc.get_hosts.not_implemented_rpc_wait")
         return []
 
-    async def get_nas_telemetry(self, ip: str) -> dict[str, Any] | None:
+    async def get_nas_telemetry(self, nas_id: str | int) -> dict[str, Any] | None:
         """Read pre-processed telemetry from Redis (populated by Go Engine)."""
-        key = f"telemetry:nas:{ip}:state"
+        key = f"telemetry:nas:{nas_id}:state"
         try:
             data = await cache.get(key, db_index=settings.REDIS_DB_GO)
             if data:

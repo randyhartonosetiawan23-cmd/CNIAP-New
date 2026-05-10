@@ -310,6 +310,41 @@ async def portal_status(
 
 
 @router.get(
+    "/user/check",
+    summary="Check User Onboarding Status",
+    description="Check if a user needs to change their password (first login)",
+)
+async def check_user_status(
+    username: str,
+    session: SessionDep,
+) -> dict:
+    """Check if user is logging in for the first time.
+    Returns:
+        { "must_change_password": bool }
+    """
+    from app.domains.identity.models.auth_event import AuthEvent, AuthEventType
+
+    # 1. Check if user exists in RadCheck
+    stmt = select(RadCheck).where(RadCheck.username == username)
+    result = await session.execute(stmt)
+    if not result.scalars().first():
+        return {"must_change_password": False, "exists": False}
+
+    # 2. Check for ANY successful login in AuthEvent history
+    stmt = select(AuthEvent).where(
+        AuthEvent.username == username,
+        AuthEvent.event_type == AuthEventType.LOGIN_SUCCESS,
+    )
+    result = await session.execute(stmt)
+    has_logged_in = result.scalars().first() is not None
+
+    return {
+        "must_change_password": not has_logged_in,
+        "exists": True,
+    }
+
+
+@router.get(
     "/terms",
     summary="Terms of Service",
     description="Return Terms of Service for captive portal",

@@ -394,10 +394,13 @@ async def inject_radius_user_context(
                 if profile.bandwidth_profile_id:
                     context["Profile-Bandwidth-ID"] = str(profile.bandwidth_profile_id)
             else:
-                # Default values for missing profile
-                context["Profile-Auto-Disconnect-Oldest"] = "false"
-                context["Profile-Dynamic-Bandwidth-Split"] = "false"
-                context["Profile-Simultaneous-Use"] = "999"
+                # [2026-05-10] engineer@sistem.id
+                # CHANGE  : Use setdefault to preserve existing context (testing/simulation)
+                # REASON  : Allows external injection of profile attributes without being
+                #           overwritten by defaults when profile is missing.
+                context.setdefault("Profile-Auto-Disconnect-Oldest", "false")
+                context.setdefault("Profile-Dynamic-Bandwidth-Split", "false")
+                context.setdefault("Profile-Simultaneous-Use", "999")
 
         except Exception as e:
             logger.exception("radius.context.db_lookup_failed", username=username, error=str(e))
@@ -410,13 +413,15 @@ async def inject_radius_user_context(
             context["Profile-Simultaneous-Use"] = "999"
 
     else:
-        # Defaults when no session is available
-        context["User-Group"] = "default"
-        context["Session-Count"] = "0"
-        context["Account-Status"] = "unknown"
-        context["Profile-Auto-Disconnect-Oldest"] = "false"
-        context["Profile-Dynamic-Bandwidth-Split"] = "false"
-        context["Profile-Simultaneous-Use"] = "999"
+        # [2026-05-10] engineer@sistem.id
+        # CHANGE  : Use setdefault to preserve existing context (testing/simulation)
+        # REASON  : Prevents defaults from overwriting manually injected test attributes.
+        context.setdefault("User-Group", "default")
+        context.setdefault("Session-Count", "0")
+        context.setdefault("Account-Status", "unknown")
+        context.setdefault("Profile-Auto-Disconnect-Oldest", "false")
+        context.setdefault("Profile-Dynamic-Bandwidth-Split", "false")
+        context.setdefault("Profile-Simultaneous-Use", "999")
 
     logger.debug(
         "radius.context.injected",

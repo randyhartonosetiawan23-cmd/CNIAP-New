@@ -170,6 +170,7 @@ class RadiusAccountingConsumer:
         - System: Dynamic Bandwidth Splitting       (bandwidth_limit_dynamic)
         """
         try:
+            logger.info("accounting.consumer.eval_start", payload=payload)
             from app.domains.policy.models.policy import PolicyScope
             from app.domains.policy.services.policy_service import policy_service
             from app.domains.radius.services.quota_service import quota_service
@@ -179,11 +180,18 @@ class RadiusAccountingConsumer:
             # REASON  : Allows Policy Action (bandwidth_limit_dynamic) to distinguish between
             #           Start (new session) and Stop (session cleanup) events.
             # IMPACT  : Real-time dynamic bandwidth accuracy
+            # [2026-05-10] engineer@sistem.id
+            # CHANGE  : Pass entire payload to policy context
+            # REASON  : Provides maximum flexibility for policy rules (e.g., custom VSAs, 
+            #           simulated profile attributes).
             context = {
+                **payload,  # Include all raw fields
                 "User-Name": username,
                 "Acct-Session-Id": payload.get("acct_session_id", ""),
+                "Framed-IP-Address": payload.get("framed_ip_address", ""),
+                "Calling-Station-Id": payload.get("calling_station_id", ""),
+                "NAS-IP-Address": payload.get("nas_ip", ""),
                 "Routing-Key": routing_key,
-                # Explicit trigger marker for observability and policy conditions
                 "Trigger-Phase": "accounting",
             }
 
@@ -191,6 +199,12 @@ class RadiusAccountingConsumer:
             payload_session_count = payload.get("session_count")
             if isinstance(payload_session_count, int):
                 context["Session-Count"] = str(payload_session_count)
+
+            # Metadata properties explicitly injected by FreeRADIUS/Publisher bindings.
+            # E.g. Splitting policies condition checks.
+            for key in ["Profile-Dynamic-Bandwidth-Split", "Profile-Bandwidth-ID"]:
+                if key in payload:
+                    context[key] = str(payload[key])
 
             async with get_async_session() as session:
                 decision = await policy_service.evaluate_context(

@@ -102,17 +102,17 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                                 variant="ghost"
                                 onClick={onClose}
                                 disabled={isUploading}
-                                className="h-10 px-6 font-bold text-[11px] text-zinc-500 hover:text-zinc-100 transition-all uppercase tracking-widest"
+                                className="h-10 px-6 font-bold text-[11px] text-zinc-500 hover:text-zinc-100 transition-all tracking-tight"
                             >
-                                Abort
+                                Cancel
                             </Button>
                             <Button
                                 onClick={handleUpload}
                                 disabled={!file || isUploading}
                                 isLoading={isUploading}
-                                className="h-10 bg-zinc-100 hover:bg-white text-zinc-950 rounded-none px-8 font-bold text-[11px] shadow-lg transition-all uppercase tracking-widest"
+                                className="h-10 bg-zinc-100 hover:bg-white text-zinc-950 rounded-none px-8 font-bold text-[11px] shadow-lg transition-all tracking-tight"
                             >
-                                Execute Ingestion
+                                Start ingestion
                             </Button>
                         </>
                     ) : (
@@ -122,9 +122,9 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                                 setFile(null);
                                 onClose();
                             }}
-                            className="h-10 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-none px-8 font-bold text-[11px] transition-all"
+                            className="h-10 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-none px-8 font-bold text-[11px] transition-all tracking-tight"
                         >
-                            Close & Sync Registry
+                            Close & sync registry
                         </Button>
                     )}
                 </div>
@@ -139,7 +139,7 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                                 <IconBulb className="w-4 h-4 text-zinc-400" />
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Provisioning Templates</span>
+                                <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Provisioning templates</span>
                                 <span className="text-[9px] text-zinc-500 font-medium">Standardized schema for bulk ingestion</span>
                             </div>
                         </div>
@@ -150,7 +150,7 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                                 onClick={() => handleDownloadTemplate('xlsx')}
                                 className="h-8 text-[10px] font-bold border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400"
                             >
-                                <IconFileSpreadsheet className="w-3.5 h-3.5 mr-2" /> XLSX
+                                <IconFileSpreadsheet className="w-3.5 h-3.5 mr-2" /> xlsx
                             </Button>
                             <Button
                                 variant="outline"
@@ -158,7 +158,7 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                                 onClick={() => handleDownloadTemplate('csv')}
                                 className="h-8 text-[10px] font-bold border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400"
                             >
-                                <IconListDetails className="w-3.5 h-3.5 mr-2" /> CSV
+                                <IconListDetails className="w-3.5 h-3.5 mr-2" /> csv
                             </Button>
                         </div>
                     </div>
@@ -190,7 +190,7 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
 
                         <div className="flex flex-col items-center text-center gap-1">
                             <span className="text-[12px] font-bold text-zinc-100">
-                                {file ? file.name : "Select Infrastructure Manifest"}
+                                {file ? file.name : "Select infrastructure manifest"}
                             </span>
                             <span className="text-[10px] text-zinc-500 font-medium max-w-[240px]">
                                 {file 
@@ -214,7 +214,7 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                             />
                             <div className="flex flex-col">
                                 <Label htmlFor="skip-duplicates" className="text-[11px] font-bold text-zinc-100 cursor-pointer">
-                                    Integrity Protection Policy
+                                    Integrity protection policy
                                 </Label>
                                 <span className="text-[9px] text-zinc-500 font-medium">Skip infrastructure records that already exist in the registry</span>
                             </div>
@@ -227,24 +227,24 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                     <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                         <div className="border border-zinc-800 bg-zinc-950 overflow-hidden shadow-2xl">
                             <div className="px-6 py-4 border-b border-zinc-800 bg-zinc-900/50 flex items-center justify-between">
-                                <span className="text-[11px] font-bold text-zinc-100">Provisioning Report</span>
-                                <span className="text-[10px] font-bold text-zinc-500">v1.0-STABLE</span>
+                                <span className="text-[11px] font-bold text-zinc-100">Provisioning report</span>
+                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">v1.0-stable</span>
                             </div>
                             <div className="grid grid-cols-4 divide-x divide-zinc-800">
                                 <div className="p-6 flex flex-col items-center gap-2">
-                                    <span className="text-[10px] font-bold text-zinc-500 uppercase">Total</span>
+                                    <span className="text-[10px] font-bold text-zinc-500">Total</span>
                                     <span className="text-xl font-mono font-bold text-zinc-100">{result.total_rows}</span>
                                 </div>
                                 <div className="p-6 flex flex-col items-center gap-2">
-                                    <span className="text-[10px] font-bold text-emerald-500 uppercase">Active</span>
+                                    <span className="text-[10px] font-bold text-emerald-500">Active</span>
                                     <span className="text-xl font-mono font-bold text-emerald-500">{result.created}</span>
                                 </div>
                                 <div className="p-6 flex flex-col items-center gap-2">
-                                    <span className="text-[10px] font-bold text-zinc-500 uppercase">Skipped</span>
+                                    <span className="text-[10px] font-bold text-zinc-500">Skipped</span>
                                     <span className="text-xl font-mono font-bold text-zinc-300">{result.skipped}</span>
                                 </div>
                                 <div className="p-6 flex flex-col items-center gap-2">
-                                    <span className="text-[10px] font-bold text-rose-500 uppercase">Failed</span>
+                                    <span className="text-[10px] font-bold text-rose-500">Failed</span>
                                     <span className="text-xl font-mono font-bold text-rose-500">{result.failed}</span>
                                 </div>
                             </div>
@@ -255,9 +255,9 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                                         <table className="w-full text-left">
                                             <thead className="bg-zinc-900/50 border-b border-zinc-800 sticky top-0 z-10">
                                                 <tr>
-                                                    <th className="px-6 py-2 text-[9px] font-bold text-zinc-500 uppercase">Row</th>
-                                                    <th className="px-6 py-2 text-[9px] font-bold text-zinc-500 uppercase">Asset</th>
-                                                    <th className="px-6 py-2 text-[9px] font-bold text-zinc-500 uppercase">Exception Detail</th>
+                                                    <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Row</th>
+                                                    <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Asset</th>
+                                                    <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Exception detail</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-zinc-800/50">

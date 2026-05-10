@@ -113,7 +113,12 @@ pub struct RadiusLogRecord {
 /// Telemetry update from Go Engine Zabbix Poller
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct TelemetryUpdate {
+    #[serde(default)]
+    pub nas_id: Option<String>,
+    #[serde(default)]
+    pub nas_ip: Option<String>,
     pub zabbix_host_id: String,
+    #[serde(alias = "timestamp")]
     pub last_seen: String,
     pub is_online: bool,
     #[serde(default)]
@@ -144,6 +149,8 @@ pub struct TelemetryUpdate {
     pub speed_in: i64,
     #[serde(default)]
     pub speed_out: i64,
+    #[serde(default)]
+    pub active_sessions: i64,
     #[serde(default)]
     pub interfaces: Option<Vec<InterfaceMetric>>,
 }

@@ -6,12 +6,13 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { cn } from "@/lib/utils";
 import {
     Dialog,
     DialogContent,
     DialogClose,
+    DialogTitle,
 } from "@/components/ui/Dialog";
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -20,14 +21,10 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Label } from "@/components/ui/Label";
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
 import {
-    IconNetwork as Network,
     IconDatabase as Database,
     IconAlertCircle as AlertCircle,
-    IconShieldLock as ShieldLock,
     IconActivity as Activity,
-    IconFileDescription as FileDescription,
     IconServer as Server,
-    IconBox as Box,
     IconX as X
 } from '@tabler/icons-react';
 import type { NasCreate, Site } from '@/types';
@@ -43,7 +40,7 @@ const IndustrialField = ({ label, error, children, className }: IndustrialFieldP
     return (
         <div className={cn("flex flex-col gap-1", className)}>
             <div className="flex items-center justify-between px-1">
-                <label className="text-[10px] font-bold text-zinc-400 tracking-wider normal-case">
+                <label className="text-[10px] font-bold text-zinc-400 tracking-tight">
                     {label}
                 </label>
                 {error && (
@@ -101,28 +98,45 @@ export function NasRegistrationModal({
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [formError, setFormError] = useState('');
     const [isCustomType, setIsCustomType] = useState(false);
+    const [isDirty, setIsDirty] = useState(false);
     const { activeTab, setActiveTab } = useTabs('general');
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
-    useEffect(() => {
-        if (isOpen) {
-            setFormData(initialData);
-            setFieldErrors({});
-            setFormError('');
-            setActiveTab('core');
-            const currentType = initialData.type || 'mikrotik';
-            setIsCustomType(!STANDARD_VENDORS.includes(currentType));
-        }
-    }, [isOpen]); // Only reset when modal opens
+    // Form data synchronization - reset when modal opens
+    if (isOpen && !prevIsOpen) {
+        setPrevIsOpen(true);
+        setFormData(initialData);
+        setFieldErrors({});
+        setFormError('');
+        setIsDirty(false);
+        const currentType = initialData.type || 'mikrotik';
+        setIsCustomType(!STANDARD_VENDORS.includes(currentType));
+        setActiveTab('core');
+    } else if (!isOpen && prevIsOpen) {
+        setPrevIsOpen(false);
+    }
 
     const handleChange = (key: keyof NasCreate, value: unknown) => {
         if (key === 'type' && value === 'custom') {
             setIsCustomType(true);
             setFormData(prev => ({ ...prev, type: '' }));
+            setIsDirty(true);
             return;
         } else if (key === 'type') {
             setIsCustomType(false);
         }
         setFormData(prev => ({ ...prev, [key]: value }));
+        setIsDirty(true);
+    };
+
+    const handleClose = () => {
+        if (isDirty) {
+            if (window.confirm('Discard unsaved changes?')) {
+                onClose();
+            }
+        } else {
+            onClose();
+        }
     };
 
     const validate = () => {
@@ -158,16 +172,19 @@ export function NasRegistrationModal({
     ];
 
     return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
+        <Dialog open={isOpen} onOpenChange={handleClose}>
             <DialogContent className="max-w-4xl bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded-none [&>button]:hidden">
+                <DialogTitle className="sr-only">
+                    {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add New NAS Registry'}
+                </DialogTitle>
                 {/* WinBox Title Bar */}
-                <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none cursor-move">
+                <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
                         <div className="w-5 h-5 bg-zinc-800 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner">
                             <Server size={14} className="stroke-[2.5px]" />
                         </div>
-                        <span className="text-[11px] font-bold text-zinc-300 tracking-tight !normal-case">
-                            {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add New NAS Registry'}
+                        <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
+                            {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add new NAS registry'}
                         </span>
                     </div>
                     <div className="flex items-center gap-1">
@@ -185,7 +202,7 @@ export function NasRegistrationModal({
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id)}
                                 className={cn(
-                                    "flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold transition-all border-l-2 !normal-case",
+                                    "flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold transition-all border-l-2",
                                     activeTab === tab.id 
                                         ? "bg-zinc-900/50 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]" 
                                         : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30"
@@ -237,18 +254,20 @@ export function NasRegistrationModal({
                                                     value={isCustomType ? 'custom' : (formData.type || 'mikrotik')}
                                                     onValueChange={(val) => handleChange('type', val)}
                                                 >
-                                                    <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
-                                                        <SelectValue className="!normal-case" />
+                                                    <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                        <SelectValue />
                                                     </SelectTrigger>
-                                                    <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
-                                                        <SelectItem value="mikrotik" className="text-[11px] text-zinc-300 !normal-case">MikroTik RouterOS</SelectItem>
-                                                        <SelectItem value="cisco" className="text-[11px] text-zinc-300 !normal-case">Cisco IOS</SelectItem>
-                                                        <SelectItem value="ruijie" className="text-[11px] text-zinc-300 !normal-case">Ruijie Networks</SelectItem>
-                                                        <SelectItem value="ubiquiti" className="text-[11px] text-zinc-300 !normal-case">Ubiquiti UniFi</SelectItem>
-                                                        <SelectItem value="huawei" className="text-[11px] text-zinc-300 !normal-case">Huawei VRP</SelectItem>
-                                                        <SelectItem value="aruba" className="text-[11px] text-zinc-300 !normal-case">ArubaOS</SelectItem>
-                                                        <SelectItem value="juniper" className="text-[11px] text-zinc-300 !normal-case">Juniper Junos</SelectItem>
-                                                        <SelectItem value="custom" className="border-t border-zinc-800 mt-1 text-[11px] text-zinc-300 !normal-case">Manual Entry</SelectItem>
+                                                    <SelectContent className="bg-zinc-900 border-zinc-800">
+                                                        <SelectItem value="mikrotik" className="text-[11px] text-zinc-300">MikroTik RouterOS</SelectItem>
+                                                        <SelectItem value="cisco" className="text-[11px] text-zinc-300">Cisco IOS</SelectItem>
+                                                        <SelectItem value="ruijie" className="text-[11px] text-zinc-300">Ruijie Networks</SelectItem>
+                                                        <SelectItem value="ubiquiti" className="text-[11px] text-zinc-300">Ubiquiti UniFi</SelectItem>
+                                                        <SelectItem value="huawei" className="text-[11px] text-zinc-300">Huawei VRP</SelectItem>
+                                                        <SelectItem value="aruba" className="text-[11px] text-zinc-300">ArubaOS</SelectItem>
+                                                        <SelectItem value="juniper" className="text-[11px] text-zinc-300">Juniper Junos</SelectItem>
+                                                        <SelectItem value="hp" className="text-[11px] text-zinc-300">HP / Aruba</SelectItem>
+                                                        <SelectItem value="fortinet" className="text-[11px] text-zinc-300">Fortinet FortiGate</SelectItem>
+                                                        <SelectItem value="custom" className="border-t border-zinc-800 mt-1 text-[11px] text-zinc-300">Manual entry</SelectItem>
                                                     </SelectContent>
                                                 </Select>
                                             </div>
@@ -283,13 +302,13 @@ export function NasRegistrationModal({
                                                 value={formData.snmp_version || 'v2c'}
                                                 onValueChange={(val) => handleChange('snmp_version', val)}
                                             >
-                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
-                                                    <SelectValue className="!normal-case" />
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                    <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
-                                                    <SelectItem value="v1" className="text-[11px] text-zinc-300 !normal-case">Version 1</SelectItem>
-                                                    <SelectItem value="v2c" className="text-[11px] text-zinc-300 !normal-case">Version 2c</SelectItem>
-                                                    <SelectItem value="v3" className="text-[11px] text-zinc-300 !normal-case">Version 3</SelectItem>
+                                                <SelectContent className="bg-zinc-900 border-zinc-800">
+                                                    <SelectItem value="v1" className="text-[11px] text-zinc-300">Version 1</SelectItem>
+                                                    <SelectItem value="v2c" className="text-[11px] text-zinc-300">Version 2c</SelectItem>
+                                                    <SelectItem value="v3" className="text-[11px] text-zinc-300">Version 3</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         </IndustrialField>
@@ -321,7 +340,7 @@ export function NasRegistrationModal({
                                                 onCheckedChange={(val) => handleChange('is_enabled', !!val)}
                                                 className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded-none transition-colors"
                                             />
-                                            <Label htmlFor="is_enabled" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors normal-case">Enable RADIUS Service</Label>
+                                            <Label htmlFor="is_enabled" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors">Enable RADIUS service</Label>
                                         </div>
                                         <div className="flex items-center gap-3 group/cb">
                                             <Checkbox
@@ -330,7 +349,7 @@ export function NasRegistrationModal({
                                                 onCheckedChange={(val) => handleChange('is_monitored', !!val)}
                                                 className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded-none transition-colors"
                                             />
-                                            <Label htmlFor="is_monitored" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors normal-case">Enable Health Telemetry</Label>
+                                            <Label htmlFor="is_monitored" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors">Enable health telemetry</Label>
                                         </div>
                                     </div>
                                 </div>
@@ -344,12 +363,12 @@ export function NasRegistrationModal({
                                                 value={String(formData.site_id || 'null')}
                                                 onValueChange={(val) => handleChange('site_id', val === 'null' ? null : Number(val))}
                                             >
-                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
-                                                    <SelectValue className="!normal-case" />
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                    <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
-                                                    <SelectItem value="null" className="text-[11px] text-zinc-300 !normal-case">Unassigned</SelectItem>
-                                                    {sites.map(s => <SelectItem key={s.id} value={String(s.id)} className="text-[11px] text-zinc-300 !normal-case">{s.name}</SelectItem>)}
+                                                <SelectContent className="bg-zinc-900 border-zinc-800">
+                                                    <SelectItem value="null" className="text-[11px] text-zinc-300">Unassigned</SelectItem>
+                                                    {sites.map(s => <SelectItem key={s.id} value={String(s.id)} className="text-[11px] text-zinc-300">{s.name}</SelectItem>)}
                                                 </SelectContent>
                                             </Select>
                                         </IndustrialField>
@@ -358,13 +377,13 @@ export function NasRegistrationModal({
                                                 value={String(formData.rack_id || 'null')}
                                                 onValueChange={(val) => handleChange('rack_id', val === 'null' ? null : Number(val))}
                                             >
-                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
-                                                    <SelectValue className="!normal-case" />
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                    <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
-                                                    <SelectItem value="null" className="text-[11px] text-zinc-300 !normal-case">Unassigned</SelectItem>
+                                                <SelectContent className="bg-zinc-900 border-zinc-800">
+                                                    <SelectItem value="null" className="text-[11px] text-zinc-300">Unassigned</SelectItem>
                                                     {racks.filter((r) => !formData.site_id || r.site_id === formData.site_id).map((r) => (
-                                                        <SelectItem key={r.id} value={String(r.id)} className="text-[11px] text-zinc-300 !normal-case">{r.name}</SelectItem>
+                                                        <SelectItem key={r.id} value={String(r.id)} className="text-[11px] text-zinc-300">{r.name}</SelectItem>
                                                     ))}
                                                 </SelectContent>
                                             </Select>
@@ -377,12 +396,12 @@ export function NasRegistrationModal({
                                                 value={String(formData.room_id || 'null')}
                                                 onValueChange={(val) => handleChange('room_id', val === 'null' ? null : Number(val))}
                                             >
-                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] !normal-case focus:border-zinc-700 text-zinc-200">
-                                                    <SelectValue className="!normal-case" />
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                    <SelectValue />
                                                 </SelectTrigger>
-                                                <SelectContent className="bg-zinc-900 border-zinc-800 !normal-case">
-                                                    <SelectItem value="null" className="text-[11px] text-zinc-300 !normal-case">Unassigned</SelectItem>
-                                                    {rooms.map((rm) => <SelectItem key={rm.id} value={String(rm.id)} className="text-[11px] text-zinc-300 !normal-case">{rm.name}</SelectItem>)}
+                                                <SelectContent className="bg-zinc-900 border-zinc-800">
+                                                    <SelectItem value="null" className="text-[11px] text-zinc-300">Unassigned</SelectItem>
+                                                    {rooms.map((rm) => <SelectItem key={rm.id} value={String(rm.id)} className="text-[11px] text-zinc-300">{rm.name}</SelectItem>)}
                                                 </SelectContent>
                                             </Select>
                                         </IndustrialField>
@@ -411,14 +430,7 @@ export function NasRegistrationModal({
                         {/* WinBox Style Action Buttons */}
                         <div className="h-[52px] bg-zinc-900 border-t border-zinc-800 px-6 flex items-center justify-end gap-2">
                             <Button
-                                onClick={() => handleAction(false)}
-                                disabled={isSubmitting}
-                                className="h-8 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all"
-                            >
-                                Save Changes
-                            </Button>
-                            <Button
-                                onClick={onClose}
+                                onClick={handleClose}
                                 disabled={isSubmitting}
                                 className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all"
                             >
@@ -427,9 +439,16 @@ export function NasRegistrationModal({
                             <Button
                                 onClick={() => handleAction(true)}
                                 isLoading={isSubmitting}
+                                className="h-8 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all"
+                            >
+                                Apply
+                            </Button>
+                            <Button
+                                onClick={() => handleAction(false)}
+                                disabled={isSubmitting}
                                 className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
                             >
-                                Apply Settings
+                                OK
                             </Button>
                         </div>
                     </div>

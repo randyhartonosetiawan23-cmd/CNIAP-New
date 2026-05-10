@@ -54,7 +54,7 @@ export function UserInventoryControls({
         <IndustrialControlBar
             query={filters.query}
             onQueryChange={(q) => setFilters({ ...filters, query: q })}
-            placeholder="SEARCH IDENTITY REGISTRY (USERNAME, NAME, COMMENT)..."
+            placeholder="Search identity registry (username, name, comment)..."
             onRefresh={onRefresh}
             isRefreshing={isRefreshing}
             onReset={onClearFilters}
@@ -63,8 +63,8 @@ export function UserInventoryControls({
             onToggleAdvanced={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
             isAdvancedOpen={isFilterPanelOpen}
             activeFiltersCount={activeFiltersCount}
-            metadataLeft={`VAULT VISIBILITY  ${filteredCount}/${totalCount}`}
-            metadataRight="REGISTRY SYNCHRONIZED"
+            metadataLeft={`Vault visibility  ${filteredCount}/${totalCount}`}
+            metadataRight="Registry synchronized"
         >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <IndustrialFilterSection title="Account State">

@@ -376,7 +376,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                     });
                 }
             } catch (err) {
-                if (err instanceof ApiError && err.status === 404) {
+                if (err instanceof ApiError) {
+                    // Skip alerts fetch on any API error (404, 400, 500, etc)
+                    console.debug("RealtimeProvider: Monitoring alerts unavailable (status:", err.status, ")");
                     return;
                 }
                 console.warn("RealtimeProvider: Failed initial fetch", err);

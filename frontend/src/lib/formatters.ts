@@ -50,3 +50,17 @@ export function formatTimestamp(date: string | null | Date): string {
         hour12: false
     });
 }
+
+/**
+ * Formats a date into a compact time-only string (HH:mm:ss).
+ */
+export function formatTime(date: string | null | Date): string {
+    if (!date) return '--:--:--';
+    const d = typeof date === 'string' ? new Date(date) : date;
+    return d.toLocaleTimeString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+    });
+}

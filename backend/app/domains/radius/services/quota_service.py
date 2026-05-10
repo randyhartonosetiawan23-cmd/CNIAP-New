@@ -429,6 +429,9 @@ class QuotaService:
 
                                     if isinstance(d, dict):
                                         # Create a mock RadAcct object for compatibility
+                                        # [2026-05-10] engineer@sistem.id
+                                        # CHANGE  : Explicitly map framed_ip from Redis
+                                        # REASON  : MikroTik requires Framed-IP-Address for reliable CoA
                                         mock_acct = RadAcct(
                                             username=username,
                                             acctsessionid=sid,
@@ -450,6 +453,24 @@ class QuotaService:
                         logger.warning(
                             "quota.dynamic_split.redis_fallback_failed", error=str(e),
                         )
+
+                # [2026-05-10] engineer@sistem.id
+                # CHANGE  : Add current session from context if not in DB/Redis yet
+                # REASON  : On Acct-Start, the DB/Redis record might be 100ms delayed.
+                #           Ensures the 'new' session is counted and limited immediately.
+                if context and context.get("Routing-Key") == "accounting.start":
+                    current_sid = context.get("Acct-Session-Id")
+                    if current_sid and not any(s.acctsessionid == current_sid for s in active_sessions):
+                        from app.domains.radius.models import RadAcct
+                        mock_curr = RadAcct(
+                            username=username,
+                            acctsessionid=current_sid,
+                            nasipaddress=context.get("NAS-IP-Address") or context.get("nas_ip"),
+                            framedipaddress=context.get("Framed-IP-Address") or context.get("framed_ip"),
+                            callingstationid=context.get("Calling-Station-Id"),
+                        )
+                        active_sessions.append(mock_curr)
+                        logger.debug("quota.dynamic_split.added_current_from_context", username=username, sid=current_sid)
 
                 n_sessions = len(active_sessions)
                 if n_sessions == 0:

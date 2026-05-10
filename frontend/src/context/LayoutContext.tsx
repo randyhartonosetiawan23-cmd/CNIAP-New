@@ -28,6 +28,9 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
             }
         };
 
+        // Initialize on mount
+        handleResize();
+
         // Load preferences in a separate microtask or just use a condition
         // to avoid the "synchronous setState in effect" lint warning
         const savedTheater = localStorage.getItem('cniap_theater_mode') === 'true';

@@ -93,7 +93,7 @@ use db::{DbConfig, FlowReader, FlowWriter};
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
-use services::telemetry_consumer::spawn_telemetry_consumer;
+use services::telemetry_consumer::spawn_telemetry_consumer_with_hub;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::sync::RwLock;
@@ -631,11 +631,22 @@ async fn main() -> std::io::Result<()> {
         },
     };
 
+    // ==================================================================
+    // INITIALIZE WEBSOCKET HUB
+    // ==================================================================
+    let websocket_hub = Arc::new(WebSocketHub::new());
+    info!("WebSocket hub initialized for real-time push notifications");
+
     // [2026-05-09] Antigravity
     // CHANGE  : Start TelemetryConsumer after DB pool is ready
     // REASON  : Prevent "undeclared variable" compilation error
     if let Some(ref pool) = netflow_db_pool {
-        let _telemetry_handle = spawn_telemetry_consumer(pool.clone(), Arc::clone(&config_arc));
+        // Pass WebSocket hub so TelemetryConsumer can broadcast NasStatusChange events
+        let _telemetry_handle = spawn_telemetry_consumer_with_hub(
+            pool.clone(),
+            Arc::clone(&config_arc),
+            Some(websocket_hub.clone()),
+        );
         info!("[telemetry] Telemetry Consumer initialized (listening for updates on go.telemetry.nas.update)");
     }
 
@@ -733,11 +744,6 @@ async fn main() -> std::io::Result<()> {
         },
     };
 
-    // ==================================================================
-    // INITIALIZE WEBSOCKET HUB
-    // ==================================================================
-    let websocket_hub = Arc::new(WebSocketHub::new());
-    info!("WebSocket hub initialized for real-time push notifications");
 
     let app_state = web::Data::new(AppState {
         flow_reader,

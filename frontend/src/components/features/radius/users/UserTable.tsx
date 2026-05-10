@@ -66,10 +66,10 @@ export function UserTable({
     return (
         <div className="flex flex-col border border-zinc-800 bg-zinc-950 shadow-2xl">
             <RegistryHeader 
-                title="Identity Registry"
+                title="Identity registry"
                 statusCount={data.filter(u => u.is_active).length}
                 totalCount={data.length}
-                statusLabel="Identities Online"
+                statusLabel="Identities online"
                 description="Consolidated authentication table for active network identities and assigned service policies."
             />
 
@@ -88,25 +88,25 @@ export function UserTable({
                                     {isAllSelected && <div className="w-2 h-2 bg-zinc-950" />}
                                 </div>
                             </th>
-                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-500 w-[20%]">
+                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[20%]">
                                 <div className="flex items-center gap-2">
                                     <UserCircle className="w-3.5 h-3.5" />
-                                    Identity Handle
+                                    Identity handle
                                 </div>
                             </th>
-                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-500 w-[20%]">
-                                Full Name
+                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[20%]">
+                                Full name
                             </th>
-                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-500 w-[15%] text-center">
+                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[15%] text-center">
                                 Status
                             </th>
-                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-500 w-[25%]">
+                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[25%]">
                                 <div className="flex items-center gap-2">
                                     <Shield className="w-3.5 h-3.5" />
-                                    Assigned Policies
+                                    Assigned policies
                                 </div>
                             </th>
-                            <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-zinc-500 w-[10%] text-center">
+                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[10%] text-center">
                                 Actions
                             </th>
                         </tr>
@@ -128,8 +128,8 @@ export function UserTable({
                                 <td colSpan={6} className="px-6 py-12 text-center">
                                     <div className="flex flex-col items-center gap-2 opacity-30">
                                         <Activity className="w-8 h-8 text-zinc-500" />
-                                        <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-400">
-                                            Registry Empty / Filtered
+                                        <span className="text-[10px] font-bold text-zinc-400 tracking-tight">
+                                            Registry empty / filtered
                                         </span>
                                     </div>
                                 </td>
@@ -158,7 +158,7 @@ export function UserTable({
                                         </td>
                                         <td className="px-6 py-4">
                                         <div className="flex flex-col gap-0.5">
-                                            <span className="text-[11px] font-bold text-zinc-100 uppercase tracking-wider group-hover:text-white transition-colors">
+                                            <span className="text-[11px] font-bold text-zinc-100 tracking-tight group-hover:text-white transition-colors">
                                                 {user.username}
                                             </span>
                                             {user.comment && (
@@ -169,7 +169,7 @@ export function UserTable({
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <span className="text-[11px] font-medium text-zinc-400 tabular-nums uppercase">
+                                        <span className="text-[11px] font-medium text-zinc-400 tabular-nums">
                                             {user.full_name || '-'}
                                         </span>
                                     </td>
@@ -186,14 +186,14 @@ export function UserTable({
                                                 user.groups.map((group) => (
                                                     <div 
                                                         key={group}
-                                                        className="px-2 py-0.5 bg-zinc-900 border border-zinc-800 text-[9px] font-bold text-zinc-500 uppercase tracking-widest"
+                                                        className="px-2 py-0.5 bg-zinc-900 border border-zinc-800 text-[9px] font-bold text-zinc-500"
                                                     >
                                                         {group}
                                                     </div>
                                                 ))
                                             ) : (
-                                                <span className="text-[9px] text-zinc-700 italic font-medium uppercase tracking-widest">
-                                                    No Policies
+                                                <span className="text-[9px] text-zinc-700 italic font-medium">
+                                                    No policies
                                                 </span>
                                             )}
                                         </div>
@@ -251,14 +251,14 @@ export function UserTable({
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2">
                         <Calendar className="w-3 h-3 text-zinc-600" />
-                        <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest italic">
-                            Last Registry Sync: {new Date().toLocaleTimeString()}
+                        <span className="text-[9px] font-bold text-zinc-600 italic">
+                            Last registry sync: {new Date().toLocaleTimeString()}
                         </span>
                     </div>
                 </div>
                 <div className="flex items-center gap-3">
-                    <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-[0.2em] opacity-40">
-                        CNIAP-RADIUS-VAULT-2026
+                    <span className="text-[9px] font-bold text-zinc-600 opacity-40">
+                        Cniap radius vault 2026
                     </span>
                 </div>
             </div>

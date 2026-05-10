@@ -1,7 +1,7 @@
 'use client';
 
-import { endOfDay, format, isSameDay, startOfDay, subDays, subMonths } from 'date-fns';
-import { Calendar, ChevronDown } from 'lucide-react';
+import { endOfDay, format, isSameDay, startOfDay, subDays, subMonths, startOfMonth, endOfMonth, setMonth } from 'date-fns';
+import { Calendar, ChevronDown, Clock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -67,6 +67,13 @@ const presets: Preset[] = [
     },
 ];
 
+// [2026-05-10] Antigravity
+// MONTH NAMES for current year presets
+const MONTHS = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+];
+
 // =============================================================================
 // COMPONENT
 // =============================================================================
@@ -109,6 +116,16 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
         setIsOpen(false);
     };
 
+    const handleMonthSelect = (monthIndex: number) => {
+        const currentYear = new Date().getFullYear();
+        const firstDay = startOfMonth(setMonth(new Date(currentYear, 0, 1), monthIndex));
+        const lastDay = endOfMonth(firstDay);
+        
+        setSelectedPreset(MONTHS[monthIndex]);
+        onChange({ from: firstDay, to: lastDay });
+        setIsOpen(false);
+    };
+
     const formatDateRange = () => {
         if (!value) return 'Select date range';
         return `${format(value.from, 'MMM d, yyyy')} - ${format(value.to, 'MMM d, yyyy')}`;
@@ -137,7 +154,7 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
             {/* Dropdown */}
             {isOpen && (
                 <div
-                    className="absolute top-full right-0 mt-2 z-50 p-3 rounded-none border shadow-2xl min-w-[280px]"
+                    className="absolute top-full right-0 mt-2 z-50 p-4 rounded-none border shadow-2xl min-w-[340px] max-h-[500px] overflow-y-auto custom-scrollbar"
                     style={{
                         backgroundColor: '#09090b',
                         borderColor: '#27272a',
@@ -145,10 +162,8 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
                 >
                     {/* Presets */}
                     <div className="space-y-1">
-                        <p
-                            className="text-[9px] font-black uppercase tracking-[0.2em] mb-3 px-2 text-zinc-500"
-                        >
-                            Quick Presets
+                        <p className="text-[9px] font-black uppercase tracking-[0.2em] mb-3 px-2 text-zinc-500 flex items-center gap-2">
+                            <Clock className="w-3 h-3" /> Quick Presets
                         </p>
                         <div className="grid grid-cols-2 gap-1">
                             {presets.map((preset) => (
@@ -158,8 +173,8 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
                                     className={cn(
                                         "w-full text-left px-3 py-2 rounded-none text-[10px] font-bold uppercase tracking-widest transition-all",
                                         selectedPreset === preset.label 
-                                            ? "bg-zinc-100 text-zinc-950" 
-                                            : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                                            ? "bg-zinc-100 text-zinc-950 shadow-lg" 
+                                            : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
                                     )}
                                 >
                                     {preset.label}
@@ -168,19 +183,39 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
                         </div>
                     </div>
 
+                    {/* Month Selection - NEW */}
+                    <div className="mt-6 space-y-1">
+                        <p className="text-[9px] font-black uppercase tracking-[0.2em] mb-3 px-2 text-zinc-500 flex items-center gap-2">
+                            <Calendar className="w-3 h-3" /> Month Selection (2026)
+                        </p>
+                        <div className="grid grid-cols-3 gap-1">
+                            {MONTHS.map((month, idx) => (
+                                <button
+                                    key={month}
+                                    onClick={() => handleMonthSelect(idx)}
+                                    className={cn(
+                                        "w-full text-center px-2 py-2 rounded-none text-[9px] font-black uppercase tracking-widest transition-all border border-transparent",
+                                        selectedPreset === month
+                                            ? "bg-blue-600/20 text-blue-400 border-blue-500/30"
+                                            : "text-zinc-500 hover:bg-zinc-800/30 hover:text-zinc-300 hover:border-zinc-800"
+                                    )}
+                                >
+                                    {month.substring(0, 3)}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
                     {/* Divider */}
                     <div
-                        className="my-3 h-px"
-                        style={{ backgroundColor: 'var(--color-border)' }}
+                        className="my-5 h-px bg-zinc-900"
                     />
 
                     {/* Custom Range Inputs */}
-                        <p
-                            className="text-[9px] font-black uppercase tracking-[0.2em] px-2 text-zinc-500"
-                        >
-                            Select Analysis Period
+                        <p className="text-[9px] font-black uppercase tracking-[0.2em] px-2 text-zinc-500">
+                            Custom Analysis Window
                         </p>
-                        <div className="space-y-3 mt-2">
+                        <div className="space-y-3 mt-3">
                             {/* Single Day Picker */}
                             <div className="flex items-center gap-2 px-2">
                                 <span className="text-[9px] font-bold text-zinc-600 uppercase w-12">Date</span>
@@ -192,12 +227,12 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
                                         onChange({ from: startOfDay(date), to: endOfDay(date) });
                                         setSelectedPreset(null);
                                     }}
-                                    className="flex-1 px-2 py-1.5 rounded-none text-[10px] font-bold border border-zinc-800 bg-zinc-950 text-zinc-100 outline-none focus:border-zinc-500"
+                                    className="flex-1 px-2 py-1.5 rounded-none text-[10px] font-bold border border-zinc-800 bg-zinc-950 text-zinc-100 outline-none focus:border-zinc-500 transition-colors"
                                     title="Pick a single day for hourly analysis"
                                 />
                             </div>
                             
-                            <div className="h-px bg-zinc-800/50 mx-2" />
+                            <div className="h-px bg-zinc-900/50 mx-2" />
                             
                             {/* Range Picker */}
                             <div className="space-y-2">
@@ -229,8 +264,8 @@ export function DateRangePicker({ value, onChange, className = '' }: DateRangePi
                                 </div>
                             </div>
                         </div>
-                </div>
-            )}
-        </div>
-    );
-}
+                    </div>
+                )}
+            </div>
+        );
+    }
