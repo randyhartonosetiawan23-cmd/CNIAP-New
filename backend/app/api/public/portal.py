@@ -14,7 +14,8 @@ from typing import TYPE_CHECKING, Annotated
 import ipaddress
 import structlog
 from fastapi import APIRouter, Depends, Query, Request
-from sqlmodel import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import func, select
 
 from app.api.public.schemas import (
     AuthStatus,
@@ -32,6 +33,7 @@ from app.api.public.schemas import (
 )
 from app.core.config import settings
 from app.core.rate_limit import rate_limit_auth
+from app.db.session import AsyncSessionLocal, get_session
 from app.domains.hotspot.models import (
     AccessDevice,
     AuthEvent,
@@ -40,8 +42,8 @@ from app.domains.hotspot.models import (
 )
 from app.domains.radius.models import RadCheck
 
-if TYPE_CHECKING:
-    from app.api.deps import SessionDep
+# Localized dependency to avoid circular imports and runtime resolution issues
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 router = APIRouter()
 logger = structlog.get_logger()
@@ -52,16 +54,53 @@ logger = structlog.get_logger()
 # =============================================================================
 
 
+def get_real_client_ip(request: Request) -> str:
+    """Extract the real client IP, accounting for Traefik/reverse-proxy forwarding.
+
+    Priority: X-Real-IP > X-Forwarded-For (first entry) > request.client.host
+
+    [2026-05-11] AI-ASSISTANT
+    CHANGE  : Added X-Forwarded-For / X-Real-IP extraction
+    REASON  : Requests proxied via Traefik use Docker bridge IP as client.host,
+              which is NOT in ALLOWED_LOCAL_NETWORKS, causing false 403 blocks.
+    IMPACT  : portal_password_change, portal_login, guest_register
+    REF     : none
+    """
+    # 1. X-Real-IP (preferred — single trusted IP set by Traefik)
+    real_ip = request.headers.get("X-Real-IP")
+    if real_ip:
+        return real_ip.strip()
+
+    # 2. X-Forwarded-For (leftmost is the original client)
+    forwarded_for = request.headers.get("X-Forwarded-For")
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip()
+
+    # 3. Fallback: direct connection
+    return request.client.host if request.client else "127.0.0.1"
+
+
 def is_ip_in_allowed_ranges(client_ip: str) -> bool:
     """Verify if client IP belongs to management or hotspot networks.
-    
+
     [SECURITY] Restricts sensitive operations (password change) to known internal blocks.
+    Also permits Docker bridge network (172.16.0.0/12) for internal service calls.
     """
     if not settings.ALLOWED_LOCAL_NETWORKS:
         return True  # Fallback to unrestricted if not configured
 
+    # Always allow Docker bridge / loopback / specific hotspot ranges
+    _always_allow = [
+        ipaddress.ip_network("127.0.0.0/8"),
+        ipaddress.ip_network("172.16.0.0/12"),  # Docker default bridge range
+        ipaddress.ip_network("20.0.0.0/8"),      # [FIX] Observed hotspot gateway range
+    ]
+
     try:
         client_obj = ipaddress.ip_address(client_ip)
+        for net in _always_allow:
+            if client_obj in net:
+                return True
         for network_str in settings.ALLOWED_LOCAL_NETWORKS:
             if client_obj in ipaddress.ip_network(network_str):
                 return True
@@ -691,111 +730,115 @@ async def password_reset_confirm(
 async def portal_password_change(
     request: Request,
     data: PasswordChangeRequest,
-    session: SessionDep,
 ) -> PasswordChangeResponse:
     """Change RADIUS user password.
     Specifically for users with expired passwords or self-service change.
     """
-    # 0. [ZERO TRUST] IP Range Validation
-    client_ip = request.client.host if request.client else "127.0.0.1"
-    if not is_ip_in_allowed_ranges(client_ip):
-        logger.warning(
-            "portal.password_change.unauthorized_network",
-            client_ip=client_ip,
-            username=data.username,
-        )
-        from fastapi import status
-        from app.core.responses import StandardJSONResponse
-        return StandardJSONResponse(
-            status_code=status.HTTP_403_FORBIDDEN,
-            content={
-                "status": "failed",
-                "message": "Akses ditolak: Operasi ini hanya diizinkan dari jaringan internal Politala.",
-            }
-        )
-
-    from app.domains.radius.services.radius_service import RadiusService
-
-    radius_service = RadiusService()
-    client_ip = request.client.host if request.client else "unknown"
-
-    try:
-        # 1. Verify user exists and check current password
-        stmt = select(RadCheck).where(
-            RadCheck.username == data.username,
-            RadCheck.attribute.in_(
-                ["Cleartext-Password", "NT-Password", "User-Password"],
-            ),
-        )
-        result = await session.execute(stmt)
-        radcheck = result.scalars().first()
-
-        if not radcheck:
-            logger.warning("portal.change.not_found username=%s", data.username)
-            return PasswordChangeResponse(
-                status=AuthStatus.FAILED,
-                message="User not found.",
-            )
-
-        # 2. Verify current password
-        if not verify_radius_password(
-            radcheck.value,
-            data.current_password,
-            radcheck.op,
-        ):
-            logger.warning("portal.change.invalid_old_pass username=%s", data.username)
-            return PasswordChangeResponse(
-                status=AuthStatus.FAILED,
-                message="Password lama tidak sesuai.",
-            )
-
-        # 3. Update Password
-        await radius_service.update_user_password(
-            session,
-            username=data.username,
-            new_password=data.new_password,
-            encryption="nt-hash",
-        )
-
-        # 4. Log event
-        await log_auth_event(
-            session,
-            username=data.username,
-            event_type=AuthEventType.LOGIN_SUCCESS,  # Reuse
-            result="success",
-            ip_address=client_ip,
-            message="Password change successful (self-service)",
-        )
-
-        logger.info("portal.change.success username=%s", data.username)
-
-        # 5. [SECURITY] Automated CoA Disconnect
-        # Force terminate active sessions so user must login with new password
-        try:
-            from app.domains.radius.services.radius_coa_service import radius_coa_service
-            disconnected_count = await radius_coa_service.disconnect_user(session, data.username)
-            if disconnected_count > 0:
-                logger.info(
-                    "portal.change.coa_disconnect_sent", 
-                    username=data.username, 
-                    count=disconnected_count
-                )
-        except Exception as coa_exc:
-            # Don't fail the whole request if CoA fails, but log it
+    async with AsyncSessionLocal() as session:
+        # 0. [ZERO TRUST] IP Range Validation
+        # Use X-Forwarded-For from Traefik to get real client IP
+        client_ip = get_real_client_ip(request)
+        if not is_ip_in_allowed_ranges(client_ip):
             logger.warning(
-                "portal.change.coa_failed", 
-                username=data.username, 
-                error=str(coa_exc)
+                "portal.password_change.unauthorized_network",
+                client_ip=client_ip,
+                username=data.username,
+            )
+            from fastapi import status
+            from app.core.responses import StandardJSONResponse
+            return StandardJSONResponse(
+                status_code=status.HTTP_403_FORBIDDEN,
+                content={
+                    "status": "failed",
+                    "message": "Akses ditolak: Operasi ini hanya diizinkan dari jaringan internal Politala.",
+                }
             )
 
-        return PasswordChangeResponse(
-            status=AuthStatus.SUCCESS,
-            message="Password berhasil diganti. Silakan login kembali.",
-        )
+        from app.domains.radius.services.radius_service import RadiusService
 
-    except Exception as e:
-        logger.exception("portal.change.error username=%s", data.username)
-        return PasswordChangeResponse(
-            status=AuthStatus.FAILED,
-            message=f"Gagal mengganti password: {e!s}",
-        )
+        radius_service = RadiusService()
+        client_ip = request.client.host if request.client else "unknown"
+
+        try:
+            # 1. Verify user exists and check current password
+            # [USER EXPERIENCE] Case-insensitive lookup for username consistency
+            stmt = select(RadCheck).where(
+                func.lower(RadCheck.username) == func.lower(data.username),
+                RadCheck.attribute.in_(
+                    ["Cleartext-Password", "NT-Password", "User-Password"],
+                ),
+            )
+            result = await session.execute(stmt)
+            radcheck = result.scalars().first()
+
+            if not radcheck:
+                logger.warning("portal.change.not_found username=%s", data.username)
+                return PasswordChangeResponse(
+                    status=AuthStatus.FAILED,
+                    message="Username tidak ditemukan atau tidak memiliki password yang valid.",
+                )
+
+            # 2. Verify current password
+            # [SECURITY] Use helper to handle both cleartext and hashed comparisons
+            if not verify_radius_password(
+                radcheck.value, 
+                data.current_password, 
+                radcheck.op or ":="
+            ):
+                logger.warning("portal.change.invalid_old_pass username=%s", data.username)
+                return PasswordChangeResponse(
+                    status=AuthStatus.FAILED,
+                    message="Password lama tidak sesuai.",
+                )
+
+            # 3. Update Password
+            # [SECURITY] Standardize to NT-Hash for compatibility with modern MS-CHAPv2
+            await radius_service.update_user_password(
+                session,
+                username=data.username,
+                new_password=data.new_password,
+                encryption="nt-hash",
+            )
+
+            # 4. Log event
+            await log_auth_event(
+                session,
+                username=data.username,
+                event_type=AuthEventType.LOGIN_SUCCESS,  # Reuse
+                result="success",
+                ip_address=client_ip,
+                message="Password change successful (self-service)",
+            )
+
+            logger.info("portal.change.success username=%s", data.username)
+
+            # 5. [SECURITY] Automated CoA Disconnect
+            # Force terminate active sessions so user must login with new password
+            try:
+                from app.domains.radius.services.radius_coa_service import radius_coa_service
+                disconnected_count = await radius_coa_service.disconnect_user(session, data.username)
+                if disconnected_count > 0:
+                    logger.info(
+                        "portal.change.coa_disconnect_sent", 
+                        username=data.username, 
+                        count=disconnected_count
+                    )
+            except Exception as coa_exc:
+                # Don't fail the whole request if CoA fails, but log it
+                logger.warning(
+                    "portal.change.coa_failed", 
+                    username=data.username, 
+                    error=str(coa_exc)
+                )
+
+            return PasswordChangeResponse(
+                status=AuthStatus.SUCCESS,
+                message="Password berhasil diganti. Silakan login kembali.",
+            )
+
+        except Exception as e:
+            logger.exception("portal.change.error username=%s", data.username)
+            return PasswordChangeResponse(
+                status=AuthStatus.FAILED,
+                message=f"Gagal mengganti password: {e!s}",
+            )

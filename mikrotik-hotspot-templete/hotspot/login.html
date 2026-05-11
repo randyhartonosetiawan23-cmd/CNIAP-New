@@ -676,7 +676,7 @@
                        h === '30.10.10.1';
             },
             publicBase: 'https://acc.politala.ac.id/api/public/portal',
-            localBase: 'http://10.200.0.254:8000/api/public/portal',
+            localBase: 'http://10.200.0.254/api/public/portal',
             get apiBase() {
                 return this.useLocalIp ? this.localBase : this.publicBase;
             },
@@ -1125,10 +1125,14 @@
                     else { DOMElements.manualLoginForm.submit(); }
                 };
 
-                const apiEndpoints = [
+                const allEndpoints = [
                     systemConfig.localBase + `/user/check?username=${encodeURIComponent(username)}`,
                     systemConfig.publicBase + `/user/check?username=${encodeURIComponent(username)}`
                 ];
+
+                const apiEndpoints = window.location.protocol === 'https:'
+                    ? allEndpoints.filter(e => e.startsWith('https:'))
+                    : allEndpoints;
 
                 const runPreAuthCheck = async (index) => {
                     if (index >= apiEndpoints.length) {
