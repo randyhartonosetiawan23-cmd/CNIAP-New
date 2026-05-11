@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Literal, Any
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 # ============================================================================
 # 0. BASE CONFIG UNTUK LOG SCHEMA
@@ -110,6 +110,16 @@ class RadiusAccountingRead(RadiusBaseRead):
         max_length=45,
         description="IP yang diberikan ke client (jika ada).",
     )
+
+    # [FIX 2026-05-11] IPAddress objects from SQLAlchemy INET columns.
+    # Pydantic 2.x is stricter with string types; we must coerece IPv4Address/IPv6Address.
+    @field_validator("nasipaddress", "framedipaddress", mode="before")
+    @classmethod
+    def coerce_ip_to_str(cls, v: Any) -> str | None:
+        if v is None:
+            return None
+        return str(v)
+
     acctterminatecause: str | None = Field(
         default=None,
         max_length=32,
@@ -129,12 +139,9 @@ class RadiusAccountingRead(RadiusBaseRead):
     @computed_field(description="Total byte (download + upload) selama sesi.")
     @property
     def total_bytes(self) -> int | None:
-        # Jika salah satu null, anggap 0 untuk kalkulasi aman, atau return None
-        # Disini kita return total jika setidaknya ada data
         in_bytes = self.acctinputoctets or 0
         out_bytes = self.acctoutputoctets or 0
 
-        # Jika keduanya None, berarti sesi belum lapor accounting update
         if self.acctinputoctets is None and self.acctoutputoctets is None:
             return None
 
@@ -175,12 +182,7 @@ RadiusReplyLiteral = Literal["Access-Accept", "Access-Reject", "Challenge", "oth
 
 
 class RadiusAuthLogRead(RadiusBaseRead):
-    """Log hasil autentikasi (radpostauth).
-
-    Catatan Zero Trust:
-    - Field sensitif `pass_val` sengaja TIDAK di-ekspos ke API.
-    - Hanya menampilkan siapa, kapan, dan hasilnya (Accept/Reject/Challenge).
-    """
+    """Log hasil autentikasi (radpostauth)."""
 
     id: int = Field(
         ...,
@@ -195,7 +197,7 @@ class RadiusAuthLogRead(RadiusBaseRead):
     reply: str = Field(
         ...,
         max_length=253,
-        description="Respon RADIUS mentah (umumnya 'Access-Accept' / 'Access-Reject').",
+        description="Respon RADIUS mentah.",
     )
     authdate: datetime = Field(
         ...,
@@ -228,64 +230,25 @@ class RadiusAuthLogRead(RadiusBaseRead):
 
 
 class RadiusIPLeaseRead(RadiusBaseRead):
-    """Informasi alokasi IP dari IP pool RADIUS (radippool).
+    """Informasi alokasi IP dari IP pool RADIUS (radippool)."""
 
-    Biasanya digunakan untuk:
-    - Framed-Pool (Mikrotik/PPPoE/Hotspot)
-    - Tracking lease untuk troubleshooting & forensik.
-    """
+    id: int = Field(..., ge=1)
+    pool_name: str = Field(..., max_length=30)
+    framedipaddress: str = Field(..., max_length=45)
+    username: str = Field(..., max_length=64)
+    callingstationid: str = Field(..., max_length=30)
+    expiry_time: datetime | None = None
+    comment: str | None = None
 
-    id: int = Field(
-        ...,
-        ge=1,
-        description="Primary key radippool.",
-    )
-    pool_name: str = Field(
-        ...,
-        max_length=30,
-        description="Nama pool (mis. 'POOL_STUDENT', 'POOL_GUEST').",
-    )
-    framedipaddress: str = Field(
-        ...,
-        max_length=45,
-        description="IP yang dipinjamkan ke client.",
-    )
-    username: str = Field(
-        ...,
-        max_length=64,
-        description="User yang memakai IP ini.",
-    )
-    callingstationid: str = Field(
-        ...,
-        max_length=30,
-        description="MAC address / identitas endpoint.",
-    )
-    expiry_time: datetime | None = Field(
-        default=None,
-        description="Waktu lease berakhir (kalau di-set).",
-    )
-    comment: str | None = Field(
-        default=None,
-        max_length=200,
-        description="Keterangan tambahan (lab, ruangan, tiket, dsb.).",
-    )
-
-    @computed_field(
-        description="True jika lease sudah kadaluarsa (dibandingkan sekarang UTC).",
-    )
+    @computed_field
     @property
     def is_expired(self) -> bool:
         if self.expiry_time is None:
             return False
-
-        # [FIX UP017] Gunakan datetime.UTC yang sudah diimpor
         now = datetime.now(UTC)
-
-        # Pastikan expiry_time timezone-aware
         expiry = self.expiry_time
         if expiry.tzinfo is None:
             expiry = expiry.replace(tzinfo=UTC)
-
         return expiry < now
 
 
@@ -295,20 +258,12 @@ class RadiusIPLeaseRead(RadiusBaseRead):
 
 
 class PaginationMeta(BaseModel):
-    """Informasi paginasi/hasil query.
-
-    Enak untuk UI:
-    - Infinite scroll
-    - "Showing 50 of 1234 records"
-    """
-
     model_config = ConfigDict(extra="ignore")
-
-    total: int = Field(ge=0, description="Total record (untuk query ini).")
-    limit: int = Field(ge=1, description="Limit per page.")
-    offset: int = Field(ge=0, description="Offset saat ini.")
-    has_next: bool = Field(default=False, description="Masih ada halaman berikutnya.")
-    has_prev: bool = Field(default=False, description="Ada halaman sebelumnya.")
+    total: int = Field(ge=0)
+    limit: int = Field(ge=1)
+    offset: int = Field(ge=0)
+    has_next: bool = False
+    has_prev: bool = False
 
 
 class RadiusAccountingListResponse(BaseModel):

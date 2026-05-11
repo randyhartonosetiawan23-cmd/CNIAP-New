@@ -12,7 +12,7 @@
     <style>
         :root {
             --politala-white: #FFFFFF;
-            --politala-off-white: #F9FAFB;
+            --politala-off-white: #F8FAFC;
             --politala-blue-primary: #0D47A1;
             --politala-blue-primary-rgb: 13, 71, 161;
             --politala-blue-secondary: #1976D2;
@@ -29,20 +29,25 @@
             --politala-success-bg: #D1FAE5;
             --politala-success-text: #065F46;
             --politala-success-border: #6EE7B7;
-            --font-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --politala-warning-bg: #FFFBEB;
+            --politala-warning-text: #92400E;
+            --politala-warning-border: #F59E0B;
+            --politala-info-bg: #EFF6FF;
+            --politala-info-text: #1D4ED8;
+            --font-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
             --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
             --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.07);
-            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-            --border-radius-md: 0.5rem;
-            --border-radius-lg: 0.75rem;
-            --transition-duration: 0.3s;
-            --transition-timing: cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-card: 0 18px 40px rgba(15, 23, 42, 0.12);
+            --radius-md: 0.75rem;
+            --radius-lg: 1rem;
+            --radius-xl: 1.25rem;
+            --transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+        html { -webkit-tap-highlight-color: transparent; }
         
         body {
             font-family: var(--font-base);
@@ -50,12 +55,11 @@
             min-height: 100vh;
             display: flex;
             flex-direction: column;
-            background: var(--politala-off-white);
             line-height: 1.6;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             overflow-x: hidden;
-            background: linear-gradient(135deg, var(--politala-blue-light) 0%, var(--politala-white) 100%);
+            background: linear-gradient(135deg, #DBEAFE 0%, #F8FAFC 48%, #EFF6FF 100%);
         }
 
         .visually-hidden {
@@ -70,22 +74,36 @@
         }
 
         .card {
-            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, 0.84);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.55);
             border-radius: var(--radius-lg);
-            padding: 2.5rem; max-width: 440px; width: 100%;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-            border-top: 4px solid var(--politala-blue-primary);
+            padding: 2.5rem;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: var(--shadow-card);
         }
 
-        .brand { margin-bottom: 2rem; position: relative; }
+        .brand { margin-bottom: 2rem; position: relative; text-align: center; }
         .brand img {
-            width: 80px; height: 80px; object-fit: contain; margin-bottom: 1.25rem;
-            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.05));
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 1.25rem;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
         }
         .tagline {
-            font-family: var(--font-heading); font-size: 1.625rem; font-weight: 800;
-            color: var(--politala-blue-primary); margin-bottom: 0.5rem;
-            letter-spacing: -0.02em; line-height: 1.2;
+            font-family: var(--font-heading);
+            font-size: clamp(1.5rem, 3.5vw, 1.8rem);
+            font-weight: 800;
+            color: var(--politala-blue-primary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
         }
         .subtitle {
             font-size: 1rem; color: var(--politala-text-medium);
@@ -94,16 +112,26 @@
 
         /* --- NOC Standards: Network Pulse --- */
         .status-badge {
-            display: inline-flex; align-items: center; gap: 0.4rem;
-            padding: 0.35rem 0.75rem; background: var(--politala-blue-light);
-            border-radius: 1rem; font-size: 0.75rem; font-weight: 700;
-            color: var(--politala-blue-primary); margin-bottom: 1.5rem;
-            text-transform: uppercase; letter-spacing: 0.05em;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.4rem 0.85rem;
+            background: rgba(219, 234, 254, 0.9);
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--politala-info-text);
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
         }
         .pulse {
-            width: 8px; height: 8px; background: #10B981; border-radius: 50%;
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-            animation: pulse-ring 2s infinite;
+            width: 8px;
+            height: 8px;
+            background: #10B981;
+            border-radius: 50%;
+            animation: pulse-ring 1.5s ease-in-out infinite;
+            will-change: opacity;
         }
         @keyframes pulse-ring {
             0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
@@ -118,7 +146,7 @@
             background-color: var(--politala-error-bg);
             border-left: 4px solid var(--politala-error-text);
             padding: 1rem;
-            border-radius: var(--border-radius-md);
+            border-radius: var(--radius-md);
             margin-bottom: 1.5rem;
         }
         .mikrotik-error-message.visible { display: flex; }
@@ -165,9 +193,9 @@
 
         .login-btn {
             width: 100%; border: 1.5px solid transparent; padding: 0.875rem 1.25rem;
-            font-size: 1rem; font-weight: 600; border-radius: var(--border-radius-md);
+            font-size: 1rem; font-weight: 600; border-radius: var(--radius-md);
             display: flex; align-items: center; justify-content: center; gap: 0.75rem;
-            transition: all var(--transition-duration) var(--transition-timing);
+            transition: var(--transition);
             cursor: pointer; position: relative; text-decoration: none;
         }
         .login-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: var(--shadow-md); }
@@ -210,7 +238,7 @@
             background-color: var(--politala-white);
             border: 1px solid var(--politala-border-grey);
             border-left: 4px solid var(--politala-blue-secondary);
-            border-radius: var(--border-radius-md);
+            border-radius: var(--radius-md);
             padding: 0.875rem 1.125rem;
             text-align: left;
             font-size: 0.775rem;
@@ -218,7 +246,7 @@
             margin-top: 1rem;
             line-height: 1.6;
             box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-            transition: var(--transition-duration) var(--transition-timing);
+            transition: var(--transition);
         }
         .guest-info-box:hover {
             border-color: var(--politala-blue-secondary);
@@ -246,15 +274,15 @@
             transform: translateY(-50%);
             color: var(--politala-text-light);
             pointer-events: none;
-            transition: color var(--transition-duration) var(--transition-timing);
+            transition: color var(--transition);
             width: 1rem;
             height: 1rem;
         }
         .manual-form-group input {
             width: 100%; padding: 0.875rem 1rem 0.875rem 2.75rem;
-            border: 1px solid var(--politala-border-grey); border-radius: var(--border-radius-md);
+            border: 1px solid var(--politala-border-grey); border-radius: var(--radius-md);
             font-size: 0.95rem; background-color: var(--politala-white); color: var(--politala-text-dark);
-            transition: border-color var(--transition-duration) var(--transition-timing), box-shadow var(--transition-duration) var(--transition-timing);
+            transition: border-color var(--transition), box-shadow var(--transition);
         }
         .manual-form-group input#password {
              padding-right: 3.25rem; /* Make space for toggle icon */
@@ -290,7 +318,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: all var(--transition-duration) var(--transition-timing);
+            transition: var(--transition);
         }
         .password-toggle-btn:hover {
             color: var(--politala-text-dark);
@@ -300,6 +328,10 @@
             outline: 2px solid var(--politala-blue-secondary);
             color: var(--politala-blue-primary);
         }
+        .password-toggle-btn .icon-hide { display: none; }
+        .password-toggle-btn.visible .icon-show { display: none; }
+        .password-toggle-btn.visible .icon-hide { display: block; }
+        .password-toggle-btn.visible { color: var(--politala-blue-primary); }
         .password-toggle-btn .toggle-icon {
             width: 1.25rem;
             height: 1.25rem;
@@ -334,7 +366,7 @@
         .link-btn {
             font-size: inherit; color: var(--politala-blue-secondary); cursor: pointer;
             text-decoration: none; font-weight: 600;
-            transition: color var(--transition-duration) var(--transition-timing); border-radius: 2px;
+            transition: color var(--transition); border-radius: 2px;
         }
         .link-btn:hover, .link-btn:focus-visible {
             text-decoration: underline; color: var(--politala-blue-primary);
@@ -342,21 +374,28 @@
 
         .modal-overlay {
             position: fixed; inset: 0; background: rgba(17, 24, 39, 0.8);
-            backdrop-filter: blur(4px);
             display: flex; align-items: center; justify-content: center;
             padding: 1rem; z-index: 1000; opacity: 0; visibility: hidden;
-            transition: opacity var(--transition-duration) var(--transition-timing), visibility 0s linear var(--transition-duration);
+            transition: opacity 0.2s linear, visibility 0s linear 0.2s;
         }
         .modal-overlay.active { opacity: 1; visibility: visible; transition-delay: 0s; }
         .modal {
-            background: var(--politala-white); border-radius: var(--border-radius-lg); padding: 0;
-            width: 100%; max-width: 720px; max-height: 90vh;
-            display: flex; flex-direction: column; box-shadow: var(--shadow-lg);
+            background: var(--politala-white);
+            border-radius: var(--radius-lg);
+            padding: 0;
+            width: 100%;
+            max-width: 720px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-lg);
             color: var(--politala-text-dark);
-            transform: scale(0.95) translateY(10px);
-            transition: transform var(--transition-duration) cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            animation: slideUp 0.2s ease-out;
         }
-        .modal-overlay.active .modal { transform: scale(1) translateY(0); }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
         .modal-header {
             display: flex; justify-content: space-between; align-items: center;
             padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--politala-border-light-grey);
@@ -369,7 +408,7 @@
         .modal-close-icon {
             background: none; border: none; font-size: 1.875rem; line-height: 1;
             color: var(--politala-text-light); cursor: pointer; padding: 0.25rem;
-            transition: color var(--transition-duration) var(--transition-timing), transform 0.2s ease; border-radius: 50%;
+            transition: color var(--transition), transform 0.2s ease; border-radius: 50%;
         }
         .modal-close-icon:hover { color: var(--politala-text-dark); transform: rotate(90deg); }
         .modal-close-icon:focus-visible { outline: 2px solid var(--politala-blue-secondary); }
@@ -379,21 +418,21 @@
             padding: 1rem 1.75rem;
             border-top: 1px solid var(--politala-border-light-grey);
             background-color: var(--politala-off-white);
-            border-bottom-left-radius: var(--border-radius-lg);
-            border-bottom-right-radius: var(--border-radius-lg);
+            border-bottom-left-radius: var(--radius-lg);
+            border-bottom-right-radius: var(--radius-lg);
             flex-shrink: 0;
         }
         .modal-close-btn {
             padding: 0.625rem 1.25rem; background: var(--politala-blue-secondary);
-            border: none; border-radius: var(--border-radius-md); color: var(--politala-white);
-            cursor: pointer; transition: background-color var(--transition-duration) var(--transition-timing);
+            border: none; border-radius: var(--radius-md); color: var(--politala-white);
+            cursor: pointer; transition: background-color var(--transition);
             font-weight: 500;
         }
         .modal-close-btn:hover { background: var(--politala-blue-primary); }
         
         .modal-accordion-item {
             background-color: var(--politala-white); border: 1px solid var(--politala-border-grey);
-            border-radius: var(--border-radius-md); margin-bottom: 0.75rem;
+            border-radius: var(--radius-md); margin-bottom: 0.75rem;
             transition: box-shadow 0.2s ease;
         }
         .modal-accordion-item:hover { box-shadow: var(--shadow-sm); }
@@ -401,8 +440,8 @@
         .modal-accordion-summary {
             padding: 1rem 1.25rem; font-weight: 600; color: var(--politala-blue-primary);
             cursor: pointer; list-style: none; display: block; position: relative;
-            transition: background-color var(--transition-duration) var(--transition-timing);
-            border-radius: var(--border-radius-md);
+            transition: background-color var(--transition);
+            border-radius: var(--radius-md);
         }
         .modal-accordion-item:not([open]) .modal-accordion-summary:hover { background-color: var(--politala-blue-light); }
         .modal-accordion-summary::-webkit-details-marker, .modal-accordion-summary::marker { display: none; }
@@ -421,8 +460,8 @@
             padding: 1rem 1.25rem 1.25rem 1.25rem; font-size: 0.9rem;
             color: var(--politala-text-medium); border-top: 1px solid var(--politala-border-grey);
             background-color: var(--politala-white);
-            border-bottom-left-radius: var(--border-radius-md);
-            border-bottom-right-radius: var(--border-radius-md);
+            border-bottom-left-radius: var(--radius-md);
+            border-bottom-right-radius: var(--radius-md);
         }
         .modal-accordion-content ul { list-style-position: inside; padding-left: 0.5rem; margin-top: 0.75rem; }
         .modal-accordion-content ul li { margin-bottom: 0.625rem; }
@@ -449,7 +488,7 @@
             z-index: 1001; display: flex; gap: 0.5rem;
             background-color: rgba(255, 255, 255, 0.8);
             backdrop-filter: blur(5px);
-            padding: 0.375rem; border-radius: var(--border-radius-md);
+            padding: 0.375rem; border-radius: var(--radius-md);
             box-shadow: var(--shadow-md);
         }
         .language-switcher button {
@@ -457,7 +496,7 @@
             border: none; padding: 0.5rem 0.875rem; border-radius: 0.375rem;
             cursor: pointer; font-family: var(--font-base); font-size: 0.8125rem;
             font-weight: 600;
-            transition: background-color var(--transition-duration) var(--transition-timing), color var(--transition-duration) var(--transition-timing);
+            transition: background-color var(--transition), color var(--transition);
         }
         .language-switcher button:hover, .language-switcher button:focus-visible {
             background-color: var(--politala-blue-light); outline: none;
@@ -473,6 +512,7 @@
             .tagline { font-size: 1.375rem; }
             .subtitle { font-size: 0.9rem; margin-bottom: 1.5rem; }
             .login-btn, .manual-form-group input { font-size: 0.9rem; }
+            .login-btn, .manual-form-group input { min-height: 50px; }
             .modal { max-width: 95%; }
             .modal-header, .modal-body, .modal-footer { padding: 1.25rem; }
             .modal-header h3 { font-size: 1.125rem; }
@@ -503,7 +543,7 @@
     <div class="container">
         <main class="card" role="main" aria-labelledby="login-tagline">
             <header class="brand">
-                <div class="status-badge"><span class="pulse"></span> Server Active</div>
+                <!-- Status badge removed per user request -->
                 <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut" />
                 <h1 class="tagline" id="login-tagline">
                     <span data-translate="politeknikName">Politeknik Negeri Tanah Laut</span>
@@ -527,7 +567,6 @@
             <div class="login-form-wrapper">
                 <form name="login" id="manualLoginForm" class="login-form" action="$(link-login-only)" method="post" novalidate>
                     <input type="hidden" name="dst" value="$(link-orig)" />
-                    <input type="hidden" name="popup" value="true" />
                     <input type="hidden" name="popup" value="true" />
                     <div class="manual-form-group">
                         <label for="username" class="visually-hidden" data-translate="usernamePlaceholder">Username</label>
@@ -614,7 +653,7 @@
     </footer>
 
     $(if chap-id)
-    <script src="/md5.js" defer></script>
+    <script src="md5.js"></script>
     $(endif)
     <script>
         'use strict';
@@ -624,9 +663,20 @@
         // CHANGE: Centralized API base URL. Support for local IP routing.
         // Set useLocalIp to true if acc.politala.ac.id should bypass public DNS.
         const systemConfig = {
-            useLocalIp: false, // [USER REQUEST] Use Domain name, Mikrotik DNS will route locally
+            // [2026-05-11] AI-ASSISTANT
+            // CHANGE  : Added auto-detection for local vs public network
+            // REASON  : User in hotspot often can't reach the public 'acc.politala.ac.id' domain
+            // IMPACT  : Improves reliability of login and password strength checks from within the internal network
+            get useLocalIp() {
+                const h = window.location.hostname.toLowerCase();
+                return h === 'hotspot.politala.ac.id' || 
+                       h.startsWith('10.') || 
+                       h.startsWith('172.') || 
+                       h.startsWith('192.168.') || 
+                       h === '30.10.10.1';
+            },
             publicBase: 'https://acc.politala.ac.id/api/public/portal',
-            localBase: 'http://10.200.0.254/api/public/portal', // [IP LOKAL] Mikrotik Internal Network
+            localBase: 'http://10.200.0.254:8000/api/public/portal',
             get apiBase() {
                 return this.useLocalIp ? this.localBase : this.publicBase;
             },
@@ -636,7 +686,7 @@
         
         // --- 1. STATE & CONFIGURATION ---
         const useChap = ('$(if chap-id)true$(else)false$(endif)' === 'true');
-        let currentLanguage = localStorage.getItem('preferredLanguage') || (navigator.language || 'id').split('-')[0];
+        let currentLanguage = localStorage.getItem('preferredLanguage') || 'id';
         let lockoutManagerTimer;
         
         const translations = {
@@ -794,6 +844,7 @@
 
         // --- 2. DOM ELEMENT SELECTORS ---
         const DOMElements = {
+            docLang: document.documentElement,
             manualLoginForm: document.getElementById('manualLoginForm'),
             usernameField: document.getElementById('username'),
             passwordField: document.getElementById('password'),
@@ -838,7 +889,9 @@
         function setLanguage(lang) {
             currentLanguage = lang;
             localStorage.setItem('preferredLanguage', lang);
-            DOMElements.docLang.lang = lang;
+            if (DOMElements.docLang) {
+                DOMElements.docLang.lang = lang;
+            }
 
             DOMElements.langIdButton.classList.toggle('active-lang', lang === 'id');
             DOMElements.langIdButton.setAttribute('aria-pressed', String(lang === 'id'));
@@ -896,11 +949,24 @@
                    if(isProcessing) {
                         key = 'processing';
                    } else {
-                        key = btn.id === 'oauthLoginBtn' ? 'loginWithGoogle' : 'loginWithOfficialAccount';
+                        if (btn.id === 'guestLoginBtn') {
+                            key = 'guestLoginBtn';
+                        } else if (btn.id === 'oauthLoginBtn') {
+                            key = 'loginWithGoogle';
+                        } else {
+                            key = 'loginWithOfficialAccount';
+                        }
                    }
                 }
                 btnTextSpan.textContent = getTranslation(key);
             }
+        }
+
+        function fetchJsonWithTimeout(url, options = {}, timeoutMs = 1500) {
+            return Promise.race([
+                fetch(url, options).then(response => response.json()),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))
+            ]);
         }
 
         function displayClientValidationError(fieldElement, errorElement, messageKey) {
@@ -1050,25 +1116,46 @@
                     return;
                 }
 
-                // [2026-05-10] CNIAP-Admin
-                // CHANGE  : Backend-integrated First Login Check.
-                // REASON  : Ensure zero-trust compliance for all new Official Accounts.
-                const apiBase = systemConfig.apiBase;
-                fetch(`${apiBase}/user/check?username=${encodeURIComponent(username)}`)
-                    .then(r => r.json())
-                    .then(data => {
-                        if (data.must_change_password) {
+                let fallbackCalled = false;
+                const runFallback = (source) => {
+                    if (fallbackCalled) return;
+                    fallbackCalled = true;
+                    console.warn(`Proceeding with standard login (Source: ${source})`);
+                    if (useChap) { this.submitChap(); } 
+                    else { DOMElements.manualLoginForm.submit(); }
+                };
+
+                const apiEndpoints = [
+                    systemConfig.localBase + `/user/check?username=${encodeURIComponent(username)}`,
+                    systemConfig.publicBase + `/user/check?username=${encodeURIComponent(username)}`
+                ];
+
+                const runPreAuthCheck = async (index) => {
+                    if (index >= apiEndpoints.length) {
+                        runFallback('all_api_endpoints_failed');
+                        return;
+                    }
+
+                    const url = apiEndpoints[index];
+                    console.log('Checking user status via:', url);
+                    
+                    try {
+                        const data = await fetchJsonWithTimeout(url);
+                        if (data && data.must_change_password) {
                             window.location.href = 'change-password.html?user=' + encodeURIComponent(username);
                         } else {
-                            if (useChap) { this.submitChap(); } 
-                            else { DOMElements.manualLoginForm.submit(); }
+                            runFallback(`api_success_${index}`);
                         }
-                    })
-                    .catch(err => {
-                        console.warn('Pre-auth check failed, proceeding with standard login:', err);
-                        if (useChap) { this.submitChap(); } 
-                        else { DOMElements.manualLoginForm.submit(); }
-                    });
+                    } catch (err) {
+                        console.warn(`API attempt ${index} failed:`, err);
+                        runPreAuthCheck(index + 1);
+                    }
+                };
+
+                runPreAuthCheck(0);
+                
+                // Safety timer if race condition happens or promise neither resolves nor rejects
+                setTimeout(() => runFallback('safety_timer'), 2500);
             },
 
             submitChap: function() {
@@ -1078,7 +1165,8 @@
                 
                 if (!chapForm || typeof hexMD5 !== 'function') {
                     console.error('CHAP form or md5.js script not found.');
-                    setButtonProcessingState(DOMElements.manualLoginBtn, false);
+                    // Fallback to manual login if CHAP fails
+                    DOMElements.manualLoginForm.submit();
                     return;
                 }
                 try {

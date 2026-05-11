@@ -51,7 +51,7 @@ class RadiusQoSService(
         # 1. MikroTik (String 'rx/tx')
         # [Use-Case] Hotspot/PPPoE Simple Queues
         val_mikrotik = profile.get_mikrotik_rate_limit_string()
-        attributes.append(("Mikrotik-Rate-Limit", ":=", val_mikrotik))
+        attributes.append(("CNIAP-MikroTik-Rate-Limit", ":=", val_mikrotik))
 
         # 2. WISPr (Standard/Ubiquiti/Ruckus) (Integer bps)
         # [Use-Case] Enterprise Wi-Fi Hotspots

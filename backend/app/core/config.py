@@ -70,6 +70,7 @@ class Settings(BaseSettings):
     BACKEND_CORS_ORIGINS: list[str] = Field(default_factory=list)
     CORS_ALLOW_CREDENTIALS: bool = True
     TRUSTED_HOSTS: list[str] = Field(default_factory=lambda: ["localhost", "127.0.0.1"])
+    ALLOWED_LOCAL_NETWORKS: list[str] = Field(default_factory=list)
 
     # [OWASP] HTTPS / HSTS Configuration (Production Only)
     # Force HTTP to HTTPS redirect and enable HSTS Header
@@ -882,7 +883,7 @@ class Settings(BaseSettings):
     # ======================================================================
 
     # [OWASP] CORS origins validator
-    @field_validator("BACKEND_CORS_ORIGINS", "REDIS_SENTINELS", mode="before")
+    @field_validator("BACKEND_CORS_ORIGINS", "REDIS_SENTINELS", "ALLOWED_LOCAL_NETWORKS", mode="before")
     @classmethod
     def assemble_list_strings(
         cls: type[Settings],

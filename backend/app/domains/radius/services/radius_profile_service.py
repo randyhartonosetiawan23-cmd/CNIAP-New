@@ -338,7 +338,12 @@ class RadiusProfileService:
                 )
                 # For MikroTik: "max_up/max_down"
                 for attr_name, _op, val in qos_attrs:
-                    if attr_name == "Mikrotik-Rate-Limit":
+                    # [2026-05-11] AI-ASSISTANT
+                    # CHANGE  : Check against 'CNIAP-MikroTik-Rate-Limit' (custom VSA)
+                    # REASON  : Attribute name was updated to match the FreeRADIUS custom dictionary
+                    # IMPACT  : CoA propagation for bandwidth profile changes
+                    # REF     : backend/radius-config/dictionary
+                    if attr_name == "CNIAP-MikroTik-Rate-Limit":
                         try:
                             up, down = val.split("/")
                             # Remove 'k' or 'M' suffixes if present (assuming k for now)
@@ -348,7 +353,7 @@ class RadiusProfileService:
                             logger.warning(
                                 "radius.profile.coa.parse_failed",
                                 val=val,
-                                note="Failed to parse MikroTik-Rate-Limit for CoA",
+                                note="Failed to parse CNIAP-MikroTik-Rate-Limit for CoA",
                             )
 
             await radius_coa_service.propagate_profile_change(

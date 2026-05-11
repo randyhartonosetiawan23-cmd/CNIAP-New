@@ -10,45 +10,78 @@
     <style>
         :root {
             --politala-white: #FFFFFF;
-            --politala-off-white: #F9FAFB;
+            --politala-off-white: #F8FAFC;
             --politala-blue-primary: #0D47A1;
             --politala-blue-secondary: #1976D2;
             --politala-blue-light: #E3F2FD;
             --politala-text-dark: #1F2937;
             --politala-text-medium: #4B5563;
+            --politala-text-light: #6B7280;
+            --politala-border-grey: #D1D5DB;
             --politala-error-bg: #FEF2F2;
             --politala-error-text: #B91C1C;
             --politala-error-border: #FCA5A5;
+            --politala-success-bg: #D1FAE5;
+            --politala-success-text: #065F46;
+            --politala-info-bg: #EFF6FF;
+            --politala-info-text: #1D4ED8;
             --font-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            --radius-lg: 0.75rem;
-            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            --shadow-card: 0 18px 40px rgba(15, 23, 42, 0.12);
+            --radius-md: 0.75rem;
+            --radius-lg: 1rem;
+            --transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
         }
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html, body { height: 100%; }
         body {
             font-family: var(--font-base); 
-            background: linear-gradient(135deg, var(--politala-blue-light) 0%, var(--politala-white) 100%);
-            color: var(--politala-text-dark); display: flex; align-items: center;
-            justify-content: center; padding: 1rem;
+            background: linear-gradient(135deg, #DBEAFE 0%, #F8FAFC 48%, #EFF6FF 100%);
+            color: var(--politala-text-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
             -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
         }
         .card {
-            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, 0.84);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.55);
             border-radius: var(--radius-lg);
-            padding: 2.5rem 2rem; max-width: 440px; width: 100%; text-align: center;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+            padding: 2.5rem 2rem;
+            max-width: 440px;
+            width: 100%;
+            text-align: center;
+            box-shadow: var(--shadow-card);
             border-top: 4px solid var(--politala-error-text);
-            animation: fadeUp 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+            animation: fadeUp 0.4s ease-out;
         }
-        @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
         
-        .brand img { width: 64px; height: 64px; margin-bottom: 1rem; }
+        .brand img {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1rem;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
         h1 { font-size: 1.5rem; font-weight: 700; color: var(--politala-error-text); margin-bottom: 0.5rem; }
         .subtitle { font-size: 0.9375rem; color: var(--politala-text-medium); margin-bottom: 1.5rem; line-height: 1.6; }
         
         .error-box {
-            background: var(--politala-error-bg); border: 1px solid var(--politala-error-border);
-            border-radius: 0.5rem; padding: 1rem; text-align: left;
+            background: var(--politala-error-bg);
+            border: 1px solid var(--politala-error-border);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            text-align: left;
             margin-bottom: 1.5rem;
         }
         .error-box p { font-size: 0.875rem; color: var(--politala-error-text); font-weight: 600; margin-bottom: 0.5rem; }
@@ -64,13 +97,28 @@
         }
         
         .btn {
-            display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem;
-            width: 100%; height: 50px; padding: 0 1.5rem; background: var(--politala-blue-secondary);
-            color: var(--politala-white); border: none; border-radius: 0.5rem; font-size: 1rem;
-            font-weight: 600; cursor: pointer; text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            width: 100%;
+            min-height: 50px;
+            padding: 0 1.5rem;
+            background: var(--politala-blue-secondary);
+            color: var(--politala-white);
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
             transition: var(--transition);
         }
-        .btn:hover { background: var(--politala-blue-primary); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(13, 71, 161, 0.2); }
+        .btn:hover {
+            background: var(--politala-blue-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(13, 71, 161, 0.2);
+        }
         .btn:active { transform: translateY(0); }
 
         /* Helpdesk FAB Styles */

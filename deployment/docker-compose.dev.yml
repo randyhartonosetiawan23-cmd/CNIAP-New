@@ -470,7 +470,7 @@ services:
       - ../ansible:/app/ansible:ro # Ansible playbooks & inventory
       - /app/.venv # [CRITICAL] Protect image-baked venv from bind-mount wipe
     ports:
-      - "127.0.0.1:8000:8000"
+      - "0.0.0.0:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -482,8 +482,11 @@ services:
       - nms_bridge_2026
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.cniap-backend.rule=Host(`api.cniap.dev`) || (Host(`acc.politala.ac.id`) && PathPrefix(`/api/v1`))"
-      - "traefik.http.routers.cniap-backend.entrypoints=websecure"
+      # [2026-05-11] AI-ASSISTANT
+      # CHANGE  : Expanded routing rules for Hotspot & local direct IP access
+      # REASON  : Allow captive portal users (via Traefik) and direct IP diagnostics
+      - "traefik.http.routers.cniap-backend.rule=Host(`api.cniap.dev`) || Host(`acc.politala.ac.id`) || Host(`10.200.0.254`)"
+      - "traefik.http.routers.cniap-backend.entrypoints=web,websecure"
       - "traefik.http.routers.cniap-backend.tls=true"
       - "traefik.http.routers.cniap-backend.tls.certresolver=letsencrypt"
       - "traefik.http.services.cniap-backend.loadbalancer.server.port=8000"

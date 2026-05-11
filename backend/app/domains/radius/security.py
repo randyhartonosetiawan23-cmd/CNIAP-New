@@ -44,6 +44,8 @@ ATTRIBUTE_SENSITIVITY_MAP: dict[str, AttributeSensitivity] = {
     "SNMP-Community": AttributeSensitivity.SECRET,
     # Access Control (INTERNAL)
     "Mikrotik-Rate-Limit": AttributeSensitivity.INTERNAL,
+    # [2026-05-11] AI-ASSISTANT — added custom VSA alias (maps to same vendor attribute ID 8)
+    "CNIAP-MikroTik-Rate-Limit": AttributeSensitivity.INTERNAL,
     "Mikrotik-Address-List": AttributeSensitivity.INTERNAL,
     "Cisco-AVPair": AttributeSensitivity.INTERNAL,
     "Filter-ID": AttributeSensitivity.INTERNAL,

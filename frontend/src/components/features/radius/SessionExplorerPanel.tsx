@@ -10,7 +10,7 @@ import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getActiveSessions } from '@/services/radiusApi';
 import { DataTable, type Column } from '@/components/ui/DataTable';
-import { 
+import {
     IconSearch as Search,
     IconWifiOff as WifiOff,
     IconClock as Clock,
@@ -173,6 +173,4 @@ export function SessionExplorerPanel() {
             </div>
         </div>
     );
-}
- );
 }

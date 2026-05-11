@@ -11,6 +11,7 @@ Security: Rate limited, no auth required, audit logged
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Annotated
 
+import ipaddress
 import structlog
 from fastapi import APIRouter, Depends, Query, Request
 from sqlmodel import select
@@ -49,6 +50,24 @@ logger = structlog.get_logger()
 # =============================================================================
 # HELPERS
 # =============================================================================
+
+
+def is_ip_in_allowed_ranges(client_ip: str) -> bool:
+    """Verify if client IP belongs to management or hotspot networks.
+    
+    [SECURITY] Restricts sensitive operations (password change) to known internal blocks.
+    """
+    if not settings.ALLOWED_LOCAL_NETWORKS:
+        return True  # Fallback to unrestricted if not configured
+
+    try:
+        client_obj = ipaddress.ip_address(client_ip)
+        for network_str in settings.ALLOWED_LOCAL_NETWORKS:
+            if client_obj in ipaddress.ip_network(network_str):
+                return True
+    except ValueError:
+        return False
+    return False
 
 
 def verify_radius_password(stored_value: str, password: str, op: str) -> bool:
@@ -677,6 +696,24 @@ async def portal_password_change(
     """Change RADIUS user password.
     Specifically for users with expired passwords or self-service change.
     """
+    # 0. [ZERO TRUST] IP Range Validation
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    if not is_ip_in_allowed_ranges(client_ip):
+        logger.warning(
+            "portal.password_change.unauthorized_network",
+            client_ip=client_ip,
+            username=data.username,
+        )
+        from fastapi import status
+        from app.core.responses import StandardJSONResponse
+        return StandardJSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={
+                "status": "failed",
+                "message": "Akses ditolak: Operasi ini hanya diizinkan dari jaringan internal Politala.",
+            }
+        )
+
     from app.domains.radius.services.radius_service import RadiusService
 
     radius_service = RadiusService()
@@ -731,6 +768,25 @@ async def portal_password_change(
         )
 
         logger.info("portal.change.success username=%s", data.username)
+
+        # 5. [SECURITY] Automated CoA Disconnect
+        # Force terminate active sessions so user must login with new password
+        try:
+            from app.domains.radius.services.radius_coa_service import radius_coa_service
+            disconnected_count = await radius_coa_service.disconnect_user(session, data.username)
+            if disconnected_count > 0:
+                logger.info(
+                    "portal.change.coa_disconnect_sent", 
+                    username=data.username, 
+                    count=disconnected_count
+                )
+        except Exception as coa_exc:
+            # Don't fail the whole request if CoA fails, but log it
+            logger.warning(
+                "portal.change.coa_failed", 
+                username=data.username, 
+                error=str(coa_exc)
+            )
 
         return PasswordChangeResponse(
             status=AuthStatus.SUCCESS,

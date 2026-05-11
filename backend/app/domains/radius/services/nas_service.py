@@ -126,8 +126,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         result = await session.execute(stmt)
         rows = result.mappings().all()
 
+        # [FIX 2026-05-11] Avoid gathering session-using tasks in parallel.
+        # Redis calls are fine, but anything that might touch the DB must be guarded
+        # or simplified. Since we removed session usage from _overlay_telemetry,
+        # gather() is now safe for Redis/Zabbix RPC calls.
         tasks = [self._overlay_telemetry(row["Nas"], row, session=session) for row in rows]
         items = list(await asyncio.gather(*tasks))
+
+        # [DIAGNOSTIC] Check first item type
+        if items:
+            logger.info("nas.get_multi.type_check", type=str(type(items[0])), first_id=getattr(items[0], "id", None))
 
         return items, total
 
@@ -232,35 +240,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "11:22:33" in (nas_obj.management_mac or "")
         )
 
-        # 1. Try to fetch from local DeviceStatus table first (TimescaleDB / Rust Cache)
-        # [PERF] This is much faster than Zabbix API calls.
-        stmt = select(DeviceStatus).where(DeviceStatus.nas_id == nas_obj.id)
-        result = await session.execute(stmt)
-        db_status = result.scalar_one_or_none()
-
-        if db_status:
-            # Check freshness (e.g., 5 minutes)
-            is_stale = False
-            if db_status.last_seen:
-                age = (datetime.now(UTC) - db_status.last_seen.replace(tzinfo=UTC)).total_seconds()
-                is_stale = age > 300 # 5 minutes threshold
-
-            if not is_stale:
-                # Use DB data (Fast Path)
-                tel_data.update({
-                    "is_online": db_status.is_online,
-                    "last_seen": db_status.last_seen,
-                    "uptime_seconds": db_status.uptime_seconds,
-                    "mac_address": db_status.mac_address,
-                    "cpu_percent": db_status.cpu_percent,
-                    "memory_percent": db_status.memory_percent,
-                    "traffic_in_bps": db_status.traffic_in_bps,
-                    "traffic_out_bps": db_status.traffic_out_bps,
-                })
-                # [NEW] Interface Metrics from JSONB
-                if db_status.extra and isinstance(db_status.extra, dict):
-                    if "interfaces" in db_status.extra:
-                        tel_data["interfaces"] = db_status.extra["interfaces"]
+        # 1. Enrichment from DeviceStatus Join (Already in 'row')
+        # [2026-05-11] engineer@sistem.id
+        # CHANGE  : Removed redundant session.execute() on the same AsyncSession.
+        # REASON  : AsyncSession is not concurrent-safe; gather() was causing IllegalStateError.
+        # IMPACT  : Fixed 'Failed to synchronize infrastructure registry' error in UI.
+        pass # All data from db_status is already in tel_data from 'row' mapping.
 
         # 2. Fallback / Enrichment from Zabbix (Slow Path)
         # If DB data is missing, stale, or incomplete, we call Zabbix
@@ -326,19 +311,21 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 db_index=settings.REDIS_DB_GO,
             )
             # 2. State (nx to prevent wiping real-time data if already exists)
-            # However, ensure fields exist.
-            await cache.hset(
+            # [2026-05-11] engineer@sistem.id
+            # CHANGE  : Use set() instead of hset() to match Go Engine JSON pattern.
+            # REASON  : Consistency across engines and unified cache.get() usage.
+            await cache.set(
                 f"telemetry:nas:{nas.id}:state",
-                mapping={
+                value={
                     "status": "offline",
-                    "cpu_pct": 0,
-                    "mem_pct": 0,
-                    "disk_pct": 0,
-                    "uptime": 0,
+                    "cpu_percent": 0.0,
+                    "memory_percent": 0.0,
+                    "uptime_seconds": 0,
                     "active_sessions": 0,
                     "traffic_in_bps": 0,
                     "traffic_out_bps": 0,
                 },
+                ttl=600, # 10 minutes expiry matches Go Engine
                 db_index=settings.REDIS_DB_GO,
             )
             count += 1
@@ -560,15 +547,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             db_index=settings.REDIS_DB_GO,
         )
         # Initial telemetry state so Poller discovers it via Keys("telemetry:nas:*:state")
-        await cache.hset(
+        # [2026-05-11] engineer@sistem.id
+        # CHANGE  : Use set() instead of hset() to match Go Engine JSON pattern.
+        await cache.set(
             f"telemetry:nas:{nas.id}:state",
-            mapping={
+            value={
                 "status": "offline",
                 "last_seen": "",
                 "active_sessions": 0,
                 "traffic_in_bps": 0,
                 "traffic_out_bps": 0,
             },
+            ttl=600,
             db_index=settings.REDIS_DB_GO,
         )
 
@@ -708,10 +698,13 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 str(nas.id),
                 db_index=settings.REDIS_DB_GO,
             )
-            # Ensure the telemetry state key exists
-            await cache.hset(
+            # Ensure the telemetry state key exists (JSON String format)
+            # [2026-05-11] engineer@sistem.id
+            # CHANGE  : Use set() instead of hset() for consistency.
+            await cache.set(
                 f"telemetry:nas:{nas.id}:state",
-                mapping={"status": "offline"},
+                value={"status": "offline"},
+                ttl=600,
                 db_index=settings.REDIS_DB_GO,
             )
 

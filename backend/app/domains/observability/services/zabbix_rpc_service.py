@@ -78,14 +78,18 @@ class ZabbixRPCService:
         return []
 
     async def get_nas_telemetry(self, nas_id: str | int) -> dict[str, Any] | None:
-        """Read pre-processed telemetry from Redis (populated by Go Engine)."""
+        """Read pre-processed telemetry from Redis (populated by Go Engine).
+        [2026-05-11] engineer@sistem.id
+        CHANGE  : Removed redundant json.loads (cache.get already parses JSON).
+        REASON  : Fixed TypeError when telemetry data is already a dict.
+        IMPACT  : Restoration of NAS infrastructure registry observability.
+        """
         key = f"telemetry:nas:{nas_id}:state"
         try:
-            data = await cache.get(key, db_index=settings.REDIS_DB_GO)
-            if data:
-                return json.loads(data)
+            # cache.get handles JSON deserialization automatically
+            return await cache.get(key, db_index=settings.REDIS_DB_GO)
         except Exception as e:
-            logger.error("zabbix.rpc.redis_read_failed", ip=ip, error=str(e))
+            logger.error("zabbix.rpc.redis_read_failed", nas_id=nas_id, error=str(e))
         return None
 
     async def delete_host(self, host_id: str) -> bool:
