@@ -59,7 +59,10 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
         <div className="bg-[#111113] border-r border-zinc-800/50 p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all last:border-r-0">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                    <span className={cn(iconColors[color])}>
+                    <span className={cn(
+                        iconColors[color],
+                        color === 'live' && "animate-heartbeat"
+                    )}>
                         {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
                     </span>
                     <span className="text-[11px] font-black text-zinc-400 tracking-tight">

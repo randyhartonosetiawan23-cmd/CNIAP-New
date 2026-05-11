@@ -5,6 +5,7 @@ Menggunakan SECRET_KEY yang sama dengan aplikasi.
 
 import base64
 import hashlib
+
 from cryptography.fernet import Fernet
 
 # SECRET_KEY dari .env (sama persis dengan yang di container backend)
@@ -30,6 +31,6 @@ ciphertext = encrypted_secret[4:]  # Hapus "enc:"
 try:
     decrypted = f.decrypt(ciphertext.encode("utf-8")).decode("utf-8")
     print(f"[OK] NAS Secret (plaintext): '{decrypted}'")
-    print(f"[INFO] Pastikan secret ini sama persis dengan yang dikonfigurasi di MikroTik.")
+    print("[INFO] Pastikan secret ini sama persis dengan yang dikonfigurasi di MikroTik.")
 except Exception as e:
     print(f"[ERROR] Gagal dekripsi: {e}")

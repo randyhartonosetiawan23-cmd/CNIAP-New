@@ -1,6 +1,8 @@
 import asyncio
-from sqlalchemy import text
+
 from app.db.session import AsyncSessionLocal
+from sqlalchemy import text
+
 
 async def check():
     async with AsyncSessionLocal() as session:
@@ -8,7 +10,7 @@ async def check():
         res = await session.execute(text("SELECT * FROM radgroupreply"))
         for row in res.all():
             print(row)
-            
+
         print("\n--- radusergroup ---")
         res = await session.execute(text("SELECT * FROM radusergroup"))
         for row in res.all():

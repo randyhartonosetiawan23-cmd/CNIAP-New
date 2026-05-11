@@ -1,5 +1,7 @@
 import json
+
 from app.security.owasp_audit import OWASPComplianceAudit
+
 
 def run_audit():
     audit = OWASPComplianceAudit()

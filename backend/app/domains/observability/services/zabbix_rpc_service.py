@@ -6,15 +6,14 @@ REASON  : Consolidating all Zabbix integration into Go Engine.
 IMPACT  : backend.observability
 """
 
-import json
 import uuid
 from typing import Any
 
 from structlog import get_logger
 
-from app.core.rabbitmq import rabbitmq_publisher
 from app.core.cache import cache
 from app.core.config import settings
+from app.core.rabbitmq import rabbitmq_publisher
 
 logger = get_logger("service.zabbix_rpc")
 
@@ -31,13 +30,13 @@ class ZabbixRPCService:
         payload = {
             "request_id": request_id,
             "action": "sync_hosts",
-            "hosts": hosts
+            "hosts": hosts,
         }
-        
+
         try:
             await rabbitmq_publisher.publish(
                 payload,
-                routing_key="go.zabbix.sync"
+                routing_key="go.zabbix.sync",
             )
             logger.info("zabbix.rpc.sync_triggered", count=len(hosts), request_id=request_id)
             return True
@@ -55,13 +54,13 @@ class ZabbixRPCService:
         payload = {
             "request_id": request_id,
             "action": "poll_now",
-            "hosts": [{"ip": ip}] if ip else []
+            "hosts": [{"ip": ip}] if ip else [],
         }
-        
+
         try:
             await rabbitmq_publisher.publish(
                 payload,
-                routing_key="go.zabbix.sync"
+                routing_key="go.zabbix.sync",
             )
             logger.info("zabbix.rpc.poll_triggered", ip=ip, request_id=request_id)
             return True
@@ -98,7 +97,7 @@ class ZabbixRPCService:
         payload = {
             "request_id": request_id,
             "action": "delete_host",
-            "host_id": host_id
+            "host_id": host_id,
         }
         try:
             await rabbitmq_publisher.publish(payload, routing_key="go.zabbix.sync")

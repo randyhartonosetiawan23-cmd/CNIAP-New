@@ -1245,7 +1245,7 @@ async def get_active_sessions(
                 "acct_input_octets": row.acctinputoctets or 0,
                 "acct_output_octets": row.acctoutputoctets or 0,
                 "duration_seconds": duration,
-            }
+            },
         )
 
     return StandardJSONResponse(content=active_sessions)
@@ -1362,7 +1362,7 @@ async def disconnect_session(
     if success:
         await session.commit()
         return StandardJSONResponse(
-            content={"engine": "go"}, message="Disconnect request sent"
+            content={"engine": "go"}, message="Disconnect request sent",
         )
 
     raise HTTPException(
@@ -1525,7 +1525,7 @@ async def change_session_bandwidth(
 
     if success:
         return StandardJSONResponse(
-            content={"engine": "go"}, message="Bandwidth update requested"
+            content={"engine": "go"}, message="Bandwidth update requested",
         )
 
     raise HTTPException(
@@ -1548,10 +1548,10 @@ async def get_coa_logs(
 ) -> StandardJSONResponse:
     """Retrieve audit history of CoA requests (Disconnect/Change Bandwidth)."""
     stmt = select(CoAAudit).order_by(CoAAudit.created_at.desc())
-    
+
     if username:
         stmt = stmt.where(func.lower(CoAAudit.username) == func.lower(username))
-    
+
     # [2026-05-10] Antigravity: Added temporal filtering for NOC forensics
     if year:
         stmt = stmt.where(func.extract('year', CoAAudit.created_at) == year)
@@ -1870,7 +1870,7 @@ async def get_profile_analytics(
             "active_users": int(row.users or 0),
             "total_sessions": int(row.sessions or 0),
             "total_bytes": int((row.upload or 0) + (row.download or 0)),
-        }
+        },
     )
 
 
@@ -1937,7 +1937,7 @@ async def process_admin_accounting(
     into the radacct table with the 'admin' realm tag.
     """
     logger.info(
-        "radius.admin_accounting.receive", username=payload.username, nas=payload.nas_ip
+        "radius.admin_accounting.receive", username=payload.username, nas=payload.nas_ip,
     )
 
     # [ENTERPRISE] Check if session exists to update stop time
@@ -1979,7 +1979,7 @@ async def process_admin_accounting(
     except Exception:
         await session.rollback()
         logger.exception(
-            "radius.admin_accounting.commit_failed", session_id=payload.acct_unique_id
+            "radius.admin_accounting.commit_failed", session_id=payload.acct_unique_id,
         )
         raise
 

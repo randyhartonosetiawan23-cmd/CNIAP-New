@@ -1,13 +1,11 @@
 import asyncio
-from pydantic import SecretStr
-# Import all models to ensure they are registered in SQLModel/SQLAlchemy registry
-import app.domains.radius.models.radius_models
-import app.domains.topology.models.topology
-import app.domains.hotspot.models.hotspot_models
 
+# Import all models to ensure they are registered in SQLModel/SQLAlchemy registry
 from app.db.session import AsyncSessionLocal
-from app.domains.radius.services.radius_service import radius_service
 from app.domains.radius.schemas.radius_user import RadiusUserCreate
+from app.domains.radius.services.radius_service import radius_service
+from pydantic import SecretStr
+
 
 async def create_test_user():
     async with AsyncSessionLocal() as session:
@@ -16,7 +14,7 @@ async def create_test_user():
             password=SecretStr("password"),
             groups=["Mahasiswa"],
             comment="Test User for Audit",
-            custom_attributes=[]
+            custom_attributes=[],
         )
         try:
             user = await radius_service.create_user(session, user_in, "admin_audit")

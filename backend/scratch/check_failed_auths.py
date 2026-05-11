@@ -1,11 +1,11 @@
 import asyncio
-from sqlmodel import select, desc
+
 from app.db.session import AsyncSessionLocal
-from app.domains.identity.models.user_model import AdminUser
-from app.domains.identity.models.role_model import Role
-from app.domains.topology.models.topology import Site, Room, Rack
-from app.domains.radius.models.radius_models import RadCheck, RadPostAuth, RadiusUserMetadata, Nas
-from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
+from app.domains.radius.models.radius_models import (
+    RadPostAuth,
+)
+from sqlmodel import desc, select
+
 
 async def check_failed_auths():
     async with AsyncSessionLocal() as session:
@@ -13,7 +13,7 @@ async def check_failed_auths():
         stmt = select(RadPostAuth).where(RadPostAuth.reply == "Access-Reject").order_by(desc(RadPostAuth.authdate)).limit(10)
         result = await session.execute(stmt)
         failures = result.scalars().all()
-        
+
         if not failures:
             print("No recent Access-Reject found.")
             return

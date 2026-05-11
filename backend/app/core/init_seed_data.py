@@ -810,13 +810,13 @@ async def seed_default_policies(session: AsyncSession) -> dict[str, int]:
                 "rules": [
                     {"field": "Profile-Auto-Disconnect-Oldest", "operator": "eq", "value": "true"},
                     {"field": "Session-Count", "operator": "gt", "value": "{{Profile-Simultaneous-Use}}"},
-                ]
+                ],
             },
             "actions": [
                 {
                     "type": "radius_coa_disconnect_oldest",
-                    "limit": "{{Profile-Simultaneous-Use}}"
-                }
+                    "limit": "{{Profile-Simultaneous-Use}}",
+                },
             ],
             "tags": ["system", "qos", "auto-disconnect"],
         },
@@ -833,7 +833,7 @@ async def seed_default_policies(session: AsyncSession) -> dict[str, int]:
                 "rules": [
                     {"field": "Profile-Dynamic-Bandwidth-Split", "operator": "eq", "value": "true"},
                     {"field": "Session-Count", "operator": "gt", "value": "0"},
-                ]
+                ],
             },
             "actions": [
                 {

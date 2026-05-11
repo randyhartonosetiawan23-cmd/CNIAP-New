@@ -1,6 +1,7 @@
 import asyncio
-from app.domains.policy.services.deployment_service import deployment_service
+
 from app.db.session import AsyncSessionLocal
+
 
 async def sync():
     async with AsyncSessionLocal() as session:

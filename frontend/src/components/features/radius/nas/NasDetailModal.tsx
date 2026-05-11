@@ -124,7 +124,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id)}
                                 className={cn(
-                                    "flex items-center gap-3 px-4 py-3 text-[11px] font-bold transition-all border-l-[3px] !normal-case",
+                                    "flex items-center gap-3 px-4 py-3 text-[11px] font-bold transition-all border-l-[3px] !normal-case active:scale-[0.98]",
                                     activeTab === tab.id 
                                         ? "bg-zinc-900/60 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]" 
                                         : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20"
@@ -169,8 +169,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                 <span>Ingress Throughput</span>
                                                 <span className="tabular-nums">{formatThroughput(nas.traffic_in_bps)}</span>
                                             </div>
-                                            <div className="h-2 bg-zinc-900/50 border border-zinc-900/50 overflow-hidden shadow-inner">
-                                                <div className="h-full bg-emerald-500/80 transition-all duration-1000" style={{ width: `${Math.min(100, (nas.traffic_in_bps / 1000000000) * 100)}%` }} />
+                                            <div className="h-2 bg-zinc-900/50 border border-zinc-900/50 overflow-hidden shadow-inner flex items-center">
+                                                <div className="h-full bg-emerald-500/80 transition-all duration-1000 relative" style={{ width: `${Math.min(100, (nas.traffic_in_bps / 1000000000) * 100)}%` }}>
+                                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
+                                                </div>
                                             </div>
                                         </div>
                                         <div className="space-y-3">
@@ -178,8 +180,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                 <span>Egress Throughput</span>
                                                 <span className="tabular-nums">{formatThroughput(nas.traffic_out_bps)}</span>
                                             </div>
-                                            <div className="h-2 bg-zinc-900/50 border border-zinc-900/50 overflow-hidden shadow-inner">
-                                                <div className="h-full bg-blue-500/80 transition-all duration-1000" style={{ width: `${Math.min(100, (nas.traffic_out_bps / 1000000000) * 100)}%` }} />
+                                            <div className="h-2 bg-zinc-900/50 border border-zinc-900/50 overflow-hidden shadow-inner flex items-center">
+                                                <div className="h-full bg-blue-500/80 transition-all duration-1000 relative" style={{ width: `${Math.min(100, (nas.traffic_out_bps / 1000000000) * 100)}%` }}>
+                                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -209,7 +213,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                         <tr key={idx} className="border-b border-zinc-900/30 hover:bg-zinc-900/20 transition-colors">
                                                             <td className="px-4 py-3 font-bold text-zinc-300">{iface.name}</td>
                                                             <td className="px-4 py-3 text-center">
-                                                                <div className={cn("w-1.5 h-1.5 rounded-full mx-auto shadow-sm", iface.status === 'up' ? "bg-emerald-500" : "bg-rose-500")} />
+                                                                <div className={cn("w-1.5 h-1.5 rounded-full mx-auto shadow-sm", iface.status === 'up' ? "bg-emerald-500 animate-heartbeat" : "bg-rose-500")} />
                                                             </td>
                                                             <td className="px-4 py-3 text-right tabular-nums">
                                                                 <div className="text-emerald-500 font-bold">{formatThroughput(iface.traffic_in_bps)}</div>
@@ -338,7 +342,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                 <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Response Time: <span className="text-zinc-300 font-black">{nas.latency_ms ? `${nas.latency_ms.toFixed(1)}ms` : '---'}</span></span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <div className={cn("w-1.5 h-1.5 rounded-full", nas.is_online ? "bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.3)]" : "bg-zinc-600")} />
+                                <div className={cn("w-1.5 h-1.5 rounded-full", nas.is_online ? "bg-emerald-500 animate-heartbeat shadow-[0_0_8px_rgba(16,185,129,0.3)]" : "bg-zinc-600")} />
                                 <span className={cn("text-[10px] font-black tracking-tight opacity-90", nas.is_online ? "text-emerald-500" : "text-zinc-500")}>
                                     Registry state: {nas.is_online ? "Synchronized" : "Offline"}
                                 </span>

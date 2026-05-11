@@ -1,6 +1,8 @@
 import asyncio
-from sqlalchemy import text
+
 from app.db.session import AsyncSessionLocal
+from sqlalchemy import text
+
 
 async def check():
     async with AsyncSessionLocal() as session:

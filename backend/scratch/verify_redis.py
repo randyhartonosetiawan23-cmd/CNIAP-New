@@ -1,5 +1,6 @@
-import redis
 import os
+
+import redis
 
 # Fetch Redis credentials
 REDIS_HOST = os.getenv("REDIS_HOST", "cniap-v2-cache-redis")
@@ -13,21 +14,21 @@ def main():
         # Use SSL if needed? The logs showed SSL error earlier.
         # But maybe internal communication is plain?
         # Let's try plain first, then SSL.
-        
+
         r = redis.Redis(
             host=REDIS_HOST,
             port=REDIS_PORT,
             password=REDIS_PASS,
             db=REDIS_DB_GO,
-            decode_responses=True
+            decode_responses=True,
         )
-        
+
         keys = r.keys("nas:meta:*")
         print(f"Found {len(keys)} NAS meta keys.")
         for k in keys:
             val = r.hgetall(k)
             print(f"  {k}: {val}")
-            
+
         lookup_keys = r.keys("nas:lookup:ip:*")
         print(f"Found {len(lookup_keys)} lookup keys.")
         for k in lookup_keys:

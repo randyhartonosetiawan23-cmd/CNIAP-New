@@ -1,11 +1,11 @@
 import asyncio
-import uuid
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+
 from app.db.session import AsyncSessionLocal
 from app.domains.identity.models.user_model import AdminUser
-from app.security.manager import create_access_token
 from app.domains.identity.services.session_service import session_service
+from app.security.manager import create_access_token
+from sqlmodel import select
+
 
 async def get_token():
     async with AsyncSessionLocal() as session:
@@ -21,15 +21,15 @@ async def get_token():
             session,
             user=user,
             ip_address="127.0.0.1",
-            user_agent="CLI-Test"
+            user_agent="CLI-Test",
         )
-        
+
         token = create_access_token(
             subject=str(user.public_id),
             extra_claims={
                 "ver": user.token_version,
-                "jti": admin_session.token_id
-            }
+                "jti": admin_session.token_id,
+            },
         )
         print(token)
 

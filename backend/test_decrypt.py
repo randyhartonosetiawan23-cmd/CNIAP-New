@@ -1,8 +1,9 @@
 import asyncio
-import app.models  # Register all models
-from app.db.session import engine, session_scope
-from sqlalchemy import select
+
+from app.db.session import session_scope
 from app.domains.radius.models import Nas
+from sqlalchemy import select
+
 
 async def main():
     async with session_scope() as session:

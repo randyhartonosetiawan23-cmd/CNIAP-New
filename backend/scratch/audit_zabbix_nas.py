@@ -1,6 +1,7 @@
-import os
-import requests
 import json
+import os
+
+import requests
 
 # Fetch Zabbix credentials from env or use defaults
 ZABBIX_URL = os.getenv("ZABBIX_URL", "http://zabbix-web:8080/api_jsonrpc.php")
@@ -12,12 +13,12 @@ def call_zabbix(method, params, auth=None):
         "jsonrpc": "2.0",
         "method": method,
         "params": params,
-        "id": 1
+        "id": 1,
     }
     headers = {"Content-Type": "application/json-rpc"}
     if auth:
         headers["Authorization"] = f"Bearer {auth}"
-    
+
     response = requests.post(ZABBIX_URL, json=payload, headers=headers)
     return response.json()
 
@@ -29,7 +30,7 @@ def main():
         if "error" in login_resp:
             print(f"Login failed: {login_resp['error']}")
             return
-        
+
         auth_token = login_resp["result"]
         print("Login successful.")
 
@@ -39,7 +40,7 @@ def main():
             "output": ["hostid", "name", "host", "error"],
             "selectInterfaces": ["ip"],
             "selectInventory": ["os", "hardware", "macaddress_a", "model", "vendor"],
-            "filter": {"ip": [ip_to_check]}
+            "filter": {"ip": [ip_to_check]},
         }, auth=auth_token)
 
         if "error" in host_resp:

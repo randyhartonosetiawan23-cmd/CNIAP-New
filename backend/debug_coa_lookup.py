@@ -1,13 +1,12 @@
 import asyncio
-import os
 import sys
 
 # Add app to path
 sys.path.append("/app")
 
-from sqlalchemy import text as sa_text
 from app.core.db import AsyncSessionLocal
-from app.domains.radius.models import RadAcct
+from sqlalchemy import text as sa_text
+
 
 async def test_lookup():
     async with AsyncSessionLocal() as session:
@@ -26,7 +25,7 @@ async def test_lookup():
         for row in active_sessions:
             print(f"Row: {row}")
             print(f"Type of framedipaddress: {type(row[2])}")
-            print(f"Stringified: {str(row[2])}")
+            print(f"Stringified: {row[2]!s}")
 
 if __name__ == "__main__":
     asyncio.run(test_lookup())

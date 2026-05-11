@@ -1,5 +1,5 @@
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus

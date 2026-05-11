@@ -1,9 +1,10 @@
 import asyncio
-import aio_pika
 import json
 import uuid
-import os
 from datetime import datetime
+
+import aio_pika
+
 
 async def publish():
     user = "cniap_admin"
@@ -33,10 +34,10 @@ async def publish():
                         "priority": 1,
                         "action": "allow",
                         "mode": "enforce",
-                        "conditions": []
-                    }
-                ]
-            }
+                        "conditions": [],
+                    },
+                ],
+            },
         }
 
         await channel.default_exchange.publish(

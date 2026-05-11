@@ -64,7 +64,7 @@ export function NasControlHeader({
                                 <div className={cn(
                                     "w-1.5 h-1.5 rounded-full transition-all duration-500",
                                     isApiHealthy 
-                                        ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" 
+                                        ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-heartbeat" 
                                         : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
                                 )} />
                                 <span className="text-[11px] text-zinc-400 font-semibold tracking-tight">

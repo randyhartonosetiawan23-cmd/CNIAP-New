@@ -98,7 +98,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                                 key={status}
                                 onClick={() => toggleStatus(status)}
                                 className={cn(
-                                    "px-3 py-2 text-[11px] font-medium transition-all border text-left",
+                                    "px-3 py-2 text-[11px] font-medium transition-all border text-left active:scale-[0.98]",
                                     filters.statuses.includes(status)
                                         ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
                                         : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700"
@@ -122,7 +122,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                                 key={vendor}
                                 onClick={() => toggleVendor(vendor)}
                                 className={cn(
-                                    "px-3 py-2 text-[11px] font-medium transition-all border text-left",
+                                    "px-3 py-2 text-[11px] font-medium transition-all border text-left active:scale-[0.98]",
                                     filters.vendors.includes(vendor)
                                         ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
                                         : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700"
@@ -149,7 +149,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                                     key={site.id}
                                     onClick={() => toggleSite(site.id.toString())}
                                     className={cn(
-                                        "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-all",
+                                        "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-all active:scale-[0.98]",
                                         filters.zones.includes(site.id.toString())
                                             ? "bg-blue-500/5 border-blue-500/20 text-blue-400"
                                             : "bg-transparent border-transparent text-zinc-500 hover:bg-zinc-900"

@@ -47,7 +47,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000 }: NasOper
                     <button 
                         onClick={() => setActiveTab('auth')}
                         className={cn(
-                            "px-4 py-1.5 text-[11px] font-bold transition-all border !normal-case",
+                            "px-4 py-1.5 text-[11px] font-bold transition-all border !normal-case active:scale-[0.98]",
                             activeTab === 'auth' 
                                 ? "text-zinc-100 border-zinc-700 bg-zinc-800/40 shadow-inner" 
                                 : "text-zinc-500 border-transparent hover:text-zinc-300"
@@ -58,7 +58,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000 }: NasOper
                     <button 
                         onClick={() => setActiveTab('acct')}
                         className={cn(
-                            "px-4 py-1.5 text-[11px] font-bold transition-all border !normal-case",
+                            "px-4 py-1.5 text-[11px] font-bold transition-all border !normal-case active:scale-[0.98]",
                             activeTab === 'acct' 
                                 ? "text-zinc-100 border-zinc-700 bg-zinc-800/40 shadow-inner" 
                                 : "text-zinc-500 border-transparent hover:text-zinc-300"
@@ -87,11 +87,11 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000 }: NasOper
                             authLogs.map((log: PostAuthLog, idx: number) => {
                                 const isAccept = log.pass?.toLowerCase().includes('accept');
                                 return (
-                                    <div key={idx} className="px-6 py-3.5 hover:bg-zinc-900/40 transition-colors flex items-center justify-between group">
+                                    <div key={idx} className="px-6 py-2.5 hover:bg-zinc-900/40 transition-colors flex items-center justify-between group">
                                         <div className="flex items-center gap-4">
                                             <div className={cn(
                                                  "w-1.5 h-1.5 rounded-full",
-                                                 isAccept ? "bg-emerald-500" : "bg-rose-500"
+                                                 isAccept ? "bg-emerald-500 animate-heartbeat" : "bg-rose-500"
                                              )} />
                                              <div className="flex flex-col">
                                                  <div className="flex items-center gap-2">
@@ -127,11 +127,11 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000 }: NasOper
                             acctLogs.map((log: AccountingRecord, idx: number) => {
                                 const isStart = !log.acct_stop_time;
                                 return (
-                                    <div key={idx} className="px-6 py-3.5 hover:bg-zinc-900/40 transition-colors flex items-center justify-between group">
+                                    <div key={idx} className="px-6 py-2.5 hover:bg-zinc-900/40 transition-colors flex items-center justify-between group">
                                         <div className="flex items-center gap-4">
                                             <div className={cn(
                                                  "w-1.5 h-1.5 rounded-full",
-                                                 isStart ? "bg-blue-500" : "bg-zinc-700"
+                                                 isStart ? "bg-blue-500 animate-heartbeat" : "bg-zinc-700"
                                              )} />
                                              <div className="flex flex-col">
                                                  <div className="flex items-center gap-2">

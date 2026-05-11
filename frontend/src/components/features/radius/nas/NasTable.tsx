@@ -84,7 +84,7 @@ export function NasTable({
                                 n.is_enabled ? "bg-emerald-500" : "bg-zinc-700"
                             )} />
                             <div className="flex flex-col">
-                                <span className="font-semibold text-zinc-100 group-hover/id:text-blue-400 transition-colors tracking-tight text-[12px]">
+                                <span className="font-semibold text-zinc-100 group-hover/id:text-blue-400 active:scale-[0.98] transition-all tracking-tight text-[12px]">
                                     {n.shortname || n.nasname}
                                 </span>
                                 <span className="text-[10px] text-zinc-400 font-medium tabular-nums">
@@ -289,7 +289,7 @@ export function NasTable({
                 density="compact"
                 hidePagination={hidePagination}
                 borderless
-                rowClassName={cn("group", data.length === 0 && hasActiveFilters ? "opacity-40" : "")}
+                rowClassName={cn("group transition-all duration-200", data.length === 0 && hasActiveFilters ? "opacity-40" : "")}
                 minRows={minRowsValue}
                 emptyAction={data.length === 0 ? (
                     hasActiveFilters ? (

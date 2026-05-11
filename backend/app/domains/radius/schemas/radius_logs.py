@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from typing import Literal, Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 

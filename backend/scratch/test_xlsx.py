@@ -1,6 +1,8 @@
 import io
-from openpyxl import Workbook
 import zipfile
+
+from openpyxl import Workbook
+
 
 def test_xlsx_gen():
     wb = Workbook()
@@ -9,7 +11,7 @@ def test_xlsx_gen():
     output = io.BytesIO()
     wb.save(output)
     content = output.getvalue()
-    
+
     # Check if it's a valid zip
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as z:

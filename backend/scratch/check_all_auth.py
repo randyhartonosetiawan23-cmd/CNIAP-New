@@ -1,17 +1,17 @@
 import asyncio
-from sqlmodel import select, desc
+
 from app.db.session import AsyncSessionLocal
-from app.domains.identity.models.user_model import AdminUser
-from app.domains.identity.models.role_model import Role
-from app.domains.topology.models.topology import Site, Room, Rack
-from app.domains.radius.models.radius_models import RadCheck, Nas, RadPostAuth
-from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
-from app.domains.observability.models.audit_model import AuditLog, AdminLoginEvent, AuthAttempt
+from app.domains.observability.models.audit_model import (
+    AuthAttempt,
+)
+from app.domains.radius.models.radius_models import RadPostAuth
+from sqlmodel import desc, select
+
 
 async def check_all_recent_auth():
     async with AsyncSessionLocal() as session:
         print("Checking ALL recent authentication activity (last 50)...\n")
-        
+
         # 1. Radius Auth
         print("--- RADIUS AUTH (radpostauth) ---")
         stmt_radius = select(RadPostAuth).order_by(desc(RadPostAuth.authdate)).limit(20)
@@ -26,7 +26,7 @@ async def check_all_recent_auth():
         result_auth = await session.execute(stmt_auth)
         auths = result_auth.scalars().all()
         for a in auths:
-            print(f"{a.attempted_at.strftime('%Y-%m-%d %H:%M'):<20} {a.username or 'None':<15} Success: {str(a.success):<6} Reason: {a.failure_reason or 'None'}")
+            print(f"{a.attempted_at.strftime('%Y-%m-%d %H:%M'):<20} {a.username or 'None':<15} Success: {a.success!s:<6} Reason: {a.failure_reason or 'None'}")
 
 if __name__ == "__main__":
     asyncio.run(check_all_recent_auth())

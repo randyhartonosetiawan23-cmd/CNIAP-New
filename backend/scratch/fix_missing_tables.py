@@ -5,10 +5,10 @@ import sys
 # [PATCH] Python 3.14 Compatibility
 sys.path.append(os.path.abspath(os.path.join(os.getcwd(), "backend")))
 
-from sqlmodel import SQLModel
-from app.db.session import engine
 from app.core.models.base import Base
-import app.models  # Register all models
+from app.db.session import engine
+from sqlmodel import SQLModel
+
 
 async def init_schema():
     print("🏗️ Initializing all missing tables...")

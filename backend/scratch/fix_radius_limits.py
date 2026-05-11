@@ -1,11 +1,13 @@
 import asyncio
-from sqlalchemy import select
-from app.db.session import engine
-from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
-from app.domains.radius.models.radius_models import RadiusProfile, Nas, NetworkEndpoint, RadCheck, RadUserGroup
-from app.domains.topology.models.topology import Site, Room, Rack, TopologyLink
-from app.domains.radius.services.radius_profile_service import profile_service
+
 from app.core.db import get_async_session
+from app.domains.radius.models.radius_models import (
+    RadiusProfile,
+)
+from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
+from app.domains.radius.services.radius_profile_service import profile_service
+from sqlalchemy import select
+
 
 async def fix_limits():
     async with get_async_session() as session:
@@ -16,7 +18,7 @@ async def fix_limits():
             {"name": "20Mbps", "upload_limit": 20000000, "download_limit": 20000000},
             {"name": "50Mbps", "upload_limit": 50000000, "download_limit": 50000000},
         ]
-        
+
         bw_profiles = {}
         for p in profiles_data:
             stmt = select(RadiusBandwidthProfile).where(RadiusBandwidthProfile.name == p["name"])
@@ -29,7 +31,7 @@ async def fix_limits():
             else:
                 print(f"Bandwidth profile exists: {p['name']}")
                 bw_profiles[p["name"]] = existing
-        
+
         await session.commit()
         for p in bw_profiles.values():
             await session.refresh(p)
@@ -52,7 +54,7 @@ async def fix_limits():
         for p in all_profiles:
             print(f"Syncing profile to RADIUS: {p.name}")
             await profile_service._sync_profile_to_radius(session, p)
-        
+
         await session.commit()
         print("Done!")
 

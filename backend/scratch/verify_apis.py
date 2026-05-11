@@ -1,14 +1,14 @@
 import asyncio
+
 import httpx
-import sys
 
 BASE_URL = "http://localhost:8000"
 
 async def login(client):
-    print(f"Logging in as admin@example.com...")
+    print("Logging in as admin@example.com...")
     resp = await client.post("/api/v1/login/access-token", json={
         "username": "admin@example.com",
-        "password": "DevAdmin@Cniap2025!"
+        "password": "DevAdmin@Cniap2025!",
     })
     if resp.status_code == 200:
         envelope = resp.json()
@@ -19,7 +19,7 @@ async def login(client):
             print("[OK] Login successful")
             return True
         else:
-            print(f"[FAIL] Login successful but no access_token found in data")
+            print("[FAIL] Login successful but no access_token found in data")
             print(f"       Body: {envelope}")
             return False
     else:
@@ -33,7 +33,7 @@ async def test_endpoint(client, method, path, name):
             resp = await client.get(path)
         elif method == "POST":
             resp = await client.post(path, json={})
-        
+
         status = resp.status_code
         if status in [200, 201]:
              print(f"[OK] {name}: {status}")
@@ -43,13 +43,13 @@ async def test_endpoint(client, method, path, name):
              print(f"     Body: {resp.text[:200]}")
              return None
     except Exception as e:
-        print(f"[ERROR] {name}: {str(e)}")
+        print(f"[ERROR] {name}: {e!s}")
         return None
 
 async def verify():
     async with httpx.AsyncClient(base_url=BASE_URL, timeout=10.0) as client:
         print("--- Verifying Backend APIs ---")
-        
+
         if not await login(client):
             return
 
@@ -58,7 +58,7 @@ async def verify():
         await test_endpoint(client, "GET", "/api/v1/radius/profiles", "Radius Profiles List")
         await test_endpoint(client, "GET", "/api/v1/radius/stats", "Radius Stats")
         await test_endpoint(client, "GET", "/api/v1/radius/sessions/active", "Active Sessions")
-        
+
         # Hotspot APIs
         await test_endpoint(client, "GET", "/api/v1/hotspot/stats", "Hotspot Stats")
         await test_endpoint(client, "GET", "/api/v1/hotspot/vouchers", "Voucher List")

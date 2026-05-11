@@ -257,7 +257,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             zbx_data = await zabbix_rpc_service.get_nas_telemetry(nas_obj.id)
             if not zbx_data:
                 zbx_data = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname)
-            
+
             if zbx_data:
                 tel_data.update(zbx_data)
 

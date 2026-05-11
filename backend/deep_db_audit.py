@@ -1,6 +1,6 @@
 import asyncio
 import os
-import sys
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -15,12 +15,12 @@ if os.path.exists("deployment/environments/prod/infrastructure.env"):
 
 async def deep_audit():
     engine = create_async_engine(DB_URL)
-    
+
     async with engine.connect() as conn:
-        print(f"=== DEEP DATABASE AUDIT (CNIAP STABILITY) ===")
-        
+        print("=== DEEP DATABASE AUDIT (CNIAP STABILITY) ===")
+
         # 1. Check for tables without Primary Keys
-        print(f"\n1. Checking for tables without Primary Keys...")
+        print("\n1. Checking for tables without Primary Keys...")
         query = text("""
             SELECT relname FROM pg_class c 
             JOIN pg_namespace n ON n.oid = c.relnamespace 
@@ -37,7 +37,7 @@ async def deep_audit():
 
         # 2. Check for Broken Foreign Keys (orphaned rows)
         # This is expensive, we'll just check if FK constraints exist for critical tables
-        print(f"\n2. Checking Foreign Key constraints for critical tables...")
+        print("\n2. Checking Foreign Key constraints for critical tables...")
         critical_tables = ['radacct', 'nas', 'radusergroup', 'radgroupcheck', 'radgroupreply']
         for table in critical_tables:
             query = text("""
@@ -52,7 +52,7 @@ async def deep_audit():
                 print(f"ℹ️ Table '{table}' has NO Foreign Key constraints (Expected for some RADIUS tables).")
 
         # 3. Check for Duplicate Indexes
-        print(f"\n3. Checking for Duplicate Indexes...")
+        print("\n3. Checking for Duplicate Indexes...")
         query = text("""
             SELECT pg_size_pretty(SUM(pg_relation_size(idx))) as size,
                    (array_agg(idx))[1] as idx1, (array_agg(idx))[2] as idx2,
@@ -72,7 +72,7 @@ async def deep_audit():
                 print(f"⚠️ Duplicate index found on '{row[3]}': {row[1]} and {row[2]}")
 
         # 4. Check for Bloat (Approximate)
-        print(f"\n4. Checking for table bloat (estimated)...")
+        print("\n4. Checking for table bloat (estimated)...")
         # Just checking if any table is exceptionally large without reason
         query = text("""
             SELECT relname, pg_size_pretty(pg_total_relation_size(relid)) 
@@ -85,7 +85,7 @@ async def deep_audit():
             print(f"📊 Table '{row[0]}': {row[1]}")
 
         # 5. Check TimescaleDB Hypertables
-        print(f"\n5. Verifying TimescaleDB Hypertables...")
+        print("\n5. Verifying TimescaleDB Hypertables...")
         query = text("SELECT hypertable_name FROM timescaledb_information.hypertables;")
         try:
             result = await conn.execute(query)
@@ -98,7 +98,7 @@ async def deep_audit():
             print(f"❌ TimescaleDB Error: {e}")
 
     await engine.dispose()
-    print(f"\n=== AUDIT COMPLETE ===")
+    print("\n=== AUDIT COMPLETE ===")
 
 if __name__ == "__main__":
     asyncio.run(deep_audit())

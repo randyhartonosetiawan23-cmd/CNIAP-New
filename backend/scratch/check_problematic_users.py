@@ -1,7 +1,9 @@
 
 import asyncio
-from sqlalchemy import text
+
 from app.core.database import SessionLocal
+from sqlalchemy import text
+
 
 async def main():
     async with SessionLocal() as s:

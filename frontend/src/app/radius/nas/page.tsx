@@ -192,7 +192,17 @@ export default function NasPage() {
         rooms: ['monitoring', 'dashboard'],
         onEvent: useCallback((event: WSEvent) => {
             if (event.type === 'NasStatusChange') {
-                const data = event.data as any;
+                interface NasStatusData {
+                    nas_id: string | number;
+                    is_online: boolean;
+                    traffic_in_bps?: number;
+                    traffic_out_bps?: number;
+                    cpu_percent?: number;
+                    memory_percent?: number;
+                    active_sessions?: number;
+                    timestamp: string;
+                }
+                const data = event.data as unknown as NasStatusData;
                 setNasList(prev => prev.map(nas => {
                     if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
                         return {

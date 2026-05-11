@@ -8,10 +8,10 @@ Security: Rate limited, no auth required, audit logged
 - V8.3.4: MAC address validation
 """
 
-from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Annotated
-
 import ipaddress
+from datetime import UTC, datetime
+from typing import Annotated
+
 import structlog
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -745,13 +745,14 @@ async def portal_password_change(
                 username=data.username,
             )
             from fastapi import status
+
             from app.core.responses import StandardJSONResponse
             return StandardJSONResponse(
                 status_code=status.HTTP_403_FORBIDDEN,
                 content={
                     "status": "failed",
                     "message": "Akses ditolak: Operasi ini hanya diizinkan dari jaringan internal Politala.",
-                }
+                },
             )
 
         from app.domains.radius.services.radius_service import RadiusService
@@ -781,9 +782,9 @@ async def portal_password_change(
             # 2. Verify current password
             # [SECURITY] Use helper to handle both cleartext and hashed comparisons
             if not verify_radius_password(
-                radcheck.value, 
-                data.current_password, 
-                radcheck.op or ":="
+                radcheck.value,
+                data.current_password,
+                radcheck.op or ":=",
             ):
                 logger.warning("portal.change.invalid_old_pass username=%s", data.username)
                 return PasswordChangeResponse(
@@ -815,20 +816,22 @@ async def portal_password_change(
             # 5. [SECURITY] Automated CoA Disconnect
             # Force terminate active sessions so user must login with new password
             try:
-                from app.domains.radius.services.radius_coa_service import radius_coa_service
+                from app.domains.radius.services.radius_coa_service import (
+                    radius_coa_service,
+                )
                 disconnected_count = await radius_coa_service.disconnect_user(session, data.username)
                 if disconnected_count > 0:
                     logger.info(
-                        "portal.change.coa_disconnect_sent", 
-                        username=data.username, 
-                        count=disconnected_count
+                        "portal.change.coa_disconnect_sent",
+                        username=data.username,
+                        count=disconnected_count,
                     )
             except Exception as coa_exc:
                 # Don't fail the whole request if CoA fails, but log it
                 logger.warning(
-                    "portal.change.coa_failed", 
-                    username=data.username, 
-                    error=str(coa_exc)
+                    "portal.change.coa_failed",
+                    username=data.username,
+                    error=str(coa_exc),
                 )
 
             return PasswordChangeResponse(

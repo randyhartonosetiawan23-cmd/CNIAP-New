@@ -70,7 +70,7 @@ class RadiusEventMonitor:
         for auth in new_auths:
             # Fetch metadata for full name
             stmt_meta = select(RadiusUserMetadata).where(
-                RadiusUserMetadata.username == auth.username
+                RadiusUserMetadata.username == auth.username,
             )
             meta = (await session.execute(stmt_meta)).scalar_one_or_none()
 
@@ -105,7 +105,7 @@ class RadiusEventMonitor:
         for acct in new_accts:
             # Fetch metadata for full name
             stmt_meta = select(RadiusUserMetadata).where(
-                RadiusUserMetadata.username == acct.username
+                RadiusUserMetadata.username == acct.username,
             )
             meta = (await session.execute(stmt_meta)).scalar_one_or_none()
 

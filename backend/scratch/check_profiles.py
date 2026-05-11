@@ -1,6 +1,8 @@
 import asyncio
-from sqlalchemy import text
+
 from app.db.session import engine
+from sqlalchemy import text
+
 
 async def check_profiles():
     async with engine.connect() as conn:
@@ -8,7 +10,7 @@ async def check_profiles():
         res = await conn.execute(text("SELECT id, name, bandwidth_profile_id FROM radius_profiles"))
         for row in res:
             print(row)
-        
+
         print("\n--- Bandwidth Profiles ---")
         res = await conn.execute(text("SELECT id, name, download_limit, upload_limit FROM radius_bandwidth_profiles"))
         for row in res:

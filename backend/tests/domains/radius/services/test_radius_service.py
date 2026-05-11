@@ -1,7 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
-from app.security.manager import get_radius_nt_hash
 
 import pytest
 from app.domains.radius.models import (
@@ -24,6 +23,7 @@ from app.domains.radius.services.radius_service import (
     radius_service,
 )
 from app.domains.radius.services.radius_stats_service import radius_stats_service
+from app.security.manager import get_radius_nt_hash
 from pydantic import SecretStr
 from sqlalchemy import text
 from sqlmodel import select

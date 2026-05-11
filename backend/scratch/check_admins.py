@@ -1,6 +1,6 @@
 import asyncio
-import sys
 import os
+import sys
 
 # Add the current directory to sys.path to allow importing 'app'
 sys.path.append(os.getcwd())
@@ -9,17 +9,18 @@ from app.db.session import AsyncSessionLocal
 from app.domains.identity.models.user_model import AdminUser
 from sqlalchemy import select
 
+
 async def check_admins():
     print("--- [CNIAP] Super Admin Audit ---")
     async with AsyncSessionLocal() as db:
         stmt = select(AdminUser)
         result = await db.execute(stmt)
         users = result.scalars().all()
-        
+
         if not users:
             print("No Admin users found!")
             return
-            
+
         for u in users:
             print(f"Username:     {u.username}")
             print(f"Email:        {u.email}")

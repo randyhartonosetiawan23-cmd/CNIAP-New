@@ -1,7 +1,8 @@
 import ipaddress
-from pydantic import BaseModel, Field
-from typing import Any
+
 import orjson
+from pydantic import BaseModel, Field
+
 
 class CoARequest(BaseModel):
     task_id: str
@@ -22,7 +23,7 @@ req = CoARequest(
     username="testuser",
     acct_session_id="session-123",
     secret="secret",
-    framed_ip=str(ipaddress.IPv4Address("30.10.10.248"))
+    framed_ip=str(ipaddress.IPv4Address("30.10.10.248")),
 )
 
 print(f"Pydantic dump: {req.model_dump(mode='json')}")

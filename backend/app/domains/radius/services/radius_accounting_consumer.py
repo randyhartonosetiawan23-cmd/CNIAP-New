@@ -126,7 +126,7 @@ class RadiusAccountingConsumer:
                 break
             except Exception as e:
                 logger.exception(
-                    "radius_accounting_consumer.connection_error", error=str(e)
+                    "radius_accounting_consumer.connection_error", error=str(e),
                 )
                 await asyncio.sleep(5)  # Reconnect backoff
 
@@ -161,7 +161,7 @@ class RadiusAccountingConsumer:
             await self._evaluate_smart_policies(username, routing_key, payload)
 
     async def _evaluate_smart_policies(
-        self, username: str, routing_key: str, payload: dict[str, Any]
+        self, username: str, routing_key: str, payload: dict[str, Any],
     ) -> None:
         """Call Policy Engine (ACCOUNTING scope) for the user.
 
@@ -182,7 +182,7 @@ class RadiusAccountingConsumer:
             # IMPACT  : Real-time dynamic bandwidth accuracy
             # [2026-05-10] engineer@sistem.id
             # CHANGE  : Pass entire payload to policy context
-            # REASON  : Provides maximum flexibility for policy rules (e.g., custom VSAs, 
+            # REASON  : Provides maximum flexibility for policy rules (e.g., custom VSAs,
             #           simulated profile attributes).
             context = {
                 **payload,  # Include all raw fields
@@ -221,7 +221,7 @@ class RadiusAccountingConsumer:
                         actions=decision["actions"],
                     )
                     await quota_service._execute_actions(
-                        session, username, decision["actions"], context=context
+                        session, username, decision["actions"], context=context,
                     )
                     await session.commit()
                 else:

@@ -1,7 +1,9 @@
 import asyncio
-from app.domains.policy.models.policy import PolicyRule
+
 from app.db.session import AsyncSessionLocal
+from app.domains.policy.models.policy import PolicyRule
 from sqlalchemy import select
+
 
 async def check():
     async with AsyncSessionLocal() as session:

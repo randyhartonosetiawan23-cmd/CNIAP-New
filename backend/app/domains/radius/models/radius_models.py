@@ -549,7 +549,7 @@ class RadAcct(SQLModel, table=True):
         ),
         Index("ix_radacct_unique_session", "acctuniqueid", unique=True),
         UniqueConstraint(
-            "acctuniqueid", "acctstarttime", name="uq_radacct_session_time"
+            "acctuniqueid", "acctstarttime", name="uq_radacct_session_time",
         ),
         # [PERF] MAC address lookups (device tracking, spoofing detection)
         Index("ix_radacct_callingstationid", "callingstationid"),
@@ -719,7 +719,7 @@ class RadNasReload(SQLModel, table=True):
     nasipaddress: str = Field(sa_column=Column(Text, primary_key=True))
     reloadtime: datetime = Field(
         sa_column=Column(
-            DateTime(timezone=True), nullable=False, server_default=text("now()")
+            DateTime(timezone=True), nullable=False, server_default=text("now()"),
         ),
     )
 
@@ -845,13 +845,13 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         description="Hardware Vendor (e.g. MikroTik, Cisco)",
     )
     model: str | None = Field(
-        default=None, max_length=64, description="Hardware Model (e.g. CCR2004-16G-2S+)"
+        default=None, max_length=64, description="Hardware Model (e.g. CCR2004-16G-2S+)",
     )
     firmware_version: str | None = Field(
-        default=None, max_length=32, description="OS/Firmware Version"
+        default=None, max_length=32, description="OS/Firmware Version",
     )
     management_mac: str | None = Field(
-        default=None, max_length=17, description="Management Interface MAC Address"
+        default=None, max_length=17, description="Management Interface MAC Address",
     )
 
     # [INTERFACE LAYER]

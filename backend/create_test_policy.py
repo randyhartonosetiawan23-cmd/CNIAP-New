@@ -1,6 +1,8 @@
 import asyncio
-from app.domains.policy.models.policy import PolicyRule, PolicyScope, PolicyEffect
+
 from app.db.session import AsyncSessionLocal
+from app.domains.policy.models.policy import PolicyEffect, PolicyRule, PolicyScope
+
 
 async def create():
     async with AsyncSessionLocal() as session:
@@ -18,7 +20,7 @@ async def create():
             scope=PolicyScope.AUTHORIZATION,
             effect=PolicyEffect.DENY,
             priority=10,
-            conditions={'rules': [{'field': 'dst_ip', 'operator': 'eq', 'value': '8.8.8.8'}]}
+            conditions={'rules': [{'field': 'dst_ip', 'operator': 'eq', 'value': '8.8.8.8'}]},
         )
         session.add(rule)
         await session.commit()

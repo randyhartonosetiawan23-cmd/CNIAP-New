@@ -105,7 +105,7 @@ class RadiusBandwidthProfileRead(RadiusBandwidthProfileBase):
 
 
 class RadiusBandwidthProfile(
-    RadiusBandwidthProfileBase, VersionedModelMixin, table=True
+    RadiusBandwidthProfileBase, VersionedModelMixin, table=True,
 ):
     """[QoS] Bandwidth Profile / Speed Limit.
     Equivalent to Mikrotik Simple Queue Rate Limits.

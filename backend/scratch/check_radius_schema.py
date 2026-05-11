@@ -1,7 +1,9 @@
 import asyncio
+
 from app.core.config import settings
-from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+
 
 async def check_schema():
     engine = create_async_engine(settings.sqlalchemy_database_uri)

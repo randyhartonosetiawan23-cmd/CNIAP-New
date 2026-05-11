@@ -1,6 +1,8 @@
 import asyncio
+
 from app.db.session import engine
 from sqlalchemy import text
+
 
 async def main():
     async with engine.connect() as conn:

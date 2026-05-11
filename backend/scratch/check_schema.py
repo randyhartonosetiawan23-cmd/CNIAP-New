@@ -1,6 +1,8 @@
 import asyncio
-from sqlalchemy import text
+
 from app.db.session import AsyncSessionLocal
+from sqlalchemy import text
+
 
 async def check():
     async with AsyncSessionLocal() as session:
@@ -8,12 +10,12 @@ async def check():
         res = await session.execute(text("SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'nas'"))
         for row in res.all():
             print(row)
-            
+
         print("\n--- Indexes ---")
         res = await session.execute(text("SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'radacct'"))
         for row in res.all():
             print(row)
-            
+
         print("\n--- Constraints ---")
         res = await session.execute(text("""
             SELECT conname, pg_get_constraintdef(c.oid) 
