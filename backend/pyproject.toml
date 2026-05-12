@@ -234,6 +234,7 @@ extend-exclude = [
     "venv",
     "radius-config",
     ".trash",
+    "verify_db_schema.py"
 ]
 
 [tool.ruff.lint]
@@ -277,6 +278,7 @@ ignore = [
     "PLR0913", # Too many arguments (Pragmatic limit)
     "SLF001",  # Private member access (Internal service usage)
     "SIM",     # Simplify (Too aggressive for existing loops/ifs)
+    "T201",    # Allow print statements for CLI tools
 ]
 
 fixable = ["ALL"]
@@ -284,6 +286,7 @@ task-tags = ["TODO", "FIXME", "XXX", "HACK", "NOTE"]
 
 [tool.ruff.lint.per-file-ignores]
 "alembic/**" = ["E402", "INP001", "FA100"]
+"scripts/**" = ["T201", "INP001", "PTH"]
 "tests/**" = [
     "S101", "S105", "S106", "S107", # Security in tests OK
     "FBT", "ARG", "ANN",

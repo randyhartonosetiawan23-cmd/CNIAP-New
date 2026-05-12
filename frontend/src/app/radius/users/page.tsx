@@ -36,8 +36,11 @@ import {
 import type { 
     RadiusUser, 
     RadiusUserUpdatePayload as RadiusUserUpdate,
+    RadiusUserCreatePayload,
     RadiusProfile
 } from '@/services/radiusApi';
+
+type UserWithSessions = RadiusUser & { active_sessions: number };
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 
@@ -62,7 +65,7 @@ function writeStoredJson(key: string, value: unknown) {
 
 export default function RadiusUsersPage() {
     const router = useRouter();
-    const [users, setUsers] = useState<RadiusUser[]>([]);
+    const [users, setUsers] = useState<UserWithSessions[]>([]);
     const [profiles, setProfiles] = useState<RadiusProfile[]>([]);
     const [loading, setLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -109,7 +112,6 @@ export default function RadiusUsersPage() {
             const usersRes = results[0].status === 'fulfilled' ? results[0].value : [];
             const profilesRes = results[1].status === 'fulfilled' ? results[1].value : [];
             const sessionsRes = results[2].status === 'fulfilled' ? results[2].value : [];
-            const statsRes = results[3].status === 'fulfilled' ? results[3].value : null;
             const failedLoginsRes = results[4].status === 'fulfilled' ? results[4].value : [];
 
             // Check if the critical call (users) succeeded
@@ -126,7 +128,7 @@ export default function RadiusUsersPage() {
                 active_sessions: sessionMap[u.username] || 0,
             }));
 
-            setUsers(enrichedUsers as any);
+            setUsers(enrichedUsers);
             setProfiles(profilesRes || []);
             setFailedLoginCount(failedLoginsRes?.length ?? 0);
             setIsApiHealthy(criticalSuccess);
@@ -153,8 +155,9 @@ export default function RadiusUsersPage() {
         void loadRegistry();
     }, [fetchData]);
 
-    const handleModalSubmit = async (modalData: any) => {
-        if (!usernamePattern.test(modalData.username)) {
+    const handleModalSubmit = async (modalData: Partial<RadiusUser> & { password?: string }) => {
+        const username = modalData.username as string;
+        if (!username || !usernamePattern.test(username)) {
             showError('Validation Failed', 'Identifier must be 3-64 characters.');
             return;
         }
@@ -171,7 +174,7 @@ export default function RadiusUsersPage() {
                 await updateRadiusUser(editingUser.username, payload);
                 showSuccess("User Updated", `Operational context synced for ${editingUser.username}`);
             } else {
-                await createRadiusUser(modalData);
+                await createRadiusUser(modalData as RadiusUserCreatePayload);
                 showSuccess("User Provisioned", `Identity ${modalData.username} established in vault.`);
             }
             setIsModalOpen(false);
@@ -274,7 +277,7 @@ export default function RadiusUsersPage() {
     const stats = useMemo(() => {
         const total = users.length;
         const active = users.filter(u => u.is_active).length;
-        const onlineCount = users.reduce((acc, u: any) => acc + (u.active_sessions || 0), 0);
+        const onlineCount = users.reduce((acc, u) => acc + (u.active_sessions || 0), 0);
         
         return {
             total,

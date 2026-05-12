@@ -282,6 +282,36 @@ impl FlowWriter {
         .execute(&self.pool)
         .await;
 
+        // [NEW] User/Client L7 Domain Forensics continuous aggregate
+        // This offloads the GROUP BY IP logic natively to TimescaleDB
+        sqlx::query(
+            r#"
+            CREATE MATERIALIZED VIEW IF NOT EXISTS traffic_dns_client_hourly
+            WITH (timescaledb.continuous) AS
+            SELECT time_bucket('1 hour', timestamp) AS hour,
+                   client_ip,
+                   domain,
+                   COUNT(*) as hits,
+                   MAX(timestamp) as last_access
+            FROM traffic_dns_logs
+            GROUP BY hour, client_ip, domain
+            WITH NO DATA;
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+
+        // Enable policy for hourly aggregation
+        let _ = sqlx::query(
+            "SELECT add_continuous_aggregate_policy('traffic_dns_client_hourly',
+                start_offset => INTERVAL '3 days',
+                end_offset => INTERVAL '1 hour',
+                schedule_interval => INTERVAL '1 hour',
+                if_not_exists => TRUE)",
+        )
+        .execute(&self.pool)
+        .await;
+
         // [COMPAT] Backend manages traffic_dns_hourly as a regular table.
         // Only add cagg policy when it is actually a continuous aggregate.
         let dns_hourly_is_cagg: bool = sqlx::query_scalar(

@@ -74,14 +74,33 @@ export interface CoAAudit {
 export interface UserDevice {
     mac: string;
     vendor: string;
+    hostname?: string | null;
+    os?: {
+        family: string | null;
+        flavor: string | null;
+    };
     last_seen: string | null;
     session_count: number;
+    device_type?: 'access_point' | 'iot' | 'phone' | 'tablet' | 'laptop' | 'pc' | 'printer' | 'camera' | 'unknown';
+    is_randomized?: boolean;
+    icon?: string;
 }
 
 export interface UserDomain {
     domain: string;
     hits: number;
     last_access: string | null;
+}
+
+export interface NasDnsForensics {
+    top_domains: UserDomain[];
+    recent_logs: {
+        timestamp: string;
+        client_ip: string;
+        username?: string;
+        domain: string;
+        query_type: string;
+    }[];
 }
 
 // ─── API Functions ───────────────────────────────────────────────────────────
@@ -303,6 +322,13 @@ export async function getNasAnalytics(nasId: number) {
     return apiFetch<DetailedNasAnalytics>(`/radius/nas/${nasId}/analytics`);
 }
 
+/**
+ * Get DNS Forensics for a specific NAS (Aggregated + Raw Logs)
+ */
+export async function getNasDnsForensics(nasIp: string, granularity = '1d') {
+    return apiFetch<NasDnsForensics>(`/radius/nas/${encodeURIComponent(nasIp)}/dns-forensics?granularity=${granularity}`);
+}
+
 export interface DetailedProfileAnalytics {
     profile_name: string;
     active_users: number;
@@ -437,8 +463,8 @@ export async function getUserDevices(username: string) {
 /**
  * Get user domain access patterns (Forensics)
  */
-export async function getUserDomains(username: string, hours = 24) {
-    return apiFetch<UserDomain[]>(`/radius/diagnostic/domains/${encodeURIComponent(username)}?hours=${hours}`);
+export async function getUserDomains(username: string, granularity = '1d') {
+    return apiFetch<UserDomain[]>(`/radius/diagnostic/domains/${encodeURIComponent(username)}?granularity=${granularity}`);
 }
 
 // ─── NAS Health ─────────────────────────────────────────────────────────────

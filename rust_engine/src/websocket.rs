@@ -345,6 +345,7 @@ pub fn broadcast_policy_hit(
 
 /// Broadcast NAS status change to all connected frontend clients.
 /// Called by TelemetryConsumer after processing a Go Engine telemetry update.
+#[allow(clippy::too_many_arguments)]
 pub fn broadcast_nas_status_change(
     hub: &Arc<WebSocketHub>,
     nas_id: i32,

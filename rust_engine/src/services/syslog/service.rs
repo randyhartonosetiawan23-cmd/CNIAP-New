@@ -10,7 +10,7 @@ use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
 use tracing::{debug, error, info};
 
-use crate::services::syslog::models::DNSLog;
+use crate::services::syslog::models::{DNSLog, DHCPLog};
 
 /// Syslog Receiver Service
 /// Binds to UDP port and parses incoming DNS logs from MikroTik
@@ -39,46 +39,86 @@ impl SyslogService {
 
         let mut buf = [0u8; 2048];
 
-        // Regex for MikroTik DNS Log
-        // Example: <13>Jan  1 12:00:00 MikroTik dns,packet query from 192.168.1.15:1234: is google.com. A
+        // [2026-05-12] Antigravity
+        // CHANGE  : Rewritten DNS regex to match actual MikroTik RouterOS log format (captured from live hardware)
+        // REASON  : Previous regex matched hypothetical format -- live router emits a different format entirely
+        // IMPACT  : traffic_dns_logs table, L7 domain forensics, all DNS-based user telemetry
+        // REF     : RAW SYSLOG capture: "dns query from 10.20.0.162: #5147888 macclog002-as.rj.link. AAAA"
+        //
+        // Live MikroTik DNS format (two variants observed):
+        //   Variant A: "dns query from <IP>: #<id> <domain>. <TYPE>"
+        //   Variant B: "dns,packet --- got query from <IP>:<PORT>:"  (followed by detail lines, no domain on this line)
+        //
+        // We capture Variant A only — it has both IP and domain in a single line.
         let dns_regex = Regex::new(
-            r"query from\s+(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):\d+:\s+is\s+([\w\.-]+)\.\s+(\w+)",
+            r"dns query from\s+(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):\s+#\d+\s+([\w\.\-]+?)\.?\s+(\w+)\s*$",
         )
-        .expect("Invalid Regex");
+        .expect("Invalid DNS Regex");
+
+        // [2026-05-12] Antigravity
+        // Regex for MikroTik DHCP Log (Case-insensitive)
+        // Example: <13>May 12 11:00:00 MikroTik dhcp,info Assigned 192.168.1.254 to BA:20:D5:6A:A3:E4 from host iPhone
+        let dhcp_regex = Regex::new(
+            r"(?i)dhcp(?:,info)?.*assigned\s+(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\s+to\s+([0-9A-Fa-f:]{17})\s+from\s+host\s+([^\s,]+)",
+        )
+        .expect("Invalid DHCP Regex");
 
         let (tx, rx) = mpsc::channel::<DNSLog>(5000);
+        let (dhcp_tx, dhcp_rx) = mpsc::channel::<DHCPLog>(1000);
 
         let pool = self.db_pool.clone();
+        let pool_dhcp = self.db_pool.clone();
 
-        // Spawn database writer task
+        // Spawn database writer tasks
         tokio::spawn(async move {
             Self::batch_writer(pool, rx).await;
         });
 
+        tokio::spawn(async move {
+            Self::dhcp_writer(pool_dhcp, dhcp_rx).await;
+        });
+
         loop {
             match socket.recv_from(&mut buf).await {
-                Ok((size, _src)) => {
+                Ok((size, src)) => {
+                    let nas_ip = src.ip().to_string();
                     if let Ok(log_line) = std::str::from_utf8(&buf[..size]) {
-                        // Fast filter: only process DNS logs
-                        if !log_line.contains("dns") {
-                            continue;
+                        info!("[RAW SYSLOG] [{}] {}", nas_ip, log_line);
+                        // ─── DNS Telemetry ────────────────────────────────────
+                        if log_line.contains("dns") {
+                            if let Some(captures) = dns_regex.captures(log_line) {
+                                if let (Some(ip), Some(domain), Some(qtype)) =
+                                    (captures.get(1), captures.get(2), captures.get(3))
+                                {
+                                    let log = DNSLog {
+                                        timestamp: Utc::now(),
+                                        nas_ip: nas_ip.clone(),
+                                        client_ip: ip.as_str().to_string(),
+                                        domain: domain.as_str().to_string(),
+                                        query_type: qtype.as_str().to_string(),
+                                        syslog_facility: None,
+                                        syslog_severity: None,
+                                    };
+
+                                    let _ = tx.send(log).await;
+                                }
+                            }
                         }
+                        
+                        // ─── DHCP Telemetry (Device Naming) ───────────────────
+                        if log_line.contains("dhcp") {
+                            if let Some(captures) = dhcp_regex.captures(log_line) {
+                                if let (Some(ip), Some(mac), Some(host)) =
+                                    (captures.get(1), captures.get(2), captures.get(3))
+                                {
+                                    let log = DHCPLog {
+                                        timestamp: Utc::now(),
+                                        client_ip: ip.as_str().to_string(),
+                                        mac: mac.as_str().to_uppercase().to_string(),
+                                        hostname: host.as_str().to_string(),
+                                    };
 
-                        if let Some(captures) = dns_regex.captures(log_line) {
-                            if let (Some(ip), Some(domain), Some(qtype)) =
-                                (captures.get(1), captures.get(2), captures.get(3))
-                            {
-                                let log = DNSLog {
-                                    timestamp: Utc::now(),
-                                    client_ip: ip.as_str().to_string(),
-                                    domain: domain.as_str().to_string(),
-                                    query_type: qtype.as_str().to_string(),
-                                    syslog_facility: None,
-                                    syslog_severity: None,
-                                };
-
-                                if let Err(e) = tx.send(log).await {
-                                    error!("Failed to queue DNS log: {}", e);
+                                    let _ = dhcp_tx.send(log).await;
                                 }
                             }
                         }
@@ -124,11 +164,12 @@ impl SyslogService {
         }
 
         let mut query_builder = sqlx::QueryBuilder::new(
-            "INSERT INTO traffic_dns_logs (timestamp, client_ip, domain, query_type) ",
+            "INSERT INTO traffic_dns_logs (timestamp, nas_ip, client_ip, domain, query_type) ",
         );
 
         query_builder.push_values(batch.drain(..), |mut b, log| {
             b.push_bind(log.timestamp)
+                .push_bind(log.nas_ip)
                 .push_bind(log.client_ip)
                 .push_bind(log.domain)
                 .push_bind(log.query_type);
@@ -139,5 +180,31 @@ impl SyslogService {
 
         debug!("Flushed DNS logs batch to DB");
         Ok(())
+    }
+
+    /// [2026-05-12] Antigravity
+    /// DHCP Writer - Persists device hostnames to device_fingerprints table
+    async fn dhcp_writer(pool: Pool<Postgres>, mut rx: mpsc::Receiver<DHCPLog>) {
+        while let Some(log) = rx.recv().await {
+            let result = sqlx::query(
+                r#"
+                INSERT INTO device_fingerprints (mac, hostname, last_seen)
+                VALUES ($1, $2, $3)
+                ON CONFLICT (mac) DO UPDATE 
+                SET hostname = EXCLUDED.hostname, last_seen = EXCLUDED.last_seen
+                "#,
+            )
+            .bind(&log.mac)
+            .bind(&log.hostname)
+            .bind(log.timestamp)
+            .execute(&pool)
+            .await;
+
+            if let Err(e) = result {
+                error!("Failed to upsert DHCP fingerprint for {}: {}", log.mac, e);
+            } else {
+                debug!("Upserted DHCP fingerprint for {}", log.mac);
+            }
+        }
     }
 }

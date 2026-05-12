@@ -22,7 +22,7 @@ class ZabbixRPCService:
 
     async def sync_hosts(self, hosts: list[dict[str, Any]]) -> bool:
         """Push host metadata to Zabbix via Go Engine.
-        
+
         Args:
             hosts: List of host specifications (ip, name, community, etc.)
         """
@@ -41,12 +41,12 @@ class ZabbixRPCService:
             logger.info("zabbix.rpc.sync_triggered", count=len(hosts), request_id=request_id)
             return True
         except Exception as e:
-            logger.error("zabbix.rpc.sync_failed", error=str(e))
+            logger.exception("zabbix.rpc.sync_failed", error=str(e))
             return False
 
     async def trigger_poll(self, ip: str | None = None) -> bool:
         """Trigger an immediate poll for one or all NAS devices.
-        
+
         Args:
             ip: Specific NAS IP to poll, or None for all.
         """
@@ -65,7 +65,7 @@ class ZabbixRPCService:
             logger.info("zabbix.rpc.poll_triggered", ip=ip, request_id=request_id)
             return True
         except Exception as e:
-            logger.error("zabbix.rpc.poll_failed", ip=ip, error=str(e))
+            logger.exception("zabbix.rpc.poll_failed", ip=ip, error=str(e))
             return False
 
     async def get_hosts(self) -> list[dict[str, Any]]:
@@ -88,7 +88,7 @@ class ZabbixRPCService:
             # cache.get handles JSON deserialization automatically
             return await cache.get(key, db_index=settings.REDIS_DB_GO)
         except Exception as e:
-            logger.error("zabbix.rpc.redis_read_failed", nas_id=nas_id, error=str(e))
+            logger.exception("zabbix.rpc.redis_read_failed", nas_id=nas_id, error=str(e))
         return None
 
     async def delete_host(self, host_id: str) -> bool:
@@ -104,7 +104,7 @@ class ZabbixRPCService:
             logger.info("zabbix.rpc.delete_triggered", host_id=host_id)
             return True
         except Exception as e:
-            logger.error("zabbix.rpc.delete_failed", host_id=host_id, error=str(e))
+            logger.exception("zabbix.rpc.delete_failed", host_id=host_id, error=str(e))
             return False
 
 zabbix_rpc_service = ZabbixRPCService()

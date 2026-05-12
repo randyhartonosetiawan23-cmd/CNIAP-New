@@ -299,7 +299,11 @@ impl TelemetryConsumer {
     }
 }
 
+/// Spawn telemetry consumer tasks (e.g. for RabbitMQ).
+/// Currently not attached to the main runtime, reserved for future data plane ingestion.
+#[allow(dead_code)]
 pub fn spawn_telemetry_consumer(
+
     pool: PgPool,
     config: Arc<Config>,
 ) -> tokio::task::JoinHandle<()> {

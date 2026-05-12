@@ -45,10 +45,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 # [Build] Copy actual source and rebuild
 COPY src ./src
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/usr/src/app/campus_nms_engine/target \
-    touch src/main.rs && cargo build --release && \
-    # Copy binary out of cache mount to permanent location
+RUN cargo build --release && \
+    # Copy binary out of the target directory to permanent location
     cp target/release/cniap_engine /usr/local/bin/cniap_engine
 
 # ==============================================================================

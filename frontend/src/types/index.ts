@@ -50,6 +50,14 @@ export interface RadiusUser {
     custom_attributes: RadiusAttribute[];
     created_at: string | null;
     created_by: string | null;
+    // Operational Telemetry
+    active_sessions: number;
+    total_usage_30d: number;
+    // QoS / Quota Overrides
+    bandwidth_limit_kbps?: number | null;
+    upload_limit_kbps?: number | null;
+    data_quota_mb?: number | null;
+    time_quota_hours?: number | null;
 }
 
 export interface RadiusUserCreate {
@@ -59,6 +67,10 @@ export interface RadiusUserCreate {
     comment?: string | null;
     groups: string[];
     custom_attributes: RadiusAttribute[];
+    bandwidth_limit_kbps?: number | null;
+    upload_limit_kbps?: number | null;
+    data_quota_mb?: number | null;
+    time_quota_hours?: number | null;
 }
 
 export interface RadiusUserUpdate {
@@ -68,6 +80,10 @@ export interface RadiusUserUpdate {
     groups?: string[];
     is_active?: boolean;
     custom_attributes?: RadiusAttribute[];
+    bandwidth_limit_kbps?: number | null;
+    upload_limit_kbps?: number | null;
+    data_quota_mb?: number | null;
+    time_quota_hours?: number | null;
 }
 
 // RADIUS Profile Types (Groups)
@@ -269,6 +285,11 @@ export interface RadiusSession {
     acct_input_octets: number;
     acct_output_octets: number;
     duration_seconds: number | null;
+    mac_address?: string | null;
+    vendor?: string | null;
+    hostname?: string | null;
+    os?: string | null;
+    device_type?: string | null;
 }
 
 export interface SessionCounts {
@@ -467,7 +488,15 @@ export interface MacBinding {
     mac_address: string;
     user_id?: number;
     username?: string;
-    device_name?: string;
+    device_name?: string;     // User-assigned name
+    discovered_name?: string; // From DHCP telemetry
+    vendor?: string;
+    os?: {
+        family: string | null;
+        flavor: string | null;
+    };
+    device_type?: string;
+    icon?: string;
     is_allowed: boolean;
     created_at: string;
 }
@@ -500,6 +529,14 @@ export interface HotspotDevice {
     id: number;
     mac_address: string;
     vendor?: string;
+    hostname?: string;
+    os?: {
+        family: string | null;
+        flavor: string | null;
+    };
+    device_type?: 'access_point' | 'iot' | 'phone' | 'tablet' | 'laptop' | 'pc' | 'printer' | 'camera' | 'unknown';
+    is_randomized?: boolean;
+    icon?: string;
     identity_id?: number;
     identity_username?: string;
     is_whitelisted: boolean;
@@ -507,5 +544,4 @@ export interface HotspotDevice {
     first_seen: string;
     last_seen: string;
     last_nas_ip?: string;
-    hostname?: string;
 }

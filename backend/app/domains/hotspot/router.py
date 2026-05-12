@@ -43,6 +43,9 @@ from app.domains.hotspot.services.voucher_service import voucher_service
 from app.domains.identity.models.user_model import AdminRole
 from app.domains.observability.services.audit_service import audit_service
 from app.domains.radius.models import RadAcct
+from app.domains.radius.services.device_intelligence_service import (
+    device_intelligence_service,
+)
 
 if TYPE_CHECKING:
     from app.domains.hotspot.schemas.hotspot import (
@@ -931,11 +934,18 @@ async def list_mac_bindings(
     results = (await session.execute(stmt)).all()
     data = []
     for d, identity, meta in results:
+        # [2026-05-12] Antigravity: Enrich with real-time intelligence
+        intel = await device_intelligence_service.classify_device(d.mac_address, db_session=session)
+
         data.append({
             "id": d.id,
             "mac_address": d.mac_address,
-            "device_name": d.device_name,
-            "device_type": d.device_type,
+            "device_name": d.device_name,  # User-assigned name
+            "hostname": intel["hostname"],  # From DHCP telemetry
+            "vendor": intel["vendor"],
+            "os": intel["os"],
+            "device_type": intel["device_type"],
+            "icon": intel["icon"],
             "status": d.status.value if d.status else "active",
             "user_id": d.oauth_identity_id,
             "username": identity.username,

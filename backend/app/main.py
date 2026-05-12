@@ -301,8 +301,8 @@ def get_lifespan() -> Any:
                 from app.core.cache import cache
                 await cache.close()
                 logger.info("worker.redis.closed")
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("worker.redis.close_failed", error=str(e))
 
             logger.info("worker.lifespan.stopped", pid=os.getpid())
 

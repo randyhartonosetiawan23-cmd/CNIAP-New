@@ -300,7 +300,7 @@ services:
       - ../certs:/app/certs:ro
     ports:
       # - "127.0.0.1:8090:8090" # HTTP API - internal only
-      - "127.0.0.1:5514:5514/udp" # Syslog DNS - internal only
+      - "0.0.0.0:5514:5514/udp" # Syslog DNS - [LAB] NAS reachability
       - "0.0.0.0:2055:2055/udp"   # NetFlow - [LAB] NAS reachability
       - "0.0.0.0:4739:4739/udp"   # IPFIX - [LAB] NAS reachability
       - "0.0.0.0:6343:6343/udp"   # sFlow - [LAB] NAS reachability

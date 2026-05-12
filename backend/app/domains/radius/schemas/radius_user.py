@@ -112,6 +112,12 @@ class RadiusUserCreate(RadiusUserBase):
         description="Atribut RADIUS tambahan per-user (opsional).",
     )
 
+    # [NOC-HARDENING] Advanced Provisioning (Optional overrides)
+    bandwidth_limit_kbps: int | None = Field(default=None, description="Download limit override (Kbps).")
+    upload_limit_kbps: int | None = Field(default=None, description="Upload limit override (Kbps).")
+    data_quota_mb: int | None = Field(default=None, description="Monthly data quota (MB).")
+    time_quota_hours: int | None = Field(default=None, description="Monthly time quota (Hours).")
+
     @field_validator("password")
     @classmethod
     def validate_password(cls, v: SecretStr) -> SecretStr:
@@ -189,6 +195,12 @@ class RadiusUserUpdate(BaseModel):
         description="Daftar custom RADIUS attributes tambahan.",
     )
 
+    # [NOC-HARDENING] Advanced Provisioning
+    bandwidth_limit_kbps: int | None = Field(default=None, description="Download limit override (Kbps).")
+    upload_limit_kbps: int | None = Field(default=None, description="Upload limit override (Kbps).")
+    data_quota_mb: int | None = Field(default=None, description="Monthly data quota (MB).")
+    time_quota_hours: int | None = Field(default=None, description="Monthly time quota (Hours).")
+
     @field_validator("password")
     @classmethod
     def validate_password(cls, v: SecretStr | None) -> SecretStr | None:
@@ -245,9 +257,19 @@ class RadiusUserRead(RadiusUserBase):
         description="Atribut RADIUS tambahan yang efektif pada user ini.",
     )
 
+    # [NOC-HARDENING] Operational Telemetry
+    active_sessions: int = Field(default=0, description="Jumlah sesi aktif saat ini.")
+    total_usage_30d: int = Field(default=0, description="Total konsumsi data 30 hari terakhir (bytes).")
+
     # Audit Trail
     created_at: datetime | None = None
     created_by: str | None = None
+
+    # [NOC-HARDENING] Advanced Provisioning (Reflected Current Policy)
+    bandwidth_limit_kbps: int | None = Field(default=None, description="Effective download limit (Kbps).")
+    upload_limit_kbps: int | None = Field(default=None, description="Effective upload limit (Kbps).")
+    data_quota_mb: int | None = Field(default=None, description="Effective monthly data quota (MB).")
+    time_quota_hours: int | None = Field(default=None, description="Effective monthly time quota (Hours).")
 
     model_config = ConfigDict(
         from_attributes=True,  # ORM mode

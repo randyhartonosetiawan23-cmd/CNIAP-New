@@ -70,7 +70,6 @@ export function TrafficTrendChart({
     nasIp,
     username,
     groupName,
-    title,
     height = 350,
     lookbackDays = 30,
     granularity: controlledGranularity,
@@ -419,6 +418,7 @@ export function TrafficTrendChart({
                             height={height}
                             showLegend={false}
                             showGrid={false}
+                            valueFormatter={formatBytes}
                         />
                     </div>
                 )}

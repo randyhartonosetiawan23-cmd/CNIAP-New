@@ -145,7 +145,46 @@ class RadiusService:
                 )
                 session.add(db_group)
 
-            # 3. Custom Attributes (RadCheck / RadReply) - check vs reply
+            # 3a. [NOC-HARDENING] Individual QoS/Quota overrides provisioning
+            # [2026-05-12] Antigravity
+            # CHANGE  : Persist per-user bandwidth and quota into radreply/radcheck atomically
+            # REASON  : Allow direct bandwidth control without relying solely on group profiles
+            # IMPACT  : FreeRADIUS reply pipeline for MikroTik NAS targets
+            # REF     : NOC-USER-COMPLETENESS
+            if user_in.bandwidth_limit_kbps or user_in.upload_limit_kbps:
+                up = user_in.upload_limit_kbps or 0
+                down = user_in.bandwidth_limit_kbps or 0
+                session.add(
+                    RadReply(
+                        username=user_in.username,
+                        attribute="Mikrotik-Rate-Limit",
+                        op=":=",
+                        value=f"{up}k/{down}k",
+                        created_by=created_by,
+                    ),
+                )
+            if user_in.data_quota_mb:
+                session.add(
+                    RadCheck(
+                        username=user_in.username,
+                        attribute="Usage-Data-Monthly-Limit",
+                        op=":=",
+                        value=str(user_in.data_quota_mb),
+                        created_by=created_by,
+                    ),
+                )
+            if user_in.time_quota_hours:
+                session.add(
+                    RadCheck(
+                        username=user_in.username,
+                        attribute="Usage-Time-Monthly-Limit",
+                        op=":=",
+                        value=str(user_in.time_quota_hours),
+                        created_by=created_by,
+                    ),
+                )
+
+            # 3b. Custom Attributes (RadCheck / RadReply) - check vs reply
             for attr in user_in.custom_attributes:
                 # Guard: do not allow overriding Cleartext-Password from custom_attributes
                 if (
@@ -422,7 +461,44 @@ class RadiusService:
         res_meta = await session.execute(stmt_meta)
         meta = res_meta.scalars().first()
 
-        # 6. Form RadiusUserRead schema
+        # 6. [NOC-HARDENING] Operational Telemetry (Live)
+        from app.domains.radius.services.quota_service import quota_service
+        usage = await quota_service.get_usage_metrics(session, username)
+
+        # Real-time active session counts from Redis
+        active_sessions = 0
+        try:
+            import redis.asyncio as redis
+
+            from app.core.config import settings
+            redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
+            r = await redis.from_url(redis_url, decode_responses=True)
+            async with r:
+                active_sessions = await r.scard(f"radius:user_sessions:{username}")
+        except Exception:
+            logger.warning("radius.get_user_details.redis_error", username=username)
+
+        # 7. [NOC-HARDENING] Resolve effective QoS/Quota from attributes
+        effective_down = None
+        effective_up = None
+        effective_data = None
+        effective_time = None
+
+        for c in checks:
+            if c.attribute == "Usage-Data-Monthly-Limit":
+                effective_data = int(c.value) if c.value.isdigit() else None
+            elif c.attribute == "Usage-Time-Monthly-Limit":
+                effective_time = int(c.value) if c.value.isdigit() else None
+
+        for r in replies:
+            if r.attribute == "Mikrotik-Rate-Limit":
+                # Parse "upk/downk"
+                parts = r.value.split("/")
+                if len(parts) == 2:
+                    effective_up = int(parts[0].replace("k", "")) if parts[0].replace("k", "").isdigit() else None
+                    effective_down = int(parts[1].replace("k", "")) if parts[1].replace("k", "").isdigit() else None
+
+        # 8. Form RadiusUserRead schema
         user_read = RadiusUserRead(
             id=primary.id or 0,
             username=primary.username,
@@ -430,9 +506,16 @@ class RadiusService:
             comment=primary.comment,
             groups=group_names,
             custom_attributes=custom_attrs,
-            # audit columns from RadCheck (if present in model)
             created_at=getattr(primary, "created_at", None),
             created_by=getattr(primary, "created_by", None),
+            # Telemetry
+            active_sessions=active_sessions,
+            total_usage_30d=usage.get("Usage-Data-Monthly-Total", 0),
+            # QoS/Quota
+            bandwidth_limit_kbps=effective_down,
+            upload_limit_kbps=effective_up,
+            data_quota_mb=effective_data,
+            time_quota_hours=effective_time,
         )
 
         # 6. Save to Cache (TTL 300s)
@@ -455,6 +538,25 @@ class RadiusService:
         """
         if not usernames:
             return []
+
+        # [NOC-HARDENING] Bulk Operational Telemetry Fetch
+        from app.domains.radius.services.quota_service import quota_service
+        bulk_usage = await quota_service.get_bulk_usage_metrics(session, usernames)
+
+        # Real-time active session counts from Redis
+        session_counts: dict[str, int] = {}
+        try:
+            import redis.asyncio as redis
+
+            from app.core.config import settings
+            redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
+            r = await redis.from_url(redis_url, decode_responses=True)
+            async with r:
+                for u in usernames:
+                    count = await r.scard(f"radius:user_sessions:{u}")
+                    session_counts[u] = count
+        except Exception:
+            logger.warning("radius.bulk_fetch.redis_error", usernames=len(usernames))
 
         logger.info("radius.get_users_details_bulk.start", count=len(usernames))
 
@@ -536,6 +638,26 @@ class RadiusService:
                     ),
                 )
 
+            # [NOC-HARDENING] Resolve effective QoS/Quota from attributes
+            effective_down = None
+            effective_up = None
+            effective_data = None
+            effective_time = None
+
+            for c in checks:
+                if c.attribute == "Usage-Data-Monthly-Limit":
+                    effective_data = int(c.value) if c.value.isdigit() else None
+                elif c.attribute == "Usage-Time-Monthly-Limit":
+                    effective_time = int(c.value) if c.value.isdigit() else None
+
+            for r in replies_map.get(username, []):
+                if r.attribute == "Mikrotik-Rate-Limit":
+                    # Parse "upk/downk"
+                    parts = r.value.split("/")
+                    if len(parts) == 2:
+                        effective_up = int(parts[0].replace("k", "")) if parts[0].replace("k", "").isdigit() else None
+                        effective_down = int(parts[1].replace("k", "")) if parts[1].replace("k", "").isdigit() else None
+
             results.append(
                 RadiusUserRead(
                     id=primary.id or 0,
@@ -546,8 +668,18 @@ class RadiusService:
                     custom_attributes=custom_attrs,
                     created_at=getattr(primary, "created_at", None),
                     created_by=getattr(primary, "created_by", None),
+                    bandwidth_limit_kbps=effective_down,
+                    upload_limit_kbps=effective_up,
+                    data_quota_mb=effective_data,
+                    time_quota_hours=effective_time,
                 ),
             )
+
+        # Final enrichment with telemetry
+        for res in results:
+            usage = bulk_usage.get(res.username, {})
+            res.total_usage_30d = usage.get("Usage-Data-Monthly-Total", 0)
+            res.active_sessions = session_counts.get(res.username, 0)
 
         logger.info("radius.get_users_details_bulk.success", count=len(results))
         return results
@@ -598,6 +730,66 @@ class RadiusService:
 
             # 4. Update Groups if provided
             if user_in.groups is not None:
+                # [NOC-HARDENING] Update individual QoS/Quota overrides
+                from sqlalchemy import delete
+
+                if user_in.bandwidth_limit_kbps is not None or user_in.upload_limit_kbps is not None:
+                    # Delete old
+                    await session.execute(
+                        delete(RadReply).where(
+                            RadReply.username == username,
+                            RadReply.attribute == "Mikrotik-Rate-Limit",
+                        ),
+                    )
+                    # Add new if values provided
+                    up = user_in.upload_limit_kbps or 0
+                    down = user_in.bandwidth_limit_kbps or 0
+                    if up > 0 or down > 0:
+                        session.add(
+                            RadReply(
+                                username=username,
+                                attribute="Mikrotik-Rate-Limit",
+                                op=":=",
+                                value=f"{up}k/{down}k",
+                                created_by=updated_by,
+                            ),
+                        )
+
+                if user_in.data_quota_mb is not None:
+                    await session.execute(
+                        delete(RadCheck).where(
+                            RadCheck.username == username,
+                            RadCheck.attribute == "Usage-Data-Monthly-Limit",
+                        ),
+                    )
+                    if user_in.data_quota_mb > 0:
+                        session.add(
+                            RadCheck(
+                                username=username,
+                                attribute="Usage-Data-Monthly-Limit",
+                                op=":=",
+                                value=str(user_in.data_quota_mb),
+                                created_by=updated_by,
+                            ),
+                        )
+
+                if user_in.time_quota_hours is not None:
+                    await session.execute(
+                        delete(RadCheck).where(
+                            RadCheck.username == username,
+                            RadCheck.attribute == "Usage-Time-Monthly-Limit",
+                        ),
+                    )
+                    if user_in.time_quota_hours > 0:
+                        session.add(
+                            RadCheck(
+                                username=username,
+                                attribute="Usage-Time-Monthly-Limit",
+                                op=":=",
+                                value=str(user_in.time_quota_hours),
+                                created_by=updated_by,
+                            ),
+                        )
                 # Delete existing groups
                 await session.execute(
                     delete(RadUserGroup).where(RadUserGroup.username == username),

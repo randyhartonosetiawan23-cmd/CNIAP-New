@@ -18,11 +18,12 @@ import {
     IconX as X,
     IconInfoCircle as InfoCircle,
     IconNetwork as Network,
-    IconGauge as Gauge,
     IconDatabase as Database,
     IconChartLine,
     IconClipboardList,
+    IconWorld as World,
 } from '@tabler/icons-react';
+import { NasDnsForensics } from './NasDnsForensics';
 import { type NasRow } from '../nas-inventory.types';
 import { NasOperationalEvents } from './NasOperationalEvents';
 import { 
@@ -87,6 +88,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         { id: 'overview', label: 'Operational Overview', icon: <InfoCircle size={14} /> },
         { id: 'network', label: 'Interface Registry', icon: <Network size={14} /> },
         { id: 'intelligence', label: 'Network Analytics', icon: <IconChartLine size={14} /> },
+        { id: 'dns', label: 'DNS Forensics', icon: <World size={14} /> },
         { id: 'inventory', label: 'Asset Inventory', icon: <Database size={14} /> },
         { id: 'logs', label: 'Operational Logs', icon: <IconClipboardList size={14} /> }
     ];
@@ -289,6 +291,12 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             />
                                         </div>
                                     </div>
+                                </div>
+                            </TabPanel>
+
+                            <TabPanel value="dns" activeTab={activeTab}>
+                                <div className="h-full min-h-[400px]">
+                                    <NasDnsForensics nasIp={nas.nasname} />
                                 </div>
                             </TabPanel>
 

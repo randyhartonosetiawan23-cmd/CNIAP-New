@@ -516,7 +516,55 @@ class RadGroupReply(SQLModel, table=True):
 
 
 # ==============================================================================
-# 3. ACCOUNTING & LOGGING (Big Data Optimized)
+# 3. FORENSICS & DEVICE INTELLIGENCE
+# ==============================================================================
+
+
+class DeviceFingerprint(SQLModel, table=True):
+    """
+    [2026-05-12] Antigravity
+    CHANGE  : Created DeviceFingerprint model
+    REASON  : Store persistent device names and OS signatures from DHCP/Syslog
+    IMPACT  : RADIUS forensics, Device intelligence
+    REF     : NOC-DEVICE-IDENTITY-V1
+    """
+
+    __tablename__ = "device_fingerprints"
+
+    mac: str = Field(
+        sa_column=Column(Text, primary_key=True),
+        description="MAC Address (Key)",
+    )
+    hostname: str | None = Field(
+        default=None,
+        description="Device hostname extracted from DHCP assignment log",
+    )
+    os_family: str | None = Field(
+        default=None,
+        description="OS Family (e.g. Android, iOS, Windows, Linux)",
+    )
+    os_flavor: str | None = Field(
+        default=None,
+        description="Specific OS version or flavor",
+    )
+    last_seen: datetime = Field(
+        default_factory=utcnow,
+        sa_column=Column(DateTime(timezone=True), server_default=text("now()")),
+        description="Last time this device was seen in DHCP logs",
+    )
+    created_at: datetime = Field(
+        default_factory=utcnow,
+        sa_column=Column(DateTime(timezone=True), server_default=text("now()")),
+    )
+
+    __table_args__ = (
+        Index("idx_device_fingerprints_mac", "mac"),
+        {"comment": "Persistent store for device names and OS identification."},
+    )
+
+
+# ==============================================================================
+# 4. ACCOUNTING & LOGGING (Big Data Optimized)
 # ==============================================================================
 
 

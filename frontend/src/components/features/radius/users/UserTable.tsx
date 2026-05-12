@@ -9,7 +9,6 @@ import {
     IconBolt as Zap,
     IconSearch as Search,
     IconTrash as Trash,
-    IconInfoCircle as InfoCircle,
     IconClock as Clock,
     IconActivity as Activity
 } from '@tabler/icons-react';
@@ -52,11 +51,11 @@ export function UserTable({
                     sortable: true,
                     cell: (user: RadiusUser) => (
                         <div className="flex flex-col gap-0.5 py-1">
-                            <span className="text-[11px] font-black text-zinc-100 tracking-tight font-mono uppercase">
+                            <span className="text-[11px] font-black text-zinc-100 tracking-tight font-mono capitalize">
                                 {user.username}
                             </span>
                             {user.comment && (
-                                <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-tighter truncate max-w-[150px]">
+                                <span className="text-[9px] text-zinc-500 font-bold capitalize tracking-tighter truncate max-w-[150px]">
                                     {user.comment}
                                 </span>
                             )}
@@ -66,9 +65,10 @@ export function UserTable({
                 {
                     header: 'Name / Entity',
                     id: 'full_name',
+                    sortable: true,
                     cell: (user: RadiusUser) => (
-                        <span className="text-[10px] font-bold text-zinc-400 font-mono uppercase tracking-tight">
-                            {user.full_name || 'ANONYMOUS_ENTITY'}
+                        <span className="text-[10px] font-bold text-zinc-400 font-mono capitalize tracking-tight">
+                            {user.full_name || 'Anonymous Entity'}
                         </span>
                     )
                 }
@@ -80,6 +80,7 @@ export function UserTable({
                 {
                     header: 'Status',
                     id: 'is_active',
+                    sortable: true,
                     width: '120px',
                     cell: (user: RadiusUser) => (
                         <div className="flex items-center gap-3">
@@ -95,7 +96,7 @@ export function UserTable({
                             <Badge 
                                 variant="outline" 
                                 className={cn(
-                                    "text-[9px] uppercase font-black px-1.5 py-0.5 rounded-none border-none tracking-[0.1em]",
+                                    "text-[9px] capitalize font-black px-1.5 py-0.5 rounded-none border-none tracking-[0.1em]",
                                     user.is_active ? "text-emerald-500 bg-emerald-500/5" : "text-zinc-600 bg-zinc-900"
                                 )}
                             >
@@ -107,18 +108,19 @@ export function UserTable({
                 {
                     header: 'Applied Policies',
                     id: 'groups',
+                    sortable: true,
                     cell: (user: RadiusUser) => (
                         <div className="flex flex-wrap gap-1.5 max-w-[200px]">
                             {user.groups && user.groups.length > 0 ? user.groups.map(g => (
                                 <Badge 
                                     key={g} 
                                     variant="secondary" 
-                                    className="bg-zinc-900 border-zinc-800 text-zinc-500 rounded-none text-[8px] font-bold uppercase tracking-tighter px-2 py-0"
+                                    className="bg-zinc-900 border-zinc-800 text-zinc-500 rounded-none text-[8px] font-bold capitalize tracking-tighter px-2 py-0"
                                 >
                                     {g}
                                 </Badge>
                             )) : (
-                                <span className="text-[9px] text-zinc-700 italic font-bold uppercase tracking-tighter opacity-40">DEFAULT_POLICY</span>
+                                <span className="text-[9px] text-zinc-700 italic font-bold capitalize tracking-tighter opacity-40">Default Policy</span>
                             )}
                         </div>
                     )
@@ -131,8 +133,9 @@ export function UserTable({
                 {
                     header: 'Sess',
                     id: 'active_sessions',
+                    sortable: true,
                     width: '60px',
-                    cell: (user: any) => (
+                    cell: (user: RadiusUser) => (
                         <div className="flex items-center justify-center">
                             <span className={cn(
                                 "text-[10px] font-black font-mono px-2 py-0.5 rounded-none border border-zinc-800",
@@ -144,23 +147,37 @@ export function UserTable({
                     )
                 },
                 {
-                    header: 'Throughput',
-                    id: 'usage',
-                    width: '100px',
-                    cell: () => {
-                        // [2026-05-11] Antigravity
-                        // CHANGE  : Replaced hardcoded 0-byte throughput with honest N/A indicator
-                        // REASON  : Backend does not support bulk per-user usage in list view yet
-                        // IMPACT  : UserTable throughput column — will show real data when API supports it
-                        // REF     : RADIUS-INTEGRITY-FIX
+                    header: 'Usage (30d)',
+                    id: 'total_usage_30d',
+                    sortable: true,
+                    width: '110px',
+                    cell: (user: RadiusUser) => {
+                        // [2026-05-12] Antigravity
+                        // CHANGE  : Replaced placeholder with real 30-day usage from enriched schema
+                        // REASON  : Backend now populates total_usage_30d via bulk QuotaService fetch
+                        // IMPACT  : UserTable — operational telemetry visibility
+                        // REF     : NOC-USER-COMPLETENESS
+                        const bytes = user.total_usage_30d || 0;
+                        let display = '—';
+                        if (bytes > 0) {
+                            const mb = bytes / (1024 * 1024);
+                            display = mb > 1024
+                                ? `${(mb / 1024).toFixed(1)} GB`
+                                : `${mb.toFixed(0)} MB`;
+                        }
                         return (
                             <div className="flex flex-col items-end gap-0.5 pr-2">
-                                <span className="text-[10px] font-bold text-zinc-600 font-mono">
-                                    —
+                                <span className={cn(
+                                    "text-[10px] font-mono font-bold",
+                                    bytes > 0 ? "text-emerald-400" : "text-zinc-600"
+                                )}>
+                                    {display}
                                 </span>
-                                <span className="text-[8px] font-bold text-zinc-700 uppercase tracking-tighter opacity-60">
-                                    Per-User
-                                </span>
+                                {bytes === 0 && (
+                                    <span className="text-[8px] font-bold text-zinc-700 capitalize tracking-tighter opacity-60">
+                                        No Data
+                                    </span>
+                                )}
                             </div>
                         );
                     }
@@ -180,11 +197,11 @@ export function UserTable({
                             <div className="flex items-center gap-1.5 text-zinc-500">
                                 <Clock size={10} className="opacity-40" />
                                 <span className="text-[9px] font-bold font-mono tracking-tighter">
-                                    {user.created_at ? new Date(user.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).toUpperCase() : 'LEGACY'}
+                                    {user.created_at ? new Date(user.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : 'Legacy'}
                                 </span>
                             </div>
                             {user.created_by && (
-                                <span className="text-[7px] text-zinc-700 font-black uppercase tracking-widest ml-4">
+                                <span className="text-[7px] text-zinc-700 font-black capitalize tracking-widest ml-4">
                                     {user.created_by}
                                 </span>
                             )}
@@ -193,7 +210,7 @@ export function UserTable({
                 }
             ]
         }
-    ], [onEdit]);
+    ], []);
 
     return (
         <DataTable<RadiusUser>

@@ -112,6 +112,11 @@ class ActiveSession(BaseModel):
     acct_input_octets: int
     acct_output_octets: int
     duration_seconds: int | None
+    mac_address: str | None = None
+    vendor: str | None = None
+    hostname: str | None = None
+    os: str | None = None
+    device_type: str | None = None
 
 
 class UsageSummary(BaseModel):
@@ -151,6 +156,106 @@ async def check_all_nas_health(
 
     summary = await nas_health_service.check_all_nas(session)
     return StandardJSONResponse(content=summary.model_dump())
+
+
+@router.get(
+    "/nas/{nas_ip}/dns-forensics",
+    summary="Get NAS DNS Forensics",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_nas_dns_forensics(
+    nas_ip: str,
+    session: deps.SessionDep,
+    granularity: Literal["1h", "1d", "1w", "1m", "1y"] = "1d",
+) -> StandardJSONResponse:
+    """Get top 20 grouped domains and raw logs for a specific NAS.
+    
+    [2026-05-12] Antigravity
+    CHANGE  : Refactored to use direct NAS attribution via nas_ip column
+    REASON  : Eliminate telemetry gap; provide accurate forensics even for non-RADIUS clients
+    IMPACT  : NAS Operational Diagnostics, RADIUS L7 Forensics
+    REF     : NAS-DNS-FORENSICS-HYBRID-QUERY
+    """
+    from sqlalchemy import text as sa_text
+
+    now = datetime.now(UTC)
+    time_deltas = {
+        "1h": timedelta(hours=1),
+        "1d": timedelta(days=1),
+        "1w": timedelta(weeks=1),
+        "1m": timedelta(days=30),
+        "1y": timedelta(days=365),
+    }
+    cutoff = now - time_deltas[granularity]
+
+    # 1. Get client identity mapping for enrichment
+    radacct_stmt = sa_text("""
+        SELECT DISTINCT ON (framedipaddress)
+            framedipaddress, username
+        FROM radacct
+        WHERE nasipaddress = :nas_ip AND acctstarttime >= :cutoff
+        ORDER BY framedipaddress, acctstarttime DESC
+    """)
+    rad_result = await session.execute(radacct_stmt, {"nas_ip": nas_ip, "cutoff": cutoff})
+    client_map = {str(r.framedipaddress): r.username for r in rad_result.fetchall()}
+
+    # 2. Query Grouped DNS (Hybrid: Aggregate + Latest Raw Logs)
+    agg_stmt = sa_text("""
+        SELECT 
+            get_base_domain(domain) as base_domain, 
+            SUM(hits) as total_hits, 
+            MAX(last_access) as last_access
+        FROM (
+            SELECT domain, hits, last_access
+            FROM traffic_dns_client_hourly
+            WHERE nas_ip = :nas_ip AND hour >= :cutoff
+            
+            UNION ALL
+            
+            SELECT domain, 1 as hits, timestamp as last_access
+            FROM traffic_dns_logs
+            WHERE nas_ip = :nas_ip AND timestamp >= NOW() - INTERVAL '90 minutes'
+              AND timestamp >= :cutoff
+        ) combined
+        GROUP BY 1
+        ORDER BY total_hits DESC
+        LIMIT 20
+    """)
+
+    # 3. Query Detailed Forensic Logs
+    log_stmt = sa_text("""
+        SELECT timestamp, client_ip, domain, query_type
+        FROM traffic_dns_logs
+        WHERE nas_ip = :nas_ip AND timestamp >= :cutoff
+        ORDER BY timestamp DESC
+        LIMIT 100
+    """)
+
+    agg_result = await session.execute(agg_stmt, {"nas_ip": nas_ip, "cutoff": cutoff})
+    log_result = await session.execute(log_stmt, {"nas_ip": nas_ip, "cutoff": cutoff})
+
+    top_domains = []
+    for row in agg_result.fetchall():
+        top_domains.append({
+            "domain": row.base_domain,
+            "hits": int(row.total_hits),
+            "last_access": row.last_access.isoformat() if row.last_access else None,
+        })
+
+    recent_logs = []
+    for row in log_result.fetchall():
+        recent_logs.append({
+            "timestamp": row.timestamp.isoformat(),
+            "client_ip": row.client_ip,
+            "username": client_map.get(row.client_ip, "Anonymous"),
+            "domain": row.domain,
+            "query_type": row.query_type,
+        })
+
+    return StandardJSONResponse(content={
+        "top_domains": top_domains,
+        "recent_logs": recent_logs,
+    })
 
 
 @router.get(
@@ -1208,6 +1313,7 @@ async def get_active_sessions(
             RadAcct.acctstarttime,
             RadAcct.acctinputoctets,
             RadAcct.acctoutputoctets,
+            RadAcct.callingstationid,
             RadiusUserMetadata.full_name,
         )
         .outerjoin(RadiusUserMetadata, RadAcct.username == RadiusUserMetadata.username)
@@ -1248,8 +1354,23 @@ async def get_active_sessions(
                 "acct_input_octets": row.acctinputoctets or 0,
                 "acct_output_octets": row.acctoutputoctets or 0,
                 "duration_seconds": duration,
+                "mac_address": row.callingstationid,
             },
         )
+
+    # Enrich with device intelligence
+    for session_dict in active_sessions:
+        if session_dict["mac_address"]:
+            intel = await device_intelligence_service.classify_device(session_dict["mac_address"], db_session=session)
+            session_dict["vendor"] = intel["vendor"]
+            session_dict["hostname"] = intel["hostname"]
+            session_dict["os"] = intel["os"].get("family") if isinstance(intel["os"], dict) else intel["os"]
+            session_dict["device_type"] = intel["device_type"]
+        else:
+            session_dict["vendor"] = None
+            session_dict["hostname"] = None
+            session_dict["os"] = None
+            session_dict["device_type"] = None
 
     return StandardJSONResponse(content=active_sessions)
 
@@ -1502,15 +1623,25 @@ async def get_user_device_history(
         LIMIT 10
     """)
 
+    # [2026-05-12] Antigravity
+    # CHANGE  : Enhanced device history endpoint to use classify_device() for full intelligence
+    # REASON  : UI needs device_type and is_randomized to display proper icons and classify inventory
+    # IMPACT  : RADIUS user forensics, hotspot device inventory
+    # REF     : NOC-DEVICE-INTELLIGENCE-V2
     result = await session.execute(stmt, {"username": username})
     rows = result.fetchall()
 
     devices = []
     for row in rows:
-        vendor = await device_intelligence_service.lookup_vendor(row.mac)
+        intel = await device_intelligence_service.classify_device(row.mac, db_session=session)
         devices.append({
             "mac": row.mac,
-            "vendor": vendor,
+            "vendor": intel["vendor"],
+            "hostname": intel["hostname"],
+            "os": intel["os"],
+            "device_type": intel["device_type"],
+            "is_randomized": intel["is_randomized"],
+            "icon": intel["icon"],
             "last_seen": row.last_seen.isoformat() if row.last_seen else None,
             "session_count": row.session_count,
         })
@@ -1518,56 +1649,8 @@ async def get_user_device_history(
     return StandardJSONResponse(content=devices)
 
 
-@router.get(
-    "/diagnostic/domains/{username}",
-    summary="Get User Domain Access Patterns",
-    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
-)
-async def get_user_domain_forensics(
-    username: str,
-    session: deps.SessionDep,
-    hours: int = 24,
-) -> StandardJSONResponse:
-    """Get top domains accessed by user, correlated via current session IP."""
-    from sqlalchemy import text as sa_text
-    cutoff = datetime.now(UTC) - timedelta(hours=hours)
 
-    # 1. Get recent IPs used by this user
-    ip_stmt = sa_text("""
-        SELECT DISTINCT framedipaddress
-        FROM radacct
-        WHERE username = :username AND acctstarttime >= :cutoff
-        AND framedipaddress IS NOT NULL
-    """)
-    ip_result = await session.execute(ip_stmt, {"username": username, "cutoff": cutoff})
-    ips = [str(r[0]) for r in ip_result.fetchall()]
 
-    if not ips:
-        return StandardJSONResponse(content=[])
-
-    # 2. Query DNS logs for these IPs
-    dns_stmt = sa_text("""
-        SELECT
-            domain,
-            COUNT(*) as hits,
-            MAX(timestamp) as last_access
-        FROM traffic_dns_logs
-        WHERE client_ip = ANY(:ips) AND timestamp >= :cutoff
-        GROUP BY domain
-        ORDER BY hits DESC
-        LIMIT 15
-    """)
-
-    dns_result = await session.execute(dns_stmt, {"ips": ips, "cutoff": cutoff})
-    domains = []
-    for row in dns_result.fetchall():
-        domains.append({
-            "domain": row.domain,
-            "hits": row.hits,
-            "last_access": row.last_access.isoformat() if row.last_access else None,
-        })
-
-    return StandardJSONResponse(content=domains)
 
 
 @router.post(

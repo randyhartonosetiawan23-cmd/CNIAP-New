@@ -154,11 +154,20 @@ export function useUserDevices(username: string) {
     });
 }
 
-export function useUserDomains(username: string, hours = 24) {
+export function useUserDomains(username: string, granularity = '1d') {
     return useQuery({
-        queryKey: ['radius', 'user-domains', username, hours],
-        queryFn: () => import('@/services/radiusApi').then(m => m.getUserDomains(username, hours)),
+        queryKey: ['radius', 'user-domains', username, granularity],
+        queryFn: () => import('@/services/radiusApi').then(m => m.getUserDomains(username, granularity)),
         enabled: !!username,
         refetchInterval: 300000, // 5 min
+    });
+}
+
+export function useNasDnsForensics(nasIp: string, granularity = '1d') {
+    return useQuery({
+        queryKey: ['radius', 'nas-dns-forensics', nasIp, granularity],
+        queryFn: () => import('@/services/radiusApi').then(m => m.getNasDnsForensics(nasIp, granularity)),
+        enabled: !!nasIp,
+        refetchInterval: 60000,
     });
 }
