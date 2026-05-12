@@ -243,7 +243,7 @@ export function IndustrialFilterChip({
         <button
             onClick={onClick}
             className={cn(
-                "px-3 py-1 rounded-none text-[10px] font-bold tracking-tight transition-all border",
+                "px-3 py-1 rounded-none text-[10px] font-bold tracking-tight transition-all border active:scale-95",
                 active 
                     ? "bg-zinc-100 border-zinc-100 text-zinc-950" 
                     : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100"

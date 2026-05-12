@@ -60,6 +60,9 @@ from app.domains.radius.schemas.radius_user import (
     RadiusUserRead,
     RadiusUserUpdate,
 )
+from app.domains.radius.services.device_intelligence_service import (
+    device_intelligence_service,
+)
 from app.domains.radius.services.import_service import ImportResult
 from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
@@ -1468,6 +1471,103 @@ async def disconnect_user_sessions(
         },
         message=f"Disconnected {disconnected}/{len(active_sessions)} sessions",
     )
+
+
+# =============================================================================
+# DIAGNOSTICS & TELEMETRY
+# =============================================================================
+
+@router.get(
+    "/diagnostic/devices/{username}",
+    summary="Get User Device History",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_user_device_history(
+    username: str,
+    session: deps.SessionDep,
+) -> StandardJSONResponse:
+    """Get history of unique devices (MACs) used by the user."""
+    from sqlalchemy import text as sa_text
+
+    # Get unique MACs and last seen from RadAcct
+    stmt = sa_text("""
+        SELECT
+            callingstationid as mac,
+            MAX(acctstarttime) as last_seen,
+            COUNT(*) as session_count
+        FROM radacct
+        WHERE username = :username
+        GROUP BY callingstationid
+        ORDER BY last_seen DESC
+        LIMIT 10
+    """)
+
+    result = await session.execute(stmt, {"username": username})
+    rows = result.fetchall()
+
+    devices = []
+    for row in rows:
+        vendor = await device_intelligence_service.lookup_vendor(row.mac)
+        devices.append({
+            "mac": row.mac,
+            "vendor": vendor,
+            "last_seen": row.last_seen.isoformat() if row.last_seen else None,
+            "session_count": row.session_count,
+        })
+
+    return StandardJSONResponse(content=devices)
+
+
+@router.get(
+    "/diagnostic/domains/{username}",
+    summary="Get User Domain Access Patterns",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_user_domain_forensics(
+    username: str,
+    session: deps.SessionDep,
+    hours: int = 24,
+) -> StandardJSONResponse:
+    """Get top domains accessed by user, correlated via current session IP."""
+    from sqlalchemy import text as sa_text
+    cutoff = datetime.now(UTC) - timedelta(hours=hours)
+
+    # 1. Get recent IPs used by this user
+    ip_stmt = sa_text("""
+        SELECT DISTINCT framedipaddress
+        FROM radacct
+        WHERE username = :username AND acctstarttime >= :cutoff
+        AND framedipaddress IS NOT NULL
+    """)
+    ip_result = await session.execute(ip_stmt, {"username": username, "cutoff": cutoff})
+    ips = [str(r[0]) for r in ip_result.fetchall()]
+
+    if not ips:
+        return StandardJSONResponse(content=[])
+
+    # 2. Query DNS logs for these IPs
+    dns_stmt = sa_text("""
+        SELECT
+            domain,
+            COUNT(*) as hits,
+            MAX(timestamp) as last_access
+        FROM traffic_dns_logs
+        WHERE client_ip = ANY(:ips) AND timestamp >= :cutoff
+        GROUP BY domain
+        ORDER BY hits DESC
+        LIMIT 15
+    """)
+
+    dns_result = await session.execute(dns_stmt, {"ips": ips, "cutoff": cutoff})
+    domains = []
+    for row in dns_result.fetchall():
+        domains.append({
+            "domain": row.domain,
+            "hits": row.hits,
+            "last_access": row.last_access.isoformat() if row.last_access else None,
+        })
+
+    return StandardJSONResponse(content=domains)
 
 
 @router.post(

@@ -68,7 +68,9 @@ function formatBytes(bytes: number): string {
 
 export function TrafficTrendChart({
     nasIp,
+    username,
     groupName,
+    title,
     height = 350,
     lookbackDays = 30,
     granularity: controlledGranularity,
@@ -150,6 +152,7 @@ export function TrafficTrendChart({
     const { data, isLoading, refetch, isError, error } = useNetworkUsageTrends({
         granularity: effectiveInterval,
         nas_ip: nasIp,
+        username: username,
         groupname: groupName,
         start_date: dateRange.from.toISOString(),
         end_date: dateRange.to.toISOString(),

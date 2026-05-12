@@ -52,10 +52,10 @@ export function UserBulkActions({
                         size="sm"
                         disabled={loading}
                         onClick={() => onAction('enable')}
-                        className="h-9 px-4 rounded-none font-bold text-[10px] text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-all"
+                        className="h-9 px-4 rounded-none font-bold text-[10px] text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-all active:scale-95 uppercase tracking-wider"
                     >
                         <CircleCheck className="w-4 h-4 mr-2" />
-                        Restore identities
+                        RESTORE IDENTITIES
                     </Button>
 
                     <Button
@@ -63,10 +63,10 @@ export function UserBulkActions({
                         size="sm"
                         disabled={loading}
                         onClick={() => onAction('disable')}
-                        className="h-9 px-4 rounded-none font-bold text-[10px] text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 transition-all"
+                        className="h-9 px-4 rounded-none font-bold text-[10px] text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 transition-all active:scale-95 uppercase tracking-wider"
                     >
                         <CircleX className="w-4 h-4 mr-2" />
-                        Suspend identities
+                        SUSPEND IDENTITIES
                     </Button>
 
                     <div className="h-4 w-px bg-zinc-800 mx-2" />
@@ -76,17 +76,17 @@ export function UserBulkActions({
                         size="sm"
                         disabled={loading}
                         onClick={() => onAction('delete')}
-                        className="h-9 px-4 rounded-none font-bold text-[10px] text-red-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                        className="h-9 px-4 rounded-none font-bold text-[10px] text-red-500 hover:text-red-400 hover:bg-red-500/10 transition-all active:scale-95 uppercase tracking-wider"
                     >
                         <Trash className="w-4 h-4 mr-2" />
-                        Purge identities
+                        PURGE IDENTITIES
                     </Button>
                 </div>
 
                 <div className="flex items-center gap-2 border-l border-zinc-800 pl-6 ml-2">
                     <button
                         onClick={onClear}
-                        className="p-2 text-zinc-600 hover:text-zinc-100 transition-colors"
+                        className="p-2 text-zinc-600 hover:text-zinc-100 transition-colors active:scale-90"
                         title="Deselect All"
                     >
                         <X className="w-4 h-4" />

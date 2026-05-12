@@ -71,6 +71,19 @@ export interface CoAAudit {
     latency_ms?: number; 
 }
 
+export interface UserDevice {
+    mac: string;
+    vendor: string;
+    last_seen: string | null;
+    session_count: number;
+}
+
+export interface UserDomain {
+    domain: string;
+    hits: number;
+    last_access: string | null;
+}
+
 // ─── API Functions ───────────────────────────────────────────────────────────
 
 /**
@@ -237,6 +250,7 @@ export async function getNetworkUsageTrends(params?: {
     granularity?: string;
     limit?: number;
     nas_ip?: string;
+    username?: string;
     groupname?: string;
     start_date?: string;
     end_date?: string;
@@ -245,6 +259,7 @@ export async function getNetworkUsageTrends(params?: {
     if (params?.granularity) searchParams.set("granularity", params.granularity);
     if (params?.limit) searchParams.set("limit", params.limit.toString());
     if (params?.nas_ip) searchParams.set("nas_ip", params.nas_ip);
+    if (params?.username) searchParams.set("username", params.username);
     if (params?.groupname) searchParams.set("groupname", params.groupname);
     if (params?.start_date) searchParams.set("start_date", params.start_date);
     if (params?.end_date) searchParams.set("end_date", params.end_date);
@@ -410,6 +425,20 @@ export async function getCoAMetrics(hours: number = 24) {
  */
 export async function getUserUsage(username: string): Promise<UsageSummary> {
     return apiFetch<UsageSummary>(`/radius/users/${encodeURIComponent(username)}/usage`);
+}
+
+/**
+ * Get user device history (Smart Discovery)
+ */
+export async function getUserDevices(username: string) {
+    return apiFetch<UserDevice[]>(`/radius/diagnostic/devices/${encodeURIComponent(username)}`);
+}
+
+/**
+ * Get user domain access patterns (Forensics)
+ */
+export async function getUserDomains(username: string, hours = 24) {
+    return apiFetch<UserDomain[]>(`/radius/diagnostic/domains/${encodeURIComponent(username)}?hours=${hours}`);
 }
 
 // ─── NAS Health ─────────────────────────────────────────────────────────────

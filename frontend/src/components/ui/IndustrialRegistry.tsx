@@ -16,6 +16,7 @@ interface RegistryHeaderProps {
     statusCount: string | number;
     totalCount: string | number;
     statusColor?: 'success' | 'warning' | 'danger' | 'neutral';
+    className?: string;
 }
 
 export const RegistryHeader: React.FC<RegistryHeaderProps> = ({
@@ -25,24 +26,25 @@ export const RegistryHeader: React.FC<RegistryHeaderProps> = ({
     statusLabel,
     statusCount,
     totalCount,
-    statusColor = 'success'
+    statusColor = 'success',
+    className
 }) => {
     const colorMap = {
-        success: 'bg-success',
+        success: 'bg-emerald-500', // Standardization with emerald-500
         warning: 'bg-warning',
         danger: 'bg-destructive',
         neutral: 'bg-zinc-500'
     };
 
     const textColorMap = {
-        success: 'text-success',
+        success: 'text-emerald-400', // Standardization with emerald-400
         warning: 'text-warning',
         danger: 'text-destructive',
         neutral: 'text-zinc-500'
     };
 
     return (
-        <div className="flex flex-col gap-2">
+        <div className={cn("flex flex-col gap-2", className)}>
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-6">
                     <div className="p-3.5 rounded-none bg-zinc-950 flex items-center justify-center border border-zinc-800 shadow-sm ring-1 ring-zinc-800/50">

@@ -28,6 +28,7 @@ export function useNetworkUsageTrends(params?: {
     granularity?: string; 
     limit?: number;
     nas_ip?: string;
+    username?: string;
     groupname?: string;
     start_date?: string;
     end_date?: string;
@@ -141,5 +142,23 @@ export function useAccountingRecords(params: { username?: string; nas_ip?: strin
         queryKey: ['radius', 'accounting', params],
         queryFn: () => import('@/services/radiusApi').then(m => m.getAccountingRecords(params)),
         refetchInterval: params.refetchInterval ?? 30000,
+    });
+}
+
+export function useUserDevices(username: string) {
+    return useQuery({
+        queryKey: ['radius', 'user-devices', username],
+        queryFn: () => import('@/services/radiusApi').then(m => m.getUserDevices(username)),
+        enabled: !!username,
+        refetchInterval: 300000, // 5 min
+    });
+}
+
+export function useUserDomains(username: string, hours = 24) {
+    return useQuery({
+        queryKey: ['radius', 'user-domains', username, hours],
+        queryFn: () => import('@/services/radiusApi').then(m => m.getUserDomains(username, hours)),
+        enabled: !!username,
+        refetchInterval: 300000, // 5 min
     });
 }

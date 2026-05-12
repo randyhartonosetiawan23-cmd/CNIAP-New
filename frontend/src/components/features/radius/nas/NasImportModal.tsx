@@ -22,11 +22,9 @@ import {
     IconFileSpreadsheet,
     IconListDetails,
     IconBulb,
-    IconServer as Server,
     IconX as X,
     IconDownload as Download,
-    IconAlertCircle as AlertCircle,
-    IconActivity as Activity
+    IconAlertCircle as AlertCircle
 } from '@tabler/icons-react';
 import { importNasBulk, getNasImportTemplate, exportNasXlsx } from '@/services/radiusApi';
 import { useToast } from '@/context/ToastContext';
@@ -139,7 +137,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                 <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
                         <div className="w-5 h-5 bg-zinc-800 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner">
-                            <Server size={14} className="stroke-[2.5px]" />
+                            <Upload size={14} className="stroke-[2.5px]" />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
                             Infrastructure Orchestration: Registry Maintenance
@@ -392,7 +390,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="p-4 bg-zinc-900/40 border border-zinc-800 flex items-center gap-3">
-                                            <Activity size={18} className="text-success" />
+                                            <Check size={18} className="text-emerald-500" />
                                             <div className="flex flex-col">
                                                 <span className="text-[10px] font-bold text-zinc-300 leading-none">Telemetry Included</span>
                                                 <span className="text-[9px] text-zinc-600 font-medium mt-1">Health & performance logs</span>

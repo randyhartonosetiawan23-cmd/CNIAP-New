@@ -24,35 +24,35 @@ export function UserStats({ stats, loading }: UserStatsProps) {
             title: "Registry population",
             value: stats.total,
             subValue: "Total identities",
-            icon: <UserCircle />,
+            icon: <UserCircle stroke={2.5} size={18} />,
             color: "neutral" as const
         },
         {
             title: "Active identities",
             value: stats.active,
             subValue: "Online sessions",
-            icon: <Activity />,
+            icon: <Activity stroke={2.5} size={18} />,
             color: "success" as const
         },
         {
             title: "Access restricted",
             value: stats.restricted,
             subValue: "Disabled accounts",
-            icon: <ShieldLock />,
+            icon: <ShieldLock stroke={2.5} size={18} />,
             color: "warning" as const
         },
         {
             title: "Registry integrity",
             value: `${stats.compliance}%`,
             subValue: "Policy compliant",
-            icon: <ShieldLock />,
+            icon: <ShieldLock stroke={2.5} size={18} />,
             color: "info" as const
         },
         {
             title: "Recent registration",
             value: stats.recentProvisioning,
             subValue: "Last 24 hours",
-            icon: <UserCircle />,
+            icon: <UserCircle stroke={2.5} size={18} />,
             color: "neutral" as const
         }
     ];

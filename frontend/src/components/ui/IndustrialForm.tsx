@@ -17,6 +17,7 @@ interface IndustrialFormFieldProps {
     label: string;
     children: React.ReactNode;
     className?: string;
+    icon?: React.ReactNode;
 }
 
 export function IndustrialForm({ children, onSubmit, className }: IndustrialFormProps) {
@@ -27,12 +28,15 @@ export function IndustrialForm({ children, onSubmit, className }: IndustrialForm
     );
 }
 
-export function IndustrialFormField({ label, children, className }: IndustrialFormFieldProps) {
+export function IndustrialFormField({ label, children, className, icon }: IndustrialFormFieldProps) {
     return (
         <div className={cn("p-6 space-y-3", className)}>
-            <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                {label}
-            </label>
+            <div className="flex items-center gap-2">
+                {icon && <span className="text-zinc-500">{icon}</span>}
+                <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                    {label}
+                </label>
+            </div>
             <div className="w-full">
                 {children}
             </div>

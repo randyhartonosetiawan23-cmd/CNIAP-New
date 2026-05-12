@@ -1,24 +1,21 @@
-// [2026-05-05] Antigravity
-// CHANGE  : Implemented UserTable with IndustrialRegistry and refined aesthetics
-// REASON  : Consistency with high-density NOC/SOC registry standards
-// IMPACT  : RadiusUsersPage data presentation
-// REF     : UI-UX-PROFESSIONALIZATION
+// [2026-05-11] Antigravity
+// CHANGE  : Overhauled UserTable to use standardized DataTable with enriched operational data
+// REASON  : Standardize identity management UI and improve NOC-grade data density using system common components
+// IMPACT  : RADIUS Users registry presentation
+// REF     : NOC-OPERATIONAL-REDESIGN
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { 
-    IconEdit as Edit, 
-    IconTrash as Trash, 
-    IconActivity as Activity,
-    IconShieldLock as Shield,
-    IconCalendarTime as Calendar,
-    IconUserCircle as UserCircle,
-    IconBolt as Zap
+    IconBolt as Zap,
+    IconSearch as Search,
+    IconTrash as Trash,
+    IconInfoCircle as InfoCircle,
+    IconClock as Clock,
+    IconActivity as Activity
 } from '@tabler/icons-react';
+import { DataTable, type Column } from '@/components/ui/DataTable';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { StatusBadge } from '@/components/ui/StatusBadge';
-import { 
-    RegistryHeader 
-} from '@/components/ui/IndustrialRegistry';
 import { cn } from '@/lib/utils';
 import type { RadiusUser } from '@/types';
 
@@ -31,6 +28,7 @@ interface UserTableProps {
     selectedUsers: RadiusUser[];
     onSelectionChange: (users: RadiusUser[]) => void;
     onDisconnect?: (username: string) => void;
+    hidePagination?: boolean;
 }
 
 export function UserTable({
@@ -41,227 +39,218 @@ export function UserTable({
     onDeepInspect,
     selectedUsers,
     onSelectionChange,
-    onDisconnect
+    onDisconnect,
+    hidePagination = false
 }: UserTableProps) {
-
-    const isAllSelected = data.length > 0 && selectedUsers.length === data.length;
-    
-    const toggleAll = () => {
-        if (isAllSelected) {
-            onSelectionChange([]);
-        } else {
-            onSelectionChange([...data]);
+    const columns = useMemo((): Column<RadiusUser>[] => [
+        {
+            header: 'Identification',
+            columns: [
+                {
+                    header: 'Handle',
+                    id: 'username',
+                    sortable: true,
+                    cell: (user: RadiusUser) => (
+                        <div className="flex flex-col gap-0.5 py-1">
+                            <span className="text-[11px] font-black text-zinc-100 tracking-tight font-mono uppercase">
+                                {user.username}
+                            </span>
+                            {user.comment && (
+                                <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-tighter truncate max-w-[150px]">
+                                    {user.comment}
+                                </span>
+                            )}
+                        </div>
+                    )
+                },
+                {
+                    header: 'Name / Entity',
+                    id: 'full_name',
+                    cell: (user: RadiusUser) => (
+                        <span className="text-[10px] font-bold text-zinc-400 font-mono uppercase tracking-tight">
+                            {user.full_name || 'ANONYMOUS_ENTITY'}
+                        </span>
+                    )
+                }
+            ]
+        },
+        {
+            header: 'Operational State',
+            columns: [
+                {
+                    header: 'Status',
+                    id: 'is_active',
+                    width: '120px',
+                    cell: (user: RadiusUser) => (
+                        <div className="flex items-center gap-3">
+                            <div className="relative flex items-center justify-center">
+                                <div className={cn(
+                                    "w-1.5 h-1.5 rounded-full z-10",
+                                    user.is_active ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-zinc-700"
+                                )} />
+                                {user.is_active && (
+                                    <div className="absolute w-3 h-3 rounded-full bg-emerald-500/20 animate-ping" />
+                                )}
+                            </div>
+                            <Badge 
+                                variant="outline" 
+                                className={cn(
+                                    "text-[9px] uppercase font-black px-1.5 py-0.5 rounded-none border-none tracking-[0.1em]",
+                                    user.is_active ? "text-emerald-500 bg-emerald-500/5" : "text-zinc-600 bg-zinc-900"
+                                )}
+                            >
+                                {user.is_active ? "Authorized" : "Suspended"}
+                            </Badge>
+                        </div>
+                    )
+                },
+                {
+                    header: 'Applied Policies',
+                    id: 'groups',
+                    cell: (user: RadiusUser) => (
+                        <div className="flex flex-wrap gap-1.5 max-w-[200px]">
+                            {user.groups && user.groups.length > 0 ? user.groups.map(g => (
+                                <Badge 
+                                    key={g} 
+                                    variant="secondary" 
+                                    className="bg-zinc-900 border-zinc-800 text-zinc-500 rounded-none text-[8px] font-bold uppercase tracking-tighter px-2 py-0"
+                                >
+                                    {g}
+                                </Badge>
+                            )) : (
+                                <span className="text-[9px] text-zinc-700 italic font-bold uppercase tracking-tighter opacity-40">DEFAULT_POLICY</span>
+                            )}
+                        </div>
+                    )
+                }
+            ]
+        },
+        {
+            header: 'Fleet Telemetry',
+            columns: [
+                {
+                    header: 'Sess',
+                    id: 'active_sessions',
+                    width: '60px',
+                    cell: (user: any) => (
+                        <div className="flex items-center justify-center">
+                            <span className={cn(
+                                "text-[10px] font-black font-mono px-2 py-0.5 rounded-none border border-zinc-800",
+                                (user.active_sessions || 0) > 0 ? "text-blue-400 bg-blue-500/5 border-blue-500/20" : "text-zinc-600 bg-zinc-900/50"
+                            )}>
+                                {(user.active_sessions || 0).toString().padStart(2, '0')}
+                            </span>
+                        </div>
+                    )
+                },
+                {
+                    header: 'Throughput',
+                    id: 'usage',
+                    width: '100px',
+                    cell: () => {
+                        // [2026-05-11] Antigravity
+                        // CHANGE  : Replaced hardcoded 0-byte throughput with honest N/A indicator
+                        // REASON  : Backend does not support bulk per-user usage in list view yet
+                        // IMPACT  : UserTable throughput column — will show real data when API supports it
+                        // REF     : RADIUS-INTEGRITY-FIX
+                        return (
+                            <div className="flex flex-col items-end gap-0.5 pr-2">
+                                <span className="text-[10px] font-bold text-zinc-600 font-mono">
+                                    —
+                                </span>
+                                <span className="text-[8px] font-bold text-zinc-700 uppercase tracking-tighter opacity-60">
+                                    Per-User
+                                </span>
+                            </div>
+                        );
+                    }
+                }
+            ]
+        },
+        {
+            header: 'Registry Meta',
+            columns: [
+                {
+                    header: 'Provisioned',
+                    id: 'created_at',
+                    sortable: true,
+                    width: '140px',
+                    cell: (user: RadiusUser) => (
+                        <div className="flex flex-col gap-0.5">
+                            <div className="flex items-center gap-1.5 text-zinc-500">
+                                <Clock size={10} className="opacity-40" />
+                                <span className="text-[9px] font-bold font-mono tracking-tighter">
+                                    {user.created_at ? new Date(user.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).toUpperCase() : 'LEGACY'}
+                                </span>
+                            </div>
+                            {user.created_by && (
+                                <span className="text-[7px] text-zinc-700 font-black uppercase tracking-widest ml-4">
+                                    {user.created_by}
+                                </span>
+                            )}
+                        </div>
+                    )
+                }
+            ]
         }
-    };
-
-    const toggleOne = (user: RadiusUser) => {
-        const isSelected = selectedUsers.some(u => u.username === user.username);
-        if (isSelected) {
-            onSelectionChange(selectedUsers.filter(u => u.username !== user.username));
-        } else {
-            onSelectionChange([...selectedUsers, user]);
-        }
-    };
+    ], [onEdit]);
 
     return (
-        <div className="flex flex-col border border-zinc-800 bg-zinc-950 shadow-2xl">
-            <RegistryHeader 
-                title="Identity registry"
-                statusCount={data.filter(u => u.is_active).length}
-                totalCount={data.length}
-                statusLabel="Identities online"
-                description="Consolidated authentication table for active network identities and assigned service policies."
-            />
-
-            <div className="overflow-x-auto overflow-y-hidden">
-                <table className="w-full text-left border-collapse">
-                    <thead>
-                        <tr className="bg-zinc-900/50 border-y border-zinc-800">
-                            <th className="px-6 py-4 w-[50px]">
-                                <div 
-                                    onClick={toggleAll}
-                                    className={cn(
-                                        "w-4 h-4 border border-zinc-700 cursor-pointer flex items-center justify-center transition-all",
-                                        isAllSelected ? "bg-zinc-100 border-zinc-100" : "bg-transparent group-hover:border-zinc-500"
-                                    )}
-                                >
-                                    {isAllSelected && <div className="w-2 h-2 bg-zinc-950" />}
-                                </div>
-                            </th>
-                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[20%]">
-                                <div className="flex items-center gap-2">
-                                    <UserCircle className="w-3.5 h-3.5" />
-                                    Identity handle
-                                </div>
-                            </th>
-                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[20%]">
-                                Full name
-                            </th>
-                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[15%] text-center">
-                                Status
-                            </th>
-                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[25%]">
-                                <div className="flex items-center gap-2">
-                                    <Shield className="w-3.5 h-3.5" />
-                                    Assigned policies
-                                </div>
-                            </th>
-                            <th className="px-6 py-4 text-[10px] font-bold text-zinc-500 w-[10%] text-center">
-                                Actions
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-900">
-                        {loading ? (
-                            Array.from({ length: 5 }).map((_, i) => (
-                                <tr key={i} className="animate-pulse">
-                                    <td className="px-6 py-4"><div className="w-4 h-4 bg-zinc-800" /></td>
-                                    {Array.from({ length: 5 }).map((_, j) => (
-                                        <td key={j} className="px-6 py-4">
-                                            <div className="h-4 bg-zinc-800 w-full" />
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))
-                        ) : data.length === 0 ? (
-                            <tr>
-                                <td colSpan={6} className="px-6 py-12 text-center">
-                                    <div className="flex flex-col items-center gap-2 opacity-30">
-                                        <Activity className="w-8 h-8 text-zinc-500" />
-                                        <span className="text-[10px] font-bold text-zinc-400 tracking-tight">
-                                            Registry empty / filtered
-                                        </span>
-                                    </div>
-                                </td>
-                            </tr>
-                        ) : (
-                            data.map((user) => {
-                                const isSelected = selectedUsers.some(u => u.username === user.username);
-                                return (
-                                    <tr 
-                                        key={user.username}
-                                        className={cn(
-                                            "group transition-all border-l-2",
-                                            isSelected ? "bg-zinc-100/[0.04] border-l-zinc-100" : "hover:bg-zinc-100/[0.02] border-l-transparent hover:border-l-zinc-100"
-                                        )}
-                                    >
-                                        <td className="px-6 py-4">
-                                            <div 
-                                                onClick={() => toggleOne(user)}
-                                                className={cn(
-                                                    "w-4 h-4 border cursor-pointer flex items-center justify-center transition-all",
-                                                    isSelected ? "bg-zinc-100 border-zinc-100" : "bg-transparent border-zinc-800 group-hover:border-zinc-600"
-                                                )}
-                                            >
-                                                {isSelected && <div className="w-2 h-2 bg-zinc-950" />}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                        <div className="flex flex-col gap-0.5">
-                                            <span className="text-[11px] font-bold text-zinc-100 tracking-tight group-hover:text-white transition-colors">
-                                                {user.username}
-                                            </span>
-                                            {user.comment && (
-                                                <span className="text-[9px] text-zinc-600 font-medium truncate max-w-[200px]">
-                                                    {user.comment}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <span className="text-[11px] font-medium text-zinc-400 tabular-nums">
-                                            {user.full_name || '-'}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                                        <StatusBadge 
-                                            status={user.is_active ? 'operational' : 'suspended'} 
-                                            label={user.is_active ? 'Online' : 'Offline'} 
-                                            className="mx-auto"
-                                        />
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {user.groups.length > 0 ? (
-                                                user.groups.map((group) => (
-                                                    <div 
-                                                        key={group}
-                                                        className="px-2 py-0.5 bg-zinc-900 border border-zinc-800 text-[9px] font-bold text-zinc-500"
-                                                    >
-                                                        {group}
-                                                    </div>
-                                                ))
-                                            ) : (
-                                                <span className="text-[9px] text-zinc-700 italic font-medium">
-                                                    No policies
-                                                </span>
-                                            )}
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center justify-center gap-1">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="w-8 h-8 rounded-none hover:bg-blue-950/20 text-zinc-500 hover:text-blue-400 transition-all"
-                                                onClick={() => onDisconnect?.(user.username)}
-                                                disabled={!user.is_active}
-                                                title="Quick Disconnect (CoA)"
-                                            >
-                                                <Zap className={cn("w-3.5 h-3.5", !user.is_active && "opacity-20")} />
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="w-8 h-8 rounded-none hover:bg-zinc-800 text-zinc-500 hover:text-zinc-100 transition-all"
-                                                onClick={() => onDeepInspect(user.username)}
-                                                title="Deep Performance Intelligence"
-                                            >
-                                                <Activity className="w-3.5 h-3.5" />
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="w-8 h-8 rounded-none hover:bg-zinc-800 text-zinc-500 hover:text-zinc-100 transition-all"
-                                                onClick={() => onEdit(user)}
-                                                title="Modify Configuration"
-                                            >
-                                                <Edit className="w-3.5 h-3.5" />
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="w-8 h-8 rounded-none hover:bg-red-950/30 text-zinc-500 hover:text-red-400 transition-all"
-                                                onClick={() => onDelete(user)}
-                                                title="Revoke Identity"
-                                            >
-                                                <Trash className="w-3.5 h-3.5" />
-                                            </Button>
-                                        </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })
-                        )}
-                    </tbody>
-                </table>
-            </div>
-
-            <div className="px-6 py-3 border-t border-zinc-900 bg-zinc-950/80 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                        <Calendar className="w-3 h-3 text-zinc-600" />
-                        <span className="text-[9px] font-bold text-zinc-600 italic">
-                            Last registry sync: {new Date().toLocaleTimeString()}
-                        </span>
-                    </div>
+        <DataTable<RadiusUser>
+            data={data}
+            columns={columns}
+            loading={loading}
+            enableRowSelection
+            _selectedRows={selectedUsers}
+            onSelectionChange={onSelectionChange}
+            emptyTitle="Identity Registry Empty"
+            emptyDescription="The identity vault is currently synchronized but contains no active RADIUS users matching this segment."
+            hidePagination={hidePagination}
+            density="compact"
+            borderless
+            actions={(user: RadiusUser) => (
+                <div className="flex items-center justify-end gap-1">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onDisconnect?.(user.username)}
+                        disabled={!user.is_active}
+                        className="h-7 w-7 p-0 rounded-none hover:bg-blue-500/10 hover:text-blue-400 text-zinc-600 transition-all active:scale-90"
+                        title="Quick Disconnect (CoA)"
+                    >
+                        <Zap size={13} fill="currentColor" className={cn("opacity-70", !user.is_active && "opacity-10")} />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onEdit(user)}
+                        className="h-7 w-7 p-0 rounded-none hover:bg-zinc-100 hover:text-zinc-950 text-zinc-600 transition-all active:scale-90"
+                        title="Modify Configuration"
+                    >
+                        <Search size={13} strokeWidth={3} />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onDeepInspect(user.username)}
+                        className="h-7 w-7 p-0 rounded-none hover:bg-emerald-500/10 hover:text-emerald-400 text-zinc-600 transition-all active:scale-90"
+                        title="Forensic Analysis"
+                    >
+                        <Activity size={13} />
+                    </Button>
+                    <div className="w-px h-3 bg-zinc-800 mx-1" />
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onDelete(user)}
+                        className="h-7 w-7 p-0 rounded-none hover:bg-red-500/10 hover:text-red-500 text-zinc-600 transition-all active:scale-90"
+                        title="Revoke Identity"
+                    >
+                        <Trash size={13} />
+                    </Button>
                 </div>
-                <div className="flex items-center gap-3">
-                    <span className="text-[9px] font-bold text-zinc-600 opacity-40">
-                        Cniap radius vault 2026
-                    </span>
-                </div>
-            </div>
-        </div>
+            )}
+            rowClassName={(user: RadiusUser) => !user.is_active ? 'opacity-60 grayscale-[0.5]' : ''}
+        />
     );
 }

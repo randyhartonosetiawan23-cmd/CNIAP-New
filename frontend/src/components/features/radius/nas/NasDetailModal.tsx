@@ -16,10 +16,9 @@ import {
 } from "@/components/ui/Dialog";
 import { 
     IconX as X,
-    IconActivity as Activity,
-    IconNetwork as Network,
-    IconServer as Server,
     IconInfoCircle as InfoCircle,
+    IconNetwork as Network,
+    IconGauge as Gauge,
     IconDatabase as Database,
     IconChartLine,
     IconClipboardList,
@@ -85,7 +84,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     if (!nas) return null;
 
     const navTabs = [
-        { id: 'overview', label: 'Operational Overview', icon: <Activity size={14} /> },
+        { id: 'overview', label: 'Operational Overview', icon: <InfoCircle size={14} /> },
         { id: 'network', label: 'Interface Registry', icon: <Network size={14} /> },
         { id: 'intelligence', label: 'Network Analytics', icon: <IconChartLine size={14} /> },
         { id: 'inventory', label: 'Asset Inventory', icon: <Database size={14} /> },
@@ -103,7 +102,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             "w-5 h-5 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner",
                             nas.is_online ? "bg-emerald-600/20 border-emerald-500/30 text-emerald-400" : "bg-zinc-800"
                         )}>
-                            <Server size={14} className="stroke-[2.5px]" />
+                            <InfoCircle size={14} className="stroke-[2.5px]" />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight !normal-case">
                             NAS Details: {nas.shortname || nas.nasname} {nas.is_online ? '(Connected)' : '(Offline)'}

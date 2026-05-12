@@ -23,7 +23,7 @@ import { TabPanel, useTabs } from '@/components/ui/Tabs';
 import {
     IconDatabase as Database,
     IconAlertCircle as AlertCircle,
-    IconActivity as Activity,
+    IconGauge as Gauge,
     IconServer as Server,
     IconX as X
 } from '@tabler/icons-react';
@@ -167,7 +167,7 @@ export function NasRegistrationModal({
 
     const navTabs = [
         { id: 'core', label: 'Core Configuration', icon: <Server size={14} /> },
-        { id: 'monitoring', label: 'Monitoring & Telemetry', icon: <Activity size={14} /> },
+        { id: 'monitoring', label: 'Monitoring & Telemetry', icon: <Gauge size={14} /> },
         { id: 'inventory', label: 'Asset Inventory', icon: <Database size={14} /> }
     ];
 

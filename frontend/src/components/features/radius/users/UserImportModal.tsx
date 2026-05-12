@@ -181,7 +181,7 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
                 <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
                         <div className="w-5 h-5 bg-zinc-800 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner">
-                            <Shield size={14} className="stroke-[2.5px]" />
+                            <Shield size={14} className="stroke-[2.5px] animate-heartbeat" />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight !normal-case">
                             Identity orchestration: Registry maintenance
@@ -205,7 +205,7 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
                                     if (tab.id !== 'import') setResult(null);
                                 }}
                                 className={cn(
-                                    "flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold transition-all border-l-2 !normal-case",
+                                    "flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold transition-all border-l-2 !normal-case active:scale-[0.98]",
                                     activeTab === tab.id 
                                         ? "bg-zinc-900/50 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]" 
                                         : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30"
@@ -346,9 +346,9 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
                                         </div>
                                         <Button 
                                             onClick={handleDownloadTemplate}
-                                            className="h-10 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-8 rounded-none shadow-xl"
+                                            className="h-10 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-8 rounded-none shadow-xl active:scale-[0.98]"
                                         >
-                                            Download CSV Template
+                                            DOWNLOAD CSV TEMPLATE
                                         </Button>
                                     </div>
 
@@ -383,9 +383,9 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
                                         </div>
                                         <Button 
                                             onClick={handleExport}
-                                            className="h-10 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-8 rounded-none shadow-xl"
+                                            className="h-10 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-8 rounded-none shadow-xl active:scale-[0.98]"
                                         >
-                                            Generate CSV Manifest
+                                            GENERATE CSV MANIFEST
                                         </Button>
                                     </div>
 
@@ -416,17 +416,17 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
                                     <Button
                                         onClick={onClose}
                                         disabled={isUploading}
-                                        className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all"
+                                        className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 uppercase"
                                     >
-                                        Cancel
+                                        CANCEL
                                     </Button>
                                     <Button
                                         onClick={handleUpload}
                                         disabled={!file || isUploading}
                                         isLoading={isUploading}
-                                        className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
+                                        className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] active:scale-95 uppercase"
                                     >
-                                        Start Ingestion
+                                        START INGESTION
                                     </Button>
                                 </>
                             )}
@@ -439,9 +439,9 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
                                         }
                                         onClose();
                                     }}
-                                    className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
+                                    className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] active:scale-95 uppercase"
                                 >
-                                    Finish Operations
+                                    FINISH OPERATIONS
                                 </Button>
                             )}
                         </div>
