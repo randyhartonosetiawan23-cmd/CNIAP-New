@@ -443,29 +443,6 @@ export default function NasPage() {
                     {/* 2. Main Workspace */}
                     <div className="flex-1 flex flex-col">
                         <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
-                            <NasBulkActions
-                                selectedCount={selectedNas.length}
-                                onAction={handleBulkAction}
-                                onClear={() => setSelectedNas([])}
-                                loading={isRefreshing}
-                            />
-                            <div className="border-t border-zinc-800/30">
-                                <NasTable
-                                    data={filteredNasList}
-                                    sites={sites}
-                                    loading={loading}
-                                    onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
-                                    onDelete={handleDelete}
-                                    onAnalytics={(n) => setActiveNas(n)}
-                                    selectedNas={selectedNas}
-                                    onSelectionChange={setSelectedNas}
-                                    hidePagination={true}
-                                    onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
-                                    hasActiveFilters={
-                                        inventoryFilters.statuses.length > 0 ||
-                                        inventoryFilters.vendors.length > 0 ||
-                                        inventoryFilters.zones.length > 0 ||
-                                        inventoryFilters.query.trim().length > 0
                                     }
                                     onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
                                 />

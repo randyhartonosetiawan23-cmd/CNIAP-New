@@ -5,11 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { 
-    HardDrive, 
-    ArrowLeft,
-    CheckCircle2,
-    XCircle,
-} from "lucide-react";
+    IconServer as HardDrive,
+    IconArrowLeft as ArrowLeft,
+    IconCircleCheck as CheckCircle2,
+    IconCircleX as XCircle,
+} from "@tabler/icons-react";
 import { useNasAnalytics } from "@/hooks/useRadiusData";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -64,8 +64,9 @@ export default function NasDetailPage() {
                                     variant="outline" 
                                     className="border-white/5 bg-surface-subtle/30 h-10 rounded-xl font-bold uppercase tracking-widest text-[10px]"
                                     onClick={() => router.back()}
+                                    aria-label="Return to previous page"
                                 >
-                                    <ArrowLeft className="w-3.5 h-3.5 mr-2" />
+                                    <ArrowLeft className="w-3.5 h-3.5 mr-2" aria-hidden="true" />
                                     Return
                                 </Button>
                                 <Badge className={cn(

@@ -154,7 +154,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
     const alertColor: 'danger' | 'neutral' = stats.degraded > 0 ? 'danger' : 'neutral';
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-900 border-b border-zinc-800">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
             <TrendWidget
                 title="Total NAS Assets"
                 value={stats.total.toLocaleString()}
