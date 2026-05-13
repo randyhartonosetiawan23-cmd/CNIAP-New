@@ -990,7 +990,7 @@ CNIAP v0.9 is a Zero Trust-native system. It decouples the Control Plane (Auth/P
 
 ---
 
-*Document Version: 0.9.0*
-*Last Updated: 2026-04-23*
-*Status: SOFT LAUNCH READY*
+*Document Version: v1.0.0-RC1*
+*Last Updated: 2026-05-13*
+*Status: ENTERPRISE OPERATIONS READY*
 *Owner: CNIAP Development Team*

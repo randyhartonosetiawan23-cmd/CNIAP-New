@@ -2,8 +2,8 @@
 # CNIAP Enterprise - Campus Network Intelligence & Automation Platform
 # Package Manager : uv (PEP 621 compliant)
 # Architecture    : Zero Trust / NAC / Observability-first
-# Version         : 2.3.1
-# Last Updated    : 2 March 2026
+# Version         : v1.0.0-RC1
+# Last Updated    : 13 May 2026
 # ============================================================================
 # DESIGN PRINCIPLES:
 # - Control plane (auth/policy) MUST be deterministic & boring
@@ -17,7 +17,7 @@
 
 [project]
 name = "cniap-enterprise"
-version = "2.3.1"
+version = "1.0.0rc1"
 description = "CNIAP Enterprise - Next-Gen Campus Network Intelligence & Automation Platform (Zero Trust Architecture)"
 license = { text = "Proprietary - All Rights Reserved" }
 keywords = [

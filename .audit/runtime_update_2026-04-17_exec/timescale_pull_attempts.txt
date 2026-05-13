@@ -1,3 +1,0 @@
-Error response from daemon: error from registry: denied
-denied
-Error response from daemon: failed to resolve reference "public.ecr.aws/timescale/timescaledb:2.26.3-pg18": public.ecr.aws/timescale/timescaledb:2.26.3-pg18: not found

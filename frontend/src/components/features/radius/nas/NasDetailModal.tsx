@@ -89,19 +89,18 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     const [ifaceSortDirection, setIfaceSortDirection] = React.useState<'asc' | 'desc'>('asc');
 
     // [2026-05-13] Antigravity
-    // CHANGE  : Synchronized localInterfaceInfo state automatically with verified incoming server frames via JSON memoization.
-    // REASON  : Prevents transient localized state from permanently superseding network state across persistent modal transitions.
+    // CHANGE  : Synchronized localInterfaceInfo state directly during render phase using prev-state comparison.
+    // REASON  : Eliminate cascading render overhead from useEffect setState calls and achieve strict Zero-Warning lint compliance.
     // IMPACT  : nas_interface_mapping, wan_gateway_aggregation
-    const interfaceInfoStr = React.useMemo(() => JSON.stringify(nas?.interface_info || {}), [nas?.interface_info]);
+    // REF     : NOC-OPERATIONAL-STABILIZATION
+    const [prevInterfaceInfoStr, setPrevInterfaceInfoStr] = React.useState<string>(() => JSON.stringify(nas?.interface_info || {}));
     const [localInterfaceInfo, setLocalInterfaceInfo] = React.useState<Record<string, unknown>>(() => (nas?.interface_info || {}) as Record<string, unknown>);
 
-    React.useEffect(() => {
-        if (nas?.interface_info) {
-            setLocalInterfaceInfo(nas.interface_info as Record<string, unknown>);
-        } else {
-            setLocalInterfaceInfo({});
-        }
-    }, [interfaceInfoStr]);
+    const currentInterfaceInfoStr = JSON.stringify(nas?.interface_info || {});
+    if (currentInterfaceInfoStr !== prevInterfaceInfoStr) {
+        setPrevInterfaceInfoStr(currentInterfaceInfoStr);
+        setLocalInterfaceInfo((nas?.interface_info || {}) as Record<string, unknown>);
+    }
 
     const liveNas = React.useMemo(() => {
         if (!nas) return null;

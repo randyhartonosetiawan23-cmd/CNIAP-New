@@ -1,1 +1,0 @@
-db_cniap.sql.gz: OK 40K

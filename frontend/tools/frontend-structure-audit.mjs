@@ -155,13 +155,17 @@ appendList(
 );
 appendList("Potential Placeholder Artifacts", placeholderFindings);
 
-const outDir = path.join(root, "audit", "phase2");
+// [2026-05-13] Antigravity
+// CHANGE  : Routed structure auditor output directly into Obsidian vault SSOT.
+// REASON  : Eliminate local audit directory creation and maintain rigid Single Source of Truth architecture.
+// IMPACT  : audit:structure script output
+const outDir = path.join(root, "..", "obsidian", "04-Frontend-Internal");
 fs.mkdirSync(outDir, { recursive: true });
-const outFile = path.join(outDir, "STRUCTURE_INTEGRATION_AUDIT_2026-04-24.md");
+const outFile = path.join(outDir, "STRUCTURE_INTEGRATION_AUDIT.md");
 fs.writeFileSync(outFile, reportLines.join("\n"), "utf8");
 
 const failCount = deadNavRoutes.length + deadLinkedRoutes.length + orphanRoutes.length + structuralViolations.length;
-console.info(`Audit report generated: ${path.relative(root, outFile)}`);
+console.info(`Audit report generated: ${path.relative(path.join(root, ".."), outFile)}`);
 console.info(`Issues counted: ${failCount}`);
 
 if (strictMode && failCount > 0) {

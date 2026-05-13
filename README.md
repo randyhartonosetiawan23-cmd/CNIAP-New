@@ -1,11 +1,11 @@
 # CNIAP Enterprise
 
 <!--
-# [2026-05-12] Antigravity
-# CHANGE  : Enriched README with ultimate Triad mapping (Go POD/ZTP/eBPF scopes & Rust complete Ingestion)
-# REASON  : Systems Hardening and explicit Control Plane separation finalized
+# [2026-05-13] Antigravity
+# CHANGE  : Enriched README with ultimate NAS Infrastructure hardening, Tabler Icons compliance, and workspace sanitation audit.
+# REASON  : Systems Hardening, DB Persistence validation, and explicit repository-wide Single Source of Truth architecture finalized.
 # IMPACT  : README documentation Single Source of Truth
-# REF     : NOC-PARITY-2026, CONTROL-PLANE-EXPANSION
+# REF     : NOC-PARITY-2026, NAS-HARDENING-FINAL
 -->
 
 <div align="center">
@@ -23,8 +23,8 @@
 [![Python](https://img.shields.io/badge/Python-3.14.4-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Rust](https://img.shields.io/badge/Rust-1.92.0_(2024_Edition)-000000?style=flat-square&logo=rust)](https://www.rust-lang.org/)
 [![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.1.6-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.2.3-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.2.4-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.2.5-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17_%2B_TimescaleDB-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-7.4.2_(Cluster)-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
 
@@ -616,6 +616,12 @@ cd go_engine && gofmt -w .
 **L7 Forensics & Observability:**
 - ✅ Implementasi pipa **Identity-Enriched DNS Forensics**: Korelasi instan antara lalu lintas resolusi nama domain agregat (SLD) dengan metadata riwayat sesi `radacct` aktif pengguna.
 - ✅ Visibilitas real-time akumulasi payload riil 30 hari terakhir (*Throughput 30d*) pada tabel inventaris menggunakan *continuous aggregates* TimescaleDB yang sangat cepat.
+
+**NAS Infrastructure & Workspace Sanitation Overhaul:**
+- ✅ Finalisasi dasbor manajemen **NAS (Network Access Server)** dengan desain **"Industrial Stealth"** NOC-grade menggunakan standar ikonografi seragam dari **Tabler Icons**.
+- ✅ Resolusi anomali *render-phase state tracking* pada `NasDetailModal.tsx` yang secara permanen mengeliminasi efek kaskade pemanggilan `useEffect` serta penegakan keakuratan mutlak kompilasi tanpa peringatan (*Zero-Warning*).
+- ✅ Penegakan integrasi kait persistensi basis data kustom (`flag_modified`) pada struktur JSONB antarmuka WAN untuk memastikan keakuratan agregasi grafik pemantauan *real-time*.
+- ✅ Sanitasi total seluruh repositori dari berkas sisa pengujian sementara, duplikasi folder lokal, dan rekayasa otomatisasi penulisan laporan langsung ke dalam **Obsidian Vault** terpusat sebagai satu-satunya sumber kebenaran (*Single Source of Truth*).
 
 **Quality & Zero-Warning Integrity:**
 - ✅ Standar teknis absolut tanpa peringatan: `tsc --noEmit` (**0 error**), `eslint` (**0 error**), dan `cargo check` tuntas mulus terverifikasi di seluruh lapisan basis kode.

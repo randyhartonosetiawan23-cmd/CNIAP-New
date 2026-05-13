@@ -1,2 +1,0 @@
-timescale/timescaledb                    2.24.0-pg18               sha256:5ab97a9fd9d7708f4c7472efcc771c34d6dfb0cf40ca278cae1c397c606ff5b6   5ab97a9fd9d7   3 months ago    556MB
-timescale/timescaledb                    2.23.1-pg18               sha256:92dc65a2b1f76fd014efc8d84b4b62c602d0c09721c97f7fc4874c2ccb1d56d1   92dc65a2b1f7   5 months ago    502MB
