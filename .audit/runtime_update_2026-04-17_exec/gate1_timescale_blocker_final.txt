@@ -1,6 +1,0 @@
-timescale_pull_status=FAIL
-details_tail_start
- Image timescale/timescaledb:2.26.3-pg18 Pulling 
- Image timescale/timescaledb:2.26.3-pg18 Error error from registry: You have reached your unauthenticated pull rate limit. https://www.docker.com/increase-rate-limit
-Error response from daemon: error from registry: You have reached your unauthenticated pull rate limit. https://www.docker.com/increase-rate-limit
-details_tail_end

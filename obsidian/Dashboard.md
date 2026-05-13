@@ -3,10 +3,10 @@
 Welcome to the structured knowledge base for the **Campus Network Intelligence & Access Platform (CNIAP)**.
 
 > [!IMPORTANT]
-> **Status:** Production Ready (April 2026)  
-> **Version:** v0.9.1 (Performance Optimized)  
-> **Last Updated:** 2026-04-25  
-> **Audit Status:** Certified & Passed (Zero-Gap Performance Baseline)
+> **Status:** Production Ready (May 2026)  
+> **Version:** v1.0.0-RC1 (Enterprise Hardened)  
+> **Last Updated:** 2026-05-13  
+> **Audit Status:** Certified & Passed (Zero-Gap NOC Parity Baseline)
 
 ---
 
@@ -14,8 +14,10 @@ Welcome to the structured knowledge base for the **Campus Network Intelligence &
 
 | Resource | Description |
 |----------|-------------|
-| [[00-Executive-Reports/Audit_Report_Apr_2026|📊 April 2026 Audit Report]] | Latest system validation & remediation report |
-| [[00-Executive-Reports/01_Deep_Audit_March_2026|📊 March 2026 Deep Audit]] | Previous system validation report |
+| [[04-Frontend-Internal/07_NAS_Enterprise_Audit_2026|🛡️ May 2026 NAS Enterprise Audit]] | Comprehensive NOC-grade dashboard hardening & persistence SSOT |
+| [[06-Network-AAA/10_RADIUS_Secret_Rotation|🔑 May 2026 RADIUS Secret Rotation]] | Enterprise Shared Secret synchronization & BlastRADIUS resilience |
+| [[00-Executive-Reports/Audit_Report_Apr_2026|📊 April 2026 Audit Report]] | Previous system validation & remediation report |
+| [[00-Executive-Reports/01_Deep_Audit_March_2026|📊 March 2026 Deep Audit]] | Core system validation report |
 | [[00-Executive-Reports/00_Deep_Audit_Feb_2026|📊 Feb 2026 Deep Audit]] | Q1 2026 system validation report |
 | [[00-Executive-Reports/Deep_Audit_Feb_2026/00_Table_of_Contents|📖 Feb 2026 Audit Chapters]] | Detailed thesis/audit chapters index |
 | [[09-Operations-Ops/07_Production_Readiness_Statement|✅ Production Readiness]] | Deployment certification |

@@ -296,24 +296,30 @@ export function NasTable({
                 columns={columns}
                 loading={loading}
                 actions={(n: NasRow) => (
-                    <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
+                    <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200" role="toolbar" aria-label={`Actions for ${n.shortname || n.nasname}`}>
                         <button
                             onClick={() => onEdit(n)}
                             className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
+                            aria-label={`Edit ${n.shortname || n.nasname}`}
+                            title="Edit"
                         >
-                            <Edit size={14} />
+                            <Edit size={14} aria-hidden="true" />
                         </button>
                         <button
                             onClick={() => onAnalytics(n)}
                             className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-zinc-800 transition-all"
+                            aria-label={`View analytics for ${n.shortname || n.nasname}`}
+                            title="View Analytics"
                         >
-                            <ExternalLink size={14} />
+                            <ExternalLink size={14} aria-hidden="true" />
                         </button>
                         <button
                             onClick={() => onDelete(n)}
                             className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all"
+                            aria-label={`Delete ${n.shortname || n.nasname}`}
+                            title="Delete"
                         >
-                            <Trash size={14} />
+                            <Trash size={14} aria-hidden="true" />
                         </button>
                     </div>
                 )}
@@ -330,6 +336,7 @@ export function NasTable({
                         <button
                             onClick={onClearFilters}
                             className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded-sm transition-all shadow-lg"
+                            aria-label="Clear active NAS inventory filters"
                         >
                             Clear Filters
                         </button>
@@ -337,6 +344,7 @@ export function NasTable({
                         <button
                             onClick={() => onAddNas?.()}
                             className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded-sm transition-all shadow-lg"
+                            aria-label="Register new NAS device"
                         >
                             Add NAS
                         </button>
@@ -375,6 +383,7 @@ export function NasTable({
                                                                 ? "bg-zinc-800 text-zinc-100"
                                                                 : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
                                                         )}
+                                                        aria-label={`Set rows per page to ${size}`}
                                                     >
                                                         {size}
                                                     </button>
@@ -389,15 +398,17 @@ export function NasTable({
                                                 onClick={() => table.previousPage()}
                                                 disabled={!table.getCanPreviousPage()}
                                                 className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                                aria-label="Go to previous page"
                                             >
-                                                <ChevronLeft size={14} />
+                                                <ChevronLeft size={14} aria-hidden="true" />
                                             </button>
                                             <button
                                                 onClick={() => table.nextPage()}
                                                 disabled={!table.getCanNextPage()}
                                                 className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                                aria-label="Go to next page"
                                             >
-                                                <ChevronRight size={14} />
+                                                <ChevronRight size={14} aria-hidden="true" />
                                             </button>
                                         </div>
                                     )}

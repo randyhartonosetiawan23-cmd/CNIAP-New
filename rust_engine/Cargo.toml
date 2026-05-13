@@ -2,11 +2,11 @@
 # Version changes are strictly prohibited. All compatibility testing and CVE
 # validation have been completed. The current implementation is verified,
 # compliant, and approved for use.
-# Last Updated: 2026-02-23 — actix-ws migration, actix-web 4.13.0, dashmap 6.1
+# Last Updated: 2026-05-13 — v1.0.0-RC1 master calibration
 # ============================================================================
 [package]
 name = "cniap_engine"
-version = "0.9.0"
+version = "1.0.0-RC1"
 edition = "2024"
 description = "High-performance data plane for CNIAP Enterprise (NetFlow, sFlow, Cache)"
 authors = ["CNIAP Enterprise Team"]

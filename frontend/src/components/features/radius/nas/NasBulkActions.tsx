@@ -49,40 +49,48 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                     </div>
                     
                     <div className="flex items-center gap-2">
-                        <div className="flex items-center bg-zinc-900/30 border border-zinc-800/50 p-1 rounded-sm">
+                        <div className="flex items-center bg-zinc-900/30 border border-zinc-800/50 p-1 rounded-sm" role="toolbar" aria-label="Bulk actions toolbar">
                             <button 
                                 disabled={loading}
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('enable')}
+                                aria-label={`Enable ${selectedCount} selected NAS nodes`}
+                                aria-busy={loading}
                             >
-                                <Power size={14} /> Enable node
+                                <Power size={14} aria-hidden="true" /> Enable node
                             </button>
-                            <div className="w-px h-4 bg-zinc-800/50" />
+                            <div className="w-px h-4 bg-zinc-800/50" aria-hidden="true" />
                             <button 
                                 disabled={loading} 
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-amber-500 hover:bg-amber-500/10 hover:text-amber-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('disable')}
+                                aria-label={`Disable ${selectedCount} selected NAS nodes`}
+                                aria-busy={loading}
                             >
-                                <PowerOff size={14} /> Disable node
+                                <PowerOff size={14} aria-hidden="true" /> Disable node
                             </button>
-                            <div className="w-px h-4 bg-zinc-800/50" />
+                            <div className="w-px h-4 bg-zinc-800/50" aria-hidden="true" />
                             <button 
                                 disabled={loading}
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-rose-500 hover:bg-rose-500/10 hover:text-rose-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('delete')}
+                                aria-label={`Decommission ${selectedCount} selected NAS nodes`}
+                                aria-busy={loading}
                             >
-                                <Trash2 size={14} /> Decommission {selectedCount} node{selectedCount !== 1 ? 's' : ''}
+                                <Trash2 size={14} aria-hidden="true" /> Decommission {selectedCount} node{selectedCount !== 1 ? 's' : ''}
                             </button>
                         </div>
                         
-                        <div className="w-px h-6 bg-zinc-800/60 mx-2" />
+                        <div className="w-px h-6 bg-zinc-800/60 mx-2" aria-hidden="true" />
                         
                         <button 
                             disabled={loading}
                             className="px-3 py-1.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-200 flex items-center gap-2" 
                             onClick={onClear}
+                            aria-label="Clear selection"
+                            aria-busy={loading}
                         >
-                            <Close size={14} /> Clear selection
+                            <Close size={14} aria-hidden="true" /> Clear selection
                         </button>
                     </div>
                 </div>

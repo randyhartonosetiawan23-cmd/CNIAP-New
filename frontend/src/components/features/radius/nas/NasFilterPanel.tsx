@@ -73,15 +73,15 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
 
     return (
         <>
-        <div className="fixed inset-0 z-[59]" onClick={onClose} />
-        <div className="fixed top-[80px] right-0 w-80 h-[calc(100vh-80px)] bg-[#0c0c0d] border-l border-zinc-800/60 shadow-xl z-[60] flex flex-col">
+        <div className="fixed inset-0 z-[59]" onClick={onClose} aria-hidden="true" />
+        <div className="fixed top-[80px] right-0 w-80 h-[calc(100vh-80px)] bg-[#0c0c0d] border-l border-zinc-800/60 shadow-xl z-[60] flex flex-col" role="dialog" aria-modal="true" aria-labelledby="filter-panel-title">
             <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/40">
                 <div className="flex items-center gap-2">
-                    <Filter size={16} className="text-zinc-400" />
-                    <h3 className="text-[13px] font-semibold text-zinc-100 tracking-tight">Advanced Filters</h3>
+                    <Filter size={16} className="text-zinc-400" aria-hidden="true" />
+                    <h3 id="filter-panel-title" className="text-[13px] font-semibold text-zinc-100 tracking-tight">Advanced Filters</h3>
                 </div>
-                <button onClick={onClose} className="p-1 hover:bg-zinc-800 text-zinc-500 transition-colors">
-                    <X size={16} />
+                <button onClick={onClose} className="p-1 hover:bg-zinc-800 text-zinc-500 transition-colors" aria-label="Close filter panel">
+                    <X size={16} aria-hidden="true" />
                 </button>
             </div>
 
@@ -89,10 +89,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                 {/* Status Section */}
                 <div className="space-y-3">
                     <div className="flex items-center gap-2 text-zinc-500">
-                        <Activity size={12} />
+                        <Activity size={12} aria-hidden="true" />
                         <span className="text-[11px] font-semibold tracking-tight">Operational State</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Filter by operational state">
                         {(['operational', 'warning', 'critical', 'offline'] as NasInventoryStatus[]).map(status => (
                             <button
                                 key={status}
@@ -103,6 +103,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                                         ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
                                         : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700"
                                 )}
+                                aria-pressed={filters.statuses.includes(status)}
                             >
                                 {status.charAt(0).toUpperCase() + status.slice(1)}
                             </button>
@@ -113,10 +114,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                 {/* Vendor Section */}
                 <div className="space-y-3">
                     <div className="flex items-center gap-2 text-zinc-500">
-                        <Device size={12} />
+                        <Device size={12} aria-hidden="true" />
                         <span className="text-[11px] font-semibold tracking-tight">Hardware Vendor</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Filter by hardware vendor">
                         {['mikrotik', 'cisco', 'ubiquiti', 'generic'].map(vendor => (
                             <button
                                 key={vendor}
@@ -127,6 +128,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                                         ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
                                         : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700"
                                 )}
+                                aria-pressed={filters.vendors.includes(vendor)}
                             >
                                 {vendor.charAt(0).toUpperCase() + vendor.slice(1)}
                             </button>
@@ -137,12 +139,12 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                 {/* Site Section */}
                 <div className="space-y-3">
                     <div className="flex items-center gap-2 text-zinc-500">
-                        <MapPin size={12} />
+                        <MapPin size={12} aria-hidden="true" />
                         <span className="text-[11px] font-semibold tracking-tight">Network Site</span>
                     </div>
-                    <div className="space-y-1">
+                    <div className="space-y-1" role="group" aria-label="Filter by network site">
                         {filteredSites.length === 0 ? (
-                            <p className="text-[11px] text-zinc-600 italic px-3 py-2">No sites with registered NAS</p>
+                            <p className="text-[11px] text-zinc-600 italic px-3 py-2" role="status">No sites with registered NAS</p>
                         ) : (
                             filteredSites.map(site => (
                                 <button
@@ -154,9 +156,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                                             ? "bg-blue-500/5 border-blue-500/20 text-blue-400"
                                             : "bg-transparent border-transparent text-zinc-500 hover:bg-zinc-900"
                                     )}
+                                    aria-pressed={filters.zones.includes(site.id.toString())}
                                 >
                                     {site.name}
-                                    {filters.zones.includes(site.id.toString()) && <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" />}
+                                    {filters.zones.includes(site.id.toString()) && <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" aria-hidden="true" />}
                                 </button>
                             ))
                         )}
@@ -168,12 +171,14 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                 <button
                     onClick={clearFilters}
                     className="flex-1 py-2 text-[12px] font-medium text-zinc-500 hover:text-zinc-200 transition-colors"
+                    aria-label="Reset all filters to default"
                 >
                     Reset
                 </button>
                 <button
                     onClick={onClose}
                     className="flex-1 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-[12px] font-semibold transition-all active:scale-95"
+                    aria-label="Close filter panel"
                 >
                     Close
                 </button>

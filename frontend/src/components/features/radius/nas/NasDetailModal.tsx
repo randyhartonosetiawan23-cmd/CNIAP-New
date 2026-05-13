@@ -89,19 +89,18 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     const [ifaceSortDirection, setIfaceSortDirection] = React.useState<'asc' | 'desc'>('asc');
 
     // [2026-05-13] Antigravity
-    // CHANGE  : Synchronized localInterfaceInfo state automatically with verified incoming server frames via JSON memoization.
-    // REASON  : Prevents transient localized state from permanently superseding network state across persistent modal transitions.
+    // CHANGE  : Synchronized localInterfaceInfo state directly during render phase using prev-state comparison.
+    // REASON  : Eliminate cascading render overhead from useEffect setState calls and achieve strict Zero-Warning lint compliance.
     // IMPACT  : nas_interface_mapping, wan_gateway_aggregation
-    const interfaceInfoStr = React.useMemo(() => JSON.stringify(nas?.interface_info || {}), [nas?.interface_info]);
+    // REF     : NOC-OPERATIONAL-STABILIZATION
+    const [prevInterfaceInfoStr, setPrevInterfaceInfoStr] = React.useState<string>(() => JSON.stringify(nas?.interface_info || {}));
     const [localInterfaceInfo, setLocalInterfaceInfo] = React.useState<Record<string, unknown>>(() => (nas?.interface_info || {}) as Record<string, unknown>);
 
-    React.useEffect(() => {
-        if (nas?.interface_info) {
-            setLocalInterfaceInfo(nas.interface_info as Record<string, unknown>);
-        } else {
-            setLocalInterfaceInfo({});
-        }
-    }, [interfaceInfoStr]);
+    const currentInterfaceInfoStr = JSON.stringify(nas?.interface_info || {});
+    if (currentInterfaceInfoStr !== prevInterfaceInfoStr) {
+        setPrevInterfaceInfoStr(currentInterfaceInfoStr);
+        setLocalInterfaceInfo((nas?.interface_info || {}) as Record<string, unknown>);
+    }
 
     const liveNas = React.useMemo(() => {
         if (!nas) return null;
@@ -275,13 +274,13 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             label="Connection State"
                                             value={liveNas.is_online ? 'Connected' : liveNas.is_enabled ? 'Ping Failed' : 'Offline'}
                                             status={liveNas.is_online ? 'success' : liveNas.is_enabled ? 'danger' : 'warning'}
-                                            tooltip={liveNas.is_enabled && !liveNas.is_online ? "Target is actively managed but dropping all ICMP ping responses. Check Layer-2 routing, firewalls, or power status." : undefined}
+                                            tooltip={liveNas.is_enabled && !liveNas.is_online ? "Target is actively managed but dropping all ICMP ping responses. Check Layer-2 routing, firewalls, or power status." : "Real-time state verification stream from continuous base station polling engine."}
                                         />
-                                        <TechnicalRow label="Operational Mode" value={liveNas.is_enabled ? 'Provisioned' : 'Disabled'} status={liveNas.is_enabled ? 'success' : 'danger'} />
-                                        <TechnicalRow label="Node Uptime" value={liveNas.uptime_human || '0s'} />
-                                        <TechnicalRow label="Telemetry Sync" value={liveNas.last_seen ? formatTime(liveNas.last_seen) : '---'} />
-                                        <TechnicalRow label="Identity IP" value={liveNas.nasname} />
-                                        <TechnicalRow label="Infrastructure Vendor" value={liveNas.vendor || 'Generic'} />
+                                        <TechnicalRow label="Operational Mode" value={liveNas.is_enabled ? 'Provisioned' : 'Disabled'} status={liveNas.is_enabled ? 'success' : 'danger'} tooltip="Administrative management context state enabling automated monitoring loops." />
+                                        <TechnicalRow label="Node Uptime" value={liveNas.uptime_human || '0s'} tooltip="Elapsed operating time interval since last hardware cold-restart sequence." />
+                                        <TechnicalRow label="Telemetry Sync" value={liveNas.last_seen ? formatTime(liveNas.last_seen) : '---'} tooltip="Latest precise timestamp of acquired SNMP/API infrastructure telemetry response." />
+                                        <TechnicalRow label="Identity IP" value={liveNas.nasname} tooltip="Layer-3 management interface network address bound to RADIUS authentication requests." />
+                                        <TechnicalRow label="Infrastructure Vendor" value={liveNas.vendor || 'Generic'} tooltip="Detected device manufacturer schema defining specific dictionary parsing parameters." />
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-x-12 gap-y-6 pt-6 border-t border-zinc-900">
@@ -289,11 +288,13 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             label="CPU Usage"
                                             value={`${(liveNas.cpu_percent || 0).toFixed(1)}%`}
                                             status={(liveNas.cpu_percent || 0) > 80 ? 'danger' : (liveNas.cpu_percent || 0) > 50 ? 'warning' : 'success'}
+                                            tooltip="Current processor computing load aggregated across all multi-core pipelines."
                                         />
                                         <TechnicalRow
                                             label="Memory Commitment"
                                             value={`${(liveNas.memory_percent || 0).toFixed(1)}%`}
                                             status={(liveNas.memory_percent || 0) > 90 ? 'danger' : (liveNas.memory_percent || 0) > 70 ? 'warning' : 'success'}
+                                            tooltip="Percentage of active dynamic RAM structures assigned to internal routing and routing-tables."
                                         />
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between text-[11px] font-bold text-emerald-500 tracking-tight">
@@ -334,10 +335,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-x-12 pt-4 border-t border-zinc-900">
-                                        <TechnicalRow label="Active Sessions" value={String(liveNas.active_sessions || 0)} />
+                                        <TechnicalRow label="Active Sessions" value={String(liveNas.active_sessions || 0)} tooltip="Total number of authenticated subscriber network connections actively bound to this gateway." />
                                         {/* CHANGE: Check typeof latency_ms to allow displaying 0.0ms or sub-millisecond local responses */}
                                         {/* REASON: 0 evaluates to false in JS, causing rapid local responses to display as '---' */}
-                                        <TechnicalRow label="Network Latency" value={typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)}ms` : '---'} />
+                                        <TechnicalRow label="Network Latency" value={typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)}ms` : '---'} tooltip="Round-trip transmission delay measured via automated continuous ICMP echo request probe packets." />
                                     </div>
 
                                     {/* Actively Monitored Target Telemetry Card */}
@@ -655,21 +656,21 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     <div className="space-y-1">
                                         <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80 pl-1">Location & Placement</h4>
                                         <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900/80 pt-1">
-                                            <TechnicalRow label="Deployment Site" value={liveNas.site_name || 'Unassigned'} />
-                                            <TechnicalRow label="Rack Location" value={liveNas.rack_name || 'Unassigned'} />
-                                            <TechnicalRow label="Unit Height" value={liveNas.rack_position ? `${liveNas.rack_position}U` : '---'} />
-                                            <TechnicalRow label="Room / Section" value={liveNas.room_id ? `Room ${liveNas.room_id}` : 'General'} />
+                                            <TechnicalRow label="Deployment Site" value={liveNas.site_name || 'Unassigned'} tooltip="Physical datacenter or POP node association assigned to this hardware unit." />
+                                            <TechnicalRow label="Rack Location" value={liveNas.rack_name || 'Unassigned'} tooltip="Standardized equipment enclosure or frame identifier housing this asset." />
+                                            <TechnicalRow label="Unit Height" value={liveNas.rack_position ? `${liveNas.rack_position}U` : '---'} tooltip="Vertical rack slot position index mapped in standard rack units (U)." />
+                                            <TechnicalRow label="Room / Section" value={liveNas.room_id ? `Room ${liveNas.room_id}` : 'General'} tooltip="Partition or secure sector designation within the associated datacenter site." />
                                         </div>
                                     </div>
 
                                     <div className="space-y-1">
                                         <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80 pl-1">Hardware Identity</h4>
                                         <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900/80 pt-1">
-                                            <TechnicalRow label="Hardware Model" value={liveNas.model || '---'} />
-                                            <TechnicalRow label="Firmware Version" value={liveNas.firmware_version || '---'} />
-                                            <TechnicalRow label="Hardware Serial" value={liveNas.serial_number || '---'} />
-                                            <TechnicalRow label="Interface MAC" value={liveNas.mac_address || '---'} />
-                                            <TechnicalRow label="Storage Health" value={`${(liveNas.storage_percent || 0).toFixed(1)}%`} status={(liveNas.storage_percent || 0) > 90 ? 'danger' : 'success'} />
+                                            <TechnicalRow label="Hardware Model" value={liveNas.model || '---'} tooltip="Hardware platform identifier synchronized via SNMP discovery engines." />
+                                            <TechnicalRow label="Firmware Version" value={liveNas.firmware_version || '---'} tooltip="Active operating system kernel release string on target device." />
+                                            <TechnicalRow label="Hardware Serial" value={liveNas.serial_number || '---'} tooltip="Chassis serial string embedded within host ROM partitions." />
+                                            <TechnicalRow label="Interface MAC" value={liveNas.mac_address || '---'} tooltip="Primary Layer-2 base station hardware address block." />
+                                            <TechnicalRow label="Storage Usage" value={`${(liveNas.storage_percent || 0).toFixed(1)}%`} status={(liveNas.storage_percent || 0) > 90 ? 'danger' : (liveNas.storage_percent || 0) > 75 ? 'warning' : 'success'} tooltip="Percentage of underlying block volumes currently committed to logs, caches, and active configurations." />
                                         </div>
                                     </div>
 

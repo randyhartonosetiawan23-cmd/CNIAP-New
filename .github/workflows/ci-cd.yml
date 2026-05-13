@@ -38,11 +38,11 @@ permissions:
   checks: write
 
 env:
-  PYTHON_VERSION: "3.13"
+  PYTHON_VERSION: "3.14.4"
   POETRY_VERSION: "1.8.3"
   NODE_VERSION: "22"
   PNPM_VERSION: "9"
-  RUST_VERSION: "1.93"
+  RUST_VERSION: "1.92.0"
   GO_VERSION: "1.26"
   # Path to backend env files for testing
   ENV_FILE_BASE: "deployment/environments/shared/common.env"

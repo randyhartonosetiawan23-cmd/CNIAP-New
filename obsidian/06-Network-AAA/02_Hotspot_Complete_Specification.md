@@ -360,6 +360,6 @@ nas:
 
 ---
 
-*Document Version: 0.9 (Hardened)*
-*Last Updated: 2026-04-23*
-*Audit Status: Pass (April 2026)*
+*Document Version: v1.0.0-RC1 (Enterprise Hardened)*
+*Last Updated: 2026-05-13*
+*Audit Status: Pass (May 2026)*

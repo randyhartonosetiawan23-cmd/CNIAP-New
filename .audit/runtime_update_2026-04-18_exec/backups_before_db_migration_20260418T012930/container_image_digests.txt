@@ -1,6 +1,0 @@
-/cniap-v2-db-timescale timescale/timescaledb:2.24.0-pg18 sha256:5ab97a9fd9d7708f4c7472efcc771c34d6dfb0cf40ca278cae1c397c606ff5b6
-/cniap-v2-cache-redis redis:8.6.2-alpine sha256:c5e375abb885e6b2021c0377879e4890bf76f9065b8922ffc113f2b226b9fc17
-/cniap-v2-broker-rabbitmq rabbitmq:4.2.5-management-alpine sha256:4e91bf239d256f0343d72c34d00947292f9b08238f5645461a5e8a76adb8a89b
-/cniap-v2-monitoring-db postgres:18.3-alpine sha256:52098013b4b64a746626437d38afc03cabff6cdeb4d3d92e2342aa95f0ce56ea
-/cniap-v2-monitoring-server zabbix/zabbix-server-pgsql:alpine-7.4.9 sha256:92d280d694a2192dc0ca9e4677abd6ae2d68132d6739d5fcbde10b58f544e5d4
-/cniap-v2-monitoring-web zabbix/zabbix-web-nginx-pgsql:alpine-7.4.9 sha256:4171f82155ce4c0a177130c4ad418d48bbe81a431dc10d0678fbe28a9bf17779

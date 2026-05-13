@@ -1,9 +1,9 @@
 # Project History Log
 ## CNIAP Development Journey
 
-> **Version**: 0.9.0 (Stable-Opt)  
-> **Last Updated**: 21 April 2026  
-> **Duration**: 7 Oktober 2026 - 21 April 2026 (196 hari)
+> **Version**: v1.0.0-RC1 (Enterprise Hardened)  
+> **Last Updated**: 13 May 2026  
+> **Duration**: 7 Oktober 2026 - 13 May 2026
 
 ---
 
@@ -266,6 +266,7 @@
 | 10 Jan 2026 | AI Analytics | v0.9.0 |
 | 17 Jan 2026 | **Enterprise Excellence** | **v0.9** |
 | 21 Apr 2026 | **Production Hardening** | **v0.9** |
+| 13 May 2026 | **Enterprise NAS & SSOT Overhaul** | **v1.0.0-RC1** |
 
 ---
 
@@ -332,6 +333,6 @@
 
 ---
 
-**Document Version**: 2.2.0  
-**Last Updated**: 17 Januari 2026  
-**Total Development Days**: 103
+**Document Version**: v1.0.0-RC1  
+**Last Updated**: 13 May 2026  
+**Total Development Days**: 218

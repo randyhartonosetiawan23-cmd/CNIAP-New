@@ -1,2 +1,0 @@
-timescale_pull_status=OK
-details=pull succeeded for timescale/timescaledb:2.26.3-pg18

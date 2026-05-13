@@ -5,11 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { 
-    HardDrive, 
-    ArrowLeft,
-    CheckCircle2,
-    XCircle,
-} from "lucide-react";
+    IconServer,
+    IconArrowLeft,
+    IconCircleCheck,
+    IconCircleX,
+} from "@tabler/icons-react";
 import { useNasAnalytics } from "@/hooks/useRadiusData";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -52,7 +52,7 @@ export default function NasDetailPage() {
                     <PageHeader 
                         title={`NAS Detail: ${nas.shortname || nas.nasname}`}
                         subtitle={`Operational view for node ${nas.nasname}.`}
-                        icon={HardDrive}
+                        icon={IconServer}
                         breadcrumbs={[
                             { label: "Network", href: "/radius" },
                             { label: "NAS Inventory", href: "/radius/nas" },
@@ -64,8 +64,9 @@ export default function NasDetailPage() {
                                     variant="outline" 
                                     className="border-white/5 bg-surface-subtle/30 h-10 rounded-xl font-bold uppercase tracking-widest text-[10px]"
                                     onClick={() => router.back()}
+                                    aria-label="Return to previous page"
                                 >
-                                    <ArrowLeft className="w-3.5 h-3.5 mr-2" />
+                                    <IconArrowLeft className="w-3.5 h-3.5 mr-2" aria-hidden="true" />
                                     Return
                                 </Button>
                                 <Badge className={cn(
@@ -74,7 +75,7 @@ export default function NasDetailPage() {
                                         ? "bg-success/10 text-success border-success/20 shadow-lg shadow-success/5" 
                                         : "bg-destructive/10 text-destructive border-destructive/20"
                                 )}>
-                                    {nas.health.status === 'online' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                                    {nas.health.status === 'online' ? <IconCircleCheck size={12} /> : <IconCircleX size={12} />}
                                     {nas.health.status}
                                 </Badge>
                             </div>

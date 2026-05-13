@@ -102,8 +102,9 @@ export function NasControlHeader({
                     <button 
                         onClick={onFilterToggle}
                         className="h-8 px-3 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm whitespace-nowrap"
+                        aria-label="Toggle inventory filters panel"
                     >
-                        <Filter size={16} className="text-zinc-400" />
+                        <Filter size={16} className="text-zinc-400" aria-hidden="true" />
                         <span className="hidden sm:inline">Filter</span>
                         {activeFilterCount > 0 && (
                             <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
@@ -118,8 +119,9 @@ export function NasControlHeader({
                         onClick={onRefresh}
                         className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm"
                         title="Refresh"
+                        aria-label="Refresh telemetry data stream"
                     >
-                        <Refresh size={16} className={cn(isRefreshing && "animate-spin")} />
+                        <Refresh size={16} className={cn(isRefreshing && "animate-spin")} aria-hidden="true" />
                         <span className="hidden sm:inline">Refresh</span>
                     </button>
 
@@ -138,16 +140,18 @@ export function NasControlHeader({
                         onClick={onExport}
                         className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm"
                         title="Export registry"
+                        aria-label="Export NAS inventory to file"
                     >
-                        <Download size={16} />
+                        <Download size={16} aria-hidden="true" />
                         <span className="hidden sm:inline">Export</span>
                     </button>
 
                     <button 
                         onClick={onAddNas}
                         className="h-8 px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded-sm whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+                        aria-label="Add new NAS to inventory"
                     >
-                        <Plus size={16} strokeWidth={3} />
+                        <Plus size={16} strokeWidth={3} aria-hidden="true" />
                         <span>Add NAS</span>
                     </button>
 
@@ -155,8 +159,9 @@ export function NasControlHeader({
                         onClick={onBatchImport}
                         className="h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center gap-1.5 transition-all border border-zinc-700/50 rounded-sm text-[11px] font-medium"
                         title="Batch Import NAS"
+                        aria-label="Batch import NAS from file"
                     >
-                        <Import size={16} />
+                        <Import size={16} aria-hidden="true" />
                         <span className="hidden sm:inline">Import</span>
                     </button>
                 </div>

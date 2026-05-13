@@ -1,2 +1,0 @@
-db_cniap.sql.gz: OK 40K
-zabbix.sql.gz: FAIL
