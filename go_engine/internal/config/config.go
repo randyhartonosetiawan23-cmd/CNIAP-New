@@ -92,9 +92,9 @@ func Load() *Config {
 		// SNMP
 		SNMPCommunity:   getEnv("SNMP_COMMUNITY", "public"),
 		SNMPVersion:     getEnv("SNMP_VERSION", "2c"),
-		SNMPTimeout:         getEnvInt("SNMP_TIMEOUT", 5),
-		SNMPConcurrency:     getEnvInt("SNMP_CONCURRENCY", 50),
-		SNMPPollingInterval: getEnvInt("SNMP_POLLING_INTERVAL", 10),
+		SNMPTimeout:         getEnvInt("SNMP_TIMEOUT", 10),       // [PERF 2026-05-13] Increased from 5s
+		SNMPConcurrency:     getEnvInt("SNMP_CONCURRENCY", 200),    // [PERF 2026-05-13] Increased from 50
+		SNMPPollingInterval: getEnvInt("SNMP_POLLING_INTERVAL", 30), // [PERF 2026-05-13] Increased from 10s
 
 		// SNMPv3
 		SNMPv3ContextName:  getEnv("SNMP_V3_CONTEXT", ""),

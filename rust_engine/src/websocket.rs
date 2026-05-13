@@ -96,6 +96,7 @@ pub enum WebSocketEvent {
         memory_percent: f64,
         active_sessions: i32,
         latency_ms: f64,
+        interfaces: Option<serde_json::Value>,
         timestamp: DateTime<Utc>,
     },
     Ping,
@@ -358,6 +359,7 @@ pub fn broadcast_nas_status_change(
     memory_percent: f64,
     active_sessions: i32,
     latency_ms: f64,
+    interfaces: Option<serde_json::Value>,
 ) {
     hub.broadcast(WebSocketEvent::NasStatusChange {
         nas_id,
@@ -370,6 +372,7 @@ pub fn broadcast_nas_status_change(
         memory_percent,
         active_sessions,
         latency_ms,
+        interfaces,
         timestamp: Utc::now(),
     });
 }

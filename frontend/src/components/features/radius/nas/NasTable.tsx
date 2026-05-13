@@ -81,7 +81,7 @@ export function NasTable({
                         <div className="flex items-center gap-3 py-1 group/id cursor-pointer" onClick={() => onAnalytics(n)}>
                             <div className={cn(
                                 "w-1 h-3 rounded-full",
-                                n.is_enabled ? "bg-emerald-500" : "bg-zinc-700"
+                                n.is_enabled && !n.is_online ? "bg-rose-500 animate-pulse" : n.is_enabled ? "bg-emerald-500" : "bg-zinc-700"
                             )} />
                             <div className="flex flex-col">
                                 <span className="font-semibold text-zinc-100 group-hover/id:text-blue-400 active:scale-[0.98] transition-all tracking-tight text-[12px]">
@@ -142,14 +142,18 @@ export function NasTable({
                         };
 
                         const { color, bg, label } = config[status] || config.operational;
+                        const isUnreachable = n.is_enabled && !n.is_online;
+                        const displayLabel = isUnreachable ? 'Ping Failed' : label;
+                        const displayBg = isUnreachable ? 'bg-rose-500/20 border-rose-500/40 animate-pulse' : bg;
+                        const displayColor = isUnreachable ? 'text-rose-400 font-bold' : color;
 
                         return (
                             <div className={cn(
                                 "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border border-zinc-800/50",
-                                bg, color
+                                displayBg, displayColor
                             )}>
-                                <div className={cn("w-1 h-1 rounded-full", color.replace('text-', 'bg-'))} />
-                                {label}
+                                <div className={cn("w-1 h-1 rounded-full", isUnreachable ? "bg-rose-400 animate-ping" : color.replace('text-', 'bg-'))} />
+                                {displayLabel}
                             </div>
                         );
                     }
@@ -169,14 +173,14 @@ export function NasTable({
                             <div className="flex flex-col items-end gap-1">
                                 <span className={cn(
                                     "font-bold tabular-nums text-[12px] leading-none",
-                                    isHigh ? "text-amber-400" : "text-blue-400"
+                                    !n.is_enabled ? "text-zinc-600 font-medium" : isHigh ? "text-amber-400" : "text-blue-400"
                                 )}>
-                                    {sessions.toLocaleString()}
+                                    {!n.is_enabled ? '--' : sessions.toLocaleString()}
                                 </span>
                                 <div className="h-1 w-12 bg-zinc-800 rounded-full overflow-hidden">
                                     <div
-                                        className={cn("h-full transition-all duration-500", isHigh ? "bg-amber-500/60" : "bg-blue-500/60")}
-                                        style={{ width: `${Math.min(100, (sessions / 1000) * 100)}%` }}
+                                        className={cn("h-full transition-all duration-500", !n.is_enabled ? "bg-zinc-800" : isHigh ? "bg-amber-500/60" : "bg-blue-500/60")}
+                                        style={{ width: `${!n.is_enabled ? 0 : Math.min(100, (sessions / 1000) * 100)}%` }}
                                     />
                                 </div>
                             </div>
@@ -188,20 +192,49 @@ export function NasTable({
                     align: 'right',
                     cell: (n) => {
                         const formatBandwidth = (bps: number) => {
+                            if (!n.is_enabled) return '--';
                             const mbps = bps / 1000000;
                             return mbps >= 1000
                                 ? `${(mbps / 1000).toFixed(2)} Gbps`
                                 : `${mbps.toFixed(1)} Mbps`;
                         };
+
+                        // [2026-05-13] Antigravity
+                        // CHANGE  : Derive throughput aggregate directly from tagged WAN interfaces array.
+                        // REASON  : Fulfill Request 8 instruction to display active multi-port WAN summation inside inventory table rows.
+                        const wanList = Array.isArray((n.interface_info as Record<string, unknown> | undefined)?.wan_interfaces)
+                            ? ((n.interface_info as Record<string, unknown>).wan_interfaces as string[])
+                            : [];
+
+                        let rxBps = n.traffic_in_bps || 0;
+                        let txBps = n.traffic_out_bps || 0;
+                        let isWanAggregated = false;
+
+                        if (wanList.length > 0 && Array.isArray(n.interfaces)) {
+                            const filteredIfaces = n.interfaces.filter(i => i && wanList.includes(i.name));
+                            if (filteredIfaces.length > 0) {
+                                rxBps = filteredIfaces.reduce((acc, i) => acc + (i.traffic_in_bps || 0), 0);
+                                txBps = filteredIfaces.reduce((acc, i) => acc + (i.traffic_out_bps || 0), 0);
+                                isWanAggregated = true;
+                            }
+                        }
+
                         return (
-                            <div className="flex items-center gap-3 tabular-nums text-[11px] font-black">
-                                <div className="flex flex-col items-end">
-                                    <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Rx</span>
-                                    <span className="text-emerald-400 leading-none">{formatBandwidth(n.traffic_in_bps || 0)}</span>
-                                </div>
-                                <div className="flex flex-col items-end">
-                                    <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Tx</span>
-                                    <span className="text-blue-400 leading-none">{formatBandwidth(n.traffic_out_bps || 0)}</span>
+                            <div className="flex items-center gap-2 tabular-nums text-[11px] font-black justify-end">
+                                {isWanAggregated && (
+                                    <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.2 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter" title="Sum of tagged WAN uplink interfaces">
+                                        WAN
+                                    </span>
+                                )}
+                                <div className="flex items-center gap-3">
+                                    <div className="flex flex-col items-end">
+                                        <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Rx</span>
+                                        <span className={cn("leading-none", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>{formatBandwidth(rxBps)}</span>
+                                    </div>
+                                    <div className="flex flex-col items-end">
+                                        <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Tx</span>
+                                        <span className={cn("leading-none", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>{formatBandwidth(txBps)}</span>
+                                    </div>
                                 </div>
                             </div>
                         );
@@ -211,13 +244,14 @@ export function NasTable({
                     header: 'Latency',
                     align: 'center',
                     cell: (n) => {
-                        const lat = n.latency_ms || 0;
+                        const lat = typeof n.latency_ms === 'number' ? n.latency_ms : 0;
+                        const hasLat = typeof n.latency_ms === 'number' && n.is_enabled;
                         return (
                             <span className={cn(
                                 "font-black tabular-nums text-[12px]",
-                                lat > 100 ? 'text-rose-400' : lat > 50 ? 'text-amber-400' : 'text-emerald-400'
+                                !n.is_enabled ? 'text-zinc-500' : lat > 100 ? 'text-rose-400' : lat > 50 ? 'text-amber-400' : 'text-emerald-400'
                             )}>
-                                {lat > 0 ? `${lat.toFixed(2)} ms` : '--'}
+                                {hasLat ? `${lat.toFixed(1)} ms` : '--'}
                             </span>
                         );
                     }

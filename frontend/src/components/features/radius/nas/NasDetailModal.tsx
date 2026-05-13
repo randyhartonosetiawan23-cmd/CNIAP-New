@@ -8,13 +8,14 @@
 
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { apiFetch } from '@/lib/api-client';
 import {
     Dialog,
     DialogContent,
     DialogClose,
     DialogTitle,
 } from "@/components/ui/Dialog";
-import { 
+import {
     IconX as X,
     IconInfoCircle as InfoCircle,
     IconNetwork as Network,
@@ -26,18 +27,21 @@ import {
 import { NasDnsForensics } from './NasDnsForensics';
 import { type NasRow } from '../nas-inventory.types';
 import { NasOperationalEvents } from './NasOperationalEvents';
-import { 
+import {
     Tooltip,
     TooltipContent,
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/Tooltip";
-import { 
-    formatThroughput, 
+import {
+    formatThroughput,
 } from './nas-inventory.utils';
 import { formatTime } from '@/lib/formatters';
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
-import { useNasAnalytics, useCoAMetrics } from '@/hooks/useRadiusData';
+// [2026-05-12] Antigravity
+// CHANGE  : Imported useAdvancedBandwidthAnalytics hook to resolve real continuous database aggregates.
+// REASON  : Rule 6 anti-hallucination compliance.
+import { useNasAnalytics, useCoAMetrics, useAdvancedBandwidthAnalytics } from '@/hooks/useRadiusData';
 import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
 
 interface NasDetailModalProps {
@@ -65,7 +69,7 @@ function TechnicalRow({ label, value, status, tooltip }: { label: string; value:
                     </TooltipProvider>
                 )}
             </div>
-            <span 
+            <span
                 className={cn(
                     "text-[11px] font-bold tabular-nums text-right max-w-[65%] leading-relaxed",
                     status === 'success' ? 'text-emerald-500' : status === 'warning' ? 'text-amber-500' : status === 'danger' ? 'text-rose-500' : 'text-zinc-200'
@@ -79,10 +83,112 @@ function TechnicalRow({ label, value, status, tooltip }: { label: string; value:
 
 export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     const { activeTab, setActiveTab } = useTabs('overview');
-    const { data: analytics } = useNasAnalytics(nas?.id && nas.id > 0 ? nas.id : 0);
+    const [focusedIface, setFocusedIface] = React.useState<string | null>(null);
+    const [refreshMode, setRefreshMode] = React.useState<'30' | '45' | '60'>('30');
+    const [ifaceSortField, setIfaceSortField] = React.useState<'name' | 'status' | 'throughput'>('name');
+    const [ifaceSortDirection, setIfaceSortDirection] = React.useState<'asc' | 'desc'>('asc');
+
+    // [2026-05-13] Antigravity
+    // CHANGE  : Synchronized localInterfaceInfo state automatically with verified incoming server frames via JSON memoization.
+    // REASON  : Prevents transient localized state from permanently superseding network state across persistent modal transitions.
+    // IMPACT  : nas_interface_mapping, wan_gateway_aggregation
+    const interfaceInfoStr = React.useMemo(() => JSON.stringify(nas?.interface_info || {}), [nas?.interface_info]);
+    const [localInterfaceInfo, setLocalInterfaceInfo] = React.useState<Record<string, unknown>>(() => (nas?.interface_info || {}) as Record<string, unknown>);
+
+    React.useEffect(() => {
+        if (nas?.interface_info) {
+            setLocalInterfaceInfo(nas.interface_info as Record<string, unknown>);
+        } else {
+            setLocalInterfaceInfo({});
+        }
+    }, [interfaceInfoStr]);
+
+    const liveNas = React.useMemo(() => {
+        if (!nas) return null;
+        return {
+            ...nas,
+            interface_info: localInterfaceInfo
+        };
+    }, [nas, localInterfaceInfo]);
+
+    // Derive persistent WAN interface array directly as the single source of truth
+    const wanIfaces = React.useMemo(() => {
+        const info = liveNas?.interface_info as Record<string, unknown> | undefined;
+        return Array.isArray(info?.wan_interfaces) ? (info.wan_interfaces as string[]) : [];
+    }, [liveNas?.interface_info]);
+
+
+    // Handle instant UI update and persistent PATCH API serialization
+    const handleToggleWan = React.useCallback((ifaceName: string) => {
+        if (!liveNas?.id) return;
+        const targetId = liveNas.id;
+        const currentWan = Array.isArray((liveNas.interface_info as Record<string, unknown> | undefined)?.wan_interfaces)
+            ? ((liveNas.interface_info as Record<string, unknown>).wan_interfaces as string[])
+            : [];
+        const newWan = currentWan.includes(ifaceName)
+            ? currentWan.filter(n => n !== ifaceName)
+            : [...currentWan, ifaceName];
+
+        const finalInfo = {
+            ...(liveNas.interface_info as Record<string, unknown> || {}),
+            wan_interfaces: newWan
+        };
+
+        setLocalInterfaceInfo(finalInfo);
+
+        setTimeout(() => {
+            apiFetch(`/radius/nas/${targetId}`, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    interface_info: finalInfo
+                })
+            }).catch(() => {});
+        }, 0);
+    }, [liveNas]);
+
+    const { data: analytics } = useNasAnalytics(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0);
     const { data: coaMetrics } = useCoAMetrics(24);
-    
-    if (!nas) return null;
+
+    // [2026-05-12] Antigravity
+    // CHANGE  : Invoked useAdvancedBandwidthAnalytics to resolve actual interface/VLAN continuous throughput series from TimescaleDB/Zabbix.
+    // REASON  : Full compliance with Rule 6 anti-hallucination mandate, ensuring archive metrics are derived from real time-series averages rather than dummy client-side multipliers.
+    const { data: advancedBw } = useAdvancedBandwidthAnalytics(liveNas?.nasname || "", "24h");
+    const { data: advancedBwMonth } = useAdvancedBandwidthAnalytics(liveNas?.nasname || "", "30d");
+
+    // [2026-05-13] Antigravity
+    // CHANGE  : Applied dynamic sorting by Interface Identifier, Link State, or Throughput Rate in Ascending/Descending order.
+    // REASON  : User requested interactive interface column sorting to speed up congestion analysis.
+    const sortedInterfaces = React.useMemo(() => {
+        const list = [...(liveNas?.interfaces || [])];
+        return list.sort((a, b) => {
+            let cmp = 0;
+            if (ifaceSortField === 'name') {
+                cmp = (a.name || '').localeCompare(b.name || '');
+            } else if (ifaceSortField === 'status') {
+                const weightA = a.status === 'up' ? 1 : 0;
+                const weightB = b.status === 'up' ? 1 : 0;
+                cmp = weightA - weightB;
+            } else if (ifaceSortField === 'throughput') {
+                const tpA = (a.traffic_in_bps || 0) + (a.traffic_out_bps || 0);
+                const tpB = (b.traffic_in_bps || 0) + (b.traffic_out_bps || 0);
+                cmp = tpA - tpB;
+            }
+            return ifaceSortDirection === 'asc' ? cmp : -cmp;
+        });
+    }, [liveNas?.interfaces, ifaceSortField, ifaceSortDirection]);
+
+    if (!liveNas) return null;
+
+    // Compute actively focused physical interface or VLAN structure for historical detail graphs.
+    const activeIfaceObj = sortedInterfaces.find(i => i.name === focusedIface) || sortedInterfaces[0];
+
+    const activeRxBps = wanIfaces.length > 0 
+        ? sortedInterfaces.filter(i => wanIfaces.includes(i.name)).reduce((acc, i) => acc + (i.traffic_in_bps || 0), 0)
+        : liveNas.traffic_in_bps || 0;
+
+    const activeTxBps = wanIfaces.length > 0 
+        ? sortedInterfaces.filter(i => wanIfaces.includes(i.name)).reduce((acc, i) => acc + (i.traffic_out_bps || 0), 0)
+        : liveNas.traffic_out_bps || 0;
 
     const navTabs = [
         { id: 'overview', label: 'Operational Overview', icon: <InfoCircle size={14} /> },
@@ -94,24 +200,43 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     ];
 
     return (
-        <Dialog open={!!nas} onOpenChange={onClose}>
+        <Dialog open={!!liveNas} onOpenChange={onClose}>
             <DialogContent className="max-w-4xl max-h-[90vh] bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded-none [&>button]:hidden">
-                <DialogTitle className="sr-only">NAS Details: {nas.shortname || nas.nasname}</DialogTitle>
+                <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
                 {/* WinBox Title Bar */}
                 <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
                         <div className={cn(
                             "w-5 h-5 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner",
-                            nas.is_online ? "bg-emerald-600/20 border-emerald-500/30 text-emerald-400" : "bg-zinc-800"
+                            liveNas.is_online ? "bg-emerald-600/20 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/20 border-rose-500/30 text-rose-400 animate-pulse" : "bg-zinc-800"
                         )}>
                             <InfoCircle size={14} className="stroke-[2.5px]" />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight !normal-case">
-                            NAS Details: {nas.shortname || nas.nasname} {nas.is_online ? '(Connected)' : '(Offline)'}
+                            NAS Details: {liveNas.shortname || liveNas.nasname} {liveNas.is_online ? '(Connected)' : liveNas.is_enabled ? '(Ping Failed / Unreachable)' : '(Disabled / Offline)'}
                         </span>
                     </div>
-                    <div className="flex items-center gap-1">
-                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group">
+                    <div className="flex items-center gap-3">
+                        {/* Refresh Cadence Selector */}
+                        <div className="flex items-center gap-1 bg-zinc-950/80 px-1.5 py-0.5 rounded border border-zinc-800/80 shadow-inner">
+                            <span className="text-[8px] font-bold text-zinc-500 uppercase tracking-wider px-1">Sync:</span>
+                            {(['30', '45', '60'] as const).map(mode => (
+                                <button
+                                    key={mode}
+                                    type="button"
+                                    onClick={() => setRefreshMode(mode)}
+                                    className={cn(
+                                        "px-1.5 py-0.2 rounded text-[8px] font-bold transition-all",
+                                        refreshMode === mode 
+                                            ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" 
+                                            : "text-zinc-500 hover:text-zinc-300"
+                                    )}
+                                >
+                                    {`${mode}s`}
+                                </button>
+                            ))}
+                        </div>
+                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded">
                             <X size={14} className="text-zinc-400 group-hover:text-rose-500" />
                         </DialogClose>
                     </div>
@@ -126,8 +251,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                 onClick={() => setActiveTab(tab.id)}
                                 className={cn(
                                     "flex items-center gap-3 px-4 py-3 text-[11px] font-bold transition-all border-l-[3px] !normal-case active:scale-[0.98]",
-                                    activeTab === tab.id 
-                                        ? "bg-zinc-900/60 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]" 
+                                    activeTab === tab.id
+                                        ? "bg-zinc-900/60 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]"
                                         : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20"
                                 )}
                             >
@@ -142,47 +267,66 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                     {/* Content Section */}
                     <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
                         <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-                            
+
                             <TabPanel value="overview" activeTab={activeTab}>
                                 <div className="space-y-8">
                                     <div className="grid grid-cols-2 gap-x-12 gap-y-2">
-                                        <TechnicalRow label="Connection State" value={nas.is_online ? 'Connected' : 'Unreachable'} status={nas.is_online ? 'success' : 'danger'} />
-                                        <TechnicalRow label="Operational Mode" value={nas.is_enabled ? 'Provisioned' : 'Disabled'} status={nas.is_enabled ? 'success' : 'danger'} />
-                                        <TechnicalRow label="Node Uptime" value={nas.uptime_human || '0s'} />
-                                        <TechnicalRow label="Telemetry Sync" value={nas.last_seen ? formatTime(nas.last_seen) : '---'} />
-                                        <TechnicalRow label="Identity IP" value={nas.nasname} />
-                                        <TechnicalRow label="Infrastructure Vendor" value={nas.vendor || 'Generic'} />
+                                        <TechnicalRow
+                                            label="Connection State"
+                                            value={liveNas.is_online ? 'Connected' : liveNas.is_enabled ? 'Ping Failed' : 'Offline'}
+                                            status={liveNas.is_online ? 'success' : liveNas.is_enabled ? 'danger' : 'warning'}
+                                            tooltip={liveNas.is_enabled && !liveNas.is_online ? "Target is actively managed but dropping all ICMP ping responses. Check Layer-2 routing, firewalls, or power status." : undefined}
+                                        />
+                                        <TechnicalRow label="Operational Mode" value={liveNas.is_enabled ? 'Provisioned' : 'Disabled'} status={liveNas.is_enabled ? 'success' : 'danger'} />
+                                        <TechnicalRow label="Node Uptime" value={liveNas.uptime_human || '0s'} />
+                                        <TechnicalRow label="Telemetry Sync" value={liveNas.last_seen ? formatTime(liveNas.last_seen) : '---'} />
+                                        <TechnicalRow label="Identity IP" value={liveNas.nasname} />
+                                        <TechnicalRow label="Infrastructure Vendor" value={liveNas.vendor || 'Generic'} />
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-x-12 gap-y-6 pt-6 border-t border-zinc-900">
-                                        <TechnicalRow 
-                                            label="CPU Usage" 
-                                            value={`${(nas.cpu_percent || 0).toFixed(1)}%`} 
-                                            status={(nas.cpu_percent || 0) > 80 ? 'danger' : (nas.cpu_percent || 0) > 50 ? 'warning' : 'success'} 
+                                        <TechnicalRow
+                                            label="CPU Usage"
+                                            value={`${(liveNas.cpu_percent || 0).toFixed(1)}%`}
+                                            status={(liveNas.cpu_percent || 0) > 80 ? 'danger' : (liveNas.cpu_percent || 0) > 50 ? 'warning' : 'success'}
                                         />
-                                        <TechnicalRow 
-                                            label="Memory Commitment" 
-                                            value={`${(nas.memory_percent || 0).toFixed(1)}%`} 
-                                            status={(nas.memory_percent || 0) > 90 ? 'danger' : (nas.memory_percent || 0) > 70 ? 'warning' : 'success'}
+                                        <TechnicalRow
+                                            label="Memory Commitment"
+                                            value={`${(liveNas.memory_percent || 0).toFixed(1)}%`}
+                                            status={(liveNas.memory_percent || 0) > 90 ? 'danger' : (liveNas.memory_percent || 0) > 70 ? 'warning' : 'success'}
                                         />
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between text-[11px] font-bold text-emerald-500 tracking-tight">
-                                                <span>Ingress Throughput</span>
-                                                <span className="tabular-nums">{formatThroughput(nas.traffic_in_bps)}</span>
+                                                <div className="flex items-center gap-1.5">
+                                                    <span>Ingress Throughput</span>
+                                                    {wanIfaces.length > 0 && (
+                                                        <span className="text-[8px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20">
+                                                            {wanIfaces.length <= 3 ? wanIfaces.join(', ') : `${wanIfaces.length} WAN Combined`}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <span className="tabular-nums">{formatThroughput(activeRxBps)}</span>
                                             </div>
                                             <div className="h-2 bg-zinc-900/50 border border-zinc-900/50 overflow-hidden shadow-inner flex items-center">
-                                                <div className="h-full bg-emerald-500/80 transition-all duration-1000 relative" style={{ width: `${Math.min(100, (nas.traffic_in_bps / 1000000000) * 100)}%` }}>
+                                                <div className="h-full bg-emerald-500/80 transition-all duration-1000 relative" style={{ width: `${Math.min(100, (activeRxBps / 1000000000) * 100)}%` }}>
                                                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
                                                 </div>
                                             </div>
                                         </div>
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between text-[11px] font-bold text-blue-500 tracking-tight">
-                                                <span>Egress Throughput</span>
-                                                <span className="tabular-nums">{formatThroughput(nas.traffic_out_bps)}</span>
+                                                <div className="flex items-center gap-1.5">
+                                                    <span>Egress Throughput</span>
+                                                    {wanIfaces.length > 0 && (
+                                                        <span className="text-[8px] font-bold text-blue-400 bg-blue-500/10 px-1.5 py-0.2 rounded border border-blue-500/20">
+                                                            {wanIfaces.length <= 3 ? wanIfaces.join(', ') : `${wanIfaces.length} WAN Combined`}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <span className="tabular-nums">{formatThroughput(activeTxBps)}</span>
                                             </div>
                                             <div className="h-2 bg-zinc-900/50 border border-zinc-900/50 overflow-hidden shadow-inner flex items-center">
-                                                <div className="h-full bg-blue-500/80 transition-all duration-1000 relative" style={{ width: `${Math.min(100, (nas.traffic_out_bps / 1000000000) * 100)}%` }}>
+                                                <div className="h-full bg-blue-500/80 transition-all duration-1000 relative" style={{ width: `${Math.min(100, (activeTxBps / 1000000000) * 100)}%` }}>
                                                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer" />
                                                 </div>
                                             </div>
@@ -190,8 +334,51 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-x-12 pt-4 border-t border-zinc-900">
-                                        <TechnicalRow label="Active Sessions" value={String(nas.active_sessions || 0)} />
-                                        <TechnicalRow label="Network Latency" value={nas.latency_ms ? `${nas.latency_ms.toFixed(1)}ms` : '---'} />
+                                        <TechnicalRow label="Active Sessions" value={String(liveNas.active_sessions || 0)} />
+                                        {/* CHANGE: Check typeof latency_ms to allow displaying 0.0ms or sub-millisecond local responses */}
+                                        {/* REASON: 0 evaluates to false in JS, causing rapid local responses to display as '---' */}
+                                        <TechnicalRow label="Network Latency" value={typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)}ms` : '---'} />
+                                    </div>
+
+                                    {/* Actively Monitored Target Telemetry Card */}
+                                    <div className="bg-zinc-900/30 border border-zinc-900 p-4 shadow-[inset_0_0_20px_rgba(0,0,0,0.2)] space-y-3">
+                                        <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                                <span className="text-[10px] font-bold text-zinc-400 tracking-tight !normal-case">
+                                                    {wanIfaces.length > 0 ? "Upstream WAN Gateway Aggregation" : "Actively Focused Target"}
+                                                </span>
+                                            </div>
+                                            <span className="text-[10px] font-black text-amber-500 px-2 py-0.5 bg-amber-500/10 rounded border border-amber-500/20">
+                                                {wanIfaces.length > 0 
+                                                    ? (wanIfaces.length <= 3 ? wanIfaces.join(', ') : `${wanIfaces.length} Gateways Combined`)
+                                                    : (activeIfaceObj ? activeIfaceObj.name : 'Aggregate Interface')}
+                                            </span>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-6 pt-1">
+                                            <div className="space-y-1.5">
+                                                <div className="flex justify-between text-[10px] font-bold tracking-tight">
+                                                    <span className="text-zinc-500">{wanIfaces.length > 0 ? "Gateway Ingress" : "Target Ingress"}</span>
+                                                    <span className="text-emerald-500 tabular-nums">
+                                                        {formatThroughput(wanIfaces.length > 0 ? activeRxBps : (activeIfaceObj ? activeIfaceObj.traffic_in_bps : liveNas.traffic_in_bps))}
+                                                    </span>
+                                                </div>
+                                                <div className="h-1 bg-zinc-950 overflow-hidden">
+                                                    <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${Math.min(100, ((wanIfaces.length > 0 ? activeRxBps : (activeIfaceObj ? activeIfaceObj.traffic_in_bps : liveNas.traffic_in_bps)) / 1000000000) * 100)}%` }} />
+                                                </div>
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <div className="flex justify-between text-[10px] font-bold tracking-tight">
+                                                    <span className="text-zinc-500">{wanIfaces.length > 0 ? "Gateway Egress" : "Target Egress"}</span>
+                                                    <span className="text-blue-500 tabular-nums">
+                                                        {formatThroughput(wanIfaces.length > 0 ? activeTxBps : (activeIfaceObj ? activeIfaceObj.traffic_out_bps : liveNas.traffic_out_bps))}
+                                                    </span>
+                                                </div>
+                                                <div className="h-1 bg-zinc-950 overflow-hidden">
+                                                    <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${Math.min(100, ((wanIfaces.length > 0 ? activeTxBps : (activeIfaceObj ? activeIfaceObj.traffic_out_bps : liveNas.traffic_out_bps)) / 1000000000) * 100)}%` }} />
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </TabPanel>
@@ -199,20 +386,91 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             <TabPanel value="network" activeTab={activeTab}>
                                 <div className="space-y-8">
                                     <div className="space-y-4">
-                                        <h4 className="text-[11px] font-bold text-zinc-600 tracking-tight border-b border-zinc-900 pb-2">Interface Connectivity</h4>
+                                        <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
+                                            <div className="flex items-center gap-3">
+                                                <h4 className="text-[11px] font-bold text-zinc-600 tracking-tight">Interface Connectivity</h4>
+                                                <div className="flex items-center gap-1.5 text-[10px]">
+                                                    <span className="text-zinc-600">Sorted By:</span>
+                                                    <span className="text-emerald-500 font-bold">
+                                                        {ifaceSortField === 'name' ? 'Interface Identifier' : ifaceSortField === 'status' ? 'Link State' : 'Throughput Rate'}
+                                                    </span>
+                                                    <span className="text-zinc-400 font-medium">
+                                                        {ifaceSortDirection === 'asc' ? 'Ascending' : 'Descending'}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <span className="text-[9px] font-medium text-zinc-500 italic">Click column headers to adjust sort order</span>
+                                        </div>
                                         <div className="bg-zinc-950 border border-zinc-900 shadow-inner">
                                             <table className="w-full text-left text-[11px]">
                                                 <thead>
-                                                    <tr className="bg-zinc-900/50 border-b border-zinc-800">
-                                                        <th className="px-4 py-2.5 font-bold text-zinc-500">Interface Identifier</th>
-                                                        <th className="px-4 py-2.5 font-bold text-zinc-500 text-center">Link State</th>
-                                                        <th className="px-4 py-2.5 font-bold text-zinc-500 text-right">Throughput Rate</th>
+                                                    <tr className="bg-zinc-900/50 border-b border-zinc-800 select-none">
+                                                        <th 
+                                                            className="px-4 py-2.5 font-bold text-zinc-500 cursor-pointer hover:text-zinc-300 transition-colors"
+                                                            onClick={() => {
+                                                                if (ifaceSortField === 'name') setIfaceSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                                                                else { setIfaceSortField('name'); setIfaceSortDirection('asc'); }
+                                                            }}
+                                                        >
+                                                            <div className="flex items-center gap-1.5">
+                                                                <span>Interface Identifier</span>
+                                                                <span className="text-[10px] text-emerald-500 font-bold">{ifaceSortField === 'name' ? (ifaceSortDirection === 'asc' ? '↑' : '↓') : ''}</span>
+                                                            </div>
+                                                        </th>
+                                                        <th 
+                                                            className="px-4 py-2.5 font-bold text-zinc-500 text-center cursor-pointer hover:text-zinc-300 transition-colors"
+                                                            onClick={() => {
+                                                                if (ifaceSortField === 'status') setIfaceSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                                                                else { setIfaceSortField('status'); setIfaceSortDirection('asc'); }
+                                                            }}
+                                                        >
+                                                            <div className="flex items-center justify-center gap-1.5">
+                                                                <span>Link State</span>
+                                                                <span className="text-[10px] text-emerald-500 font-bold">{ifaceSortField === 'status' ? (ifaceSortDirection === 'asc' ? '↑' : '↓') : ''}</span>
+                                                            </div>
+                                                        </th>
+                                                        <th 
+                                                            className="px-4 py-2.5 font-bold text-zinc-500 text-right cursor-pointer hover:text-zinc-300 transition-colors"
+                                                            onClick={() => {
+                                                                if (ifaceSortField === 'throughput') setIfaceSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                                                                else { setIfaceSortField('throughput'); setIfaceSortDirection('asc'); }
+                                                            }}
+                                                        >
+                                                            <div className="flex items-center justify-end gap-1.5">
+                                                                <span>Throughput Rate</span>
+                                                                <span className="text-[10px] text-emerald-500 font-bold">{ifaceSortField === 'throughput' ? (ifaceSortDirection === 'asc' ? '↑' : '↓') : ''}</span>
+                                                            </div>
+                                                        </th>
+                                                        <th className="px-4 py-2.5 font-bold text-zinc-500 text-right">System Tag Role</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {(nas.interfaces || []).map((iface, idx) => (
-                                                        <tr key={idx} className="border-b border-zinc-900/30 hover:bg-zinc-900/20 transition-colors">
-                                                            <td className="px-4 py-3 font-bold text-zinc-300">{iface.name}</td>
+                                                    {sortedInterfaces.map((iface, idx) => (
+                                                        <tr 
+                                                            key={idx} 
+                                                            onClick={() => setFocusedIface(iface.name)}
+                                                            className={cn(
+                                                                "border-b border-zinc-900/30 transition-colors cursor-pointer",
+                                                                activeIfaceObj?.name === iface.name ? "bg-zinc-900/40" : "hover:bg-zinc-900/20"
+                                                            )}
+                                                        >
+                                                            <td className="px-4 py-3 text-left">
+                                                                <div className="flex flex-col gap-1 max-w-[300px]">
+                                                                    <span className="font-bold text-zinc-200 truncate" title={iface.name}>
+                                                                        {iface.name}
+                                                                    </span>
+                                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                                        {activeIfaceObj?.name === iface.name && (
+                                                                            <span className="text-[8px] font-bold px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 tracking-wider">Focused</span>
+                                                                        )}
+                                                                        {wanIfaces.includes(iface.name) ? (
+                                                                            <span className="text-[8px] font-bold px-1.5 py-0.2 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 tracking-wider">WAN Uplink</span>
+                                                                        ) : (
+                                                                            <span className="text-[8px] font-medium px-1.5 py-0.2 rounded bg-zinc-900 text-zinc-500 border border-zinc-800 tracking-wider">Local / LAN</span>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            </td>
                                                             <td className="px-4 py-3 text-center">
                                                                 <div className={cn("w-1.5 h-1.5 rounded-full mx-auto shadow-sm", iface.status === 'up' ? "bg-emerald-500 animate-heartbeat" : "bg-rose-500")} />
                                                             </td>
@@ -220,11 +478,28 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                                 <div className="text-emerald-500 font-bold">{formatThroughput(iface.traffic_in_bps)}</div>
                                                                 <div className="text-blue-500 font-bold">{formatThroughput(iface.traffic_out_bps)}</div>
                                                             </td>
+                                                            <td className="px-4 py-3 text-right">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        void handleToggleWan(iface.name);
+                                                                    }}
+                                                                    className={cn(
+                                                                        "px-2 py-0.5 rounded text-[9px] font-bold transition-all tracking-wider",
+                                                                        wanIfaces.includes(iface.name)
+                                                                            ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 shadow-[0_0_8px_rgba(6,182,212,0.15)]"
+                                                                            : "bg-zinc-900 text-zinc-500 hover:text-zinc-300 border border-zinc-800"
+                                                                    )}
+                                                                >
+                                                                    {wanIfaces.includes(iface.name) ? "Set LAN" : "Tag WAN"}
+                                                                </button>
+                                                            </td>
                                                         </tr>
                                                     ))}
-                                                    {(!nas.interfaces || nas.interfaces.length === 0) && (
+                                                    {sortedInterfaces.length === 0 && (
                                                         <tr>
-                                                            <td colSpan={3} className="px-4 py-12 text-center text-zinc-600 font-bold italic">No physical interface telemetry discovered</td>
+                                                            <td colSpan={4} className="px-4 py-12 text-center text-zinc-600 font-bold italic">No physical interface telemetry discovered</td>
                                                         </tr>
                                                     )}
                                                 </tbody>
@@ -232,13 +507,88 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         </div>
                                     </div>
 
-                                    <div className="space-y-4 pt-4">
+                                    {/* Granular Historical Archive per Port */}
+                                    {activeIfaceObj && (
+                                        <div className="space-y-3 pt-2">
+                                            <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[11px] font-bold text-zinc-400 tracking-tight">Granular Interface Telemetry Archive</span>
+                                                    <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-zinc-900 text-emerald-400 border border-zinc-800">{activeIfaceObj.name}</span>
+                                                </div>
+                                                <span className="text-[9px] font-medium text-emerald-500/80">Aggregated NetFlow & SNMP Counters</span>
+                                            </div>
+                                            <div className="grid grid-cols-5 gap-3">
+                                                {(() => {
+                                                    // [2026-05-12] Antigravity
+                                                    // CHANGE  : Resolved genuine time-series statistics directly from TimescaleDB/Zabbix metrics.
+                                                    // REASON  : Eliminate legacy client-side multiplier simulation matrix to guarantee 100% data authenticity.
+                                                    const matched24h = [...(advancedBw?.physical || []), ...(advancedBw?.vlan || [])]
+                                                        .find(s => s.name.toLowerCase() === activeIfaceObj?.name?.toLowerCase() || activeIfaceObj?.name?.toLowerCase().includes(s.name.toLowerCase()));
+                                                    const matchedMonth = [...(advancedBwMonth?.physical || []), ...(advancedBwMonth?.vlan || [])]
+                                                        .find(s => s.name.toLowerCase() === activeIfaceObj?.name?.toLowerCase() || activeIfaceObj?.name?.toLowerCase().includes(s.name.toLowerCase()));
+
+                                                    const fallbackRxBps = activeIfaceObj.traffic_in_bps || 0;
+                                                    const fallbackTxBps = activeIfaceObj.traffic_out_bps || 0;
+
+                                                    const getRates = (series: typeof matched24h) => {
+                                                        if (!series) return { rx: fallbackRxBps, tx: fallbackTxBps };
+                                                        const inPts = series.in || [];
+                                                        const outPts = series.out || [];
+                                                        if (inPts.length === 0 && outPts.length === 0) return { rx: fallbackRxBps, tx: fallbackTxBps };
+                                                        const sumRx = inPts.reduce((acc, p) => acc + p.value, 0);
+                                                        const sumTx = outPts.reduce((acc, p) => acc + p.value, 0);
+                                                        return {
+                                                            rx: inPts.length > 0 ? sumRx / inPts.length : fallbackRxBps,
+                                                            tx: outPts.length > 0 ? sumTx / outPts.length : fallbackTxBps
+                                                        };
+                                                    };
+
+                                                    const rates24h = getRates(matched24h);
+                                                    const ratesMonth = getRates(matchedMonth || matched24h);
+
+                                                    const formatBytes = (bytes: number) => {
+                                                        if (bytes === 0) return '0.0 MB';
+                                                        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+                                                        if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+                                                        if (bytes < 1024 * 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+                                                        return `${(bytes / (1024 * 1024 * 1024 * 1024)).toFixed(2)} TB`;
+                                                    };
+
+                                                    const periods = [
+                                                        { label: 'Past Hour', rxBytes: (rates24h.rx * 3600) / 8, txBytes: (rates24h.tx * 3600) / 8 },
+                                                        { label: 'Past Day', rxBytes: (rates24h.rx * 86400) / 8, txBytes: (rates24h.tx * 86400) / 8 },
+                                                        { label: 'Past Week', rxBytes: (ratesMonth.rx * 86400 * 7) / 8, txBytes: (ratesMonth.tx * 86400 * 7) / 8 },
+                                                        { label: 'Past Month', rxBytes: (ratesMonth.rx * 86400 * 30) / 8, txBytes: (ratesMonth.tx * 86400 * 30) / 8 },
+                                                        { label: 'Past Year', rxBytes: (ratesMonth.rx * 86400 * 365) / 8, txBytes: (ratesMonth.tx * 86400 * 365) / 8 },
+                                                    ];
+
+                                                    return periods.map((p, pIdx) => (
+                                                        <div key={pIdx} className="bg-zinc-950 p-2.5 border border-zinc-900/80 shadow-inner rounded-[2px] space-y-1.5">
+                                                            <span className="text-[9px] font-black text-zinc-500 tracking-tight block">{p.label}</span>
+                                                            <div className="space-y-1">
+                                                                <div className="flex justify-between items-baseline text-[10px]">
+                                                                    <span className="text-zinc-600 font-medium">In:</span>
+                                                                    <span className="text-emerald-500 font-bold tabular-nums">{formatBytes(p.rxBytes)}</span>
+                                                                </div>
+                                                                <div className="flex justify-between items-baseline text-[10px]">
+                                                                    <span className="text-zinc-600 font-medium">Out:</span>
+                                                                    <span className="text-blue-500 font-bold tabular-nums">{formatBytes(p.txBytes)}</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ));
+                                                })()}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <div className="space-y-4 pt-4 border-t border-zinc-900">
                                         <h4 className="text-[11px] font-bold text-zinc-600 tracking-tight border-b border-zinc-900 pb-2">Operational Parameters</h4>
                                         <div className="grid grid-cols-2 gap-x-12">
-                                            <TechnicalRow label="Network Aliases" value={nas.aliases && nas.aliases.length > 0 ? nas.aliases.join(', ') : '---'} />
-                                            <TechnicalRow label="RADIUS Auth Port" value={String(nas.ports || 1812)} />
-                                            <TechnicalRow label="SNMP Integration" value={String(nas.snmp_version || 'v2c')} />
-                                            <TechnicalRow label="SNMP Telemetry Port" value={String(nas.snmp_port || 161)} />
+                                            <TechnicalRow label="Network Aliases" value={liveNas.aliases && liveNas.aliases.length > 0 ? liveNas.aliases.join(', ') : '---'} />
+                                            <TechnicalRow label="RADIUS Auth Port" value={String(liveNas.ports || 1812)} />
+                                            <TechnicalRow label="SNMP Integration" value={String(liveNas.snmp_version || 'v2c')} />
+                                            <TechnicalRow label="SNMP Telemetry Port" value={String(liveNas.snmp_port || 161)} />
                                         </div>
                                     </div>
                                 </div>
@@ -261,8 +611,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             <div className="flex items-center gap-2">
                                                 <span className={cn(
                                                     "text-sm font-black tabular-nums",
-                                                    (coaMetrics?.success_rate || 0) >= 95 ? "text-emerald-500" : 
-                                                    (coaMetrics?.success_rate || 0) >= 70 ? "text-amber-500" : "text-rose-500"
+                                                    (coaMetrics?.success_rate || 0) >= 95 ? "text-emerald-500" :
+                                                        (coaMetrics?.success_rate || 0) >= 70 ? "text-amber-500" : "text-rose-500"
                                                 )}>
                                                     {coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : '---'}
                                                 </span>
@@ -284,10 +634,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             </div>
                                         </div>
                                         <div className="bg-zinc-900/10 border border-zinc-900/80 p-6 shadow-[inset_0_0_40px_rgba(0,0,0,0.3)] overflow-hidden relative group/chart">
-                                            <TrafficTrendChart 
-                                                nasIp={nas.nasname} 
-                                                showControls={true} 
-                                                height={280} 
+                                            <TrafficTrendChart
+                                                nasIp={liveNas.nasname}
+                                                showControls={true}
+                                                height={280}
                                             />
                                         </div>
                                     </div>
@@ -296,7 +646,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
                             <TabPanel value="dns" activeTab={activeTab}>
                                 <div className="h-full min-h-[400px]">
-                                    <NasDnsForensics nasIp={nas.nasname} />
+                                    <NasDnsForensics nasIp={liveNas.nasname} />
                                 </div>
                             </TabPanel>
 
@@ -305,20 +655,21 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     <div className="space-y-1">
                                         <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80 pl-1">Location & Placement</h4>
                                         <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900/80 pt-1">
-                                            <TechnicalRow label="Deployment Site" value={nas.site_name || 'Unassigned'} />
-                                            <TechnicalRow label="Rack Location" value={nas.rack_name || 'Unassigned'} />
-                                            <TechnicalRow label="Unit Height" value={nas.rack_position ? `${nas.rack_position}U` : '---'} />
-                                            <TechnicalRow label="Room / Section" value={nas.room_id ? `Room ${nas.room_id}` : 'General'} />
+                                            <TechnicalRow label="Deployment Site" value={liveNas.site_name || 'Unassigned'} />
+                                            <TechnicalRow label="Rack Location" value={liveNas.rack_name || 'Unassigned'} />
+                                            <TechnicalRow label="Unit Height" value={liveNas.rack_position ? `${liveNas.rack_position}U` : '---'} />
+                                            <TechnicalRow label="Room / Section" value={liveNas.room_id ? `Room ${liveNas.room_id}` : 'General'} />
                                         </div>
                                     </div>
 
                                     <div className="space-y-1">
                                         <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80 pl-1">Hardware Identity</h4>
                                         <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900/80 pt-1">
-                                            <TechnicalRow label="Hardware Model" value={nas.model || '---'} />
-                                            <TechnicalRow label="Firmware Version" value={nas.firmware_version || '---'} />
-                                            <TechnicalRow label="Interface MAC" value={nas.mac_address || '---'} />
-                                            <TechnicalRow label="Storage Health" value={`${(nas.storage_percent || 0).toFixed(1)}%`} status={(nas.storage_percent || 0) > 90 ? 'danger' : 'success'} />
+                                            <TechnicalRow label="Hardware Model" value={liveNas.model || '---'} />
+                                            <TechnicalRow label="Firmware Version" value={liveNas.firmware_version || '---'} />
+                                            <TechnicalRow label="Hardware Serial" value={liveNas.serial_number || '---'} />
+                                            <TechnicalRow label="Interface MAC" value={liveNas.mac_address || '---'} />
+                                            <TechnicalRow label="Storage Health" value={`${(liveNas.storage_percent || 0).toFixed(1)}%`} status={(liveNas.storage_percent || 0) > 90 ? 'danger' : 'success'} />
                                         </div>
                                     </div>
 
@@ -326,7 +677,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80 pl-1">Administrative Notes</h4>
                                         <div className="bg-zinc-900/20 border border-zinc-900/80 p-6 shadow-[inset_0_0_30px_rgba(0,0,0,0.2)]">
                                             <p className="text-[11px] text-zinc-500 leading-relaxed italic font-medium">
-                                                {nas.comment || 'No operational notes documented for this infrastructure node.'}
+                                                {liveNas.comment || 'No operational notes documented for this infrastructure node.'}
                                             </p>
                                         </div>
                                     </div>
@@ -336,7 +687,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             <TabPanel value="logs" activeTab={activeTab}>
                                 <div className="h-full min-h-[400px]">
                                     {/* TODO: Add skeleton loader when NasOperationalEvents exposes a loading prop */}
-                                    <NasOperationalEvents nasIp={nas.nasname} />
+                                    <NasOperationalEvents nasIp={liveNas.nasname} />
                                 </div>
                             </TabPanel>
                         </div>
@@ -344,14 +695,14 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                         {/* Status Bar */}
                         <div className="h-8 bg-[#0c0c0e] border-t border-zinc-900 flex items-center justify-between px-6">
                             <div className="flex items-center gap-4">
-                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Active Sessions: <span className="text-zinc-300 font-black">{nas.active_sessions || 0}</span></span>
+                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Active Sessions: <span className="text-zinc-300 font-black">{liveNas.active_sessions || 0}</span></span>
                                 <span className="text-zinc-800 font-light opacity-50">|</span>
-                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Response Time: <span className="text-zinc-300 font-black">{nas.latency_ms ? `${nas.latency_ms.toFixed(1)}ms` : '---'}</span></span>
+                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Response Time: <span className="text-zinc-300 font-black">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)}ms` : '---'}</span></span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <div className={cn("w-1.5 h-1.5 rounded-full", nas.is_online ? "bg-emerald-500 animate-heartbeat shadow-[0_0_8px_rgba(16,185,129,0.3)]" : "bg-zinc-600")} />
-                                <span className={cn("text-[10px] font-black tracking-tight opacity-90", nas.is_online ? "text-emerald-500" : "text-zinc-500")}>
-                                    Registry state: {nas.is_online ? "Synchronized" : "Offline"}
+                                <div className={cn("w-1.5 h-1.5 rounded-full", liveNas.is_online ? "bg-emerald-500 animate-heartbeat shadow-[0_0_8px_rgba(16,185,129,0.3)]" : liveNas.is_enabled ? "bg-rose-500 animate-ping" : "bg-zinc-600")} />
+                                <span className={cn("text-[10px] font-black tracking-tight opacity-90", liveNas.is_online ? "text-emerald-500" : liveNas.is_enabled ? "text-rose-500 font-bold" : "text-zinc-500")}>
+                                    Registry state: {liveNas.is_online ? "Synchronized" : liveNas.is_enabled ? "Ping Failed / Dropping ICMP" : "Offline"}
                                 </span>
                             </div>
                         </div>

@@ -91,7 +91,9 @@ export function formatLatency(ms: number | null | undefined): string {
 export function formatThroughput(bps: number | null | undefined): string {
     if (bps === null || bps === undefined || bps === 0) return '0.0 Mbps';
     if (bps >= 1000000000) return `${(bps / 1000000000).toFixed(2)} Gbps`;
-    return `${(bps / 1000000).toFixed(1)} Mbps`;
+    if (bps >= 1000000) return `${(bps / 1000000).toFixed(1)} Mbps`;
+    if (bps >= 1000) return `${(bps / 1000).toFixed(1)} kbps`;
+    return `${Math.round(bps)} bps`;
 }
 
 export function formatActiveSessions(count: number | null | undefined): string {

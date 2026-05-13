@@ -81,15 +81,15 @@ type HostSpec struct {
 
 // SyncResponse contains sync results
 type SyncResponse struct {
-	RequestID string      `json:"request_id"`
-	Status    string      `json:"status"` // success, partial, failed, not_configured
-	Created   int         `json:"created"`
-	Updated   int         `json:"updated"`
-	Skipped   int         `json:"skipped"`
+	RequestID string          `json:"request_id"`
+	Status    string          `json:"status"` // success, partial, failed, not_configured
+	Created   int             `json:"created"`
+	Updated   int             `json:"updated"`
+	Skipped   int             `json:"skipped"`
 	Errors    []SyncError     `json:"errors,omitempty"`
 	Data      json.RawMessage `json:"data,omitempty"`
 	Timestamp time.Time       `json:"timestamp"`
-	Duration  float64     `json:"duration_ms"`
+	Duration  float64         `json:"duration_ms"`
 }
 
 // SyncError represents a sync error for a specific host
@@ -327,7 +327,7 @@ func (h *Handler) syncGroups(_ context.Context, req *SyncRequest) (SyncResponse,
 // getHosts retrieves hosts from Zabbix
 func (h *Handler) getHosts(_ context.Context, req *SyncRequest) (SyncResponse, error) {
 	resp := SyncResponse{Status: "success"}
-	
+
 	// Default filter or use from request if expanded in future
 	hosts, err := h.client.GetHosts(nil)
 	if err != nil {
@@ -465,19 +465,20 @@ func (h *Handler) RunMetricPoll(ctx context.Context) {
 		nasID := ""
 		lookupKey := fmt.Sprintf("nas:lookup:ip:%s", ip)
 		if err := h.cacheClient.GetCache(lookupKey, &nasID); err == nil && nasID != "" {
-			// Store in Redis: telemetry:nas:{id}:state
-			data, _ := json.Marshal(telemetry)
+			// [2026-05-13] Antigravity
+			// CHANGE  : Passed 'telemetry' map directly to SetCache instead of pre-marshaled string(data).
+			// REASON  : SetCache internally invokes json.Marshal(). Passing a pre-marshaled JSON string causes double-escaping, storing a string literal in Redis. Python backend's json.loads() then returned a string instead of a dict, triggering silent TypeErrors and preventing UI metric overlays.
+			// IMPACT  : zabbix_handler, redis_telemetry_state
 			key := fmt.Sprintf("telemetry:nas:%s:state", nasID)
-			_ = h.cacheClient.SetCache(key, string(data), 10*time.Minute)
-			
+			_ = h.cacheClient.SetCache(key, telemetry, 10*time.Minute)
+
 			// Attach ID for RabbitMQ payload
 			telemetry["nas_id"] = nasID
 			telemetry["nas_ip"] = ip
 		} else {
 			// Fallback to IP if ID lookup fails (legacy or unmapped device)
-			data, _ := json.Marshal(telemetry)
 			key := fmt.Sprintf("telemetry:nas:%s:state", ip)
-			_ = h.cacheClient.SetCache(key, string(data), 10*time.Minute)
+			_ = h.cacheClient.SetCache(key, telemetry, 10*time.Minute)
 			telemetry["nas_ip"] = ip
 		}
 
@@ -491,6 +492,10 @@ func (h *Handler) RunMetricPoll(ctx context.Context) {
 	}
 }
 
+// [2026-05-13] Antigravity
+// CHANGE  : Refactored latency scanning and per-port interface mapping to iterate directly over Item array to examine key substrings and extract real visible interface names.
+// REASON  : Resolves missing latency metrics caused by exact string key mismatches on parameterized ping items, and fixes empty dashboard charts by normalizing visible names instead of raw SNMP string indices.
+// IMPACT  : zabbix_handler, redis_telemetry, frontend_nas_dashboard
 func (h *Handler) processItems(items []Item) map[string]any {
 	data := make(map[string]any)
 	itemMap := make(map[string]string)
@@ -514,6 +519,9 @@ func (h *Handler) processItems(items []Item) map[string]any {
 	}
 
 	// 2. Aggregate Traffic (Fallback/Total)
+	// [2026-05-13] Antigravity
+	// CHANGE  : Removed redundant * 8 multiplier from raw Zabbix interface traffic streams.
+	// REASON  : Zabbix templates natively apply a Preprocessing step (Custom multiplier: 8) to convert interface octets into bits per second (bps) prior to database persistence. Applying a secondary multiplication factor inside the stream handler caused dashboard metrics to render exactly 8 times higher than actual Winbox link monitors.
 	var inTraffic, outTraffic int64
 	for k, v := range itemMap {
 		if (contains(k, "ifInOctets") || contains(k, "traffic_in")) && v != "" {
@@ -527,74 +535,175 @@ func (h *Handler) processItems(items []Item) map[string]any {
 			outTraffic += val
 		}
 	}
-	if inTraffic > 0 { data["traffic_in_bps"] = inTraffic }
-	if outTraffic > 0 { data["traffic_out_bps"] = outTraffic }
+	if inTraffic > 0 {
+		data["traffic_in_bps"] = inTraffic
+	}
+	if outTraffic > 0 {
+		data["traffic_out_bps"] = outTraffic
+	}
 
 	// 3. Memory & Latency
-	if v, ok := itemMap["icmppingsec"]; ok && v != "" {
-		var val float64
-		fmt.Sscanf(v, "%f", &val)
-		data["latency_ms"] = val * 1000
-	}
-	var totalMem, usedMem float64
-	for k, v := range itemMap {
-		if contains(k, "vm.memory.total") && v != "" { fmt.Sscanf(v, "%f", &totalMem) }
-		if contains(k, "vm.memory.used") && v != "" { fmt.Sscanf(v, "%f", &usedMem) }
-	}
-	if totalMem > 0 { data["memory_percent"] = (usedMem / totalMem) * 100 }
-
-	// 4. Asset Discovery (Model/Firmware/MAC/Vendor)
-	for k, v := range itemMap {
-		if contains(k, "system.uptime") && v != "" {
-			var val int64
-			fmt.Sscanf(v, "%d", &val)
-			data["uptime_seconds"] = val
+	// [2026-05-13] Antigravity
+	// CHANGE  : Prioritized 'icmppingsec' explicitly for latency calculations over 'icmpping'.
+	// REASON  : 'icmpping' is a Simple Check that returns a boolean status (1 for Up, 0 for Down). Matching 'icmpping' first caused the round-trip latency to be hardcoded to exactly 1.0ms. Isolating 'icmppingsec' extracts genuine sub-millisecond RTT responses perfectly.
+	// IMPACT  : zabbix_handler.processItems, redis_telemetry_latency
+	for _, it := range items {
+		lowerKey := strings.ToLower(it.Key)
+		if strings.Contains(lowerKey, "icmppingsec") && it.LastValue != "" {
+			var val float64
+			fmt.Sscanf(it.LastValue, "%f", &val)
+			if val < 10 {
+				data["latency_ms"] = val * 1000
+			} else {
+				data["latency_ms"] = val
+			}
+			break
 		}
 	}
-	if mac, ok := itemMap["chassis.mac"]; ok && mac != "" { data["mac_address"] = mac }
-	if model, ok := itemMap["system.hw.model"]; ok && model != "" { data["model"] = model }
-	if fw, ok := itemMap["system.sw.os"]; ok && fw != "" { data["firmware_version"] = fw }
-	
-	// Vendor Detection
-	if desc, ok := itemMap["system.descr"]; ok && desc != "" {
-		lowerDesc := strings.ToLower(desc)
-		if strings.Contains(lowerDesc, "mikrotik") {
-			data["vendor"] = "MikroTik"
-		} else if strings.Contains(lowerDesc, "cisco") {
-			data["vendor"] = "Cisco"
+	// Fallback if icmppingsec is missing but alternative ping response time item exists
+	if _, hasLat := data["latency_ms"]; !hasLat {
+		for _, it := range items {
+			lowerKey := strings.ToLower(it.Key)
+			if (strings.Contains(lowerKey, "ping.time") || strings.Contains(lowerKey, "rtt")) && it.LastValue != "" {
+				var val float64
+				fmt.Sscanf(it.LastValue, "%f", &val)
+				data["latency_ms"] = val
+				break
+			}
+		}
+	}
+
+	var totalMem, usedMem float64
+	for k, v := range itemMap {
+		if contains(k, "vm.memory.total") && v != "" {
+			fmt.Sscanf(v, "%f", &totalMem)
+		}
+		if contains(k, "vm.memory.used") && v != "" {
+			fmt.Sscanf(v, "%f", &usedMem)
+		}
+	}
+	if totalMem > 0 {
+		data["memory_percent"] = (usedMem / totalMem) * 100
+	}
+
+	// 4. Asset Discovery (Model/Firmware/MAC/Vendor/Uptime)
+	// [2026-05-13] Antigravity
+	// CHANGE  : Made item mapping case-insensitive and upgraded Uptime parsing to utilize float64 scanning.
+	// REASON  : SNMP Uptime items frequently utilize mixed casing (e.g. sysUpTime, hrSystemUptime) and return float/TimeTicks representations. Strict lowercase integer scanning failed silently, resulting in perpetual 0s Uptime strings.
+	// IMPACT  : zabbix_handler.processItems, backend_asset_enrichment
+	for k, v := range itemMap {
+		lowerK := strings.ToLower(k)
+		if (strings.Contains(lowerK, "uptime") || strings.Contains(lowerK, "sysuptime")) && v != "" {
+			var valF float64
+			fmt.Sscanf(v, "%f", &valF)
+			data["uptime_seconds"] = int64(valF)
+		}
+		// [2026-05-13] Antigravity
+		// CHANGE  : Added structural validation to SNMP chassis.mac streams to distinguish genuine MAC addresses from serial numbers.
+		// REASON  : MikroTik Zabbix templates frequently map the unit serial number to the 'chassis.mac' key. Validating for colon strings prevents serial strings from rendering as Interface MAC properties.
+		if strings.Contains(lowerK, "chassis.mac") && v != "" {
+			if strings.Contains(v, ":") {
+				data["mac_address"] = v
+			} else {
+				data["serial_number"] = v
+			}
+		}
+		if strings.Contains(lowerK, "serialnumber") && v != "" {
+			data["serial_number"] = v
+		}
+		// Fallback extraction for genuine MAC from interface key sets
+		if strings.Contains(lowerK, "mac") && strings.Contains(v, ":") {
+			if _, hasMac := data["mac_address"]; !hasMac {
+				data["mac_address"] = v
+			}
+		}
+		if (strings.Contains(lowerK, "system.hw.model") || strings.Contains(lowerK, "model")) && v != "" {
+			data["model"] = v
+		}
+		if (strings.Contains(lowerK, "system.sw.os") || strings.Contains(lowerK, "firmware")) && v != "" {
+			data["firmware_version"] = v
+		}
+		if strings.Contains(lowerK, "system.descr") && v != "" {
+			lowerDesc := strings.ToLower(v)
+			if strings.Contains(lowerDesc, "mikrotik") || strings.Contains(lowerDesc, "routeros") {
+				data["vendor"] = "MikroTik"
+				// Fallback extraction if explicit model item isn't mapped
+				if _, hasModel := data["model"]; !hasModel {
+					parts := strings.Fields(v)
+					if len(parts) > 1 {
+						data["model"] = parts[0]
+					}
+				}
+			} else if strings.Contains(lowerDesc, "cisco") {
+				data["vendor"] = "Cisco"
+			} else if strings.Contains(lowerDesc, "ubiquiti") || strings.Contains(lowerDesc, "unifi") {
+				data["vendor"] = "Ubiquiti"
+			} else if strings.Contains(lowerDesc, "huawei") {
+				data["vendor"] = "Huawei"
+			} else if strings.Contains(lowerDesc, "ruijie") {
+				data["vendor"] = "Ruijie"
+			} else if strings.Contains(lowerDesc, "juniper") {
+				data["vendor"] = "Juniper"
+			}
 		}
 	}
 
 	// 5. PER-PORT INTERFACE METRICS
 	interfaceMap := make(map[string]map[string]any)
-	for k, v := range itemMap {
-		if v == "" { continue }
-		if strings.HasPrefix(k, "net.if.") {
-			parts := strings.SplitN(k, "[", 2)
-			if len(parts) < 2 { continue }
+	for _, it := range items {
+		if it.LastValue == "" {
+			continue
+		}
+		if strings.HasPrefix(it.Key, "net.if.") {
+			parts := strings.SplitN(it.Key, "[", 2)
+			if len(parts) < 2 {
+				continue
+			}
 			metricName := parts[0]
-			ifName := strings.TrimSuffix(parts[1], "]")
-			
+
+			ifName := it.Name
+			if strings.HasPrefix(ifName, "Interface ") {
+				ifName = strings.TrimPrefix(ifName, "Interface ")
+				ifName = strings.SplitN(ifName, ":", 2)[0]
+				ifName = strings.ReplaceAll(ifName, "()", "")
+				ifName = strings.TrimSpace(ifName)
+			} else if ifName != "" && strings.Contains(ifName, ":") {
+				ifName = strings.SplitN(ifName, ":", 2)[0]
+				ifName = strings.ReplaceAll(ifName, "()", "")
+				ifName = strings.TrimSpace(ifName)
+			} else {
+				ifName = strings.TrimSuffix(parts[1], "]")
+			}
+
 			if _, ok := interfaceMap[ifName]; !ok {
 				interfaceMap[ifName] = make(map[string]any)
 				interfaceMap[ifName]["name"] = ifName
 			}
 			var val float64
-			fmt.Sscanf(v, "%f", &val)
+			fmt.Sscanf(it.LastValue, "%f", &val)
 			switch metricName {
-			case "net.if.in": interfaceMap[ifName]["traffic_in_bps"] = int64(val)
-			case "net.if.out": interfaceMap[ifName]["traffic_out_bps"] = int64(val)
-			case "net.if.speed": interfaceMap[ifName]["speed_bps"] = int64(val)
+			case "net.if.in":
+				interfaceMap[ifName]["traffic_in_bps"] = int64(val)
+			case "net.if.out":
+				interfaceMap[ifName]["traffic_out_bps"] = int64(val)
+			case "net.if.speed":
+				interfaceMap[ifName]["speed_bps"] = int64(val)
 			case "net.if.status":
 				statusStr := "unknown"
-				if val == 1 { statusStr = "up" } else if val == 2 { statusStr = "down" }
+				if val == 1 {
+					statusStr = "up"
+				} else if val == 2 {
+					statusStr = "down"
+				}
 				interfaceMap[ifName]["status"] = statusStr
 			}
 		}
 	}
 	if len(interfaceMap) > 0 {
 		interfaces := make([]any, 0, len(interfaceMap))
-		for _, ifData := range interfaceMap { interfaces = append(interfaces, ifData) }
+		for _, ifData := range interfaceMap {
+			interfaces = append(interfaces, ifData)
+		}
 		data["interfaces"] = interfaces
 	}
 

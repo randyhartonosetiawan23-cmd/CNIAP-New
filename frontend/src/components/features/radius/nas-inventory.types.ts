@@ -21,6 +21,7 @@ export type NasRow = Nas & {
     vendor?: string;
     model?: string;
     firmware_version?: string;
+    serial_number?: string;
     mac_address?: string;
     active_sessions?: number;
     interfaces?: Array<{

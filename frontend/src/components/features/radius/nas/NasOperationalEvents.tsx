@@ -168,7 +168,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000 }: NasOper
             <div className="px-6 py-2.5 border-t border-zinc-800/40 bg-zinc-950/40 flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     <span className="text-[10px] text-zinc-600 font-bold tracking-tight">
-                        Stream Status: <span className="text-emerald-500">Active</span>
+                        Stream Status: {loading ? <span className="text-amber-500 animate-pulse">Synchronizing</span> : <span className="text-emerald-500">Synchronized</span>}
                     </span>
                     <span className="text-[10px] text-zinc-700 font-bold tracking-tight">
                         Interval: {refreshInterval/1000}s

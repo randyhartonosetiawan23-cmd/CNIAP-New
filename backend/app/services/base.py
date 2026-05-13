@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.sql import func
 from sqlmodel import SQLModel, select
 from structlog import get_logger
@@ -201,7 +202,17 @@ class CRUDBase[
             if hasattr(value, "get_secret_value"):
                 value = value.get_secret_value()  # noqa: PLW2901
 
+            # [2026-05-13] Antigravity
+            # CHANGE  : Enforce explicit flag_modified on mutable JSON/array attributes during CRUD update.
+            # REASON  : SQLAlchemy/SQLModel unit-of-work fails to detect inline modifications or dictionary reassignments on JSONB columns natively without manual dirty marking.
+            # IMPACT  : database_persistence, nas_interface_info, jsonb_columns
+            # REF     : TELEMETRY-WAN-PERSISTENCE
             setattr(db_obj, field, value)
+            if isinstance(value, (dict, list)):
+                try:
+                    flag_modified(db_obj, field)
+                except Exception:
+                    pass
 
         # Audit ringan: updated_at & updated_by (kalau ada di model)
         if hasattr(db_obj, "updated_at"):

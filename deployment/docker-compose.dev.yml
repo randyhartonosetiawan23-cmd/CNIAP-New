@@ -71,10 +71,14 @@ services:
       POSTGRES_RANDOM_PAGE_COST: ${POSTGRES_RANDOM_PAGE_COST:-1.1}
       POSTGRES_EFFECTIVE_IO_CONCURRENCY: ${POSTGRES_EFFECTIVE_IO_CONCURRENCY:-200}
       POSTGRES_WORK_MEM: ${POSTGRES_WORK_MEM:-16MB}
-    # [PERF 2026-02-25] Override max_connections from default 100 → 300 for 5000+ user capacity
-    # [PERF 2026-04-25] Updated tuning for 2026.4 infrastructure
+    # [PERF 2026-05-13] Optimized for 4-core CPU + HDD + 32GB RAM (3000-4000 devices)
+    # Tuning priorities:
+    # 1. HDD-friendly random_page_cost (increase from 1.1 to 2.5)
+    # 2. CPU-limited worker_concurrency (reduce from 3 to 2)
+    # 3. Memory-efficient (increase work_mem for better sort/hash performance)
+    # 4. Larger buffers to reduce HDD I/O
     command: >-
-      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 300 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=256MB -c random_page_cost=1.1 -c effective_io_concurrency=200 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=500 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=2ms -c autovacuum_max_workers=3 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
+      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 400 -c shared_buffers=4GB -c effective_cache_size=12GB -c work_mem=64MB -c maintenance_work_mem=512MB -c random_page_cost=2.5 -c effective_io_concurrency=50 -c checkpoint_completion_target=0.9 -c max_wal_size=8GB -c min_wal_size=2GB -c wal_buffers=32MB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=1000 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=5ms -c autovacuum_max_workers=2 -c max_worker_processes=2 -c max_parallel_workers_per_gather=2 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
     deploy:
       resources:
         limits:
@@ -88,11 +92,16 @@ services:
   redis:
     <<: *service_defaults
     init: true
-    # [PERF] Redis 8.6.2: 30% faster caching, FT.HYBRID, atomic slot migration
+    # [PERF 2026-05-13] Optimized for 32GB RAM + high-frequency telemetry
+    # Tuning priorities:
+    # 1. Allocate 2GB for telemetry cache (from 96MB)
+    # 2. Use volatile-ttl for time-series data (auto-evict old telemetry)
+    # 3. Disable AOF (HDD bottleneck, rely on Redis for cache only)
+    # 4. Less frequent saves to reduce HDD I/O
     image: redis:8.6.2-alpine
     container_name: cniap-v2-cache-redis
     restart: unless-stopped
-    command: redis-server --maxmemory 96mb --maxmemory-policy allkeys-lru --requirepass "${REDIS_PASSWORD:-dev_redis_pass_2025}" --tls-port 6379 --port 0 --tls-cert-file /etc/redis/certs/server.crt --tls-key-file /etc/redis/certs/server.key --tls-ca-cert-file /etc/redis/certs/ca.crt --tls-auth-clients optional
+    command: redis-server --maxmemory 2gb --maxmemory-policy volatile-ttl --requirepass "${REDIS_PASSWORD:-dev_redis_pass_2025}" --tls-port 6379 --port 0 --tls-cert-file /etc/redis/certs/server.crt --tls-key-file /etc/redis/certs/server.key --tls-ca-cert-file /etc/redis/certs/ca.crt --tls-auth-clients optional --save 900 1 --save 1800 10 --save 3600 100 --appendonly no
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
@@ -112,8 +121,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
-          memory: 128M
+          cpus: "1.0"  # Increased from 0.5
+          memory: 3GB  # Increased from 128M (2GB cache + overhead)
+        reservations:
+          memory: 512M  # Minimum for 2GB cache
     networks:
       - nms_bridge_2026
 
@@ -323,12 +334,15 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
+          cpus: "1.0"  # Increased from 0.5 for NetFlow/telemetry
+          memory: 512M  # Increased from 256M
+        reservations:
           memory: 256M
 
   # ==================================================================
   # 3B. GO AUTOMATION ENGINE
   # Role: Config Deployment, CoA, SNMP High-Frequency Polling
+  # [PERF 2026-05-13] Increased resources for higher SNMP concurrency (temporary before Rust migration)
   # ==================================================================
   go_engine:
     init: true
@@ -347,8 +361,11 @@ services:
     #   - "127.0.0.1:8091:8091" # HTTP API - internal only
     environment:
       RABBITMQ_GO_QUEUE: "go_engine_jobs"
+      # [PERF] Increased SNMP concurrency for 3000+ devices
+      SNMP_CONCURRENCY: "200"  # From 50
+      SNMP_POLLING_INTERVAL: "30"  # From 10s (reduce CPU load)
+      SNMP_TIMEOUT: "10"  # From 5s (HDD-friendly)
       SNMP_COMMUNITY: "${SNMP_DEFAULT_COMMUNITY:-cniap_dev_2025}"
-      SNMP_TIMEOUT: "5"
       SSH_TIMEOUT: "30"
       LOG_LEVEL: "info"
     depends_on:
@@ -372,8 +389,10 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
-          memory: 256M
+          cpus: "2.0"  # Increased for high SNMP concurrency
+          memory: 1GB
+        reservations:
+          memory: 512M
 
   frontend:
     init: true

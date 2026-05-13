@@ -82,15 +82,20 @@ def _orjson_deserializer(json_str: str | bytes) -> Any:
 # 2. DATABASE ENGINE CONFIGURATION
 # ==============================================================================
 
-# [PERF] Connection Pool Configuration
-POOL_SIZE = getattr(settings, "DB_POOL_SIZE", 20)
-MAX_OVERFLOW = getattr(settings, "DB_MAX_OVERFLOW", 10)
-POOL_RECYCLE = getattr(settings, "DB_POOL_RECYCLE", 3600)  # 1 hour
+# [PERF 2026-05-13] Optimized for 4-core CPU + 32GB RAM + 3000-4000 devices
+# Tuning priorities:
+# 1. Higher pool size for concurrent operations (400 max connections)
+# 2. Larger overflow for burst traffic
+# 3. Shorter recycle to prevent stale connections
+# 4. Longer timeout for HDD query delays
+POOL_SIZE = getattr(settings, "DB_POOL_SIZE", 100)  # Increased from 20
+MAX_OVERFLOW = getattr(settings, "DB_MAX_OVERFLOW", 150)  # Increased from 10
+POOL_RECYCLE = getattr(settings, "DB_POOL_RECYCLE", 1800)  # 30 min (from 1 hour)
 POOL_TIMEOUT = getattr(
     settings,
     "DB_POOL_TIMEOUT",
-    30,
-)  # [RESILIENCE] Timeout for acquiring connection
+    60,
+)  # Increased from 30s (HDD queries slower)
 POOL_PRE_PING = getattr(settings, "DB_POOL_PRE_PING", True)  # Self-healing
 
 # [OWASP A03] Query Safety Configuration

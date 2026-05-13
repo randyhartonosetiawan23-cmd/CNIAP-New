@@ -22,6 +22,7 @@ from app.api.v1.endpoints import (
     login,
     metrics,
     monitoring,
+    nas_interface_api,  # [PERF 2026-05-13] Port-level monitoring
     notifications,
     organization_api,
     profile_api,
@@ -145,6 +146,13 @@ api_router.include_router(
     radius_domain_router.router,
     prefix="/radius",
     tags=["Radius"],
+    dependencies=_scope_guard + get_rate_limit_dependencies("write"),
+)
+# [PERF 2026-05-13] Port-level monitoring endpoints
+api_router.include_router(
+    nas_interface_api.router,
+    prefix="/radius/nas",
+    tags=["NAS Interface Monitoring"],
     dependencies=_scope_guard + get_rate_limit_dependencies("write"),
 )
 api_router.include_router(

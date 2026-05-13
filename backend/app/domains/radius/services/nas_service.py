@@ -191,6 +191,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "rack_name": row.get("rack_name"),
             "vendor": getattr(nas_obj, "vendor", None),
             "model": getattr(nas_obj, "model", None),
+            "serial_number": getattr(nas_obj, "serial_number", None),
         }
 
         # 2. Overlay with Redis/Zabbix High-Frequency Data
@@ -207,9 +208,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 "latency_ms": ("latency_ms", float),
                 "last_seen": ("last_seen", str),
                 "mac_address": ("mac_address", str),
+                "serial_number": ("serial_number", str),
                 "vendor": ("vendor", str),
                 "model": ("model", str),
                 "firmware_version": ("firmware_version", str),
+                "interfaces": ("interfaces", list),
             }
             for target_key, (source_key, type_cast) in mapping.items():
                 if source_key in raw_tel:
@@ -261,18 +264,36 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             if zbx_data:
                 tel_data.update(zbx_data)
 
-                # Sync discovered assets if present
-                assets_changed = False
-                if "mac_address" in zbx_data and zbx_data["mac_address"] != nas_obj.management_mac:
-                    nas_obj.management_mac = zbx_data["mac_address"]
-                    assets_changed = True
-
-                if assets_changed and session:
-                    session.add(nas_obj)
+        # [TRUTH & CONSISTENCY] If device is disabled, enforce offline/cleared state
+        if not nas_obj.is_enabled:
+            tel_data["is_online"] = False
+            tel_data["latency_ms"] = None
+            tel_data["cpu_percent"] = None
+            tel_data["memory_percent"] = None
+            tel_data["traffic_in_bps"] = None
+            tel_data["traffic_out_bps"] = None
+            tel_data["active_sessions"] = None
+            if "interfaces" in tel_data:
+                del tel_data["interfaces"]
 
         # 3. Final Mapping to Nas Object (Safe Injection for Pydantic Serialization)
         # We use __dict__ update to bypass SQLModel's strict column validation
-        nas_obj.__dict__.update({k: v for k, v in tel_data.items() if v is not None})
+        # [2026-05-13] Antigravity
+        # CHANGE  : Removed 'if v is not None' filter during dict update.
+        # REASON  : Ensures explicit 'None' assignments (e.g. cleared latency when disabled) override any lingering or default values on the SQLModel instance.
+        nas_obj.__dict__.update(tel_data)
+
+        # Explicitly update persistent SQLModel descriptors to guarantee schema serialization
+        if tel_data.get("serial_number"):
+            nas_obj.serial_number = tel_data["serial_number"]
+        if tel_data.get("mac_address"):
+            nas_obj.management_mac = tel_data["mac_address"]
+        if tel_data.get("vendor"):
+            nas_obj.vendor = tel_data["vendor"]
+        if tel_data.get("model"):
+            nas_obj.model = tel_data["model"]
+        if tel_data.get("firmware_version"):
+            nas_obj.firmware_version = tel_data["firmware_version"]
 
         # Explicitly preserve site/rack names for UI
         if row.get("site_name"):
@@ -625,7 +646,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             nas = await super().update(
                 session,
                 db_obj=db_obj,
-                obj_in=obj_in,
+                obj_in=payload,
                 updated_by=updated_by,
             )
         except SAError as e:
@@ -698,15 +719,19 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 str(nas.id),
                 db_index=settings.REDIS_DB_GO,
             )
-            # Ensure the telemetry state key exists (JSON String format)
-            # [2026-05-11] engineer@sistem.id
-            # CHANGE  : Use set() instead of hset() for consistency.
-            await cache.set(
-                f"telemetry:nas:{nas.id}:state",
-                value={"status": "offline"},
-                ttl=600,
-                db_index=settings.REDIS_DB_GO,
-            )
+            # [2026-05-13] Antigravity
+            # CHANGE  : Conditionally initialize telemetry state key only if missing or disabled.
+            # REASON  : Blindly writing {"status": "offline"} on every update/enable action instantly erased active real-time metrics polled by Go Engine, causing the dashboard charts/latency to disappear upon saving NAS settings.
+            # IMPACT  : nas_service.update, redis_telemetry_state
+            state_key = f"telemetry:nas:{nas.id}:state"
+            existing_state = await cache.get(state_key, db_index=settings.REDIS_DB_GO)
+            if not existing_state or not nas.is_enabled:
+                await cache.set(
+                    state_key,
+                    value={"status": "offline"},
+                    ttl=600,
+                    db_index=settings.REDIS_DB_GO,
+                )
 
         # [PERF] Invalidate inventory list cache
         await cache.delete("nas:inventory:list:default")

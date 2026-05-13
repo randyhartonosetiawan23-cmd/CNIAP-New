@@ -35,6 +35,10 @@ SENSITIVE_IP_KEYS = {
 }
 
 
+# [2026-05-13] Antigravity
+# CHANGE  : Refactored SecretMasker and IPAnonymizer processors to return deep copies of log payload graphs rather than mutating original objects in-place.
+# REASON  : Passing live dictionaries (like API payloads) as kwargs to structlog calls caused inline mutation of fields (e.g., password -> ***REDACTED***) prior to downstream execution.
+# IMPACT  : API integration layers and general structlog events.
 class IPAnonymizer:
     """Structlog processor to hash IP addresses in log events for GDPR compliance.
 
@@ -65,42 +69,39 @@ class IPAnonymizer:
         raw = f"{self.salt}:{ip}"
         return hashlib.sha256(raw.encode()).hexdigest()[:8]
 
-    def _process_dict(self, data: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
-        """Recursively process dictionary."""
-        for key, value in data.items():
-            # Handle bytes
-            # Handle bytes
-            current_val = value
-            if isinstance(value, bytes):
-                try:
-                    data[key] = value.decode("utf-8")
-                except UnicodeDecodeError:
-                    data[key] = str(value)
-                # If decoded, it's now a string, so check for IP masking below
-                current_val = data[key]
+    def _process_dict(self, data: Any) -> Any:
+        """Recursively process dictionary or collection without mutating original data."""
+        if isinstance(data, dict):
+            new_dict = {}
+            for key, value in data.items():
+                current_val = value
+                if isinstance(value, bytes):
+                    try:
+                        current_val = value.decode("utf-8")
+                    except UnicodeDecodeError:
+                        current_val = str(value)
 
-            # Check if key is sensitive
-            if key.lower() in SENSITIVE_IP_KEYS and isinstance(current_val, str):
-                data[key] = self._hash_ip(current_val)
+                if isinstance(key, str) and key.lower() in SENSITIVE_IP_KEYS and isinstance(current_val, str):
+                    new_dict[key] = self._hash_ip(current_val)
+                elif isinstance(current_val, dict | list):
+                    new_dict[key] = self._process_dict(current_val)
+                else:
+                    new_dict[key] = current_val
+            return new_dict
 
-            # Recurse if value is dict
-            elif isinstance(current_val, dict):
-                data[key] = self._process_dict(current_val)
-
-            # Handle list of dicts (common in some logs)
-            elif isinstance(current_val, list):
-                new_list = []
-                for item in current_val:
-                    if isinstance(item, dict):
-                        new_list.append(self._process_dict(item))
-                    elif isinstance(item, bytes):
-                        try:
-                            new_list.append(item.decode("utf-8"))
-                        except UnicodeDecodeError:
-                            new_list.append(str(item))
-                    else:
-                        new_list.append(item)
-                data[key] = new_list
+        elif isinstance(data, list):
+            new_list = []
+            for item in data:
+                if isinstance(item, bytes):
+                    try:
+                        new_list.append(item.decode("utf-8"))
+                    except UnicodeDecodeError:
+                        new_list.append(str(item))
+                elif isinstance(item, dict | list):
+                    new_list.append(self._process_dict(item))
+                else:
+                    new_list.append(item)
+            return new_list
 
         return data
 
@@ -133,39 +134,39 @@ class SecretMasker:
     ) -> MutableMapping[str, Any]:
         return self._process_dict(event_dict)
 
-    def _process_dict(self, data: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
-        """Recursively process dictionary."""
-        for key, value in data.items():
-            # Handle bytes (prevent JSON serialization error)
-            if isinstance(value, bytes):
-                try:
-                    data[key] = value.decode("utf-8")
-                except UnicodeDecodeError:
-                    data[key] = str(value)
-                continue
+    def _process_dict(self, data: Any) -> Any:
+        """Recursively process dictionary or collection without mutating original data."""
+        if isinstance(data, dict):
+            new_dict = {}
+            for key, value in data.items():
+                current_val = value
+                if isinstance(value, bytes):
+                    try:
+                        current_val = value.decode("utf-8")
+                    except UnicodeDecodeError:
+                        current_val = str(value)
 
-            # Check if key is sensitive
-            if isinstance(key, str) and any(s in key.lower() for s in SENSITIVE_KEYS):
-                data[key] = "***REDACTED***"
+                if isinstance(key, str) and any(s in key.lower() for s in SENSITIVE_KEYS):
+                    new_dict[key] = "***REDACTED***"
+                elif isinstance(current_val, dict | list):
+                    new_dict[key] = self._process_dict(current_val)
+                else:
+                    new_dict[key] = current_val
+            return new_dict
 
-            # Recurse if value is dict
-            elif isinstance(value, dict):
-                data[key] = self._process_dict(value)
-
-            # Handle list of dicts
-            elif isinstance(value, list):
-                new_list = []
-                for item in value:
-                    if isinstance(item, dict):
-                        new_list.append(self._process_dict(item))
-                    elif isinstance(item, bytes):
-                        try:
-                            new_list.append(item.decode("utf-8"))
-                        except UnicodeDecodeError:
-                            new_list.append(str(item))
-                    else:
-                        new_list.append(item)
-                data[key] = new_list
+        elif isinstance(data, list):
+            new_list = []
+            for item in data:
+                if isinstance(item, bytes):
+                    try:
+                        new_list.append(item.decode("utf-8"))
+                    except UnicodeDecodeError:
+                        new_list.append(str(item))
+                elif isinstance(item, dict | list):
+                    new_list.append(self._process_dict(item))
+                else:
+                    new_list.append(item)
+            return new_list
 
         return data
 

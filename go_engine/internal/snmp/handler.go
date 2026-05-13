@@ -237,6 +237,11 @@ func (h *Handler) determineStatus(results []TargetResult) string {
 	}
 }
 
+// [2026-05-12] engineer@sistem.id
+// CHANGE  : Removed ifInOctets (.10) and ifOutOctets (.16) from InterfaceOIDs; added StaticHardwareOIDs.
+// REASON  : NOC-scale separation of concerns: offloaded all throughput telemetry to passive NetFlow v10 (IPFIX) streams to save NAS CPU cycles.
+// IMPACT  : snmp_poller, zabbix_lld_push.
+
 // DefaultSystemOIDs returns standard system MIB OIDs
 func DefaultSystemOIDs() []string {
 	return []string{
@@ -248,12 +253,19 @@ func DefaultSystemOIDs() []string {
 	}
 }
 
-// InterfaceOIDs returns interface MIB OIDs for traffic monitoring
+// InterfaceOIDs returns interface MIB OIDs strictly for static Link Status monitoring
 func InterfaceOIDs() []string {
 	return []string{
-		"1.3.6.1.2.1.2.2.1.2",  // ifDescr
-		"1.3.6.1.2.1.2.2.1.8",  // ifOperStatus
-		"1.3.6.1.2.1.2.2.1.10", // ifInOctets
-		"1.3.6.1.2.1.2.2.1.16", // ifOutOctets
+		"1.3.6.1.2.1.2.2.1.2", // ifDescr
+		"1.3.6.1.2.1.2.2.1.8", // ifOperStatus (Link Status: 1=up, 2=down)
+	}
+}
+
+// StaticHardwareOIDs returns static hardware health OIDs (Temperature, RAM, Disk)
+func StaticHardwareOIDs() []string {
+	return []string{
+		"1.3.6.1.2.1.99.1.1.1.4.1", // entPhySensorValue (CPU Temperature)
+		"1.3.6.1.2.1.25.2.3.1.5.1", // hrStorageSize (Total RAM/Disk)
+		"1.3.6.1.2.1.25.2.3.1.6.1", // hrStorageUsed (Used RAM/Disk)
 	}
 }

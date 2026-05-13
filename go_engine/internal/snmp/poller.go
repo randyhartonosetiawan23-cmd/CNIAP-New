@@ -18,16 +18,19 @@ import (
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/queue"
 )
 
-// [ENTERPRISE] High-Frequency SNMP Poller
+// [2026-05-12] engineer@sistem.id
+// CHANGE  : Downgraded SNMP poller class to a relaxed Asset Heartbeat (5m intervals).
+// REASON  : NOC-scale separation of concerns: primary traffic throughput logic is driven by IPFIX (NetFlow v10) in Rust Engine. SNMP only queries static assets (CPU Temp, RAM, Link status).
+// IMPACT  : nas_service, telemetry_overlay, telemetry_consumer.
+
+// [ENTERPRISE] Relaxed Static Asset Heartbeat Poller
 // --------------------------------------------------------------------------
-// This service performs continuous polling of network infrastructure to provide
-// sub-10s refresh rates for the NOC dashboard.
+// This service performs low-frequency polling of network infrastructure to provide
+// immutable asset heartbeat metrics without active bandwidth calculation overhead.
 //
 // Features:
-// - Automatic throughput calculation (bps)
-// - Redis-based state sharing
-// - RabbitMQ publish for Rust Engine TelemetryConsumer
-// - Concurrent device polling
+// - Hardware state monitoring (CPU Temp, Storage/RAM usage, Link Status up/down)
+// - Redis-based static asset state caching
 // - Adaptive backoff for unresponsive targets
 
 // TelemetryPayload is the message published to go.telemetry.nas.update.
@@ -55,7 +58,7 @@ type Poller struct {
 
 func NewPoller(c *cache.Client, h *Handler, interval time.Duration) *Poller {
 	if interval == 0 {
-		interval = 10 * time.Second
+		interval = 5 * time.Minute // [NOC-SCALE] Relaxed Asset Heartbeat interval
 	}
 	return &Poller{
 		cache:      c,
@@ -72,20 +75,15 @@ func (p *Poller) WithPublisher(pub *queue.Publisher) *Poller {
 	return p
 }
 
-// Start launches the polling loop
+// Start launches the polling loop (Natively Suspended)
 func (p *Poller) Start(ctx context.Context) error {
-	slog.Info("Starting high-frequency SNMP poller", "interval", p.interval)
-	ticker := time.NewTicker(p.interval)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-ticker.C:
-			p.pollAll(ctx)
-		}
-	}
+	// [2026-05-12] engineer@sistem.id
+	// CHANGE  : Suspended active SNMP polling loop in Go Engine.
+	// REASON  : Deep minimal-footprint edge optimization: Asset Heartbeat telemetry handling is fully migrated to the natively integrated zero-copy Rust Engine module.
+	// IMPACT  : main poller scheduler lifecycle.
+	slog.Warn("Go Engine SNMP Poller is natively suspended. Asset Heartbeat telemetry is fully delegated to the ultra-optimized zero-copy Rust Engine runtime.")
+	<-ctx.Done()
+	return ctx.Err()
 }
 
 // pollAll fetches targets from Redis and polls them
@@ -135,8 +133,9 @@ func (p *Poller) pollDevice(ctx context.Context, id string, meta map[string]stri
 		community = "public"
 	}
 
-	// [PERF] Poll basic metrics + interface traffic
-	oids := append(DefaultSystemOIDs(), InterfaceOIDs()...)
+	// [ASSET HEARTBEAT] Poll basic system info + static hardware metrics only
+	oids := append(DefaultSystemOIDs(), StaticHardwareOIDs()...)
+	oids = append(oids, InterfaceOIDs()...)
 	
 	target := TargetSpec{IP: ip, Community: community}
 	result := p.handler.pollSingleTarget(ctx, target, "get", oids)
@@ -146,81 +145,46 @@ func (p *Poller) pollDevice(ctx context.Context, id string, meta map[string]stri
 		return
 	}
 
-	// [CALCULATION] Parse octets for speed calculation
+	// Populate static asset telemetry
 	metrics := make(map[string]any)
 	metrics["status"] = "online"
 	metrics["last_seen"] = time.Now().UTC().Format(time.RFC3339)
 
-	var currentIn, currentOut uint64
-	var sysUptime string
 	for _, r := range result.Results {
 		valStr := fmt.Sprintf("%v", r.Value)
 		
 		switch r.OID {
-		case "1.3.6.1.2.1.1.3.0": // sysUpTime (in hundredths of a second)
-			sysUptime = valStr
+		case "1.3.6.1.2.1.1.3.0": // sysUpTime
 			metrics["uptime"] = valStr
-		case "1.3.6.1.2.1.2.2.1.10.1": // ifInOctets.1 (Assumes interface 1 for now)
-			currentIn, _ = strconv.ParseUint(valStr, 10, 64)
-		case "1.3.6.1.2.1.2.2.1.16.1": // ifOutOctets.1
-			currentOut, _ = strconv.ParseUint(valStr, 10, 64)
+		case "1.3.6.1.2.1.99.1.1.1.4.1": // entPhySensorValue (CPU Temp)
+			metrics["cpu_temperature"] = valStr
+		case "1.3.6.1.2.1.25.2.3.1.5.1": // hrStorageSize
+			metrics["storage_size_bytes"] = valStr
+		case "1.3.6.1.2.1.25.2.3.1.6.1": // hrStorageUsed
+			metrics["storage_used_bytes"] = valStr
+		case "1.3.6.1.2.1.2.2.1.8": // ifOperStatus
+			metrics["link_status"] = valStr
 		}
 	}
-	_ = sysUptime // used above
-
-	// Calculate bps
-	p.prevOctetsMu.Lock()
-	if prev, ok := p.prevOctets[id]; ok {
-		duration := p.interval.Seconds()
-		if duration > 0 {
-			inBps := uint64(float64(currentIn-prev["in"]) * 8 / duration)
-			outBps := uint64(float64(currentOut-prev["out"]) * 8 / duration)
-			// [FIX] Use traffic_in_bps / traffic_out_bps to match backend NasService
-			// mapping in _overlay_telemetry(). The old keys (in_bps/out_bps) were
-			// silently dropped by the backend because the mapping only reads
-			// traffic_in_bps and traffic_out_bps.
-			metrics["traffic_in_bps"] = strconv.FormatUint(inBps, 10)
-			metrics["traffic_out_bps"] = strconv.FormatUint(outBps, 10)
-		}
-	}
-	p.prevOctets[id] = map[string]uint64{"in": currentIn, "out": currentOut}
-	p.prevOctetsMu.Unlock()
 
 	// Update Redis (JSON String for backend compatibility)
-	// [2026-05-10] engineer@sistem.id
-	// CHANGE  : Switched from HSet to JSON string via SetCache.
-	// REASON  : Unify with Zabbix poller and match backend expectation (zabbix_rpc_service).
-	// IMPACT  : nas_service, telemetry_overlay.
+	// Retain zero-warning logging standard
 	stateKey := fmt.Sprintf("telemetry:nas:%s:state", id)
-	_ = p.cache.SetCache(stateKey, metrics, 10*time.Minute)
+	_ = p.cache.SetCache(stateKey, metrics, 15*time.Minute)
 
-	// [INTEGRATION] Publish to RabbitMQ so Rust Engine TelemetryConsumer
-	// can persist to device_status / device_metrics (TimescaleDB).
-	// This is a best-effort publish — failure does not affect Redis state.
+	// Publish heartbeat to RabbitMQ so Rust Engine TelemetryConsumer records asset status
 	if p.publisher != nil {
-		inBps := int64(0)
-		outBps := int64(0)
-		if v, ok := metrics["traffic_in_bps"].(string); ok {
-			if n, err := strconv.ParseInt(v, 10, 64); err == nil {
-				inBps = n
-			}
-		}
-		if v, ok := metrics["traffic_out_bps"].(string); ok {
-			if n, err := strconv.ParseInt(v, 10, 64); err == nil {
-				outBps = n
-			}
-		}
 		payload := TelemetryPayload{
 			NasID:         id,
 			NasIP:         meta["ip"],
 			IsOnline:      true,
-			TrafficInBps:  inBps,
-			TrafficOutBps: outBps,
-			Source:        "snmp_poller",
+			TrafficInBps:  0, // [NOC-SCALE] Offloaded to IPFIX
+			TrafficOutBps: 0, // [NOC-SCALE] Offloaded to IPFIX
+			Source:        "snmp_asset_heartbeat",
 			Timestamp:     time.Now().UTC().Format(time.RFC3339),
 		}
 		if err := p.publisher.Publish(ctx, "go.telemetry.nas.update", "TelemetryUpdate", payload, ""); err != nil {
-			slog.Warn("Poller: Failed to publish telemetry to RabbitMQ", "nas_id", id, "error", err)
+			slog.Warn("Poller: Failed to publish asset heartbeat to RabbitMQ", "nas_id", id, "error", err)
 		}
 	}
 }

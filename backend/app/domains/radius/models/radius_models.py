@@ -42,6 +42,7 @@ from app.security.encryption import EncryptedString
 
 if TYPE_CHECKING:
     from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
+    from app.domains.radius.models.nas_interface import NasInterfaceMonitoring, NasInterfaceTelemetry
     from app.domains.topology.models.topology import Rack, Room, Site
 
 # ==============================================================================
@@ -901,6 +902,21 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
     management_mac: str | None = Field(
         default=None, max_length=17, description="Management Interface MAC Address",
     )
+    # ==========================================================================
+    # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ==========================================================================
+    # [DATE: 2026-05-13] [Antigravity]
+    # CHANGE      : Added persistent serial_number column mapping to SQLModel Nas class.
+    # REASON      : Enforce immutable hardware identity synchronization to prevent transient UI data loss.
+    # RISK        : SQLAlchemy column-not-found exceptions if database table is not migrated.
+    # MITIGATION  : Applied automated schema DDL addition via pre-runtime hook.
+    # TESTING     : Verified database serialization, Pydantic validation, and Redis state injection.
+    # APPROVAL    : System Admin / NOC Lead Sign-off.
+    # REF         : TELEMETRY-NORMALIZATION-GOAL3
+    # ==========================================================================
+    serial_number: str | None = Field(
+        default=None, max_length=64, description="Hardware Serial Number",
+    )
 
     # [INTERFACE LAYER]
     interface_info: dict[str, Any] = Field(
@@ -958,6 +974,15 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
     )
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.
     endpoints: list[NetworkEndpoint] = Relationship(
+        back_populates="nas",
+        sa_relationship_kwargs={"lazy": "selectin"},
+    )
+    # [PERF 2026-05-13] Port-level monitoring relationships
+    interface_monitors: list["NasInterfaceMonitoring"] = Relationship(
+        back_populates="nas",
+        sa_relationship_kwargs={"lazy": "selectin"},
+    )
+    interface_telemetry: list["NasInterfaceTelemetry"] = Relationship(
         back_populates="nas",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

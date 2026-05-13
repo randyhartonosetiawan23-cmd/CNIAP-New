@@ -1,0 +1,415 @@
+"""[2026-05-13] engineer@sistem.id
+CHANGE  : Add API endpoints for NAS port-level monitoring
+REASON  : Enable per-port/VLAN monitoring with throughput, bandwidth, error tracking
+IMPACT  : NAS management UI, Rust SNMP poller, telemetry pipeline
+REF     : NAS-PERF-OPTIMIZATION
+"""
+
+from typing import Any, List
+from datetime import datetime, UTC
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select, and_
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import SessionDep
+from app.domains.radius.models.nas_interface import (
+    NasInterfaceMonitoring,
+    NasInterfaceMonitoringCreate,
+    NasInterfaceMonitoringUpdate,
+    NasInterfaceMonitoringRead,
+    PortMetrics,
+    NasPortStatsResponse,
+    PortAnalyticsResponse,
+    PortAnalyticsDataPoint,
+)
+from app.domains.radius.models.radius_models import Nas
+
+router = APIRouter()
+
+
+@router.get("/{nas_id}/interfaces", response_model=List[NasInterfaceMonitoringRead])
+async def get_nas_interfaces(
+    nas_id: int,
+    session: SessionDep,
+    enabled_only: bool = Query(False, description="Filter to enabled interfaces only"),
+) -> Any:
+    """Get all monitored interfaces for a NAS device."""
+    # Verify NAS exists
+    nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
+    nas = nas_result.scalar_one_or_none()
+    if not nas:
+        raise HTTPException(status_code=404, detail="NAS not found")
+    
+    # Query interfaces
+    query = select(NasInterfaceMonitoring).where(NasInterfaceMonitoring.nas_id == nas_id)
+    if enabled_only:
+        query = query.where(NasInterfaceMonitoring.is_enabled == True)
+    
+    result = await session.execute(query)
+    interfaces = result.scalars().all()
+    
+    return interfaces
+
+
+@router.post("/{nas_id}/interfaces", response_model=NasInterfaceMonitoringRead)
+async def create_interface_monitoring(
+    nas_id: int,
+    interface: NasInterfaceMonitoringCreate,
+    session: SessionDep,
+) -> Any:
+    """Create new interface monitoring configuration for a NAS."""
+    # Verify NAS exists
+    nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
+    nas = nas_result.scalar_one_or_none()
+    if not nas:
+        raise HTTPException(status_code=404, detail="NAS not found")
+    
+    # Check for duplicate
+    duplicate_check = await session.execute(
+        select(NasInterfaceMonitoring).where(
+            and_(
+                NasInterfaceMonitoring.nas_id == nas_id,
+                NasInterfaceMonitoring.interface_index == interface.interface_index,
+                NasInterfaceMonitoring.vlan_id == interface.vlan_id
+            )
+        )
+    )
+    if duplicate_check.scalar_one_or_none():
+        raise HTTPException(
+            status_code=400,
+            detail="Interface monitoring configuration already exists for this NAS/interface/VLAN combination"
+        )
+    
+    # Create new interface monitoring
+    db_interface = NasInterfaceMonitoring(
+        nas_id=nas_id,
+        **interface.model_dump()
+    )
+    session.add(db_interface)
+    await session.commit()
+    await session.refresh(db_interface)
+    
+    return db_interface
+
+
+@router.put("/interfaces/{interface_id}", response_model=NasInterfaceMonitoringRead)
+async def update_interface_monitoring(
+    interface_id: int,
+    interface_update: NasInterfaceMonitoringUpdate,
+    session: SessionDep,
+) -> Any:
+    """Update interface monitoring configuration."""
+    result = await session.execute(
+        select(NasInterfaceMonitoring).where(NasInterfaceMonitoring.id == interface_id)
+    )
+    db_interface = result.scalar_one_or_none()
+    
+    if not db_interface:
+        raise HTTPException(status_code=404, detail="Interface monitoring not found")
+    
+    # Update fields
+    update_data = interface_update.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(db_interface, field, value)
+    
+    db_interface.updated_at = datetime.now(UTC)
+    
+    await session.commit()
+    await session.refresh(db_interface)
+    
+    return db_interface
+
+
+@router.delete("/interfaces/{interface_id}")
+async def delete_interface_monitoring(
+    interface_id: int,
+    session: SessionDep,
+) -> Any:
+    """Delete interface monitoring configuration."""
+    result = await session.execute(
+        select(NasInterfaceMonitoring).where(NasInterfaceMonitoring.id == interface_id)
+    )
+    db_interface = result.scalar_one_or_none()
+    
+    if not db_interface:
+        raise HTTPException(status_code=404, detail="Interface monitoring not found")
+    
+    await session.delete(db_interface)
+    await session.commit()
+    
+    return {"message": "Interface monitoring deleted successfully"}
+
+
+@router.get("/{nas_id}/ports/stats", response_model=NasPortStatsResponse)
+async def get_nas_port_stats(
+    nas_id: int,
+    session: SessionDep,
+    hours: int = Query(1, description="Hours of historical data to include"),
+) -> Any:
+    """Get real-time port statistics for a NAS device.
+    
+    This endpoint queries the nas_interface_telemetry TimescaleDB hypertable
+    for the latest metrics per monitored interface.
+    """
+    # Verify NAS exists
+    nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
+    nas = nas_result.scalar_one_or_none()
+    if not nas:
+        raise HTTPException(status_code=404, detail="NAS not found")
+    
+    # Get enabled monitoring configurations
+    monitoring_result = await session.execute(
+        select(NasInterfaceMonitoring).where(
+            and_(
+                NasInterfaceMonitoring.nas_id == nas_id,
+                NasInterfaceMonitoring.is_enabled == True
+            )
+        )
+    )
+    interfaces = monitoring_result.scalars().all()
+    
+    if not interfaces:
+        return NasPortStatsResponse(
+            nas_id=nas_id,
+            nas_name=nas.nasname,
+            ports=[],
+            total_throughput_mbps=0.0,
+            total_errors=0,
+            total_discards=0,
+            timestamp=datetime.now(UTC)
+        )
+    
+    # [DATE: 2026-05-13] [AUTHOR: Antigravity]
+    # CHANGE  : Replaced iterative N+1 telemetry lookups with a unified high-performance DISTINCT ON query.
+    # REASON  : Eliminate O(N) database query latencies when fetching granular stats across dense switch interfaces.
+    # IMPACT  : Backend API performance, DB connection pool utilization.
+    # REF     : RULE-14-PERFORMANCE
+    from sqlalchemy import text
+    
+    iface_indices = tuple(iface.interface_index for iface in interfaces)
+    
+    batch_query = text("""
+        SELECT DISTINCT ON (interface_index)
+            interface_index,
+            throughput_in_bps,
+            throughput_out_bps,
+            errors_in,
+            errors_out,
+            discards_in,
+            discards_out,
+            bandwidth_utilization_pct,
+            error_rate_in_pct,
+            error_rate_out_pct,
+            discard_rate_in_pct,
+            timestamp
+        FROM nas_interface_telemetry
+        WHERE nas_id = :nas_id AND interface_index IN :indices
+        ORDER BY interface_index, timestamp DESC
+    """)
+    
+    telemetry_result = await session.execute(batch_query, {"nas_id": nas_id, "indices": iface_indices})
+    telemetry_rows = telemetry_result.fetchall()
+    
+    tel_map = {row.interface_index: row for row in telemetry_rows}
+    
+    port_metrics = []
+    total_throughput = 0.0
+    total_errors = 0
+    total_discards = 0
+    
+    for interface in interfaces:
+        row = tel_map.get(interface.interface_index)
+        if row:
+            throughput_in_mbps = (row.throughput_in_bps or 0) / 1_000_000
+            throughput_out_mbps = (row.throughput_out_bps or 0) / 1_000_000
+            
+            metric = PortMetrics(
+                port_index=interface.interface_index,
+                port_name=interface.interface_name or f"if-{interface.interface_index}",
+                vlan_id=interface.vlan_id,
+                enabled=interface.is_enabled,
+                throughput_in_mbps=throughput_in_mbps,
+                throughput_out_mbps=throughput_out_mbps,
+                errors_in=row.errors_in or 0,
+                errors_out=row.errors_out or 0,
+                discards_in=row.discards_in or 0,
+                discards_out=row.discards_out or 0,
+                bandwidth_utilization_pct=row.bandwidth_utilization_pct or 0.0,
+                error_rate_in_pct=row.error_rate_in_pct or 0.0,
+                error_rate_out_pct=row.error_rate_out_pct or 0.0,
+                discard_rate_in_pct=row.discard_rate_in_pct or 0.0,
+                timestamp=row.timestamp or datetime.now(UTC)
+            )
+            
+            port_metrics.append(metric)
+            total_throughput += throughput_in_mbps + throughput_out_mbps
+            total_errors += (row.errors_in or 0) + (row.errors_out or 0)
+            total_discards += (row.discards_in or 0) + (row.discards_out or 0)
+        else:
+            metric = PortMetrics(
+                port_index=interface.interface_index,
+                port_name=interface.interface_name or f"if-{interface.interface_index}",
+                vlan_id=interface.vlan_id,
+                enabled=interface.is_enabled,
+                throughput_in_mbps=0.0,
+                throughput_out_mbps=0.0,
+                errors_in=0,
+                errors_out=0,
+                discards_in=0,
+                discards_out=0,
+                bandwidth_utilization_pct=0.0,
+                error_rate_in_pct=0.0,
+                error_rate_out_pct=0.0,
+                discard_rate_in_pct=0.0,
+                timestamp=datetime.now(UTC)
+            )
+            port_metrics.append(metric)
+    
+    return NasPortStatsResponse(
+        nas_id=nas_id,
+        nas_name=nas.nasname,
+        ports=port_metrics,
+        total_throughput_mbps=round(total_throughput, 2),
+        total_errors=total_errors,
+        total_discards=total_discards,
+        timestamp=datetime.now(UTC)
+    )
+
+
+@router.post("/{nas_id}/interfaces/discover")
+async def discover_nas_interfaces(
+    nas_id: int,
+    session: SessionDep,
+) -> Any:
+    """Discover all interfaces on a NAS device via SNMP.
+    
+    This endpoint will:
+    1. Query the NAS device via SNMP for all interfaces
+    2. Create monitoring configurations for discovered interfaces
+    3. Return the list of discovered interfaces
+    
+    Note: This requires SNMP access to the NAS device.
+    Implementation will integrate with Rust SNMP poller in Phase 2.
+    """
+    # Verify NAS exists
+    nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
+    nas = nas_result.scalar_one_or_none()
+    if not nas:
+        raise HTTPException(status_code=404, detail="NAS not found")
+    
+    # Placeholder - Will integrate with Rust SNMP poller
+    # For now, return a message indicating this feature is in development
+    return {
+        "message": "Interface discovery via SNMP is under development. Will integrate with Rust SNMP poller in Phase 2.",
+        "nas_id": nas_id,
+        "nas_name": nas.nasname,
+        "nas_ip": nas.nasname
+    }
+
+
+@router.get("/{nas_id}/ports/{interface_index}/analytics", response_model=PortAnalyticsResponse)
+async def get_port_analytics(
+    nas_id: int,
+    interface_index: int,
+    session: SessionDep,
+    interval: str = Query("1h", description="TimescaleDB time bucket interval (e.g. '1h', '1d')"),
+    window: str = Query("30 days", description="Historical time window SQL interval string (e.g. '24 hours', '30 days')"),
+) -> Any:
+    """[DATE: 2026-05-13] [AUTHOR: Antigravity]
+    CHANGE  : Add historical continuous aggregate analytics endpoint per interface.
+    REASON  : Fulfill user requirement to track average throughput speeds (down/up) and calculate cumulative data usage transfer volumes per port over customizable time intervals (hourly/monthly).
+    IMPACT  : Backend API endpoints, interface timeseries database querying.
+    REF     : RULE-13-ANALYTICS
+    """
+    from sqlalchemy import text
+    
+    # Verify NAS exists
+    nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
+    nas = nas_result.scalar_one_or_none()
+    if not nas:
+        raise HTTPException(status_code=404, detail="NAS not found")
+        
+    # Verify interface monitoring exists
+    iface_result = await session.execute(
+        select(NasInterfaceMonitoring).where(
+            and_(
+                NasInterfaceMonitoring.nas_id == nas_id,
+                NasInterfaceMonitoring.interface_index == interface_index
+            )
+        )
+    )
+    if not iface_result.scalar_one_or_none():
+        raise HTTPException(status_code=404, detail="Interface monitoring configuration not found")
+
+    # Use TimescaleDB native time_bucket function to aggregate historical data
+    analytics_query = text("""
+        SELECT 
+            time_bucket(:interval::interval, timestamp) AS interval_bucket,
+            AVG(throughput_in_bps) AS avg_in_bps,
+            AVG(throughput_out_bps) AS avg_out_bps,
+            EXTRACT(EPOCH FROM (:interval::interval)) AS bucket_seconds,
+            MAX(bandwidth_utilization_pct) AS peak_util
+        FROM nas_interface_telemetry
+        WHERE nas_id = :nas_id 
+          AND interface_index = :iface_idx
+          AND timestamp >= NOW() - (:window::interval)
+        GROUP BY interval_bucket
+        ORDER BY interval_bucket ASC
+    """)
+    
+    result = await session.execute(
+        analytics_query, 
+        {
+            "interval": interval,
+            "window": window,
+            "nas_id": nas_id,
+            "iface_idx": interface_index
+        }
+    )
+    rows = result.fetchall()
+    
+    data_points = []
+    sum_avg_in = 0.0
+    sum_avg_out = 0.0
+    sum_bytes_in = 0
+    sum_bytes_out = 0
+    
+    for row in rows:
+        # Convert bps to mbps
+        avg_in_mbps = (row.avg_in_bps or 0.0) / 1_000_000
+        avg_out_mbps = (row.avg_out_bps or 0.0) / 1_000_000
+        
+        # Calculate approximate bytes transferred during this interval window
+        # avg speed (bytes/sec) * duration (sec)
+        bytes_in = int((row.avg_in_bps or 0.0) / 8 * row.bucket_seconds)
+        bytes_out = int((row.avg_out_bps or 0.0) / 8 * row.bucket_seconds)
+        
+        dp = PortAnalyticsDataPoint(
+            timestamp=row.interval_bucket,
+            avg_throughput_in_mbps=round(avg_in_mbps, 2),
+            avg_throughput_out_mbps=round(avg_out_mbps, 2),
+            total_bytes_in=bytes_in,
+            total_bytes_out=bytes_out,
+            peak_utilization_pct=round(row.peak_util or 0.0, 2)
+        )
+        data_points.append(dp)
+        
+        sum_avg_in += avg_in_mbps
+        sum_avg_out += avg_out_mbps
+        sum_bytes_in += bytes_in
+        sum_bytes_out += bytes_out
+        
+    n_points = len(data_points) or 1
+    
+    return PortAnalyticsResponse(
+        nas_id=nas_id,
+        interface_index=interface_index,
+        bucket_interval=interval,
+        time_window=window,
+        data=data_points,
+        summary_avg_in_mbps=round(sum_avg_in / n_points, 2),
+        summary_avg_out_mbps=round(sum_avg_out / n_points, 2),
+        summary_total_bytes_in=sum_bytes_in,
+        summary_total_bytes_out=sum_bytes_out
+    )

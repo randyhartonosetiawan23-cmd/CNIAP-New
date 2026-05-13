@@ -32,6 +32,8 @@ interface NasControlHeaderProps {
     lastSyncTime: string;
     isRefreshing?: boolean;
     activeFilterCount?: number;
+    refreshCadence?: '30' | '45' | '60';
+    onRefreshCadenceChange?: (c: '30' | '45' | '60') => void;
 }
 
 export function NasControlHeader({
@@ -45,7 +47,9 @@ export function NasControlHeader({
     isApiHealthy,
     lastSyncTime,
     isRefreshing = false,
-    activeFilterCount = 0
+    activeFilterCount = 0,
+    refreshCadence = '30',
+    onRefreshCadenceChange
 }: NasControlHeaderProps) {
     return (
         <header className="h-14 min-h-[56px] bg-[#111113] border-b border-zinc-800/50 px-5 flex items-center justify-between sticky top-0 z-50 shadow-lg shadow-black/20">
@@ -118,6 +122,17 @@ export function NasControlHeader({
                         <Refresh size={16} className={cn(isRefreshing && "animate-spin")} />
                         <span className="hidden sm:inline">Refresh</span>
                     </button>
+
+                    <select
+                        value={refreshCadence}
+                        onChange={(e) => onRefreshCadenceChange?.(e.target.value as never)}
+                        className="h-8 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-medium px-2 rounded-sm focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer"
+                        title="Real-time Telemetry Refresh Cadence"
+                    >
+                        <option value="30">30s Sync</option>
+                        <option value="45">45s Sync</option>
+                        <option value="60">60s Sync</option>
+                    </select>
 
                     <button 
                         onClick={onExport}

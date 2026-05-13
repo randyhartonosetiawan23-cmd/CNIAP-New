@@ -43,6 +43,7 @@ import type {
 type UserWithSessions = RadiusUser & { active_sessions: number };
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
+import { useWebSocket, type WSEvent } from '@/hooks/useWebSocket';
 
 const FILTER_STORAGE_KEY = 'user-inventory-filters-v3';
 
@@ -154,6 +155,35 @@ export default function RadiusUsersPage() {
         };
         void loadRegistry();
     }, [fetchData]);
+
+    // [REAL-TIME] WebSocket Integration for User Sessions
+    // [2026-05-12] engineer@sistem.id
+    // CHANGE  : Added real-time listener for SessionEvent updates.
+    // REASON  : Eliminate manual polling delays and achieve full mechanical parity with NAS dashboard telemetry flow.
+    useWebSocket({
+        rooms: ['monitoring', 'sessions'],
+        onEvent: useCallback((event: WSEvent) => {
+            if (event.type === 'SessionEvent') {
+                interface SessionEventPayload {
+                    event_type: string;
+                    username: string;
+                }
+                const payload = event.data as unknown as SessionEventPayload;
+                if (payload && payload.username) {
+                    setUsers(prev => prev.map(u => {
+                        if (u.username.toLowerCase() === payload.username.toLowerCase()) {
+                            const delta = payload.event_type === 'start' ? 1 : payload.event_type === 'stop' ? -1 : 0;
+                            return {
+                                ...u,
+                                active_sessions: Math.max(0, (u.active_sessions || 0) + delta)
+                            };
+                        }
+                        return u;
+                    }));
+                }
+            }
+        }, [])
+    });
 
     const handleModalSubmit = async (modalData: Partial<RadiusUser> & { password?: string }) => {
         const username = modalData.username as string;

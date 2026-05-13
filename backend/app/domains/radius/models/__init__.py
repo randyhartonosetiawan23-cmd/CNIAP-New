@@ -1,4 +1,13 @@
 from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
+from app.domains.radius.models.nas_interface import (
+    NasInterfaceMonitoring,
+    NasInterfaceMonitoringCreate,
+    NasInterfaceMonitoringUpdate,
+    NasInterfaceMonitoringRead,
+    NasInterfaceTelemetry,
+    PortMetrics,
+    NasPortStatsResponse,
+)
 from app.domains.radius.models.radius_dictionary import (
     RadiusDictionaryAttribute,
     RadiusDictionaryValue,
@@ -31,6 +40,13 @@ __all__ = [
     "Nas",
     "NasType",
     "NetworkEndpoint",
+    "NasInterfaceMonitoring",
+    "NasInterfaceMonitoringCreate",
+    "NasInterfaceMonitoringUpdate",
+    "NasInterfaceMonitoringRead",
+    "NasInterfaceTelemetry",
+    "PortMetrics",
+    "NasPortStatsResponse",
     "RadAcct",
     "RadCheck",
     "RadGroupCheck",

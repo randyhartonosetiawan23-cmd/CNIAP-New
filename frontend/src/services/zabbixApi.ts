@@ -276,3 +276,26 @@ export async function getZabbixHostGroups(): Promise<Array<{ groupid: string; na
 export async function getZabbixTemplates(): Promise<Array<{ templateid: string; name: string }>> {
     return apiFetch<Array<{ templateid: string; name: string }>>("/zabbix/templates");
 }
+
+// [2026-05-12] Antigravity
+// CHANGE  : Added getZabbixAdvancedBandwidthAnalytics to retrieve real continuous aggregate/trend analytics.
+// REASON  : Fulfills Rule 6 Truth protocols, replacing frontend client-side multiplication coefficients with database records.
+export interface AdvancedBandwidthSeries {
+    name: string;
+    in: Array<{ timestamp: number; value: number }>;
+    out: Array<{ timestamp: number; value: number }>;
+}
+
+export interface AdvancedBandwidthReport {
+    period: string;
+    host_id: string;
+    physical: AdvancedBandwidthSeries[];
+    vlan: AdvancedBandwidthSeries[];
+}
+
+export async function getZabbixAdvancedBandwidthAnalytics(
+    hostId: string,
+    period: "1h" | "24h" | "7d" | "30d" | "365d" = "24h"
+): Promise<AdvancedBandwidthReport> {
+    return apiFetch<AdvancedBandwidthReport>(`/zabbix/hosts/${hostId}/advanced-bandwidth-analytics?period=${period}`);
+}

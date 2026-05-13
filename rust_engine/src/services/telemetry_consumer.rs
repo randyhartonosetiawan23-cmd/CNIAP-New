@@ -290,6 +290,7 @@ impl TelemetryConsumer {
                     update.memory_percent,
                     update.active_sessions as i32,
                     update.latency_ms,
+                    update.interfaces.as_ref().map(|ifaces| serde_json::json!(ifaces)),
                 );
                 info!("[telemetry_consumer] Broadcast NasStatusChange for nas_id={} status={}", nas_id, status);
             }

@@ -171,3 +171,15 @@ export function useNasDnsForensics(nasIp: string, granularity = '1d') {
         refetchInterval: 60000,
     });
 }
+
+// [2026-05-12] Antigravity
+// CHANGE  : Added useAdvancedBandwidthAnalytics hook mapping to getZabbixAdvancedBandwidthAnalytics.
+// REASON  : Decouple client-side multiplication logic and ensure historical charts show genuine backend database timeseries.
+export function useAdvancedBandwidthAnalytics(hostId: string, period: "1h" | "24h" | "7d" | "30d" | "365d" = "24h") {
+    return useQuery({
+        queryKey: ['zabbix', 'advanced-bandwidth', hostId, period],
+        queryFn: () => import('@/services/zabbixApi').then(m => m.getZabbixAdvancedBandwidthAnalytics(hostId, period)),
+        enabled: !!hostId,
+        refetchInterval: 60000,
+    });
+}

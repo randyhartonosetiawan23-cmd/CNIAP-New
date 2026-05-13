@@ -156,6 +156,7 @@ class NasBase(BaseModel):
     model: str | None = Field(default=None, max_length=64)
     firmware_version: str | None = Field(default=None, max_length=32)
     management_mac: str | None = Field(default=None, max_length=17)
+    serial_number: str | None = Field(default=None, max_length=64)
     interface_info: dict[str, Any] = Field(default_factory=dict)
 
     # -------------------------------------------------------------------------
@@ -417,6 +418,7 @@ class NasUpdate(BaseModel):
     tags: list[str] | None = None
     extra_data: dict[str, Any] | None = None
     aliases: list[str] | None = None
+    interface_info: dict[str, Any] | None = None
 
     site_id: int | None = None
     rack_id: int | None = None
@@ -506,6 +508,9 @@ class NasRead(NasBase):
     # [TELEMETRY] Real-time operational data (cached from DeviceStatus)
     is_online: bool = Field(default=False, description="Current operational status.")
     mac_address: str | None = Field(default=None, description="Hardware MAC Address.")
+    serial_number: str | None = Field(
+        default=None, description="Hardware Serial Number.",
+    )
     cpu_percent: float | None = Field(
         default=None, description="Current CPU utilization.",
     )
@@ -526,6 +531,13 @@ class NasRead(NasBase):
     )
     traffic_out_bps: int | None = Field(
         default=None, description="Outbound throughput (bps).",
+    )
+    # [2026-05-13] Antigravity
+    # CHANGE  : Exposed dynamic per-port interfaces list in schema.
+    # REASON  : Pydantic's extra='ignore' setting strips dynamically injected attributes. Explicit declaration ensures interface metrics array serializes to API responses.
+    # IMPACT  : radius_nas_schema, frontend_interface_registry
+    interfaces: list[dict[str, Any]] | None = Field(
+        default=None, description="Granular real-time per-port interfaces telemetry.",
     )
 
     # Connectivity

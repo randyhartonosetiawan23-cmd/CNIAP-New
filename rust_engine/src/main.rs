@@ -82,6 +82,7 @@ mod queue;
 mod security;
 mod services;
 mod sflow;
+mod snmp; // [2026-05-12] Native ultra-optimized zero-copy SNMP subsystem
 mod websocket;
 
 // Re-exports
@@ -620,9 +621,7 @@ async fn main() -> std::io::Result<()> {
     });
     info!("Syslog DNS Receiver started on UDP {}", syslog_port);
 
-    // [PRODUCTION] NetFlow Service (v5/v7/v9/IPFIX via netflow_parser)
-    // With integrated anomaly detection and RabbitMQ publishing
-    let netflow_port = config.netflow_port;
+    // [PRODUCTION] Shared Database Connection Pool
     let netflow_db_pool = match sqlx::PgPool::connect(&config.database_url).await {
         Ok(pool) => Some(pool),
         Err(e) => {
@@ -630,6 +629,42 @@ async fn main() -> std::io::Result<()> {
             None
         },
     };
+
+    // ==================================================================
+    // START NATIVE ZERO-COPY SNMP SUBSYSTEM (ASSET HEARTBEAT)
+    // ==================================================================
+    // [2026-05-12] engineer@sistem.id
+    // CHANGE  : Spawned SnmpPollerEngine and SnmpTrapReceiverEngine natively in Rust.
+    // REASON  : Implement deep minimal-footprint SNMP support for resource-constrained edge networks. Enforces relaxed Asset Heartbeat intervals directly inside high-performance memory cache layers.
+    // IMPACT  : snmp::mod, global telemetry collectors.
+    let snmp_engine_state = crate::snmp::SnmpEngineState::new();
+    
+    // Spawn Trap Receiver
+    let snmp_trap_engine = crate::snmp::SnmpTrapReceiverEngine::new(
+        config.snmp_trap_port,
+        snmp_engine_state.clone(),
+        cache_client.clone(),
+        Some(queue_client.clone()),
+    );
+    tokio::spawn(async move {
+        snmp_trap_engine.start().await;
+    });
+
+    // Spawn Asset Heartbeat Poller with Dynamic SQLx Target Discovery
+    let snmp_poller_engine = crate::snmp::SnmpPollerEngine::new(
+        snmp_engine_state,
+        config.snmp_poller_interval_secs,
+        cache_client.clone(),
+        Some(queue_client.clone()),
+        netflow_db_pool.clone(),
+    );
+    tokio::spawn(async move {
+        snmp_poller_engine.start().await;
+    });
+
+    // [PRODUCTION] NetFlow Service (v5/v7/v9/IPFIX via netflow_parser)
+    // With integrated anomaly detection and RabbitMQ publishing
+    let netflow_port = config.netflow_port;
 
     // ==================================================================
     // INITIALIZE WEBSOCKET HUB

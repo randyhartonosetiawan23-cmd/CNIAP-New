@@ -193,6 +193,7 @@ type Interface struct {
 type Item struct {
 	ItemID    string `json:"itemid"`
 	Key       string `json:"key_"`
+	Name      string `json:"name"`
 	LastValue string `json:"lastvalue"`
 	ValueType int    `json:"value_type"` // 0 - float, 1 - character, 2 - log, 3 - unsigned, 4 - text
 }
@@ -395,7 +396,7 @@ func (c *Client) GetHostByIP(ip string) (*Host, error) {
 // GetItems retrieves all items for a specific host
 func (c *Client) GetItems(hostID string) ([]Item, error) {
 	params := map[string]any{
-		"output": []string{"itemid", "key_", "lastvalue", "value_type"},
+		"output":  []string{"itemid", "name", "key_", "lastvalue", "value_type"},
 		"hostids": hostID,
 		"filter": map[string]any{
 			"status": 0, // Enabled items only

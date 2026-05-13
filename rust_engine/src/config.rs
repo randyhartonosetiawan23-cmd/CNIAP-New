@@ -40,6 +40,8 @@ pub struct Config {
     pub sflow_port: u16,
     pub ipfix_port: u16,
     pub syslog_port: u16,
+    pub snmp_trap_port: u16, // [2026-05-12] Native SNMP trap listening port
+    pub snmp_poller_interval_secs: u64, // [2026-05-12] Relaxed Asset Heartbeat interval
 
     // Performance
     #[allow(dead_code)] // Reserved for future use
@@ -116,6 +118,14 @@ impl Config {
                 .ok()
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(5514),
+            snmp_trap_port: env::var("SNMP_TRAP_PORT")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(1162), // default to 1162 to allow unprivileged binding
+            snmp_poller_interval_secs: env::var("SNMP_POLLER_INTERVAL_SECS")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(300), // default to relaxed 5 minutes Asset Heartbeat
 
             // Performance
             aggregation_window_secs: env::var("AGGREGATION_WINDOW_SECS")

@@ -92,6 +92,7 @@ export default function NasPage() {
         traffic: Array(15).fill(0),
         sessions: Array(15).fill(0),
     });
+    const [refreshCadence, setRefreshCadence] = useState<'30' | '45' | '60'>('30');
 
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
@@ -191,29 +192,46 @@ export default function NasPage() {
     useWebSocket({
         rooms: ['monitoring', 'dashboard'],
         onEvent: useCallback((event: WSEvent) => {
-            if (event.type === 'NasStatusChange') {
+            if (event.type === 'NasStatusChange' || event.type === 'host.status_change' || event.type === 'metric.update') {
                 interface NasStatusData {
                     nas_id: string | number;
-                    is_online: boolean;
+                    is_online?: boolean;
+                    status?: string;
                     traffic_in_bps?: number;
                     traffic_out_bps?: number;
                     cpu_percent?: number;
                     memory_percent?: number;
                     active_sessions?: number;
+                    latency_ms?: number;
+                    interfaces?: Array<{
+                        name: string;
+                        index: number;
+                        status: string;
+                        speed_bps: number;
+                        traffic_in_bps: number;
+                        traffic_out_bps: number;
+                        packets_in?: number;
+                        packets_out?: number;
+                    }>;
                     timestamp: string;
                 }
                 const data = event.data as unknown as NasStatusData;
                 setNasList(prev => prev.map(nas => {
                     if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
+                        // [2026-05-12] engineer@sistem.id
+                        // CHANGE: Reconciled backend 'status' string mapping to frontend 'is_online' property.
+                        const isOnline = data.status ? (data.status === 'online' || data.status === 'degraded') : (data.is_online ?? nas.is_online);
                         return {
                             ...nas,
-                            is_online: data.is_online,
+                            is_online: isOnline,
                             traffic_in_bps: data.traffic_in_bps ?? nas.traffic_in_bps,
                             traffic_out_bps: data.traffic_out_bps ?? nas.traffic_out_bps,
                             cpu_percent: data.cpu_percent ?? nas.cpu_percent,
                             memory_percent: data.memory_percent ?? nas.memory_percent,
                             active_sessions: data.active_sessions ?? nas.active_sessions,
-                            last_seen: data.timestamp
+                            latency_ms: data.latency_ms ?? nas.latency_ms,
+                            interfaces: data.interfaces ?? nas.interfaces,
+                            last_seen: data.timestamp || nas.last_seen
                         };
                     }
                     return nas;
@@ -222,16 +240,17 @@ export default function NasPage() {
         }, [])
     });
 
-    // [FALLBACK] 30s Sync (Reduced from 5s since WS handles real-time updates)
+    // [FALLBACK] Adaptive Polling Cadence (Scalable from Live Stream to 60s intervals)
     useEffect(() => {
+        const ms = parseInt(refreshCadence, 10) * 1000;
         const interval = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 void fetchNas({ silent: true });
                 updateLiveTrend();
             }
-        }, 30000);
+        }, ms);
         return () => clearInterval(interval);
-    }, [fetchNas, updateLiveTrend]);
+    }, [fetchNas, updateLiveTrend, refreshCadence]);
 
     // [STABLE TREND] 1h Interval to push new data points
     useEffect(() => {
@@ -243,6 +262,26 @@ export default function NasPage() {
         }, 60 * 60 * 1000); 
         return () => clearInterval(interval);
     }, []);
+
+    // Derive activeNas synchronized with live inventory updates declaratively
+    const liveActiveNas = useMemo(() => {
+        if (!activeNas) return null;
+        const updated = nasList.find(n => n.id === activeNas.id);
+        if (!updated) return activeNas;
+        
+        let uptimeHuman = updated.uptime_human;
+        if (!uptimeHuman && updated.uptime_seconds) {
+            const secs = updated.uptime_seconds;
+            const days = Math.floor(secs / 86400);
+            const hours = Math.floor((secs % 86400) / 3600);
+            const mins = Math.floor((secs % 3600) / 60);
+            if (days > 0) uptimeHuman = `${days}d ${hours}h`;
+            else if (hours > 0) uptimeHuman = `${hours}h ${mins}m`;
+            else uptimeHuman = `${mins}m`;
+        }
+        
+        return { ...activeNas, ...updated, uptime_human: uptimeHuman || activeNas.uptime_human };
+    }, [nasList, activeNas]);
 
     const filteredNasList = useMemo(() => {
         return nasList.filter(nas => {
@@ -363,6 +402,8 @@ export default function NasPage() {
                     (inventoryFilters.zones.length > 0 ? 1 : 0) +
                     (inventoryFilters.query.trim().length > 0 ? 1 : 0)
                 }
+                refreshCadence={refreshCadence}
+                onRefreshCadenceChange={setRefreshCadence}
             />
 
             <NasFilterPanel 
@@ -436,7 +477,7 @@ export default function NasPage() {
 
             {/* Administrative Command Overlays */}
             <NasDetailModal 
-                nas={activeNas} 
+                nas={liveActiveNas} 
                 onClose={() => setActiveNas(null)} 
             />
 

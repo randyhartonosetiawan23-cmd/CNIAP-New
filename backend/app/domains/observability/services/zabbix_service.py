@@ -200,8 +200,12 @@ class ZabbixClient:
         raise ZabbixAPIError(-1, str(last_error)) from last_error
 
     async def authenticate(self) -> str | None:
-        """[SECURITY] Authenticate with Zabbix API.
-        """
+        """[SECURITY] Authenticate with Zabbix API."""
+        # CHANGE: Dynamically reload Zabbix credentials from application settings.
+        # REASON: The singleton client caches credentials at startup; dynamic reloading ensures updated .env values are respected immediately.
+        self.user = settings.ZABBIX_USER
+        self.password = settings.ZABBIX_PASSWORD.get_secret_value()
+
         if not self.url or not self.user:
             return None
 
@@ -681,6 +685,9 @@ class ZabbixClient:
             "generated_at": datetime.now(UTC).isoformat(),
         }
 
+    # [2026-05-12] Antigravity
+    # CHANGE  : Added smart host_id resolution by host or ip filter if a string/IP is passed.
+    # REASON  : Enables callers (like the advanced-bandwidth-analytics API) to supply a nasname directly without needing an extra lookup step, ensuring robust integration.
     async def get_advanced_bandwidth_report(
         self,
         host_id: str,
@@ -691,6 +698,16 @@ class ZabbixClient:
         """
         if not self._auth_token:
             await self.authenticate()
+
+        original_host_id = host_id
+        if not host_id.isdigit():
+            h_res = await self._call("host.get", {"filter": {"host": host_id}, "output": ["hostid"]})
+            if not h_res:
+                h_res = await self._call("host.get", {"filter": {"ip": host_id}, "output": ["hostid"]})
+            if h_res:
+                host_id = h_res[0]["hostid"]
+            else:
+                return {"period": period, "host_id": original_host_id, "physical": [], "vlan": []}
 
         hours = 24
         use_trends = False
@@ -739,47 +756,63 @@ class ZabbixClient:
             else:
                 physical_item_ids.append(item["itemid"])
 
+        # CHANGE: Refactored fetch_and_group to group item requests by their integer value_type.
+        # REASON: Zabbix API requires the 'history' parameter corresponding to item value_type to resolve storage tables without throwing Invalid params errors.
         async def fetch_and_group(item_ids: list[str]) -> list[dict[str, Any]]:
             if not item_ids:
                 return []
-            if use_trends:
-                data = await self._call(
-                    "trend.get",
-                    {
-                        "itemids": item_ids,
-                        "time_from": time_from,
-                        "output": ["itemid", "clock", "num", "value_avg"],
-                    },
-                )
-            else:
-                data = await self._call(
-                    "history.get",
-                    {
-                        "itemids": item_ids,
-                        "time_from": time_from,
-                        "output": ["itemid", "clock", "value"],
-                        "sortfield": "clock",
-                        "sortorder": "ASC",
-                    },
-                )
+
+            # Group items by value_type
+            type_groups: dict[int, list[str]] = {}
+            for iid in item_ids:
+                vtype = int(item_map[iid].get("value_type", 3))
+                type_groups.setdefault(vtype, []).append(iid)
 
             series_map: dict[str, Any] = {}
-            for d in data or []:
-                iid = d["itemid"]
-                item = item_map[iid]
-                ifname = item["name"].replace("Interface ", "").split(":")[0].strip()
-                direction = "in" if "net.if.in" in item["key_"].lower() else "out"
 
-                if ifname not in series_map:
-                    series_map[ifname] = {"name": ifname, "in": [], "out": []}
+            for vtype, ids_subset in type_groups.items():
+                if use_trends:
+                    # trend.get does not strictly mandate the 'history' param but accepts it or derives from cache.
+                    # However, passing it or querying subset ensures stability.
+                    data = await self._call(
+                        "trend.get",
+                        {
+                            "itemids": ids_subset,
+                            "time_from": time_from,
+                            "output": ["itemid", "clock", "num", "value_avg"],
+                        },
+                    )
+                else:
+                    data = await self._call(
+                        "history.get",
+                        {
+                            "history": vtype,
+                            "itemids": ids_subset,
+                            "time_from": time_from,
+                            "output": ["itemid", "clock", "value"],
+                            "sortfield": "clock",
+                            "sortorder": "ASC",
+                        },
+                    )
 
-                val = float(d.get("value_avg", d.get("value", 0)))
-                series_map[ifname][direction].append(
-                    {
-                        "timestamp": int(d["clock"]) * 1000,
-                        "value": val,
-                    },
-                )
+                for d in data or []:
+                    iid = d["itemid"]
+                    item = item_map[iid]
+                    # Normalize interface name cleanly for charting
+                    ifname = item["name"].replace("Interface ", "").split(":")[0].strip()
+                    ifname = ifname.replace("()", "").strip()
+                    direction = "in" if "net.if.in" in item["key_"].lower() else "out"
+
+                    if ifname not in series_map:
+                        series_map[ifname] = {"name": ifname, "in": [], "out": []}
+
+                    val = float(d.get("value_avg", d.get("value", 0)))
+                    series_map[ifname][direction].append(
+                        {
+                            "timestamp": int(d["clock"]) * 1000,
+                            "value": val,
+                        },
+                    )
 
             return list(series_map.values())
 
@@ -789,6 +822,7 @@ class ZabbixClient:
             "physical": await fetch_and_group(physical_item_ids),
             "vlan": await fetch_and_group(vlan_item_ids),
         }
+
 
     # ==========================================================================
     # HOST GROUPS
@@ -1881,6 +1915,18 @@ class ZabbixIntegrationService:
         except Exception as e:
             logger.warning("zabbix.delete.failed", error=str(e), nas=nas.nasname)
             return False
+
+    # [2026-05-12] Antigravity
+    # CHANGE  : Delegated get_advanced_bandwidth_report to the underlying ZabbixClient instance.
+    # REASON  : Exposes advanced continuous bandwidth timeseries analytics directly to API controllers while preserving the secure Proxy/Integration boundary.
+    # IMPACT  : Zabbix API route `/hosts/{host_id}/advanced-bandwidth-analytics`
+    async def get_advanced_bandwidth_report(
+        self,
+        host_id: str,
+        period: str = "24h",
+    ) -> dict[str, Any]:
+        """Delegate retrieval of advanced timeseries bandwidth analytics to ZabbixClient."""
+        return await self.client.get_advanced_bandwidth_report(host_id, period)
 
 
 def import_uuid4() -> Any:

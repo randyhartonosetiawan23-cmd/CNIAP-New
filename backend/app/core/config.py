@@ -165,10 +165,11 @@ class Settings(BaseSettings):
         "verify-full",
     ] = "prefer"
 
-    # [PERFORMANCE] Connection Pooling
-    DB_POOL_SIZE: int = 20
-    DB_MAX_OVERFLOW: int = 10
-    DB_POOL_TIMEOUT: int = 30  # Seconds to wait for connection from pool
+    # [PERFORMANCE 2026-05-13] Optimized for 4-core CPU + 32GB RAM + 3000-4000 devices
+    DB_POOL_SIZE: int = 100  # Increased from 20 (400 max connections)
+    DB_MAX_OVERFLOW: int = 150  # Increased from 10 (burst capacity)
+    DB_POOL_TIMEOUT: int = 60  # Increased from 30s (HDD-friendly)
+    DB_POOL_RECYCLE: int = 1800  # 30 min (from 1 hour)
 
     # [FIX N802] Function names converted to lowercase (snake_case)
     # [FIX ANN101] Added explicit type for 'self'
@@ -245,9 +246,9 @@ class Settings(BaseSettings):
     REDIS_SENTINELS: list[str] = Field(default_factory=list)
     REDIS_MASTER_NAME: str = "mymaster"
 
-    # [PERF] Redis Connection Pool Tuning
-    REDIS_POOL_SIZE: int = 50  # Max connections in pool
-    REDIS_POOL_TIMEOUT: float = 5.0  # Seconds to wait for connection
+    # [PERF 2026-05-13] Optimized for 32GB RAM + high-frequency telemetry
+    REDIS_POOL_SIZE: int = 200  # Increased from 50 (high concurrency)
+    REDIS_POOL_TIMEOUT: float = 10.0  # Increased from 5.0 (network-friendly)
 
     # [FIX N802]
     # [FIX ANN101] Added explicit type for 'self'
