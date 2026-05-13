@@ -586,10 +586,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     <div className="space-y-4 pt-4 border-t border-zinc-900">
                                         <h4 className="text-[11px] font-bold text-zinc-600 tracking-tight border-b border-zinc-900 pb-2">Operational Parameters</h4>
                                         <div className="grid grid-cols-2 gap-x-12">
-                                            <TechnicalRow label="Network Aliases" value={liveNas.aliases && liveNas.aliases.length > 0 ? liveNas.aliases.join(', ') : '---'} />
-                                            <TechnicalRow label="RADIUS Auth Port" value={String(liveNas.ports || 1812)} />
-                                            <TechnicalRow label="SNMP Integration" value={String(liveNas.snmp_version || 'v2c')} />
-                                            <TechnicalRow label="SNMP Telemetry Port" value={String(liveNas.snmp_port || 161)} />
+                                            <TechnicalRow label="Network Aliases" value={liveNas.aliases && liveNas.aliases.length > 0 ? liveNas.aliases.join(', ') : '---'} tooltip="Alternative IP address strings resolved to the same underlying logical gateway infrastructure node." />
+                                            <TechnicalRow label="RADIUS Auth Port" value={String(liveNas.ports || 1812)} tooltip="UDP transport destination port serving primary access-request packet authentication listeners." />
+                                            <TechnicalRow label="SNMP Integration" value={String(liveNas.snmp_version || 'v2c')} tooltip="Configured protocol iteration format defining authentication structures and variable requests." />
+                                            <TechnicalRow label="SNMP Telemetry Port" value={String(liveNas.snmp_port || 161)} tooltip="UDP target port configured to respond to continuous asynchronous bandwidth acquisition probes." />
                                         </div>
                                     </div>
                                 </div>
