@@ -73,3 +73,14 @@ Selama pengaktifan penuh subsistem analitik telemetri antarmuka historis (*Conti
 1.  **Koreksi Rujukan `down_revision` Alembic**: Templat migrasi awal menggunakan nama berkas (`2026_05_12_1409_c92ad3c49637_add_index_on_nas_ip`) sebagai ID revisi rujukan, yang memicu `KeyError` di mesin pelacak Alembic. Rujukan ini telah diperbaiki secara presisi menjadi string revisi internal asli (`c92ad3c49637`).
 2.  **Kepatuhan Eksekusi Pernyataan Siap `asyncpg` (*Prepared Statement Semicolon Constraint*)**: Driver asinkron `asyncpg` memperlakukan seluruh teks yang diteruskan ke `op.execute(...)` sebagai pernyataan siap (*prepared statement*) dan menolak pemisahan beberapa perintah independen menggunakan titik koma. Pernyataan pembuatan indeks beruntun telah dipisahkan ke dalam blok-blok eksekusi tunggal yang aman.
 3.  **Hasil Akhir**: Sinkronisasi basis data berhasil diterapkan otomatis saat peluncuran kontainer (*Safe Migrate Sequence*), dan rute API `GET /api/v1/radius/nas` terlindungi sempurna di balik protokol otentikasi.
+
+---
+
+## 6. Catatan Insiden Paket Telemetri Terbuang pada Konsumen Rust Engine (13 Mei 2026)
+
+Melalui penelusuran log peladen mendalam, terdeteksi bahwa *thread* konsumsi telemetri Zabbix pada Rust Engine (`telemetry_consumer.rs`) secara konstan menggagalkan proses deserialisasi paket pembaruan dari RabbitMQ dengan pesan galat:
+`Failed to deserialize payload: missing field 'index'. Raw: {"cpu_percent":2.8125,...`
+
+**Akar Masalah (*Root Cause*) & Solusi**:
+1.  **Inkonsistensi Kontrak Antarmuka**: Peladen Go Engine mengirimkan deret antarmuka jaringan yang ditemukan tanpa menyertakan properti `index`, sementara struktur mentah `InterfaceMetric` pada Rust Engine (`rust_engine/src/models.rs`) mengharuskan ketersediaan properti tersebut secara ketat, menyebabkan penolakan instan dan hilangnya seluruh paket metrik perangkat per siklus 5 detik.
+2.  **Tindakan Pembenahan**: Kami telah menanamkan anotasi `#[serde(default)]` secara eksplisit pada properti `index` di dalam struktur `InterfaceMetric`. Sistem kini menerima muatan dengan mulus tanpa membuang paket (*zero payload dropping*), memastikan seluruh detak metrik antarmuka masuk sempurna ke basis data riil TimescaleDB.

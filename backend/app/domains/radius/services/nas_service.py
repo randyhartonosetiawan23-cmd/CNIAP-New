@@ -273,8 +273,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             tel_data["traffic_in_bps"] = None
             tel_data["traffic_out_bps"] = None
             tel_data["active_sessions"] = None
-            if "interfaces" in tel_data:
-                del tel_data["interfaces"]
+            tel_data.pop("interfaces", None)
 
         # 3. Final Mapping to Nas Object (Safe Injection for Pydantic Serialization)
         # We use __dict__ update to bypass SQLModel's strict column validation

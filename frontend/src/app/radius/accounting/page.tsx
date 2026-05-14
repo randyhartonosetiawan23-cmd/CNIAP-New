@@ -74,7 +74,7 @@ export default function AccountingPage() {
             cell: (r) => (
                 <div className="flex flex-col">
                     <span className="font-bold text-foreground">{r.username}</span>
-                    <span className="text-[10px] text-muted-foreground font-mono">{r.framed_ip_address || 'No IP'}</span>
+                    <span className="text-[10px] text-muted-foreground font-mono">{r.framedipaddress || 'No IP'}</span>
                 </div>
             )
         },
@@ -84,12 +84,12 @@ export default function AccountingPage() {
                 <div className="flex flex-col gap-0.5 text-xs">
                     <div className="flex items-center gap-1.5 text-success">
                         <Clock className="w-3 h-3" />
-                        <span>{formatTimestamp(r.acct_start_time)}</span>
+                        <span>{formatTimestamp(r.acctstarttime)}</span>
                     </div>
-                    {r.acct_stop_time && (
+                    {r.acctstoptime && (
                         <div className="flex items-center gap-1.5 text-danger/70">
                             <History className="w-3 h-3" />
-                            <span>{formatTimestamp(r.acct_stop_time)}</span>
+                            <span>{formatTimestamp(r.acctstoptime)}</span>
                         </div>
                     )}
                 </div>
@@ -99,7 +99,7 @@ export default function AccountingPage() {
             header: 'Duration',
             cell: (r) => (
                 <span className="text-xs font-mono bg-surface-subtle/40 px-2 py-0.5 rounded border border-white/5">
-                    {formatDuration(r.acct_session_time)}
+                    {formatDuration(r.acctsessiontime)}
                 </span>
             )
         },
@@ -107,8 +107,8 @@ export default function AccountingPage() {
             header: 'Traffic Audit',
             cell: (r) => (
                 <div className="flex flex-col text-[10px] font-bold">
-                    <span className="text-emerald-400">↓ {formatBytes(r.acct_output_octets)}</span>
-                    <span className="text-primary">↑ {formatBytes(r.acct_input_octets)}</span>
+                    <span className="text-emerald-400">↓ {formatBytes(r.acctoutputoctets)}</span>
+                    <span className="text-primary">↑ {formatBytes(r.acctinputoctets)}</span>
                 </div>
             )
         },
@@ -116,7 +116,7 @@ export default function AccountingPage() {
             header: 'Termination',
             cell: (r) => (
                 <span className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">
-                    {r.acct_terminate_cause || 'Active/Open'}
+                    {r.acctterminatecause || 'Active/Open'}
                 </span>
             )
         }

@@ -6,10 +6,12 @@ REF     : NAS-PERF-OPTIMIZATION
 """
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Index, Integer, String, Boolean, Float, DateTime, ForeignKey, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import (
+    Index,
+    UniqueConstraint,
+)
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -18,34 +20,34 @@ if TYPE_CHECKING:
 
 class NasInterfaceMonitoringBase(SQLModel):
     """Base configuration for interface monitoring."""
-    
+
     nas_id: int = Field(foreign_key="nas.id", ondelete="CASCADE", index=True)
     interface_index: int = Field(description="SNMP ifIndex")
-    interface_name: Optional[str] = Field(default=None, max_length=64, description="ifDescr (e.g., eth1, ge-0/0/0)")
-    interface_alias: Optional[str] = Field(default=None, max_length=64, description="ifAlias (configured description)")
-    vlan_id: Optional[int] = Field(default=None, description="VLAN ID (if tagged)")
-    
+    interface_name: str | None = Field(default=None, max_length=64, description="ifDescr (e.g., eth1, ge-0/0/0)")
+    interface_alias: str | None = Field(default=None, max_length=64, description="ifAlias (configured description)")
+    vlan_id: int | None = Field(default=None, description="VLAN ID (if tagged)")
+
     is_enabled: bool = Field(default=True, description="Enable monitoring for this interface")
     monitor_bandwidth: bool = Field(default=True, description="Track throughput")
     monitor_errors: bool = Field(default=True, description="Track ifInErrors/ifOutErrors")
     monitor_discards: bool = Field(default=True, description="Track ifInDiscards/ifOutDiscards")
-    
-    if_speed_bps: Optional[int] = Field(default=None, description="Interface speed from ifSpeed")
-    
+
+    if_speed_bps: int | None = Field(default=None, description="Interface speed from ifSpeed")
+
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class NasInterfaceMonitoring(NasInterfaceMonitoringBase, table=True):
     """Per-port/VLAN monitoring configuration for NAS devices."""
-    
+
     __tablename__ = "nas_interface_monitoring"
-    
-    id: Optional[int] = Field(default=None, primary_key=True)
-    
+
+    id: int | None = Field(default=None, primary_key=True)
+
     # Relationships
-    nas: "Nas" = Relationship(back_populates="interface_monitors")
-    
+    nas: Nas = Relationship(back_populates="interface_monitors")
+
     # Constraints
     __table_args__ = (
         UniqueConstraint("nas_id", "interface_index", "vlan_id", name="uq_nas_interface_vlan"),
@@ -55,50 +57,50 @@ class NasInterfaceMonitoring(NasInterfaceMonitoringBase, table=True):
 
 class NasInterfaceTelemetryBase(SQLModel):
     """Base telemetry data for interfaces."""
-    
+
     nas_id: int = Field(foreign_key="nas.id", ondelete="CASCADE")
     interface_index: int = Field(description="SNMP ifIndex")
-    vlan_id: Optional[int] = Field(default=None, description="VLAN ID")
+    vlan_id: int | None = Field(default=None, description="VLAN ID")
     timestamp: datetime = Field(default_factory=datetime.utcnow, primary_key=True, index=True)
-    
+
     # Throughput metrics (calculated from octet deltas)
-    throughput_in_bps: Optional[int] = Field(default=None, description="Bytes per second (in)")
-    throughput_out_bps: Optional[int] = Field(default=None, description="Bytes per second (out)")
-    packets_in_per_sec: Optional[int] = Field(default=None, description="Packets per second (in)")
-    packets_out_per_sec: Optional[int] = Field(default=None, description="Packets per second (out)")
-    
+    throughput_in_bps: int | None = Field(default=None, description="Bytes per second (in)")
+    throughput_out_bps: int | None = Field(default=None, description="Bytes per second (out)")
+    packets_in_per_sec: int | None = Field(default=None, description="Packets per second (in)")
+    packets_out_per_sec: int | None = Field(default=None, description="Packets per second (out)")
+
     # Error metrics
-    errors_in: Optional[int] = Field(default=None)
-    errors_out: Optional[int] = Field(default=None)
-    error_rate_in_pct: Optional[float] = Field(default=None, description="Error rate percentage (in)")
-    error_rate_out_pct: Optional[float] = Field(default=None, description="Error rate percentage (out)")
-    
+    errors_in: int | None = Field(default=None)
+    errors_out: int | None = Field(default=None)
+    error_rate_in_pct: float | None = Field(default=None, description="Error rate percentage (in)")
+    error_rate_out_pct: float | None = Field(default=None, description="Error rate percentage (out)")
+
     # Discard metrics
-    discards_in: Optional[int] = Field(default=None)
-    discards_out: Optional[int] = Field(default=None)
-    discard_rate_in_pct: Optional[float] = Field(default=None)
-    discard_rate_out_pct: Optional[float] = Field(default=None)
-    
+    discards_in: int | None = Field(default=None)
+    discards_out: int | None = Field(default=None)
+    discard_rate_in_pct: float | None = Field(default=None)
+    discard_rate_out_pct: float | None = Field(default=None)
+
     # Bandwidth utilization
-    bandwidth_utilization_pct: Optional[float] = Field(default=None, description="Utilization vs if_speed_bps")
-    
+    bandwidth_utilization_pct: float | None = Field(default=None, description="Utilization vs if_speed_bps")
+
     # Raw SNMP counters (for delta calculation)
-    if_in_octets: Optional[int] = Field(default=None)
-    if_out_octets: Optional[int] = Field(default=None)
-    if_in_packets: Optional[int] = Field(default=None)
-    if_out_packets: Optional[int] = Field(default=None)
+    if_in_octets: int | None = Field(default=None)
+    if_out_octets: int | None = Field(default=None)
+    if_in_packets: int | None = Field(default=None)
+    if_out_packets: int | None = Field(default=None)
 
 
 class NasInterfaceTelemetry(NasInterfaceTelemetryBase, table=True):
     """Time-series telemetry data for NAS interfaces (TimescaleDB hypertable)."""
-    
+
     __tablename__ = "nas_interface_telemetry"
-    
-    id: Optional[int] = Field(default=None, primary_key=True)
-    
+
+    id: int | None = Field(default=None, primary_key=True)
+
     # Relationships
-    nas: "Nas" = Relationship(back_populates="interface_telemetry")
-    
+    nas: Nas = Relationship(back_populates="interface_telemetry")
+
     # TimescaleDB indexes (managed by hypertable)
     # Primary index: (nas_id, interface_index, timestamp DESC)
 
@@ -111,11 +113,11 @@ class NasInterfaceMonitoringCreate(NasInterfaceMonitoringBase):
 
 class NasInterfaceMonitoringUpdate(SQLModel):
     """Schema for updating interface monitoring config."""
-    is_enabled: Optional[bool] = None
-    monitor_bandwidth: Optional[bool] = None
-    monitor_errors: Optional[bool] = None
-    monitor_discards: Optional[bool] = None
-    interface_alias: Optional[str] = None
+    is_enabled: bool | None = None
+    monitor_bandwidth: bool | None = None
+    monitor_errors: bool | None = None
+    monitor_discards: bool | None = None
+    interface_alias: str | None = None
 
 
 class NasInterfaceMonitoringRead(NasInterfaceMonitoringBase):
@@ -123,26 +125,26 @@ class NasInterfaceMonitoringRead(NasInterfaceMonitoringBase):
     id: int
     nas_id: int
     interface_index: int
-    interface_name: Optional[str] = None
-    interface_alias: Optional[str] = None
-    vlan_id: Optional[int] = None
+    interface_name: str | None = None
+    interface_alias: str | None = None
+    vlan_id: int | None = None
     is_enabled: bool
     monitor_bandwidth: bool
     monitor_errors: bool
     monitor_discards: bool
-    if_speed_bps: Optional[int] = None
+    if_speed_bps: int | None = None
     created_at: datetime
     updated_at: datetime
 
 
 class PortMetrics(SQLModel):
     """Real-time port metrics (for API response + WebSocket)."""
-    
+
     port_index: int
     port_name: str
-    vlan_id: Optional[int] = None
+    vlan_id: int | None = None
     enabled: bool
-    
+
     # Real-time metrics
     throughput_in_mbps: float
     throughput_out_mbps: float
@@ -151,18 +153,18 @@ class PortMetrics(SQLModel):
     discards_in: int
     discards_out: int
     bandwidth_utilization_pct: float
-    
+
     # Rate calculations
     error_rate_in_pct: float
     error_rate_out_pct: float
     discard_rate_in_pct: float
-    
+
     timestamp: datetime
 
 
 class NasPortStatsResponse(SQLModel):
     """Response for NAS port statistics endpoint."""
-    
+
     nas_id: int
     nas_name: str
     ports: list[PortMetrics]

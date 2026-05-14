@@ -301,25 +301,25 @@ export interface SessionCounts {
 export interface AccountingRecord {
     id: number;
     username: string;
-    nas_ip_address: string | null;
-    framed_ip_address: string | null;
-    acct_session_id: string | null;
-    acct_start_time: string | null;
-    acct_stop_time: string | null;
-    acct_session_time: number | null;
-    acct_input_octets: number;
-    acct_output_octets: number;
-    acct_terminate_cause: string | null;
-    calling_station_id: string | null;
+    nasipaddress: string | null;
+    framedipaddress: string | null;
+    acctsessionid: string | null;
+    acctstarttime: string | null;
+    acctstoptime: string | null;
+    acctsessiontime: number | null;
+    acctinputoctets: number;
+    acctoutputoctets: number;
+    acctterminatecause: string | null;
+    callingstationid: string | null;
 }
 
 export interface PostAuthLog {
     id: number;
     username: string;
-    pass: string;         // "Access-Accept" | "Access-Reject" | "Access-Challenge"
-    reply: string;        // reject reason text
-    auth_date: string;
-    nas_ip_address: string | null;
+    reply: string;        // Raw response (e.g. "Access-Accept")
+    authdate: string;
+    reply_category: "Access-Accept" | "Access-Reject" | "Challenge" | "other";
+    is_success: boolean;
 }
 
 export interface UsageSummary {

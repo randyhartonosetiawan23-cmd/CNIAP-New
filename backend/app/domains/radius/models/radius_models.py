@@ -41,8 +41,11 @@ from app.domains.radius.models.radius_utils import utcnow
 from app.security.encryption import EncryptedString
 
 if TYPE_CHECKING:
+    from app.domains.radius.models.nas_interface import (
+        NasInterfaceMonitoring,
+        NasInterfaceTelemetry,
+    )
     from app.domains.radius.models.radius_qos import RadiusBandwidthProfile
-    from app.domains.radius.models.nas_interface import NasInterfaceMonitoring, NasInterfaceTelemetry
     from app.domains.topology.models.topology import Rack, Room, Site
 
 # ==============================================================================
@@ -978,11 +981,11 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         sa_relationship_kwargs={"lazy": "selectin"},
     )
     # [PERF 2026-05-13] Port-level monitoring relationships
-    interface_monitors: list["NasInterfaceMonitoring"] = Relationship(
+    interface_monitors: list[NasInterfaceMonitoring] = Relationship(
         back_populates="nas",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
-    interface_telemetry: list["NasInterfaceTelemetry"] = Relationship(
+    interface_telemetry: list[NasInterfaceTelemetry] = Relationship(
         back_populates="nas",
         sa_relationship_kwargs={"lazy": "selectin"},
     )

@@ -30,11 +30,11 @@ import {
     endOfYear
 } from "date-fns";
 import {
-    Calendar as CalendarIcon,
-    RefreshCcw,
-    ArrowDown,
-    ArrowUp
-} from "lucide-react";
+    IconCalendar,
+    IconRefresh,
+    IconArrowDown,
+    IconArrowUp
+} from "@tabler/icons-react";
 
 export interface TrafficTrendChartProps {
     nasIp?: string;
@@ -161,8 +161,8 @@ export function TrafficTrendChart({
         granularity: "month",
         nas_ip: nasIp,
         groupname: groupName,
-        start_date: startOfYear(new Date()).toISOString(),
-        end_date: endOfYear(new Date()).toISOString(),
+        start_date: startOfYear(new Date(selectedYear, 0, 1)).toISOString(),
+        end_date: endOfYear(new Date(selectedYear, 0, 1)).toISOString(),
         limit: 24,
     });
 
@@ -376,20 +376,36 @@ export function TrafficTrendChart({
         const selectedSessions = data?.reduce((sum, row) => sum + (row.sessions || 0), 0) || 0;
         const selectedRangeLabel = `${format(dateRange.from, "dd MMM yyyy")} - ${format(dateRange.to, "dd MMM yyyy")}`;
 
-        const monthRows = (yearlyMonthlyReportData || [])
-            .map((row) => {
-                const bucketDate = new Date(row.time);
-                return {
-                    monthLabel: format(bucketDate, "MMM"),
-                    monthIndex: bucketDate.getMonth(),
-                    totalBytes: (row.download || 0) + (row.upload || 0),
-                    upload: row.upload || 0,
-                    download: row.download || 0,
-                };
-            })
-            .sort((a, b) => a.monthIndex - b.monthIndex);
+        const populatedMap = new Map<string, { totalBytes: number; upload: number; download: number }>();
+        (yearlyMonthlyReportData || []).forEach((row) => {
+            const bucketDate = new Date(row.time);
+            const mKey = format(bucketDate, "MMM");
+            populatedMap.set(mKey, {
+                totalBytes: (row.download || 0) + (row.upload || 0),
+                upload: row.upload || 0,
+                download: row.download || 0,
+            });
+        });
+
+        const allMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const monthRows = allMonths.map((mKey, idx) => {
+            const existing = populatedMap.get(mKey);
+            return {
+                monthLabel: mKey,
+                monthIndex: idx,
+                totalBytes: existing?.totalBytes || 0,
+                upload: existing?.upload || 0,
+                download: existing?.download || 0,
+            };
+        });
 
         const ytdTotalBytes = monthRows.reduce((sum, m) => sum + m.totalBytes, 0);
+        const ytdTotalDown = monthRows.reduce((sum, m) => sum + m.download, 0);
+        const ytdTotalUp = monthRows.reduce((sum, m) => sum + m.upload, 0);
+        const activeMonthsCount = monthRows.filter((m) => m.totalBytes > 0).length || 1;
+        const avgMonthlyDown = ytdTotalDown / activeMonthsCount;
+        const avgMonthlyUp = ytdTotalUp / activeMonthsCount;
+
         const currentMonthKey = format(new Date(), "MMM");
         const currentMonthBytes = monthRows.find((m) => m.monthLabel === currentMonthKey)?.totalBytes || 0;
 
@@ -398,6 +414,10 @@ export function TrafficTrendChart({
             selectedSessions,
             selectedRangeLabel,
             ytdTotalBytes,
+            ytdTotalDown,
+            ytdTotalUp,
+            avgMonthlyDown,
+            avgMonthlyUp,
             currentMonthBytes,
             monthRows,
         };
@@ -467,7 +487,7 @@ export function TrafficTrendChart({
                                                 <div className="w-1 h-3 bg-primary" />
                                                 <p className="text-[10px] font-bold text-zinc-400">Ingress throughput (Rx)</p>
                                             </div>
-                                            <ArrowDown className="w-3.5 h-3.5 text-primary animate-pulse" />
+                                            <IconArrowDown className="w-3.5 h-3.5 text-primary animate-pulse" />
                                         </div>
                                         <div className="flex items-baseline gap-2">
                                             <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
@@ -498,7 +518,7 @@ export function TrafficTrendChart({
                                                 <div className="w-1 h-3 bg-primary/60" />
                                                 <p className="text-[10px] font-bold text-zinc-400">Egress throughput (Tx)</p>
                                             </div>
-                                            <ArrowUp className="w-3.5 h-3.5 text-primary/60" />
+                                            <IconArrowUp className="w-3.5 h-3.5 text-primary/60" />
                                         </div>
                                         <div className="flex items-baseline gap-2">
                                             <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
@@ -567,14 +587,14 @@ export function TrafficTrendChart({
                             />
                         </div>
 
-                        <div className="grid grid-cols-1 gap-4 border border-zinc-800 bg-zinc-950/20 p-4 lg:grid-cols-3">
-                            <div className="space-y-1 border-b border-zinc-800 pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-4">
+                        <div className="grid grid-cols-1 gap-4 border border-zinc-900 bg-zinc-950/20 p-4 lg:grid-cols-3">
+                            <div className="space-y-1 border-b border-zinc-900 pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-4">
                                 <p className="text-[10px] font-bold text-zinc-500">Interval aggregation</p>
                                 <p className="text-xs font-semibold text-zinc-400">{report.selectedRangeLabel}</p>
                                 <p className="text-lg font-black text-zinc-100">{formatBytes(report.selectedTotalBytes)}</p>
                                 <p className="text-[10px] text-zinc-500">{report.selectedSessions} sessions</p>
                             </div>
-                            <div className="space-y-1 border-b border-zinc-800 pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:px-4">
+                            <div className="space-y-1 border-b border-zinc-900 pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:px-4">
                                 <p className="text-[10px] font-bold text-zinc-500">Year-to-date accumulation</p>
                                 <p className="text-lg font-black text-zinc-100">{formatBytes(report.ytdTotalBytes)}</p>
                                 <p className="text-[10px] text-zinc-500">Total traffic in current year</p>
@@ -586,21 +606,36 @@ export function TrafficTrendChart({
                             </div>
                         </div>
 
-                        <div className="border border-zinc-800 bg-zinc-950/20 p-4">
-                            <div className="mb-3 flex items-center justify-between">
-                                <p className="text-[10px] font-bold text-zinc-500">Temporal distribution (Current year)</p>
-                                <p className="text-[10px] text-zinc-500">{format(new Date(), "yyyy")}</p>
+                        <div className="border border-zinc-900 bg-zinc-950/20 p-4 space-y-3">
+                            <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
+                                <div className="space-y-0.5">
+                                    <p className="text-[11px] font-bold text-zinc-400">Temporal distribution breakdown ({selectedYear})</p>
+                                    <p className="text-[9px] text-zinc-600">Monthly ingress (Rx) vs egress (Tx) volume distribution</p>
+                                </div>
+                                <div className="text-right">
+                                    <p className="text-[9px] font-mono text-zinc-500">Avg Rx: <span className="text-cyan-400 font-bold">{formatBytes(report.avgMonthlyDown)}</span></p>
+                                    <p className="text-[9px] font-mono text-zinc-500">Avg Tx: <span className="text-cyan-500/60 font-bold">{formatBytes(report.avgMonthlyUp)}</span></p>
+                                </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
+                            <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
                                 {report.monthRows.map((month) => (
-                                    <div key={month.monthLabel} className="rounded-none border border-zinc-800 bg-zinc-900 p-2.5">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{month.monthLabel}</p>
-                                        <p className="mt-1 text-xs font-semibold text-zinc-100">{formatBytes(month.totalBytes)}</p>
+                                    <div key={month.monthLabel} className="rounded-sm border border-zinc-900 bg-[#0B0B0C] p-2.5 space-y-2 hover:border-zinc-800 transition-colors">
+                                        <div className="flex items-center justify-between border-b border-zinc-900/60 pb-1">
+                                            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">{month.monthLabel}</p>
+                                            <p className="text-[9px] font-mono font-bold text-zinc-500">{formatBytes(month.totalBytes)}</p>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-1 text-[9px] font-mono">
+                                            <div>
+                                                <span className="text-[8px] text-zinc-600 block">Rx (Down)</span>
+                                                <span className="text-cyan-400 font-medium">{formatBytes(month.download)}</span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[8px] text-zinc-600 block">Tx (Up)</span>
+                                                <span className="text-cyan-500/60 font-medium">{formatBytes(month.upload)}</span>
+                                            </div>
+                                        </div>
                                     </div>
                                 ))}
-                                {report.monthRows.length === 0 && (
-                                    <p className="col-span-full text-xs text-zinc-500">No monthly report data available yet.</p>
-                                )}
                             </div>
                         </div>
                     </div>
@@ -682,7 +717,7 @@ export function TrafficTrendChart({
                                         : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:border-zinc-700 hover:text-zinc-300"
                                 )}
                             >
-                                <CalendarIcon className="w-3 h-3" />
+                                <IconCalendar className="w-3 h-3" />
                                 <span>Range</span>
                             </button>
 
@@ -700,7 +735,7 @@ export function TrafficTrendChart({
                                 className="flex items-center justify-center px-3 h-8 bg-zinc-900 text-zinc-500 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-all group"
                                 title="Export CSV"
                             >
-                                <ArrowDown className="w-3 h-3 rotate-180" />
+                                <IconArrowDown className="w-3 h-3 rotate-180" />
                                 <span className="ml-2 text-[9px] font-black uppercase tracking-widest">Export</span>
                             </button>
 
@@ -712,7 +747,7 @@ export function TrafficTrendChart({
                                 className="flex items-center justify-center w-8 h-8 bg-zinc-900 text-zinc-500 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-all group"
                                 title="Refresh Stream"
                             >
-                                <RefreshCcw className={cn("w-3 h-3", isLoading && "animate-spin text-primary")} />
+                                <IconRefresh className={cn("w-3 h-3", isLoading && "animate-spin text-primary")} />
                             </button>
                         </div>
                     </div>
@@ -836,7 +871,7 @@ export function TrafficTrendChart({
                                                 <div className="w-1 h-3 bg-primary" />
                                                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Ingress throughput (Rx)</p>
                                             </div>
-                                            <ArrowDown className="w-3.5 h-3.5 text-primary animate-pulse" />
+                                            <IconArrowDown className="w-3.5 h-3.5 text-primary animate-pulse" />
                                         </div>
                                         <div className="flex items-baseline gap-2">
                                             <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
@@ -867,7 +902,7 @@ export function TrafficTrendChart({
                                                 <div className="w-1 h-3 bg-primary/60" />
                                                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Egress throughput (Tx)</p>
                                             </div>
-                                            <ArrowUp className="w-3.5 h-3.5 text-primary/60" />
+                                            <IconArrowUp className="w-3.5 h-3.5 text-primary/60" />
                                         </div>
                                         <div className="flex items-baseline gap-2">
                                             <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">

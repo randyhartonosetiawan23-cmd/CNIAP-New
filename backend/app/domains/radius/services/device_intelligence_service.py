@@ -121,9 +121,8 @@ class DeviceIntelligenceService:
         return vendor
 
     async def classify_device(self, mac_address: str, db_session=None) -> dict:
-        """
-        Full device intelligence profile including vendor, device type, and hostname.
-        
+        """Full device intelligence profile including vendor, device type, and hostname.
+
         Args:
             mac_address: The MAC address to identify
             db_session: Optional SQLAlchemy/SQLModel session for DB-backed intelligence
@@ -194,8 +193,10 @@ class DeviceIntelligenceService:
         if hostname:
             h_lower = hostname.lower()
             if "tv" in h_lower or "camera" in h_lower:
-                if "camera" in h_lower: device_type = "camera"
-                else: device_type = "iot"
+                if "camera" in h_lower:
+                    device_type = "camera"
+                else:
+                    device_type = "iot"
 
         return {
             "mac": mac_address,

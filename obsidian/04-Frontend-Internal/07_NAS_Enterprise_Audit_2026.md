@@ -104,3 +104,22 @@ The NAS Management Workspace has completed all validation steps required under t
 *   **Audit Resolution Status:** Complete. Zero active tasks remaining.
 *   **Code Integrity Validation:** Confirmed via static compiler analysis runs.
 *   **Next Steps:** The unified design architecture, Zabbix telemetry consumption model, and component layout logic documented herein are approved for direct reuse when modernization tasks begin on the subsequent platform component (e.g., RADIUS Session Exploration or Central IPAM Control).
+
+---
+
+## 6. High-Fidelity UI Polish & Monthly Telemetry Hardening (v1.0.0-RC1 Addendum)
+
+**Date:** 2026-05-13  
+**Focus:** Visual Flash Minimization & Transparent Bandwidth Ledgering
+
+### A. Eliminating L7 Forensics Render Artifacts
+*   **Context:** Administrative reviews flagged a transient bounding box flash ("border sekilas gitu") when transitioning into the **Network Domain Forensics** tab.
+*   **Root Cause:** Inner container elements assigned `border border-zinc-900` classes rendered brief high-contrast bounds against the dark base modal palette before asynchronous L7 datasets resolved.
+*   **Remediation:** Stripped static border directives from intermediate loading and empty state layouts inside `NasDnsForensics.tsx`. Replaced with seamless transparent base elements that blend perfectly into the underlying dashboard workspace.
+
+### B. Accurate Direct-Access Monthly Consumption Tables
+*   **Context:** NOC Operators demanded comprehensive monthly tracking directly accessible alongside real-time link counters inside the primary interface table layout.
+*   **Engineering Execution:** Extended the base `Interface Connectivity` interface matrix to seamlessly embed dedicated columns for:
+    1.  **Monthly Accumulated Transferred Data (Ingress vs. Egress)**
+    2.  **Monthly Average Transfer Rate (Ingress vs. Egress)**
+*   **Data Parity Rule (Rule 6 & Rule 9):** Leveraging the continuous timeseries array provided by `useAdvancedBandwidthAnalytics("30d")`, metrics are resolved directly from TimescaleDB/Zabbix historical datasets. This guarantees fully transparent auditing metrics for every hardware port without requiring supplementary drill-down operations.

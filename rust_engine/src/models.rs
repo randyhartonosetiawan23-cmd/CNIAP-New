@@ -155,9 +155,14 @@ pub struct TelemetryUpdate {
     pub interfaces: Option<Vec<InterfaceMetric>>,
 }
 
+// [2026-05-13] Antigravity
+// CHANGE  : Added #[serde(default)] annotation to the `index` property within InterfaceMetric struct.
+// REASON  : Go Engine telemetry payloads omit the `index` field for discovered network interfaces, causing strict deserialization failures that dropped entire host metric packets.
+// IMPACT  : telemetry_consumer, models
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct InterfaceMetric {
     pub name: String,
+    #[serde(default)]
     pub index: i32,
     pub status: String, // "up", "down", "testing", etc.
     pub speed_bps: i64,

@@ -69,8 +69,8 @@ export default function AuthLogsPage() {
 
     const handleExport = () => {
         const rows = [
-            ['Username', 'Reply', 'Details', 'Auth Date', 'NAS IP'],
-            ...logs.map(l => [l.username, l.pass, l.reply, l.auth_date, l.nas_ip_address ?? '']),
+            ['Username', 'Reply Category', 'Details', 'Auth Date'],
+            ...logs.map(l => [l.username, l.reply_category, l.reply, l.authdate]),
         ];
         const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv' });
@@ -89,14 +89,13 @@ export default function AuthLogsPage() {
             cell: (l) => (
                 <div className="flex flex-col">
                     <span className="font-bold text-foreground">{l.username}</span>
-                    <span className="text-[10px] text-muted-foreground font-mono">{l.nas_ip_address || 'Unknown NAS'}</span>
                 </div>
             )
         },
         {
             header: 'Status',
             cell: (l) => {
-                const isAccept = l.pass?.toLowerCase().includes('accept');
+                const isAccept = l.is_success;
                 return (
                     <div className="flex items-center gap-2">
                         {isAccept ? (
@@ -105,7 +104,7 @@ export default function AuthLogsPage() {
                             <XCircle className="w-4 h-4 text-danger" />
                         )}
                         <span className={`text-[10px] font-black uppercase tracking-wider ${isAccept ? 'text-success' : 'text-danger'}`}>
-                            {l.pass}
+                            {l.reply_category}
                         </span>
                     </div>
                 );
@@ -116,7 +115,7 @@ export default function AuthLogsPage() {
             cell: (l) => (
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Activity className="w-3.5 h-3.5" />
-                    <span>{formatTimestamp(l.auth_date)}</span>
+                    <span>{formatTimestamp(l.authdate)}</span>
                 </div>
             )
         },
@@ -130,7 +129,7 @@ export default function AuthLogsPage() {
         }
     ];
 
-    const rejectCount = logs.filter(l => !l.pass?.toLowerCase().includes('accept')).length;
+    const rejectCount = logs.filter(l => !l.is_success).length;
     const acceptCount = logs.length - rejectCount;
 
     return (

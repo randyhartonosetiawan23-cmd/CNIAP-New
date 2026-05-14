@@ -169,7 +169,7 @@ async def get_nas_dns_forensics(
     granularity: Literal["1h", "1d", "1w", "1m", "1y"] = "1d",
 ) -> StandardJSONResponse:
     """Get top 20 grouped domains and raw logs for a specific NAS.
-    
+
     [2026-05-12] Antigravity
     CHANGE  : Refactored to use direct NAS attribution via nas_ip column
     REASON  : Eliminate telemetry gap; provide accurate forensics even for non-RADIUS clients
@@ -201,17 +201,17 @@ async def get_nas_dns_forensics(
 
     # 2. Query Grouped DNS (Hybrid: Aggregate + Latest Raw Logs)
     agg_stmt = sa_text("""
-        SELECT 
-            get_base_domain(domain) as base_domain, 
-            SUM(hits) as total_hits, 
+        SELECT
+            get_base_domain(domain) as base_domain,
+            SUM(hits) as total_hits,
             MAX(last_access) as last_access
         FROM (
             SELECT domain, hits, last_access
             FROM traffic_dns_client_hourly
             WHERE nas_ip = :nas_ip AND hour >= :cutoff
-            
+
             UNION ALL
-            
+
             SELECT domain, 1 as hits, timestamp as last_access
             FROM traffic_dns_logs
             WHERE nas_ip = :nas_ip AND timestamp >= NOW() - INTERVAL '90 minutes'

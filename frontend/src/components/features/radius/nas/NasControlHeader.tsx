@@ -1,7 +1,7 @@
-// [2026-05-09] Antigravity
-// CHANGE  : Created NasControlHeader component with 3-zone operational structure
-// REASON  : Implement infrastructure-grade command header inspired by WinBox, UniFi, and Splunk
-// IMPACT  : NAS Page Header UX
+// [2026-05-14] Antigravity
+// CHANGE  : Modernized NasControlHeader with high-fidelity "Industrial Stealth" tokens
+// REASON  : Align with NOC-grade visual standards and improve operational density
+// IMPACT  : NAS Page Header UI/UX
 // REF     : NOC-OPERATIONAL-REDSIGN
 
 "use client";
@@ -17,8 +17,6 @@ import {
     IconDatabaseImport as Import,
     IconServer
 } from '@tabler/icons-react';
-
-// OperationalMicroPanel removed as it's not currently used in the 3-zone layout
 
 interface NasControlHeaderProps {
     query: string;
@@ -52,33 +50,36 @@ export function NasControlHeader({
     onRefreshCadenceChange
 }: NasControlHeaderProps) {
     return (
-        <header className="h-14 min-h-[56px] bg-[#111113] border-b border-zinc-800/50 px-5 flex items-center justify-between sticky top-0 z-50 shadow-lg shadow-black/20">
+        <header className="h-16 min-h-[64px] bg-surface-1 border-b border-border-strong px-8 flex items-center justify-between sticky top-0 z-50 shadow-panel-soft">
             {/* Left: Identity & Status */}
-            <div className="flex items-center gap-6">
-                <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded-sm shadow-inner group-hover:border-zinc-700 transition-colors">
-                        <IconServer size={18} className="text-zinc-400" />
+            <div className="flex items-center gap-8">
+                <div className="flex items-center gap-4 group">
+                    <div className="w-10 h-10 bg-surface-0 border border-border-strong flex items-center justify-center rounded-sm shadow-inner group-hover:border-primary/40 transition-all duration-300">
+                        <IconServer size={20} className="text-zinc-500 group-hover:text-primary transition-colors" />
                     </div>
                     <div className="flex flex-col justify-center">
-                        <h1 className="text-[13px] font-bold text-zinc-200 tracking-tight leading-none">
-                            NAS Management
+                        <h1 className="text-[14px] font-black text-zinc-100 tracking-widest uppercase leading-none group-hover:text-white transition-colors">
+                            Infrastructure Registry
                         </h1>
-                        <div className="flex items-center gap-2 mt-1">
-                            <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-3 mt-2">
+                            <div className="flex items-center gap-2 px-2 py-0.5 bg-surface-0 border border-border-strong/50 rounded-sm">
                                 <div className={cn(
-                                    "w-1 h-1 rounded-full transition-all duration-500",
+                                    "w-1.5 h-1.5 rounded-full transition-all duration-700",
                                     isApiHealthy 
                                         ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-heartbeat" 
                                         : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
                                 )} />
-                                <span className="text-[9px] text-zinc-400 font-semibold tracking-tight">
-                                    {isApiHealthy ? 'Active' : 'Offline'}
+                                <span className={cn(
+                                    "text-[9px] font-black tracking-widest uppercase",
+                                    isApiHealthy ? "text-emerald-500/80" : "text-rose-500/80"
+                                )}>
+                                    {isApiHealthy ? 'ONLINE_ACTIVE' : 'TELEMETRY_DEGRADED'}
                                 </span>
                             </div>
-                            <span className="text-zinc-800 font-bold text-[8px]">•</span>
-                            <div className="flex items-center gap-1">
-                                <span className="text-[8px] text-zinc-400 font-bold tracking-tighter opacity-80">Sync</span>
-                                <span className="text-[9px] text-zinc-100 font-mono font-bold tracking-tight">{lastSyncTime}</span>
+                            <div className="w-px h-3 bg-zinc-800" />
+                            <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest">
+                                <span className="text-zinc-600">Sync_Time</span>
+                                <span className="text-zinc-300 font-mono tracking-tight">{lastSyncTime}</span>
                             </div>
                         </div>
                     </div>
@@ -86,83 +87,87 @@ export function NasControlHeader({
             </div>
 
             {/* Right: Search & Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4">
                 <div className="relative flex items-center group">
-                    <Search size={12} className="absolute left-2.5 text-zinc-600 group-focus-within:text-zinc-400 transition-colors" />
+                    <Search size={14} className="absolute left-4 text-zinc-600 group-focus-within:text-primary transition-all duration-300" />
                     <input 
                         type="text" 
-                        placeholder="Search NAS (IP, Identity, Vendor)..." 
-                        className="bg-zinc-900/80 border border-zinc-800 pl-7 pr-3 h-8 w-40 md:w-48 lg:w-56 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-700 focus:bg-zinc-900 transition-all rounded-none"
+                        placeholder="FILTER_REGISTRY (IP / ID / VENDOR)..." 
+                        className="bg-surface-0 border border-border-strong pl-10 pr-4 h-9 w-48 md:w-64 lg:w-80 text-[11px] text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/5 transition-all rounded-sm font-black uppercase tracking-widest"
                         value={query}
                         onChange={(e) => onQueryChange(e.target.value)}
                     />
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                     <button 
                         onClick={onFilterToggle}
-                        className="h-8 px-3 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm whitespace-nowrap"
+                        className={cn(
+                            "h-9 px-4 transition-all flex items-center gap-2.5 text-[10px] font-black rounded-sm border uppercase tracking-widest active:scale-95",
+                            activeFilterCount > 0 
+                                ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 shadow-[0_0_15px_rgba(0,111,255,0.1)]" 
+                                : "bg-surface-0 border-border-strong text-zinc-500 hover:text-zinc-100 hover:border-zinc-700"
+                        )}
                         aria-label="Toggle inventory filters panel"
                     >
-                        <Filter size={16} className="text-zinc-400" aria-hidden="true" />
-                        <span className="hidden sm:inline">Filter</span>
+                        <Filter size={16} strokeWidth={2.5} />
+                        <span className="hidden lg:inline">Filters</span>
                         {activeFilterCount > 0 && (
-                            <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
+                            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-[9px] font-black text-white leading-none shadow-[0_0_10px_rgba(0,111,255,0.4)]">
                                 {activeFilterCount}
                             </span>
                         )}
                     </button>
 
-                    <div className="w-px h-4 bg-zinc-800 mx-0.5" />
+                    <div className="w-px h-5 bg-border-strong mx-1" />
 
-                    <button 
-                        onClick={onRefresh}
-                        className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm"
-                        title="Refresh"
-                        aria-label="Refresh telemetry data stream"
-                    >
-                        <Refresh size={16} className={cn(isRefreshing && "animate-spin")} aria-hidden="true" />
-                        <span className="hidden sm:inline">Refresh</span>
-                    </button>
+                    <div className="flex items-center bg-surface-0 border border-border-strong rounded-sm overflow-hidden shadow-inner">
+                        <button 
+                            onClick={onRefresh}
+                            className="h-9 px-3.5 text-zinc-500 hover:text-zinc-100 transition-all flex items-center gap-2.5 border-r border-border-strong hover:bg-surface-highlight active:bg-surface-highlight/80"
+                            title="Refresh Data Stream"
+                        >
+                            <Refresh size={16} strokeWidth={2.5} className={cn(isRefreshing && "animate-spin text-primary")} />
+                        </button>
 
-                    <select
-                        value={refreshCadence}
-                        onChange={(e) => onRefreshCadenceChange?.(e.target.value as never)}
-                        className="h-8 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-medium px-2 rounded-sm focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer"
-                        title="Real-time Telemetry Refresh Cadence"
-                    >
-                        <option value="30">30s Sync</option>
-                        <option value="45">45s Sync</option>
-                        <option value="60">60s Sync</option>
-                    </select>
+                        <select
+                            value={refreshCadence}
+                            onChange={(e) => onRefreshCadenceChange?.(e.target.value as never)}
+                            className="h-9 bg-transparent text-zinc-500 text-[10px] font-black px-3 focus:outline-none cursor-pointer hover:text-zinc-100 transition-colors uppercase tracking-widest border-none appearance-none text-center min-w-[50px]"
+                            title="Real-time Telemetry Cadence"
+                        >
+                            <option value="30">30S</option>
+                            <option value="45">45S</option>
+                            <option value="60">60S</option>
+                        </select>
+                    </div>
 
                     <button 
                         onClick={onExport}
-                        className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm"
-                        title="Export registry"
-                        aria-label="Export NAS inventory to file"
+                        className="h-9 px-4 bg-surface-0 border border-border-strong text-zinc-500 hover:text-zinc-100 hover:border-zinc-600 transition-all flex items-center gap-2.5 text-[10px] font-black rounded-sm uppercase tracking-widest active:scale-95"
+                        title="Export Infrastructure Registry"
                     >
-                        <Download size={16} aria-hidden="true" />
-                        <span className="hidden sm:inline">Export</span>
-                    </button>
-
-                    <button 
-                        onClick={onAddNas}
-                        className="h-8 px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded-sm whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
-                        aria-label="Add new NAS to inventory"
-                    >
-                        <Plus size={16} strokeWidth={3} aria-hidden="true" />
-                        <span>Add NAS</span>
+                        <Download size={16} strokeWidth={2.5} />
+                        <span className="hidden lg:inline">Export</span>
                     </button>
 
                     <button 
                         onClick={onBatchImport}
-                        className="h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center gap-1.5 transition-all border border-zinc-700/50 rounded-sm text-[11px] font-medium"
-                        title="Batch Import NAS"
-                        aria-label="Batch import NAS from file"
+                        className="h-9 px-4 bg-surface-0 border border-border-strong text-zinc-500 hover:text-zinc-100 hover:border-zinc-600 transition-all flex items-center gap-2.5 text-[10px] font-black rounded-sm uppercase tracking-widest active:scale-95"
+                        title="Batch Provision Nodes"
                     >
-                        <Import size={16} aria-hidden="true" />
-                        <span className="hidden sm:inline">Import</span>
+                        <Import size={16} strokeWidth={2.5} />
+                        <span className="hidden lg:inline">Import</span>
+                    </button>
+
+                    <div className="w-px h-5 bg-border-strong mx-1" />
+
+                    <button 
+                        onClick={onAddNas}
+                        className="h-9 px-5 bg-primary text-white text-[10px] font-black flex items-center gap-2.5 transition-all active:scale-95 rounded-sm shadow-[0_0_20px_rgba(0,111,255,0.2)] hover:shadow-[0_0_30px_rgba(0,111,255,0.4)] border border-primary/20 uppercase tracking-widest"
+                    >
+                        <Plus size={18} strokeWidth={3} />
+                        <span>Add Node</span>
                     </button>
                 </div>
             </div>
