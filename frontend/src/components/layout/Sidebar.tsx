@@ -56,16 +56,16 @@ export default function Sidebar() {
       {/* Sidebar Container */}
       <aside
         className={cn(
-          "fixed top-0 left-0 h-screen z-[50] flex flex-col transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)] overflow-hidden",
-          "bg-surface-0 border-r border-border/60 shadow-[4px_0_24px_rgba(0,0,0,0.4)]",
+          "fixed top-0 left-0 h-screen z-[50] flex flex-col transition-[width] duration-300 ease-in-out overflow-hidden",
+          "bg-surface-0/95 backdrop-blur-md border-r border-white/[0.05] shadow-[8px_0_32px_rgba(0,0,0,0.5)]",
           sidebarWidth,
           isMobile && isSidebarCollapsed ? "-translate-x-full" : "translate-x-0"
         )}
       >
         {/* === HEADER / LOGO === */}
         <div className={cn(
-          "h-14 flex items-center shrink-0 transition-all duration-300 border-b border-border/40",
-          isSidebarCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-4"
+          "h-14 flex items-center shrink-0 transition-all duration-300 border-b border-border/40 px-6",
+          isSidebarCollapsed && !isMobile ? "justify-start" : "justify-between"
         )}>
           <div className="flex items-center gap-3 overflow-hidden">
             <AppLogo
@@ -89,15 +89,15 @@ export default function Sidebar() {
 
         {/* === NAVIGATION SCROLL AREA === */}
         <TooltipProvider delayDuration={0}>
-          <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar py-2 space-y-1">
+          <nav className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar pt-6 pb-2 space-y-1">
             <LayoutGroup id="sidebar-nav">
               {NAVIGATION_CONFIG.map((section, sectionIndex) => (
                 <div key={sectionIndex} className="mb-4 last:mb-0">
 
                   {/* Section Title */}
                   {section.title && (!isSidebarCollapsed || isMobile) && (
-                    <div className="px-4 mb-1.5 flex items-center gap-2 mt-2">
-                      <h3 className="text-[10px] font-bold tracking-wider text-zinc-500/80 select-none">
+                    <div className="px-6 h-10 flex items-center">
+                      <h3 className="text-[11px] font-bold tracking-wider text-zinc-500 select-none uppercase">
                         {section.title}
                       </h3>
                     </div>
@@ -105,7 +105,9 @@ export default function Sidebar() {
 
                   {/* Separator for Collapsed Mode */}
                   {section.title && isSidebarCollapsed && !isMobile && (
-                    <div className="h-[1px] bg-border/20 mx-4 my-4" />
+                    <div className="h-10 flex items-center px-6">
+                      <div className="h-[1px] w-full bg-border/10" />
+                    </div>
                   )}
 
                   {/* Items List */}
