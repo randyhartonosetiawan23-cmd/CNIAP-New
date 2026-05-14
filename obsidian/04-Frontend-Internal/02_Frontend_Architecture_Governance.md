@@ -296,14 +296,13 @@ const prefersReducedMotion = useReducedMotion();
 | `isEqual` | 🔄 Replace | Use custom shallow compare |
 | `get/set` | 🔄 Replace | Use optional chaining |
 
-### 7.3 Icon Consolidation
+### 7.3 Icon Architecture (ADR-008)
 
-Current: Lucide (1000+ icons)
-Action: Create `@cniap/icons` with 50-100 curated icons for:
-- Network (Router, Switch, Server, Wifi)
-- Security (Shield, Lock, Key, AlertTriangle)
-- Status (Check, X, Warning, Info)
-- Actions (Plus, Edit, Trash, Refresh)
+Current: Context-aware "Three Pillar" System.
+Action: Use centralized wrappers from `@/components/ui/Icon`:
+- **NavIcon** (Phosphor DuoTone): Sidebar & High-level management.
+- **HardwareIcon** (IBM Carbon): Technical assets & telemetry.
+- **ActionIcon** (Lucide @ 1.5px): User interactions & triggers.
 
 ---
 
@@ -368,12 +367,14 @@ frontend/src/components/
 
 ```tsx
 // ✅ Correct
-import { Button, Modal, DataTable } from '@/components/@cniap/ui';
-import { IconRouter, IconShield } from '@/components/@cniap/icons';
+import { NavIcon, HardwareIcon, ActionIcon } from '@/components/ui/Icon';
+import { House, ListDashes } from '@phosphor-icons/react';
+import { Router, Chip } from '@carbon/icons-react';
+import { Pencil, Trash2 } from 'lucide-react';
 
 // ❌ Forbidden
-import { Dialog } from '@radix-ui/react-dialog';      // Use <Modal>
-import { ArrowRight } from 'lucide-react';            // Use @cniap/icons
+import { IconRouter } from '@tabler/icons-react'; // Deprecated
+import { Home } from 'lucide-react';              // Use NavIcon + Phosphor for nav
 ```
 
 ---

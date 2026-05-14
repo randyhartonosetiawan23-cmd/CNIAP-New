@@ -16,7 +16,7 @@ import {
     parseISO 
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Shield, Zap } from "lucide-react";
-import type { ExamSchedule } from "@/services/academicApi";
+import type { ExamSchedule } from "@/services/academic-api";
 import { cn } from "@/lib/utils";
 
 interface CalendarPolicyViewProps {

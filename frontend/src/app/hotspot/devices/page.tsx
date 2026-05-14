@@ -20,7 +20,7 @@ import {
     updateHotspotDevice, 
     deleteHotspotDevice, 
     type HotspotDevice 
-} from '@/services/hotspotApi';
+} from '@/services/hotspot-api';
 import { formatTimestamp } from '@/lib/formatters';
 import { useToast } from '@/context/ToastContext';
 import { 

@@ -15,7 +15,7 @@ import {
     Crosshair
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { securityApi, type XDPActionResponse, type SpoofingAlert } from '@/services/securityApi';
+import { securityApi, type XDPActionResponse, type SpoofingAlert } from '@/services/security-api';
 import { BentoCard } from '@/components/ui/BentoCard';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';

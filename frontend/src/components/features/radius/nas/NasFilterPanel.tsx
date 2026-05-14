@@ -1,6 +1,6 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Modernized NasFilterPanel with high-fidelity "Industrial Stealth" tokens
-// REASON  : Implement infrastructure-grade filtering capabilities with consistent design language
+// [2026-05-09] Antigravity
+// CHANGE  : Created NasFilterPanel for high-density infrastructure filtering
+// REASON  : Implement professional NOC filtering capabilities with Tabler icons
 // IMPACT  : NAS operational interface UX
 // REF     : NOC-FILTER-SYSTEM
 
@@ -73,98 +73,93 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
 
     return (
         <>
-        <div className="fixed inset-0 z-[59] bg-black/20 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
-        <div className="fixed top-[64px] right-0 w-85 h-[calc(100vh-64px)] bg-surface-1 border-l border-border-strong shadow-2xl z-[60] flex flex-col transition-all duration-300 animate-in slide-in-from-right" role="dialog" aria-modal="true" aria-labelledby="filter-panel-title">
-            <div className="flex items-center justify-between px-8 py-6 border-b border-border-strong bg-surface-highlight/5">
-                <div className="flex items-center gap-3">
-                    <Filter size={18} className="text-primary" aria-hidden="true" />
-                    <h3 id="filter-panel-title" className="text-[14px] font-black text-zinc-100 uppercase tracking-widest">Advanced_Filters</h3>
+        <div className="fixed inset-0 z-[59]" onClick={onClose} aria-hidden="true" />
+        <div className="fixed top-[80px] right-0 w-80 h-[calc(100vh-80px)] bg-[#0c0c0d] border-l border-zinc-800/60 shadow-xl z-[60] flex flex-col" role="dialog" aria-modal="true" aria-labelledby="filter-panel-title">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/40">
+                <div className="flex items-center gap-2">
+                    <Filter size={16} className="text-zinc-400" aria-hidden="true" />
+                    <h3 id="filter-panel-title" className="text-[13px] font-semibold text-zinc-100 tracking-tight">Advanced Filters</h3>
                 </div>
-                <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-sm hover:bg-surface-highlight text-zinc-500 hover:text-zinc-100 transition-all active:scale-90" aria-label="Close filter panel">
-                    <X size={18} strokeWidth={2.5} aria-hidden="true" />
+                <button onClick={onClose} className="p-1 hover:bg-zinc-800 text-zinc-500 transition-colors" aria-label="Close filter panel">
+                    <X size={16} aria-hidden="true" />
                 </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-10">
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-8">
                 {/* Status Section */}
-                <div className="space-y-4">
-                    <div className="flex items-center gap-3 text-zinc-500">
-                        <Activity size={14} strokeWidth={2.5} aria-hidden="true" />
-                        <span className="text-[11px] font-black uppercase tracking-widest">Operational_State</span>
+                <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-zinc-500">
+                        <Activity size={12} aria-hidden="true" />
+                        <span className="text-[11px] font-semibold tracking-tight">Operational State</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Filter by operational state">
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Filter by operational state">
                         {(['operational', 'warning', 'critical', 'offline'] as NasInventoryStatus[]).map(status => (
                             <button
                                 key={status}
                                 onClick={() => toggleStatus(status)}
                                 className={cn(
-                                    "px-4 py-3 text-[10px] font-black transition-all border text-left active:scale-[0.98] uppercase tracking-widest rounded-sm shadow-sm",
+                                    "px-3 py-2 text-[11px] font-medium transition-all border text-left active:scale-[0.98]",
                                     filters.statuses.includes(status)
-                                        ? "bg-primary/10 border-primary/30 text-primary shadow-[0_0_15px_rgba(0,111,255,0.1)]"
-                                        : "bg-surface-0 border-border-strong text-zinc-500 hover:text-zinc-300 hover:border-zinc-700"
+                                        ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                        : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700"
                                 )}
                                 aria-pressed={filters.statuses.includes(status)}
                             >
-                                {status}
+                                {status.charAt(0).toUpperCase() + status.slice(1)}
                             </button>
                         ))}
                     </div>
                 </div>
 
                 {/* Vendor Section */}
-                <div className="space-y-4">
-                    <div className="flex items-center gap-3 text-zinc-500">
-                        <Device size={14} strokeWidth={2.5} aria-hidden="true" />
-                        <span className="text-[11px] font-black uppercase tracking-widest">Hardware_Vendor</span>
+                <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-zinc-500">
+                        <Device size={12} aria-hidden="true" />
+                        <span className="text-[11px] font-semibold tracking-tight">Hardware Vendor</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Filter by hardware vendor">
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Filter by hardware vendor">
                         {['mikrotik', 'cisco', 'ubiquiti', 'generic'].map(vendor => (
                             <button
                                 key={vendor}
                                 onClick={() => toggleVendor(vendor)}
                                 className={cn(
-                                    "px-4 py-3 text-[10px] font-black transition-all border text-left active:scale-[0.98] uppercase tracking-widest rounded-sm shadow-sm",
+                                    "px-3 py-2 text-[11px] font-medium transition-all border text-left active:scale-[0.98]",
                                     filters.vendors.includes(vendor)
-                                        ? "bg-primary/10 border-primary/30 text-primary shadow-[0_0_15px_rgba(0,111,255,0.1)]"
-                                        : "bg-surface-0 border-border-strong text-zinc-500 hover:text-zinc-300 hover:border-zinc-700"
+                                        ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                        : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700"
                                 )}
                                 aria-pressed={filters.vendors.includes(vendor)}
                             >
-                                {vendor}
+                                {vendor.charAt(0).toUpperCase() + vendor.slice(1)}
                             </button>
                         ))}
                     </div>
                 </div>
 
                 {/* Site Section */}
-                <div className="space-y-4">
-                    <div className="flex items-center gap-3 text-zinc-500">
-                        <MapPin size={14} strokeWidth={2.5} aria-hidden="true" />
-                        <span className="text-[11px] font-black uppercase tracking-widest">Network_Registry_Site</span>
+                <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-zinc-500">
+                        <MapPin size={12} aria-hidden="true" />
+                        <span className="text-[11px] font-semibold tracking-tight">Network Site</span>
                     </div>
-                    <div className="space-y-1.5" role="group" aria-label="Filter by network site">
+                    <div className="space-y-1" role="group" aria-label="Filter by network site">
                         {filteredSites.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-8 bg-surface-0 border border-border-strong border-dashed rounded-sm opacity-50">
-                                <MapPin size={24} className="text-zinc-700 mb-2" strokeWidth={1.5} />
-                                <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest" role="status">No_Active_Sites</p>
-                            </div>
+                            <p className="text-[11px] text-zinc-600 italic px-3 py-2" role="status">No sites with registered NAS</p>
                         ) : (
                             filteredSites.map(site => (
                                 <button
                                     key={site.id}
                                     onClick={() => toggleSite(site.id.toString())}
                                     className={cn(
-                                        "w-full flex items-center justify-between px-4 py-3 text-[11px] font-black border transition-all active:scale-[0.98] rounded-sm uppercase tracking-widest",
+                                        "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-all active:scale-[0.98]",
                                         filters.zones.includes(site.id.toString())
-                                            ? "bg-primary/10 border-primary/30 text-primary"
-                                            : "bg-transparent border-transparent text-zinc-500 hover:bg-surface-highlight hover:text-zinc-300"
+                                            ? "bg-blue-500/5 border-blue-500/20 text-blue-400"
+                                            : "bg-transparent border-transparent text-zinc-500 hover:bg-zinc-900"
                                     )}
                                     aria-pressed={filters.zones.includes(site.id.toString())}
                                 >
                                     {site.name}
-                                    {filters.zones.includes(site.id.toString()) && (
-                                        <div className="w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_rgba(0,111,255,0.5)]" aria-hidden="true" />
-                                    )}
+                                    {filters.zones.includes(site.id.toString()) && <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" aria-hidden="true" />}
                                 </button>
                             ))
                         )}
@@ -172,20 +167,20 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                 </div>
             </div>
 
-            <div className="p-8 border-t border-border-strong bg-surface-highlight/5 flex items-center gap-4">
+            <div className="p-6 border-t border-zinc-800/40 bg-zinc-900/20 flex items-center gap-3">
                 <button
                     onClick={clearFilters}
-                    className="flex-1 py-3 text-[11px] font-black text-zinc-500 hover:text-zinc-100 transition-all uppercase tracking-widest active:scale-95"
+                    className="flex-1 py-2 text-[12px] font-medium text-zinc-500 hover:text-zinc-200 transition-colors"
                     aria-label="Reset all filters to default"
                 >
-                    Reset_All
+                    Reset
                 </button>
                 <button
                     onClick={onClose}
-                    className="flex-1 py-3 bg-primary hover:bg-primary-hover text-white text-[11px] font-black transition-all active:scale-95 rounded-sm shadow-xl uppercase tracking-widest border border-primary/20"
+                    className="flex-1 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-[12px] font-semibold transition-all active:scale-95"
                     aria-label="Close filter panel"
                 >
-                    Apply_Filters
+                    Close
                 </button>
             </div>
         </div>

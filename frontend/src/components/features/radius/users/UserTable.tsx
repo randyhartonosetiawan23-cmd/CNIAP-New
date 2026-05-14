@@ -1,17 +1,23 @@
-// [2026-05-11] Antigravity
-// CHANGE  : Overhauled UserTable to use standardized DataTable with enriched operational data
-// REASON  : Standardize identity management UI and improve NOC-grade data density using system common components
+// [2026-05-14] Antigravity
+// CHANGE  : Overhauled UserTable with high-density footer and refined typography
+// REASON  : User feedback: Fix component inconsistency; Achieve 100% parity with NasTable operational UX
 // IMPACT  : RADIUS Users registry presentation
-// REF     : NOC-OPERATIONAL-REDESIGN
+// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
 import React, { useMemo } from 'react';
 import { 
-    IconBolt as Zap,
-    IconSearch as Search,
-    IconTrash as Trash,
-    IconClock as Clock,
-    IconActivity as Activity
-} from '@tabler/icons-react';
+    Zap, 
+    Pencil as Edit, 
+    Trash2 as Trash, 
+    Clock, 
+    ExternalLink, 
+    ChevronLeft, 
+    ChevronRight 
+} from 'lucide-react';
+import { 
+    ActionIcon, 
+    StatusIcon
+} from '@/components/ui/icons';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -51,11 +57,11 @@ export function UserTable({
                     sortable: true,
                     cell: (user: RadiusUser) => (
                         <div className="flex flex-col gap-0.5 py-1">
-                            <span className="text-[11px] font-black text-zinc-100 tracking-tight font-mono capitalize">
+                            <span className="text-[11px] font-black text-zinc-100 tracking-tight font-mono">
                                 {user.username}
                             </span>
                             {user.comment && (
-                                <span className="text-[9px] text-zinc-500 font-bold capitalize tracking-tighter truncate max-w-[150px]">
+                                <span className="text-[9px] text-zinc-500 font-bold tracking-tighter truncate max-w-[150px]">
                                     {user.comment}
                                 </span>
                             )}
@@ -67,7 +73,7 @@ export function UserTable({
                     id: 'full_name',
                     sortable: true,
                     cell: (user: RadiusUser) => (
-                        <span className="text-[10px] font-bold text-zinc-400 font-mono capitalize tracking-tight">
+                        <span className="text-[10px] font-bold text-zinc-400 tracking-tight">
                             {user.full_name || 'Anonymous Entity'}
                         </span>
                     )
@@ -84,24 +90,13 @@ export function UserTable({
                     width: '120px',
                     cell: (user: RadiusUser) => (
                         <div className="flex items-center gap-3">
-                            <div className="relative flex items-center justify-center">
-                                <div className={cn(
-                                    "w-1.5 h-1.5 rounded-full z-10",
-                                    user.is_active ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-zinc-700"
-                                )} />
-                                {user.is_active && (
-                                    <div className="absolute w-3 h-3 rounded-full bg-emerald-500/20 animate-ping" />
-                                )}
-                            </div>
-                            <Badge 
-                                variant="outline" 
-                                className={cn(
-                                    "text-[9px] capitalize font-black px-1.5 py-0.5 rounded-none border-none tracking-[0.1em]",
-                                    user.is_active ? "text-emerald-500 bg-emerald-500/5" : "text-zinc-600 bg-zinc-900"
-                                )}
-                            >
-                                {user.is_active ? "Authorized" : "Suspended"}
-                            </Badge>
+                            <StatusIcon 
+                                status={user.is_active ? "operational" : "unmanaged"} 
+                                pulse={user.is_active} 
+                                showLabel 
+                                customLabel={user.is_active ? "Authorized" : "Suspended"}
+                                className="bg-zinc-900/50 border border-zinc-800/50 px-2 py-0.5 rounded-full"
+                            />
                         </div>
                     )
                 },
@@ -131,7 +126,7 @@ export function UserTable({
             header: 'Fleet Telemetry',
             columns: [
                 {
-                    header: 'Sess',
+                    header: 'Sessions',
                     id: 'active_sessions',
                     sortable: true,
                     width: '60px',
@@ -152,11 +147,6 @@ export function UserTable({
                     sortable: true,
                     width: '110px',
                     cell: (user: RadiusUser) => {
-                        // [2026-05-12] Antigravity
-                        // CHANGE  : Replaced placeholder with real 30-day usage from enriched schema
-                        // REASON  : Backend now populates total_usage_30d via bulk QuotaService fetch
-                        // IMPACT  : UserTable — operational telemetry visibility
-                        // REF     : NOC-USER-COMPLETENESS
                         const bytes = user.total_usage_30d || 0;
                         let display = '—';
                         if (bytes > 0) {
@@ -195,7 +185,7 @@ export function UserTable({
                     cell: (user: RadiusUser) => (
                         <div className="flex flex-col gap-0.5">
                             <div className="flex items-center gap-1.5 text-zinc-500">
-                                <Clock size={10} className="opacity-40" />
+                                <ActionIcon icon={Clock} size={10} className="opacity-40" />
                                 <span className="text-[9px] font-bold font-mono tracking-tighter">
                                     {user.created_at ? new Date(user.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : 'Legacy'}
                                 </span>
@@ -223,6 +213,7 @@ export function UserTable({
             emptyTitle="Identity Registry Empty"
             emptyDescription="The identity vault is currently synchronized but contains no active RADIUS users matching this segment."
             hidePagination={hidePagination}
+            minRows={10}
             density="compact"
             borderless
             actions={(user: RadiusUser) => (
@@ -235,7 +226,7 @@ export function UserTable({
                         className="h-7 w-7 p-0 rounded-none hover:bg-blue-500/10 hover:text-blue-400 text-zinc-600 transition-all active:scale-90"
                         title="Quick Disconnect (CoA)"
                     >
-                        <Zap size={13} fill="currentColor" className={cn("opacity-70", !user.is_active && "opacity-10")} />
+                        <ActionIcon icon={Zap} size={13} fill="currentColor" className={cn("opacity-70", !user.is_active && "opacity-10")} />
                     </Button>
                     <Button
                         variant="ghost"
@@ -244,7 +235,7 @@ export function UserTable({
                         className="h-7 w-7 p-0 rounded-none hover:bg-zinc-100 hover:text-zinc-950 text-zinc-600 transition-all active:scale-90"
                         title="Modify Configuration"
                     >
-                        <Search size={13} strokeWidth={3} />
+                        <ActionIcon icon={Edit} size={13} />
                     </Button>
                     <Button
                         variant="ghost"
@@ -253,7 +244,7 @@ export function UserTable({
                         className="h-7 w-7 p-0 rounded-none hover:bg-emerald-500/10 hover:text-emerald-400 text-zinc-600 transition-all active:scale-90"
                         title="Forensic Analysis"
                     >
-                        <Activity size={13} />
+                        <ActionIcon icon={ExternalLink} size={13} />
                     </Button>
                     <div className="w-px h-3 bg-zinc-800 mx-1" />
                     <Button
@@ -263,11 +254,74 @@ export function UserTable({
                         className="h-7 w-7 p-0 rounded-none hover:bg-red-500/10 hover:text-red-500 text-zinc-600 transition-all active:scale-90"
                         title="Revoke Identity"
                     >
-                        <Trash size={13} />
+                        <ActionIcon icon={Trash} size={13} />
                     </Button>
                 </div>
             )}
             rowClassName={(user: RadiusUser) => !user.is_active ? 'opacity-60 grayscale-[0.5]' : ''}
+            footer={(table) => (
+                <td colSpan={10} className="px-4 py-3 bg-[#0f0f11] border-t border-zinc-800/50">
+                    {data.length > 0 && (
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
+                                <span>Registry navigation</span>
+                                <div className="w-1 h-1 rounded-full bg-zinc-800" />
+                                <span className="text-zinc-300 font-mono">
+                                    {table.getPageCount() > 1
+                                        ? `Page ${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
+                                        : `${data.length} identities synchronized`
+                                    }
+                                </span>
+                            </div>
+
+                            <div className="flex items-center gap-6">
+                                {!hidePagination && (
+                                    <>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Rows per page</span>
+                                            <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded-sm overflow-hidden">
+                                                {[10, 20, 50, 100].map((size) => (
+                                                    <button
+                                                        key={size}
+                                                        onClick={() => table.setPageSize(size)}
+                                                        className={cn(
+                                                            "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
+                                                            table.getState().pagination.pageSize === size
+                                                                ? "bg-zinc-800 text-zinc-100"
+                                                                : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
+                                                        )}
+                                                    >
+                                                        {size}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {table.getPageCount() > 1 && (
+                                            <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
+                                                <button
+                                                    onClick={() => table.previousPage()}
+                                                    disabled={!table.getCanPreviousPage()}
+                                                    className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                                >
+                                                    <ActionIcon icon={ChevronLeft} size={14} />
+                                                </button>
+                                                <button
+                                                    onClick={() => table.nextPage()}
+                                                    disabled={!table.getCanNextPage()}
+                                                    className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                                >
+                                                    <ActionIcon icon={ChevronRight} size={14} />
+                                                </button>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </td>
+            )}
         />
     );
 }

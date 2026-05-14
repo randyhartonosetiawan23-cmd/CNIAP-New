@@ -471,7 +471,7 @@ export function DataTable<T extends { id: number | string }>({
                                     const idx = table.getRowModel().rows.length + i;
                                     return (
                                         <tr key={`empty-${i}`} className={cn(
-                                            "border-b border-zinc-800/5 last:border-0",
+                                            "border-b border-zinc-800/20 last:border-0",
                                             zebra && idx % 2 === 0 ? "bg-[#0c0c0e]/30" : "bg-[#0f0f11]/30"
                                         )}>
                                             {tableColumns.map((_, j) => (

@@ -18,7 +18,7 @@ import {
     IconListDetails,
     IconBulb
 } from '@tabler/icons-react';
-import { importNasBulk, getNasImportTemplate } from '@/services/radiusApi';
+import { importNasBulk, getNasImportTemplate } from '@/services/radius-api';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
 

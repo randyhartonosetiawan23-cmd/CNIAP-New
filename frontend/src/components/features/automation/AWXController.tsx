@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Play, RotateCw, Activity, Server, FileText } from 'lucide-react';
-import automationService, { type AWXTemplate, type AWXJobStatus } from '@/services/automationApi';
+import automationService, { type AWXTemplate, type AWXJobStatus } from '@/services/automation-api';
 import { toast } from 'react-hot-toast';
 import Editor from '@monaco-editor/react';
 

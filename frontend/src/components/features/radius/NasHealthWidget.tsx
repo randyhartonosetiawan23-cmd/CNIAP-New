@@ -3,10 +3,10 @@
 import React from "react";
 import { Card } from "@/components/ui/Card";
 import { 
-    IconServer as Server, 
-    IconRefresh as RefreshCcw, 
-    IconActivity as Activity
-} from "@tabler/icons-react";
+    Server, 
+    RefreshCcw, 
+    Activity
+} from "lucide-react";
 import { useNasHealth } from "@/hooks/useRadiusData";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/ScrollArea";

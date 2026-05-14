@@ -16,7 +16,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { FilterBar } from '@/components/features/monitoring/FilterBar';
-import { getAuthLogs, type PostAuthLog } from '@/services/radiusApi';
+import { getAuthLogs, type PostAuthLog } from '@/services/radius-api';
 import { formatTimestamp } from '@/lib/formatters';
 import { useToast } from '@/context/ToastContext';
 import { 

@@ -9,8 +9,8 @@ import { PageContainer } from "@/components/ui/PageContainer"; // Fixed import
 import { PageHeader } from "@/components/layout/PageHeader"; // Switched to Layout PageHeader
 import { DataTable } from '@/components/ui/DataTable';
 import type { Column } from '@/components/ui/DataTable';
-import type { ScanResult, SNMPDeviceInfo } from "@/services/discoveryApi";
-import discoveryService from "@/services/discoveryApi";
+import type { ScanResult, SNMPDeviceInfo } from "@/services/discovery-api";
+import discoveryService from "@/services/discovery-api";
 import {
     CheckCircle,
     Clock,

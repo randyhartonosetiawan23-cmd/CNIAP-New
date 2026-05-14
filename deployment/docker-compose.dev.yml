@@ -426,6 +426,7 @@ services:
       XDG_CONFIG_HOME: /tmp/.config
       XDG_CACHE_HOME: /tmp/.cache
       XDG_DATA_HOME: /tmp/.local
+      IBM_TELEMETRY_DISABLED: "true"
     # Run as host user to avoid root-owned files on bind mounts (e.g. Next build artifacts).
     # user: "node"
     command: [ "sh", "-c", "pnpm install --no-frozen-lockfile && pnpm build:css && (pnpm dev:css & pnpm dev)" ]

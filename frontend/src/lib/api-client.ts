@@ -245,3 +245,30 @@ export const apiPatch = <T>(endpoint: string, data: unknown): Promise<T> =>
 
 export const apiDelete = <T>(endpoint: string): Promise<T> =>
   apiFetch<T>(endpoint, { method: "DELETE" });
+
+// ============================================================================
+// Collection Helpers
+// ============================================================================
+
+export type ApiCollectionEnvelope<T> = {
+  items?: T[];
+  data?: T[];
+  results?: T[];
+};
+
+/**
+ * Standard utility to extract a list of items from various API envelope formats.
+ * Supports: Array, { items: [] }, { data: [] }, { results: [] }
+ */
+export function extractCollection<T>(payload: unknown): T[] {
+  if (Array.isArray(payload)) {
+    return payload as T[];
+  }
+
+  if (payload && typeof payload === 'object') {
+    const envelope = payload as ApiCollectionEnvelope<T>;
+    return envelope.items || envelope.data || envelope.results || [];
+  }
+
+  return [];
+}

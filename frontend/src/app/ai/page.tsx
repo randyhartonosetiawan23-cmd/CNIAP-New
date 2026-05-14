@@ -23,8 +23,8 @@ import {
     XCircle,
     LayoutGrid,
 } from "lucide-react";
-import type { PredictionResponse, SecurityPosture, AnomalyEvent, Recommendation, RecommendationSummary } from "@/services/aiApi";
-import aiService from "@/services/aiApi";
+import type { PredictionResponse, SecurityPosture, AnomalyEvent, Recommendation, RecommendationSummary } from "@/services/ai-api";
+import aiService from "@/services/ai-api";
 
 export default function AIPage() {
     const [predictions, setPredictions] = useState<PredictionResponse | null>(null);

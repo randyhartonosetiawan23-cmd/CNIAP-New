@@ -4,8 +4,8 @@ import { Card } from "@/components/ui/Card";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useAuth } from "@/context/AuthContext";
-import { featureApi } from "@/services/featureApi";
-import type { FeatureFlag } from "@/services/featureApi";
+import { featureApi } from "@/services/feature-api";
+import type { FeatureFlag } from "@/services/feature-api";
 import { AlertCircle, Check, Lock, Settings, ToggleLeft, ToggleRight, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 

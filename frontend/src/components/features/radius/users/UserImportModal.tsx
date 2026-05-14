@@ -26,7 +26,7 @@ import {
     IconActivity as Activity,
     IconAlertCircle as AlertCircle
 } from '@tabler/icons-react';
-import { bulkCreateRadiusUsers, getRadiusUsers, type RadiusUserCreatePayload } from '@/services/radiusApi';
+import { bulkCreateRadiusUsers, getRadiusUsers, type RadiusUserCreatePayload } from '@/services/radius-api';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
 

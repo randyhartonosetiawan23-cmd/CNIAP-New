@@ -22,6 +22,9 @@ import {
     type UserFilters 
 } from '@/components/features/radius/users/user-management.types';
 
+import { extractCollection } from '@/lib/api-client';
+import { readStoredJson, writeStoredJson } from '@/lib/storage';
+
 import { 
     getRadiusUsers, 
     createRadiusUser, 
@@ -32,13 +35,13 @@ import {
     getActiveSessions,
     getRadiusStats,
     getFailedLogins
-} from '@/services/radiusApi';
+} from '@/services/radius-api';
 import type { 
     RadiusUser, 
     RadiusUserUpdatePayload as RadiusUserUpdate,
     RadiusUserCreatePayload,
     RadiusProfile
-} from '@/services/radiusApi';
+} from '@/services/radius-api';
 
 type UserWithSessions = RadiusUser & { active_sessions: number };
 import { useToast } from '@/context/ToastContext';
@@ -47,22 +50,7 @@ import { useWebSocket, type WSEvent } from '@/hooks/useWebSocket';
 
 const FILTER_STORAGE_KEY = 'user-inventory-filters-v3';
 
-function readStoredJson<T>(key: string, fallback: T): T {
-    if (typeof window === 'undefined') return fallback;
-    try {
-        const raw = window.localStorage.getItem(key);
-        return raw ? JSON.parse(raw) as T : fallback;
-    } catch {
-        return fallback;
-    }
-}
 
-function writeStoredJson(key: string, value: unknown) {
-    if (typeof window === 'undefined') return;
-    try {
-        window.localStorage.setItem(key, JSON.stringify(value));
-    } catch { }
-}
 
 export default function RadiusUsersPage() {
     const router = useRouter();
@@ -110,10 +98,10 @@ export default function RadiusUsersPage() {
                 getFailedLogins(100)
             ]);
 
-            const usersRes = results[0].status === 'fulfilled' ? results[0].value : [];
-            const profilesRes = results[1].status === 'fulfilled' ? results[1].value : [];
-            const sessionsRes = results[2].status === 'fulfilled' ? results[2].value : [];
-            const failedLoginsRes = results[4].status === 'fulfilled' ? results[4].value : [];
+            const usersRes = extractCollection<RadiusUser>(results[0].status === 'fulfilled' ? results[0].value : []);
+            const profilesRes = extractCollection<RadiusProfile>(results[1].status === 'fulfilled' ? results[1].value : []);
+            const sessionsRes = extractCollection<any>(results[2].status === 'fulfilled' ? results[2].value : []);
+            const failedLoginsRes = extractCollection<any>(results[4].status === 'fulfilled' ? results[4].value : []);
 
             // Check if the critical call (users) succeeded
             const criticalSuccess = results[0].status === 'fulfilled';
@@ -335,7 +323,7 @@ export default function RadiusUsersPage() {
     }, [filters]);
 
     return (
-        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
+        <div className="flex flex-col min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 overflow-hidden">
             <UserControlHeader 
                 query={filters.query}
                 onQueryChange={(q) => setFilters({ ...filters, query: q })}
@@ -358,40 +346,34 @@ export default function RadiusUsersPage() {
                 availableGroups={availableGroups}
             />
 
-            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
-                <div className="flex flex-col min-h-full gap-2">
-                    
-                    {/* 1. Telemetry Plane */}
-                    <section className="bg-[#111113] border-b border-zinc-800/30">
-                        <UserObservabilityGrid 
-                            stats={stats}
-                        />
-                    </section>
-
-                    {/* 2. Main Workspace */}
-                    <div className="flex-1 flex flex-col">
-                        <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
-                            <UserBulkActions
-                                selectedCount={selectedUsers.length}
-                                onAction={handleBulkAction}
-                                onClear={() => setSelectedUsers([])}
-                                loading={isRefreshing}
-                            />
-                            <div className="border-t border-zinc-800/30">
-                                <UserTable
-                                    data={filteredUsers}
-                                    loading={loading}
-                                    onEdit={openEdit}
-                                    onDelete={handleDelete}
-                                    onDeepInspect={(username) => router.push(`/radius/users/${username}`)}
-                                    onDisconnect={handleQuickDisconnect}
-                                    selectedUsers={selectedUsers}
-                                    onSelectionChange={setSelectedUsers}
-                                    hidePagination={false}
-                                />
-                            </div>
-                        </div>
-                    </div>
+            <main className="flex-1 overflow-auto relative">
+                <UserObservabilityGrid 
+                    stats={stats}
+                    telemetryTrend={{
+                        auth: Array(15).fill(0),
+                        active: Array(15).fill(0),
+                        failures: Array(15).fill(0)
+                    }}
+                />
+                
+                <div className="flex flex-col">
+                    <UserBulkActions
+                        selectedCount={selectedUsers.length}
+                        onAction={handleBulkAction}
+                        onClear={() => setSelectedUsers([])}
+                        loading={isRefreshing}
+                    />
+                    <UserTable
+                        data={filteredUsers}
+                        loading={loading}
+                        onEdit={openEdit}
+                        onDelete={handleDelete}
+                        onDeepInspect={(username) => router.push(`/radius/users/${username}`)}
+                        onDisconnect={handleQuickDisconnect}
+                        selectedUsers={selectedUsers}
+                        onSelectionChange={setSelectedUsers}
+                        hidePagination={false}
+                    />
                 </div>
             </main>
 

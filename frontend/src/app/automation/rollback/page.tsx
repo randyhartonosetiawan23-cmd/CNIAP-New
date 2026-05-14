@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { BentoCard } from '@/components/ui/BentoCard';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
-import { rollbackApi, type SnapshotResponse, type RollbackResponse } from '@/services/rollbackApi';
+import { rollbackApi, type SnapshotResponse, type RollbackResponse } from '@/services/rollback-api';
 import { 
     History, 
     RotateCcw, 

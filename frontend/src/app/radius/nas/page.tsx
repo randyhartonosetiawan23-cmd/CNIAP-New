@@ -13,6 +13,7 @@ import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions'
 import { NasRegistrationModal } from '@/components/features/radius/nas/NasRegistrationModal';
 import { NasImportModal } from '@/components/features/radius/nas/NasImportModal';
 import { NasControlHeader } from '@/components/features/radius/nas/NasControlHeader';
+import { extractCollection } from '@/lib/api-client';
 import { NasObservabilityGrid } from '@/components/features/radius/nas/NasObservabilityGrid';
 import { NasDetailModal } from '@/components/features/radius/nas/NasDetailModal';
 import {
@@ -23,56 +24,28 @@ import {
 import {
     deriveStandardStatus,
     matchQuery,
-    formatThroughput
+    formatThroughput,
+    readStoredJson,
+    writeStoredJson
 } from '@/components/features/radius/nas/nas-inventory.utils';
 import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { useWebSocket, type WSEvent } from '@/hooks/useWebSocket';
 import type { NasCreate, Site } from '@/types';
-import { exportNasXlsx, getAuthLogs, getNetworkUsageTrends } from '@/services/radiusApi';
-import { useInfrastructure } from '@/hooks/useInfrastructure';
+import { exportNasXlsx, getAuthLogs, getNetworkUsageTrends } from '@/services/radius-api';
+
+// [2026-05-14] Antigravity
+// CHANGE  : Removed local redundant utility definitions (extractCollection, readStoredJson, writeStoredJson)
+// REASON  : Consolidate into shared lib/utils to reduce technical debt (Rule 10)
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
 
-function readStoredJson<T>(key: string, fallback: T): T {
-    if (typeof window === 'undefined') return fallback;
-    try {
-        const raw = window.localStorage.getItem(key);
-        return raw ? JSON.parse(raw) as T : fallback;
-    } catch {
-        return fallback;
-    }
-}
-
-function writeStoredJson(key: string, value: unknown) {
-    if (typeof window === 'undefined') return;
-    try {
-        window.localStorage.setItem(key, JSON.stringify(value));
-    } catch { }
-}
-
-type ApiCollectionEnvelope<T> = {
-    items?: T[];
-    data?: T[];
-    results?: T[];
-};
-
-function extractCollection<T>(payload: unknown): T[] {
-    if (Array.isArray(payload)) {
-        return payload as T[];
-    }
-
-    if (payload && typeof payload === 'object') {
-        const envelope = payload as ApiCollectionEnvelope<T>;
-        return envelope.items || envelope.data || envelope.results || [];
-    }
-
-    return [];
-}
-
 export default function NasPage() {
     const [nasList, setNasList] = useState<NasRow[]>([]);
+    const [sites, setSites] = useState<Site[]>([]);
+    const [racks, setRacks] = useState<unknown[]>([]);
+    const [rooms, setRooms] = useState<unknown[]>([]);
     const [loading, setLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -97,7 +70,18 @@ export default function NasPage() {
 
     useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, inventoryFilters); }, [inventoryFilters]);
 
-    const { sites, racks, rooms, loading: infraLoading, refresh: refreshInfra } = useInfrastructure();
+    const fetchInfrastructure = useCallback(async () => {
+        try {
+            const [sitesData, racksData, roomsData] = await Promise.all([
+                apiFetch<unknown>('/topology/sites', {}).catch(() => []),
+                apiFetch<unknown>('/topology/racks', {}).catch(() => []),
+                apiFetch<unknown>('/topology/rooms', {}).catch(() => [])
+            ]);
+            setSites(extractCollection<Site>(sitesData));
+            setRacks(extractCollection<unknown>(racksData));
+            setRooms(extractCollection<unknown>(roomsData));
+        } catch { }
+    }, []);
 
     const fetchNas = useCallback(async (options?: { silent?: boolean }) => {
         const silent = options?.silent ?? false;
@@ -164,12 +148,13 @@ export default function NasPage() {
     useEffect(() => {
         const init = async () => {
             await Promise.all([
+                fetchInfrastructure(),
                 fetchNas(),
                 fetchTrendData()
             ]);
         };
         void init();
-    }, [fetchNas, fetchTrendData]);
+    }, [fetchInfrastructure, fetchNas, fetchTrendData]);
 
     // [REAL-TIME] WebSocket Integration
     // [2026-05-10] engineer@sistem.id
@@ -370,7 +355,7 @@ export default function NasPage() {
     };
 
     return (
-        <div className="min-h-screen bg-surface-0 text-zinc-300 font-sans selection:bg-primary/20 flex flex-col gap-0 overflow-hidden">
+        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
             <NasControlHeader 
                 query={inventoryFilters.query}
                 onQueryChange={(q) => setInventoryFilters({ ...inventoryFilters, query: q })}
@@ -401,17 +386,21 @@ export default function NasPage() {
                 nasList={nasList}
             />
 
-            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-surface-0 flex flex-col">
-                <div className="flex flex-col flex-1 gap-6 p-6 lg:p-8 max-w-[2000px] mx-auto w-full">
+            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
+                <div className="flex flex-col min-h-full gap-2">
                     
                     {/* 1. Observability Grid (Minimalist Stats) */}
-                    <section className="animate-in fade-in slide-in-from-top-4 duration-700">
+                    <section className="bg-[#111113] border-b border-zinc-800/30">
                         {(() => {
                             const calcChange = (arr: number[]) => {
                                 if (arr.length < 2) return 0;
                                 const current = arr[arr.length - 1];
                                 const previous = arr[arr.length - 2];
-                                if (previous === 0) return 0;
+                                
+                                if (previous === 0) {
+                                    return current > 0 ? 100 : 0;
+                                }
+                                
                                 return ((current - previous) / previous) * 100;
                             };
 
@@ -427,33 +416,35 @@ export default function NasPage() {
                     </section>
 
                     {/* 2. Main Workspace */}
-                    <div className="flex-1 flex flex-col bg-surface-1/50 border border-border-strong rounded-sm shadow-panel-strong overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
-                        <NasBulkActions
-                            selectedCount={selectedNas.length}
-                            onAction={handleBulkAction}
-                            onClear={() => setSelectedNas([])}
-                            loading={isRefreshing}
-                        />
-                        <div className="flex-1 overflow-x-auto custom-scrollbar">
-                            <NasTable
-                                data={filteredNasList}
-                                sites={sites}
-                                loading={loading}
-                                onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
-                                onDelete={handleDelete}
-                                onAnalytics={(n) => setActiveNas(n)}
-                                selectedNas={selectedNas}
-                                onSelectionChange={setSelectedNas}
-                                hidePagination={true}
-                                onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
-                                hasActiveFilters={
-                                    inventoryFilters.statuses.length > 0 ||
-                                    inventoryFilters.vendors.length > 0 ||
-                                    inventoryFilters.zones.length > 0 ||
-                                    inventoryFilters.query.trim().length > 0
-                                }
-                                onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
+                    <div className="flex-1 flex flex-col">
+                        <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
+                            <NasBulkActions
+                                selectedCount={selectedNas.length}
+                                onAction={handleBulkAction}
+                                onClear={() => setSelectedNas([])}
+                                loading={isRefreshing}
                             />
+                            <div className="border-t border-zinc-800/30">
+                                <NasTable
+                                    data={filteredNasList}
+                                    sites={sites}
+                                    loading={loading}
+                                    onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
+                                    onDelete={handleDelete}
+                                    onAnalytics={(n) => setActiveNas(n)}
+                                    selectedNas={selectedNas}
+                                    onSelectionChange={setSelectedNas}
+                                    hidePagination={true}
+                                    onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
+                                    hasActiveFilters={
+                                        inventoryFilters.statuses.length > 0 ||
+                                        inventoryFilters.vendors.length > 0 ||
+                                        inventoryFilters.zones.length > 0 ||
+                                        inventoryFilters.query.trim().length > 0
+                                    }
+                                    onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>

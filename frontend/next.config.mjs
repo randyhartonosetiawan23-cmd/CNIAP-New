@@ -48,7 +48,8 @@ const nextConfig = {
       "recharts",
       "date-fns",
       "clsx",
-      "tailwind-merge"
+      "tailwind-merge",
+      "@carbon/icons-react"
     ],
     serverActions: {
       allowedOrigins: isProd
@@ -147,6 +148,26 @@ const nextConfig = {
         source: "/auth/login",
         destination: "/login",
         permanent: true,
+      },
+      {
+        source: "/radius-users/:username",
+        destination: "/radius/users/:username",
+        permanent: true,
+      },
+      {
+        source: "/zabbix",
+        destination: "/infrastructure/zabbix",
+        permanent: true,
+      },
+      {
+        source: "/dashboard/sessions",
+        destination: "/radius/sessions?view=explorer",
+        permanent: true,
+      },
+      {
+        source: "/ipam/subnets/new",
+        destination: "/ipam",
+        permanent: false,
       },
       {
         source: "/",

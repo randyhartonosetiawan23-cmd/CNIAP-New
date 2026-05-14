@@ -2,7 +2,7 @@ import React from "react";
 import { Card } from "@/components/ui/Card";
 import type { Node } from "reactflow";
 import { Panel } from "reactflow";
-import { availableConditions, availableOperators } from "./PolicyData";
+import { availableConditions, availableOperators } from "./policy-data";
 
 interface NodePropertyEditorProps {
     selectedNode: Node | null;

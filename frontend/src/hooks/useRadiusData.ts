@@ -14,7 +14,7 @@ import {
     getTopConsumers,
     getNasAnalytics,
     getProfileAnalytics
-} from '@/services/radiusApi';
+} from '@/services/radius-api';
 
 export function useRadiusStats() {
     return useQuery({
@@ -107,7 +107,7 @@ export function useProfileAnalytics(name: string) {
 export function useRadiusUser(username: string) {
     return useQuery({
         queryKey: ['radius', 'user', username],
-        queryFn: () => import('@/services/radiusApi').then(m => m.getRadiusUser(username)),
+        queryFn: () => import('@/services/radius-api').then(m => m.getRadiusUser(username)),
         enabled: !!username,
     });
 }
@@ -115,7 +115,7 @@ export function useRadiusUser(username: string) {
 export function useActiveSessions(params: { username?: string; nas_ip?: string }) {
     return useQuery({
         queryKey: ['radius', 'active-sessions', params],
-        queryFn: () => import('@/services/radiusApi').then(m => m.getActiveSessions(params)),
+        queryFn: () => import('@/services/radius-api').then(m => m.getActiveSessions(params)),
         refetchInterval: 15000,
     });
 }
@@ -123,7 +123,7 @@ export function useActiveSessions(params: { username?: string; nas_ip?: string }
 export function useUserUsage(username: string) {
     return useQuery({
         queryKey: ['radius', 'user-usage', username],
-        queryFn: () => import('@/services/radiusApi').then(m => m.getUserUsage(username)),
+        queryFn: () => import('@/services/radius-api').then(m => m.getUserUsage(username)),
         enabled: !!username,
         refetchInterval: 60000,
     });
@@ -132,7 +132,7 @@ export function useUserUsage(username: string) {
 export function useAuthLogs(params: { username?: string; nas_ip?: string; limit?: number; refetchInterval?: number }) {
     return useQuery({
         queryKey: ['radius', 'auth-logs', params],
-        queryFn: () => import('@/services/radiusApi').then(m => m.getAuthLogs(params)),
+        queryFn: () => import('@/services/radius-api').then(m => m.getAuthLogs(params)),
         refetchInterval: params.refetchInterval ?? 30000,
     });
 }
@@ -140,7 +140,7 @@ export function useAuthLogs(params: { username?: string; nas_ip?: string; limit?
 export function useAccountingRecords(params: { username?: string; nas_ip?: string; limit?: number; refetchInterval?: number }) {
     return useQuery({
         queryKey: ['radius', 'accounting', params],
-        queryFn: () => import('@/services/radiusApi').then(m => m.getAccountingRecords(params)),
+        queryFn: () => import('@/services/radius-api').then(m => m.getAccountingRecords(params)),
         refetchInterval: params.refetchInterval ?? 30000,
     });
 }
@@ -148,7 +148,7 @@ export function useAccountingRecords(params: { username?: string; nas_ip?: strin
 export function useUserDevices(username: string) {
     return useQuery({
         queryKey: ['radius', 'user-devices', username],
-        queryFn: () => import('@/services/radiusApi').then(m => m.getUserDevices(username)),
+        queryFn: () => import('@/services/radius-api').then(m => m.getUserDevices(username)),
         enabled: !!username,
         refetchInterval: 300000, // 5 min
     });
@@ -157,7 +157,7 @@ export function useUserDevices(username: string) {
 export function useUserDomains(username: string, granularity = '1d') {
     return useQuery({
         queryKey: ['radius', 'user-domains', username, granularity],
-        queryFn: () => import('@/services/radiusApi').then(m => m.getUserDomains(username, granularity)),
+        queryFn: () => import('@/services/radius-api').then(m => m.getUserDomains(username, granularity)),
         enabled: !!username,
         refetchInterval: 300000, // 5 min
     });
@@ -166,7 +166,7 @@ export function useUserDomains(username: string, granularity = '1d') {
 export function useNasDnsForensics(nasIp: string, granularity = '1d') {
     return useQuery({
         queryKey: ['radius', 'nas-dns-forensics', nasIp, granularity],
-        queryFn: () => import('@/services/radiusApi').then(m => m.getNasDnsForensics(nasIp, granularity)),
+        queryFn: () => import('@/services/radius-api').then(m => m.getNasDnsForensics(nasIp, granularity)),
         enabled: !!nasIp,
         refetchInterval: 60000,
     });
@@ -178,7 +178,7 @@ export function useNasDnsForensics(nasIp: string, granularity = '1d') {
 export function useAdvancedBandwidthAnalytics(hostId: string, period: "1h" | "24h" | "7d" | "30d" | "365d" = "24h") {
     return useQuery({
         queryKey: ['zabbix', 'advanced-bandwidth', hostId, period],
-        queryFn: () => import('@/services/zabbixApi').then(m => m.getZabbixAdvancedBandwidthAnalytics(hostId, period)),
+        queryFn: () => import('@/services/zabbix-api').then(m => m.getZabbixAdvancedBandwidthAnalytics(hostId, period)),
         enabled: !!hostId,
         refetchInterval: 60000,
     });

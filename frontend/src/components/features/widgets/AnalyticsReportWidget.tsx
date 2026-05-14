@@ -5,7 +5,7 @@ import { BaseWidget } from '@/components/widgets/base/BaseWidget';
 import { useWidgetData } from '@/hooks/useWidgetData';
 import { apiFetch } from '@/lib/api-client';
 import { Button } from '@/components/ui/Button';
-import exportService from '@/services/exportApi';
+import exportService from '@/services/export-api';
 import { FileText, Download, Users, Activity } from 'lucide-react';
 import type { BaseWidgetProps } from '@/types/widget-base';
 

@@ -19,7 +19,7 @@ import 'reactflow/dist/style.css';
 import dagre from 'dagre';
 import { Loader2, RefreshCw, LayoutTemplate } from 'lucide-react';
 import { apiFetch } from '@/lib/api-client';
-// import { topologyApi, TopologyGraph } from '@/services/topologyApi'; // Deprecated
+// import { topologyApi, TopologyGraph } from '@/services/topology-api'; // Deprecated
 import DeviceNode from './DeviceNode';
 import { Button } from '@/components/ui/Button';
 

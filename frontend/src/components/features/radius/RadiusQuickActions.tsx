@@ -11,7 +11,7 @@ import {
     reconcileStaleSessions, 
     enforceQuotas, 
     exportNasXlsx 
-} from "@/services/radiusApi";
+} from "@/services/radius-api";
 import { toast } from "react-hot-toast";
 import { cn } from "@/lib/utils";
 

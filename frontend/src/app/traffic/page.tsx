@@ -21,8 +21,8 @@ import {
     ArrowDownRight
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import type { CollectorStatus, CacheStats, FlowData, TopTalker } from "@/services/trafficApi";
-import trafficService from "@/services/trafficApi";
+import type { CollectorStatus, CacheStats, FlowData, TopTalker } from "@/services/traffic-api";
+import trafficService from "@/services/traffic-api";
 import { useToast } from "@/context/ToastContext";
 import { FilterBar } from "@/components/features/monitoring/FilterBar";
 

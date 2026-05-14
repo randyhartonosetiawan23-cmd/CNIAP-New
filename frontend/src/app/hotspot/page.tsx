@@ -50,7 +50,7 @@ import {
     type VoucherBatch,
     type HotspotIdentity,
     type HotspotDevice,
-} from '@/services/hotspotApi';
+} from '@/services/hotspot-api';
 
 interface HotspotStats {
     active_sessions: number;

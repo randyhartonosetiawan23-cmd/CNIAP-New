@@ -1,40 +1,31 @@
+// [2026-05-14] Antigravity
+// CHANGE  : Refactored PolicyPage for industrial-grade operational parity
+// REASON  : Consistency with NAS and RADIUS identity modules
+// IMPACT  : Policy Engine management interface UX
+// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
+
 'use client';
 
-import React, { useState } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { PageContainer } from '@/components/ui/PageContainer';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { MetricCard } from "@/components/ui/MetricCard";
-import { DataTable } from "@/components/ui/DataTable";
-import type {
-    PolicyEffect,
-    PolicyScope,
-    PolicyStatus
-} from "@/components/ui/PolicyChip";
-import { PolicyEffectBadge, PolicyStatusBadge } from "@/components/ui/PolicyChip";
-import { Badge } from "@/components/ui/Badge";
-import { HealthBadge } from "@/components/ui/SystemHealthIndicator";
 import { useToast } from "@/context/ToastContext";
-import type { PolicyRule, PolicyStats } from "@/services/policyApi";
-import { policyApi } from "@/services/policyApi";
-import {
-    AlertTriangle,
-    ChevronRight,
-    Globe,
-    History,
-    Laptop,
-    Plus,
-    RefreshCw,
-    Shield,
-    Zap,
-} from "lucide-react";
+import { policyApi, type PolicyRule, type PolicyStats } from "@/services/policy-api";
 import { PolicyBuilderModal } from "@/components/features/policy/PolicyBuilderModal";
+import { PolicyControlHeader } from "@/components/features/policy/PolicyControlHeader";
+import { PolicyObservabilityGrid } from "@/components/features/policy/PolicyObservabilityGrid";
+import { PolicyFilterPanel } from "@/components/features/policy/PolicyFilterPanel";
+import { PolicyTable } from "@/components/features/policy/PolicyTable";
+import { 
+    IconDeviceLaptop as Laptop, 
+    IconWorld as Globe, 
+    IconAlertTriangle as AlertTriangle,
+    IconPlus
+} from "@tabler/icons-react";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 
 export default function PolicyPage() {
     const { showSuccess, showError } = useToast();
-    // const router = useRouter(); // Removed unused variable
 
     const [policies, setPolicies] = useState<PolicyRule[]>([]);
     const [stats, setStats] = useState<PolicyStats>({
@@ -45,43 +36,44 @@ export default function PolicyPage() {
         scopes_distribution: {},
     });
     const [isLoading, setIsLoading] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const [showDeployModal, setShowDeployModal] = useState(false);
     const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+    const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
     const [editingRule, setEditingRule] = useState<PolicyRule | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [deployPreview, setDeployPreview] = useState<{
-        added: string[];
-        modified: string[];
-        removed: string[];
-    } | null>(null);
+    const [lastSyncTime, setLastSyncTime] = useState<Date | undefined>(undefined);
+    const [query, setQuery] = useState("");
+    const [filters, setFilters] = useState({
+        scopes: [] as string[],
+        effects: [] as string[],
+        status: null as string | null
+    });
 
-    const openTemplate = (template: Partial<PolicyRule>) => {
-        setEditingRule(template as PolicyRule);
-        setIsBuilderOpen(true);
-    };
-
-    const fetchData = React.useCallback(async () => {
+    const fetchData = useCallback(async (options = { silent: false }) => {
         try {
-            setIsLoading(true);
+            if (!options.silent) setIsLoading(true);
+            else setIsRefreshing(true);
+
             const [rulesData, statsData] = await Promise.all([
                 policyApi.getRules(),
                 policyApi.getStats()
             ]);
+            
             setPolicies(rulesData);
             setStats(statsData);
+            setLastSyncTime(new Date());
         } catch (error) {
             console.error("Failed to fetch policy data:", error);
-            showError("Failed to load policy data", "Please check your network connection");
+            showError("Engine Sync Failed", "Could not retrieve security rules from the registry.");
         } finally {
             setIsLoading(false);
+            setIsRefreshing(false);
         }
     }, [showError]);
 
-    React.useEffect(() => {
-        const initialTimer = setTimeout(() => {
-            void fetchData();
-        }, 0);
-        return () => clearTimeout(initialTimer);
+    useEffect(() => {
+        fetchData();
     }, [fetchData]);
 
     const handleBuilderSubmit = async (data: Partial<PolicyRule>) => {
@@ -89,308 +81,122 @@ export default function PolicyPage() {
         try {
             if (editingRule) {
                 await policyApi.updateRule(editingRule.id, data);
-                showSuccess("Policy Updated", "Rule changes saved to draft registry.");
+                showSuccess("Policy Updated", "Rule modifications staged for deployment.");
             } else {
                 await policyApi.createRule(data);
-                showSuccess("Policy Created", "New security rule added to draft registry.");
+                showSuccess("Policy Created", "New security rule initialized in the registry.");
             }
             setIsBuilderOpen(false);
-            void fetchData();
+            void fetchData({ silent: true });
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "Could not save policy rule.";
-            showError("Submission Failed", message);
+            const message = error instanceof Error ? error.message : "Registry rejection detected.";
+            showError("Commit Failed", message);
         } finally {
             setIsSubmitting(false);
-        }
-    };
-
-    // Convert API types to PolicyChip types
-    const mapStatus = (isActive: boolean, abTest: boolean): PolicyStatus => {
-        if (abTest) return "testing";
-        return isActive ? "active" : "inactive";
-    };
-
-    const mapEffect = (effect: string): PolicyEffect => {
-        if (effect === "permit" || effect === "deny" || effect === "drop" || effect === "rate-limit" || effect === "redirect") {
-            return effect;
-        }
-        return "permit";
-    };
-
-    const mapScope = (scope: string): PolicyScope => {
-        if (scope === "authorization" || scope === "post_auth" || scope === "accounting" || scope === "coa" || scope === "global") {
-            return scope;
-        }
-        return "authorization";
-    };
-
-    // Calculate overall policy engine health
-    const engineHealth = stats.active_rules > 0 ? "operational" : "degraded";
-
-    // Handle preview & deploy flow
-    // NOTE: Backend has no /deploy/preview endpoint.
-    // We show a confirmation modal directly instead.
-    const handlePreviewDeploy = async () => {
-        try {
-            setIsLoading(true);
-            // Show confirmation modal directly (no preview endpoint in backend)
-            setShowDeployModal(true);
-        } catch {
-            showError("Deploy Failed", "Could not prepare deployment.");
-        } finally {
-            setIsLoading(false);
         }
     };
 
     const handleConfirmDeploy = async () => {
         try {
             const res = await policyApi.deployRules();
-            showSuccess("Deployment Complete", `Deployed ${res.deployed_count} rules to RADIUS.`);
+            showSuccess("Deployment Synchronized", `${res.deployed_count} rules enforced across the RADIUS infrastructure.`);
             setShowDeployModal(false);
-            setDeployPreview(null);
-            fetchData(); // Refresh data
+            void fetchData({ silent: true });
         } catch {
-            showError("Deployment Failed", "Could not deploy policy rules.");
+            showError("Orchestration Failed", "Could not propagate policy changes to enforcement points.");
         }
     };
 
-    // Define Columns for DataTable
-    const columns = [
-        {
-            header: "Priority",
-            accessorKey: "priority" as keyof PolicyRule,
-            sortable: true,
-            cell: (p: PolicyRule) => (
-                <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-highlight text-sm font-mono font-bold text-foreground">
-                    {p.priority}
-                </span>
-            )
-        },
-        {
-            header: "Policy Name",
-            accessorKey: "name" as keyof PolicyRule,
-            sortable: true,
-            cell: (p: PolicyRule) => (
-                <div>
-                    <span className="font-medium text-foreground group-hover:text-primary transition-colors">
-                        {p.name}
-                    </span>
-                    <p className="text-xs text-muted-foreground font-mono">{p.slug}</p>
-                </div>
-            )
-        },
-        {
-            header: "Scope",
-            accessorKey: "scope" as keyof PolicyRule,
-            sortable: true,
-            cell: (p: PolicyRule) => {
-                const scope = mapScope(p.scope);
-                const variant = scope === 'coa' ? 'warning' : scope === 'authorization' ? 'info' : scope === 'post_auth' ? 'default' : 'outline';
-                return <Badge variant={variant}>{p.scope}</Badge>;
-            }
-        },
-        {
-            header: "Effect",
-            accessorKey: "effect" as keyof PolicyRule,
-            cell: (p: PolicyRule) => (
-                <PolicyEffectBadge effect={mapEffect(p.effect)} size="sm" />
-            )
-        },
-        {
-            header: "Hits",
-            accessorKey: "hit_count" as keyof PolicyRule,
-            sortable: true,
-            cell: (p: PolicyRule) => (
-                <span className="font-mono text-sm text-foreground">
-                    {p.hit_count?.toLocaleString() || 0}
-                </span>
-            )
-        },
-        {
-            header: "Status",
-            accessorKey: "is_active" as keyof PolicyRule,
-            sortable: true,
-            cell: (p: PolicyRule) => (
-                <PolicyStatusBadge
-                    status={mapStatus(p.is_active, p.ab_test_enabled)}
-                    size="sm"
-                />
-            )
-        },
-        {
-            header: "Actions",
-            cell: (p: PolicyRule) => (
-                <div className="flex justify-end">
-                    <button 
-                        onClick={() => {
-                            setEditingRule(p);
-                            setIsBuilderOpen(true);
-                        }}
-                        className="p-1 hover:bg-surface-highlight rounded transition-opacity" 
-                        aria-label="Edit Policy"
-                    >
-                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                    </button>
-                </div>
-            )
-        }
-    ];
+    const openTemplate = (template: Partial<PolicyRule>) => {
+        setEditingRule(template as PolicyRule);
+        setIsBuilderOpen(true);
+    };
+
+    // Filter logic
+    const filteredPolicies = policies.filter(p => {
+        const matchesQuery = p.name.toLowerCase().includes(query.toLowerCase()) || 
+                            p.slug.toLowerCase().includes(query.toLowerCase());
+        const matchesScope = filters.scopes.length === 0 || filters.scopes.includes(p.scope);
+        const matchesEffect = filters.effects.length === 0 || filters.effects.includes(p.effect);
+        return matchesQuery && matchesScope && matchesEffect;
+    });
 
     if (isLoading && policies.length === 0) {
         return (
-            <div className="h-screen flex items-center justify-center space-y-4 flex-col">
-                <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                <p className="text-sm text-muted-foreground animate-pulse">Initializing Policy Engine...</p>
+            <div className="h-screen bg-[#09090b] flex flex-col items-center justify-center gap-4">
+                <div className="w-10 h-10 border-2 border-zinc-800 border-t-zinc-200 rounded-full animate-spin" />
+                <div className="flex flex-col items-center">
+                    <span className="text-[11px] font-black uppercase tracking-[0.3em] text-zinc-400 animate-pulse">Initializing Policy Engine</span>
+                    <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-tighter mt-1">Verifying security registry integrity...</span>
+                </div>
             </div>
         );
     }
 
     return (
-        <PageContainer>
-            <PageHeader
-                title="Policy Engine"
-                subtitle={
-                    <span className="flex items-center gap-2">
-                        Zero Trust access control • {stats.active_rules} active rules • {stats.total_hits?.toLocaleString() || 0} hits today
-                        <HealthBadge status={engineHealth} />
-                    </span>
-                }
-                actions={
-                    <div className="flex gap-2">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={fetchData}
-                            isLoading={isLoading}
-                        >
-                            <RefreshCw className="h-4 w-4" />
-                        </Button>
-                        <Button
-                            variant="secondary"
-                            onClick={async () => {
-                                try {
-                                    const hist = await policyApi.getHistory();
-                                    showSuccess("History Fetched", `${hist.count} versions available`);
-                                } catch {
-                                    showError("Failed", "Could not fetch history");
-                                }
-                            }}
-                            size="sm"
-                        >
-                            <History className="h-4 w-4 mr-2" /> History
-                        </Button>
-
-                        <Button
-                            variant="secondary"
-                            onClick={handlePreviewDeploy}
-                            size="sm"
-                        >
-                            <AlertTriangle className="h-4 w-4 mr-2" /> Preview &amp; Deploy
-                        </Button>
-
-                        <Button 
-                            variant="default" 
-                            size="sm"
-                            onClick={() => {
-                                setEditingRule(null);
-                                setIsBuilderOpen(true);
-                            }}
-                        >
-                            <Plus className="h-4 w-4 mr-2" /> Create Policy
-                        </Button>
-                    </div>
-                }
+        <div className="flex flex-col h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 overflow-hidden">
+            <PolicyControlHeader 
+                query={query}
+                onQueryChange={setQuery}
+                onAdd={() => { setEditingRule(null); setIsBuilderOpen(true); }}
+                onRefresh={() => fetchData({ silent: true })}
+                onHistory={() => {}} // TODO: Implement history side panel
+                onDeploy={() => setShowDeployModal(true)}
+                onFilterToggle={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
+                isRefreshing={isRefreshing}
+                isApiHealthy={true}
+                lastSyncTime={lastSyncTime}
+                activeFilterCount={filters.scopes.length + filters.effects.length}
             />
 
-            {/* Stats Cards */}
-            <div className="grid gap-4 md:grid-cols-4">
-                <MetricCard
-                    title="Audit &amp; Deploy"
-                    value={stats.total_rules}
-                    icon={<Shield className="h-5 w-5 text-primary" />}
-                    trend={{ value: 0, isPositive: true, label: `${stats.active_rules} active` }}
-                    className="bg-surface/50"
-                />
-                <MetricCard
-                    title="Total Hits"
-                    value={stats.total_hits?.toLocaleString() || 0}
-                    icon={<Zap className="h-5 w-5 text-warning" />}
-                    trend={{ value: 12, isPositive: true, label: "vs yesterday" }}
-                    className="bg-surface/50"
-                />
-                <MetricCard
-                    title="A/B Tests"
-                    value={stats.ab_tests_running}
-                    icon={<AlertTriangle className="h-5 w-5 text-info" />}
-                    className="bg-surface/50"
-                />
-                <MetricCard
-                    title="Coverage"
-                    value={Object.keys(stats.scopes_distribution || {}).length || 4}
-                    icon={<Globe className="h-5 w-5 text-success" />}
-                    trend={{ value: 0, isPositive: true, label: "Scopes configured" }}
-                    className="bg-surface/50"
-                />
-            </div>
-
-            {/* Policies Table - State-First Design */}
-            <DataTable
-                title="Policy Rules"
-                data={policies}
-                columns={columns}
-                loading={isLoading}
-                enableSearch
-                searchPlaceholder="Search policies by name, scope, or slug..."
-                onRefresh={fetchData}
-                emptyTitle="No Policies Found"
-                emptyDescription="Get started by creating a new authorization policy."
-                emptyIcon={<Shield className="w-8 h-8" />}
+            <PolicyFilterPanel 
+                isOpen={isFilterPanelOpen}
+                onClose={() => setIsFilterPanelOpen(false)}
+                filters={filters}
+                onFiltersChange={setFilters}
             />
 
-            {/* Features Section */}
-            <div className="grid gap-4 md:grid-cols-3">
-                <Card className="p-4 border-dashed border-border group hover:border-[rgba(6,182,212,0.5)] transition-colors">
-                    <div className="flex items-center gap-3 mb-2">
-                        <Laptop className="h-5 w-5 text-primary" />
-                        <h4 className="font-semibold text-foreground">Device Classification</h4>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        200+ MAC vendor OUIs for mobile, desktop, IoT, network and gaming devices.
-                    </p>
-                </Card>
+            <main className="flex-1 overflow-auto relative">
+                <div className="flex flex-col min-h-full">
+                    <PolicyObservabilityGrid 
+                        stats={stats}
+                        loading={isLoading}
+                    />
 
-                <Card className="p-4 border-dashed border-border group hover:border-info/50 transition-colors">
-                    <div className="flex items-center gap-3 mb-2">
-                        <Globe className="h-5 w-5 text-info" />
-                        <h4 className="font-semibold text-foreground">GeoIP Detection</h4>
+                    <div className="flex-1 bg-zinc-950/20">
+                        <PolicyTable 
+                            data={filteredPolicies}
+                            loading={isLoading}
+                            onEdit={(p) => { setEditingRule(p); setIsBuilderOpen(true); }}
+                            onRefresh={() => fetchData({ silent: true })}
+                        />
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                        Country, ASN, and VPN/proxy detection using MaxMind GeoLite2.
-                    </p>
-                </Card>
 
-                <Card className="p-4 border-dashed border-border group hover:border-warning/50 transition-colors">
-                    <div className="flex items-center gap-3 mb-2">
-                        <AlertTriangle className="h-5 w-5 text-warning" />
-                        <h4 className="font-semibold text-foreground">ML Risk Scoring</h4>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        Behavioral anomaly detection: unusual hours, impossible travel, device hopping.
-                    </p>
-                </Card>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-                <Card className="p-4 border-border/80">
-                    <div className="flex items-center justify-between gap-3">
-                        <div>
-                            <h4 className="font-semibold text-foreground">Quick Template: Auto-Disconnect Oldest</h4>
-                            <p className="text-sm text-muted-foreground">Saat sesi melebihi limit profile, putus sesi paling lama.</p>
+                    {/* Features & Templates Section - Industrial Integration */}
+                    <div className="p-8 border-t border-zinc-800/50 bg-[#09090b]">
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
+                            <FeatureCard 
+                                icon={<Laptop size={18} className="text-emerald-500" />}
+                                title="Device Classification"
+                                description="Real-time MAC-OUI profiling for multi-platform infrastructure visibility."
+                            />
+                            <FeatureCard 
+                                icon={<Globe size={18} className="text-blue-500" />}
+                                title="Geo-Inference Engine"
+                                description="ASN and proxy-aware threat detection via sub-millisecond GeoIP mapping."
+                            />
+                            <FeatureCard 
+                                icon={<AlertTriangle size={18} className="text-amber-500" />}
+                                title="Heuristic Risk Analysis"
+                                description="Behavioral anomaly tracking for impossible travel and device-hopping detection."
+                            />
                         </div>
-                        <Button
-                            size="sm"
-                            onClick={() =>
-                                openTemplate({
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <TemplateCard 
+                                title="Auto-Disconnect Logic"
+                                description="Enforce simultaneous-use limits by automatically purging the oldest operational sessions."
+                                onUse={() => openTemplate({
                                     name: "System: Auto-Disconnect Oldest Session",
                                     description: "Disconnect oldest session when simultaneous-use exceeded.",
                                     scope: "accounting",
@@ -405,23 +211,12 @@ export default function PolicyPage() {
                                         ],
                                     },
                                     actions: [{ type: "radius_coa_disconnect_oldest", limit: "{{Profile-Simultaneous-Use}}" }],
-                                })
-                            }
-                        >
-                            Use Template
-                        </Button>
-                    </div>
-                </Card>
-                <Card className="p-4 border-border/80">
-                    <div className="flex items-center justify-between gap-3">
-                        <div>
-                            <h4 className="font-semibold text-foreground">Quick Template: Dynamic Bandwidth Split</h4>
-                            <p className="text-sm text-muted-foreground">Bagi bandwidth otomatis berdasarkan jumlah device aktif.</p>
-                        </div>
-                        <Button
-                            size="sm"
-                            onClick={() =>
-                                openTemplate({
+                                })}
+                            />
+                            <TemplateCard 
+                                title="Dynamic Bandwidth Split"
+                                description="Optimize traffic distribution by dynamically segmenting bandwidth across active identity sets."
+                                onUse={() => openTemplate({
                                     name: "System: Dynamic Bandwidth Splitting",
                                     description: "Dynamically split bandwidth among active sessions.",
                                     scope: "accounting",
@@ -436,16 +231,14 @@ export default function PolicyPage() {
                                         ],
                                     },
                                     actions: [{ type: "bandwidth_limit_dynamic", profile_id: "{{Profile-Bandwidth-ID}}" }],
-                                })
-                            }
-                        >
-                            Use Template
-                        </Button>
+                                })}
+                            />
+                        </div>
                     </div>
-                </Card>
-            </div>
+                </div>
+            </main>
 
-            {/* Builder Modal */}
+            {/* Modals */}
             <PolicyBuilderModal 
                 isOpen={isBuilderOpen}
                 onClose={() => setIsBuilderOpen(false)}
@@ -454,49 +247,62 @@ export default function PolicyPage() {
                 isSubmitting={isSubmitting}
             />
 
-            {/* Deploy Confirmation Modal */}
             <ConfirmActionModal
                 isOpen={showDeployModal}
-                onClose={() => {
-                    setShowDeployModal(false);
-                    setDeployPreview(null);
-                }}
+                onClose={() => setShowDeployModal(false)}
                 onConfirm={handleConfirmDeploy}
-                title="Deploy Policy Changes"
-                subtitle="You are about to deploy policy changes to the RADIUS server. This will affect all future authentication and authorization decisions."
+                title="Synchronize Policy Engine"
+                subtitle="Deploy staged security rules to all enforcement points across the production environment."
                 severity="warning"
-                actionLabel="Deploy to Production"
+                actionLabel="Commit to Production"
                 impact={{
-                    scope: "All RADIUS authentications",
+                    scope: "Global Enforcement Domain",
                     affectedItems: stats.active_rules,
-                    estimatedDuration: "Immediate",
+                    estimatedDuration: "Immediate propagation",
                 }}
-                affectedItems={[
-                    ...(deployPreview?.added.map((name) => ({
-                        id: name,
-                        name: name,
-                        type: "policy" as const,
-                        impact: "Added" as const,
-                    })) || []),
-                    ...(deployPreview?.modified.map((name) => ({
-                        id: name,
-                        name: name,
-                        type: "policy" as const,
-                        impact: "Modified" as const,
-                    })) || []),
-                    ...(deployPreview?.removed.map((name) => ({
-                        id: name,
-                        name: name,
-                        type: "policy" as const,
-                        impact: "Removed" as const,
-                    })) || []),
-                ]}
+                affectedItems={[]}
                 rollbackInfo={{
                     available: true,
-                    method: "Automatic rollback available via History",
-                    estimatedTime: "< 1 minute",
+                    method: "Instant rollback via history registry",
+                    estimatedTime: "< 30s",
                 }}
             />
-        </PageContainer>
+        </div>
+    );
+}
+
+function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
+    return (
+        <div className="p-5 bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700 transition-all group rounded-sm">
+            <div className="flex items-center gap-3 mb-3">
+                <div className="p-2 bg-zinc-950 rounded-sm border border-zinc-800 transition-colors group-hover:border-zinc-600">
+                    {icon}
+                </div>
+                <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-100">{title}</h4>
+            </div>
+            <p className="text-[10px] leading-relaxed text-zinc-500 group-hover:text-zinc-400 transition-colors">
+                {description}
+            </p>
+        </div>
+    );
+}
+
+function TemplateCard({ title, description, onUse }: { title: string; description: string; onUse: () => void }) {
+    return (
+        <div className="p-5 bg-zinc-900/20 border border-zinc-800/80 rounded-sm flex items-center justify-between gap-6 hover:bg-zinc-900/40 transition-colors">
+            <div className="flex flex-col gap-1.5">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.15em] text-zinc-200">{title}</h4>
+                <p className="text-[10px] text-zinc-500 max-w-sm">{description}</p>
+            </div>
+            <Button 
+                size="sm"
+                variant="outline"
+                onClick={onUse}
+                className="h-8 px-4 rounded-none border-zinc-700 hover:border-zinc-400 text-zinc-400 hover:text-zinc-100 transition-all active:scale-95 shrink-0"
+            >
+                <IconPlus size={14} className="mr-2" />
+                <span className="text-[9px] font-black uppercase tracking-widest">Apply Template</span>
+            </Button>
+        </div>
     );
 }

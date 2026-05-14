@@ -1,8 +1,8 @@
-// [2026-05-11] Antigravity
-// CHANGE  : Created UserObservabilityGrid for Identity telemetry
-// REASON  : Mirror NAS high-density trend visualization for real-time user monitoring
+// [2026-05-14] Antigravity
+// CHANGE  : Refactored UserObservabilityGrid to use TrendWidget for 100% parity with NAS
+// REASON  : User feedback: Fix component inconsistency; Achieve high-density industrial trend visualization
 // IMPACT  : RADIUS Users operational monitoring UX
-// REF     : NOC-OPERATIONAL-REDSIGN
+// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
 "use client";
 
@@ -13,7 +13,8 @@ import {
     IconUsers as Users,
     IconArrowUpRight as ArrowUpRight,
     IconAlertCircle as AlertCircle,
-    IconChartBar
+    IconFingerprint as Identity,
+    IconShieldLock as Locked
 } from '@tabler/icons-react';
 
 interface TrendWidgetProps {
@@ -29,12 +30,12 @@ interface TrendWidgetProps {
 
 function TrendWidget({ title, value, change, negativeIsBad = false, icon, color, sparklineData, subInfo }: TrendWidgetProps) {
     const colors = {
-        success: 'text-emerald-400', // Emerald: Healthy/Active
-        info: 'text-blue-400',       // Blue: Metrics/Info
-        live: 'text-emerald-400',    // Unified with health
-        warning: 'text-amber-400',   // Amber: Warning
-        danger: 'text-rose-400',     // Rose: Locked/Critical
-        neutral: 'text-zinc-100'     // White/Zinc: Primary Info
+        success: 'text-emerald-400',
+        info: 'text-blue-400',
+        live: 'text-emerald-400',
+        warning: 'text-amber-400',
+        danger: 'text-rose-400',
+        neutral: 'text-zinc-100'
     };
 
     const iconColors = {
@@ -64,7 +65,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                     )}>
                         {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
                     </span>
-                    <span className="text-[11px] font-black text-zinc-400 tracking-tight uppercase">
+                    <span className="text-[11px] font-black text-zinc-400 tracking-tight">
                         {title}
                     </span>
                 </div>
@@ -84,7 +85,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                         {value}
                     </span>
                     {subInfo && (
-                        <span className="text-[10px] text-zinc-500 tabular-nums uppercase font-bold tracking-tighter">
+                        <span className="text-[10px] text-zinc-500 tabular-nums font-bold">
                             {subInfo}
                         </span>
                     )}
@@ -142,14 +143,12 @@ interface UserObservabilityGridProps {
 }
 
 export function UserObservabilityGrid({ stats, telemetryTrend, authChange = "0.0", activeChange = "0.0" }: UserObservabilityGridProps) {
-    const lockedColor: 'danger' | 'neutral' = stats.locked > 0 ? 'danger' : 'neutral';
-
     return (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-900 border-b border-zinc-800">
             <TrendWidget
                 title="Identity Vault"
                 value={stats.total.toLocaleString()}
-                icon={<Activity />}
+                icon={<Identity />}
                 color="neutral"
                 subInfo={`${stats.active} enabled / ${stats.total} total`}
             />
@@ -158,7 +157,7 @@ export function UserObservabilityGrid({ stats, telemetryTrend, authChange = "0.0
                 value={stats.authSuccess.toLocaleString()}
                 change={authChange}
                 icon={<ArrowUpRight />}
-                color="live"
+                color="success"
                 sparklineData={telemetryTrend?.auth || [0, 0, 0, 0, 0]}
             />
             <TrendWidget
@@ -166,7 +165,7 @@ export function UserObservabilityGrid({ stats, telemetryTrend, authChange = "0.0
                 value={stats.online.toLocaleString()}
                 change={activeChange}
                 icon={<Users />}
-                color="success"
+                color="info"
                 sparklineData={telemetryTrend?.active || [0, 0, 0, 0, 0]}
             />
             <TrendWidget
@@ -180,8 +179,8 @@ export function UserObservabilityGrid({ stats, telemetryTrend, authChange = "0.0
             <TrendWidget
                 title="Locked Accounts"
                 value={stats.locked.toString()}
-                icon={<IconChartBar />}
-                color={lockedColor}
+                icon={<Locked />}
+                color={stats.locked > 0 ? 'danger' : 'neutral'}
                 subInfo="Suspended identities"
             />
         </div>

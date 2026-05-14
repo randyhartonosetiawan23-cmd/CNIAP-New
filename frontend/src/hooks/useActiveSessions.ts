@@ -11,8 +11,8 @@ import {
     getSessionCounts, 
     disconnectSession, 
     changeBandwidth 
-} from '@/services/radiusApi';
-import type { ActiveSession } from '@/services/radiusApi';
+} from '@/services/radius-api';
+import type { ActiveSession } from '@/services/radius-api';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 

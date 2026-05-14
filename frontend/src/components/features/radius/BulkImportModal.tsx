@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { useToast } from "@/context/ToastContext";
-import { bulkCreateRadiusUsers, type RadiusUserCreatePayload } from "@/services/radiusApi";
+import { bulkCreateRadiusUsers, type RadiusUserCreatePayload } from "@/services/radius-api";
 import { Upload, X, FileText, CheckCircle2, AlertCircle, Loader2, ShieldAlert } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollArea } from "@/components/ui/ScrollArea";

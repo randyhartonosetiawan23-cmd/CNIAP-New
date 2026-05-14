@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { useToast } from '@/context/ToastContext';
-import { changeBandwidth } from '@/services/radiusApi';
+import { changeBandwidth } from '@/services/radius-api';
 import { Gauge, Save, X } from 'lucide-react';
 
 interface BandwidthControlModalProps {

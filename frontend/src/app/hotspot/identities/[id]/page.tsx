@@ -21,7 +21,7 @@ import {
     getHotspotDevices, 
     type HotspotIdentity, 
     type HotspotDevice 
-} from '@/services/hotspotApi';
+} from '@/services/hotspot-api';
 import { formatBytes, formatTimestamp } from '@/lib/formatters';
 import { useToast } from '@/context/ToastContext';
 import { 

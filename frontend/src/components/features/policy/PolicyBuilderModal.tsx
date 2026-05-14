@@ -16,7 +16,7 @@ import {
 import type { 
     PolicyRule, 
     PolicyConditionGroup
-} from '@/services/policyApi';
+} from '@/services/policy-api';
 import { ConditionGroupUI } from './ConditionGroupUI';
 
 interface PolicyBuilderModalProps {

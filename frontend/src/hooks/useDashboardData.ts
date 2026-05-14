@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { type ActionItem } from '@/components/features/widgets/ActionCenter';
 import { apiFetch } from '@/lib/api-client';
 import { useQuery } from '@tanstack/react-query';
-import { analyticsApi } from '@/services/analyticsApi';
+import { analyticsApi } from '@/services/analytics-api';
 
 interface InfrastructureItem {
     name: string;

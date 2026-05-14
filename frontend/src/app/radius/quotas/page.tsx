@@ -24,7 +24,7 @@ import {
     reconcileStaleSessions,
     type RadiusUser,
     type UserQuotaUsage,
-} from '@/services/radiusApi';
+} from '@/services/radius-api';
 import {
     Activity,
     AlertTriangle,

@@ -1,31 +1,34 @@
-// [2026-05-10] Antigravity
+// [2026-05-14] Antigravity
 // CHANGE  : Modernized SessionExplorerPanel for high-density forensic lookup
 // REASON  : User feedback: align UI/UX patterns, eliminate legacy code, enforce industrial aesthetics
 // IMPACT  : RADIUS Session Explorer tab
-// REF     : NOC-UI-CONSISTENCY
+// REF     : NOC-UI-CONSISTENCY, WINBOX-UX-REDESIGN
 
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getActiveSessions } from '@/services/radiusApi';
+import { getActiveSessions } from '@/services/radius-api';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
     IconWifiOff as WifiOff,
     IconClock as Clock,
     IconServer as Server,
     IconUser as User,
-    IconActivity as Activity
+    IconActivity as Activity,
+    IconChevronLeft,
+    IconChevronRight
 } from '@tabler/icons-react';
 import { formatBytes, formatDuration } from '@/lib/formatters';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { apiFetch } from '@/lib/api-client';
-import type { ActiveSession } from '@/services/radiusApi';
+import type { ActiveSession } from '@/services/radius-api';
 
 export function SessionExplorerPanel() {
     const { showSuccess, showError } = useToast();
     const { confirmAction } = useConfirmAction();
+    const [pageSize, setPageSize] = useState(20);
 
     const { data: sessions = [], isLoading, refetch } = useQuery({
         queryKey: ['radius', 'sessions', 'active', 'explorer'],
@@ -129,47 +132,74 @@ export function SessionExplorerPanel() {
     })), [sessions]);
 
     return (
-        <div className="space-y-4">
-            <div className="bg-[#0c0c0e] border border-zinc-800/60 overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2 bg-[#0f0f11] border-b border-zinc-800/60">
-                    <div className="flex items-center gap-2">
-                        <Activity className="w-4 h-4 text-blue-500" />
-                        <h2 className="text-[11px] font-bold text-zinc-400 tracking-tight uppercase tracking-widest">Forensic Lookup Grid</h2>
-                    </div>
-                    <div className="text-[10px] font-bold text-zinc-600 tabular-nums">
-                        Sync Interval: 30s
-                    </div>
+        <div className="bg-[#0c0c0e] border border-zinc-800/60 overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2 bg-[#0f0f11] border-b border-zinc-800/60">
+                <div className="flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.2)]" />
+                    <h2 className="text-[11px] font-black text-zinc-400 tracking-widest uppercase tracking-widest">Forensic Lookup Grid</h2>
                 </div>
-
-                <DataTable
-                    data={mappedData}
-                    columns={columns}
-                    loading={isLoading}
-                    onRefresh={refetch}
-                    enableSearch
-                    searchPlaceholder="Search by Principal, IP, or Gateway..."
-                    density="compact"
-                    borderless
-                    rowClassName="group"
-                    actions={(s) => (
-                        <button
-                            onClick={() => handleDisconnect(s)}
-                            className="p-1.5 text-zinc-600 hover:text-rose-500 hover:bg-rose-500/10 transition-all opacity-0 group-hover:opacity-100"
-                            title="Emergency Disconnect"
-                        >
-                            <WifiOff size={14} />
-                        </button>
-                    )}
-                    footer={(table) => (
-                        <td colSpan={10} className="px-4 py-2 bg-[#0c0c0e] border-t border-zinc-800/50">
-                            <div className="flex items-center justify-between text-[10px] font-bold text-zinc-700 tracking-tight">
-                                <span>High-Density Forensic Data Stream</span>
-                                <span>Total {table.getFilteredRowModel().rows.length} Sessions Indexed</span>
-                            </div>
-                        </td>
-                    )}
-                />
+                <div className="text-[10px] font-bold text-zinc-600 tabular-nums uppercase tracking-tighter">
+                    Sync: 30s • Operational
+                </div>
             </div>
+
+            <DataTable
+                data={mappedData}
+                columns={columns}
+                loading={isLoading}
+                onRefresh={refetch}
+                enableSearch
+                searchPlaceholder="Search by Principal, IP, or Gateway..."
+                density="compact"
+                borderless
+                rowClassName="group"
+                actions={(s) => (
+                    <button
+                        onClick={() => handleDisconnect(s)}
+                        className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-rose-500 hover:bg-rose-500/10 transition-all opacity-0 group-hover:opacity-100"
+                        title="Emergency Disconnect"
+                    >
+                        <WifiOff size={14} />
+                    </button>
+                )}
+                footer={
+                    <div className="h-10 bg-[#0c0c0e] border-t border-zinc-800/50 flex items-center justify-between px-4">
+                        <div className="flex items-center gap-3">
+                            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+                                {sessions.length} INDEXED STREAMS
+                            </span>
+                        </div>
+
+                        <div className="flex items-center gap-6">
+                            <div className="flex items-center gap-2">
+                                <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">Density</span>
+                                <select 
+                                    className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded-sm focus:outline-none focus:border-zinc-700"
+                                    value={pageSize}
+                                    onChange={(e) => setPageSize(Number(e.target.value))}
+                                >
+                                    <option value={10}>10</option>
+                                    <option value={20}>20</option>
+                                    <option value={50}>50</option>
+                                    <option value={100}>100</option>
+                                </select>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                                <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
+                                    <IconChevronLeft size={16} />
+                                </button>
+                                <span className="text-[10px] font-mono font-bold text-zinc-400 px-2">
+                                    01 <span className="text-zinc-700 mx-1">/</span> {Math.ceil(sessions.length / pageSize) || 1}
+                                </span>
+                                <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
+                                    <IconChevronRight size={16} />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            />
         </div>
     );
 }

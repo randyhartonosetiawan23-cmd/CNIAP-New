@@ -1,6 +1,8 @@
 packages:
   - '.'
 allowBuilds:
+  '@carbon/icon-helpers': true
+  '@carbon/icons-react': true
   '@parcel/watcher': true
   sharp: true
   unrs-resolver: true

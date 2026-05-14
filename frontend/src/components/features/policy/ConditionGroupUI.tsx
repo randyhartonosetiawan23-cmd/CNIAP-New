@@ -8,7 +8,7 @@ import React from 'react';
 import type { 
     PolicyConditionGroup, 
     PolicyConditionRule 
-} from '@/services/policyApi';
+} from '@/services/policy-api';
 import { 
     IconTrash as Trash,
     IconHierarchy as Hierarchy,

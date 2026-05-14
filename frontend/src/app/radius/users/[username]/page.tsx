@@ -43,7 +43,7 @@ import { useRadiusUser, useActiveSessions, useUserUsage, useUserDevices, useUser
 import { format } from "date-fns";
 import { CoAAuditLog } from "@/components/features/radius/CoAAuditLog";
 import { cn } from "@/lib/utils";
-import { disconnectSession, disconnectUserSessions, type UserDevice } from "@/services/radiusApi";
+import { disconnectSession, disconnectUserSessions, type UserDevice } from "@/services/radius-api";
 import { useToast } from "@/context/ToastContext";
 import { useConfirmAction } from "@/hooks/useConfirmAction";
 

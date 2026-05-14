@@ -5,7 +5,7 @@ import { Terminal, Settings, ShieldCheck, Zap, Server } from 'lucide-react';
 import { BentoCard } from '@/components/ui/BentoCard';
 import PlaybookRunner, { FirmwareUpgradeWidget } from '@/components/features/automation/PlaybookRunner';
 import AWXController from '@/components/features/automation/AWXController';
-import automationService from '@/services/automationApi';
+import automationService from '@/services/automation-api';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/TabsRadix";
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';

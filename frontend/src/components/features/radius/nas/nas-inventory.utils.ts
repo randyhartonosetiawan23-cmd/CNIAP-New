@@ -165,3 +165,7 @@ export function matchQuery(nas: NasRow, siteName: string | null, query: string) 
         .toLowerCase();
     return haystack.includes(query.toLowerCase());
 }
+
+import { readStoredJson, writeStoredJson } from '@/lib/storage';
+
+export { readStoredJson, writeStoredJson };

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { History, RotateCcw, FileCode, Clock } from 'lucide-react';
-import { rollbackApi, type SnapshotResponse } from '@/services/rollbackApi';
+import { rollbackApi, type SnapshotResponse } from '@/services/rollback-api';
 import { motion } from 'framer-motion';
 import { useToast } from '@/context/ToastContext';
 import { BentoCard } from '@/components/ui/BentoCard';

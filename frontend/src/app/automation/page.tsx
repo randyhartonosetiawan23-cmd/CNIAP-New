@@ -18,8 +18,8 @@ import {
     Cpu,
     History,
 } from "lucide-react";
-import type { VendorInfo, AutomationResponse } from "@/services/automationApi";
-import automationService from "@/services/automationApi";
+import type { VendorInfo, AutomationResponse } from "@/services/automation-api";
+import automationService from "@/services/automation-api";
 import { apiFetch } from "@/lib/api-client";
 import RollbackManager from "@/components/features/automation/RollbackManager";
 import { Badge } from "@/components/ui/Badge";

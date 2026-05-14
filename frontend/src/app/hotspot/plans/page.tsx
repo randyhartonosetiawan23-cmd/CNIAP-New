@@ -11,8 +11,8 @@ import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPost } from "@/lib/api-client";
 import { Plus, RefreshCw, Layers, Shield, Zap, Clock, ChevronRight } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
-import { getRadiusProfiles } from "@/services/radiusApi";
-import type { RadiusProfile } from "@/services/radiusApi";
+import { getRadiusProfiles } from "@/services/radius-api";
+import type { RadiusProfile } from "@/services/radius-api";
 import { Modal } from "@/components/ui/Modal";
 import { motion, AnimatePresence } from "framer-motion";
 

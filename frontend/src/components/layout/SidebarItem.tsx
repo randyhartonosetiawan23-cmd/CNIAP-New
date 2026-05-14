@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { CaretDown } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useMemo, useEffect } from "react";
@@ -15,6 +15,7 @@ import {
     TooltipPortal,
     TooltipArrow
 } from "@/components/ui/Tooltip";
+import { NavIcon } from "@/components/ui/icons";
 
 interface SidebarItemProps {
     item: NavItem;
@@ -121,15 +122,15 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                             />
                         )}
 
-                        <item.icon
+                        <NavIcon
+                            icon={item.icon}
                             className={cn(
                                 "shrink-0 transition-colors duration-150",
-                                collapsed ? "w-[18px] h-[18px]" : "w-4 h-4",
+                                collapsed ? "w-[20px] h-[20px]" : "w-5 h-5",
                                 isExactActive
                                     ? "text-primary"
                                     : "text-zinc-500 group-hover:text-zinc-300"
                             )}
-                            strokeWidth={2}
                         />
 
                         {!collapsed && (
@@ -141,9 +142,9 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                                     {item.name}
                                 </span>
                                 {hasChildren && (
-                                    <ChevronDown
+                                    <NavIcon
+                                        icon={CaretDown}
                                         size={12}
-                                        strokeWidth={2}
                                         className={cn(
                                             "transition-transform duration-200 text-zinc-700",
                                             isOpen && "rotate-180 text-primary"

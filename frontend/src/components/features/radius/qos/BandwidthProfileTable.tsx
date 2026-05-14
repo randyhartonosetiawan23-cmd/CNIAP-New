@@ -1,10 +1,12 @@
-// [2026-05-04] Antigravity
-// CHANGE  : Refined BandwidthProfileTable to achieve absolute visual parity with NAS registry standards
-// REASON  : Aligning header terminology and action hierarchy with established "Pure Enterprise Zinc" patterns
-// IMPACT  : Bandwidth Profiles Registry
-// REF     : UI-UX-PROFESSIONALIZATION
+// [2026-05-14] Antigravity
+// CHANGE  : Refactored BandwidthProfileTable for high-density NOC-grade operations
+// REASON  : Consistency with NAS and Identity Registry standards
+// IMPACT  : RADIUS QoS operational interface UX
+// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
-import React, { useMemo } from 'react';
+"use client";
+
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { 
@@ -15,11 +17,12 @@ import {
     IconClock as Clock,
     IconChartLine as ChartLine,
     IconTrash as Trash,
-    IconPencil as Pencil
+    IconEdit as Edit,
+    IconChevronLeft,
+    IconChevronRight
 } from '@tabler/icons-react';
 import type { BandwidthProfile } from '@/types';
 import { cn } from '@/lib/utils';
-import { IndustrialRegistry, RegistryHeader } from '@/components/ui/IndustrialRegistry';
 
 interface BandwidthProfileTableProps {
     data: BandwidthProfile[];
@@ -27,7 +30,6 @@ interface BandwidthProfileTableProps {
     onEdit: (profile: BandwidthProfile) => void;
     onDelete: (profile: BandwidthProfile) => void;
     onRefresh: () => void;
-    totalCount?: number;
 }
 
 export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
@@ -35,9 +37,10 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
     loading,
     onEdit,
     onDelete,
-    onRefresh,
-    totalCount: _totalCount
+    onRefresh
 }) => {
+    const [pageSize, setPageSize] = useState(20);
+
     const formatBps = (bps: number | null | undefined) => {
         if (bps === null || bps === undefined) return '-';
         if (bps >= 1000000) return `${(bps / 1000000).toFixed(1)}M`;
@@ -45,27 +48,20 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
         return `${bps}`;
     };
 
-    // [VALIDATION] Calculate operational readiness
-    const compliantCount = useMemo(() => 
-        data.filter(p => p.download_limit > 0 && p.upload_limit > 0).length
-    , [data]);
-
     const columns: Column<BandwidthProfile>[] = [
-// ... (columns logic remains same except color variables)
         {
             header: 'Identity',
             accessorKey: 'name',
-            className: "min-w-[240px]",
             cell: (row: BandwidthProfile) => (
-                <div className="flex items-center gap-4 py-1.5 group/identity">
-                    <div className="w-11 h-11 bg-zinc-800 border border-zinc-800 flex items-center justify-center shrink-0 group-hover/identity:border-zinc-700 transition-all duration-300">
-                        <QrCode className="w-5 h-5 text-zinc-400 group-hover/identity:text-zinc-100 transition-colors" />
+                <div className="flex items-center gap-3 group/identity min-w-[200px]">
+                    <div className="w-8 h-8 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 rounded-sm shadow-inner">
+                        <QrCode size={14} className="text-zinc-500 group-hover/identity:text-zinc-300 transition-colors" />
                     </div>
                     <div className="flex flex-col min-w-0">
-                        <span className="font-black text-zinc-100 uppercase tracking-tight text-[13px] truncate leading-none mb-1 group-hover/identity:text-primary transition-colors">
+                        <span className="font-bold text-zinc-200 text-[12px] truncate leading-none mb-1">
                             {row.name}
                         </span>
-                        <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest truncate">
+                        <span className="text-[10px] text-zinc-500 font-medium truncate">
                             {row.description || 'Global QoS Default'}
                         </span>
                     </div>
@@ -74,58 +70,40 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
         },
         {
             header: 'Limits Spec',
-            className: "border-l border-zinc-800/60 min-w-[180px] pl-6",
             cell: (row: BandwidthProfile) => (
-                <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1.5 min-w-[70px]">
-                            <Down className="w-3.5 h-3.5 text-cyan-500" />
-                            <span className="text-[12px] font-mono font-black text-zinc-100 tracking-tighter tabular-nums">
-                                {formatBps(row.download_limit)}
-                            </span>
-                        </div>
-                        <div className="flex-1 h-[3px] bg-zinc-800 relative overflow-hidden">
-                            <div 
-                                className="absolute left-0 top-0 bottom-0 bg-cyan-500/40 transition-all duration-500" 
-                                style={{ width: `${Math.min(100, (row.download_limit / 104857600) * 100)}%` }} 
-                            />
-                        </div>
+                <div className="flex flex-col gap-1 min-w-[140px]">
+                    <div className="flex items-center gap-2">
+                        <Down size={12} className="text-blue-400" />
+                        <span className="text-[11px] font-mono font-bold text-zinc-300 tabular-nums">
+                            {formatBps(row.download_limit)}
+                        </span>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1.5 min-w-[70px]">
-                            <Up className="w-3.5 h-3.5 text-success" />
-                            <span className="text-[12px] font-mono font-black text-zinc-100 tracking-tighter tabular-nums">
-                                {formatBps(row.upload_limit)}
-                            </span>
-                        </div>
-                        <div className="flex-1 h-[3px] bg-zinc-800 relative overflow-hidden">
-                            <div 
-                                className="absolute left-0 top-0 bottom-0 bg-success/40 transition-all duration-500" 
-                                style={{ width: `${Math.min(100, (row.upload_limit / 104857600) * 100)}%` }} 
-                            />
-                        </div>
+                    <div className="flex items-center gap-2">
+                        <Up size={12} className="text-emerald-400" />
+                        <span className="text-[11px] font-mono font-bold text-zinc-300 tabular-nums">
+                            {formatBps(row.upload_limit)}
+                        </span>
                     </div>
                 </div>
             )
         },
         {
             header: 'Burst Engine',
-            className: "border-l border-zinc-800/60 min-w-[160px] pl-6",
             cell: (row: BandwidthProfile) => {
                 const hasBurst = !!(row.download_burst_limit || row.upload_burst_limit);
-                if (!hasBurst) return <span className="text-[9px] font-black tracking-[0.2em] text-zinc-700 uppercase italic">Inactive</span>;
+                if (!hasBurst) return <span className="text-[10px] text-zinc-600 italic">Inactive</span>;
                 
                 return (
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-1 min-w-[140px]">
                         <div className="flex items-center gap-2">
-                            <Bolt className="w-3.5 h-3.5 text-warning" />
-                            <span className="text-[12px] font-mono font-black text-zinc-100 tabular-nums">
-                                {formatBps(row.download_burst_limit)} <span className="text-zinc-600 text-[10px]">/</span> {formatBps(row.upload_burst_limit)}
+                            <Bolt size={12} className="text-amber-400" />
+                            <span className="text-[11px] font-mono font-bold text-zinc-300 tabular-nums">
+                                {formatBps(row.download_burst_limit)} / {formatBps(row.upload_burst_limit)}
                             </span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Clock className="w-3.5 h-3.5 text-zinc-500" />
-                            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-tighter">
+                            <Clock size={12} className="text-zinc-600" />
+                            <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-tighter">
                                 {row.download_burst_time || 0}s Window
                             </span>
                         </div>
@@ -134,20 +112,18 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
             }
         },
         {
-            header: 'Priority',
-            accessorKey: 'priority',
-            className: "border-l border-zinc-800/60 w-[110px] pl-6",
+            header: 'Industrial Priority',
             cell: (row: BandwidthProfile) => {
                 const config: Record<number, { label: string, color: string }> = {
-                    1: { label: 'CRIT', color: 'bg-destructive/10 text-destructive border-destructive/30' },
-                    2: { label: 'HIGH', color: 'bg-warning/10 text-warning border-warning/30' },
-                    4: { label: 'MED', color: 'bg-cyan-500/10 text-cyan-500 border-cyan-500/30' },
-                    8: { label: 'BEST', color: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/30' },
+                    1: { label: 'CRIT', color: 'text-rose-400 bg-rose-500/10 border-rose-500/20' },
+                    2: { label: 'HIGH', color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
+                    4: { label: 'MED', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
+                    8: { label: 'BEST', color: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20' },
                 };
                 const c = config[row.priority] || config[8];
                 return (
                     <div className={cn(
-                        "px-2.5 py-1 border text-[9px] font-black uppercase tracking-[0.2em] text-center w-fit mx-auto",
+                        "px-2 py-0.5 border text-[9px] font-bold rounded-sm text-center w-fit",
                         c.color
                     )}>
                         {c.label} P{row.priority}
@@ -157,68 +133,93 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
         },
         {
             header: 'Policy Quota',
-            className: "border-l border-zinc-800/60 w-[130px] pl-6",
             cell: (row: BandwidthProfile) => row.max_data_mb ? (
-                <div className="flex flex-col items-center gap-1">
-                    <span className="text-[12px] font-mono font-black text-zinc-100 tabular-nums">{row.max_data_mb}MB</span>
-                    <span className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.1em]">Hard Limit</span>
+                <div className="flex flex-col min-w-[80px]">
+                    <span className="text-[11px] font-mono font-bold text-zinc-300 tabular-nums">{row.max_data_mb} MB</span>
+                    <span className="text-[9px] font-bold text-zinc-600 uppercase">Hard Limit</span>
                 </div>
             ) : (
-                <span className="text-[9px] font-black tracking-[0.2em] text-zinc-700 uppercase block text-center italic">Unlimited</span>
+                <span className="text-[10px] text-zinc-600 block italic">Unlimited</span>
             )
         }
     ];
 
     return (
-        <IndustrialRegistry>
-            <DataTable<BandwidthProfile> 
-                title={(
-                    <RegistryHeader 
-                        title="Traffic Quality Registry"
-                        description="Active QoS Policy Governance Engine"
-                        statusLabel="Templates Compliant"
-                        statusCount={compliantCount}
-                        totalCount={data.length}
-                        statusColor={compliantCount === data.length ? 'success' : 'warning'}
-                    />
-                )}
-                columns={columns}
-                data={data}
-                loading={loading}
-                onRefresh={onRefresh}
-                density="compact"
-                actions={(row: BandwidthProfile) => (
-                    <div className="flex items-center gap-2 px-2">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {}}
-                            className="h-8 w-8 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 border border-transparent hover:border-zinc-700 rounded-none transition-all"
-                            title="Real-time Analytics"
-                        >
-                            <ChartLine className="w-4 h-4" />
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => onEdit(row)}
-                            className="h-8 w-8 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 border border-transparent hover:border-zinc-700 rounded-none transition-all"
-                            title="Modify Policy"
-                        >
-                            <Pencil className="w-4 h-4" />
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => onDelete(row)}
-                            className="h-8 w-8 text-zinc-500/60 hover:text-destructive hover:bg-destructive/10 border border-transparent hover:border-destructive/50 rounded-none transition-all"
-                            title="Decommission Policy"
-                        >
-                            <Trash className="w-4 h-4" />
-                        </Button>
+        <DataTable<BandwidthProfile> 
+            columns={columns}
+            data={data}
+            loading={loading}
+            onRefresh={onRefresh}
+            density="compact"
+            actions={(row: BandwidthProfile) => (
+                <div className="flex items-center gap-1.5">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {}}
+                        className="h-7 w-7 p-0 rounded-none hover:bg-emerald-500/10 hover:text-emerald-400 text-zinc-600 transition-all active:scale-90"
+                        title="Real-time Analytics"
+                    >
+                        <ChartLine size={13} />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onEdit(row)}
+                        className="h-7 w-7 p-0 rounded-none hover:bg-zinc-100 hover:text-zinc-950 text-zinc-600 transition-all active:scale-90"
+                        title="Modify Configuration"
+                    >
+                        <Edit size={13} />
+                    </Button>
+                    <div className="w-px h-3 bg-zinc-800 mx-1" />
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onDelete(row)}
+                        className="h-7 w-7 p-0 rounded-none hover:bg-rose-500 hover:text-white text-zinc-600 transition-all active:scale-90"
+                        title="Purge Template"
+                    >
+                        <Trash size={13} />
+                    </Button>
+                </div>
+            )}
+            footer={
+                <div className="h-10 bg-[#111113] border-t border-zinc-800/50 flex items-center justify-between px-4">
+                    <div className="flex items-center gap-3">
+                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+                            {data.length} Templates Synchronized
+                        </span>
                     </div>
-                )}
-            />
-        </IndustrialRegistry>
+
+                    <div className="flex items-center gap-6">
+                        <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">Density</span>
+                            <select 
+                                className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded-sm focus:outline-none focus:border-zinc-700"
+                                value={pageSize}
+                                onChange={(e) => setPageSize(Number(e.target.value))}
+                            >
+                                <option value={10}>10</option>
+                                <option value={20}>20</option>
+                                <option value={50}>50</option>
+                                <option value={100}>100</option>
+                            </select>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                            <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
+                                <IconChevronLeft size={16} />
+                            </button>
+                            <span className="text-[10px] font-mono font-bold text-zinc-400 px-2">
+                                01 <span className="text-zinc-700 mx-1">/</span> {Math.ceil(data.length / pageSize) || 1}
+                            </span>
+                            <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
+                                <IconChevronRight size={16} />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        />
     );
 };

@@ -11,6 +11,11 @@ const eslintConfig = [
     plugins: {
       "react-hooks": reactHooks,
     },
+    settings: {
+      react: {
+        version: "19.0.0",
+      },
+    },
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],

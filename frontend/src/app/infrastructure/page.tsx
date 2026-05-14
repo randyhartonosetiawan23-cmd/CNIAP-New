@@ -18,7 +18,7 @@ import { SankeyChart } from '@/components/features/charts/SankeyChart';
 import type { TreeMapNode } from '@/components/features/charts/TreeMapChart';
 import { TreeMapChart } from '@/components/features/charts/TreeMapChart';
 import { Card } from '@/components/ui/Card';
-import { analyticsApi } from '@/services/analyticsApi';
+import { analyticsApi } from '@/services/analytics-api';
 import { apiFetch } from '@/lib/api-client';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Activity, AlertTriangle, Building2, Layers, Loader2, Map, Server } from 'lucide-react';

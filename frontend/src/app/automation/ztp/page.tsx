@@ -8,10 +8,10 @@ import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import type { ZtpProfile } from "@/services/ztpApi";
-import { ztpApi } from "@/services/ztpApi";
-import type { ConfigTemplate } from "@/services/automationApi";
-import { automationService as automationApi } from "@/services/automationApi";
+import type { ZtpProfile } from "@/services/ztp-api";
+import { ztpApi } from "@/services/ztp-api";
+import type { ConfigTemplate } from "@/services/automation-api";
+import { automationService as automationApi } from "@/services/automation-api";
 import { useToast } from "@/context/ToastContext";
 import { useConfirmAction } from "@/hooks/useConfirmAction";
 

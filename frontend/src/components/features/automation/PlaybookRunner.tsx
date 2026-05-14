@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Editor from '@monaco-editor/react';
 import { Play, Terminal, FileJson, Server, AlertTriangle } from 'lucide-react';
-import automationService, { type JobResponse } from '@/services/automationApi';
+import automationService, { type JobResponse } from '@/services/automation-api';
 import { toast } from 'react-hot-toast';
 
 export default function PlaybookRunner() {

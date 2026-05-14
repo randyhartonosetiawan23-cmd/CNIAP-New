@@ -4,15 +4,16 @@ import { useAuth } from "@/context/AuthContext";
 import { useFeatures } from "@/context/FeatureContext";
 import { useLayout } from "@/context/LayoutContext";
 import {
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
+  CaretLeft,
+  CaretRight,
+  SignOut,
   X,
   User
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { AppLogo } from "./AppLogo";
 import { SidebarItem } from "./SidebarItem";
 import { Button } from "@/components/ui/Button";
+import { NavIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { NAVIGATION_CONFIG } from "@/config/navigation";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
@@ -81,7 +82,7 @@ export default function Sidebar() {
               onClick={toggleSidebar}
               className="text-muted-foreground hover:text-foreground"
             >
-              <X className="w-5 h-5" />
+              <NavIcon icon={X} size={20} />
             </Button>
           )}
         </div>
@@ -134,7 +135,7 @@ export default function Sidebar() {
                 className="w-full h-8 flex items-center justify-center bg-zinc-950 border border-border/10 text-zinc-500 hover:text-primary hover:border-primary/40 transition-all group"
                 title={isSidebarCollapsed ? "Expand Registry" : "Collapse Registry"}
               >
-                {isSidebarCollapsed ? <ChevronRight size={14} className="group-hover:scale-110" /> : <ChevronLeft size={14} className="group-hover:scale-110" />}
+                {isSidebarCollapsed ? <NavIcon icon={CaretRight} size={14} className="group-hover:scale-110" /> : <NavIcon icon={CaretLeft} size={14} className="group-hover:scale-110" />}
               </button>
             </div>
           )}
@@ -150,7 +151,7 @@ export default function Sidebar() {
             {/* Avatar with Status */}
             <div className="relative shrink-0">
               <div className="w-9 h-9 rounded-none bg-zinc-900 border border-border/10 flex items-center justify-center text-[11px] font-bold text-zinc-100">
-                {user?.username?.substring(0, 2).toUpperCase() || <User size={14} />}
+                {user?.username?.substring(0, 2).toUpperCase() || <NavIcon icon={User} size={14} />}
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-success border-2 border-surface-0 rounded-none shadow-[0_0_8px_rgba(0,230,118,0.3)]" />
 
@@ -161,7 +162,7 @@ export default function Sidebar() {
                   className="absolute inset-0 z-20 flex items-center justify-center bg-destructive rounded-none opacity-0 group-hover:opacity-100 transition-all duration-300 scale-90 group-hover:scale-100"
                   title="Sign Out"
                 >
-                  <LogOut size={16} className="text-white" />
+                  <NavIcon icon={SignOut} size={16} className="text-white" />
                 </button>
               )}
             </div>
@@ -186,7 +187,7 @@ export default function Sidebar() {
                 className="ml-auto h-8 w-8 flex items-center justify-center border border-transparent hover:border-destructive/20 hover:bg-destructive/5 text-muted-foreground hover:text-destructive transition-all z-30"
                 title="Sign Out"
               >
-                <LogOut size={16} strokeWidth={2} />
+                <NavIcon icon={SignOut} size={16} />
               </button>
             )}
           </div>

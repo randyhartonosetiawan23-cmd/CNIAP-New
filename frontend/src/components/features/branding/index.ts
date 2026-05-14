@@ -14,4 +14,4 @@ export {
     BRAND_SPACING,
     BRAND_RADIUS,
     generateCSSVariables,
-} from './BrandTheme';
+} from './brand-theme';

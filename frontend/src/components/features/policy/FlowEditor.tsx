@@ -38,7 +38,7 @@ import { nodeTypes } from "./PolicyNodes";
 import {
     initialNodes as defaultNodes,
     initialEdges as defaultEdges,
-} from "./PolicyData";
+} from "./policy-data";
 import { FlowToolbar } from "./FlowToolbar";
 import { NodePropertyEditor } from "./NodePropertyEditor";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui/Card";
-import analyticsApi from "@/services/analyticsApi";
+import analyticsApi from "@/services/analytics-api";
 import * as echarts from "echarts";
 import { Activity } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { Calendar, Monitor, Play, Plus, Shield, Square, Zap, RefreshCw, GraduationCap } from "lucide-react";
 import React, { useEffect, useState, useCallback } from "react";
-import academicApi, { type AcademicYear, type Semester, type ExamSchedule } from "@/services/academicApi";
+import academicApi, { type AcademicYear, type Semester, type ExamSchedule } from "@/services/academic-api";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { CalendarPolicyView } from "@/components/features/academic/CalendarPolicyView";

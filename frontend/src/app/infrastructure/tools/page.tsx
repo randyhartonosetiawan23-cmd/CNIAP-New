@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useQuery } from "@tanstack/react-query";
-import { getDeepHealth } from "@/services/radiusApi";
+import { getDeepHealth } from "@/services/radius-api";
 
 const tools = [
     {

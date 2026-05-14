@@ -28,8 +28,8 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Input } from '@/components/ui/Input';
 import { TabPanel, Tabs, useTabs } from '@/components/ui/Tabs';
 import { useToast } from '@/context/ToastContext';
-import { auditService } from '@/services/auditApi';
-import type { AuditLog, IpAccessRule } from '@/services/auditApi';
+import { auditService } from '@/services/audit-api';
+import type { AuditLog, IpAccessRule } from '@/services/audit-api';
 import { endOfDay, format, startOfDay, subDays } from 'date-fns';
 import {
     Activity,

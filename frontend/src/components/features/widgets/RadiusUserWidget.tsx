@@ -9,7 +9,7 @@
 import React, { useState } from 'react';
 import { BaseWidget } from '@/components/widgets/base/BaseWidget';
 import { useWidgetData } from '@/hooks/useWidgetData';
-import { getActiveSessions, disconnectSession } from '@/services/radiusApi';
+import { getActiveSessions, disconnectSession } from '@/services/radius-api';
 import {
     User,
     Smartphone,

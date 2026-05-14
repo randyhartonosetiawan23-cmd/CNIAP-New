@@ -9,7 +9,7 @@
 import React from 'react';
 import { BaseWidget } from '@/components/widgets/base/BaseWidget';
 import { useWidgetData } from '@/hooks/useWidgetData';
-import { getZabbixMapDetails } from '@/services/zabbixApi';
+import { getZabbixMapDetails } from '@/services/zabbix-api';
 import type { BaseWidgetProps } from '@/types/widget-base';
 import { Network, Server, Router } from 'lucide-react';
 

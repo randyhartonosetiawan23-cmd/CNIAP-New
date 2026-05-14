@@ -26,7 +26,7 @@ import {
     IconDownload as Download,
     IconAlertCircle as AlertCircle
 } from '@tabler/icons-react';
-import { importNasBulk, getNasImportTemplate, exportNasXlsx } from '@/services/radiusApi';
+import { importNasBulk, getNasImportTemplate, exportNasXlsx } from '@/services/radius-api';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
 import { useTabs } from '@/components/ui/Tabs';
@@ -130,34 +130,29 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-4xl bg-surface-0 border-border-strong p-0 overflow-hidden shadow-2xl shadow-black rounded-none [&>button]:hidden">
+            <DialogContent className="max-w-4xl bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded-none [&>button]:hidden">
                 <DialogTitle className="sr-only">Infrastructure Orchestration</DialogTitle>
                 
                 {/* WinBox Title Bar */}
-                <div className="bg-surface-1 px-4 py-2.5 flex items-center justify-between border-b border-border-strong select-none">
-                    <div className="flex items-center gap-3">
-                        <div className="w-6 h-6 flex items-center justify-center bg-primary/10 border border-primary/30 text-primary rounded-[2px] shadow-[0_0_10px_rgba(0,111,255,0.2)]">
-                            <Upload size={14} strokeWidth={2.5} />
+                <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
+                    <div className="flex items-center gap-2">
+                        <div className="w-5 h-5 bg-zinc-800 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner">
+                            <Upload size={14} className="stroke-[2.5px]" />
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[11px] font-black text-zinc-200 tracking-tight uppercase">
-                                Infrastructure Orchestration Pipeline
-                            </span>
-                            <span className="text-[9px] font-bold text-zinc-500 tracking-widest uppercase">
-                                Batch Node Registry Maintenance & Data Integrity
-                            </span>
-                        </div>
+                        <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
+                            Infrastructure Orchestration: Registry Maintenance
+                        </span>
                     </div>
                     <div className="flex items-center gap-1">
-                        <DialogClose className="hover:bg-rose-500/20 p-1.5 transition-all group rounded-sm border border-transparent hover:border-rose-500/30">
-                            <X size={14} strokeWidth={2.5} className="text-zinc-500 group-hover:text-rose-500 transition-colors" />
+                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group">
+                            <X size={14} className="text-zinc-400 group-hover:text-rose-500" />
                         </DialogClose>
                     </div>
                 </div>
 
-                <div className="flex h-[580px]">
+                <div className="flex h-[540px]">
                     {/* Industrial Zinc Rail */}
-                    <div className="w-56 bg-surface-1 border-r border-border-strong p-2 flex flex-col gap-1">
+                    <div className="w-52 bg-[#0c0c0e] border-r border-zinc-900/80 p-1.5 flex flex-col gap-0.5">
                         {navTabs.map(tab => (
                             <button
                                 key={tab.id}
@@ -165,18 +160,18 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                     setActiveTab(tab.id);
                                     if (tab.id !== 'import') {
                                         setResult(null);
-                                        setFile(null);
+                                        setFile(null); // reset file when leaving import tab
                                     }
                                 }}
                                 className={cn(
-                                    "flex items-center gap-3.5 px-4 py-3.5 text-[10px] font-black transition-all border-l-[3px] uppercase tracking-widest active:scale-[0.98] group",
+                                    "flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold transition-all border-l-2",
                                     activeTab === tab.id 
-                                        ? "bg-surface-0 border-primary text-white shadow-[0_0_15px_rgba(0,111,255,0.05)]" 
-                                        : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-surface-highlight"
+                                        ? "bg-zinc-900/50 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]" 
+                                        : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30"
                                 )}
                             >
-                                <span className={cn("transition-colors duration-300", activeTab === tab.id ? "text-primary shadow-[0_0_8px_rgba(0,111,255,0.3)]" : "text-zinc-600 group-hover:text-zinc-400")}>
-                                    {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; strokeWidth?: number }>, { size: 14, strokeWidth: 2.5 })}
+                                <span className={cn("transition-colors", activeTab === tab.id ? "text-zinc-100" : "text-zinc-600")}>
+                                    {tab.icon}
                                 </span>
                                 {tab.label}
                             </button>
@@ -184,15 +179,15 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                     </div>
 
                     {/* Content Area */}
-                    <div className="flex-1 flex flex-col bg-surface-0 relative">
-                        <div className="flex-1 overflow-y-auto p-10 custom-scrollbar">
+                    <div className="flex-1 flex flex-col bg-zinc-950 relative">
+                        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
                             {activeTab === 'import' && (
-                                <div className="space-y-8 animate-in fade-in duration-500">
+                                <div className="space-y-6">
                                     {!result ? (
                                         <>
-                                            <div className="space-y-2">
-                                                <h3 className="text-[12px] font-black text-zinc-100 tracking-widest uppercase">Batch Provisioning Protocol</h3>
-                                                <p className="text-[11px] text-zinc-500 font-bold tracking-tight">Upload infrastructure manifests in CSV or XLSX format for automated node registry expansion.</p>
+                                            <div className="space-y-1">
+                                                <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Batch Provisioning Protocol</h3>
+                                                <p className="text-[11px] text-zinc-500 font-medium">Upload infrastructure manifests in CSV or XLSX format for automated provisioning.</p>
                                             </div>
 
                                             <div
@@ -215,10 +210,10 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                     }
                                                 }}
                                                 className={cn(
-                                                    "relative group cursor-pointer border-2 border-dashed transition-all p-16 flex flex-col items-center gap-6",
-                                                    file ? "border-emerald-500/40 bg-emerald-500/5 shadow-[0_0_20px_rgba(16,185,129,0.05)]" : 
-                                                    isDragging ? "border-primary/50 bg-primary/5 shadow-[0_0_20px_rgba(0,111,255,0.05)]" :
-                                                    "border-border-strong bg-surface-1/50 hover:bg-surface-highlight hover:border-zinc-700"
+                                                    "relative group cursor-pointer border-2 border-dashed transition-all p-12 flex flex-col items-center gap-4",
+                                                    file ? "border-emerald-500/30 bg-emerald-500/5" : 
+                                                    isDragging ? "border-blue-500/50 bg-blue-500/5" :
+                                                    "border-zinc-800 bg-zinc-900/20 hover:bg-zinc-900/40 hover:border-zinc-700"
                                                 )}
                                             >
                                                 <input
@@ -230,94 +225,85 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                 />
                                                 
                                                 <div className={cn(
-                                                    "w-20 h-20 rounded-none flex items-center justify-center transition-all duration-500 group-hover:scale-110",
-                                                    file ? "bg-emerald-500/20 text-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.3)]" : "bg-surface-0 text-zinc-700 group-hover:text-zinc-500 border border-border-strong"
+                                                    "w-16 h-16 rounded-none flex items-center justify-center transition-transform group-hover:scale-110",
+                                                    file ? "bg-emerald-500/20 text-emerald-500" : "bg-zinc-900 text-zinc-500"
                                                 )}>
-                                                    {file ? <Check size={32} strokeWidth={2.5} /> : <Upload size={32} strokeWidth={1} />}
+                                                    {file ? <Check className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
                                                 </div>
 
-                                                <div className="flex flex-col items-center text-center gap-2">
-                                                    <span className={cn(
-                                                        "text-[12px] font-black tracking-tight transition-colors",
-                                                        file ? "text-emerald-400" : "text-zinc-100"
-                                                    )}>
-                                                        {file ? file.name : "SYNCHRONIZE MANIFEST FILE"}
+                                                <div className="flex flex-col items-center text-center gap-1">
+                                                    <span className="text-[12px] font-bold text-zinc-100">
+                                                        {file ? file.name : "Select infrastructure manifest"}
                                                     </span>
-                                                    <span className="text-[10px] text-zinc-500 font-black tracking-widest uppercase opacity-60">
+                                                    <span className="text-[10px] text-zinc-500 font-medium max-w-[240px]">
                                                         {file 
-                                                            ? `READY_FOR_INGESTION (${(file.size / 1024).toFixed(1)} KB)`
-                                                            : "DRAG_AND_DROP OR CLICK_TO_BROWSE"
+                                                            ? `Ready for ingestion (${(file.size / 1024).toFixed(1)} KB)`
+                                                            : "Drag and drop or browse for CSV/XLSX assets file"
                                                         }
                                                     </span>
                                                 </div>
                                             </div>
 
-                                            <div className="p-6 bg-surface-1/50 border border-border-strong">
-                                                <div className="flex items-center gap-5 group/cb cursor-pointer">
+                                            <div className="p-4 bg-zinc-900/50 border border-zinc-800 space-y-4">
+                                                <div className="flex items-center gap-4">
                                                     <Checkbox
                                                         id="skip-duplicates"
                                                         checked={skipDuplicates}
                                                         onCheckedChange={(val) => setSkipDuplicates(!!val)}
-                                                        className="w-5 h-5 border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded-sm transition-all"
+                                                        className="border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded-none"
                                                     />
                                                     <div className="flex flex-col">
-                                                        <Label htmlFor="skip-duplicates" className="text-[11px] font-black text-zinc-200 cursor-pointer uppercase tracking-widest">
+                                                        <Label htmlFor="skip-duplicates" className="text-[11px] font-bold text-zinc-100 cursor-pointer">
                                                             Integrity protection policy
                                                         </Label>
-                                                        <span className="text-[9px] text-zinc-500 font-bold tracking-tight mt-0.5">Automated conflict resolution: Skip existing infrastructure records</span>
+                                                        <span className="text-[9px] text-zinc-500 font-medium leading-none mt-1">Skip infrastructure records that already exist in the registry</span>
                                                     </div>
                                                 </div>
                                             </div>
                                         </>
                                     ) : (
-                                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                            <div className="border border-border-strong bg-surface-1 shadow-panel-strong overflow-hidden">
-                                                <div className="px-8 py-5 border-b border-border-strong bg-surface-highlight/50 flex items-center justify-between">
-                                                    <div className="flex flex-col">
-                                                        <span className="text-[11px] font-black text-zinc-100 uppercase tracking-widest">Provisioning Report</span>
-                                                        <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-tighter">Sequence Log / Operational Audit</span>
-                                                    </div>
-                                                    <div className="flex items-center gap-2 px-3 py-1 bg-surface-0 border border-border-strong rounded-[2px]">
-                                                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                                                        <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">v1.2_STABLE</span>
-                                                    </div>
+                                        <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                            <div className="border border-zinc-800 bg-zinc-900/20 overflow-hidden shadow-2xl">
+                                                <div className="px-6 py-4 border-b border-zinc-800 bg-zinc-900/50 flex items-center justify-between">
+                                                    <span className="text-[11px] font-bold text-zinc-100">Provisioning Report</span>
+                                                    <span className="text-[10px] font-bold text-zinc-500 tracking-tight">v1.0-stable</span>
                                                 </div>
-                                                <div className="grid grid-cols-4 divide-x divide-border-strong">
-                                                    <div className="p-8 flex flex-col items-center gap-3 bg-surface-highlight/10">
-                                                        <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Total</span>
-                                                        <span className="text-2xl font-black text-zinc-100 tabular-nums tracking-tighter">{result.total_rows}</span>
+                                                <div className="grid grid-cols-4 divide-x divide-zinc-800">
+                                                    <div className="p-6 flex flex-col items-center gap-2">
+                                                        <span className="text-[10px] font-bold text-zinc-500">Total</span>
+                                                        <span className="text-xl font-mono font-bold text-zinc-100">{result.total_rows}</span>
                                                     </div>
-                                                    <div className="p-8 flex flex-col items-center gap-3 bg-emerald-500/5">
-                                                        <span className="text-[9px] font-black text-emerald-500 uppercase tracking-widest">Provisioned</span>
-                                                        <span className="text-2xl font-black text-emerald-500 tabular-nums tracking-tighter">{result.created}</span>
+                                                    <div className="p-6 flex flex-col items-center gap-2">
+                                                        <span className="text-[10px] font-bold text-emerald-500">Active</span>
+                                                        <span className="text-xl font-mono font-bold text-emerald-500">{result.created}</span>
                                                     </div>
-                                                    <div className="p-8 flex flex-col items-center gap-3">
-                                                        <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Skipped</span>
-                                                        <span className="text-2xl font-black text-zinc-400 tabular-nums tracking-tighter">{result.skipped}</span>
+                                                    <div className="p-6 flex flex-col items-center gap-2">
+                                                        <span className="text-[10px] font-bold text-zinc-500">Skipped</span>
+                                                        <span className="text-xl font-mono font-bold text-zinc-300">{result.skipped}</span>
                                                     </div>
-                                                    <div className="p-8 flex flex-col items-center gap-3 bg-rose-500/5">
-                                                        <span className="text-[9px] font-black text-rose-500 uppercase tracking-widest">Exceptions</span>
-                                                        <span className="text-2xl font-black text-rose-500 tabular-nums tracking-tighter">{result.failed}</span>
+                                                    <div className="p-6 flex flex-col items-center gap-2">
+                                                        <span className="text-[10px] font-bold text-rose-500">Failed</span>
+                                                        <span className="text-xl font-mono font-bold text-rose-500">{result.failed}</span>
                                                     </div>
                                                 </div>
 
                                                 {result.errors.length > 0 && (
-                                                    <div className="border-t border-border-strong">
-                                                        <div className="max-h-[220px] overflow-y-auto custom-scrollbar">
+                                                    <div className="border-t border-zinc-800">
+                                                        <div className="max-h-[200px] overflow-y-auto custom-scrollbar">
                                                             <table className="w-full text-left">
-                                                                <thead className="bg-surface-highlight/50 border-b border-border-strong sticky top-0 z-10 backdrop-blur-md">
+                                                                <thead className="bg-zinc-900/50 border-b border-zinc-800 sticky top-0 z-10">
                                                                     <tr>
-                                                                        <th className="px-8 py-3 text-[9px] font-black text-zinc-500 uppercase tracking-widest">Row_ID</th>
-                                                                        <th className="px-8 py-3 text-[9px] font-black text-zinc-500 uppercase tracking-widest">Asset_Logic</th>
-                                                                        <th className="px-8 py-3 text-[9px] font-black text-zinc-500 uppercase tracking-widest">Stack_Exception</th>
+                                                                        <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Row</th>
+                                                                        <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Asset</th>
+                                                                        <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Exception detail</th>
                                                                     </tr>
                                                                 </thead>
-                                                                <tbody className="divide-y divide-border-strong/50">
+                                                                <tbody className="divide-y divide-zinc-800/50">
                                                                     {result.errors.map((err, i) => (
-                                                                        <tr key={i} className="hover:bg-rose-500/5 transition-colors group/row">
-                                                                            <td className="px-8 py-3.5 text-[10px] font-black text-zinc-600 tabular-nums">#{err.row.toString().padStart(3, '0')}</td>
-                                                                            <td className="px-8 py-3.5 text-[10px] font-black text-rose-200 tracking-tight uppercase">{err.nasname}</td>
-                                                                            <td className="px-8 py-3.5 text-[10px] text-rose-500 font-bold tracking-tight leading-relaxed">{err.error}</td>
+                                                                        <tr key={i} className="hover:bg-rose-500/5 transition-colors">
+                                                                            <td className="px-6 py-2.5 text-[10px] font-mono text-zinc-500">#{err.row}</td>
+                                                                            <td className="px-6 py-2.5 text-[10px] font-bold text-rose-200">{err.nasname}</td>
+                                                                            <td className="px-6 py-2.5 text-[10px] text-rose-500 font-medium">{err.error}</td>
                                                                         </tr>
                                                                     ))}
                                                                 </tbody>
@@ -332,47 +318,47 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                             )}
 
                             {activeTab === 'templates' && (
-                                <div className="space-y-8 animate-in fade-in duration-500">
-                                    <div className="space-y-2">
-                                        <h3 className="text-[12px] font-black text-zinc-100 tracking-widest uppercase">Provisioning Schemas</h3>
-                                        <p className="text-[11px] text-zinc-500 font-bold tracking-tight">Standardized manifest templates for precise infrastructure ingestion.</p>
+                                <div className="space-y-6">
+                                    <div className="space-y-1">
+                                        <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Provisioning Templates</h3>
+                                        <p className="text-[11px] text-zinc-500 font-medium">Download standardized schemas to ensure error-free infrastructure ingestion.</p>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-2 gap-4">
                                         <button 
                                             onClick={() => handleDownloadTemplate('xlsx')}
-                                            className="p-8 bg-surface-1/50 border border-border-strong hover:border-emerald-500/40 hover:bg-surface-highlight transition-all flex flex-col items-center gap-5 group active:scale-[0.98]"
+                                            className="p-6 bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-all flex flex-col items-center gap-3 group"
                                         >
-                                            <div className="w-14 h-14 bg-surface-0 flex items-center justify-center text-zinc-600 group-hover:text-emerald-500 group-hover:bg-emerald-500/10 border border-border-strong group-hover:border-emerald-500/30 transition-all duration-500 rounded-sm">
-                                                <IconFileSpreadsheet size={28} strokeWidth={1.5} />
+                                            <div className="w-12 h-12 bg-zinc-800 flex items-center justify-center text-zinc-400 group-hover:text-emerald-400 transition-colors">
+                                                <IconFileSpreadsheet size={24} />
                                             </div>
-                                            <div className="flex flex-col items-center gap-1">
-                                                <span className="text-[11px] font-black text-zinc-100 tracking-widest uppercase">Excel Registry (.xlsx)</span>
-                                                <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-tighter">Recommended High-Density Manifest</span>
+                                            <div className="flex flex-col items-center">
+                                                <span className="text-[11px] font-bold text-zinc-100">Microsoft Excel (.xlsx)</span>
+                                                <span className="text-[9px] text-zinc-500 font-medium mt-1">Recommended for high-density data</span>
                                             </div>
                                         </button>
                                         <button 
                                             onClick={() => handleDownloadTemplate('csv')}
-                                            className="p-8 bg-surface-1/50 border border-border-strong hover:border-amber-500/40 hover:bg-surface-highlight transition-all flex flex-col items-center gap-5 group active:scale-[0.98]"
+                                            className="p-6 bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-all flex flex-col items-center gap-3 group"
                                         >
-                                            <div className="w-14 h-14 bg-surface-0 flex items-center justify-center text-zinc-600 group-hover:text-amber-500 group-hover:bg-amber-500/10 border border-border-strong group-hover:border-amber-500/30 transition-all duration-500 rounded-sm">
-                                                <IconListDetails size={28} strokeWidth={1.5} />
+                                            <div className="w-12 h-12 bg-zinc-800 flex items-center justify-center text-zinc-400 group-hover:text-amber-400 transition-colors">
+                                                <IconListDetails size={24} />
                                             </div>
-                                            <div className="flex flex-col items-center gap-1">
-                                                <span className="text-[11px] font-black text-zinc-100 tracking-widest uppercase">Legacy Flatfile (.csv)</span>
-                                                <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-tighter">Standard Interoperable Interchange</span>
+                                            <div className="flex flex-col items-center">
+                                                <span className="text-[11px] font-bold text-zinc-100">Comma Separated Values (.csv)</span>
+                                                <span className="text-[9px] text-zinc-500 font-medium mt-1">Standard industrial interchange format</span>
                                             </div>
                                         </button>
                                     </div>
 
-                                    <div className="p-6 bg-primary/5 border border-primary/20 flex gap-5">
-                                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20 shadow-[0_0_15px_rgba(0,111,255,0.1)]">
-                                            <IconBulb size={18} strokeWidth={2.5} className="text-primary" />
+                                    <div className="p-5 bg-primary/5 border border-primary/10 flex gap-4">
+                                        <div className="p-2 bg-primary/10 h-fit">
+                                            <IconBulb className="w-4 h-4 text-primary" />
                                         </div>
-                                        <div className="flex flex-col gap-1.5">
-                                            <span className="text-[10px] font-black text-primary tracking-widest uppercase">Operational intelligence</span>
-                                            <p className="text-[11px] text-zinc-500 font-bold leading-relaxed tracking-tight">
-                                                Manifest validation ensures zero-collision routing. All shared secrets are encrypted at rest upon sequence commit. Manual vendor overrides should only be used for unlisted generic RADIUS clients.
+                                        <div className="space-y-1">
+                                            <span className="text-[11px] font-bold text-primary/90">Operational guidance</span>
+                                            <p className="text-[10px] text-zinc-500 leading-relaxed">
+                                                Always validate IP addresses and shared secrets before ingestion. The registry enforces unique constraints on NAS IP addresses to prevent routing conflicts.
                                             </p>
                                         </div>
                                     </div>
@@ -380,47 +366,41 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                             )}
 
                             {activeTab === 'export' && (
-                                <div className="space-y-8 animate-in fade-in duration-500">
-                                    <div className="space-y-2">
-                                        <h3 className="text-[12px] font-black text-zinc-100 tracking-widest uppercase">Master Registry Export</h3>
-                                        <p className="text-[11px] text-zinc-500 font-bold tracking-tight">Extract the global state of the infrastructure registry for audit trails and disaster recovery.</p>
+                                <div className="space-y-6">
+                                    <div className="space-y-1">
+                                        <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Registry Export</h3>
+                                        <p className="text-[11px] text-zinc-500 font-medium">Extract the current state of the infrastructure registry for offline analysis or backup.</p>
                                     </div>
 
-                                    <div className="p-16 border border-border-strong bg-surface-1/30 flex flex-col items-center gap-8 shadow-inner">
-                                        <div className="w-24 h-24 bg-surface-1 border border-border-strong flex items-center justify-center text-zinc-700 shadow-panel-soft">
-                                            <Download size={44} strokeWidth={1} className="animate-pulse" />
+                                    <div className="p-12 border border-zinc-800 bg-zinc-900/20 flex flex-col items-center gap-6">
+                                        <div className="w-20 h-20 bg-zinc-800/50 flex items-center justify-center text-zinc-500">
+                                            <Download size={40} strokeWidth={1.5} />
                                         </div>
-                                        <div className="text-center space-y-2">
-                                            <span className="text-[13px] font-black text-zinc-100 uppercase tracking-widest">Global Registry Snapshot</span>
-                                            <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-tighter max-w-[420px] leading-relaxed">
-                                                Generates a high-fidelity XLSX manifest containing all registered nodes, operational configurations, and physical deployment telemetry.
-                                            </p>
+                                        <div className="text-center space-y-1">
+                                            <span className="text-[12px] font-bold text-zinc-100">Master registry export</span>
+                                            <p className="text-[10px] text-zinc-500 font-medium">Generates a high-fidelity XLSX manifest containing all registered nodes, configurations, and monitoring parameters.</p>
                                         </div>
                                         <Button 
                                             onClick={handleExport}
-                                            className="h-12 bg-zinc-200 hover:bg-white text-zinc-950 font-black text-[11px] px-12 rounded-none shadow-[0_0_25px_rgba(255,255,255,0.1)] uppercase tracking-widest transition-all active:scale-95 border border-transparent"
+                                            className="h-10 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-8 rounded-none shadow-xl"
                                         >
-                                            Initiate Global Export
+                                            Generate XLSX Manifest
                                         </Button>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-6">
-                                        <div className="p-5 bg-surface-1 border border-border-strong flex items-center gap-4 group/box transition-all hover:bg-surface-highlight">
-                                            <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover/box:shadow-[0_0_10px_rgba(16,185,129,0.2)] transition-all">
-                                                <Check size={16} strokeWidth={2.5} className="text-emerald-500" />
-                                            </div>
-                                            <div className="flex flex-col gap-0.5">
-                                                <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">Telemetry Inclusion</span>
-                                                <span className="text-[9px] text-zinc-600 font-bold uppercase tracking-tighter">Full historical state logs</span>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="p-4 bg-zinc-900/40 border border-zinc-800 flex items-center gap-3">
+                                            <Check size={18} className="text-emerald-500" />
+                                            <div className="flex flex-col">
+                                                <span className="text-[10px] font-bold text-zinc-300 leading-none">Telemetry Included</span>
+                                                <span className="text-[9px] text-zinc-600 font-medium mt-1">Health & performance logs</span>
                                             </div>
                                         </div>
-                                        <div className="p-5 bg-surface-1 border border-border-strong flex items-center gap-4 group/box transition-all hover:bg-surface-highlight">
-                                            <div className="w-8 h-8 rounded-full bg-rose-500/10 flex items-center justify-center border border-rose-500/20 group-hover/box:shadow-[0_0_10px_rgba(244,63,94,0.2)] transition-all">
-                                                <AlertCircle size={16} strokeWidth={2.5} className="text-rose-500" />
-                                            </div>
-                                            <div className="flex flex-col gap-0.5">
-                                                <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">Secret Sanitization</span>
-                                                <span className="text-[9px] text-zinc-600 font-bold uppercase tracking-tighter">Sensitive secrets are masked</span>
+                                        <div className="p-4 bg-zinc-900/40 border border-zinc-800 flex items-center gap-3">
+                                            <AlertCircle size={18} className="text-rose-500" />
+                                            <div className="flex flex-col">
+                                                <span className="text-[10px] font-bold text-zinc-300 leading-none">Security Masking</span>
+                                                <span className="text-[9px] text-zinc-600 font-medium mt-1">Secrets are masked by default</span>
                                             </div>
                                         </div>
                                     </div>
@@ -429,23 +409,23 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                         </div>
 
                         {/* WinBox Style Action Buttons */}
-                        <div className="h-[64px] bg-surface-1 border-t border-border-strong px-10 flex items-center justify-end gap-3 shadow-panel-strong">
+                        <div className="h-[52px] bg-zinc-900 border-t border-zinc-900/80 px-6 flex items-center justify-end gap-2">
                             {activeTab === 'import' && !result && (
                                 <>
                                     <Button
                                         onClick={onClose}
                                         disabled={isUploading}
-                                        className="h-10 px-6 bg-surface-1 hover:bg-surface-highlight text-zinc-400 hover:text-zinc-100 rounded-none font-black text-[11px] border border-border-strong transition-all uppercase tracking-widest"
+                                        className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all"
                                     >
-                                        Abort
+                                        Cancel
                                     </Button>
                                     <Button
                                         onClick={handleUpload}
                                         disabled={!file || isUploading}
                                         isLoading={isUploading}
-                                        className="h-10 px-10 bg-zinc-200 hover:bg-white text-zinc-950 rounded-none font-black text-[11px] border border-transparent transition-all shadow-[0_0_20px_rgba(255,255,255,0.1)] active:scale-95 uppercase tracking-widest"
+                                        className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
                                     >
-                                        Commit Ingestion
+                                        Start Ingestion
                                     </Button>
                                 </>
                             )}
@@ -458,7 +438,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         }
                                         onClose();
                                     }}
-                                    className="h-10 px-10 bg-zinc-200 hover:bg-white text-zinc-950 rounded-none font-black text-[11px] border border-transparent transition-all shadow-[0_0_20px_rgba(255,255,255,0.1)] active:scale-95 uppercase tracking-widest"
+                                    className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
                                 >
                                     Finish Operations
                                 </Button>

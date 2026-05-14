@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { trafficApi } from '@/services/trafficApi';
+import { trafficApi } from '@/services/traffic-api';
 
 export function useTopDomains(hours: number = 24, limit: number = 10) {
     return useQuery({

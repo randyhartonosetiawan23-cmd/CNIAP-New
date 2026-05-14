@@ -21,15 +21,15 @@ export function IncidentBanner() {
                 }
 
                 const severityMap: Record<string, string> = {
-                    "5": "DISASTER",
-                    "4": "HIGH",
-                    "3": "AVERAGE",
-                    "2": "WARNING",
-                    "1": "INFO",
-                    "0": "INFO",
+                    "5": "Disaster",
+                    "4": "High",
+                    "3": "Average",
+                    "2": "Warning",
+                    "1": "Info",
+                    "0": "Info",
                 };
 
-                const severity = severityMap[String(p.severity || "0")] || "INFO";
+                const severity = severityMap[String(p.severity || "0")] || "Info";
                 const title = String(p.name || "Operational Incident");
 
                 if (isMounted) {
@@ -58,7 +58,7 @@ export function IncidentBanner() {
                         <AlertOctagon className="w-5 h-5" />
                     </div>
                     <div>
-                        <span className="font-bold uppercase tracking-wider text-xs bg-[rgba(0,0,0,0.2)] px-1.5 py-0.5 rounded mr-2">
+                        <span className="font-bold tracking-wider text-xs bg-[rgba(0,0,0,0.2)] px-1.5 py-0.5 rounded mr-2">
                             {activeIncident.severity}
                         </span>
                         <span className="font-medium text-sm">

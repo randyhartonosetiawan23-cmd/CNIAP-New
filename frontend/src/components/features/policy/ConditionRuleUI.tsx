@@ -5,7 +5,7 @@
 // REF     : SMART-POLICY-BUILDER
 
 import React from 'react';
-import type { PolicyConditionRule } from '@/services/policyApi';
+import type { PolicyConditionRule } from '@/services/policy-api';
 
 interface ConditionRuleUIProps {
     rule: PolicyConditionRule;
