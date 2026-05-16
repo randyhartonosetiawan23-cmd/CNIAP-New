@@ -99,6 +99,14 @@ class NatsTelemetryConsumer:
                     room="admin",
                 )
 
+            # 3. Topology Updates (from LLDP Crawler)
+            elif ".topology" in subject:
+                await broadcast_event(
+                    "topology.update",
+                    data,
+                    room="monitoring",
+                )
+
             # 3. eBPF Metrics (from XDP)
             elif "go.xdp.metrics" in subject:
                 await broadcast_event(

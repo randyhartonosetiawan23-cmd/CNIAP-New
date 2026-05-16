@@ -13,7 +13,6 @@ import (
 	"net"
 	"time"
 
-	"golang.org/x/net/ipv4"
 )
 
 // Publisher interface for reporting threats to NATS/Dashboard
@@ -55,7 +54,6 @@ func (s *Sentinel) StartDhcpGuard(ctx context.Context, authorizedServers []strin
 	}
 	defer conn.Close()
 
-	pc := ipv4.NewPacketConn(conn)
 
 	// Set up authorized map for fast lookup
 	authMap := make(map[string]bool)
@@ -69,7 +67,7 @@ func (s *Sentinel) StartDhcpGuard(ctx context.Context, authorizedServers []strin
 		case <-ctx.Done():
 			return nil
 		default:
-			n, _, src, err := conn.ReadFrom(buf)
+			n, src, err := conn.ReadFrom(buf)
 			if err != nil {
 				s.logger.Error("Sentinel: DHCP read error", "error", err)
 				continue

@@ -3,7 +3,6 @@ package topology
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"net"
 	"sync"
@@ -155,7 +154,6 @@ func (c *Crawler) discoverNode(ip string) (*Node, []Neighbor, error) {
 	// Walk LLDP Remote Management Addresses (to get IP)
 	// lldpRemManAddrEntry = .1.0.8802.1.1.2.1.4.2.1.3
 	_ = params.Walk(".1.0.8802.1.1.2.1.4.2.1.3", func(pdu gosnmp.SnmpPDU) error {
-		oidParts := pdu.Name
 		// OID format: .1.0.8802.1.1.2.1.4.2.1.3.TimeMark.LocalPortNum.Index.AddrFamily.AddrLen.Addr...
 		// This is tricky to parse exactly, but we often find IPs here.
 		if pdu.Type == gosnmp.OctetString {

@@ -29,6 +29,10 @@ github.com/google/uuid
 # github.com/gosnmp/gosnmp v1.43.2
 ## explicit; go 1.24.0
 github.com/gosnmp/gosnmp
+# github.com/klauspost/compress v1.18.5
+## explicit; go 1.24
+github.com/klauspost/compress/flate
+github.com/klauspost/compress/internal/le
 # github.com/mattn/go-colorable v0.1.14
 ## explicit; go 1.18
 github.com/mattn/go-colorable
@@ -37,6 +41,18 @@ github.com/mattn/go-colorable
 github.com/mattn/go-isatty
 # github.com/mdlayher/netlink v1.11.1
 ## explicit; go 1.25.0
+# github.com/nats-io/nats.go v1.52.0
+## explicit; go 1.25.0
+github.com/nats-io/nats.go
+github.com/nats-io/nats.go/encoders/builtin
+github.com/nats-io/nats.go/internal/parser
+github.com/nats-io/nats.go/util
+# github.com/nats-io/nkeys v0.4.15
+## explicit; go 1.24.0
+github.com/nats-io/nkeys
+# github.com/nats-io/nuid v1.0.1
+## explicit
+github.com/nats-io/nuid
 # github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2
 ## explicit
 github.com/pmezard/go-difflib/difflib
@@ -74,12 +90,26 @@ github.com/stretchr/testify/assert/yaml
 # go.uber.org/atomic v1.11.0
 ## explicit; go 1.18
 go.uber.org/atomic
+# golang.org/x/crypto v0.50.0
+## explicit; go 1.25.0
+golang.org/x/crypto/blake2b
+golang.org/x/crypto/curve25519
+golang.org/x/crypto/internal/alias
+golang.org/x/crypto/internal/poly1305
+golang.org/x/crypto/nacl/box
+golang.org/x/crypto/nacl/secretbox
+golang.org/x/crypto/salsa20/salsa
 # golang.org/x/net v0.53.0
 ## explicit; go 1.25.0
+golang.org/x/net/bpf
+golang.org/x/net/internal/iana
+golang.org/x/net/internal/socket
+golang.org/x/net/ipv4
 # golang.org/x/sync v0.20.0
 ## explicit; go 1.25.0
 # golang.org/x/sys v0.44.0
 ## explicit; go 1.25.0
+golang.org/x/sys/cpu
 golang.org/x/sys/unix
 golang.org/x/sys/windows
 # gopkg.in/yaml.v3 v3.0.1
