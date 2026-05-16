@@ -125,11 +125,9 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif denga
 
 ### Processing Engines (Triad Architecture L7)
 
-| Engine | Language | Version | Purpose & Recalibration Role |
-|--------|----------|---------|------------------------------|
-| **Data Plane Core** | Rust | 1.92.0 (2024 Edition) | **Supreme Throughput & Unified Telemetry**: Wire-speed IPFIX (NetFlow v10), sFlow, RADIUS Accounting, plus Full Dynamic SNMP Poller (v1/v2c/v3) & Trap Receiver with HDD Protection Shield |
-| **Control Plane Core** | Go | **1.26** (Green Tea GC) | **Execution Guard & Shield**: Instant CoA/POD Disconnects, Dynamic eBPF XDP Maps, Mass Parallel gRPC/SSH Configs, & Zabbix Alert Management |
-| **Orchestration Core** | Python | 3.14.4 | **API Brain & L7 Viewer**: REST API Gateway, Pydantic v2 schemas, RBAC, & Identity Forensics |
+| **Data Plane Core** | Rust | 1.92.0 (2024 Edition) | **Supreme Throughput & Unified Telemetry**: Wire-speed IPFIX (NetFlow v10), sFlow, and Full Dynamic SNMP v3 Poller via **NATS Jetstream**. |
+| **Control Plane Core** | Go | **1.26** (Green Tea GC) | **Execution Guard & Shield**: Instant CoA/POD Disconnects, Dynamic eBPF XDP Maps, Mass Parallel gRPC/SSH Configs, and Automated Topology Discovery. |
+| **Orchestration Core** | Python | 3.14.4 | **API Brain & L7 Orchestrator**: REST API Gateway, WebSocket Consumer (from NATS), RBAC, Identity Forensics, and Domain-Driven UI management. |
 
 ### Frontend
 
@@ -185,17 +183,16 @@ flowchart TD
         ZBX["📊 Zabbix Monitoring"]
     end
 
-    subgraph Plane_Control ["🧠 Control Plane"]
+    subgraph Plane_Control ["🧠 Control Plane (RabbitMQ)"]
         API["🔌 FastAPI Core API"]
-        Policy["📜 Policy Engine (Matching)"]
         Worker["🏗️ TaskIQ Workers"]
-        AI["🤖 AI Predictor"]
+        Go["🔵 Go Engine (Guard)"]
     end
 
-    subgraph Plane_Data ["⚡ Data Plane (Ingestion)"]
+    subgraph Plane_Data ["⚡ Data Plane (NATS Jetstream)"]
         direction LR
-        Go["🔵 Go Engine (Guard)"]
         Rust["🦀 Rust Analytics"]
+        NATS{{"🚀 NATS Broker"}}
         Radius["🛡️ RADIUS Service"]
     end
 
@@ -205,51 +202,18 @@ flowchart TD
         AP["📶 Access Points"]
     end
 
-    subgraph Guard ["🛡️ Hardware Guard"]
-        XDP["⚡ Go + XDP/eBPF Shield"]
-    end
-
-    %% Apply Classes
-    class Admin,Clients actor;
-    class Plane_Mgmt m_plane;
-    class Plane_Control c_plane;
-    class Plane_Data d_plane;
-    class XDP,Guard shield;
-
-    %% Relationships with High-Contrast Paths
-    Admin <==>|"HTTPS"| UI
-    UI <==>|"JSON API"| API
-    API <==>|"Sync Health"| ZBX
+    %% Relationships
+    UI <==>|"WebSocket/API"| API
+    API <==>|"Jobs"| Go
+    Go ===>|"PoD/CoA/VLAN"| AP
+    Go ===>|"LLDP Crawl"| SW
     
-    %% Logic Flows
-    API <==>|"Policy Update"| Policy
-    API <==>|"Event Bus"| Plane_Data
-    API <==>|"Job Queue"| Worker
-    Worker ==>|"Train"| AI
-    AI ==>|"Forecast"| API
-
-    %% Go Engine: Primary Driver
-    Go ===>|"CoA Disconnect"| AP
-    Go ===>|"BPF Policies"| XDP
-    Go ===>|"DHCP/ZTP"| SW
+    GW ===>|"Flows"| Rust
+    SW ===>|"SNMP"| Rust
+    Rust ===>|"Telemetry"| NATS
+    NATS ===>|"Real-time"| API
     
-    %% Rust & RADIUS: Ingestion
-    GW ===>|"NetFlow"| Rust
-    SW ===>|"SNMP Polling"| Rust
-    Rust ===>|"Trapper"| ZBX
-    Clients <==>|"EAP/RADIUS 1812"| Radius
-    Radius ===>|"HTTP Proxy 1813"| Rust
-    Radius ==>|"Management"| API
-    
-    %% Security Enforcement
-    GW -.->|"XDP Map"| XDP
-    XDP -.->|"Drop"| GW
-
-    %% Persistence
-    API <==> TSDB[("💾 TimescaleDB")]
-    API <==> Redis[("🔑 Redis Cache")]
-    Rust ===>|"Metrics/Flows"| TSDB
-    Radius ===>|"Logs"| TSDB
+    Radius ===>|"Accounting"| Rust
 ```
 
 ### Connection Legend

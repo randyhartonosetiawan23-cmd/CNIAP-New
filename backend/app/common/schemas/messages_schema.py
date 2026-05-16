@@ -57,6 +57,14 @@ class CoARequest(BaseModel):
         return v
 
 
+class PoDRequest(CoARequest):
+    """Packet of Disconnect (PoD) request message.
+
+    Queue: go.pod.requests
+    """
+    action: CoAAction = Field(default=CoAAction.DISCONNECT, description="PoD action type")
+
+
 class CoAGenericRequest(BaseModel):
     """Generic CoA Request (Bandwidth, VLAN, etc).
     Queue: go.coa.generic
@@ -362,6 +370,7 @@ class MessageEnvelope(BaseModel):
 MESSAGE_TYPES = {
     # Go Engine
     "CoARequest": CoARequest,
+    "PoDRequest": PoDRequest,
     "CoAGenericRequest": CoAGenericRequest,
     "CoAResponse": CoAResponse,
     "SNMPRequest": SNMPRequest,

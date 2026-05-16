@@ -8,7 +8,7 @@ from pydantic import SecretStr
 from sqlalchemy import String, cast, select
 from structlog import get_logger
 
-from app.common.schemas.messages_schema import CoAAction, CoAGenericRequest, CoARequest
+from app.common.schemas.messages_schema import CoAAction, CoAGenericRequest, CoARequest, PoDRequest
 from app.core.messaging import send_to_go_engine
 from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
 
@@ -49,7 +49,7 @@ class RadiusCoAService:
 
         # Prepare message based on type
         if request_type == "disconnect" and action == CoAAction.DISCONNECT:
-            message = CoARequest(
+            message = PoDRequest(
                 task_id=task_id,
                 action=action,
                 session_id=0,  # Not used in Go for now
@@ -61,7 +61,7 @@ class RadiusCoAService:
                 framed_ip=framed_ip,
                 calling_station_id=calling_station_id,
             )
-            queue = "go.coa.requests"
+            queue = "go.pod.requests"
         else:
             message = CoAGenericRequest(
                 task_id=task_id,
@@ -230,6 +230,89 @@ class RadiusCoAService:
             nas_port=nas_port,
             acct_session_id=session_id,
             framed_ip=framed_ip,
+        )
+
+    async def quarantine_session(
+        self,
+        nas_ip: str,
+        secret: SecretStr,
+        vlan_id: str,
+        username: str | None = None,
+        session_id: str | None = None,
+        session: AsyncSession | None = None,
+        nas_port: int = 3799,
+        framed_ip: str | None = None,
+        calling_station_id: str | None = None,
+    ) -> bool:
+        """[2026-05-16] Quarantine Orchestrator.
+        Moves a session to a restricted VLAN instead of disconnecting.
+        Uses RFC 2868/3580 attributes for dynamic VLAN assignment.
+        """
+        task_id = str(uuid.uuid4())
+        raw_attrs: list[dict[str, Any]] = []
+
+        # Target identifiers
+        if username:
+            raw_attrs.append({"id": 1, "value": username, "data_type": "string"})
+        if session_id:
+            raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
+        if calling_station_id:
+            raw_attrs.append({"id": 31, "value": calling_station_id, "data_type": "string"})
+
+        # VLAN Assignment Attributes (RFC 3580)
+        # 64: Tunnel-Type = 13 (VLAN)
+        raw_attrs.append({"id": 64, "value": "13", "data_type": "integer"})
+        # 65: Tunnel-Medium-Type = 6 (802)
+        raw_attrs.append({"id": 65, "value": "6", "data_type": "integer"})
+        # 81: Tunnel-Private-Group-ID = VLAN ID
+        raw_attrs.append({"id": 81, "value": vlan_id, "data_type": "string"})
+
+        logger.info(
+            "radius.coa.quarantine",
+            nas_ip=nas_ip,
+            vlan_id=vlan_id,
+            username=username,
+            task_id=task_id,
+        )
+
+        return await self.send_coa_request_async(
+            nas_ip=nas_ip,
+            secret=secret,
+            task_id=task_id,
+            attributes=raw_attrs,
+            username=username,
+            session=session,
+            request_type="quarantine",
+            action=CoAAction.COA,
+            acct_session_id=session_id,
+            nas_port=nas_port,
+            framed_ip=framed_ip,
+            calling_station_id=calling_station_id,
+        )
+
+    async def send_pod_request(
+        self,
+        nas_ip: str,
+        secret: SecretStr,
+        username: str | None = None,
+        session_id: str | None = None,
+        session: AsyncSession | None = None,
+        nas_port: int = 3799,
+        framed_ip: str | None = None,
+        calling_station_id: str | None = None,
+    ) -> bool:
+        """[2026-05-16] New high-priority Kill Switch API.
+        Sends a Packet of Disconnect (PoD) to Go engine.
+        """
+        return await self.send_disconnect_request(
+            nas_ip=nas_ip,
+            secret=secret,
+            username=username,
+            session_id=session_id,
+            session=session,
+            nas_port=nas_port,
+            framed_ip=framed_ip,
+            calling_station_id=calling_station_id,
         )
 
     async def send_disconnect_request(

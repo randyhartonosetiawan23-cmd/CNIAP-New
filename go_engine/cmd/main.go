@@ -52,6 +52,7 @@ import (
 	// "github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/deployer"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/queue"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/sentinel"
+	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/topology"
 
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/utils/startup"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/xdp"
@@ -172,6 +173,7 @@ func main() {
 	// CoA handler - RADIUS Change of Authorization (RFC 5176)
 	coaHandler := coa.NewHandler(publisher, cacheClient)
 	consumer.RegisterHandler("go.coa.requests", coaHandler.HandleDisconnect)
+	consumer.RegisterHandler("go.pod.requests", coaHandler.HandlePacketOfDisconnect)
 	consumer.RegisterHandler("go.coa.mass", coaHandler.HandleMassDisconnect)
 	consumer.RegisterHandler("go.coa.generic", coaHandler.HandleCoAGeneric)
 
@@ -214,6 +216,16 @@ func main() {
 		// go zabbixHandler.StartMetricPolling(ctx)
 		slog.Info("Zabbix alert observability pipeline started (Metrics handled by Rust)", "url", cfg.ZabbixURL)
 	}
+
+	// ==================================================================
+	// START TOPOLOGY DISCOVERY (LLDP Crawler)
+	// ==================================================================
+	topoPublisher := &topologyPublisherWrapper{
+		rabbit: publisher,
+		nats:   natsPublisher,
+	}
+	topoHandler := topology.NewHandler(cfg.SNMPCommunity, cfg.SNMPVersion, topoPublisher)
+	consumer.RegisterHandler("go.topology.crawl", topoHandler.Handle)
 
 	// ==================================================================
 	// [MIGRATED] DEVICE DISCOVERY SERVICE
@@ -404,4 +416,21 @@ func main() {
 	// Wait a bit for cleanup if needed
 	time.Sleep(1 * time.Second)
 	slog.Info("Shutdown complete", "message", "Goodbye!")
+}
+
+// topologyPublisherWrapper implements topology.Publisher
+type topologyPublisherWrapper struct {
+	rabbit *queue.Publisher
+	nats   *queue.NatsPublisher
+}
+
+func (w *topologyPublisherWrapper) Publish(ctx context.Context, queue string, messageType string, payload any, correlationID string) error {
+	return w.rabbit.Publish(ctx, queue, messageType, payload, correlationID)
+}
+
+func (w *topologyPublisherWrapper) PublishNats(subject string, data any) error {
+	if w.nats != nil {
+		return w.nats.Publish(context.Background(), subject, "TopologyUpdate", data, "")
+	}
+	return nil
 }

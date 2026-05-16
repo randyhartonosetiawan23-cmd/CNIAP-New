@@ -35,6 +35,13 @@ func NewHandler(publisher Publisher, cacheClient Cache) *Handler {
 	}
 }
 
+// HandlePacketOfDisconnect processes a PoD (Packet of Disconnect) request.
+// This is the "Kill Switch" that forcibly terminates a user session.
+func (h *Handler) HandlePacketOfDisconnect(ctx context.Context, body []byte) error {
+	slog.Info("[pod] Processing Packet of Disconnect (PoD) request")
+	return h.HandleDisconnect(ctx, body)
+}
+
 // HandleDisconnect processes a disconnect request from the queue.
 // [OWASP A01:2021] Broken Access Control - Enforces session termination at NAS level.
 // [ASVS V4.1] 1.1 Secure Software Development Lifecycle - Deterministic enforcement.
