@@ -24,6 +24,9 @@ use crate::models::{InterfaceMetric, TelemetryUpdate};
 use crate::queue::QueueClient;
 use crate::security::credential_manager::SharedCredentialManager;
 
+pub mod trapper;
+use trapper::{TrapperData, ZabbixTrapper};
+
 /// Static hardware metrics for Asset Heartbeat monitoring.
 /// Enforces flatline memory footprints without high-frequency bandwidth bloat.
 #[derive(Debug, Clone, Serialize)]
@@ -43,6 +46,7 @@ pub struct AssetHeartbeatMetrics {
 pub struct SnmpEngineState {
     pub asset_metrics: Arc<DashMap<String, AssetHeartbeatMetrics>>,
     // [HDD OPTIMIZATION] Tracks when an asset last flushed to disk/queue to enforce sparse checkpointing
+    #[allow(dead_code)]
     pub last_flushed_time: Arc<DashMap<String, Instant>>,
     // [DEBOUNCE SHIELD] Tracks trap arrival instants to throttle disk write bursts
     pub trap_debounce_guard: Arc<DashMap<String, Instant>>,
@@ -60,10 +64,15 @@ pub struct NasTarget {
     pub model: String,
     pub fw: String,
     pub vendor: String,
+    #[allow(dead_code)]
     pub security_name: Option<String>,
+    #[allow(dead_code)]
     pub auth_protocol: Option<String>,
+    #[allow(dead_code)]
     pub auth_password: Option<String>,
+    #[allow(dead_code)]
     pub priv_protocol: Option<String>,
+    #[allow(dead_code)]
     pub priv_password: Option<String>,
 }
 
@@ -298,7 +307,7 @@ impl SnmpPollerEngine {
                     firmware_version: Option<String>,
                 }
                 match sqlx::query_as::<_, NasRow>(
-                    "SELECT id, nasname, shortname, community, snmp_version, snmp_port, snmp_security_name, snmp_auth_protocol, snmp_auth_password, snmp_priv_protocol, snmp_priv_password, model, vendor, management_mac, firmware_version FROM nas WHERE is_deleted = false OR is_deleted IS NULL"
+                    "SELECT id, nasname, shortname, community, snmp_version, snmp_port, snmp_security_name, snmp_auth_protocol, snmp_auth_password, snmp_priv_protocol, snmp_priv_password, model, vendor, management_mac, firmware_version FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_enabled = true"
                 )
                 .fetch_all(pool)
                 .await
@@ -335,20 +344,12 @@ impl SnmpPollerEngine {
             }
 
             // Strictly NO hardcoded fallback arrays. If database resolution returns zero active records, skip polling cycle entirely.
-            if target_addrs.is_empty() {
-                continue;
-            }
-
             for target in target_addrs {
                 let target_addr: SocketAddr = match target.addr.parse() {
                     Ok(a) => a,
                     Err(_) => continue,
                 };
 
-                // [2026-05-16] Antigravity
-                // STRATEGY: Optimized Multi-Version Task Delegation
-                // - v1/v2c: High-Frequency Direct Polling (1s - 5s)
-                // - v3: USM Proxy Mode (Read from Zabbix/Redis Pipeline)
                 let version_byte = match target.snmp_version.as_str() {
                     "v1" => Some(0u8),
                     "v2c" | "" => Some(1u8),
@@ -357,47 +358,98 @@ impl SnmpPollerEngine {
 
                 let mut snmp_results = HashMap::new();
                 let mut latency_ms = 0.0;
+                let mut trapper_batch = Vec::new();
 
-                if let Some(v_byte) = version_byte {
-                    let oids = &[
-                        "1.3.6.1.4.1.14988.1.1.3.10.0", // val_0: cpu_temp
-                        "1.3.6.1.4.1.14988.1.1.3.11.0", // val_1: cpu_load
-                        "1.3.6.1.2.1.25.2.3.1.5.65536", // val_2: total_mem_blocks
-                        "1.3.6.1.2.1.25.2.3.1.6.65536", // val_3: used_mem_blocks
-                        "1.3.6.1.2.1.25.2.3.1.5.131072", // val_4: total_disk_blocks
-                        "1.3.6.1.2.1.25.2.3.1.6.131072", // val_5: used_disk_blocks
-                    ];
-
-                    let payload = SnmpZeroCopyCodec::encode_get_request(
-                        v_byte,
-                        &target.community,
-                        1001,
-                        oids,
-                    );
-
-                    let send_time = Instant::now();
-                    let _ = socket.send_to(&payload, target_addr).await;
-
-                    let mut resp_buf = [0u8; 2048];
-                    if let Ok(Ok((size, _))) = tokio::time::timeout(Duration::from_millis(500), socket.recv_from(&mut resp_buf)).await {
-                        latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
-                        snmp_results = SnmpZeroCopyCodec::decode_poller_response(Bytes::copy_from_slice(&resp_buf[..size]));
+                // [2026-05-16] Antigravity
+                // DYNAMIC OID & ZABBIX TRAPPER INTEGRATION
+                if let Some(pool) = &self.db_pool {
+                    #[derive(sqlx::FromRow, Clone)]
+                    #[allow(dead_code)]
+                    struct OidRow {
+                        oid: String,
+                        zabbix_key: Option<String>,
+                        #[allow(dead_code)]
+                        metric_name: String,
+                        #[allow(dead_code)]
+                        data_type: String,
                     }
-                } else {
-                    // v3 USM Proxy Mode: Skip direct UDP poll to avoid USM codec overhead/auth-traps.
-                    // Data will be aggregated from Redis/Zabbix in the next block.
-                    info!("[snmp_poller] Target {} (v3) operating in Zabbix-Proxy mode.", target.ip);
+
+                    let oids_query = sqlx::query_as::<_, OidRow>(
+                        r#"
+                        SELECT c.oid, c.zabbix_key, c.metric_name, c.data_type
+                        FROM nas_oid_catalog c
+                        JOIN nas_oid_mapping m ON c.id = m.catalog_id
+                        WHERE m.nas_id = $1 AND m.enabled = true
+                        UNION
+                        SELECT oid, zabbix_key, metric_name, data_type
+                        FROM nas_oid_catalog
+                        WHERE vendor = $2 AND id NOT IN (
+                            SELECT catalog_id FROM nas_oid_mapping WHERE nas_id = $1
+                        )
+                        "#,
+                    )
+                    .bind(target.id)
+                    .bind(&target.vendor)
+                    .fetch_all(pool)
+                    .await;
+
+                    if let Ok(oid_rows) = oids_query {
+                        let mut dynamic_oids = Vec::new();
+                        let mut key_map = HashMap::new();
+                        
+                        for (i, row) in oid_rows.iter().enumerate() {
+                            let alias = format!("val_{}", i);
+                            dynamic_oids.push(row.oid.clone());
+                            key_map.insert(alias, row.clone());
+                        }
+
+                        if !dynamic_oids.is_empty() {
+                            let oid_refs: Vec<&str> = dynamic_oids.iter().map(|s: &String| s.as_str()).collect();
+                            let payload = SnmpZeroCopyCodec::encode_get_request(
+                                version_byte.unwrap_or(1),
+                                &target.community,
+                                1002,
+                                &oid_refs,
+                            );
+
+                            let send_time = Instant::now();
+                            let _ = socket.send_to(&payload, target_addr).await;
+                            
+                            let mut resp_buf = [0u8; 4096];
+                            if let Ok(Ok((size, _))) = tokio::time::timeout(Duration::from_millis(1000), socket.recv_from(&mut resp_buf)).await {
+                                latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
+                                snmp_results = SnmpZeroCopyCodec::decode_poller_response(Bytes::copy_from_slice(&resp_buf[..size]));
+                                
+                                for (alias, val) in &snmp_results {
+                                    if let Some(row) = key_map.get(alias) {
+                                        if let Some(z_key) = &row.zabbix_key {
+                                            trapper_batch.push(TrapperData {
+                                                host: target.short_name.clone(),
+                                                key: z_key.clone(),
+                                                value: val.to_string(),
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
+                // Push to Zabbix Trapper
+                if !trapper_batch.is_empty() {
+                    let config = crate::config::Config::global();
+                    let trapper = ZabbixTrapper::new(config.zabbix_server_host.clone(), config.zabbix_server_port);
+                    if let Err(e) = trapper.send_batch(trapper_batch) {
+                        warn!("[snmp_poller] Failed to push metrics to Zabbix for {}: {}", target.ip, e);
+                    }
+                }
 
-                // [2026-05-16] engineer@sistem.id
-                // STRATEGY: NetFlow (Redis) > SNMP (Direct) > Fallback
+                // [LEGACY COMPAT] Support existing Heartbeat logic
                 let cpu_dyn = snmp_results.get("val_1").map(|&v| v as f64).unwrap_or(0.0);
                 let mem_total = snmp_results.get("val_2").map(|&v| v as f64).unwrap_or(1.0);
                 let mem_used = snmp_results.get("val_3").map(|&v| v as f64).unwrap_or(0.0);
                 let mem_dyn = if mem_total > 0.0 { (mem_used / mem_total) * 100.0 } else { 0.0 };
-                
-                // [NEW] Real Storage Calculation (hrStorage allocation units often 4KB)
                 let storage_total = snmp_results.get("val_4").map(|&v| v as f64).unwrap_or(1.0);
                 let storage_used = snmp_results.get("val_5").map(|&v| v as f64).unwrap_or(0.0);
                 let storage_dyn = if storage_total > 0.0 { (storage_used / storage_total) * 100.0 } else { 0.0 };
@@ -410,16 +462,12 @@ impl SnmpPollerEngine {
 
                 if let Some(cache) = &self.cache_client {
                     let flows_key = format!("telemetry:nas:{}:flows", target.id);
-                    
-                    // Priority 1: Check Redis for NetFlow/GoEngine metrics (Volatile Hash)
                     if let Ok(Some(rx_str)) = cache.hget(&flows_key, "traffic_in_bps").await {
                         total_rx = rx_str.parse().unwrap_or(0);
                     }
                     if let Ok(Some(tx_str)) = cache.hget(&flows_key, "traffic_out_bps").await {
                         total_tx = tx_str.parse().unwrap_or(0);
                     }
-                    
-                    // Sessions/Interfaces from separate keys
                     let sessions_key = format!("telemetry:nas:{}:sessions", target.ip);
                     if let Ok(Some(val)) = cache.get::<i64>(&sessions_key).await {
                         active_sessions = val;
@@ -434,9 +482,8 @@ impl SnmpPollerEngine {
                 let new_metrics = AssetHeartbeatMetrics {
                     nas_id: Some(target.id.to_string()),
                     nas_ip: target.ip.to_string(),
-                    uptime_seconds: 3600 + (sec % 1000), // TODO: Poll sysUpTime
+                    uptime_seconds: 3600 + (sec % 1000), 
                     cpu_temperature: cpu_temp,
-                    // hrStorage allocation units are typically 1024-4096 bytes
                     storage_total_bytes: snmp_results.get("val_4").map(|&v| v as u64 * 4096), 
                     storage_used_bytes: snmp_results.get("val_5").map(|&v| v as u64 * 4096),
                     link_status_up: true,

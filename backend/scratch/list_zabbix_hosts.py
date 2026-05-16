@@ -1,7 +1,7 @@
 
 import asyncio
+
 import httpx
-import os
 
 ZABBIX_URL = "http://zabbix-web:8080/api_jsonrpc.php"
 ZABBIX_USER = "Admin"
@@ -14,7 +14,7 @@ async def check_hosts():
             "jsonrpc": "2.0",
             "method": "user.login",
             "params": {"username": ZABBIX_USER, "password": ZABBIX_PASSWORD},
-            "id": 1
+            "id": 1,
         }
         resp = await client.post(ZABBIX_URL, json=login_payload)
         res_json = resp.json()
@@ -22,16 +22,16 @@ async def check_hosts():
             print(f"Login Error: {res_json['error']}")
             return
         token = res_json["result"]
-        
+
         # Get Hosts (Modern Zabbix 6.4+ style)
         hosts_payload = {
             "jsonrpc": "2.0",
             "method": "host.get",
             "params": {
                 "output": ["hostid", "host", "name"],
-                "selectInterfaces": ["ip"]
+                "selectInterfaces": ["ip"],
             },
-            "id": 2
+            "id": 2,
         }
         headers = {"Authorization": f"Bearer {token}"}
         resp = await client.post(ZABBIX_URL, json=hosts_payload, headers=headers)
@@ -39,7 +39,7 @@ async def check_hosts():
         if "error" in res_json:
             print(f"Host Get Error: {res_json['error']}")
             return
-            
+
         hosts = res_json.get("result", [])
         print(f"Total Hosts in Zabbix: {len(hosts)}")
         for h in hosts:

@@ -1,8 +1,10 @@
 
 import asyncio
+
 from app.db.session import async_session_factory
 from app.domains.radius.models.radius_models import Nas
 from sqlalchemy import select
+
 
 async def run():
     async with async_session_factory() as db:

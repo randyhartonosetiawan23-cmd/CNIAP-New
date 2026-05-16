@@ -137,7 +137,7 @@ impl PolicyConsumer {
         );
 
         // Update the matcher
-        let mut matcher: tokio::sync::RwLockWriteGuard<'_, PolicyMatcher> = self.matcher.write().await;
+        let matcher = self.matcher.write().await;
         matcher.update_rules(update);
 
         info!(

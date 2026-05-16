@@ -18,7 +18,7 @@
 # ==============================================================================
 
 # Stage 1: Builder
-FROM rust:1.93.1-slim-bookworm AS builder
+FROM rust:1.95.0-slim-bookworm AS builder
 
 # [Security] OCI Labels
 LABEL org.opencontainers.image.title="CNIAP Enterprise - Rust Engine Builder"

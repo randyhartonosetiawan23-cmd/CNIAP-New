@@ -39,8 +39,8 @@ dependencies = [
     # GROUP 1: WEB FRAMEWORK & API LAYER
     # =========================================================================
     "fastapi>=0.136.1",                # UPGRADED Apr 2026 — latest stable
-    "uvicorn[standard]>=0.46.0",       # ASGI server
-    "python-multipart>=0.0.22",        # Form/file upload support
+    "uvicorn[standard]>=0.47.0",       # ASGI server
+    "python-multipart>=0.0.28",        # Form/file upload support
     "httpx>=0.28.1",                   # Async HTTP client
     # =========================================================================
     # GROUP 2: DATA VALIDATION & CONFIGURATION
@@ -91,7 +91,7 @@ dependencies = [
     "nornir>=3.5.0",                   # Network automation framework
     # Drivers & Plugins
     "napalm>=5.1.0",                   # Vendor-agnostic network API
-    "netmiko>=4.6.0",                  # SSH/Telnet for Ruijie, Netgear, etc.
+    "netmiko>=4.7.0",                  # SSH/Telnet for Ruijie, Netgear, etc.
     # Nornir Bridges
     "nornir-napalm>=0.5.0",            # Nornir <-> NAPALM
     "nornir-netmiko>=1.0.1",           # Nornir <-> Netmiko (Ruijie/Netgear)

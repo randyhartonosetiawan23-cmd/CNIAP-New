@@ -44,7 +44,7 @@ class ReasoningEngine:
     """Hybrid Reasoning Engine (Phase 2 AI).
     Combines Heuristics (Rule-based) with ML Anomaly Detection (IsolationForest).
     """
-    def __init__(self):
+    def __init__(self) -> None:
         self._background_tasks: set[asyncio.Task] = set()
 
     def is_active(self) -> bool:

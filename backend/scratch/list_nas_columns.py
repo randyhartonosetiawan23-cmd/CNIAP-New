@@ -1,8 +1,11 @@
 import asyncio
-import asyncpg
 import sys
+
+import asyncpg
+
 sys.path.append("/home/ict-sysadmin/cniap-project/backend")
 from app.core.config import settings
+
 
 async def main():
     uri = settings.sqlalchemy_database_uri.replace('postgresql+asyncpg://', 'postgresql://')

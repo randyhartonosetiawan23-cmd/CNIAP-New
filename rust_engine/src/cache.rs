@@ -91,25 +91,16 @@ impl CacheClient {
     /// IMPACT  : Redis connections use TLS encryption (transport secure), cert validation skipped.
     /// REF     : redis-rs 0.28.2 src/tls.rs, src/connection.rs
     pub fn new(url: &str) -> anyhow::Result<Self> {
-        // Parse the URL into a ConnectionInfo so we can mutate TLS settings
-        let mut connection_info: redis::ConnectionInfo = url
-            .parse()
-            .with_context(|| format!("Failed to parse Redis URL: {}", url))?;
+        let final_url = if url.starts_with("rediss://") && !url.contains("#insecure") {
+            format!("{}#insecure", url)
+        } else {
+            url.to_string()
+        };
 
-        if let redis::ConnectionAddr::TcpTls { ref mut insecure, .. } = connection_info.addr {
-            // [TECHNICAL ASSUMPTION] In this dev environment, Redis uses self-signed certs.
-            // Setting insecure=true disables hostname/CA verification while keeping the
-            // transport encrypted. The custom CA is injected into the OS trust store by
-            // engine_entrypoint.sh, but rustls still rejects it when loaded via rediss://.
-            // TODO: Migrate to redis-rs 0.29+ Client::build_with_tls for full mTLS in prod.
-            *insecure = true;
-            log::warn!("[cache] Redis TLS: insecure=true (self-signed cert dev mode, transport still encrypted)");
-        }
-
-        let client = Client::open(connection_info)
+        let client = Client::open(final_url.as_str())
             .context("Failed to open Redis client")?;
 
-        info!("[cache] Connected to Redis");
+        info!("[cache] Connected to Redis (TLS Insecure: {})", url.starts_with("rediss://"));
         Ok(Self { client })
     }
 

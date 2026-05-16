@@ -469,6 +469,10 @@ func (h *Handler) StartMetricPolling(ctx context.Context) {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 
+	// [2026-05-16] Antigravity
+	// DECOMMISSIONED: SNMP Polling is now handled natively by Rust Engine via nas_oid_catalog.
+	// This prevents duplicate API calls and ensures single source of truth for telemetry.
+	/*
 	// Initial run
 	go h.RunMetricPoll(ctx)
 
@@ -480,6 +484,8 @@ func (h *Handler) StartMetricPolling(ctx context.Context) {
 			h.RunMetricPoll(ctx)
 		}
 	}
+	*/
+	<-ctx.Done()
 }
 
 // RunMetricPoll performs a full metric sync for all Zabbix hosts

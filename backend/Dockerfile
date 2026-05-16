@@ -15,7 +15,7 @@
 # ==============================================================================
 
 # Stage 1: Builder (Dependencies & Compilation)
-FROM python:3.14.4-slim-bookworm AS builder
+FROM python:3.14.5-slim-bookworm AS builder
 
 WORKDIR /app
 
@@ -57,7 +57,7 @@ RUN if [ "$INSTALL_DEV" = "true" ] ; then \
 # ==============================================================================
 # Stage 2: Runner (Production Image)
 # ==============================================================================
-FROM python:3.14.4-slim-bookworm AS runner
+FROM python:3.14.5-slim-bookworm AS runner
 
 # [Security] OCI Labels for traceability
 LABEL org.opencontainers.image.title="CNIAP Enterprise - Backend API"

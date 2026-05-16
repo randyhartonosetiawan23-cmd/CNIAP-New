@@ -19,7 +19,7 @@
 # ==============================================================================
 
 # Stage 1: Builder
-FROM golang:1.26.0-bookworm AS builder
+FROM golang:1.26.3-bookworm AS builder
 
 # [Security] OCI Labels
 LABEL org.opencontainers.image.title="CNIAP Enterprise - Go Engine Builder"

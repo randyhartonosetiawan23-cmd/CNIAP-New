@@ -1,8 +1,10 @@
 
 import asyncio
-from sqlalchemy import text
+from datetime import UTC, datetime
+
 from app.db.session import async_session_factory
-from datetime import datetime, UTC
+from sqlalchemy import text
+
 
 async def check_range():
     async with async_session_factory() as session:

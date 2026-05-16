@@ -390,7 +390,7 @@ class NasCreate(NasBase):
         return NasBase._validate_shared_secret(v)
 
     @model_validator(mode="after")
-    def validate_snmpv3_fields(self) -> "NasCreate":
+    def validate_snmpv3_fields(self) -> NasCreate:
         """Ensure SNMPv3 credentials are provided if version is v3 during creation."""
         if self.snmp_version == SnmpVersion.V3:
             if not self.snmp_security_name:

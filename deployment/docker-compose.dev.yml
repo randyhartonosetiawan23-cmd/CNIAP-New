@@ -41,7 +41,7 @@ services:
     <<: *service_defaults
     init: true
     # [PERF] PostgreSQL 18: 3x AIO performance, UUIDv7, skip scan
-    image: timescale/timescaledb:2.26.3-pg18
+    image: timescale/timescaledb:2.27.0-pg18
     container_name: cniap-v2-db-timescale
     restart: unless-stopped
     env_file:
@@ -98,7 +98,7 @@ services:
     # 2. Use volatile-ttl for time-series data (auto-evict old telemetry)
     # 3. Disable AOF (HDD bottleneck, rely on Redis for cache only)
     # 4. Less frequent saves to reduce HDD I/O
-    image: redis:8.6.2-alpine
+    image: redis:8.6.3-alpine
     container_name: cniap-v2-cache-redis
     restart: unless-stopped
     command: redis-server --maxmemory 2gb --maxmemory-policy volatile-ttl --requirepass "${REDIS_PASSWORD:-dev_redis_pass_2025}" --tls-port 6379 --port 0 --tls-cert-file /etc/redis/certs/server.crt --tls-key-file /etc/redis/certs/server.key --tls-ca-cert-file /etc/redis/certs/ca.crt --tls-auth-clients optional --save 900 1 --save 1800 10 --save 3600 100 --appendonly no
@@ -132,7 +132,7 @@ services:
     <<: *service_defaults
     init: true
     # [PERF] RabbitMQ 4.2.5: Native KHEP, 2x quorum queue throughput
-    image: rabbitmq:4.2.5-management-alpine
+    image: rabbitmq:4.3.0-management-alpine
     container_name: cniap-v2-broker-rabbitmq
     restart: unless-stopped
     env_file:
@@ -171,7 +171,7 @@ services:
     <<: *service_defaults
     init: true
     # [PERF] PostgreSQL 18.3 for Zabbix 7.4 compatibility
-    image: postgres:18.3-alpine
+    image: postgres:18.4-alpine
     container_name: cniap-v2-monitoring-db
     restart: unless-stopped
     env_file:
@@ -198,7 +198,7 @@ services:
     # Zabbix server needs some caps and aggressive checks, keeping minimal hardening
     init: true
     # [PERF] Zabbix 7.4.9: PostgreSQL 18.x support, improved stability
-    image: zabbix/zabbix-server-pgsql:alpine-7.4.9
+    image: zabbix/zabbix-server-pgsql:alpine-7.4.10
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-server
     restart: unless-stopped
@@ -229,7 +229,7 @@ services:
 
   zabbix-web:
     init: true
-    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.9
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.10
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-web
     restart: unless-stopped
@@ -320,7 +320,9 @@ services:
     cap_drop:
       - ALL
     cap_add:
-      - NET_BIND_SERVICE # Required for binding to privileged ports if needed
+      - NET_BIND_SERVICE
+      - SETUID
+      - SETGID
     security_opt:
       - no-new-privileges:true
     depends_on:
@@ -374,6 +376,8 @@ services:
     cap_add:
       - NET_ADMIN # Required for raw socket manipulation and eBPF
       - NET_RAW
+      - SETUID
+      - SETGID
     security_opt:
       - no-new-privileges:true
     environment:
@@ -679,7 +683,7 @@ services:
 
   keycloak:
     <<: *service_defaults
-    image: quay.io/keycloak/keycloak:26.1.0
+    image: quay.io/keycloak/keycloak:26.6.1
     container_name: cniap-v2-idp-keycloak
     restart: unless-stopped
     ports:

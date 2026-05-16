@@ -42,10 +42,10 @@ def get_devices() -> list[dict]:
             data = json.loads(response.read().decode())
             return data if isinstance(data, list) else data.get("items", [])
     except HTTPError as e:
-        print(f"HTTP Error: {e.code}", file=sys.stderr)  # noqa: T201
+        print(f"HTTP Error: {e.code}", file=sys.stderr)
         return []
     except URLError as e:
-        print(f"URL Error: {e.reason}", file=sys.stderr)  # noqa: T201
+        print(f"URL Error: {e.reason}", file=sys.stderr)
         return []
 
 
@@ -144,10 +144,10 @@ def main() -> None:
 
     if args.list:
         inventory = build_inventory()
-        print(json.dumps(inventory, indent=2))  # noqa: T201
+        print(json.dumps(inventory, indent=2))
     elif args.host:
         hostvars = get_host(args.host)
-        print(json.dumps(hostvars, indent=2))  # noqa: T201
+        print(json.dumps(hostvars, indent=2))
     else:
         parser.print_help()
         sys.exit(1)

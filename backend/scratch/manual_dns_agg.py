@@ -1,6 +1,8 @@
 
 import asyncio
+
 from app.tasks.dns_aggregation import aggregate_dns_logs_hourly
+
 
 async def run_manual_agg():
     print("Running manual DNS aggregation...")

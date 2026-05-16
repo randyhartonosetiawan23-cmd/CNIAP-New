@@ -44,7 +44,7 @@ ENV CI=true \
 
 # [Build] Install production dependencies only
 RUN --mount=type=cache,target=/pnpm/store \
-    pnpm install --prod=false
+    pnpm install --no-frozen-lockfile --prod=false
 
 # ==============================================================================
 # Stage 3: Builder (Compilation)

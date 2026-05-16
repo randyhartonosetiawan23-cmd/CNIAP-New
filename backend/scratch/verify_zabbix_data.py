@@ -1,7 +1,8 @@
 
 import asyncio
+from datetime import UTC, datetime
+
 import httpx
-from datetime import datetime, UTC
 
 ZABBIX_URL = "http://zabbix-web:8080/api_jsonrpc.php"
 ZABBIX_USER = "Admin"
@@ -14,11 +15,11 @@ async def check_usage(host_id):
             "jsonrpc": "2.0",
             "method": "user.login",
             "params": {"username": ZABBIX_USER, "password": ZABBIX_PASSWORD},
-            "id": 1
+            "id": 1,
         }
         resp = await client.post(ZABBIX_URL, json=login_payload)
         token = resp.json()["result"]
-        
+
         # Get Items for host
         items_payload = {
             "jsonrpc": "2.0",
@@ -27,20 +28,20 @@ async def check_usage(host_id):
                 "hostids": [host_id],
                 "search": {"key_": "net.if"},
                 "searchWildcardsEnabled": True,
-                "output": ["itemid", "name", "key_", "value_type"]
+                "output": ["itemid", "name", "key_", "value_type"],
             },
-            "id": 2
+            "id": 2,
         }
         headers = {"Authorization": f"Bearer {token}"}
         resp = await client.post(ZABBIX_URL, json=items_payload, headers=headers)
         items = resp.json().get("result", [])
         print(f"Total net.if items: {len(items)}")
-        
+
         if not items:
             return
-            
+
         item_ids = [i["itemid"] for i in items]
-        
+
         # Check for trends (last 30 days)
         time_from = int(datetime.now(UTC).timestamp() - (30 * 86400))
         trends_payload = {
@@ -49,14 +50,14 @@ async def check_usage(host_id):
             "params": {
                 "itemids": item_ids,
                 "time_from": time_from,
-                "output": ["itemid", "clock", "value_avg"]
+                "output": ["itemid", "clock", "value_avg"],
             },
-            "id": 3
+            "id": 3,
         }
         resp = await client.post(ZABBIX_URL, json=trends_payload, headers=headers)
         trends = resp.json().get("result", [])
         print(f"Total trend points: {len(trends)}")
-        
+
         # If no trends, check history
         if not trends:
             print("No trends found, checking history (last 24h)...")
@@ -69,15 +70,14 @@ async def check_usage(host_id):
                     "itemids": item_ids,
                     "time_from": time_from,
                     "output": ["itemid", "clock", "value"],
-                    "limit": 10
+                    "limit": 10,
                 },
-                "id": 4
+                "id": 4,
             }
             resp = await client.post(ZABBIX_URL, json=history_payload, headers=headers)
             history = resp.json().get("result", [])
             print(f"Total history points: {len(history)}")
 
 if __name__ == "__main__":
-    import sys
     host_id = "10780" # From previous check
     asyncio.run(check_usage(host_id))

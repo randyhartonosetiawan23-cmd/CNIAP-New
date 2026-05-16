@@ -1,11 +1,13 @@
 
 import asyncio
+
 from app.domains.observability.services.zabbix_service import ZabbixClient
+
 
 async def check_gkt_bandwidth_items():
     zabbix = ZabbixClient()
     hosts = await zabbix._call("host.get", {"filter": {"ip": "20.10.10.26"}, "output": ["hostid", "host"]})
-    
+
     if hosts:
         hid = hosts[0]["hostid"]
         # Search for bandwidth items
@@ -13,7 +15,7 @@ async def check_gkt_bandwidth_items():
             "hostids": hid,
             "search": {"key_": "net.if.in*"},
             "searchWildcardsEnabled": True,
-            "output": ["itemid", "name", "key_", "lastvalue"]
+            "output": ["itemid", "name", "key_", "lastvalue"],
         })
         print(f"Bandwidth items found: {len(items)}")
         for item in items:

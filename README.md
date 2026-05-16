@@ -298,6 +298,7 @@ flowchart TD
         *   **Dynamic Throughput**: Ingests IPFIX/NetFlow v10 (UDP 2055/4739) and sFlow (UDP 6343) directly from hardware.
         *   **Accounting Proxy**: Receives RADIUS Accounting data (UDP 1813) via **FreeRADIUS HTTP Relay** (port 8090). This separation ensures FreeRADIUS handles complex Auth logic while Rust handles high-volume session telemetry.
         *   **Static Asset Heartbeat**: Runs a natively integrated zero-copy SNMP subsystem querying hardware parameters (Temperature, Memory, Storage) at relaxed intervals, driven by **Dynamic OID Catalogs**.
+        *   **Zabbix OID Discovery**: A standalone scraper (`scripts/zabbix_oid_scraper.py`) automates OID ingestion from Zabbix templates into the CNIAP catalog, ensuring cross-vendor compatibility without manual template management.
         *   **Trapper Push**: Rust acts as a **Zabbix Trapper** client, pushing normalized telemetry metrics directly to Zabbix port 10051 for instant observability.
 
 2.  **Command Execution (Control Plane)**:
