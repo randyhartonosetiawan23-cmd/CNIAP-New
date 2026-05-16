@@ -47,10 +47,15 @@ impl EngineService for EngineServiceImpl {
     // [DATA] Stream real-time anomaly events to the backend
     type StreamAnomaliesStream = tokio_stream::wrappers::ReceiverStream<Result<AnomalyEvent, Status>>;
 
+    // [2026-05-16] engineer@sistem.id
+    // CHANGE  : Replaced Self::StreamAnomaliesStream with fully qualified concrete type.
+    // REASON  : Resolve compiler error E0223 (ambiguous associated type) inside trait impl block.
+    // IMPACT  : gRPC server implementation
+    // REF     : none
     async fn stream_anomalies(
         &self,
         _request: Request<AnomalyStreamRequest>,
-    ) -> Result<Response<Self::StreamAnomaliesStream>, Status> {
+    ) -> Result<Response<tokio_stream::wrappers::ReceiverStream<Result<AnomalyEvent, Status>>>, Status> {
         error!("[grpc] stream_anomalies not yet implemented");
         Err(Status::unimplemented("Coming soon in Phase 2"))
     }

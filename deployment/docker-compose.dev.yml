@@ -78,7 +78,7 @@ services:
     # 3. Memory-efficient (increase work_mem for better sort/hash performance)
     # 4. Larger buffers to reduce HDD I/O
     command: >-
-      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 400 -c shared_buffers=4GB -c effective_cache_size=12GB -c work_mem=64MB -c maintenance_work_mem=512MB -c random_page_cost=2.5 -c effective_io_concurrency=50 -c checkpoint_completion_target=0.9 -c max_wal_size=8GB -c min_wal_size=2GB -c wal_buffers=32MB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=1000 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=5ms -c autovacuum_max_workers=2 -c max_worker_processes=2 -c max_parallel_workers_per_gather=2 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
+      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 400 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=128MB -c random_page_cost=2.5 -c effective_io_concurrency=50 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c min_wal_size=512MB -c wal_buffers=16MB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=1000 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=5ms -c autovacuum_max_workers=2 -c max_worker_processes=2 -c max_parallel_workers_per_gather=2 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
     deploy:
       resources:
         limits:
@@ -86,6 +86,29 @@ services:
           memory: 4G
         reservations:
           memory: 1G
+    networks:
+      - nms_bridge_2026
+
+  pgbouncer:
+    <<: *service_defaults
+    image: edoburu/pgbouncer:latest
+    container_name: cniap-v2-pgbouncer
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: db_cniap
+      LISTEN_PORT: 6432
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 1000
+      DEFAULT_POOL_SIZE: 50
+    ports:
+      - "127.0.0.1:6432:6432"
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - nms_bridge_2026
 

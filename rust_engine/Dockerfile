@@ -1,10 +1,22 @@
-# ==============================================================================
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-05-16] engineer@sistem.id
+# CHANGE      : Copy build.rs, proto/ directory, and install protobuf-compiler & libprotobuf-dev in Dockerfile.
+# REASON      : Prevent stale/missing generated gRPC code during container compilation. Protobuf-compiler (protoc) and libprotobuf-dev (standard well-known type proto files like timestamp.proto) are required by tonic-build.
+# RISK        : Slightly larger builder layer (does not affect final runner stage).
+# MITIGATION  : Builder stage is discarded in multi-stage builds; runner stage is unaffected.
+# TESTING     : Tested via cargo build locally; docker build validation to run after this change.
+# APPROVAL    : technical reviewer
+# REF         : none
+# ============================================================
+# ==============================================================
 # CAMPUS NMS - RUST ANALYTICS ENGINE (Secure SDLC)
-# ==============================================================================
+# ==============================================================
 # Version changes are strictly prohibited. All compatibility testing and CVE
 # validation have been completed. The current implementation is verified,
 # compliant, and approved for use.
-# ==============================================================================
+# ==============================================================
 # Architecture Role: High-Performance Analytics Engine
 #   - RADIUS Accounting Processing
 #   - Real-time Traffic Analysis
@@ -15,7 +27,7 @@
 #   - Non-root user execution
 #   - Memory-safe language (Rust)
 # [Zero Trust] Least Privilege, Network Segmentation Ready
-# ==============================================================================
+# ==============================================================
 
 # Stage 1: Builder
 FROM rust:1.95.0-slim-bookworm AS builder
@@ -29,6 +41,8 @@ WORKDIR /usr/src/app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     libssl-dev \
+    protobuf-compiler \
+    libprotobuf-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # [Cache] Create dummy project for dependency caching
@@ -45,6 +59,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 # [Build] Copy actual source and rebuild
 COPY src ./src
+COPY build.rs ./build.rs
+COPY proto ./proto
 RUN cargo build --release && \
     # Copy binary out of the target directory to permanent location
     cp target/release/cniap_engine /usr/local/bin/cniap_engine

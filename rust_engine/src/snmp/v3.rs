@@ -48,9 +48,15 @@ impl SnmpV3Client {
 
     /// Perform a GET request for a list of OIDs
     pub async fn get_oids(&self, oids: &[&str]) -> Result<Vec<(String, String)>, String> {
+        // [2026-05-16] engineer@sistem.id
+        // CHANGE  : Removed redundant .clone() calls on Copy types AuthProtocol and PrivProtocol.
+        // REASON  : Resolve clippy warning (clone_on_copy).
+        // IMPACT  : SNMP v3 client request setup
+        // REF     : none
         let auth = Auth::usm(&self.username)
-            .auth(self.auth_proto.clone(), &self.auth_pass)
-            .privacy(self.priv_proto.clone(), &self.priv_pass);
+            .auth(self.auth_proto, &self.auth_pass)
+            .privacy(self.priv_proto, &self.priv_pass);
+
 
         let client = Client::builder(&self.agent_addr, auth)
             .connect()

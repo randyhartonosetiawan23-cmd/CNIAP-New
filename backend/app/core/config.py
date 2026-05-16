@@ -165,9 +165,13 @@ class Settings(BaseSettings):
         "verify-full",
     ] = "prefer"
 
-    # [PERFORMANCE 2026-05-13] Optimized for 4-core CPU + 32GB RAM + 3000-4000 devices
-    DB_POOL_SIZE: int = 100  # Increased from 20 (400 max connections)
-    DB_MAX_OVERFLOW: int = 150  # Increased from 10 (burst capacity)
+    # [2026-05-16] engineer@sistem.id
+    # CHANGE  : Reduced DB_POOL_SIZE and DB_MAX_OVERFLOW to support PgBouncer transaction pooling.
+    # REASON  : Prevent database connection saturation and pool connection management at infrastructure layer.
+    # IMPACT  : config.py, Settings::DB_POOL_SIZE, Settings::DB_MAX_OVERFLOW
+    # REF     : none
+    DB_POOL_SIZE: int = 20
+    DB_MAX_OVERFLOW: int = 30
     DB_POOL_TIMEOUT: int = 60  # Increased from 30s (HDD-friendly)
     DB_POOL_RECYCLE: int = 1800  # 30 min (from 1 hour)
 

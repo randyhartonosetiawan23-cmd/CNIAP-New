@@ -233,6 +233,11 @@ impl FlowAggregator {
     }
 
     /// High-frequency telemetry push to Redis
+    // [2026-05-16] engineer@sistem.id
+    // CHANGE  : Optimized flush_realtime_telemetry to use concurrent lookup resolution and Redis Batch Pipelining.
+    // REASON  : Minimize Redis round-trip latency, eliminate task spawn overhead, and drop CPU usage under heavy load.
+    // IMPACT  : aggregator/mod.rs, NetflowAggregator::flush_realtime_telemetry
+    // REF     : none
     async fn flush_realtime_telemetry(&mut self) {
         let elapsed = self.realtime_start.elapsed().as_secs_f64();
         if elapsed < 0.1 { return; }
@@ -246,22 +251,43 @@ impl FlowAggregator {
             }
         };
 
-        for (exporter, bytes) in self.bucket_realtime.drain() {
+        // 1. Gather all realtime metrics and build lookup keys
+        let mut lookup_futures = Vec::new();
+        let drained_items = self.bucket_realtime.drain().collect::<Vec<_>>();
+
+        for (exporter, bytes) in drained_items {
             let bps = ((bytes.0 * 8) as f64 / elapsed) as u64;
             let exporter_ip = exporter.to_string();
+            let lookup_key = format!("nas:lookup:ip:{}", exporter_ip);
             let cache_clone = cache.clone();
+            
+            // Build concurrent lookup future
+            lookup_futures.push(async move {
+                match cache_clone.get::<String>(&lookup_key).await {
+                    Ok(Some(nas_id)) => Some((nas_id, bps)),
+                    _ => None,
+                }
+            });
+        }
 
+        // 2. Resolve NAS IDs concurrently
+        let resolved_nas = futures_util::future::join_all(lookup_futures).await;
+
+        // 3. Batch HSET updates into a single pipeline
+        let mut pipeline_updates = Vec::new();
+        for item in resolved_nas {
+            if let Some((nas_id, bps)) = item {
+                let flows_key = format!("telemetry:nas:{}:flows", nas_id);
+                pipeline_updates.push((flows_key, "traffic_out_bps".to_string(), bps.to_string()));
+            }
+        }
+
+        // 4. Execute HSET pipeline asynchronously
+        if !pipeline_updates.is_empty() {
+            let cache_clone = cache.clone();
             tokio::spawn(async move {
-                // 1. Map IP -> NAS ID
-                let lookup_key = format!("nas:lookup:ip:{}", exporter_ip);
-                if let Ok(Some(nas_id)) = cache_clone.get::<String>(&lookup_key).await {
-                    let flows_key = format!("telemetry:nas:{}:flows", nas_id);
-                    // 2. Update throughput (Physical Real-time)
-                    let _ = cache_clone.hset(&flows_key, "traffic_out_bps", &bps.to_string()).await;
-                    
-                    // Update status in main state (optional, or just rely on poller)
-                    // We don't want to overwrite the whole JSON here, so we just let the poller handle status.
-                    // Or we could use a simple string for status if needed, but poller is better.
+                if let Err(e) = cache_clone.hset_pipeline(pipeline_updates).await {
+                    tracing::error!("Failed to execute telemetry hset pipeline: {}", e);
                 }
             });
         }
@@ -417,14 +443,21 @@ mod tests {
 
     #[test]
     fn test_flow_key_clone_and_partial_eq() {
+        // [2026-05-16] engineer@sistem.id
+        // CHANGE  : Added nas_id field to FlowKey initializer.
+        // REASON  : Resolve compiler error in test target (FlowKey requires nas_id).
+        // IMPACT  : Aggregator unit test
+        // REF     : none
         let key = FlowKey {
             src_ip: Ipv4Addr::new(1, 2, 3, 4),
             dst_ip: Ipv4Addr::new(5, 6, 7, 8),
             src_port: 1234,
             dst_port: 5678,
             protocol: 6,
+            nas_id: None,
         };
         let key2 = key.clone();
         assert_eq!(key, key2);
     }
+
 }

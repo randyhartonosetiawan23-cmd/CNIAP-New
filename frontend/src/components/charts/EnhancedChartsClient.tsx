@@ -68,7 +68,14 @@ export const BaseChart = memo(function BaseChart({
 
     // Initialize chart
     if (!chartInstance.current) {
-      chartInstance.current = echarts.init(chartRef.current, theme) as EChartsType;
+      // [2026-05-16] engineer@sistem.id
+      // CHANGE  : Explicitly pass { renderer: 'canvas' } to ECharts init.
+      // REASON  : Optimize rendering by forcing GPU-accelerated canvas rendering natively across all base charts.
+      // IMPACT  : Global ECharts client instances
+      // REF     : none
+      chartInstance.current = echarts.init(chartRef.current, theme, {
+        renderer: 'canvas',
+      }) as EChartsType;
       onChartReady?.(chartInstance.current);
     }
 

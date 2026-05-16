@@ -9,7 +9,7 @@
 use crate::aggregator::{AggregationResult, FlowAggregator};
 use crate::anomaly::{DetectedAnomaly, FlowAnomalyDetector};
 use crate::models::ParsedFlow;
-use crate::queue::QueueClient;
+use crate::queue::{QueueClient, NatsClient};
 use crate::services::netflow::models::NetFlowLog;
 use chrono::Utc;
 use netflow_parser::variable_versions::field_value::{DataNumber, FieldValue};
@@ -36,6 +36,7 @@ pub struct NetflowService {
     port: u16,
     anomaly_detector: Arc<FlowAnomalyDetector>,
     queue_client: Option<Arc<QueueClient>>,
+    nats_client: Option<NatsClient>,
     cache_client: Option<Arc<crate::cache::CacheClient>>,
     aggregator_tx: mpsc::Sender<AggregationResult>,
     short_window_secs: u64,
@@ -50,6 +51,7 @@ impl NetflowService {
             port,
             anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
             queue_client: None,
+            nats_client: None,
             cache_client: None,
             aggregator_tx: tx,
             short_window_secs: 60,
@@ -61,6 +63,7 @@ impl NetflowService {
         pool: PgPool,
         port: u16,
         queue_client: Arc<QueueClient>,
+        nats_client: Option<NatsClient>,
         cache_client: Option<Arc<crate::cache::CacheClient>>,
         aggregator_tx: mpsc::Sender<AggregationResult>,
         short_window_secs: u64,
@@ -70,6 +73,7 @@ impl NetflowService {
             port,
             anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
             queue_client: Some(queue_client),
+            nats_client,
             cache_client,
             aggregator_tx,
             short_window_secs,
@@ -129,6 +133,7 @@ impl NetflowService {
 
         let anomaly_detector = self.anomaly_detector.clone();
         let queue_client = self.queue_client.clone();
+        let nats_client = self.nats_client.clone();
 
         let mut buf = [0u8; 4096];
         loop {
@@ -169,11 +174,13 @@ impl NetflowService {
                         let parsed = Self::netflow_log_to_parsed_flow(&log, source, nas_id);
                         let anomalies = anomaly_detector.check_flow(&parsed);
 
-                        // Publish anomalies to RabbitMQ if detected
+                        // Publish anomalies if detected (Asynchronous)
                         if !anomalies.is_empty() {
-                            if let Some(ref qc) = queue_client {
-                                Self::publish_anomalies(qc.clone(), &anomalies).await;
-                            }
+                            let qc = queue_client.clone();
+                            let nc = nats_client.clone();
+                            tokio::spawn(async move {
+                                Self::publish_anomalies(qc, nc, anomalies).await;
+                            });
                         }
 
                         parsed_flows.push(parsed);
@@ -217,8 +224,12 @@ impl NetflowService {
         }
     }
 
-    /// Publish detected anomalies to RabbitMQ
-    async fn publish_anomalies(queue_client: Arc<QueueClient>, anomalies: &[DetectedAnomaly]) {
+    /// Publish detected anomalies to RabbitMQ and NATS Jetstream
+    async fn publish_anomalies(
+        queue_client: Option<Arc<QueueClient>>,
+        nats_client: Option<NatsClient>,
+        anomalies: Vec<DetectedAnomaly>,
+    ) {
         for anomaly in anomalies {
             let payload = serde_json::json!({
                 "anomaly_type": format!("{:?}", anomaly.anomaly_type),
@@ -230,12 +241,25 @@ impl NetflowService {
                 "packets": anomaly.packets,
                 "severity": anomaly.severity,
                 "description": anomaly.description,
+                "timestamp": Utc::now().to_rfc3339(),
             });
-            if let Err(e) = queue_client
-                .publish("rust.anomaly.detected", "AnomalyDetected", &payload)
-                .await
-            {
-                eprintln!("Failed to publish anomaly: {}", e);
+
+            // [PATH 1] RabbitMQ (Legacy/Control Plane)
+            if let Some(qc) = &queue_client {
+                if let Err(e) = qc
+                    .publish("rust.anomaly.detected", "AnomalyDetected", &payload)
+                    .await
+                {
+                    eprintln!("[queue] Failed to publish anomaly to RabbitMQ: {}", e);
+                }
+            }
+
+            // [PATH 2] NATS Jetstream (High-Performance/Telemetry Plane)
+            if let Some(nc) = &nats_client {
+                let subject = format!("telemetry.anomaly.detected.{}", anomaly.src_ip.replace('.', "_"));
+                if let Err(e) = nc.publish(&subject, &payload).await {
+                    eprintln!("[nats] Failed to publish anomaly to NATS: {}", e);
+                }
             }
         }
     }

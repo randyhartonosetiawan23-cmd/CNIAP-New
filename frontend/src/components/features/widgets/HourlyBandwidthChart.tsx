@@ -50,7 +50,14 @@ export function HourlyBandwidthChart({
 
                 // Initialize chart if needed
                 if (!chartInstanceRef.current) {
-                    chartInstanceRef.current = echarts.init(chartRef.current, "dark");
+                    // [2026-05-16] engineer@sistem.id
+                    // CHANGE  : Explicitly pass { renderer: 'canvas' } to ECharts init.
+                    // REASON  : Optimize rendering by forcing GPU-accelerated canvas rendering in HourlyBandwidthChart widget.
+                    // IMPACT  : HourlyBandwidthChart widget rendering performance
+                    // REF     : none
+                    chartInstanceRef.current = echarts.init(chartRef.current, "dark", {
+                        renderer: "canvas",
+                    });
                 }
 
                 const chart = chartInstanceRef.current;

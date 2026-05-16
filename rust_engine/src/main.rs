@@ -711,6 +711,7 @@ async fn main() -> std::io::Result<()> {
                 pool,
                 netflow_port,
                 Arc::new(queue_client.clone()),
+                Some(nats_client.clone()),
                 cache_client.clone(),
                 agg_tx,
                 config.aggregation_window_secs,

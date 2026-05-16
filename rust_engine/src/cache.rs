@@ -234,6 +234,28 @@ impl CacheClient {
         Ok(new_val)
     }
 
+    /// Update multiple hash fields using Redis Pipeline (Batch Optimization)
+    // [2026-05-16] engineer@sistem.id
+    // CHANGE  : Added hset_pipeline batch execution support.
+    // REASON  : Minimize TCP round-trip latency and CPU context switches for high-frequency real-time updates.
+    // IMPACT  : cache.rs, CacheClient::hset_pipeline
+    // REF     : none
+    pub async fn hset_pipeline(&self, updates: Vec<(String, String, String)>) -> anyhow::Result<()> {
+        if updates.is_empty() {
+            return Ok(());
+        }
+        let mut conn = self.get_conn().await?;
+        let mut pipe = redis::pipe();
+        for (key, field, value) in updates {
+            pipe.hset(key, field, value);
+        }
+        let _: () = pipe
+            .query_async(&mut conn)
+            .await
+            .context("Failed to execute HSET pipeline")?;
+        Ok(())
+    }
+
     /// Get a multiplexed async connection
     pub async fn get_conn(&self) -> anyhow::Result<redis::aio::MultiplexedConnection> {
         self.client

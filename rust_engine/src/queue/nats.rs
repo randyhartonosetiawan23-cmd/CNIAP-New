@@ -1,6 +1,12 @@
 use async_nats::jetstream::{self, Context};
 use serde::Serialize;
-use tracing::{info, error};
+// [2026-05-16] engineer@sistem.id
+// CHANGE  : Removed unused `error` import from `tracing`.
+// REASON  : Resolve clippy/compiler warning for unused import.
+// IMPACT  : NATS client module
+// REF     : none
+use tracing::info;
+
 
 // [2026-05-16] CNIAP Enterprise - NATS Jetstream Client
 // Purpose: High-performance telemetry messaging for NetFlow and SNMP.
