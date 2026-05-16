@@ -10,8 +10,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { 
-    IconX, 
-    IconAdjustmentsHorizontal
+    IconX
 } from '@tabler/icons-react';
 import type { ProfileFilters, ProfileStatus } from './profile-management.types';
 

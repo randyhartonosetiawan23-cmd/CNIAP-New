@@ -2,6 +2,8 @@
 Purpose: Correlate disparate signals (Zabbix, Radius, Logs) to form actionable hypotheses.
 """
 
+import asyncio
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
@@ -11,7 +13,7 @@ from app.domains.ai.services.anomaly_service import (
 )
 
 if TYPE_CHECKING:
-    from datetime import datetime
+    pass
 
 # Risk Thresholds
 HIGH_RISK_THRESHOLD = 0.7
@@ -42,6 +44,8 @@ class ReasoningEngine:
     """Hybrid Reasoning Engine (Phase 2 AI).
     Combines Heuristics (Rule-based) with ML Anomaly Detection (IsolationForest).
     """
+    def __init__(self):
+        self._background_tasks: set[asyncio.Task] = set()
 
     def is_active(self) -> bool:
         """Check if reasoning engine is active."""
@@ -94,10 +98,10 @@ class ReasoningEngine:
 
         return hypotheses
 
-    def analyze_with_ml(
+    async def analyze_with_ml(
         self,
         signals: list[Signal],
-        usage_data: list[dict[str, Any]],
+        usage_data: list[dict[str, Any]] | None = None,
     ) -> list[Hypothesis]:
         """Phase 2: Hybrid Analysis.
         Combines deterministic signals with probabilistic ML anomalies.
@@ -105,7 +109,32 @@ class ReasoningEngine:
         # 1. Run Heuristics first
         hypotheses = self.analyze(signals)
 
-        # 2. Run ML Anomaly Detection
+        # 2. Process AI signals from Orchestrator (if any)
+        ai_signals = [s for s in signals if s.source == "ai_ml"]
+        for sig in ai_signals:
+            confidence = 0.7
+            if sig.severity == "critical":
+                confidence = 0.95
+            elif sig.severity == "high":
+                confidence = 0.85
+
+            hyp = Hypothesis(
+                confidence_score=confidence,
+                summary=f"AI Alert: {sig.message}",
+                root_cause_candidate=sig.entity_id,
+                recommended_action="Remediate & Investigate",
+                contributing_signals=[sig],
+                risk_level=sig.severity,
+            )
+            hypotheses.append(hyp)
+
+            # Trigger active defense for critical AI alerts
+            if sig.severity == "critical" and confidence > CRITICAL_CONFIDENCE_THRESHOLD:
+                task = asyncio.create_task(self.trigger_remediation(hyp))
+                self._background_tasks.add(task)
+                task.add_done_callback(self._background_tasks.discard)
+
+        # 3. Run ML Anomaly Detection on raw usage data (if provided)
         if not usage_data:
             return hypotheses
 
@@ -161,14 +190,11 @@ class ReasoningEngine:
             # [PHASE 5] AUTOMATED REMEDIATION
             # If critical risk and high confidence, trigger Active Defense.
             if risk == "critical" and ml_confidence > CRITICAL_CONFIDENCE_THRESHOLD:
-                import asyncio
-
                 # Store task reference to avoid GC issues (RUF006)
                 # Task is intentionally fire-and-forget but needs reference
-                _remediation_task = asyncio.create_task(self.trigger_remediation(hyp))
-                _remediation_task.add_done_callback(
-                    lambda t: t.exception() if t.done() else None,
-                )
+                task = asyncio.create_task(self.trigger_remediation(hyp))
+                self._background_tasks.add(task)
+                task.add_done_callback(self._background_tasks.discard)
 
         return hypotheses
 

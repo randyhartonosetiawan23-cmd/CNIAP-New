@@ -2191,7 +2191,7 @@ async def list_radius_accounting(
     username: Annotated[str | None, Query(description="Filter by Username")] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-):
+) -> RadiusAccountingListResponse:
     """Get paginated accounting records for session monitoring."""
     items, total = await radius_service.get_accounting_records(
         session,
@@ -2230,7 +2230,7 @@ async def list_radius_auth_logs(
     reply: Annotated[str | None, Query(description="Filter by Auth Result")] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-):
+) -> RadiusAuthLogListResponse:
     """Get paginated authentication logs (Accept/Reject)."""
     items, total = await radius_service.get_auth_logs(
         session,

@@ -549,6 +549,7 @@ async fn main() -> std::io::Result<()> {
         }
     };
 
+    println!("[DEBUG-MAIN] Initializing CacheClient with URL: {}", redis_url_with_db);
     let cache_client = match cache::CacheClient::new(&redis_url_with_db) {
         Ok(client) => {
             let shared = Arc::new(client);
@@ -650,6 +651,9 @@ async fn main() -> std::io::Result<()> {
         snmp_trap_engine.start().await;
     });
 
+    // Initialize Shared Credential Manager for secure field decryption
+    let credential_manager = Arc::new(crate::security::credential_manager::CredentialManager::new());
+
     // Spawn Asset Heartbeat Poller with Dynamic SQLx Target Discovery
     let snmp_poller_engine = crate::snmp::SnmpPollerEngine::new(
         snmp_engine_state,
@@ -657,6 +661,7 @@ async fn main() -> std::io::Result<()> {
         cache_client.clone(),
         Some(queue_client.clone()),
         netflow_db_pool.clone(),
+        credential_manager.clone(),
     );
     tokio::spawn(async move {
         snmp_poller_engine.start().await;

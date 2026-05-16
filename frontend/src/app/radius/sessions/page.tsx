@@ -17,7 +17,6 @@ import { reconcileStaleSessions } from '@/services/radius-api';
 import exportService from '@/services/export-api';
 import { SessionControlHeader } from '@/components/features/radius/sessions/SessionControlHeader';
 import { SessionObservabilityGrid } from '@/components/features/radius/sessions/SessionObservabilityGrid';
-import { formatBytes } from '@/lib/formatters';
 
 export default function SessionsPage() {
     const { sessions, counts, loading, refresh } = useActiveSessions();
@@ -114,7 +113,6 @@ export default function SessionsPage() {
                     <div className="flex-1 p-0 bg-zinc-950/20">
                         {activeTab === 'operations' && (
                             <SessionMonitor 
-                                showMetrics={false} 
                                 title="Real-time Operational Stream"
                             />
                         )}

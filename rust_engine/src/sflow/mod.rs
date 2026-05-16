@@ -340,6 +340,7 @@ impl SflowCollector {
                                                 tcp_flags: 0,
                                                 timestamp: now_ts,
                                                 exporter: agent_ip,
+                                                nas_id: None,
                                             });
 
                                             debug!(

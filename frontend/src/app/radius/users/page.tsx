@@ -90,7 +90,7 @@ export default function RadiusUsersPage() {
             // REASON  : A single failing endpoint (e.g. /stats) was cascading to kill all data
             // IMPACT  : Users page now loads partial data even if one endpoint is down
             // REF     : RADIUS-SYNC-FIX
-            const results = await Promise.allSettled([
+            const [usersSettled, profilesSettled, sessionsSettled, _statsSettled, failedSettled] = await Promise.allSettled([
                 getRadiusUsers(),
                 getRadiusProfiles(),
                 getActiveSessions({ limit: 1000 }),
@@ -98,13 +98,13 @@ export default function RadiusUsersPage() {
                 getFailedLogins(100)
             ]);
 
-            const usersRes = extractCollection<RadiusUser>(results[0].status === 'fulfilled' ? results[0].value : []);
-            const profilesRes = extractCollection<RadiusProfile>(results[1].status === 'fulfilled' ? results[1].value : []);
-            const sessionsRes = extractCollection<any>(results[2].status === 'fulfilled' ? results[2].value : []);
-            const failedLoginsRes = extractCollection<any>(results[4].status === 'fulfilled' ? results[4].value : []);
+            const usersRes = extractCollection<RadiusUser>(usersSettled.status === 'fulfilled' ? usersSettled.value : []);
+            const profilesRes = extractCollection<RadiusProfile>(profilesSettled.status === 'fulfilled' ? profilesSettled.value : []);
+            const sessionsRes = extractCollection<{ username: string }>(sessionsSettled.status === 'fulfilled' ? sessionsSettled.value : []);
+            const failedLoginsRes = extractCollection<unknown>(failedSettled.status === 'fulfilled' ? failedSettled.value : []);
 
             // Check if the critical call (users) succeeded
-            const criticalSuccess = results[0].status === 'fulfilled';
+            const criticalSuccess = usersSettled.status === 'fulfilled';
 
             // [INTEGRATION] Map active sessions to users for high-density telemetry
             const sessionMap = (sessionsRes || []).reduce((acc: Record<string, number>, s: { username: string }) => {

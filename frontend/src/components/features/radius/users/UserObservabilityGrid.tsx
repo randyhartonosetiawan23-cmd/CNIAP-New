@@ -9,7 +9,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import {
-    IconActivity as Activity,
     IconUsers as Users,
     IconArrowUpRight as ArrowUpRight,
     IconAlertCircle as AlertCircle,

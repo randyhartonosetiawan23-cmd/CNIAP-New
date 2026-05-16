@@ -1,26 +1,26 @@
-// [2026-05-09] Antigravity
-// CHANGE  : Overhauled NasTable for maximum operational density (WinBox 4.0 style)
-// REASON  : Implement infrastructure-grade table density and semantic status visualization
-// IMPACT  : NAS Inventory table
-// REF     : NOC-OPERATIONAL-REDSIGN
+// [2026-05-15] Antigravity / engineer@sistem.id
+// CHANGE  : Migrated NasTable from lucide-react → @carbon/icons-react
+// REASON  : ADR-008 Total Carbon compliance — all icons must be IBM Carbon
+// IMPACT  : NAS table action and status icons
+// REF     : ADR-008
 
 "use client";
 
 import React, { useMemo, useEffect, useRef } from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
-import { 
-    Pencil, 
-    Trash2, 
-    ExternalLink, 
+import {
+    Launch,
+    Settings,
+    TrashCan,
     Filter,
     Activity,
     ChevronLeft,
-    ChevronRight
-} from 'lucide-react';
+    ChevronRight,
+    BareMetalServer
+} from '@carbon/icons-react';
 import { 
     ActionIcon, 
     StatusIcon, 
-    VendorIcon, 
     type StatusVariant 
 } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
@@ -75,7 +75,7 @@ export function NasTable({
 
     const columns = useMemo((): Column<NasRow>[] => [
         {
-            header: 'NAS Information',
+            header: 'NAS Identity',
             columns: [
                 {
                     header: 'Identity',
@@ -94,7 +94,7 @@ export function NasTable({
                                     {n.nasname}
                                 </span>
                             </div>
-                            <ActionIcon icon={ExternalLink} size={10} className="opacity-0 group-hover/id:opacity-60 transition-opacity text-blue-400 mt-0.5" />
+                            <ActionIcon icon={Launch} size={10} className="opacity-0 group-hover/id:opacity-60 transition-opacity text-blue-400 mt-0.5" />
                         </div>
                     )
                 },
@@ -102,7 +102,7 @@ export function NasTable({
                     header: 'Device Information',
                     cell: (n) => (
                         <div className="flex items-center gap-2">
-                            <VendorIcon vendor={n.vendor || n.type} size={14} className="opacity-60" />
+                            <BareMetalServer size={14} className="opacity-60" />
                             <div className="flex flex-col">
                                 <span className="text-zinc-400 font-medium tabular-nums text-[11px]">
                                     {n.vendor || n.type || 'Generic'} {n.model ? `/ ${n.model}` : ''}
@@ -190,9 +190,6 @@ export function NasTable({
                                 : `${mbps.toFixed(1)} Mbps`;
                         };
 
-                        // [2026-05-13] Antigravity
-                        // CHANGE  : Derive throughput aggregate directly from tagged WAN interfaces array.
-                        // REASON  : Fulfill Request 8 instruction to display active multi-port WAN summation inside inventory table rows.
                         const wanList = Array.isArray((n.interface_info as Record<string, unknown> | undefined)?.wan_interfaces)
                             ? ((n.interface_info as Record<string, unknown>).wan_interfaces as string[])
                             : [];
@@ -286,31 +283,29 @@ export function NasTable({
                 data={data}
                 columns={columns}
                 loading={loading}
-                actions={(n: NasRow) => (
-                    <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200" role="toolbar" aria-label={`Actions for ${n.shortname || n.nasname}`}>
+                actions={(row: NasRow) => (
+                    <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200" role="toolbar" aria-label={`Actions for ${row.shortname || row.nasname}`}>
                         <button
-                            onClick={() => onEdit(n)}
-                            className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
-                            aria-label={`Edit ${n.shortname || n.nasname}`}
-                            title="Edit"
-                        >
-                            <ActionIcon icon={Pencil} size={14} aria-hidden="true" />
-                        </button>
-                        <button
-                            onClick={() => onAnalytics(n)}
-                            className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-zinc-800 transition-all"
-                            aria-label={`View analytics for ${n.shortname || n.nasname}`}
-                            title="View Analytics"
-                        >
-                            <ActionIcon icon={ExternalLink} size={14} aria-hidden="true" />
-                        </button>
-                        <button
-                            onClick={() => onDelete(n)}
+                            onClick={() => onDelete(row)}
                             className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all"
-                            aria-label={`Delete ${n.shortname || n.nasname}`}
+                            aria-label={`Delete ${row.shortname || row.nasname}`}
                             title="Delete"
                         >
-                            <ActionIcon icon={Trash2} size={14} aria-hidden="true" />
+                            <TrashCan size={14} aria-hidden="true" />
+                        </button>
+                        <button 
+                            onClick={() => onAnalytics(row)}
+                            className="p-1.5 text-zinc-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all border border-transparent hover:border-emerald-500/20 rounded-sm"
+                            title="Open Operational Diagnostics"
+                        >
+                            <Launch size={14} />
+                        </button>
+                        <button 
+                            onClick={() => onEdit(row)}
+                            className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-transparent hover:border-blue-500/20 rounded-sm"
+                            title="Edit RADIUS Configuration"
+                        >
+                            <Settings size={14} />
                         </button>
                     </div>
                 )}

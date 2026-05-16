@@ -1,8 +1,8 @@
-// [2026-05-10] Antigravity
-// CHANGE  : Redesigned Node Registration into a centered 'WinBox-style' Modal
-// REASON  : User feedback: Sidebar layout was restrictive; WinBox style provides better density and focus
-// IMPACT  : NAS Registration & Edit flow; improved operational UX
-// REF     : WINBOX-UX-REDESIGN, NOC-GRADE-UI
+// [2026-05-15] Antigravity / engineer@sistem.id
+// CHANGE  : Migrated NasRegistrationModal from @tabler/icons-react → @carbon/icons-react
+// REASON  : ADR-008 Total Carbon compliance
+// IMPACT  : NAS registration modal icons
+// REF     : ADR-008
 
 "use client";
 
@@ -21,14 +21,16 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Label } from "@/components/ui/Label";
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
 import {
-    IconDatabase as Database,
-    IconAlertCircle as AlertCircle,
-    IconGauge as Gauge,
-    IconServer as Server,
-    IconX as X,
-    IconEye as Eye,
-    IconEyeOff as EyeOff
-} from '@tabler/icons-react';
+    DataBase,
+    Warning,
+    Close,
+    Security,
+    Meter,
+    Location,
+    View,
+    ViewOff,
+    Network_2
+} from '@carbon/icons-react';
 import type { NasCreate, Site } from '@/types';
 
 interface IndustrialFieldProps {
@@ -55,7 +57,7 @@ const IndustrialField = ({ label, error, children, className }: IndustrialFieldP
                 {children}
                 {error && (
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 text-rose-500">
-                        <AlertCircle size={14} />
+                        <Warning size={14} />
                     </div>
                 )}
             </div>
@@ -83,7 +85,7 @@ interface NasRegistrationModalProps {
     isSubmitting: boolean;
 }
 
-const STANDARD_VENDORS = ['mikrotik', 'cisco', 'ruijie', 'ubiquiti', 'huawei', 'aruba', 'juniper', 'hp', 'fortinet', 'other'];
+const STANDARD_VENDORS = ['mikrotik', 'cisco', 'ruijie', 'ubiquiti', 'huawei', 'aruba', 'juniper', 'hp', 'fortinet', 'netgear', 'tplink', 'dlink', 'other'];
 
 export function NasRegistrationModal({
     isOpen,
@@ -101,6 +103,8 @@ export function NasRegistrationModal({
     const [formError, setFormError] = useState('');
     const [isCustomType, setIsCustomType] = useState(false);
     const [showSecret, setShowSecret] = useState(false);
+    const [showSnmpAuthPass, setShowSnmpAuthPass] = useState(false);
+    const [showSnmpPrivPass, setShowSnmpPrivPass] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
     const { activeTab, setActiveTab } = useTabs('general');
     const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
@@ -169,9 +173,9 @@ export function NasRegistrationModal({
     };
 
     const navTabs = [
-        { id: 'core', label: 'Core Configuration', icon: <Server size={14} /> },
-        { id: 'monitoring', label: 'Monitoring & Telemetry', icon: <Gauge size={14} /> },
-        { id: 'inventory', label: 'Asset Inventory', icon: <Database size={14} /> }
+        { id: 'core', label: 'RADIUS Config', icon: <Security size={14} /> },
+        { id: 'monitoring', label: 'SNMP & Health', icon: <Meter size={14} /> },
+        { id: 'inventory', label: 'Deployment Info', icon: <Location size={14} /> }
     ];
 
     return (
@@ -187,7 +191,7 @@ export function NasRegistrationModal({
                             "w-5 h-5 bg-zinc-800 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner",
                             isEditing && "animate-heartbeat text-emerald-500 border-emerald-500/20"
                         )}>
-                            <Server size={14} className="stroke-[2.5px]" />
+                            <Network_2 size={14} />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
                             {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add new NAS registry'}
@@ -195,7 +199,7 @@ export function NasRegistrationModal({
                     </div>
                     <div className="flex items-center gap-1">
                         <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group">
-                            <X size={14} className="text-zinc-400 group-hover:text-rose-500" />
+                            <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
                         </DialogClose>
                     </div>
                 </div>
@@ -227,7 +231,7 @@ export function NasRegistrationModal({
                         <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
                             {formError && (
                                 <div className="mb-6 p-3 bg-rose-500/5 border border-rose-500/20 flex items-center gap-3">
-                                    <AlertCircle size={16} className="text-rose-500" />
+                                    <Warning size={16} className="text-rose-500" />
                                     <span className="text-[10px] font-bold text-rose-500 tracking-tight">{formError}</span>
                                 </div>
                             )}
@@ -273,9 +277,22 @@ export function NasRegistrationModal({
                                                         <SelectItem value="juniper" className="text-[11px] text-zinc-300">Juniper Junos</SelectItem>
                                                         <SelectItem value="hp" className="text-[11px] text-zinc-300">HP / Aruba</SelectItem>
                                                         <SelectItem value="fortinet" className="text-[11px] text-zinc-300">Fortinet FortiGate</SelectItem>
+                                                        <SelectItem value="netgear" className="text-[11px] text-zinc-300">Netgear</SelectItem>
+                                                        <SelectItem value="tplink" className="text-[11px] text-zinc-300">TP-Link</SelectItem>
+                                                        <SelectItem value="dlink" className="text-[11px] text-zinc-300">D-Link</SelectItem>
+                                                        <SelectItem value="other" className="text-[11px] text-zinc-300">Other / Generic</SelectItem>
                                                         <SelectItem value="custom" className="border-t border-zinc-800 mt-1 text-[11px] text-zinc-300">Manual entry</SelectItem>
                                                     </SelectContent>
                                                 </Select>
+
+                                                {isCustomType && (
+                                                    <Input
+                                                        placeholder="Enter manual vendor type (lowercase)"
+                                                        value={formData.type || ''}
+                                                        onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value.toLowerCase() }))}
+                                                        className="h-8 bg-zinc-950 border-zinc-800 rounded-none font-mono text-[10px] text-amber-500 focus:border-amber-900/50"
+                                                    />
+                                                )}
                                             </div>
                                         </IndustrialField>
                                         <IndustrialField label="RADIUS Port">
@@ -302,7 +319,7 @@ export function NasRegistrationModal({
                                                 onClick={() => setShowSecret(!showSecret)}
                                                 className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-400 transition-colors"
                                             >
-                                                {showSecret ? <EyeOff size={14} /> : <Eye size={14} />}
+                                                {showSecret ? <ViewOff size={14} /> : <View size={14} />}
                                             </button>
                                         </div>
                                     </IndustrialField>
@@ -341,11 +358,109 @@ export function NasRegistrationModal({
                                             <Input
                                                 value={formData.community || ''}
                                                 onChange={(e) => handleChange('community', e.target.value)}
-                                                className="h-9 bg-zinc-900 border-zinc-800 pl-10 rounded-none font-bold text-[11px] text-zinc-200"
+                                                className="h-9 bg-zinc-900 border-zinc-800 pl-10 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
+                                                placeholder={formData.snmp_version === 'v3' ? "Not used in v3" : "e.g., public"}
+                                                disabled={formData.snmp_version === 'v3'}
                                             />
-                                            <Database className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" size={14} />
+                                            <DataBase className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" size={14} />
                                         </div>
                                     </IndustrialField>
+
+                                    {formData.snmp_version === 'v3' && (
+                                        <div className="space-y-6 pt-6 border-t border-zinc-900 animate-in fade-in slide-in-from-top-2 duration-300">
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <Security size={14} className="text-amber-500" />
+                                                <span className="text-[10px] font-black text-amber-500 tracking-widest uppercase">SNMPv3 Security Model (USM)</span>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 gap-6">
+                                                <IndustrialField label="Security Name (Username)">
+                                                    <Input
+                                                        placeholder="e.g., snmp-admin"
+                                                        value={formData.snmp_security_name || ''}
+                                                        onChange={(e) => handleChange('snmp_security_name', e.target.value)}
+                                                        className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200"
+                                                    />
+                                                </IndustrialField>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-6">
+                                                <IndustrialField label="Authentication Protocol">
+                                                    <Select
+                                                        value={formData.snmp_auth_protocol || 'SHA'}
+                                                        onValueChange={(val) => handleChange('snmp_auth_protocol', val)}
+                                                    >
+                                                        <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent className="bg-zinc-900 border-zinc-800">
+                                                            <SelectItem value="MD5" className="text-[11px]">MD5</SelectItem>
+                                                            <SelectItem value="SHA" className="text-[11px]">SHA1</SelectItem>
+                                                            <SelectItem value="SHA224" className="text-[11px]">SHA-224</SelectItem>
+                                                            <SelectItem value="SHA256" className="text-[11px]">SHA-256</SelectItem>
+                                                            <SelectItem value="SHA384" className="text-[11px]">SHA-384</SelectItem>
+                                                            <SelectItem value="SHA512" className="text-[11px]">SHA-512</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </IndustrialField>
+                                                <IndustrialField label="Authentication Password">
+                                                    <div className="relative">
+                                                        <Input
+                                                            type={showSnmpAuthPass ? "text" : "password"}
+                                                            placeholder={isEditing ? "••••••••" : "Auth Key"}
+                                                            value={formData.snmp_auth_password || ''}
+                                                            onChange={(e) => handleChange('snmp_auth_password', e.target.value)}
+                                                            className="h-9 bg-zinc-900 border-zinc-800 pr-10 rounded-none font-bold text-[11px] text-zinc-200"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setShowSnmpAuthPass(!showSnmpAuthPass)}
+                                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-400"
+                                                        >
+                                                            {showSnmpAuthPass ? <ViewOff size={14} /> : <View size={14} />}
+                                                        </button>
+                                                    </div>
+                                                </IndustrialField>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-6">
+                                                <IndustrialField label="Privacy Protocol (Encryption)">
+                                                    <Select
+                                                        value={formData.snmp_priv_protocol || 'AES'}
+                                                        onValueChange={(val) => handleChange('snmp_priv_protocol', val)}
+                                                    >
+                                                        <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent className="bg-zinc-900 border-zinc-800">
+                                                            <SelectItem value="DES" className="text-[11px]">DES</SelectItem>
+                                                            <SelectItem value="AES" className="text-[11px]">AES-128</SelectItem>
+                                                            <SelectItem value="AES192" className="text-[11px]">AES-192</SelectItem>
+                                                            <SelectItem value="AES256" className="text-[11px]">AES-256</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </IndustrialField>
+                                                <IndustrialField label="Privacy Password">
+                                                    <div className="relative">
+                                                        <Input
+                                                            type={showSnmpPrivPass ? "text" : "password"}
+                                                            placeholder={isEditing ? "••••••••" : "Priv Key"}
+                                                            value={formData.snmp_priv_password || ''}
+                                                            onChange={(e) => handleChange('snmp_priv_password', e.target.value)}
+                                                            className="h-9 bg-zinc-900 border-zinc-800 pr-10 rounded-none font-bold text-[11px] text-zinc-200"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setShowSnmpPrivPass(!showSnmpPrivPass)}
+                                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-zinc-400"
+                                                        >
+                                                            {showSnmpPrivPass ? <ViewOff size={14} /> : <View size={14} />}
+                                                        </button>
+                                                    </div>
+                                                </IndustrialField>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     <div className="flex flex-col gap-3 pt-6 border-t border-zinc-900">
                                         <div className="flex items-center gap-3 group/cb">

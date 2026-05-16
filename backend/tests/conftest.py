@@ -174,7 +174,7 @@ os.environ["RATE_LIMIT_ENABLED"] = "False"  # Disable for tests to prevent 429 f
 # Standard Imports
 # ==============================================================================
 
-import contextlib
+import contextlib  # noqa: E402
 
 import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402

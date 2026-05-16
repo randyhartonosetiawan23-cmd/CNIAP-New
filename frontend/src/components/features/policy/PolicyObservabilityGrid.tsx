@@ -10,7 +10,6 @@ import React from 'react';
 import { TrendWidget } from '@/components/ui/TrendWidget';
 import { 
     IconShieldLock, 
-    IconActivity, 
     IconTestPipe, 
     IconWorld,
     IconBolt as IconZap

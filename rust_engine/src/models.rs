@@ -28,6 +28,7 @@ pub struct ParsedFlow {
     pub timestamp: u32,
     #[allow(dead_code)]
     pub exporter: Ipv4Addr,
+    pub nas_id: Option<i32>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]

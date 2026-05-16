@@ -7,26 +7,24 @@
 
 import { cn } from "@/lib/utils";
 import {
-    AlertTriangle,
-    CheckCircle2,
+    WarningAlt,
+    CheckmarkOutline,
     ChevronRight,
-    History,
-    Info,
-    Loader2,
-    RotateCcw,
-    Trash2,
-    Zap,
-} from "lucide-react";
+    RecentlyViewed,
+    Information,
+    Renew,
+    Undo,
+    TrashCan,
+    Lightning,
+} from "@carbon/icons-react";
 import React, { useCallback, useMemo, useState } from "react";
 import {
     Dialog,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/Dialog";
-import { Button } from "@/components/ui/Button";
 
 // =============================================================================
 // TYPES
@@ -116,31 +114,31 @@ const severityConfig: Record<ActionSeverity, {
     variant: "default" | "destructive" | "outline" | "ghost" | "link" | "secondary";
 }> = {
     info: {
-        icon: Info,
+        icon: Information,
         color: "text-blue-400",
         bgColor: "bg-blue-500/10",
         borderColor: "border-blue-500/30",
         variant: "secondary",
     },
     warning: {
-        icon: AlertTriangle,
+        icon: WarningAlt,
         color: "text-amber-400",
         bgColor: "bg-amber-500/10",
         borderColor: "border-amber-500/30",
         variant: "default",
     },
     danger: {
-        icon: AlertTriangle,
+        icon: WarningAlt,
         color: "text-orange-400",
         bgColor: "bg-orange-500/10",
         borderColor: "border-orange-500/30",
         variant: "default",
     },
     critical: {
-        icon: Trash2,
+        icon: TrashCan,
         color: "text-red-500",
         bgColor: "bg-red-500/10",
-        borderColor: "border-red-500/20",
+        borderColor: "border-red-500/30",
         variant: "destructive",
     },
 };
@@ -199,8 +197,8 @@ const AffectedItemsList: React.FC<{ items: string[], maxVisible?: number }> = ({
 const RollbackInfoCard: React.FC<{ rollback: RollbackInfo }> = ({ rollback }) => {
     if (!rollback.available) {
         return (
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/5 border border-amber-500/20">
-                <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
+            <div className="flex items-center gap-3 p-4 rounded-sm bg-amber-500/5 border border-amber-500/20">
+                <WarningAlt size={20} className="text-amber-500 shrink-0" />
                 <p className="text-xs text-amber-500/90 font-medium leading-relaxed">
                     No automatic rollback available. Ensure a manual database/config backup exists before proceeding.
                 </p>
@@ -209,11 +207,11 @@ const RollbackInfoCard: React.FC<{ rollback: RollbackInfo }> = ({ rollback }) =>
     }
 
     return (
-        <div className="flex items-start gap-4 p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
-            <RotateCcw className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-4 p-4 rounded-sm bg-emerald-500/5 border border-emerald-500/20">
+            <Undo size={20} className="text-emerald-500 shrink-0 mt-0.5" />
             <div className="space-y-1">
-                <p className="text-sm font-black text-emerald-500 uppercase tracking-tight">Safety Net Active</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">{rollback.description || rollback.method}</p>
+                <p className="text-[11px] font-black text-emerald-500 uppercase tracking-tight">Safety Net Active</p>
+                <p className="text-xs text-zinc-400 leading-relaxed">{rollback.description || rollback.method}</p>
                 {rollback.snapshotId && (
                     <div className="flex items-center gap-2 mt-2 px-2 py-1 rounded bg-emerald-500/10 w-fit">
                         <span className="text-[9px] font-black text-emerald-500 uppercase tracking-widest">Snapshot ID:</span>
@@ -310,41 +308,44 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
 
     return (
         <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-            <DialogContent className={cn("sm:max-w-[425px] p-0 overflow-hidden border-zinc-800 bg-[#09090b] shadow-2xl rounded-2xl")}>
-                <DialogHeader className="p-6 pb-0">
-                    <div className="flex items-start gap-4">
-                        <div className={cn("flex flex-shrink-0 items-center justify-center w-12 h-12 rounded-[14px]", severityConf.bgColor)}>
-                            <Icon className={cn("w-6 h-6", severityConf.color)} />
+            <DialogContent className={cn("sm:max-w-[400px] p-0 overflow-hidden border-zinc-800/80 bg-[#111113] shadow-2xl rounded-none")}>
+                {/* ── HEADER ─────────────────────────────────────────── */}
+                <DialogHeader className="px-5 pt-5 pb-0">
+                    <div className="flex items-start gap-3">
+                        {/* Compact severity indicator */}
+                        <div className={cn(
+                            "flex-shrink-0 flex items-center justify-center w-8 h-8 border",
+                            severityConf.bgColor, severityConf.borderColor
+                        )}>
+                            <Icon size={16} className={cn(severityConf.color)} />
                         </div>
-                        <div className="flex flex-col gap-1.5 pt-1">
-                            <DialogTitle className="text-xl font-bold text-zinc-100">{resolvedConfig.title}</DialogTitle>
-                            <DialogDescription className="text-sm text-zinc-400 font-normal leading-relaxed pr-2">{resolvedConfig.subtitle}</DialogDescription>
+                        <div className="flex flex-col gap-0.5 pt-0.5 flex-1 min-w-0">
+                            <DialogTitle className="text-[13px] font-bold text-zinc-100 tracking-tight leading-tight">
+                                {resolvedConfig.title}
+                            </DialogTitle>
+                            <DialogDescription className="text-[11px] text-zinc-500 leading-relaxed">
+                                {resolvedConfig.subtitle}
+                            </DialogDescription>
                         </div>
                     </div>
                 </DialogHeader>
 
-                <div className="p-6 space-y-6">
+                {/* ── BODY ───────────────────────────────────────────── */}
+                <div className="px-5 pt-4 pb-5 space-y-3">
                     {step === "complete" ? (
-                        <div className="flex flex-col items-center py-12 space-y-4">
-                            <div className="p-4 rounded-full bg-emerald-500/20 ring-4 ring-emerald-500/10">
-                                <CheckCircle2 className="w-12 h-12 text-emerald-400" />
-                            </div>
-                            <div className="text-center">
-                                <h3 className="text-xl font-black text-white uppercase tracking-tight">Synchronization Success</h3>
-                                <p className="text-sm text-muted-foreground mt-2">Action propagated successfully across all target nodes.</p>
+                        <div className="flex items-center gap-3 py-4 border border-emerald-500/20 bg-emerald-500/5 px-4">
+                            <CheckmarkOutline size={20} className="text-emerald-400 shrink-0" />
+                            <div>
+                                <p className="text-[12px] font-bold text-emerald-400 uppercase tracking-tight">Completed</p>
+                                <p className="text-[11px] text-zinc-500 mt-0.5">Action propagated to all nodes.</p>
                             </div>
                         </div>
                     ) : step === "executing" ? (
-                        <div className="flex flex-col items-center py-12 space-y-4">
-                            <div className="relative">
-                                <Loader2 className="w-16 h-16 text-primary animate-spin" />
-                                <div className="absolute inset-0 flex items-center justify-center">
-                                    <Zap className="w-6 h-6 text-primary animate-pulse" />
-                                </div>
-                            </div>
-                            <div className="text-center">
-                                <h3 className="text-xl font-black text-white uppercase tracking-tight">Executing Orchestration</h3>
-                                <p className="text-sm text-muted-foreground mt-2 font-medium">Communicating with backend domains... Please remain connected.</p>
+                        <div className="flex items-center gap-3 py-4 border border-blue-500/20 bg-blue-500/5 px-4">
+                            <Renew size={16} className="text-blue-500 animate-spin shrink-0" />
+                            <div>
+                                <p className="text-[12px] font-bold text-blue-400 uppercase tracking-tight">Executing</p>
+                                <p className="text-[11px] text-zinc-500 mt-0.5">Communicating with backend domains...</p>
                             </div>
                         </div>
                     ) : (
@@ -360,19 +361,23 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                             {resolvedConfig.rollback && <RollbackInfoCard rollback={resolvedConfig.rollback} />}
 
                             {step === "confirm" && resolvedConfig.requiresTypedConfirmation && (
-                                <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
-                                    <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground">
-                                        <Zap className="w-3 h-3 text-primary" />
-                                        Safety Lock Engaged
+                                <div className="border border-zinc-800 bg-zinc-900/40 p-3 space-y-2.5">
+                                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                                        <Lightning size={12} className="text-amber-500" />
+                                        Safety Lock
                                     </div>
-                                    <p className="text-sm text-foreground/80 leading-relaxed">
-                                        This is a high-impact operation. Type <span className="font-mono text-primary font-black px-1.5 py-0.5 rounded bg-primary/10">{resolvedConfig.confirmationText || "confirm"}</span> below to authorize:
+                                    <p className="text-[11px] text-zinc-400 leading-relaxed">
+                                        Type{" "}
+                                        <code className="font-mono text-amber-400 font-bold px-1 py-0.5 bg-amber-500/10 border border-amber-500/20 text-[10px]">
+                                            {resolvedConfig.confirmationText || "confirm"}
+                                        </code>{" "}
+                                        to authorize:
                                     </p>
                                     <input
                                         type="text"
                                         value={typedConfirmation}
                                         onChange={(e) => setTypedConfirmation(e.target.value)}
-                                        className="w-full h-12 px-4 rounded-xl bg-surface-base border border-white/10 text-white font-mono focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all text-lg tracking-widest uppercase"
+                                        className="w-full h-8 px-3 bg-zinc-950 border border-zinc-700 text-zinc-100 font-mono text-[12px] tracking-widest uppercase focus:outline-none focus:border-amber-500/50 transition-none placeholder:text-zinc-700"
                                         placeholder={(resolvedConfig.confirmationText || "confirm").toUpperCase()}
                                         autoFocus
                                     />
@@ -380,52 +385,63 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
                             )}
 
                             {error && (
-                                <div className="flex items-start gap-4 p-4 rounded-xl bg-red-500/5 border border-red-500/20">
-                                    <AlertTriangle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-                                    <div className="space-y-1">
-                                        <p className="text-sm font-black text-red-500 uppercase tracking-tight">Orchestration Error</p>
-                                        <p className="text-xs text-muted-foreground leading-relaxed font-medium">{error}</p>
+                                <div className="flex items-start gap-3 p-3 border border-red-500/20 bg-red-500/5">
+                                    <WarningAlt size={14} className="text-red-500 shrink-0 mt-0.5" />
+                                    <div>
+                                        <p className="text-[10px] font-black text-red-500 uppercase tracking-tight">Error</p>
+                                        <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">{error}</p>
                                     </div>
                                 </div>
                             )}
 
-                            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                                <History className="w-4 h-4 text-muted-foreground" />
-                                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Audit Trail Persistence Enabled</span>
+                            {/* Audit trail — compact inline indicator */}
+                            <div className="flex items-center gap-2 pt-1">
+                                <RecentlyViewed size={12} className="text-zinc-700" />
+                                <span className="text-[10px] text-zinc-700 uppercase tracking-widest font-bold">Audit Trail Active</span>
                             </div>
                         </>
                     )}
                 </div>
 
+                {/* ── FOOTER ─────────────────────────────────────────── */}
                 {step !== "complete" && step !== "executing" && (
-                    <DialogFooter className="p-6 pt-2 sm:justify-end gap-3 mt-2 border-none">
-                        <Button
-                            variant="outline"
+                    <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-zinc-800/60 bg-zinc-950/40">
+                        <button
                             onClick={onClose}
-                            className="h-10 px-6 rounded-xl text-sm font-medium bg-zinc-900 border-zinc-800 text-zinc-100 hover:bg-zinc-800 transition-colors"
+                            className="h-7 px-4 text-[11px] font-semibold text-zinc-400 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-700 bg-transparent transition-none"
                         >
                             {resolvedConfig.cancelButtonText || "Cancel"}
-                        </Button>
+                        </button>
 
                         {step === "preview" ? (
-                            <Button
+                            <button
                                 onClick={() => setStep("confirm")}
-                                className={cn("h-10 px-6 rounded-xl text-sm font-medium transition-all", severityConf.variant === "destructive" ? "bg-red-600 hover:bg-red-700 text-white border-transparent" : "")}
-                                variant={severityConf.variant}
+                                className={cn(
+                                    "h-7 px-4 text-[11px] font-bold transition-none border",
+                                    severityConf.variant === "destructive"
+                                        ? "border-red-500/40 text-red-400 hover:bg-red-500/10 bg-transparent"
+                                        : "border-zinc-700 text-zinc-200 hover:bg-zinc-800 bg-transparent"
+                                )}
                             >
-                                Continue
-                            </Button>
+                                Continue →
+                            </button>
                         ) : (
-                            <Button
+                            <button
                                 onClick={handleConfirm}
                                 disabled={!isConfirmationValid}
-                                className={cn("h-10 px-6 rounded-xl text-sm font-medium transition-all", severityConf.variant === "destructive" ? "bg-red-600 hover:bg-red-700 text-white border-transparent" : "")}
-                                variant={severityConf.variant}
+                                className={cn(
+                                    "h-7 px-4 text-[11px] font-bold transition-none border",
+                                    isConfirmationValid
+                                        ? severityConf.variant === "destructive"
+                                            ? "bg-red-600/90 border-red-600 text-white hover:bg-red-600"
+                                            : "bg-blue-600 border-blue-600 text-white hover:bg-blue-700"
+                                        : "bg-transparent border-zinc-800 text-zinc-700 cursor-not-allowed"
+                                )}
                             >
                                 {resolvedConfig.confirmButtonText || "Confirm"}
-                            </Button>
+                            </button>
                         )}
-                    </DialogFooter>
+                    </div>
                 )}
             </DialogContent>
         </Dialog>

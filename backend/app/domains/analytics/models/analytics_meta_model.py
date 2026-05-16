@@ -18,6 +18,7 @@ Convention: Better Comments (# [SECURITY], # [PERF], # [AUDIT], etc.)
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
+from uuid import UUID, uuid4
 
 from sqlalchemy import (
     BigInteger,
@@ -214,7 +215,7 @@ class AnalyticsTrainingJob(SQLModel, table=True):
         Index("ix_atj_metrics", "metrics", postgresql_using="gin"),
     )
 
-    id: int | None = Field(default=None, primary_key=True)
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
 
     job_name: str = Field(max_length=100, nullable=False)
     model_type: ModelType = Field(nullable=False, index=True)

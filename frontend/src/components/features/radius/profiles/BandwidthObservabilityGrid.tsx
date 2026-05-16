@@ -11,7 +11,6 @@ import { cn } from '@/lib/utils';
 import {
     IconBolt as Bolt,
     IconChartBar as ChartBar,
-    IconClock as Clock,
     IconAlertCircle as AlertCircle,
     IconActivity as Activity
 } from '@tabler/icons-react';

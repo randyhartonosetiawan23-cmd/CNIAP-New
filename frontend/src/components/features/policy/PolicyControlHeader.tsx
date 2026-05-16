@@ -13,9 +13,7 @@ import {
     IconFilter, 
     IconHistory, 
     IconRocket,
-    IconSearch,
-    IconActivity,
-    IconShieldLock
+    IconSearch
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';

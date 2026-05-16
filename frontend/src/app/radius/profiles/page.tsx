@@ -110,7 +110,10 @@ export default function RadiusProfilesPage() {
     }, [showError]);
 
     useEffect(() => {
-        void fetchData();
+        const t = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(t);
     }, [fetchData]);
 
     // === HANDLERS ===

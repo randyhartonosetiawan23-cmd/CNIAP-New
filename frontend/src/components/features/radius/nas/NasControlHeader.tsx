@@ -1,22 +1,22 @@
-// [2026-05-09] Antigravity
-// CHANGE  : Created NasControlHeader component with 3-zone operational structure
-// REASON  : Implement infrastructure-grade command header inspired by WinBox, UniFi, and Splunk
-// IMPACT  : NAS Page Header UX
-// REF     : NOC-OPERATIONAL-REDSIGN
+// [2026-05-15] Antigravity / engineer@sistem.id
+// CHANGE  : Migrated NasControlHeader from @tabler/icons-react → @carbon/icons-react
+// REASON  : ADR-008 Total Carbon compliance — all icons must be IBM Carbon
+// IMPACT  : NAS page header icon rendering
+// REF     : ADR-008, CNIAP-NAS-CARBON-2026
 
 "use client";
 
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { 
-    IconPlus as Plus, 
-    IconRefresh as Refresh, 
-    IconFilter as Filter, 
-    IconDownload as Download,
-    IconSearch as Search,
-    IconDatabaseImport as Import,
-    IconServer
-} from '@tabler/icons-react';
+import {
+    Add,
+    Renew,
+    Filter,
+    Download,
+    Search,
+    Upload,
+    Network_2
+} from '@carbon/icons-react';
 
 // OperationalMicroPanel removed as it's not currently used in the 3-zone layout
 
@@ -57,11 +57,11 @@ export function NasControlHeader({
             <div className="flex items-center gap-6">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded-sm shadow-inner group-hover:border-zinc-700 transition-colors">
-                        <IconServer size={18} className="text-zinc-400" />
+                        <Network_2 size={18} className="text-zinc-400" />
                     </div>
                     <div className="flex flex-col justify-center">
-                        <h1 className="text-[13px] font-bold text-zinc-200 tracking-tight leading-none">
-                            NAS Management
+                        <h1 className="text-[13px] font-bold text-zinc-200 tracking-tight leading-none uppercase">
+                            NAS Inventory
                         </h1>
                         <div className="flex items-center gap-2 mt-1">
                             <div className="flex items-center gap-1.5">
@@ -77,7 +77,7 @@ export function NasControlHeader({
                             </div>
                             <span className="text-zinc-800 font-bold text-[8px]">•</span>
                             <div className="flex items-center gap-1">
-                                <span className="text-[8px] text-zinc-400 font-bold tracking-tighter opacity-80">Sync</span>
+                                <span className="text-[9px] text-zinc-500 font-bold tracking-tight uppercase opacity-60">Last Sync</span>
                                 <span className="text-[9px] text-zinc-100 font-mono font-bold tracking-tight">{lastSyncTime}</span>
                             </div>
                         </div>
@@ -121,7 +121,7 @@ export function NasControlHeader({
                         title="Refresh"
                         aria-label="Refresh telemetry data stream"
                     >
-                        <Refresh size={16} className={cn(isRefreshing && "animate-spin")} aria-hidden="true" />
+                        <Renew size={16} className={cn(isRefreshing && "animate-spin")} aria-hidden="true" />
                         <span className="hidden sm:inline">Refresh</span>
                     </button>
 
@@ -151,7 +151,7 @@ export function NasControlHeader({
                         className="h-8 px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded-sm whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
                         aria-label="Add new NAS to inventory"
                     >
-                        <Plus size={16} strokeWidth={3} aria-hidden="true" />
+                        <Add size={16} aria-hidden="true" />
                         <span>Add NAS</span>
                     </button>
 
@@ -161,7 +161,7 @@ export function NasControlHeader({
                         title="Batch Import NAS"
                         aria-label="Batch import NAS from file"
                     >
-                        <Import size={16} aria-hidden="true" />
+                        <Upload size={16} aria-hidden="true" />
                         <span className="hidden sm:inline">Import</span>
                     </button>
                 </div>

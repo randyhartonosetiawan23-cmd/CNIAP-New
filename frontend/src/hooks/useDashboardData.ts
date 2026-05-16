@@ -76,6 +76,7 @@ export function useDashboardData() {
         threats_count: number;
         nas_health: string;
         engines?: { rust_engine: string; go_engine: string };
+        ai_context?: Record<string, unknown>;
     }
     interface TrafficResponse { series: { timestamp: string; inbound_mbps: number; outbound_mbps: number }[]; }
 
@@ -123,7 +124,7 @@ export function useDashboardData() {
                     { name: "Redis", status: "operational", version: "8.4" }
                 ] as InfrastructureItem[],
                 actions: prev.actions,
-                aiContext: prev.aiContext
+                aiContext: summary.ai_context || prev.aiContext
             }));
 
         } catch (error) {

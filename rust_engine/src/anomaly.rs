@@ -571,6 +571,7 @@ mod tests {
             tcp_flags: 0,
             timestamp: 0,
             exporter: Ipv4Addr::new(10, 0, 0, 1),
+            nas_id: None,
         }
     }
 

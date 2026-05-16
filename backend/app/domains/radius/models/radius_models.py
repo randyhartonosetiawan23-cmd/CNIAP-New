@@ -846,6 +846,20 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         ),
     )
     snmp_port: int = Field(default=161, ge=1, le=65535)
+    
+    # [NEW] SNMPv3 Extended Security Parameters
+    snmp_security_name: str | None = Field(default=None, max_length=64)
+    snmp_auth_protocol: str | None = Field(default=None, max_length=20) # MD5, SHA1, SHA256
+    snmp_auth_password: str | None = Field(
+        sa_column=Column(EncryptedString(255), nullable=True),
+        description="SNMPv3 Authentication Password (Encrypted)"
+    )
+    snmp_priv_protocol: str | None = Field(default=None, max_length=20) # DES, AES
+    snmp_priv_password: str | None = Field(
+        sa_column=Column(EncryptedString(255), nullable=True),
+        description="SNMPv3 Privacy Password (Encrypted)"
+    )
+
 
     # [ZABBIX INTEGRATION]
     # Link to Zabbix Host ID for inventory synchronization.
@@ -958,6 +972,8 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         description="Specific room or floor location",
     )
     rack_position: int | None = Field(default=None, nullable=True)
+    rack_face: str | None = Field(default="front", max_length=10)
+
 
     # Relasi
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.

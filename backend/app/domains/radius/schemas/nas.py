@@ -100,6 +100,29 @@ class NasBase(BaseModel):
         max_length=50,
         description="SNMP community (jangan isi kalau pakai SNMPv3).",
     )
+    snmp_security_name: str | None = Field(
+        default=None,
+        max_length=64,
+        description="SNMPv3 User Name.",
+    )
+    snmp_auth_protocol: str | None = Field(
+        default=None,
+        max_length=20,
+        description="MD5, SHA1, SHA256, dll.",
+    )
+    snmp_auth_password: str | SecretStr | None = Field(
+        default=None,
+        description="SNMPv3 Authentication Password.",
+    )
+    snmp_priv_protocol: str | None = Field(
+        default=None,
+        max_length=20,
+        description="DES, AES, dll.",
+    )
+    snmp_priv_password: str | SecretStr | None = Field(
+        default=None,
+        description="SNMPv3 Privacy/Encryption Password.",
+    )
 
     snmp_version: SnmpVersion = Field(
         default=SnmpVersion.V2C,
@@ -407,6 +430,12 @@ class NasUpdate(BaseModel):
 
     snmp_version: SnmpVersion | None = None
     snmp_port: int | None = Field(default=None, ge=1, le=65535)
+    snmp_security_name: str | None = Field(default=None, max_length=64)
+    snmp_auth_protocol: str | None = Field(default=None, max_length=20)
+    snmp_auth_password: str | SecretStr | None = None
+    snmp_priv_protocol: str | None = Field(default=None, max_length=20)
+    snmp_priv_password: str | SecretStr | None = None
+
     zabbix_host_id: str | None = None
     zabbix_status: str | None = None
     is_monitored: bool | None = None
@@ -498,6 +527,14 @@ class NasRead(NasBase):
         alias="secret",
         description="Masked. Nilai asli tidak pernah dikirim ke client.",
     )
+    snmp_auth_password: str = Field(
+        default="********",  # nosec S105
+        description="Masked SNMPv3 Auth Password.",
+    )
+    snmp_priv_password: str = Field(
+        default="********",  # nosec S105
+        description="Masked SNMPv3 Priv Password.",
+    )
 
     # [TELEMETRY] Metadata operasional untuk security audit
     has_secret: bool = Field(
@@ -574,8 +611,10 @@ class NasRead(NasBase):
         # 1. Determine if a secret is set in the database
         self.has_secret = bool(self.secret and self.secret != "********")  # noqa: S105
 
-        # 2. Hard-mask the secret value before sending to client
+        # 2. Hard-mask the secret values before sending to client
         self.secret = "********"  # noqa: S105
+        self.snmp_auth_password = "********"  # noqa: S105
+        self.snmp_priv_password = "********"  # noqa: S105
 
         # 3. Compute Human Uptime if available
         if self.uptime_seconds is not None:

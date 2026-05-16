@@ -21,7 +21,6 @@ import {
     IconAlertTriangle as AlertTriangle,
     IconPlus
 } from "@tabler/icons-react";
-import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 
 export default function PolicyPage() {
@@ -73,7 +72,10 @@ export default function PolicyPage() {
     }, [showError]);
 
     useEffect(() => {
-        fetchData();
+        const t = setTimeout(() => {
+            void fetchData();
+        }, 0);
+        return () => clearTimeout(t);
     }, [fetchData]);
 
     const handleBuilderSubmit = async (data: Partial<PolicyRule>) => {

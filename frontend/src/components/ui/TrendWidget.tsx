@@ -74,13 +74,10 @@ export function TrendWidget({
     }
 
     return (
-        <div className="bg-[#111113] border-r border-zinc-800/50 p-4 flex flex-col gap-8 hover:bg-zinc-900 transition-all last:border-r-0">
+        <div className="bg-[#111113] border-r border-zinc-800/50 p-4 flex flex-col gap-8 hover:bg-zinc-900 last:border-r-0">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                    <span className={cn(
-                        iconColors[color],
-                        color === 'live' && "animate-heartbeat"
-                    )}>
+                    <span className={cn(iconColors[color])}>
                         {icon}
                     </span>
                     <span className="text-[11px] font-black text-zinc-400 tracking-tight">
@@ -119,11 +116,15 @@ export function TrendWidget({
                 {data && data.length > 1 && (
                     <div className="flex-1 h-8 max-w-[100px] relative opacity-40">
                         {(() => {
-                            const maxVal = Math.max(...data) || 1;
+                            const rawMax = Math.max(...data);
+                            // Minimum scale floor of 5 to prevent tiny noise from looking like peaks
+                            const scaleMax = Math.max(rawMax, 5); 
                             const allZero = data.every(v => v === 0);
+                            
                             const points = data.map((d, i) => {
                                 const x = (i / (data.length - 1)) * 100;
-                                const y = allZero ? 40 : 40 - (d / maxVal) * 35;
+                                // If all zero, stay at bottom (40). Otherwise, scale relative to scaleMax.
+                                const y = allZero ? 40 : 40 - (d / scaleMax) * 35;
                                 return `${x} ${y}`;
                             }).join(' L ');
 

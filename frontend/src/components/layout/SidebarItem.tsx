@@ -1,6 +1,13 @@
+// [2026-05-15] Antigravity / engineer@sistem.id
+// CHANGE  : Full enterprise hardening - collapsed centering, tooltip fix, glow fix, use client restore
+// REASON  : Multiple visual and functional bugs found during audit: icon alignment, tooltip positioning,
+//           missing 'use client', invalid CSS filter syntax, and nav overflow in collapsed mode.
+// IMPACT  : SidebarItem.tsx — navigation rendering in both collapsed and expanded states
+// REF     : ADR-008, CNIAP-UI-AUDIT-2026-05-15
+
 "use client";
 
-import { CaretDown } from "@phosphor-icons/react";
+import { ChevronDown } from "@carbon/icons-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useMemo, useEffect } from "react";
@@ -13,7 +20,7 @@ import {
     TooltipTrigger,
     TooltipContent,
     TooltipPortal,
-    TooltipArrow
+    TooltipArrow,
 } from "@/components/ui/Tooltip";
 import {
     DropdownMenu,
@@ -33,17 +40,23 @@ interface SidebarItemProps {
 
 const normalizePath = (p: string) => p.replace(/\/+$/, "") || "/";
 
-function pathMatchesNav(navPath: string, pathname: string, searchParams: ReturnType<typeof useSearchParams>): boolean {
+function pathMatchesNav(
+    navPath: string,
+    pathname: string,
+    searchParams: ReturnType<typeof useSearchParams>
+): boolean {
     const [rawBase, query] = navPath.split("?");
     const base = normalizePath(rawBase);
     const normalizedPathname = normalizePath(pathname);
 
     // Exact match for root-level modules to avoid highlighting parent on all children
-    const roots = ["/radius", "/dashboard", "/hotspot", "/infrastructure", "/monitoring", "/analytics", "/settings", "/profile"];
+    const roots = [
+        "/radius", "/dashboard", "/hotspot", "/infrastructure",
+        "/monitoring", "/analytics", "/settings", "/profile",
+    ];
     if (roots.includes(base)) {
         if (normalizedPathname !== base) return false;
     } else {
-        // Hierarchical match for other paths
         if (normalizedPathname !== base && !normalizedPathname.startsWith(`${base}/`)) return false;
     }
 
@@ -55,6 +68,13 @@ function pathMatchesNav(navPath: string, pathname: string, searchParams: ReturnT
     return true;
 }
 
+// ============================================================
+// SidebarItemTrigger — The visual row for a single nav item
+// KEY DESIGN DECISIONS:
+// - collapsed=true  → 72px wide sidebar: icon must be centered with justify-center
+// - collapsed=false → 240px wide sidebar: icon + label
+// - Icon center must stay at 36px in BOTH modes to avoid jitter
+// ============================================================
 function SidebarItemTrigger({
     item,
     collapsed,
@@ -63,7 +83,7 @@ function SidebarItemTrigger({
     hasChildren,
     handleClick,
     isOpen,
-    depth = 0
+    depth = 0,
 }: {
     item: NavItem;
     collapsed: boolean;
@@ -77,8 +97,8 @@ function SidebarItemTrigger({
     return (
         <motion.div
             className="w-full block"
-            whileHover={!collapsed ? { x: 2 } : {}}
-            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+            whileHover={!collapsed ? { x: 1 } : {}}
+            transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
         >
             <Link
                 href={hasChildren ? "#" : item.path}
@@ -88,89 +108,93 @@ function SidebarItemTrigger({
                 aria-expanded={hasChildren ? isOpen : undefined}
                 role={hasChildren ? "button" : undefined}
                 className={cn(
-                    "group flex items-center gap-2 px-6 py-2 text-[13.5px] font-medium transition-all duration-200 relative rounded-none mx-0",
-                    collapsed ? "justify-start px-6 py-2 mx-0 w-full" : "",
+                    "group relative flex items-center flex-nowrap overflow-hidden w-full transition-colors duration-150 rounded-none h-9",
+                    collapsed
+                        ? "justify-center"
+                        : "gap-2.5 pl-[27.5px] pr-4",
                     isExactActive && !hasChildren
-                        ? "text-zinc-100 bg-white/[0.06] shadow-[inset_0_0_12px_rgba(255,255,255,0.01)] font-semibold"
-                        : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]",
-                    isActive && hasChildren && "text-zinc-100 font-semibold"
+                        ? "text-primary bg-foreground/[0.06]"
+                        : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
+                    isActive && hasChildren && "text-foreground font-semibold",
                 )}
-                style={collapsed ? undefined : { marginLeft: depth > 0 ? `${depth * 8}px` : "0px" }}
+                style={!collapsed && depth > 0 ? { paddingLeft: `${27.5 + depth * 8}px` } : undefined}
             >
+                {/* Active indicator — 2px primary bar */}
                 {isExactActive && !hasChildren && (
                     <motion.div
                         layoutId="activeTab"
                         layout
                         initial={false}
-                        transition={{
-                            duration: 0.2,
-                            ease: [0.2, 0, 0, 1]
-                        }}
-                        className={cn(
-                            "absolute left-0 bg-primary shadow-[0_0_12px_rgba(0,111,255,0.3)] z-10 w-[2px]",
-                            collapsed ? "top-4 bottom-4" : "top-1 bottom-1"
-                        )}
+                        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                        className="absolute left-0 top-1.5 bottom-1.5 bg-primary w-[2px] z-10"
+                        style={{ boxShadow: "0 0 10px var(--color-primary)" }}
                     />
                 )}
 
+                {/* Icon — Fixed 17px, perfectly centered axis at 36px */}
                 <NavIcon
                     icon={item.icon}
+                    size={17}
                     className={cn(
-                        "shrink-0 transition-all duration-300",
-                        collapsed ? "w-[20px] h-[20px]" : "w-5 h-5",
+                        "shrink-0 transition-colors duration-200",
                         isExactActive
-                            ? "text-primary drop-shadow-[0_0_8px_rgba(0,111,255,0.4)]"
-                            : "text-zinc-500 group-hover:text-zinc-300"
+                            ? "text-primary"
+                            : "text-zinc-500 group-hover:text-foreground/80",
                     )}
                 />
 
-                <AnimatePresence>
-                    {!collapsed && (
-                        <motion.div
-                            initial={{ opacity: 0, x: -8 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -8 }}
-                            transition={{ duration: 0.2, ease: "easeOut" }}
-                            className="flex-1 flex items-center justify-between overflow-hidden"
-                        >
-                            <span className={cn(
-                                "truncate tracking-tight transition-colors duration-200",
-                                isActive ? "text-zinc-100 font-bold" : "text-muted-foreground group-hover:text-zinc-200"
-                            )}>
-                                {item.name}
-                            </span>
-                            {hasChildren && (
-                                <NavIcon
-                                    icon={CaretDown}
-                                    size={12}
-                                    className={cn(
-                                        "transition-transform duration-300 text-zinc-700",
-                                        isOpen && "rotate-180 text-primary"
-                                    )}
-                                />
-                            )}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                {/* Label + Chevron — only visible when expanded */}
+                {!collapsed && (
+                    <span className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className={cn(
+                            "truncate tracking-tight transition-colors duration-150 text-[12.5px]",
+                            isActive
+                                ? "text-foreground font-semibold"
+                                : "text-muted-foreground group-hover:text-foreground",
+                        )}>
+                            {item.name}
+                        </span>
+                        {hasChildren && (
+                            <NavIcon
+                                icon={ChevronDown}
+                                size={11}
+                                className={cn(
+                                    "ml-auto shrink-0 transition-transform duration-200 text-muted-foreground/50",
+                                    isOpen && "rotate-180 text-primary",
+                                )}
+                            />
+                        )}
+                    </span>
+                )}
             </Link>
         </motion.div>
     );
 }
 
+// ============================================================
+// SidebarItem — Smart wrapper that adds Tooltip (collapsed leaf)
+//              or Dropdown (collapsed parent) behavior
+// ============================================================
 export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemProps) {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const { toggleSidebar, isMobile } = useLayout();
     const [isOpen, setIsOpen] = useState(false);
 
-    const isActive = useMemo(() =>
-        pathMatchesNav(item.path, pathname, searchParams) ||
-        (item.children && item.children.some((child) => pathMatchesNav(child.path, pathname, searchParams))),
-        [item, pathname, searchParams]);
+    const isActive = useMemo(
+        () =>
+            pathMatchesNav(item.path, pathname, searchParams) ||
+            (item.children?.some((child) => pathMatchesNav(child.path, pathname, searchParams)) ?? false),
+        [item, pathname, searchParams],
+    );
 
-    const isExactActive = useMemo(() => pathMatchesNav(item.path, pathname, searchParams), [item.path, pathname, searchParams]);
-    const hasChildren = item.children && item.children.length > 0;
+    const isExactActive = useMemo(
+        () => pathMatchesNav(item.path, pathname, searchParams),
+        [item.path, pathname, searchParams],
+    );
+    const hasChildren = (item.children?.length ?? 0) > 0;
 
+    // Auto-open submenu if a child route is active
     useEffect(() => {
         if (isActive && hasChildren) {
             // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -185,7 +209,7 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 toggleSidebar();
                 setIsOpen(true);
             } else {
-                setIsOpen(!isOpen);
+                setIsOpen((prev) => !prev);
             }
         } else {
             if (isMobile) toggleSidebar();
@@ -209,34 +233,42 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
         <div className="select-none relative">
             {collapsed && !isMobile ? (
                 hasChildren ? (
+                    // Collapsed + has children → Dropdown flyout
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="w-full flex p-0 m-0 border-none bg-transparent focus:outline-none text-left">
+                            <button
+                                className="w-full block p-0 m-0 border-none bg-transparent focus:outline-none"
+                                aria-label={item.name}
+                            >
                                 {trigger}
                             </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuPortal>
                             <DropdownMenuContent
                                 side="right"
-                                sideOffset={12}
-                                className="w-56 bg-[#0a0a14]/95 backdrop-blur-xl border border-white/[0.05] p-1.5 shadow-2xl z-[9999]"
+                                sideOffset={8}
+                                className="w-52 bg-popover/98 backdrop-blur-xl border border-border/25 p-1 shadow-2xl z-[9999] rounded-md"
                             >
-                                <DropdownMenuLabel className="px-3 py-2 text-[11px] font-bold text-zinc-500 uppercase tracking-widest border-b border-white/[0.05] mb-1">
+                                <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-bold text-muted-foreground/70 uppercase tracking-[0.12em] border-b border-border/20 mb-1">
                                     {item.name}
                                 </DropdownMenuLabel>
                                 {item.children?.map((child) => (
-                                    <DropdownMenuItem key={child.path} asChild className="p-0 focus:bg-transparent">
+                                    <DropdownMenuItem
+                                        key={child.path}
+                                        asChild
+                                        className="p-0 focus:bg-transparent"
+                                    >
                                         <Link
                                             href={child.path}
                                             className={cn(
-                                                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all w-full",
+                                                "flex items-center gap-2.5 px-3 py-2 rounded-sm transition-colors w-full text-[12.5px]",
                                                 pathMatchesNav(child.path, pathname, searchParams)
-                                                    ? "bg-white/[0.08] text-white font-bold"
-                                                    : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+                                                    ? "bg-primary/10 text-primary font-semibold"
+                                                    : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]",
                                             )}
                                         >
-                                            <NavIcon icon={child.icon} size={16} />
-                                            <span className="text-[13px] font-medium">{child.name}</span>
+                                            <NavIcon icon={child.icon} size={15} className="shrink-0" />
+                                            <span>{child.name}</span>
                                         </Link>
                                     </DropdownMenuItem>
                                 ))}
@@ -244,20 +276,37 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                         </DropdownMenuPortal>
                     </DropdownMenu>
                 ) : (
-                    <TooltipRoot delayDuration={0}>
+                    // Collapsed + leaf → Tooltip label on hover
+                    <TooltipRoot delayDuration={100}>
                         <TooltipTrigger asChild>
-                            <button className="w-full flex p-0 m-0 border-none bg-transparent focus:outline-none text-left">
+                            <button
+                                className="w-full block p-0 m-0 border-none bg-transparent focus:outline-none"
+                                aria-label={item.name}
+                            >
                                 {trigger}
                             </button>
                         </TooltipTrigger>
                         <TooltipPortal>
                             <TooltipContent
                                 side="right"
-                                sideOffset={12}
-                                className="bg-zinc-900 border border-white/[0.05] text-zinc-100 text-[11px] font-bold px-3 py-1.5 rounded-none shadow-2xl z-[9999]"
+                                sideOffset={8}
+                                avoidCollisions
+                                className={cn(
+                                    "z-[9999] py-1.5 px-3 rounded-sm",
+                                    "bg-popover border border-border/30",
+                                    "text-foreground text-[11.5px] font-semibold tracking-tight",
+                                    "shadow-lg",
+                                    "data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95",
+                                    "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+                                )}
                             >
                                 {item.name}
-                                <TooltipArrow className="fill-white/[0.05]" />
+                                <TooltipArrow
+                                    width={8}
+                                    height={4}
+                                    className="fill-popover"
+                                    style={{ filter: "drop-shadow(0 1px 0 hsl(var(--border) / 0.3))" }}
+                                />
                             </TooltipContent>
                         </TooltipPortal>
                     </TooltipRoot>
@@ -266,17 +315,18 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                 trigger
             )}
 
-            {/* Submenu with Smooth Animation */}
-            <AnimatePresence>
+            {/* Submenu accordion — expanded mode only */}
+            <AnimatePresence initial={false}>
                 {hasChildren && isOpen && !collapsed && (
                     <motion.div
+                        key="submenu"
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="overflow-hidden bg-white/[0.01]"
+                        transition={{ duration: 0.18, ease: "easeInOut" }}
+                        className="overflow-hidden"
                     >
-                        <div className="space-y-0.5 border-l border-border/20 ml-5">
+                        <div className="pt-0.5 pb-1 space-y-0.5 border-l border-border/20 ml-[2.375rem]">
                             {item.children?.map((child) => (
                                 <SidebarItem
                                     key={child.path}

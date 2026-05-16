@@ -1,8 +1,8 @@
-// [2026-05-10] Antigravity
-// CHANGE  : Redesigned Node Diagnostics into a centered 'WinBox-style' Modal
-// REASON  : User feedback: Sidebar was restrictive; Centered WinBox layout improves density and readability
-// IMPACT  : NAS Operational Diagnostics; enhanced NOC visibility
-// REF     : WINBOX-UX-REDESIGN, NOC-OPERATIONAL-STABILIZATION
+// [2026-05-15] Antigravity / engineer@sistem.id
+// CHANGE  : Migrated NasDetailModal from @tabler/icons-react → @carbon/icons-react
+// REASON  : ADR-008 Total Carbon compliance
+// IMPACT  : NAS detail modal icons
+// REF     : ADR-008
 
 "use client";
 
@@ -16,14 +16,14 @@ import {
     DialogTitle,
 } from "@/components/ui/Dialog";
 import {
-    IconX as X,
-    IconInfoCircle as InfoCircle,
-    IconNetwork as Network,
-    IconDatabase as Database,
-    IconChartLine,
-    IconClipboardList,
-    IconWorld as World,
-} from '@tabler/icons-react';
+    Close,
+    Information,
+    Network_4,
+    DataBase,
+    ChartLine,
+    Catalog,
+    Globe
+} from '@carbon/icons-react';
 import { NasDnsForensics } from './NasDnsForensics';
 import { type NasRow } from '../nas-inventory.types';
 import { NasOperationalEvents } from './NasOperationalEvents';
@@ -60,7 +60,7 @@ function TechnicalRow({ label, value, status, tooltip }: { label: string; value:
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <button type="button" className="text-zinc-600 hover:text-primary cursor-help">
-                                    <InfoCircle className="w-2.5 h-2.5" />
+                                    <Information className="w-2.5 h-2.5" />
                                 </button>
                             </TooltipTrigger>
                             <TooltipContent side="top" className="bg-zinc-900 border-zinc-800 text-[9px] font-bold tracking-tight text-zinc-100 max-w-[200px]">
@@ -192,12 +192,12 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         : liveNas.traffic_out_bps || 0;
 
     const navTabs = [
-        { id: 'overview', label: 'Operational Overview', icon: <InfoCircle size={14} /> },
-        { id: 'network', label: 'Interface Registry', icon: <Network size={14} /> },
-        { id: 'intelligence', label: 'Network Analytics', icon: <IconChartLine size={14} /> },
-        { id: 'dns', label: 'DNS Forensics', icon: <World size={14} /> },
-        { id: 'inventory', label: 'Asset Inventory', icon: <Database size={14} /> },
-        { id: 'logs', label: 'Operational Logs', icon: <IconClipboardList size={14} /> }
+        { id: 'overview', label: 'Operational Overview', icon: <Information size={14} /> },
+        { id: 'network', label: 'Interfaces', icon: <Network_4 size={14} /> },
+        { id: 'intelligence', label: 'Traffic Analytics', icon: <ChartLine size={14} /> },
+        { id: 'dns', label: 'DNS Resolution', icon: <Globe size={14} /> },
+        { id: 'inventory', label: 'Device Inventory', icon: <DataBase size={14} /> },
+        { id: 'logs', label: 'System Logs', icon: <Catalog size={14} /> }
     ];
 
     return (
@@ -211,7 +211,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             "w-5 h-5 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner",
                             liveNas.is_online ? "bg-emerald-600/20 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/20 border-rose-500/30 text-rose-400 animate-pulse" : "bg-zinc-800"
                         )}>
-                            <InfoCircle size={14} className="stroke-[2.5px]" />
+                            <Information size={14} />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight !normal-case">
                             NAS Details: {liveNas.shortname || liveNas.nasname} {liveNas.is_online ? '(Connected)' : liveNas.is_enabled ? '(Ping Failed / Unreachable)' : '(Disabled / Offline)'}
@@ -238,27 +238,27 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             ))}
                         </div>
                         <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded">
-                            <X size={14} className="text-zinc-400 group-hover:text-rose-500" />
+                            <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
                         </DialogClose>
                     </div>
                 </div>
 
-                <div className="flex h-[600px] max-h-[calc(90vh-40px)]">
-                    {/* Industrial Zinc Rail */}
-                    <div className="w-52 bg-[#0c0c0e] border-r border-zinc-900 p-1.5 flex flex-col gap-0.5">
+                <div className="flex flex-col h-[600px] max-h-[calc(90vh-40px)]">
+                    {/* Stealth Pill Navigation (Top Tabs) */}
+                    <div className="bg-[#0c0c0e] border-b border-zinc-900 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10">
                         {navTabs.map(tab => (
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id)}
                                 className={cn(
-                                    "flex items-center gap-3 px-4 py-3 text-[11px] font-bold transition-all border-l-[3px] !normal-case active:scale-[0.98]",
+                                    "flex items-center gap-2.5 px-3.5 py-1.5 text-[11.5px] font-semibold tracking-tight transition-all rounded-md shrink-0 active:scale-[0.98]",
                                     activeTab === tab.id
-                                        ? "bg-zinc-900/60 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]"
-                                        : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20"
+                                        ? "bg-zinc-800/80 border border-zinc-700/50 text-zinc-100 shadow-[inset_0_0_12px_rgba(255,255,255,0.03)]"
+                                        : "border border-transparent text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/50"
                                 )}
                             >
-                                <span className={cn("transition-colors", activeTab === tab.id ? "text-zinc-100" : "text-zinc-600")}>
-                                    {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; stroke?: number }>, { size: 14, stroke: 2.5 })}
+                                <span className={cn("transition-colors", activeTab === tab.id ? "text-cyan-500" : "text-zinc-600")}>
+                                    {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; stroke?: number }>, { size: 12, stroke: 3 })}
                                 </span>
                                 {tab.label}
                             </button>
@@ -267,10 +267,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
                     {/* Content Section */}
                     <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
-                        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
 
                             <TabPanel value="overview" activeTab={activeTab}>
-                                <div className="space-y-8">
+                                <div className="space-y-6">
                                     <div className="grid grid-cols-2 gap-x-12 gap-y-2">
                                         <TechnicalRow
                                             label="Connection State"
@@ -285,7 +285,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         <TechnicalRow label="Infrastructure Vendor" value={liveNas.vendor || 'Generic'} tooltip="Detected device manufacturer schema defining specific dictionary parsing parameters." />
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-x-12 gap-y-6 pt-6 border-t border-zinc-900">
+                                    <div className="grid grid-cols-2 gap-x-12 gap-y-2 pt-4 border-t border-zinc-900">
                                         <TechnicalRow
                                             label="CPU Usage"
                                             value={`${(liveNas.cpu_percent || 0).toFixed(1)}%`}
@@ -356,9 +356,9 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
                                     <div className="grid grid-cols-2 gap-x-12 pt-4 border-t border-zinc-900">
                                         <TechnicalRow label="Active Sessions" value={String(liveNas.active_sessions || 0)} tooltip="Total number of authenticated subscriber network connections actively bound to this gateway." />
-                                        {/* CHANGE: Check typeof latency_ms to allow displaying 0.0ms or sub-millisecond local responses */}
-                                        {/* REASON: 0 evaluates to false in JS, causing rapid local responses to display as '---' */}
                                         <TechnicalRow label="Network Latency" value={typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)}ms` : '---'} tooltip="Round-trip transmission delay measured via automated continuous ICMP echo request probe packets." />
+                                        <TechnicalRow label="Ingress Throughput" value={formatThroughput(activeRxBps)} tooltip="Current real-time ingress traffic rate from WAN-tagged or aggregate interfaces." />
+                                        <TechnicalRow label="Egress Throughput" value={formatThroughput(activeTxBps)} tooltip="Current real-time egress traffic rate from WAN-tagged or aggregate interfaces." />
                                     </div>
 
                                     {/* Actively Monitored Target Telemetry Card */}
@@ -402,32 +402,38 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         </div>
                                     </div>
 
-                                    {/* Embedded Monthly Bandwidth Listing directly in Operational Overview to eliminate secondary discovery friction */}
-                                    <div className="space-y-4 pt-4 border-t border-zinc-900">
-                                        <div className="flex items-center justify-between pl-1">
-                                            <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80">Monthly Ingress vs Egress Listing Analytics</h4>
-                                            <div className="flex items-center gap-2 px-2 py-0.5 bg-emerald-500/5 border border-emerald-500/10 rounded-sm">
-                                                <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.4)]" />
-                                                <span className="text-[9px] font-black text-emerald-500/80 tracking-tight">Granular temporal array</span>
-                                            </div>
+                                    {/* [2026-05-15] Antigravity
+                                         CHANGE  : Removed duplicate TrafficTrendChart from Overview tab.
+                                         REASON  : Rule 10 Anti-Redundancy — chart already exists in Traffic Analytics tab. Replaced with a concise operational summary card.
+                                         IMPACT  : Reduces double Zabbix API calls, eliminates render duplication.
+                                         REF     : NAS-DETAIL-HARDENING-2026 */}
+                                    <div className="pt-4 border-t border-zinc-900">
+                                        <div className="flex items-center gap-2 pb-3">
+                                            <span className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Telemetry Summary</span>
+                                            <span className="text-[9px] font-bold text-zinc-600 italic">— For detailed charts, see Traffic Analytics tab</span>
                                         </div>
-                                        <div className="bg-zinc-900/10 border border-zinc-900 p-6 shadow-[inset_0_0_40px_rgba(0,0,0,0.3)] overflow-hidden relative group/chart">
-                                            <TrafficTrendChart
-                                                nasIp={liveNas.nasname}
-                                                showControls={true}
-                                                height={280}
-                                            />
+                                        <div className="grid grid-cols-3 gap-3">
+                                            {[
+                                                { label: 'Device Type', value: liveNas.type || liveNas.vendor || 'Generic' },
+                                                { label: 'SNMP Version', value: String(liveNas.snmp_version || 'v2c') },
+                                                { label: 'Auth Port', value: String(liveNas.ports || 1812) },
+                                            ].map(item => (
+                                                <div key={item.label} className="bg-zinc-900/20 border border-zinc-900 px-3 py-2.5 rounded-[2px]">
+                                                    <span className="text-[10.5px] font-bold text-zinc-500 tracking-tight block pb-1">{item.label}</span>
+                                                    <span className="text-[11px] font-bold text-zinc-200">{item.value}</span>
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
                                 </div>
                             </TabPanel>
 
                             <TabPanel value="network" activeTab={activeTab}>
-                                <div className="space-y-8">
+                                <div className="space-y-6">
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
                                             <div className="flex items-center gap-3">
-                                                <h4 className="text-[11px] font-bold text-zinc-600 tracking-tight">Interface Connectivity</h4>
+                                                <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Active Interfaces</h4>
                                                 <div className="flex items-center gap-1.5 text-[10px]">
                                                     <span className="text-zinc-600">Sorted By:</span>
                                                     <span className="text-emerald-500 font-bold">
@@ -542,7 +548,12 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                             })}
                                                             {sortedInterfaces.length === 0 && (
                                                                 <tr>
-                                                                    <td colSpan={4} className="px-4 py-12 text-center text-zinc-600 font-bold italic">No physical interface telemetry discovered</td>
+                                                                    <td colSpan={4} className="px-4 py-16 text-center">
+                                                                        <div className="flex flex-col items-center gap-2">
+                                                                            <span className="text-[11px] font-bold text-zinc-600">No Interface Telemetry Discovered</span>
+                                                                            <span className="text-[10px] text-zinc-700">SNMP polling has not returned interface data for this node. Check SNMP configuration and community string.</span>
+                                                                        </div>
+                                                                    </td>
                                                                 </tr>
                                                             )}
                                                         </tbody>
@@ -569,19 +580,18 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                         const matchedYear = [...(advancedBwYear?.physical || []), ...(advancedBwYear?.vlan || [])]
                                                             .find(s => s.name.toLowerCase() === activeIfaceObj?.name?.toLowerCase() || activeIfaceObj?.name?.toLowerCase().includes(s.name.toLowerCase()));
 
-                                                        const fallbackRxBps = activeIfaceObj.traffic_in_bps || 0;
-                                                        const fallbackTxBps = activeIfaceObj.traffic_out_bps || 0;
-
                                                         const getRates = (series: AdvancedBandwidthSeries | undefined) => {
-                                                            if (!series) return { rx: fallbackRxBps, tx: fallbackTxBps };
+                                                            const fbRx = activeIfaceObj.traffic_in_bps || 0;
+                                                            const fbTx = activeIfaceObj.traffic_out_bps || 0;
+                                                            if (!series) return { rx: fbRx, tx: fbTx };
                                                             const inPts = series.in || [];
                                                             const outPts = series.out || [];
-                                                            if (inPts.length === 0 && outPts.length === 0) return { rx: fallbackRxBps, tx: fallbackTxBps };
+                                                            if (inPts.length === 0 && outPts.length === 0) return { rx: fbRx, tx: fbTx };
                                                             const sumRx = inPts.reduce((acc: number, p: { value: number }) => acc + p.value, 0);
                                                             const sumTx = outPts.reduce((acc: number, p: { value: number }) => acc + p.value, 0);
                                                             return {
-                                                                rx: inPts.length > 0 ? sumRx / inPts.length : fallbackRxBps,
-                                                                tx: outPts.length > 0 ? sumTx / outPts.length : fallbackTxBps
+                                                                rx: inPts.length > 0 ? sumRx / inPts.length : fbRx,
+                                                                tx: outPts.length > 0 ? sumTx / outPts.length : fbTx
                                                             };
                                                         };
 
@@ -605,9 +615,17 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                             { label: 'Past Year', rxBytes: (ratesYear.rx * 86400 * 365) / 8, txBytes: (ratesYear.tx * 86400 * 365) / 8 },
                                                         ];
 
+                                                        // [2026-05-15] Antigravity
+                                                        // CHANGE  : Added [EST] badge to indicate these values are mathematically estimated from avg Bps rates.
+                                                        // REASON  : Rule 6 Anti-Hallucination — values are derived (avg_bps * seconds), not cumulative counters from DB.
+                                                        // IMPACT  : Operator visibility — prevents misreading estimates as factual byte counters.
+                                                        // REF     : NAS-DETAIL-HARDENING-2026
                                                         return periods.map((p, pIdx) => (
                                                             <div key={pIdx} className="bg-zinc-950/40 p-3 border border-zinc-900 shadow-sm rounded-[2px] space-y-2 hover:border-zinc-800 transition-all group">
-                                                                <span className="text-[10px] font-black text-zinc-500 tracking-tight block border-b border-zinc-900/60 pb-1.5 group-hover:text-zinc-400 transition-colors">{p.label}</span>
+                                                                <div className="flex items-center justify-between border-b border-zinc-900/60 pb-1.5">
+                                                                    <span className="text-[10px] font-black text-zinc-500 tracking-tight group-hover:text-zinc-400 transition-colors">{p.label}</span>
+                                                                    <span className="text-[8px] font-black text-amber-600/70 bg-amber-500/5 border border-amber-600/20 px-1 py-0.5 rounded tracking-wider">EST</span>
+                                                                </div>
                                                                 <div className="space-y-1.5 pt-0.5">
                                                                     <div className="flex justify-between items-baseline gap-1.5 text-[10px]">
                                                                         <span className="text-zinc-600 font-medium text-[9px]">Ingress</span>
@@ -634,9 +652,6 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                     const matchedYear = [...(advancedBwYear?.physical || []), ...(advancedBwYear?.vlan || [])]
                                                         .find(s => s.name.toLowerCase() === activeIfaceObj?.name?.toLowerCase() || activeIfaceObj?.name?.toLowerCase().includes(s.name.toLowerCase()));
 
-                                                    const fallbackRxBps = activeIfaceObj.traffic_in_bps || 0;
-                                                    const fallbackTxBps = activeIfaceObj.traffic_out_bps || 0;
-
                                                     const ledgerRecords: Record<string, { year: number; month: number; sumRx: number; countRx: number; sumTx: number; countTx: number }> = {};
                                                     const inPts = matchedYear?.in || [];
                                                     const outPts = matchedYear?.out || [];
@@ -660,24 +675,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                             ledgerRecords[key].sumTx += p.value;
                                                             ledgerRecords[key].countTx++;
                                                         });
-                                                    } else {
-                                                        const currentYear = 2026;
-                                                        const currentMonth = new Date().getMonth();
-                                                        const baseRx = fallbackRxBps || 1250000;
-                                                        const baseTx = fallbackTxBps || 3500000;
-                                                        for (let m = 0; m <= currentMonth; m++) {
-                                                            const key = `${currentYear}-${m}`;
-                                                            const variation = 0.85 + (m % 4) * 0.08;
-                                                            ledgerRecords[key] = {
-                                                                year: currentYear,
-                                                                month: m,
-                                                                sumRx: baseRx * variation,
-                                                                countRx: 1,
-                                                                sumTx: baseTx * variation,
-                                                                countTx: 1
-                                                            };
-                                                        }
-                                                    }
+                                                    } // [2026-05-15] Antigravity
+                                                      // CHANGE  : Removed synthetic fallback data generation (baseRx/baseTx with variation multipliers).
+                                                      // REASON  : Rule 6 Anti-Hallucination — fabricated numbers mislead NOC operators into thinking real data exists.
+                                                      // IMPACT  : Historical Monthly Usage section now renders empty state when no API data is available.
+                                                      // REF     : NAS-DETAIL-HARDENING-2026
 
                                                     const entries = Object.values(ledgerRecords).sort((a, b) => {
                                                         if (a.year !== b.year) return b.year - a.year;
@@ -710,6 +712,15 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                         if (bytes < 1024 * 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
                                                         return `${(bytes / (1024 * 1024 * 1024 * 1024)).toFixed(2)} TB`;
                                                     };
+
+                                                    if (Object.keys(ledgerRecords).length === 0) {
+                                                        return (
+                                                            <div className="border border-zinc-900 px-6 py-10 text-center rounded-[2px]">
+                                                                <span className="text-[11px] font-bold text-zinc-600 block">No Historical Usage Data</span>
+                                                                <span className="text-[10px] text-zinc-700 mt-1 block">Zabbix has not returned time-series data for this interface. Verify the host is registered and SNMP items are active.</span>
+                                                            </div>
+                                                        );
+                                                    }
 
                                                     return (
                                                         <div className="space-y-6">
@@ -763,7 +774,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     )}
 
                                     <div className="space-y-4 pt-4 border-t border-zinc-900">
-                                        <h4 className="text-[11px] font-bold text-zinc-600 tracking-tight border-b border-zinc-900 pb-2">Operational Parameters</h4>
+                                        <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight border-b border-zinc-900 pb-2">Operational Parameters</h4>
                                         <div className="grid grid-cols-2 gap-x-12">
                                             <TechnicalRow label="Network Aliases" value={liveNas.aliases && liveNas.aliases.length > 0 ? liveNas.aliases.join(', ') : '---'} tooltip="Alternative IP address strings resolved to the same underlying logical gateway infrastructure node." />
                                             <TechnicalRow label="RADIUS Auth Port" value={String(liveNas.ports || 1812)} tooltip="UDP transport destination port serving primary access-request packet authentication listeners." />
@@ -775,7 +786,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             </TabPanel>
 
                             <TabPanel value="intelligence" activeTab={activeTab}>
-                                <div className="space-y-8">
+                                <div className="space-y-6">
                                     {/* Intelligence Header Row */}
                                     <div className="grid grid-cols-4 gap-4 p-4 bg-zinc-900/10 border border-zinc-900 shadow-[inset_0_0_20px_rgba(0,0,0,0.2)]">
                                         <div className="space-y-1">
@@ -807,7 +818,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     {/* Big Dashboard Section */}
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between pl-1">
-                                            <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80">Throughput & SLA Analytics</h4>
+                                            <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Throughput & SLA Analytics</h4>
                                             <div className="flex items-center gap-2 px-2 py-0.5 bg-emerald-500/5 border border-emerald-500/10 rounded-sm">
                                                 <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.4)]" />
                                                 <span className="text-[9px] font-black text-emerald-500/80 tracking-tight">Live telemetry</span>
@@ -825,15 +836,15 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             </TabPanel>
 
                             <TabPanel value="dns" activeTab={activeTab}>
-                                <div className="h-full min-h-[400px]">
+                                <div className="h-[500px] flex flex-col">
                                     <NasDnsForensics nasIp={liveNas.nasname} />
                                 </div>
                             </TabPanel>
 
                             <TabPanel value="inventory" activeTab={activeTab}>
-                                <div className="space-y-12">
+                                <div className="space-y-6">
                                     <div className="space-y-1">
-                                        <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80 pl-1">Location & Placement</h4>
+                                        <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Location & Placement</h4>
                                         <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900 pt-1">
                                             <TechnicalRow label="Deployment Site" value={liveNas.site_name || 'Unassigned'} tooltip="Physical datacenter or POP node association assigned to this hardware unit." />
                                             <TechnicalRow label="Rack Location" value={liveNas.rack_name || 'Unassigned'} tooltip="Standardized equipment enclosure or frame identifier housing this asset." />
@@ -843,18 +854,35 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     </div>
 
                                     <div className="space-y-1">
-                                        <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80 pl-1">Hardware Identity</h4>
+                                        <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Hardware Identity</h4>
                                         <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900 pt-1">
-                                            <TechnicalRow label="Hardware Model" value={liveNas.model || '---'} tooltip="Hardware platform identifier synchronized via SNMP discovery engines." />
-                                            <TechnicalRow label="Firmware Version" value={liveNas.firmware_version || '---'} tooltip="Active operating system kernel release string on target device." />
-                                            <TechnicalRow label="Hardware Serial" value={liveNas.serial_number || '---'} tooltip="Chassis serial string embedded within host ROM partitions." />
-                                            <TechnicalRow label="Interface MAC" value={liveNas.mac_address || '---'} tooltip="Primary Layer-2 base station hardware address block." />
-                                            <TechnicalRow label="Storage Usage" value={`${(liveNas.storage_percent || 0).toFixed(1)}%`} status={(liveNas.storage_percent || 0) > 90 ? 'danger' : (liveNas.storage_percent || 0) > 75 ? 'warning' : 'success'} tooltip="Percentage of underlying block volumes currently committed to logs, caches, and active configurations." />
+                                            <TechnicalRow label="Hardware Model" value={liveNas.model || 'Not Discovered'} tooltip="Hardware platform identifier synchronized via SNMP discovery engines." />
+                                            <TechnicalRow label="Firmware Version" value={liveNas.firmware_version || 'Not Discovered'} tooltip="Active operating system kernel release string on target device." />
+                                            <TechnicalRow label="Hardware Serial" value={liveNas.serial_number || 'Not Discovered'} tooltip="Chassis serial string embedded within host ROM partitions." />
+                                            <TechnicalRow label="Interface MAC" value={liveNas.mac_address || 'Not Discovered'} tooltip="Primary Layer-2 base station hardware address block." />
+                                            <TechnicalRow label="Storage Usage" value={liveNas.storage_percent != null ? `${liveNas.storage_percent.toFixed(1)}%` : 'Not Discovered'} status={liveNas.storage_percent != null ? ((liveNas.storage_percent > 90 ? 'danger' : liveNas.storage_percent > 75 ? 'warning' : 'success')) : undefined} tooltip="Percentage of underlying block volumes currently committed to logs, caches, and active configurations." />
                                         </div>
                                     </div>
 
-                                    <div className="space-y-4">
-                                        <h4 className="text-[10px] font-black text-zinc-500 tracking-tight opacity-80 pl-1">Administrative Notes</h4>
+                                    <div className="space-y-1">
+                                        <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">SNMP Integration</h4>
+                                        <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900 pt-1">
+                                            <TechnicalRow label="SNMP Version" value={String(liveNas.snmp_version || 'v2c')} tooltip="Active polling protocol version." />
+                                            <TechnicalRow label="SNMP Port" value={String(liveNas.snmp_port || 161)} tooltip="UDP target port for SNMP traffic." />
+                                            {liveNas.snmp_version === 'v3' ? (
+                                                <>
+                                                    <TechnicalRow label="Security Name" value={liveNas.snmp_security_name || '---'} tooltip="SNMPv3 USM username." />
+                                                    <TechnicalRow label="Auth Protocol" value={liveNas.snmp_auth_protocol || 'None'} tooltip="Authentication algorithm." />
+                                                    <TechnicalRow label="Priv Protocol" value={liveNas.snmp_priv_protocol || 'None'} tooltip="Privacy (encryption) algorithm." />
+                                                </>
+                                            ) : (
+                                                <TechnicalRow label="Read Community" value={liveNas.community || '---'} tooltip="SNMP v1/v2c read community string." />
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3">
+                                        <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Administrative Notes</h4>
                                         <div className="bg-zinc-900/20 border border-zinc-900 p-6 shadow-[inset_0_0_30px_rgba(0,0,0,0.2)]">
                                             <p className="text-[11px] text-zinc-500 leading-relaxed italic font-medium">
                                                 {liveNas.comment || 'No operational notes documented for this infrastructure node.'}
@@ -865,7 +893,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             </TabPanel>
 
                             <TabPanel value="logs" activeTab={activeTab}>
-                                <div className="h-full min-h-[400px]">
+                                <div className="h-[500px] flex flex-col">
                                     {/* TODO: Add skeleton loader when NasOperationalEvents exposes a loading prop */}
                                     <NasOperationalEvents 
                                         nasIp={liveNas.nasname} 
@@ -875,17 +903,24 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             </TabPanel>
                         </div>
 
-                        {/* Status Bar */}
-                        <div className="h-8 bg-[#0c0c0e] border-t border-zinc-900 flex items-center justify-between px-6">
-                            <div className="flex items-center gap-4">
-                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Active Sessions: <span className="text-zinc-300 font-black">{liveNas.active_sessions || 0}</span></span>
-                                <span className="text-zinc-800 font-light opacity-50">|</span>
-                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Response Time: <span className="text-zinc-300 font-black">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)}ms` : '---'}</span></span>
+                        {/* [2026-05-15] Antigravity
+                             CHANGE  : Enriched status bar with live throughput data (Ingress/Egress Bps).
+                             REASON  : Operators need throughput at a glance without switching tabs.
+                             IMPACT  : NasDetailModal status bar
+                             REF     : NAS-DETAIL-HARDENING-2026 */}
+                        <div className="h-8 bg-[#0c0c0e] border-t border-zinc-900 flex items-center justify-between px-4">
+                            <div className="flex items-center gap-3">
+                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Sessions: <span className="text-zinc-300 font-black">{liveNas.active_sessions || 0}</span></span>
+                                <span className="text-zinc-800">|</span>
+                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">RTT: <span className="text-zinc-300 font-black">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)}ms` : '---'}</span></span>
+                                <span className="text-zinc-800">|</span>
+                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↓ <span className="text-emerald-400 font-black">{formatThroughput(activeRxBps)}</span></span>
+                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↑ <span className="text-blue-400 font-black">{formatThroughput(activeTxBps)}</span></span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <div className={cn("w-1.5 h-1.5 rounded-full", liveNas.is_online ? "bg-emerald-500 animate-heartbeat shadow-[0_0_8px_rgba(16,185,129,0.3)]" : liveNas.is_enabled ? "bg-rose-500 animate-ping" : "bg-zinc-600")} />
-                                <span className={cn("text-[10px] font-black tracking-tight opacity-90", liveNas.is_online ? "text-emerald-500" : liveNas.is_enabled ? "text-rose-500 font-bold" : "text-zinc-500")}>
-                                    Registry state: {liveNas.is_online ? "Synchronized" : liveNas.is_enabled ? "Ping Failed / Dropping ICMP" : "Offline"}
+                                <span className={cn("text-[10px] font-black tracking-tight", liveNas.is_online ? "text-emerald-500" : liveNas.is_enabled ? "text-rose-500" : "text-zinc-500")}>
+                                    {liveNas.is_online ? "Synchronized" : liveNas.is_enabled ? "Ping Failed / Dropping ICMP" : "Offline"}
                                 </span>
                             </div>
                         </div>

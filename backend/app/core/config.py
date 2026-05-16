@@ -636,7 +636,7 @@ class Settings(BaseSettings):
     # [PERF] Connection pool monitoring
     DB_POOL_LOGGING: bool = False
     DB_POOL_PRE_PING: bool = True  # Test connections before use
-    DB_POOL_RECYCLE: int = 3600  # Recycle after 1 hour
+
 
     # ======================================================================
     # 11. GEO-LOCATION SERVICES (Security Context)

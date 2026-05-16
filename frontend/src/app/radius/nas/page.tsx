@@ -128,21 +128,8 @@ export default function NasPage() {
         } catch { }
     }, []);
 
-    const updateLiveTrend = useCallback(() => {
-        setTelemetryTrend(prev => {
-            const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
-            const totalSessions = nasList.reduce((acc, n) => acc + (n.active_sessions || 0), 0);
-            
-            const traffic = [...prev.traffic];
-            const sessions = [...prev.sessions];
-            
-            // Update the LAST point with current live data
-            if (traffic.length > 0) traffic[traffic.length - 1] = totalBps / 1000000;
-            if (sessions.length > 0) sessions[sessions.length - 1] = totalSessions;
-            
-            return { traffic, sessions };
-        });
-    }, [nasList]);
+    // Removed destructive updateLiveTrend function that caused data races
+
 
     // Initial fetch
     useEffect(() => {
@@ -211,28 +198,26 @@ export default function NasPage() {
         }, [])
     });
 
-    // [FALLBACK] Adaptive Polling Cadence (Scalable from Live Stream to 60s intervals)
+    // [FALLBACK] Adaptive Polling Cadence
     useEffect(() => {
         const ms = parseInt(refreshCadence, 10) * 1000;
         const interval = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 void fetchNas({ silent: true });
-                updateLiveTrend();
             }
         }, ms);
         return () => clearInterval(interval);
-    }, [fetchNas, updateLiveTrend, refreshCadence]);
+    }, [fetchNas, refreshCadence]);
 
-    // [STABLE TREND] 1h Interval to push new data points
+    // [STABLE TREND] 15m Interval to re-sync historical data from API
     useEffect(() => {
         const interval = setInterval(() => {
-            setTelemetryTrend(prev => ({
-                traffic: [...prev.traffic, prev.traffic[prev.traffic.length - 1] || 0].slice(-15),
-                sessions: [...prev.sessions, prev.sessions[prev.sessions.length - 1] || 0].slice(-15)
-            }));
-        }, 60 * 60 * 1000); 
+            if (document.visibilityState === 'visible') {
+                void fetchTrendData();
+            }
+        }, 15 * 60 * 1000); 
         return () => clearInterval(interval);
-    }, []);
+    }, [fetchTrendData]);
 
     // Derive activeNas synchronized with live inventory updates declaratively
     const liveActiveNas = useMemo(() => {
@@ -392,24 +377,45 @@ export default function NasPage() {
                     {/* 1. Observability Grid (Minimalist Stats) */}
                     <section className="bg-[#111113] border-b border-zinc-800/30">
                         {(() => {
-                            const calcChange = (arr: number[]) => {
-                                if (arr.length < 2) return 0;
-                                const current = arr[arr.length - 1];
-                                const previous = arr[arr.length - 2];
+                            /**
+                             * Hardened NOC Trend Calculation
+                             * @param liveValue Current instantaneous snapshot
+                             * @param historicalArr Hourly aggregate array
+                             * @param noiseFloor Threshold below which data is treated as 0
+                             */
+                            const calcTrend = (liveValue: number, historicalArr: number[], noiseFloor: number) => {
+                                if (historicalArr.length < 3) return 0;
                                 
-                                if (previous === 0) {
-                                    return current > 0 ? 100 : 0;
-                                }
-                                
-                                return ((current - previous) / previous) * 100;
+                                // 1. Baseline Averaging (3-hour window)
+                                // Use points Hour-3, Hour-2, and Hour-1 for a stable reference
+                                const baselinePoints = historicalArr.slice(-4, -1);
+                                const avgBaseline = baselinePoints.reduce((a, b) => a + b, 0) / baselinePoints.length;
+
+                                // 2. Noise Floor Filtering
+                                const normalizedLive = liveValue < noiseFloor ? 0 : liveValue;
+                                const normalizedBaseline = avgBaseline < noiseFloor ? 0 : avgBaseline;
+
+                                // 3. Deterministic Comparison
+                                if (normalizedBaseline === 0) return normalizedLive > 0 ? 100 : 0;
+                                return ((normalizedLive - normalizedBaseline) / normalizedBaseline) * 100;
+                            };
+
+                            // Convert live Bps to Mbps to match historical API unit
+                            const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
+                            const liveTrafficMbps = totalBps / 1000000;
+
+                            // HYBRID TREND: Append the current live snapshot as the last point for visual movement
+                            const liveTelemetryTrend = {
+                                traffic: [...telemetryTrend.traffic, liveTrafficMbps].slice(-15),
+                                sessions: [...telemetryTrend.sessions, stats.sessions].slice(-15)
                             };
 
                             return (
                                 <NasObservabilityGrid 
                                     stats={stats} 
-                                    telemetryTrend={telemetryTrend} 
-                                    trafficChange={calcChange(telemetryTrend.traffic).toFixed(1)}
-                                    sessionsChange={calcChange(telemetryTrend.sessions).toFixed(1)}
+                                    telemetryTrend={liveTelemetryTrend} 
+                                    trafficChange={calcTrend(liveTrafficMbps, telemetryTrend.traffic, 0.1).toFixed(1)}
+                                    sessionsChange={calcTrend(stats.sessions, telemetryTrend.sessions, 1).toFixed(1)}
                                 />
                             );
                         })()}

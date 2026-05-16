@@ -23,6 +23,7 @@ pub struct FlowKey {
     pub src_port: u16,
     pub dst_port: u16,
     pub protocol: u8,
+    pub nas_id: Option<i32>,
 }
 
 /// Aggregated flow statistics
@@ -32,6 +33,7 @@ pub struct AggregatedFlow {
     pub packets: u64,
     pub bytes: u64,
     pub flow_count: u32,
+    pub nas_id: Option<i32>,
     #[allow(dead_code)] // Used for flow timeline reporting
     pub first_seen: u32,
     pub last_seen: u32,
@@ -62,6 +64,7 @@ impl TimeBucket {
             src_port: flow.src_port,
             dst_port: flow.dst_port,
             protocol: flow.protocol,
+            nas_id: flow.nas_id,
         };
 
         let entry = self
@@ -70,6 +73,7 @@ impl TimeBucket {
             .or_insert_with(|| AggregatedFlow {
                 key: Some(key),
                 first_seen: flow.timestamp,
+                nas_id: flow.nas_id,
                 ..Default::default()
             });
 
@@ -276,11 +280,12 @@ mod tests {
             src_port: 12345,
             dst_port: 80,
             protocol: proto,
-            packets,
             bytes,
+            packets,
             tcp_flags: 0,
-            timestamp: 1_700_000_000,
-            exporter: Ipv4Addr::new(10, 0, 0, 254),
+            timestamp: 0,
+            exporter: Ipv4Addr::UNSPECIFIED,
+            nas_id: None,
         }
     }
 
@@ -299,6 +304,7 @@ mod tests {
             tcp_flags: 0,
             timestamp: 1234567890,
             exporter: Ipv4Addr::new(192, 168, 1, 254),
+            nas_id: None,
         };
 
         bucket.add_flow(&flow);

@@ -123,6 +123,11 @@ export interface Nas {
     community: string | null;
     snmp_version: string;
     snmp_port: number;
+    snmp_security_name: string | null;
+    snmp_auth_protocol: string | null;
+    snmp_auth_password: string | null;
+    snmp_priv_protocol: string | null;
+    snmp_priv_password: string | null;
     zabbix_host_id: string | null;
     is_monitored: boolean;
     is_enabled: boolean;

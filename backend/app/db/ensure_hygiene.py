@@ -95,18 +95,18 @@ async def verify_hygiene() -> None:
 
     if issues:
         logger.error("hygiene.check.failed", issues=issues)
-        print("\n[!] Hygiene Check FAILED:")  # noqa: T201
+        print("\n[!] Hygiene Check FAILED:")
         for issue in issues:
-            print(f" - {issue}")  # noqa: T201
+            print(f" - {issue}")
         sys.exit(1)
 
     logger.info("hygiene.check.passed")
-    print("\n[+] Hygiene Check PASSED")  # noqa: T201
+    print("\n[+] Hygiene Check PASSED")
 
 
 if __name__ == "__main__":
     try:
         asyncio.run(verify_hygiene())
     except Exception as e:
-        print(f"Error: {e}")  # noqa: T201
+        print(f"Error: {e}")
         sys.exit(1)

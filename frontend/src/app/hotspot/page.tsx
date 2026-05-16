@@ -407,7 +407,7 @@ export default function HotspotDashboard() {
                         <Button variant="ghost" size="sm" onClick={() => router.push('/radius/sessions')} className="text-xs h-8 text-foreground-muted hover:text-foreground">View Trace</Button>
                     </div>
                     <ScrollArea className="flex-1 p-3 max-h-[400px]">
-                        <SessionMonitor title="Live Auth Sessions" compact showMetrics={false} />
+                        <SessionMonitor title="Live Auth Sessions" compact />
                     </ScrollArea>
                     <div className="p-4 border-t border-border/50 bg-surface-2/50">
                         <Button

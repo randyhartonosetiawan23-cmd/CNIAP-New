@@ -1,92 +1,76 @@
-# ADR-008: CNIAP Icon Architecture & Contextual System
+# ADR-008: CNIAP Universal Icon Architecture (IBM Carbon Standard)
 
-**Date:** 2026-05-14  
-**Status:** ✅ APPROVED  
+**Date:** 2026-05-15  
+**Status:** ✅ APPROVED (UPGRADED)  
 **Author:** Antigravity / engineer@sistem.id  
-**Context:** Standardizing the "Three Pillar" icon strategy for CNIAP Enterprise.
+**Context:** Standardizing on a single icon library (IBM Carbon) for absolute consistency across Light and Dark modes.
 
 ---
 
 ## 1. Background & Problem Statement
 
-CNIAP v3.0 previously used a mix of `@tabler/icons-react` and `lucide-react` without a strict contextual boundary. This resulted in:
-1. **Visual Inconsistency**: Differing stroke widths (2px vs 1.5px) and design philosophies.
-2. **Cognitive Overload**: The user cannot distinguish between "Navigation", "Technical Data", and "Generic Actions" at a glance.
-3. **Architecture Gap**: The UI didn't reflect the underlying **Triad Architecture** (Python Orchestrator / Go Control Plane / Rust Data Plane).
+CNIAP previously attempted a "Multi-Pillar" icon strategy (Phosphor for Nav, Carbon for Hardware, Lucide for Actions). While organized, this still introduced:
+1. **Visual Friction**: Small differences in geometric "feel" between libraries.
+2. **Maintenance Overhead**: Managing three separate icon dependencies and prop-types.
+3. **Theming Ambiguity**: Inconsistent behavior of DuoTone icons during Light/Dark mode transitions.
 
-## 2. The Five Pillar Strategy (Modular)
+## 2. The Universal Carbon Strategy (Full IBM)
 
-To align the UI with the system's "Task Division", we implement a modular directory-based icon system in `@/components/ui/icons/`.
+To achieve "Industrial-Grade" visual integrity, CNIAP now mandates **IBM Carbon** as the sole icon provider for all UI contexts.
 
-### Pillar 1: Orchestration & Navigation (Phosphor DuoTone)
-- **Engine Reference**: Orchestration Core (Python/FastAPI).
-- **Scope**: Sidebar Navigation, Top-level management.
-- **Tuning**: Weight: `duotone`, Size: `20`.
+### Pillar 1: Universal Navigation & Management
+- **Scope**: Sidebar, Header, Breadcrumbs.
+- **Library**: `@carbon/icons-react`.
+- **Constraint**: Rigid 22px/24px framing for stability.
 
-### Pillar 2: Hardware & Infrastructure (IBM Carbon)
-- **Engine Reference**: Data Plane Core (Rust/SNMP).
-- **Scope**: Physical entities (Router, Switch), Technical components.
-- **Tuning**: Locked to grid (16px/20px).
+### Pillar 2: Technical & Infrastructure
+- **Scope**: NAS Inventory, Topology, Data Tables.
+- **Library**: `@carbon/icons-react`.
+- **Constraint**: Locked to IBM's 32px-based grid for maximum precision.
 
-### Pillar 3: Control & Operations (Lucide)
-- **Engine Reference**: Control Plane Core (Go/CoA).
-- **Scope**: Interactive buttons, Generic triggers.
-- **Tuning**: Mandatory `strokeWidth={1.5}`.
-
-### Pillar 4: Manufacturer Branding (VendorIcon)
-- **Scope**: Vendor logos (MikroTik, Cisco, Ubiquiti).
-- **Rationale**: Elevates Asset Inventory to NOC-grade professional branding.
-
-### Pillar 5: Semantic Health (StatusIcon)
-- **Scope**: Live status, Connectivity health, Pulse animations.
-- **Rationale**: Centralizes all health-related UI logic and animations.
+### Pillar 3: Actions & Operations
+- **Scope**: Inline buttons, Modals, Triggers.
+- **Library**: `@carbon/icons-react`.
+- **Constraint**: Standardized sizing (16px) for high-density action bars.
 
 ---
 
-## 3. Decision Matrix
+## 3. Dual-Theme Compliance (Light & Dark)
 
-| Context | Icon Component | Library/Logic |
-|---------|----------------|---------------|
-| **Sidebar Nav** | `NavIcon` | Phosphor DuoTone |
-| **Asset Type** | `HardwareIcon` | IBM Carbon |
-| **Manufacturer** | `VendorIcon` | Mapping + Carbon |
-| **Health State** | `StatusIcon` | Semantic Logic |
-| **User Actions** | `ActionIcon` | Lucide (1.5px) |
+The system must maintain 100% legibility in both themes:
+- **Dark Mode**: High-contrast white/zinc-100 icons on deep surfaces.
+- **Light Mode**: High-density charcoal/zinc-900 icons on clean surfaces.
+- **Implementation**: Icons must use CSS-class-based coloring (e.g., `text-foreground/70`) instead of hardcoded hex values.
 
 ---
 
-## 4. Implementation Rules (Modular)
+## 4. Implementation Rules
 
-All icons must be imported from `@/components/ui/icons`:
-
-1. `<NavIcon icon={Icon} />`: Forces DuoTone and centralized sizing.
-2. `<HardwareIcon icon={Icon} />`: Precise grid alignment.
-3. `<ActionIcon icon={Icon} />`: Sharp 1.5px strokes.
-4. `<VendorIcon vendor="MikroTik" />`: Automatic logo mapping.
-5. `<StatusIcon status="operational" pulse />`: Standardized health pulse.
+1. **Strict Importer**: All icons must be imported from `@carbon/icons-react`. No exceptions for Phosphor or Lucide in production.
+2. **Prop Standards**: Components like `NavIcon` and `ActionIcon` must provide a consistent interface for Carbon components (handling `size` and `className` only).
+3. **Semantic Mapping**: Use icons that match the "NOC Engineering" vocabulary (e.g., `Identification` instead of `User`).
 
 ---
 
 ## 5. Consequences
 
 ### Positive ✅
-- **Visual Parity**: CNIAP now feels like an industrial-grade NMS (Cisco/Datadog level).
-- **Mental Mapping**: Users instinctively know that a DuoTone icon means "Change Room" and a sharp Carbon icon means "Inspect Hardware".
-- **Maintainability**: Centralized tuning in `Icon.tsx`.
+- **Total Consistency**: The UI feels like a single, cohesive industrial instrument.
+- **Zero Jitter**: Standardized grid alignment across all library usages.
+- **Optimized Bundle**: Single dependency allows for more efficient tree-shaking and caching.
 
 ### Negative ⚠️
-- **Bundle Size**: Requires loading three small icon libraries instead of one.
-- **Migration Effort**: Requires updating ~40+ pages and `navigation.config.ts`.
-- **Learning Curve**: Developers must follow the decision matrix rather than picking random icons.
+- **Migration Debt**: Requires replacing all remaining Phosphor/Lucide icons in the feature modules.
+- **Rigidness**: Some "playful" icons from Phosphor are lost, replaced by more formal alternatives.
 
 ---
 
 ## 6. Verification
 
-- [ ] `tsc --noEmit` validation for new Icon types.
-- [ ] Visual audit of Sidebar vs Table row density.
-- [ ] Verification of `strokeWidth={1.5}` parity between Lucide and Carbon.
+- [ ] Audit all feature modules for non-Carbon imports.
+- [ ] Verify Light/Dark mode contrast ratios (WCAG AAA standard).
+- [ ] Ensure all `NavIcon` instances utilize `memo` for transition performance.
 
 ---
 **Status:** Approved by Engineering Lead
-**Ref:** CNIAP-ICON-GOVERNANCE-2026
+**Ref:** CNIAP-ICON-TOTAL-CARBON-2026

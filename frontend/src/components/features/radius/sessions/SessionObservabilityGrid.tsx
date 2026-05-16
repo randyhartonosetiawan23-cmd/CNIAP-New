@@ -10,8 +10,6 @@ import React from 'react';
 import { TrendWidget } from '@/components/ui/TrendWidget';
 import { 
     IconUsers, 
-    IconActivity, 
-    IconBolt, 
     IconNetwork,
     IconArrowUpRight,
     IconArrowDownLeft

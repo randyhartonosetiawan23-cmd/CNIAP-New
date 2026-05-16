@@ -3,6 +3,7 @@ Purpose: Real-time dashboard widgets and system health monitoring
 """
 
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
@@ -114,6 +115,7 @@ class ExecutiveSummary(BaseModel):
     auth_success_rate: float
     alerts_count: int = 0
     uptime_percent: float = 100.0
+    ai_context: dict[str, Any] | None = Field(default=None, description="AI Intelligence Context")
 
 
 # ==============================================================================

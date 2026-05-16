@@ -26,6 +26,7 @@ from typing import Any, Self
 from structlog import get_logger
 
 from app.core.cache import cache
+from app.domains.ai.reasoning_engine import Signal, reasoning_engine
 from app.domains.ai.schemas import (
     AIInsight,
     AnomalyEvent,
@@ -274,6 +275,28 @@ class AIOrchestrator:
                 recommendations,
                 network_health_score,
             )
+
+            # [PHASE 2 INTEGRATION] AI Reasoning & Active Defense
+            # Convert anomalies to signals and feed into reasoning engine for remediation
+            try:
+                ai_signals = []
+                for anomaly in security_posture.anomalies:
+                    ai_signals.append(Signal(
+                        source="ai_ml",
+                        severity=anomaly.severity,
+                        entity_id=anomaly.username or anomaly.source_ip or "unknown",
+                        message=anomaly.description,
+                        timestamp=anomaly.timestamp,
+                        metadata=anomaly.model_dump(),
+                    ))
+
+                if ai_signals:
+                    # analyze_with_ml will trigger trigger_remediation (CoA) for criticals
+                    await reasoning_engine.analyze_with_ml(ai_signals)
+                    logger.info("ai.reasoning.signals_processed", count=len(ai_signals))
+            except Exception as e:
+                logger.exception("ai.reasoning.integration_failed", error=str(e))
+
 
             # Calculate overall risk level
             risk_level = self._calculate_risk_level(

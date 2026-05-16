@@ -12,7 +12,6 @@ import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
     IconShieldLock as Shield,
     IconBolt as Zap,
-    IconClock as Clock,
     IconLayersIntersect as Layers,
     IconSettings as Settings,
     IconTrash as Trash,

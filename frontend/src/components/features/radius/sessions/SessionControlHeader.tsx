@@ -14,7 +14,6 @@ import {
     IconHistory,
     IconSearch,
     IconActivity,
-    IconBolt
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
@@ -40,7 +39,7 @@ export function SessionControlHeader({
     onRefresh,
     onCleanup,
     onExport,
-    onHistoryToggle,
+    onHistoryToggle: _onHistoryToggle,
     isRefreshing,
     isApiHealthy = true,
     lastSyncTime,

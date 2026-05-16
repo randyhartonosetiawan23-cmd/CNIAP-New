@@ -108,7 +108,7 @@ impl FlowWriter {
 
         // Build bulk insert query
         let mut query = format!(
-            "INSERT INTO {} (time, src_ip, dst_ip, src_port, dst_port, protocol, packets, bytes, flow_count) VALUES ",
+            "INSERT INTO {} (time, src_ip, dst_ip, src_port, dst_port, protocol, bytes, packets, device_id) VALUES ",
             table
         );
 
@@ -125,9 +125,9 @@ impl FlowWriter {
                     key.src_port,
                     key.dst_port,
                     key.protocol,
-                    flow.packets,
                     flow.bytes,
-                    flow.flow_count
+                    flow.packets,
+                    flow.nas_id.unwrap_or(0)
                 ));
                 values.push(());
             }

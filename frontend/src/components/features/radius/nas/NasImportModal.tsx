@@ -1,8 +1,8 @@
-// [2026-05-10] Antigravity
-// CHANGE  : Redesigned Batch Node Ingestion into a centered 'WinBox-style' Modal
-// REASON  : User feedback: align Import UX with NAS Create/Detail (WinBox style) for consistency
-// IMPACT  : NAS Bulk Provisioning flow; improved industrial operational UX
-// REF     : WINBOX-UX-REDESIGN, NOC-GRADE-UI
+// [2026-05-15] Antigravity / engineer@sistem.id
+// CHANGE  : Migrated NasImportModal from @tabler/icons-react → @carbon/icons-react
+// REASON  : ADR-008 Total Carbon compliance
+// IMPACT  : NAS import modal icons
+// REF     : ADR-008
 
 "use client";
 
@@ -16,16 +16,16 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Label } from "@/components/ui/Label";
-import { 
-    IconCheck as Check,
-    IconUpload as Upload,
-    IconFileSpreadsheet,
-    IconListDetails,
-    IconBulb,
-    IconX as X,
-    IconDownload as Download,
-    IconAlertCircle as AlertCircle
-} from '@tabler/icons-react';
+import {
+    Checkmark,
+    Upload,
+    Table,
+    List,
+    Idea,
+    Close,
+    Download,
+    Warning
+} from '@carbon/icons-react';
 import { importNasBulk, getNasImportTemplate, exportNasXlsx } from '@/services/radius-api';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
@@ -123,9 +123,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
     };
 
     const navTabs = [
-        { id: 'import', label: 'Batch Provisioning', icon: <Upload size={14} /> },
-        { id: 'templates', label: 'Orchestration Schemas', icon: <IconFileSpreadsheet size={14} /> },
-        { id: 'export', label: 'Inventory Export', icon: <Download size={14} /> }
+        { id: 'import', label: 'Bulk Import', icon: <Upload size={14} /> },
+        { id: 'templates', label: 'Import Templates', icon: <Table size={14} /> },
+        { id: 'export', label: 'Registry Export', icon: <Download size={14} /> }
     ];
 
     return (
@@ -140,12 +140,12 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                             <Upload size={14} className="stroke-[2.5px]" />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
-                            Infrastructure Orchestration: Registry Maintenance
+                            NAS Registry Maintenance: Bulk Import
                         </span>
                     </div>
                     <div className="flex items-center gap-1">
                         <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group">
-                            <X size={14} className="text-zinc-400 group-hover:text-rose-500" />
+                            <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
                         </DialogClose>
                     </div>
                 </div>
@@ -186,8 +186,8 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                     {!result ? (
                                         <>
                                             <div className="space-y-1">
-                                                <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Batch Provisioning Protocol</h3>
-                                                <p className="text-[11px] text-zinc-500 font-medium">Upload infrastructure manifests in CSV or XLSX format for automated provisioning.</p>
+                                                <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Bulk Asset Ingestion</h3>
+                                                <p className="text-[11px] text-zinc-500 font-medium">Upload infrastructure manifests in CSV or XLSX format for automated registry updates.</p>
                                             </div>
 
                                             <div
@@ -228,7 +228,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                     "w-16 h-16 rounded-none flex items-center justify-center transition-transform group-hover:scale-110",
                                                     file ? "bg-emerald-500/20 text-emerald-500" : "bg-zinc-900 text-zinc-500"
                                                 )}>
-                                                    {file ? <Check className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
+                                                    {file ? <Checkmark className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
                                                 </div>
 
                                                 <div className="flex flex-col items-center text-center gap-1">
@@ -320,7 +320,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                             {activeTab === 'templates' && (
                                 <div className="space-y-6">
                                     <div className="space-y-1">
-                                        <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Provisioning Templates</h3>
+                                        <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Import Templates</h3>
                                         <p className="text-[11px] text-zinc-500 font-medium">Download standardized schemas to ensure error-free infrastructure ingestion.</p>
                                     </div>
 
@@ -330,7 +330,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                             className="p-6 bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-all flex flex-col items-center gap-3 group"
                                         >
                                             <div className="w-12 h-12 bg-zinc-800 flex items-center justify-center text-zinc-400 group-hover:text-emerald-400 transition-colors">
-                                                <IconFileSpreadsheet size={24} />
+                                                <Table size={24} />
                                             </div>
                                             <div className="flex flex-col items-center">
                                                 <span className="text-[11px] font-bold text-zinc-100">Microsoft Excel (.xlsx)</span>
@@ -342,7 +342,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                             className="p-6 bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-all flex flex-col items-center gap-3 group"
                                         >
                                             <div className="w-12 h-12 bg-zinc-800 flex items-center justify-center text-zinc-400 group-hover:text-amber-400 transition-colors">
-                                                <IconListDetails size={24} />
+                                                <List size={24} />
                                             </div>
                                             <div className="flex flex-col items-center">
                                                 <span className="text-[11px] font-bold text-zinc-100">Comma Separated Values (.csv)</span>
@@ -353,7 +353,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
                                     <div className="p-5 bg-primary/5 border border-primary/10 flex gap-4">
                                         <div className="p-2 bg-primary/10 h-fit">
-                                            <IconBulb className="w-4 h-4 text-primary" />
+                                            <Idea className="w-4 h-4 text-primary" />
                                         </div>
                                         <div className="space-y-1">
                                             <span className="text-[11px] font-bold text-primary/90">Operational guidance</span>
@@ -390,14 +390,14 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="p-4 bg-zinc-900/40 border border-zinc-800 flex items-center gap-3">
-                                            <Check size={18} className="text-emerald-500" />
+                                            <Checkmark size={18} className="text-emerald-500" />
                                             <div className="flex flex-col">
                                                 <span className="text-[10px] font-bold text-zinc-300 leading-none">Telemetry Included</span>
                                                 <span className="text-[9px] text-zinc-600 font-medium mt-1">Health & performance logs</span>
                                             </div>
                                         </div>
                                         <div className="p-4 bg-zinc-900/40 border border-zinc-800 flex items-center gap-3">
-                                            <AlertCircle size={18} className="text-rose-500" />
+                                            <Warning size={18} className="text-rose-500" />
                                             <div className="flex flex-col">
                                                 <span className="text-[10px] font-bold text-zinc-300 leading-none">Security Masking</span>
                                                 <span className="text-[9px] text-zinc-600 font-medium mt-1">Secrets are masked by default</span>
@@ -423,9 +423,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         onClick={handleUpload}
                                         disabled={!file || isUploading}
                                         isLoading={isUploading}
-                                        className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
+                                        className="h-8 px-6 bg-zinc-300 hover:bg-white text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
                                     >
-                                        Start Ingestion
+                                        Execute Import
                                     </Button>
                                 </>
                             )}

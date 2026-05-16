@@ -91,6 +91,13 @@ async def validation_exception_handler(
 ) -> JSONResponse:
     """Standardize validation errors (422) for the API.
     """
+    # [DIAGNOSTIC] Log validation errors to backend for debugging 422 issues
+    logger.warning(
+        "validation_error",
+        path=request.url.path,
+        method=request.method,
+        errors=exc.errors(),
+    )
     return StandardJSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         message="Validation Error",

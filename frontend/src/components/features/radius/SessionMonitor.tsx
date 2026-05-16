@@ -19,13 +19,11 @@ import {
 import { useActiveSessions } from '@/hooks/useActiveSessions';
 import { formatBytes, formatDuration } from '@/lib/formatters';
 import type { ActiveSession } from '@/services/radius-api';
-import { cn } from '@/lib/utils';
 
 interface SessionMonitorProps {
     title?: string;
     username?: string;
     nas_ip?: string;
-    showMetrics?: boolean;
     compact?: boolean;
 }
 
@@ -33,7 +31,6 @@ export function SessionMonitor({
     title = "Active Orchestration",
     username,
     nas_ip,
-    showMetrics = false, // Default to false as it's now in the page-level grid
     compact = false
 }: SessionMonitorProps) {
     const { 

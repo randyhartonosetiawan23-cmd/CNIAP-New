@@ -25,7 +25,7 @@ async def admin_token_headers(async_client: AsyncClient, superuser) -> dict[str,
         json=login_data,
     )
     if response.status_code != 200:
-        print(f"Login failed: {response.status_code} - {response.text}")  # noqa: T201
+        print(f"Login failed: {response.status_code} - {response.text}")
     assert response.status_code == 200
     tokens = response.json()
     return {

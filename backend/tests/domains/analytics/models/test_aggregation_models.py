@@ -8,13 +8,14 @@
 #       app/db/timescale.py, not Alembic migrations.
 # ==============================================================================
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 from app.domains.analytics.models.aggregation_models import (
     AnalyticsDailyUsage,
     AnalyticsHourlyUsage,
 )
+from pydantic import ValidationError
 
 # ==============================================================================
 # Instantiation Tests
@@ -26,7 +27,7 @@ class TestAnalyticsHourlyUsage:
 
     def test_create_instance(self):
         usage = AnalyticsHourlyUsage.model_construct(
-            bucket=datetime(2025, 1, 15, 10, 0, 0),
+            bucket=datetime(2025, 1, 15, 10, 0, 0, tzinfo=UTC),
             username="student01",
             nas_ip="10.0.0.1",
             total_upload=1024000,
@@ -42,7 +43,7 @@ class TestAnalyticsHourlyUsage:
     def test_composite_primary_key_fields(self):
         """Verify bucket + username + nas_ip form composite PK."""
         usage = AnalyticsHourlyUsage.model_construct(
-            bucket=datetime(2025, 1, 15, 10),
+            bucket=datetime(2025, 1, 15, 10, tzinfo=UTC),
             username="user1",
             nas_ip="10.0.0.1",
             total_upload=0,
@@ -57,7 +58,7 @@ class TestAnalyticsHourlyUsage:
     def test_frozen_config(self):
         """AnalyticsHourlyUsage is frozen (immutable read-only view)."""
         usage = AnalyticsHourlyUsage.model_construct(
-            bucket=datetime(2025, 1, 15, 10),
+            bucket=datetime(2025, 1, 15, 10, tzinfo=UTC),
             username="u",
             nas_ip="1.1.1.1",
             total_upload=0,
@@ -66,7 +67,7 @@ class TestAnalyticsHourlyUsage:
             avg_duration=0.0,
         )
         # Frozen models should raise on attribute assignment
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             usage.total_upload = 999
 
     def test_table_name(self):
@@ -83,7 +84,7 @@ class TestAnalyticsDailyUsage:
 
     def test_create_instance(self):
         usage = AnalyticsDailyUsage.model_construct(
-            day_bucket=datetime(2025, 1, 15),
+            day_bucket=datetime(2025, 1, 15, tzinfo=UTC),
             username="staff01",
             nas_ip="10.0.0.2",
             total_upload=10240000,
@@ -96,7 +97,7 @@ class TestAnalyticsDailyUsage:
 
     def test_frozen_config(self):
         usage = AnalyticsDailyUsage.model_construct(
-            day_bucket=datetime(2025, 1, 15),
+            day_bucket=datetime(2025, 1, 15, tzinfo=UTC),
             username="u",
             nas_ip="1.1.1.1",
             total_upload=0,
@@ -104,7 +105,7 @@ class TestAnalyticsDailyUsage:
             total_sessions=0,
             avg_duration=0.0,
         )
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             usage.total_download = 999
 
     def test_table_name(self):

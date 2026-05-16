@@ -12,17 +12,13 @@ import { DataTable, type Column } from '@/components/ui/DataTable';
 import { 
     IconShieldLock, 
     IconBolt as IconZap, 
-    IconChevronRight, 
-    IconActivity,
-    IconHistory,
     IconChevronLeft,
     IconChevronRight as IconChevronRightTabler,
     IconSettings
 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import type { PolicyRule } from '@/services/policy-api';
-import { PolicyEffectBadge, PolicyStatusBadge } from "@/components/ui/PolicyChip";
-import { Badge } from "@/components/ui/Badge";
+import { PolicyEffectBadge } from "@/components/ui/PolicyChip";
 
 interface PolicyTableProps {
     data: PolicyRule[];
@@ -96,7 +92,7 @@ export function PolicyTable({
             accessorKey: 'effect',
             cell: (p) => (
                 <div className="flex items-center gap-2 min-w-[100px]">
-                    <PolicyEffectBadge effect={p.effect as any} size="sm" />
+                    <PolicyEffectBadge effect={p.effect as 'permit' | 'deny'} size="sm" />
                 </div>
             )
         },

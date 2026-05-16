@@ -7,19 +7,20 @@
 // REF     : ADR-008
 
 import React, { memo } from "react";
-import type { IconProps as PhosphorProps } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
-interface NavIconProps extends PhosphorProps {
+interface NavIconProps {
   icon: React.ElementType;
+  className?: string;
+  size?: number | string;
+  [key: string]: unknown;
 }
 
-function NavIconComponent({ icon: Icon, className, size = 20, weight = "duotone", ...props }: NavIconProps) {
+function NavIconComponent({ icon: Icon, className, size = 20, ...props }: NavIconProps) {
   if (!Icon) return null;
   
   return (
     <Icon
-      weight={weight}
       size={size}
       className={cn("shrink-0 transition-all duration-200", className)}
       {...props}

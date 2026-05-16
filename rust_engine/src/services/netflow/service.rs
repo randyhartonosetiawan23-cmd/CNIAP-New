@@ -22,6 +22,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
+// use tracing::{error, info, warn};
 // const BATCH_SIZE: usize = 1000;
 // const FLUSH_INTERVAL_SECS: u64 = 1;
 
@@ -131,6 +132,7 @@ impl NetflowService {
 
         let mut buf = [0u8; 4096];
         loop {
+            println!("[DEBUG-LOOP] Waiting for packet...");
             match socket.recv_from(&mut buf).await {
                 Ok((size, source)) => {
                     let data = &buf[..size];
@@ -139,12 +141,32 @@ impl NetflowService {
                     crate::metrics::inc_packets();
                     crate::metrics::inc_bytes(size as u32);
 
+                    println!("[DEBUG-RECEIVE] Received {} bytes from {}", size, source);
                     let logs = Self::parse_netflow_with_parser(&parser, data, source);
+                    println!("[DEBUG-PARSE] Parsed {} logs", logs.len());
+                    // Look up NAS ID for this exporter
+                    let mut nas_id = None;
+                    if let Some(ref cache) = self.cache_client {
+                        let lookup_key = format!("nas:lookup:ip:{}", source.ip());
+                        match cache.get::<i32>(&lookup_key).await {
+                            Ok(Some(id)) => {
+                                nas_id = Some(id);
+                                println!("[DEBUG-NAS] Resolved NAS ID {} for exporter {}", id, source.ip());
+                            },
+                            Ok(None) => {
+                                println!("[DEBUG-NAS] NAS lookup failed for exporter {}: key {} not found", source.ip(), lookup_key);
+                            },
+                            Err(e) => {
+                                println!("[DEBUG-NAS] Redis error during NAS lookup for {}: {:?}", source.ip(), e);
+                            }
+                        }
+                    }
+
                     let mut parsed_flows = Vec::with_capacity(logs.len());
 
                     for log in logs {
                         // [NEW] Run anomaly detection on each flow
-                        let parsed = Self::netflow_log_to_parsed_flow(&log, source);
+                        let parsed = Self::netflow_log_to_parsed_flow(&log, source, nas_id);
                         let anomalies = anomaly_detector.check_flow(&parsed);
 
                         // Publish anomalies to RabbitMQ if detected
@@ -155,7 +177,6 @@ impl NetflowService {
                         }
 
                         parsed_flows.push(parsed);
-                        // tx channel ditiadakan karena data dikirim penuh ke aggregator.
                     }
 
                     // Send to aggregator
@@ -171,7 +192,7 @@ impl NetflowService {
     }
 
     /// Convert NetFlowLog to ParsedFlow for anomaly detection
-    fn netflow_log_to_parsed_flow(log: &NetFlowLog, source: SocketAddr) -> ParsedFlow {
+    fn netflow_log_to_parsed_flow(log: &NetFlowLog, source: SocketAddr, nas_id: Option<i32>) -> ParsedFlow {
         ParsedFlow {
             src_ip: match log.src_ip {
                 std::net::IpAddr::V4(ip) => ip,
@@ -192,6 +213,7 @@ impl NetflowService {
                 std::net::IpAddr::V4(ip) => ip,
                 std::net::IpAddr::V6(_) => Ipv4Addr::UNSPECIFIED,
             },
+            nas_id,
         }
     }
 

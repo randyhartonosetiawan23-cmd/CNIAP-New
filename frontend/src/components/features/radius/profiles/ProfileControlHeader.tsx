@@ -14,7 +14,6 @@ import {
     IconFilter as Filter, 
     IconDownload as Download,
     IconSearch as Search,
-    IconDatabaseImport as Import,
     IconShieldLock,
     IconBolt
 } from '@tabler/icons-react';

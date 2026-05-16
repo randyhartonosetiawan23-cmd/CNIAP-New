@@ -731,7 +731,7 @@ class ZabbixClient:
             "item.get",
             {
                 "hostids": [host_id],
-                "search": {"key_": "net.if"},
+                "search": {"key_": "net.if*"},
                 "searchWildcardsEnabled": True,
                 "output": ["itemid", "name", "key_", "value_type"],
             },

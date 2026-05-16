@@ -6,7 +6,7 @@
 
 import asyncio
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from mac_vendor_lookup import AsyncMacLookup
 from structlog import get_logger
@@ -69,7 +69,7 @@ def _classify_from_vendor(vendor: str) -> DeviceType:
 class DeviceIntelligenceService:
     """Service for identifying device vendors and classifying device types."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._mac_lookup = AsyncMacLookup()
         self._initialization_lock = asyncio.Lock()
         self._initialized = False
@@ -120,7 +120,7 @@ class DeviceIntelligenceService:
         self._vendor_cache[normalized] = vendor
         return vendor
 
-    async def classify_device(self, mac_address: str, db_session=None) -> dict:
+    async def classify_device(self, mac_address: str, db_session: Any = None) -> dict[str, Any]:
         """Full device intelligence profile including vendor, device type, and hostname.
 
         Args:

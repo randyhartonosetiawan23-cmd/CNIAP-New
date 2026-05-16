@@ -25,7 +25,7 @@ headers = {"Authorization": f"Bearer {token}"}
 try:
     r = requests.get(f"{BASE_URL}/radius/users", headers=headers, timeout=10)
 except Exception as e:
-    print(f"Request failed: {e}")  # noqa: T201
+    print(f"Request failed: {e}")
 
 try:
     r = requests.get(
@@ -34,4 +34,4 @@ try:
         timeout=10,
     )
 except Exception as e:
-    print(f"Request failed: {e}")  # noqa: T201
+    print(f"Request failed: {e}")

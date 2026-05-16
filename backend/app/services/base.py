@@ -211,7 +211,7 @@ class CRUDBase[
             if isinstance(value, (dict, list)):
                 try:
                     flag_modified(db_obj, field)
-                except Exception:
+                except Exception:  # noqa: S110
                     pass
 
         # Audit ringan: updated_at & updated_by (kalau ada di model)

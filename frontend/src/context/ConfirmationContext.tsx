@@ -1,8 +1,14 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, Info, Trash2, X } from 'lucide-react';
+import { 
+    TrashCan, 
+    WarningAlt, 
+    Information, 
+    Close,
+    Renew 
+} from '@carbon/icons-react';
 import React, { createContext, useCallback, useContext, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 // =============================================================================
 // CONFIRMATION DIALOG TYPES
@@ -70,22 +76,25 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
 
     const typeConfig = {
         danger: {
-            icon: Trash2,
-            iconBg: 'bg-red-500/20',
-            iconColor: 'text-red-400',
-            confirmBg: 'bg-red-600 hover:bg-red-500',
+            icon: TrashCan,
+            iconBg: 'bg-red-500/10',
+            iconColor: 'text-red-500',
+            borderColor: 'border-red-500/20',
+            confirmBtn: 'bg-red-600 hover:bg-red-700 text-white border-transparent',
         },
         warning: {
-            icon: AlertTriangle,
-            iconBg: 'bg-amber-500/20',
-            iconColor: 'text-amber-400',
-            confirmBg: 'bg-amber-600 hover:bg-amber-500',
+            icon: WarningAlt,
+            iconBg: 'bg-amber-500/10',
+            iconColor: 'text-amber-500',
+            borderColor: 'border-amber-500/20',
+            confirmBtn: 'bg-amber-600 hover:bg-amber-700 text-white border-transparent',
         },
         info: {
-            icon: Info,
-            iconBg: 'bg-blue-500/20',
-            iconColor: 'text-blue-400',
-            confirmBg: 'bg-blue-600 hover:bg-blue-500',
+            icon: Information,
+            iconBg: 'bg-blue-500/10',
+            iconColor: 'text-blue-500',
+            borderColor: 'border-blue-500/20',
+            confirmBtn: 'bg-blue-600 hover:bg-blue-700 text-white border-transparent',
         },
     };
 
@@ -98,78 +107,60 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
         <ConfirmationContext.Provider value={value}>
             {children}
 
-            <AnimatePresence>
-                {isOpen && options && (
-                    <>
-                        {/* Backdrop */}
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            data-testid="confirmation-backdrop"
-                            className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.6)] backdrop-blur-sm"
-                            onClick={handleCancel}
-                        />
+            {isOpen && options && (
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center">
+                    {/* Backdrop - Static */}
+                    <div 
+                        className="absolute inset-0 bg-zinc-950/80 backdrop-blur-sm"
+                        onClick={handleCancel}
+                    />
 
-                        {/* Dialog */}
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                            role="dialog"
-                            aria-modal="true"
-                            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-                        >
-                            <div className="w-full max-w-md bg-[#0a0a12] shadow-[0_0_50px_rgba(0,0,0,0.8)] border border-[rgba(255,255,255,0.1)] rounded-2xl overflow-hidden">
-                                {/* Header */}
-                                <div className="p-6 pb-4 flex items-start gap-4">
-                                    <div className={`p-3 rounded-xl ${config.iconBg}`}>
-                                        <IconComponent className={`w-6 h-6 ${config.iconColor}`} />
-                                    </div>
-                                    <div className="flex-1">
-                                        <h3 className="text-lg font-semibold text-white">
-                                            {options.title}
-                                        </h3>
-                                        <p className="text-sm text-gray-400 mt-1">
-                                            {options.message}
-                                        </p>
-                                    </div>
-                                    <button
-                                        onClick={handleCancel}
-                                        className="p-1.5 hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors"
-                                    >
-                                        <X className="w-5 h-5 text-gray-400" />
-                                    </button>
-                                </div>
-
-                                {/* Actions */}
-                                <div className="px-6 pb-6 flex gap-3 justify-end">
-                                    <button
-                                        onClick={handleCancel}
-                                        disabled={isLoading}
-                                        className="px-4 py-2.5 bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.1)] text-gray-300 font-medium rounded-xl transition-all disabled:cursor-not-allowed disabled:bg-[rgba(255,255,255,0.08)]"
-                                    >
-                                        {options.cancelLabel || 'Cancel'}
-                                    </button>
-                                    <button
-                                        onClick={handleConfirm}
-                                        disabled={isLoading}
-                                        className={`px-4 py-2.5 ${config.confirmBg} text-white font-medium rounded-xl transition-all disabled:cursor-not-allowed disabled:brightness-90 flex items-center gap-2`}
-                                    >
-                                        {isLoading && (
-                                            <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                                                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" style={{ opacity: 0.25 }} />
-                                                <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" style={{ opacity: 0.75 }} />
-                                            </svg>
-                                        )}
-                                        {options.confirmLabel || 'Confirm'}
-                                    </button>
-                                </div>
+                    {/* Dialog - Industrial Geometry */}
+                    <div className="relative w-full max-w-[440px] bg-[#0c0c0e] border border-zinc-800 shadow-2xl rounded-sm overflow-hidden">
+                        {/* Header Section */}
+                        <div className="p-6 pb-2 flex items-start gap-4">
+                            <div className={cn("flex-shrink-0 flex items-center justify-center w-10 h-10 border rounded-sm", config.iconBg, config.borderColor)}>
+                                <IconComponent size={20} className={config.iconColor} />
                             </div>
-                        </motion.div>
-                    </>
-                )}
-            </AnimatePresence>
+                            <div className="flex-1 pt-0.5">
+                                <h3 className="text-[15px] font-bold text-white tracking-tight leading-none">
+                                    {options.title}
+                                </h3>
+                                <p className="text-[12px] text-zinc-300 mt-3 leading-relaxed">
+                                    {options.message}
+                                </p>
+                            </div>
+                            <button
+                                onClick={handleCancel}
+                                className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-none"
+                            >
+                                <Close size={18} />
+                            </button>
+                        </div>
+
+                        {/* Actions Section - Compact NOC Style */}
+                        <div className="px-6 py-4 mt-4 flex gap-3 justify-end border-t border-zinc-800/50 bg-zinc-900/20">
+                            <button
+                                onClick={handleCancel}
+                                disabled={isLoading}
+                                className="h-8 px-5 text-[12px] font-bold text-zinc-200 hover:text-white border border-zinc-700 bg-zinc-800/50 hover:bg-zinc-700 transition-none disabled:opacity-50"
+                            >
+                                {options.cancelLabel || 'Cancel'}
+                            </button>
+                            <button
+                                onClick={handleConfirm}
+                                disabled={isLoading}
+                                className={cn("h-8 px-5 text-[12px] font-bold border transition-none flex items-center gap-2 disabled:opacity-50", config.confirmBtn)}
+                            >
+                                {isLoading && (
+                                    <Renew size={14} className="animate-spin" />
+                                )}
+                                {options.confirmLabel || 'Confirm'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </ConfirmationContext.Provider>
     );
 }

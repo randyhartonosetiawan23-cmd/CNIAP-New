@@ -1,24 +1,30 @@
-// [2026-05-13] Antigravity
-// CHANGE  : Rebuilt NasDnsForensics UI/UX layout mapping to premium Industrial Stealth aesthetics.
-// REASON  : User requirement: Elevate typography, spacing, Title Case structures, and color consistency to WOW users.
-// IMPACT  : Network Domain Forensics diagnostic views.
-// REF     : NAS-DNS-FORENSICS-UIUX-POLISH
+// [2026-05-15] Antigravity / engineer@sistem.id
+// CHANGE  : Full rebuild of NasDnsForensics — ADR-008 icon migration, search,
+//           subdomain drill-down, monthly ranking, design consistency pass.
+// REASON  : ADR-008 violation (tabler icons), missing search/drilldown features,
+//           visual inconsistency with NasDetailModal tab panels.
+// IMPACT  : DNS Resolution tab in NasDetailModal
+// REF     : NAS-DNS-REBUILD-2026
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import { 
-    IconWorld as World,
-    IconSearch as Search,
-    IconClock as Clock,
-    IconReload as Reload,
-} from '@tabler/icons-react';
-import { 
-    Tooltip, 
-    TooltipContent, 
-    TooltipProvider, 
-    TooltipTrigger 
+import {
+    Globe,
+    Search,
+    Time,
+    Renew,
+    ChevronDown,
+    ChevronRight,
+    Calendar,
+    Filter,
+} from '@carbon/icons-react';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
 } from '@/components/ui/Tooltip';
 import { useNasDnsForensics } from '@/hooks/useRadiusData';
 import { formatTime } from '@/lib/formatters';
@@ -27,214 +33,384 @@ interface NasDnsForensicsProps {
     nasIp: string;
 }
 
+// ─── Helper: extract root domain from FQDN ───────────────────────────────────
+function getRootDomain(fqdn: string): string {
+    const parts = fqdn.split('.');
+    if (parts.length <= 2) return fqdn;
+    return parts.slice(-2).join('.');
+}
+
+const EMPTY_SUBDOMAINS: Record<string, { fqdn: string; count: number; last: string }[]> = {};
+
 export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
     const [granularity, setGranularity] = useState<'1h' | '1d' | '1w' | '1m' | '1y'>('1d');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [expandedDomain, setExpandedDomain] = useState<string | null>(null);
+    const [logSearch, setLogSearch] = useState('');
+
     const { data: forensics, isLoading, isRefetching, refetch } = useNasDnsForensics(nasIp, granularity);
 
+    // ─── Subdomain drill-down: group recent_logs by root domain ──────────────
+    const subdomainMap = useMemo(() => {
+        if (!forensics?.recent_logs || forensics.recent_logs.length === 0) return EMPTY_SUBDOMAINS;
+        
+        const map: Record<string, Record<string, { count: number; last: string }>> = {};
+        for (const log of forensics.recent_logs) {
+            const root = getRootDomain(log.domain);
+            if (!map[root]) map[root] = {};
+            if (!map[root][log.domain]) map[root][log.domain] = { count: 0, last: log.timestamp };
+            map[root][log.domain].count++;
+            if (log.timestamp > map[root][log.domain].last) map[root][log.domain].last = log.timestamp;
+        }
+        // Convert to sorted array per root
+        const result: Record<string, { fqdn: string; count: number; last: string }[]> = {};
+        for (const root of Object.keys(map)) {
+            result[root] = Object.entries(map[root])
+                .map(([fqdn, v]) => ({ fqdn, ...v }))
+                .sort((a, b) => b.count - a.count);
+        }
+        return result;
+    }, [forensics]);
+
+    // ─── Filtered top_domains by search ──────────────────────────────────────
+    const filteredDomains = useMemo(() => {
+        if (!forensics) return [];
+        const domainMap = new Map<string, number>();
+
+        // 1. Add all top_domains
+        if (forensics.top_domains) {
+            forensics.top_domains.forEach(d => {
+                domainMap.set(d.domain, d.hits);
+            });
+        }
+
+        // 2. Add missing root domains from recent_logs
+        if (forensics.recent_logs) {
+            forensics.recent_logs.forEach(log => {
+                const root = getRootDomain(log.domain);
+                if (!domainMap.has(root)) {
+                    domainMap.set(root, 0); 
+                }
+            });
+        }
+
+        const allDomains = Array.from(domainMap.entries()).map(([domain, hits]) => ({ domain, hits }));
+
+        const q = searchQuery.toLowerCase().trim();
+        if (!q) {
+            return forensics.top_domains || [];
+        }
+
+        const filtered = allDomains.filter(d => {
+            if (d.domain.toLowerCase().includes(q)) return true;
+            const subs = subdomainMap[d.domain];
+            if (subs && subs.some(sub => sub.fqdn.toLowerCase().includes(q))) {
+                return true;
+            }
+            return false;
+        });
+
+        return filtered.sort((a, b) => b.hits - a.hits);
+    }, [forensics, searchQuery, subdomainMap]);
+
+    // ─── Filtered recent_logs by logSearch ───────────────────────────────────
+    const filteredLogs = useMemo(() => {
+        if (!forensics?.recent_logs) return [];
+        const q = logSearch.toLowerCase().trim();
+        if (!q) return forensics.recent_logs;
+        return forensics.recent_logs.filter(l =>
+            l.domain.toLowerCase().includes(q) ||
+            l.client_ip.includes(q) ||
+            (l.username || '').toLowerCase().includes(q)
+        );
+    }, [forensics, logSearch]);
+
+    const maxHits = useMemo(() => filteredDomains.length > 0 ? Math.max(...filteredDomains.map(d => d.hits), 1) : 1, [filteredDomains]);
+    const isMonthly = useMemo(() => granularity === '1m' || granularity === '1y', [granularity]);
+
+    // ─── Loading State ────────────────────────────────────────────────────────
     if (isLoading) {
         return (
-            <div className="flex flex-col items-center justify-center h-[400px] gap-4 bg-transparent rounded-sm">
-                <div className="w-10 h-10 border-2 border-zinc-800 border-t-cyan-500 rounded-full animate-spin" />
+            <div className="flex flex-col items-center justify-center h-[400px] gap-4">
+                <div className="w-8 h-8 border-2 border-zinc-800 border-t-cyan-500 rounded-full animate-spin" />
                 <span className="text-[11px] font-bold text-zinc-500 tracking-tight animate-pulse">
-                    Synchronizing L7 Telemetry Registry...
+                    Synchronizing L7 DNS Registry...
                 </span>
             </div>
         );
     }
 
-    const maxHits = forensics ? Math.max(...forensics.top_domains.map(d => d.hits), 1) : 1;
+    // ─── Empty State ──────────────────────────────────────────────────────────
+    const isEmpty = !forensics ||
+        (forensics.top_domains.length === 0 && forensics.recent_logs.length === 0);
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 h-full flex flex-col min-h-[500px]">
-            {/* Header Control Panel */}
-            <div className="flex items-center justify-between border-b border-zinc-900 pb-2 shrink-0">
+        <div className="space-y-4 flex flex-col flex-1 overflow-hidden">
+
+            {/* ── Header ── */}
+            <div className="flex items-center justify-between border-b border-zinc-900 pb-3 shrink-0">
                 <div className="flex items-center gap-3">
-                    <h4 className="text-[11px] font-bold text-zinc-400 tracking-tight">Network Domain Forensics</h4>
-                    <span className="text-[10px] text-cyan-500/80 font-medium">L7 Application Metadata Audit</span>
+                    <Globe size={14} className="text-cyan-500" />
+                    <span className="text-[11.5px] font-bold text-zinc-400 tracking-tight">DNS Resolution Forensics</span>
+                    <span className="text-[9px] font-bold text-cyan-600 bg-cyan-500/5 border border-cyan-500/10 px-1.5 py-0.5 rounded">L7 Application Audit</span>
                 </div>
-                
-                <div className="flex items-center gap-3">
-                    {/* Horizon Segment Selector */}
-                    <div className="flex items-center gap-1 bg-zinc-950/80 px-1.5 py-0.5 rounded border border-zinc-900 shadow-inner">
-                        <span className="text-[8px] font-bold text-zinc-500 tracking-wider px-1">Horizon:</span>
+                <div className="flex items-center gap-2">
+                    {/* Horizon Selector */}
+                    <div className="flex items-center gap-0.5 bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-900">
+                        <span className="text-[8px] font-bold text-zinc-600 tracking-wider pr-1">Window:</span>
                         {(['1h', '1d', '1w', '1m', '1y'] as const).map((t) => (
                             <button
                                 key={t}
                                 type="button"
-                                onClick={() => setGranularity(t)}
+                                onClick={() => { setGranularity(t); setExpandedDomain(null); }}
                                 className={cn(
-                                    "px-2 py-0.2 rounded text-[9px] font-bold transition-all",
-                                    granularity === t 
-                                        ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 shadow-[0_0_8px_rgba(6,182,212,0.15)]" 
-                                        : "text-zinc-500 hover:text-zinc-300"
+                                    "px-1.5 py-0.5 rounded text-[9px] font-bold transition-all",
+                                    granularity === t
+                                        ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"
+                                        : "text-zinc-600 hover:text-zinc-300"
                                 )}
                             >
                                 {t === '1h' ? '1h' : t === '1d' ? '24h' : t === '1w' ? '7d' : t === '1m' ? '30d' : '1y'}
                             </button>
                         ))}
                     </div>
-                    
-                    <button 
+                    <button
                         type="button"
                         onClick={() => refetch()}
                         disabled={isRefetching}
-                        className={cn(
-                            "p-1 hover:bg-cyan-500/10 rounded transition-colors group",
-                            isRefetching && "opacity-50 cursor-not-allowed"
-                        )}
-                        title="Reload Registry"
+                        className={cn("p-1 hover:bg-cyan-500/10 rounded transition-colors group", isRefetching && "opacity-40")}
                     >
-                        <Reload size={13} className={cn("text-zinc-500 group-hover:text-cyan-400 transition-colors", isRefetching && "animate-spin")} />
+                        <Renew size={13} className={cn("text-zinc-500 group-hover:text-cyan-400 transition-colors", isRefetching && "animate-spin")} />
                     </button>
                 </div>
             </div>
 
-            {(!forensics || (forensics.top_domains.length === 0 && forensics.recent_logs.length === 0)) ? (
-                <div className="flex flex-col items-center justify-center flex-1 gap-4 bg-transparent rounded-sm p-8 relative overflow-hidden min-h-[350px]">
+            {isEmpty ? (
+                // ── Empty State ──
+                <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8 min-h-[350px] relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/5 to-transparent pointer-events-none" />
-                    <div className="w-16 h-16 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center shadow-inner group">
-                        <World size={32} stroke={1.2} className="text-zinc-600 group-hover:text-cyan-500 transition-colors duration-300" />
+                    <div className="w-14 h-14 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                        <Globe size={28} className="text-zinc-600" />
                     </div>
-                    <div className="text-center space-y-1.5 max-w-sm z-10">
-                        <p className="text-[12px] font-bold text-zinc-300 tracking-tight">Telemetry Gap Detected</p>
-                        <p className="text-[11px] text-zinc-500 leading-relaxed">
-                            No packet-level DNS traffic logs matched for this target infrastructure node within the selected horizon.
+                    <div className="text-center space-y-1.5 max-w-sm">
+                        <p className="text-[12px] font-bold text-zinc-300">No DNS Telemetry Detected</p>
+                        <p className="text-[11px] text-zinc-600 leading-relaxed">
+                            No DNS traffic logs found for this NAS within the selected window. Try a wider time range or verify DNS interception is active.
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={() => refetch()}
-                        className="mt-2 px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-zinc-200 text-[10px] font-bold rounded-sm transition-all flex items-center gap-1.5"
+                        className="px-3 py-1.5 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-zinc-200 text-[10px] font-bold rounded-sm transition-all flex items-center gap-1.5"
                     >
-                        <Reload size={12} className={cn(isRefetching && "animate-spin")} />
+                        <Renew size={12} className={cn(isRefetching && "animate-spin")} />
                         <span>Refresh Registry</span>
                     </button>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1 overflow-hidden min-h-0">
-                    {/* Top Domains Section */}
-                    <div className="flex flex-col gap-3 overflow-hidden h-full">
-                         <div className="flex items-center justify-between px-1">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 overflow-hidden min-h-0">
+
+                    {/* ── LEFT PANEL: Domain Ranking + Search + Drill-down ── */}
+                    <div className="flex flex-col gap-3 overflow-hidden">
+                        {/* Section Header */}
+                        <div className="flex items-center justify-between px-0.5">
                             <div className="flex items-center gap-2">
-                                <Search size={14} className="text-cyan-500" />
-                                <span className="text-[11px] font-bold text-zinc-300 tracking-tight">Domain Distribution</span>
+                                {isMonthly
+                                    ? <Calendar size={13} className="text-cyan-500" />
+                                    : <Filter size={13} className="text-cyan-500" />
+                                }
+                                <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">
+                                    {isMonthly ? 'Monthly Top Domains' : 'Domain Distribution'}
+                                </h4>
+                                <span className="text-[9px] font-bold text-zinc-600">
+                                    ({filteredDomains.length} domains)
+                                </span>
                             </div>
                             <TooltipProvider delayDuration={100}>
                                 <Tooltip>
                                     <TooltipTrigger asChild>
-                                        <span className="text-[10px] text-zinc-500 cursor-help border-b border-dotted border-zinc-700">Collapsed subdomains</span>
+                                        <span className="text-[9px] text-zinc-600 cursor-help border-b border-dotted border-zinc-800">
+                                            Collapsed subdomains
+                                        </span>
                                     </TooltipTrigger>
                                     <TooltipContent side="top" className="bg-zinc-900 border-zinc-800 text-[10px] max-w-[240px] leading-relaxed">
-                                        Traffic for subdomains (e.g., api.zoom.com, status.zoom.com) is automatically consolidated into the primary domain for clarity.
+                                        Root domain counts aggregate all subdomains. Click any domain to expand subdomain detail.
                                     </TooltipContent>
                                 </Tooltip>
                             </TooltipProvider>
                         </div>
-                        
-                        <div className="bg-[#0B0B0C] border border-zinc-900 p-5 space-y-3.5 overflow-y-auto custom-scrollbar flex-1 rounded-sm shadow-inner">
-                            {forensics.top_domains.map((item, idx) => (
-                                <div key={item.domain} className="space-y-1.5 group">
-                                    <div className="flex items-center justify-between text-[11px] tracking-tight">
-                                        <span className="text-zinc-300 group-hover:text-cyan-400 font-medium transition-colors flex items-center gap-1.5 truncate pr-2">
-                                            <span className="text-zinc-600 font-mono text-[10px] w-4">{idx + 1}.</span> 
-                                            <span className="truncate" title={item.domain}>{item.domain}</span>
-                                        </span>
-                                        <TooltipProvider delayDuration={100}>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <span className="text-cyan-400 font-mono font-bold text-[10px] bg-zinc-950 border border-zinc-900 px-2 py-0.5 rounded-sm tabular-nums shrink-0 cursor-help hover:bg-cyan-500/10 transition-colors">
+
+                        {/* Search Input */}
+                        <div className="relative">
+                            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-600 pointer-events-none" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={e => { setSearchQuery(e.target.value); setExpandedDomain(null); }}
+                                placeholder="Filter domains..."
+                                className="w-full bg-zinc-950 border border-zinc-900 rounded-sm pl-7 pr-3 py-1.5 text-[11px] text-zinc-300 placeholder-zinc-700 focus:outline-none focus:border-cyan-500/40 transition-colors"
+                            />
+                        </div>
+
+                        {/* Domain List */}
+                        <div className="bg-[#0B0B0C] border border-zinc-900 overflow-y-auto custom-scrollbar flex-1 rounded-sm shadow-inner">
+                            {filteredDomains.length === 0 ? (
+                                <div className="flex items-center justify-center py-12 text-zinc-700 text-[11px] font-bold">
+                                    No domains match &quot;{searchQuery}&quot;
+                                </div>
+                            ) : (
+                                <div className="p-4 space-y-1">
+                                    {filteredDomains.map((item, idx) => {
+                                        const subs = subdomainMap[getRootDomain(item.domain)] || [];
+                                        const hasSubs = subs.length > 1 || (subs.length === 1 && subs[0].fqdn !== item.domain);
+                                        const isExpanded = expandedDomain === item.domain;
+
+                                        return (
+                                            <div key={item.domain} className="group/domain">
+                                                {/* ── Domain Row ── */}
+                                                <div
+                                                    className={cn(
+                                                        "flex items-center gap-2 py-2 px-2 rounded-sm transition-colors cursor-pointer",
+                                                        isExpanded ? "bg-cyan-500/5 border border-cyan-500/10" : "hover:bg-zinc-900/40 border border-transparent"
+                                                    )}
+                                                    onClick={() => setExpandedDomain(isExpanded ? null : item.domain)}
+                                                >
+                                                    {/* Expand toggle */}
+                                                    <span className="text-zinc-700 shrink-0 w-3">
+                                                        {hasSubs
+                                                            ? (isExpanded ? <ChevronDown size={10} className="text-cyan-500" /> : <ChevronRight size={10} />)
+                                                            : null
+                                                        }
+                                                    </span>
+                                                    {/* Rank */}
+                                                    <span className="text-zinc-700 font-mono text-[9px] w-5 shrink-0">{idx + 1}.</span>
+                                                    {/* Domain name */}
+                                                    <span className="text-zinc-300 group-hover/domain:text-cyan-300 font-medium text-[11px] transition-colors flex-1 truncate" title={item.domain}>
+                                                        {item.domain}
+                                                    </span>
+                                                    {/* Hit count */}
+                                                    <span className="text-cyan-400 font-mono font-bold text-[10px] bg-zinc-950 border border-zinc-900 px-1.5 py-0.5 rounded-sm tabular-nums shrink-0">
                                                         {item.hits.toLocaleString()}
                                                     </span>
-                                                </TooltipTrigger>
-                                                <TooltipContent side="left" className="bg-zinc-900 border-zinc-800 text-[10px] leading-relaxed max-w-[200px]">
-                                                    <p className="font-bold text-cyan-400 mb-1">Total DNS Hits</p>
-                                                    <p>Cumulative count of DNS resolution requests (queries) intercepted within the selected time window.</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    </div>
-                                    <div className="h-1.5 bg-zinc-950 border border-zinc-900 rounded-full overflow-hidden flex items-center">
-                                        <div 
-                                            className="h-full bg-cyan-500/40 group-hover:bg-cyan-400 transition-all duration-500 rounded-full"
-                                            style={{ width: `${(item.hits / maxHits) * 100}%` }}
-                                        />
-                                    </div>
+                                                </div>
+
+                                                {/* ── Bar ── */}
+                                                <div className="h-1 mx-2 mb-1 bg-zinc-950 rounded-full overflow-hidden">
+                                                    <div
+                                                        className={cn("h-full rounded-full transition-all duration-700", isExpanded ? "bg-cyan-400" : "bg-cyan-500/30 group-hover/domain:bg-cyan-500/60")}
+                                                        style={{ width: `${(item.hits / maxHits) * 100}%` }}
+                                                    />
+                                                </div>
+
+                                                {/* ── Subdomain Drill-down ── */}
+                                                {isExpanded && hasSubs && (
+                                                    <div className="ml-5 mr-2 mb-2 bg-zinc-950/80 border border-zinc-900/60 rounded-sm overflow-hidden">
+                                                        <div className="px-3 py-1.5 border-b border-zinc-900/60 flex items-center gap-2">
+                                                            <Globe size={10} className="text-cyan-600" />
+                                                            <span className="text-[10.5px] font-bold text-zinc-500 tracking-tight">Subdomain Breakdown</span>
+                                                        </div>
+                                                        <div className="divide-y divide-zinc-900/40">
+                                                            {subs.map(sub => (
+                                                                <div key={sub.fqdn} className="flex items-center justify-between px-3 py-1.5 hover:bg-zinc-900/30 transition-colors group/sub">
+                                                                    <span className="text-[10px] font-mono text-zinc-400 group-hover/sub:text-cyan-400 transition-colors truncate flex-1 pr-2" title={sub.fqdn}>
+                                                                        {sub.fqdn}
+                                                                    </span>
+                                                                    <div className="flex items-center gap-2 shrink-0">
+                                                                        <span className="text-[9px] text-zinc-600 font-mono">{formatTime(sub.last)}</span>
+                                                                        <span className="text-[9px] font-bold text-cyan-500/70 tabular-nums bg-cyan-500/5 px-1.5 py-0.5 rounded border border-cyan-500/10">
+                                                                            ×{sub.count}
+                                                                        </span>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-                            ))}
+                            )}
                         </div>
                     </div>
 
-                    {/* Audit Logs Section */}
-                    <div className="flex flex-col gap-3 overflow-hidden h-full">
-                        <div className="flex items-center gap-2 px-1">
-                            <Clock size={14} className="text-cyan-500" />
-                            <span className="text-[11px] font-bold text-zinc-300 tracking-tight">Live Flow Registry (Last 100 Logs)</span>
+                    {/* ── RIGHT PANEL: Live DNS Log Stream ── */}
+                    <div className="flex flex-col gap-3 overflow-hidden">
+                        <div className="flex items-center justify-between px-0.5">
+                            <div className="flex items-center gap-2">
+                                <Time size={13} className="text-cyan-500" />
+                                <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Live Flow Registry</h4>
+                                <span className="text-[9px] font-bold text-zinc-600">({filteredLogs.length} entries)</span>
+                            </div>
                         </div>
-                        
-                        <div className="bg-[#0B0B0C] border border-zinc-900 overflow-hidden flex flex-col flex-1 rounded-sm shadow-inner">
+
+                        {/* Log search */}
+                        <div className="relative">
+                            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-600 pointer-events-none" />
+                            <input
+                                type="text"
+                                value={logSearch}
+                                onChange={e => setLogSearch(e.target.value)}
+                                placeholder="Filter by domain, IP, or user..."
+                                className="w-full bg-zinc-950 border border-zinc-900 rounded-sm pl-7 pr-3 py-1.5 text-[11px] text-zinc-300 placeholder-zinc-700 focus:outline-none focus:border-cyan-500/40 transition-colors"
+                            />
+                        </div>
+
+                        {/* Log Table */}
+                        <div className="bg-[#0B0B0C] border border-zinc-900 flex flex-col flex-1 rounded-sm shadow-inner overflow-hidden">
                             <div className="flex-1 overflow-y-auto custom-scrollbar">
                                 <table className="w-full text-left text-[11px] border-collapse">
                                     <thead className="sticky top-0 bg-[#111113] border-b border-zinc-800 z-10">
                                         <tr>
-                                            <th className="px-4 py-2.5 font-bold text-zinc-400 tracking-tight w-24 text-[10px]">Timestamp</th>
-                                            <th className="px-4 py-2.5 font-bold text-zinc-400 tracking-tight w-28 text-[10px]">
+                                            <th className="px-3 py-2 font-bold text-zinc-400 tracking-tight text-[10px] w-20">Time</th>
+                                            <th className="px-3 py-2 font-bold text-zinc-400 tracking-tight text-[10px] w-24">
                                                 <TooltipProvider delayDuration={100}>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
                                                             <span className="cursor-help border-b border-dotted border-zinc-700">Identity</span>
                                                         </TooltipTrigger>
                                                         <TooltipContent side="top" className="bg-zinc-900 border-zinc-800 text-[10px]">
-                                                            The authenticated subscriber or user account associated with this request.
+                                                            Authenticated RADIUS subscriber
                                                         </TooltipContent>
                                                     </Tooltip>
                                                 </TooltipProvider>
                                             </th>
-                                            <th className="px-4 py-2.5 font-bold text-zinc-400 tracking-tight w-32 text-[10px]">
-                                                <TooltipProvider delayDuration={100}>
-                                                    <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <span className="cursor-help border-b border-dotted border-zinc-700">Source IP</span>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent side="top" className="bg-zinc-900 border-zinc-800 text-[10px]">
-                                                            The private or public IP address of the client device making the DNS query.
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            </th>
-                                            <th className="px-4 py-2.5 font-bold text-zinc-400 tracking-tight text-[10px]">Destination Resolve</th>
+                                            <th className="px-3 py-2 font-bold text-zinc-400 tracking-tight text-[10px]">FQDN Resolution</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-zinc-900/60">
-                                        {forensics.recent_logs.map((log, idx) => (
+                                    <tbody className="divide-y divide-zinc-900/50">
+                                        {filteredLogs.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={3} className="px-4 py-10 text-center text-zinc-700 text-[11px] font-bold">
+                                                    No logs match &quot;{logSearch}&quot;
+                                                </td>
+                                            </tr>
+                                        ) : filteredLogs.map((log, idx) => (
                                             <tr key={`${log.timestamp}-${idx}`} className="hover:bg-zinc-900/40 transition-colors group">
-                                                <td className="px-4 py-2.5 text-zinc-500 font-mono text-[10px] whitespace-nowrap">
+                                                <td className="px-3 py-2 text-zinc-600 font-mono text-[9px] whitespace-nowrap">
                                                     {formatTime(log.timestamp)}
                                                 </td>
-                                                <td className="px-4 py-2.5 whitespace-nowrap">
+                                                <td className="px-3 py-2 whitespace-nowrap">
                                                     <span className={cn(
-                                                        "px-2 py-0.5 rounded-sm font-bold text-[10px] tracking-tight border transition-colors",
-                                                        log.username && log.username !== 'Anonymous' 
-                                                            ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400" 
-                                                            : "bg-zinc-900 border-zinc-900 text-zinc-500 font-normal"
+                                                        "px-1.5 py-0.5 rounded-sm font-bold text-[9px] tracking-tight border",
+                                                        log.username && log.username !== 'Anonymous'
+                                                            ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
+                                                            : "bg-zinc-900 border-zinc-800 text-zinc-600"
                                                     )}>
-                                                        {log.username || 'Anonymous'}
+                                                        {log.username || 'Anon'}
                                                     </span>
                                                 </td>
-                                                <td className="px-4 py-2.5 whitespace-nowrap">
-                                                    <span className="px-2 py-0.5 bg-zinc-950 border border-zinc-900 text-emerald-400 font-mono text-[10px] rounded-sm">
-                                                        {log.client_ip}
-                                                    </span>
-                                                </td>
-                                                <td className="px-4 py-2.5">
-                                                    <div className="flex items-center gap-2">
+                                                <td className="px-3 py-2">
+                                                    <div className="flex items-center gap-1.5">
                                                         <div className="w-1 h-1 rounded-full bg-cyan-500/40 group-hover:bg-cyan-400 transition-colors shrink-0" />
-                                                        <span className="font-medium text-zinc-300 group-hover:text-cyan-300 transition-colors truncate max-w-[160px] xl:max-w-[220px]" title={log.domain}>
+                                                        <span className="font-mono text-zinc-300 group-hover:text-cyan-300 transition-colors truncate max-w-[180px]" title={log.domain}>
                                                             {log.domain}
                                                         </span>
-                                                        <span className="text-[9px] text-zinc-600 border border-zinc-900 px-1 rounded font-mono shrink-0">
+                                                        <span className="text-[8px] text-zinc-700 border border-zinc-900 px-1 rounded font-mono shrink-0">
                                                             {log.query_type}
                                                         </span>
                                                     </div>
+                                                    <div className="text-[9px] text-zinc-700 font-mono mt-0.5 pl-2.5">{log.client_ip}</div>
                                                 </td>
                                             </tr>
                                         ))}
@@ -243,6 +419,7 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
                             </div>
                         </div>
                     </div>
+
                 </div>
             )}
         </div>

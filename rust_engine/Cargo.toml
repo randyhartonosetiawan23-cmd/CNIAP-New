@@ -57,7 +57,7 @@ tokio-reactor-trait = "1.1"
 futures-util = { version = "0.3", features = ["sink"] }  # For StreamExt trait
 
 # Redis client
-redis = { version = "0.28", features = ["tokio-comp", "tokio-rustls-comp", "connection-manager", "tls-rustls"] }
+redis = { version = "0.28", features = ["tokio-comp", "tokio-rustls-comp", "connection-manager", "tls-rustls", "tls-rustls-insecure"] }
 
 # Date/Time
 chrono = { version = "0.4", features = ["serde"] }
@@ -81,6 +81,12 @@ urlencoding = "2"
 
 # Regex for Syslog Parsing
 regex = "1.10"
+aes = "0.8"
+cbc = "0.1"
+pbkdf2 = { version = "0.12", features = ["simple"] }
+hmac = "0.12"
+sha2 = "0.10"
+base64 = "0.22"
 netflow_parser = "1.0.2"
 tokio-util = { version = "0.7.17", features = ["codec"] }
 parking_lot = "0.12.5"

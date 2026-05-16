@@ -39,7 +39,7 @@ class TestSecurityCrypto:
             # Let's mock a payload that matches our input
             import hashlib
 
-            sha1 = hashlib.sha1(b"password123").hexdigest().upper()
+            sha1 = hashlib.sha1(b"password123").hexdigest().upper()  # noqa: S324
             suffix = sha1[5:]
             mock_get.return_value.text = f"{suffix}:10"
 

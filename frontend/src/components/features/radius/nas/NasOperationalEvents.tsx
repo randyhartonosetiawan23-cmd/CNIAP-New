@@ -41,9 +41,9 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
     const loading = activeTab === 'auth' ? authLoading : acctLoading;
 
     return (
-        <div className="bg-[#0c0c0d] border border-zinc-800/60 flex flex-col">
+        <div className="flex-1 bg-[#0B0B0C] border border-zinc-900 flex flex-col rounded-sm shadow-inner overflow-hidden">
             {/* Header Tabs */}
-            <div className="flex items-center justify-between px-6 py-2.5 border-b border-zinc-800/40">
+            <div className="flex items-center justify-between px-6 py-3 border-b border-zinc-900">
                 <div className="flex items-center gap-1">
                     <button 
                         onClick={() => setActiveTab('auth')}
@@ -76,9 +76,9 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
             </div>
 
             {/* List Body */}
-            <div className="min-h-[300px] max-h-[440px] overflow-y-auto custom-scrollbar">
+            <div className="flex-1 overflow-y-auto custom-scrollbar">
                 {activeTab === 'auth' ? (
-                    <div className="divide-y divide-zinc-800/30">
+                    <div className="divide-y divide-zinc-900/50">
                         {authLogs.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-16 gap-2">
                                 <ShieldCheck className="w-6 h-6 text-zinc-800" />
@@ -118,7 +118,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                         )}
                     </div>
                 ) : (
-                    <div className="divide-y divide-zinc-800/30">
+                    <div className="divide-y divide-zinc-900/50">
                          {acctLogs.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-16 gap-2">
                                 <Activity className="w-6 h-6 text-zinc-800" />
@@ -166,7 +166,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
             </div>
             
             {/* Footer */}
-            <div className="px-6 py-2.5 border-t border-zinc-800/40 bg-zinc-950/40 flex items-center justify-between">
+            <div className="px-6 py-2.5 border-t border-zinc-900 bg-zinc-950 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-4">
                     <span className="text-[10px] text-zinc-600 font-bold tracking-tight">
                         Stream Status: {loading ? <span className="text-amber-500 animate-pulse">Synchronizing</span> : <span className="text-emerald-500">Synchronized</span>}
