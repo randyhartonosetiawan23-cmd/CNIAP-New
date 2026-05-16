@@ -22,3 +22,4 @@ pub mod sflow;
 pub mod snmp; // [2026-05-12] Added ultra-optimized zero-copy native SNMP subsystem
 pub mod utils;
 pub mod websocket;
+pub mod grpc;

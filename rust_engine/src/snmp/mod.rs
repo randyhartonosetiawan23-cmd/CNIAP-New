@@ -24,6 +24,8 @@ use crate::models::{InterfaceMetric, TelemetryUpdate};
 use crate::queue::QueueClient;
 use crate::security::credential_manager::SharedCredentialManager;
 
+pub mod v3;
+
 pub mod trapper;
 use trapper::{TrapperData, ZabbixTrapper};
 
@@ -64,15 +66,10 @@ pub struct NasTarget {
     pub model: String,
     pub fw: String,
     pub vendor: String,
-    #[allow(dead_code)]
     pub security_name: Option<String>,
-    #[allow(dead_code)]
     pub auth_protocol: Option<String>,
-    #[allow(dead_code)]
     pub auth_password: Option<String>,
-    #[allow(dead_code)]
     pub priv_protocol: Option<String>,
-    #[allow(dead_code)]
     pub priv_password: Option<String>,
 }
 
@@ -241,6 +238,7 @@ pub struct SnmpPollerEngine {
     interval: Duration,
     cache_client: Option<Arc<CacheClient>>,
     queue_client: Option<QueueClient>,
+    nats_client: Option<crate::queue::NatsClient>,
     db_pool: Option<sqlx::PgPool>,
     credential_manager: SharedCredentialManager,
 }
@@ -251,6 +249,7 @@ impl SnmpPollerEngine {
         interval_seconds: u64,
         cache_client: Option<Arc<CacheClient>>,
         queue_client: Option<QueueClient>,
+        nats_client: Option<crate::queue::NatsClient>,
         db_pool: Option<sqlx::PgPool>,
         credential_manager: SharedCredentialManager,
     ) -> Self {
@@ -259,6 +258,7 @@ impl SnmpPollerEngine {
             interval: Duration::from_secs(interval_seconds),
             cache_client,
             queue_client,
+            nats_client,
             db_pool,
             credential_manager,
         }
@@ -405,29 +405,76 @@ impl SnmpPollerEngine {
 
                         if !dynamic_oids.is_empty() {
                             let oid_refs: Vec<&str> = dynamic_oids.iter().map(|s: &String| s.as_str()).collect();
-                            let payload = SnmpZeroCopyCodec::encode_get_request(
-                                version_byte.unwrap_or(1),
-                                &target.community,
-                                1002,
-                                &oid_refs,
-                            );
-
-                            let send_time = Instant::now();
-                            let _ = socket.send_to(&payload, target_addr).await;
                             
-                            let mut resp_buf = [0u8; 4096];
-                            if let Ok(Ok((size, _))) = tokio::time::timeout(Duration::from_millis(1000), socket.recv_from(&mut resp_buf)).await {
-                                latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
-                                snmp_results = SnmpZeroCopyCodec::decode_poller_response(Bytes::copy_from_slice(&resp_buf[..size]));
+                            if target.snmp_version == "3" {
+                                // [2026-05-16] SNMPv3 PATH
+                                if let (Some(user), Some(ap), Some(pp)) = (&target.security_name, &target.auth_password, &target.priv_password) {
+                                    let v3_client = crate::snmp::v3::SnmpV3Client::new(
+                                        target.addr.clone(),
+                                        user,
+                                        ap,
+                                        pp,
+                                        target.auth_protocol.as_deref().unwrap_or("sha256"),
+                                        target.priv_protocol.as_deref().unwrap_or("aes256"),
+                                    );
+
+                                    match v3_client {
+                                        Ok(client) => {
+                                            let send_time = Instant::now();
+                                            match client.get_oids(&oid_refs).await {
+                                                Ok(results) => {
+                                                    latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
+                                                    // Map results back to key_map
+                                                    // [FIXME] snmp2 returns full OIDs, we need to match them
+                                                    for (res_oid, res_val) in results {
+                                                        for (alias, row) in &key_map {
+                                                            if res_oid.contains(&row.oid) {
+                                                                if let Some(z_key) = &row.zabbix_key {
+                                                                    trapper_batch.push(TrapperData {
+                                                                        host: target.short_name.clone(),
+                                                                        key: z_key.clone(),
+                                                                        value: res_val.clone(),
+                                                                    });
+                                                                }
+                                                                if let Ok(num_val) = res_val.parse::<i64>() {
+                                                                    snmp_results.insert(alias.clone(), num_val);
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                Err(e) => error!("[snmp_poller] v3 error for {}: {}", target.ip, e),
+                                            }
+                                        },
+                                        Err(e) => error!("[snmp_poller] v3 config error for {}: {}", target.ip, e),
+                                    }
+                                }
+                            } else {
+                                // [LEGACY] SNMPv1/v2c PATH
+                                let payload = SnmpZeroCopyCodec::encode_get_request(
+                                    version_byte.unwrap_or(1),
+                                    &target.community,
+                                    1002,
+                                    &oid_refs,
+                                );
+
+                                let send_time = Instant::now();
+                                let _ = socket.send_to(&payload, target_addr).await;
                                 
-                                for (alias, val) in &snmp_results {
-                                    if let Some(row) = key_map.get(alias) {
-                                        if let Some(z_key) = &row.zabbix_key {
-                                            trapper_batch.push(TrapperData {
-                                                host: target.short_name.clone(),
-                                                key: z_key.clone(),
-                                                value: val.to_string(),
-                                            });
+                                let mut resp_buf = [0u8; 4096];
+                                if let Ok(Ok((size, _))) = tokio::time::timeout(Duration::from_millis(1000), socket.recv_from(&mut resp_buf)).await {
+                                    latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
+                                    snmp_results = SnmpZeroCopyCodec::decode_poller_response(Bytes::copy_from_slice(&resp_buf[..size]));
+                                    
+                                    for (alias, val) in &snmp_results {
+                                        if let Some(row) = key_map.get(alias) {
+                                            if let Some(z_key) = &row.zabbix_key {
+                                                trapper_batch.push(TrapperData {
+                                                    host: target.short_name.clone(),
+                                                    key: z_key.clone(),
+                                                    value: val.to_string(),
+                                                });
+                                            }
                                         }
                                     }
                                 }
@@ -536,7 +583,14 @@ impl SnmpPollerEngine {
                         interfaces: Some(interfaces),
                     };
 
+                    // [LEGACY] RabbitMQ path
                     let _ = queue.publish("go.telemetry.nas.update", "telemetry_update", &update).await;
+
+                    // [MODERN] NATS Jetstream high-performance path
+                    if let Some(nats) = &self.nats_client {
+                        let nats_subject = format!("telemetry.nas.{}.update", target.id);
+                        let _ = nats.publish(&nats_subject, &update).await;
+                    }
                 }
             }
         }
@@ -549,6 +603,7 @@ pub struct SnmpTrapReceiverEngine {
     state: SnmpEngineState,
     cache_client: Option<Arc<CacheClient>>,
     queue_client: Option<QueueClient>,
+    nats_client: Option<crate::queue::NatsClient>,
 }
 
 impl SnmpTrapReceiverEngine {
@@ -557,12 +612,14 @@ impl SnmpTrapReceiverEngine {
         state: SnmpEngineState,
         cache_client: Option<Arc<CacheClient>>,
         queue_client: Option<QueueClient>,
+        nats_client: Option<crate::queue::NatsClient>,
     ) -> Self {
         Self {
             port,
             state,
             cache_client,
             queue_client,
+            nats_client,
         }
     }
 
@@ -636,7 +693,7 @@ impl SnmpTrapReceiverEngine {
                         // Dispatch sparse physical database payload updates
                         if let Some(queue) = &self.queue_client {
                             let update = TelemetryUpdate {
-                                nas_id: nas_id_opt,
+                                nas_id: nas_id_opt.clone(),
                                 nas_ip: Some(ip_str.clone()),
                                 zabbix_host_id: format!("host_{}", ip_str),
                                 last_seen: chrono::Utc::now().to_rfc3339(),
@@ -659,7 +716,15 @@ impl SnmpTrapReceiverEngine {
                                 active_sessions: 0,
                                 interfaces: None,
                             };
+                            
+                            // [LEGACY] RabbitMQ path
                             let _ = queue.publish("go.telemetry.nas.update", "telemetry_update", &update).await;
+
+                            // [MODERN] NATS Jetstream path
+                            if let Some(nats) = &self.nats_client {
+                                let nats_subject = format!("telemetry.nas.{}.trap", ip_str);
+                                let _ = nats.publish(&nats_subject, &update).await;
+                            }
                         }
                     }
                 }

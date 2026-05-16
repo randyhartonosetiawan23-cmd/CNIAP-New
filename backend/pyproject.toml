@@ -136,6 +136,7 @@ dependencies = [
     "polars[rtcompat]>=1.40.1",        # [FIX] Data analysis (CPU compatibility mode)
     "scikit-learn>=1.8.0",             # Machine learning (Required for Anomaly Service)
     "numpy>=2.4.2",                    # Numerical computing
+    "nats-py>=2.9.0",                  # NATS client (Jetstream support)
     "aiosmtplib>=3.0.1",               # Async SMTP client (Required for Email Service)
     "pytest-xdist>=3.8.0",
     "cryptography>=47.0.0",

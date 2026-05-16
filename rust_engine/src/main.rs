@@ -54,7 +54,7 @@ use actix_web::{App, HttpResponse, HttpServer, Responder, get, web};
 use chrono::Timelike;
 use serde_json::json;
 use tokio::sync::mpsc;
-use tracing::info; // Integrated tracing
+use tracing::{info, error}; // Integrated tracing
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -84,6 +84,7 @@ mod services;
 mod sflow;
 mod snmp; // [2026-05-12] Native ultra-optimized zero-copy SNMP subsystem
 mod websocket;
+mod grpc;
 
 // Re-exports
 use crate::anomaly::FlowAnomalyDetector;
@@ -514,6 +515,17 @@ async fn main() -> std::io::Result<()> {
     }
 
     // ==================================================================
+    // INITIALIZE NATS CLIENT (Jetstream)
+    // ==================================================================
+    let mut nats_client = queue::NatsClient::new(config.nats_url.clone(), config.nats_token.clone());
+    if let Err(e) = nats_client.connect().await {
+        log::error!("Failed to connect to NATS: {}", e);
+        log::warn!("Continuing without NATS integration (Telemetry might be degraded)");
+    } else {
+        info!("NATS Jetstream client initialized");
+    }
+
+    // ==================================================================
     // INITIALIZE POLICY ENGINE
     // ==================================================================
     let policy_matcher = Arc::new(RwLock::new(PolicyMatcher::new(config.fail_closed)));
@@ -646,6 +658,7 @@ async fn main() -> std::io::Result<()> {
         snmp_engine_state.clone(),
         cache_client.clone(),
         Some(queue_client.clone()),
+        Some(nats_client.clone()),
     );
     tokio::spawn(async move {
         snmp_trap_engine.start().await;
@@ -660,6 +673,7 @@ async fn main() -> std::io::Result<()> {
         config.snmp_poller_interval_secs,
         cache_client.clone(),
         Some(queue_client.clone()),
+        Some(nats_client.clone()),
         netflow_db_pool.clone(),
         credential_manager.clone(),
     );
@@ -714,6 +728,27 @@ async fn main() -> std::io::Result<()> {
     } else {
         None
     };
+
+    // ==================================================================
+    // START gRPC CONTROL PLANE SERVER
+    // [NEW 2026-05-16]
+    // ==================================================================
+    let grpc_addr = "0.0.0.0:50051".parse().unwrap();
+    let grpc_service = crate::grpc::server::EngineServiceImpl::new(Arc::clone(&policy_matcher));
+    
+    info!("🚀 gRPC Control Plane starting on {}", grpc_addr);
+    tokio::spawn(async move {
+        use crate::grpc::engine::engine_service_server::EngineServiceServer;
+        use tonic::transport::Server;
+
+        if let Err(e) = Server::builder()
+            .add_service(EngineServiceServer::new(grpc_service))
+            .serve(grpc_addr)
+            .await 
+        {
+            error!("[grpc] Server error: {}", e);
+        }
+    });
 
     // Flow aggregator is integrated within NetflowService.
     // The agg_rx channel receives aggregated batches for database writing.

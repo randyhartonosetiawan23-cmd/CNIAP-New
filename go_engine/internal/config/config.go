@@ -22,6 +22,10 @@ type Config struct {
 	RedisURL string
 	RedisDB  int // Should be same as TaskIQ result backend (DB=1)
 
+	// NATS settings for high-performance telemetry/security
+	NATSURL   string
+	NATSToken string
+
 	// SSH/Netconf settings
 	SSHTimeout     int
 	SSHMaxRetries  int
@@ -83,6 +87,10 @@ func Load() *Config {
 		// Redis (use DB=0 same as Backend for metadata consistency)
 		RedisURL: buildRedisURL(),
 		RedisDB:  getEnvInt("REDIS_DB", 0),
+
+		// NATS
+		NATSURL:   getEnv("NATS_URL", "nats://nats:4222"),
+		NATSToken: getEnv("NATS_TOKEN", ""),
 
 		//SSH
 		SSHTimeout:     getEnvInt("SSH_TIMEOUT", 30),

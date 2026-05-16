@@ -28,6 +28,10 @@ pub struct Config {
     // RabbitMQ
     pub rabbitmq_url: String,
 
+    // NATS Jetstream
+    pub nats_url: String,
+    pub nats_token: Option<String>,
+
     // Redis
     pub redis_url: String,
     pub redis_db: u8,
@@ -86,6 +90,10 @@ impl Config {
         Self {
             // RabbitMQ - build URL with proper encoding
             rabbitmq_url: build_rabbitmq_url(),
+
+            // NATS Jetstream
+            nats_url: env::var("NATS_URL").unwrap_or_else(|_| "nats://nats:4222".to_string()),
+            nats_token: env::var("NATS_TOKEN").ok(),
 
             // Redis — build URL from individual vars if REDIS_URL not set
             redis_url: env::var("REDIS_URL").unwrap_or_else(|_| build_redis_url()),

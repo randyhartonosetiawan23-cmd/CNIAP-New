@@ -1,0 +1,57 @@
+use std::sync::Arc;
+use tonic::{Request, Response, Status};
+use tracing::{info, error};
+use tokio::sync::RwLock;
+
+use crate::grpc::engine::{
+    engine_service_server::EngineService,
+    PolicyUpdateRequest, PolicyUpdateResponse,
+    AnomalyStreamRequest, AnomalyEvent
+};
+use crate::security::PolicyMatcher;
+
+// [2026-05-16] CNIAP Enterprise - gRPC Server Implementation
+// This service handles high-performance telemetry control and anomaly streaming.
+// Note: CoA and SSH tasks are managed by the Go Engine per Triad Architecture.
+
+pub struct EngineServiceImpl {
+    #[allow(dead_code)]
+    policy_matcher: Arc<RwLock<PolicyMatcher>>,
+}
+
+impl EngineServiceImpl {
+    pub fn new(policy_matcher: Arc<RwLock<PolicyMatcher>>) -> Self {
+        Self { policy_matcher }
+    }
+}
+
+#[tonic::async_trait]
+impl EngineService for EngineServiceImpl {
+    // [CONTROL] Push new security policies to the engine
+    async fn update_policy(
+        &self,
+        request: Request<PolicyUpdateRequest>,
+    ) -> Result<Response<PolicyUpdateResponse>, Status> {
+        let req = request.into_inner();
+        info!("[grpc] Received policy update request: {}", req.request_id);
+
+        // TODO: Implement actual policy parsing and update in Phase 2
+        
+        Ok(Response::new(PolicyUpdateResponse {
+            success: true,
+            message: "Policy received and queued for application".into(),
+            rules_applied: 0,
+        }))
+    }
+
+    // [DATA] Stream real-time anomaly events to the backend
+    type StreamAnomaliesStream = tokio_stream::wrappers::ReceiverStream<Result<AnomalyEvent, Status>>;
+
+    async fn stream_anomalies(
+        &self,
+        _request: Request<AnomalyStreamRequest>,
+    ) -> Result<Response<Self::StreamAnomaliesStream>, Status> {
+        error!("[grpc] stream_anomalies not yet implemented");
+        Err(Status::unimplemented("Coming soon in Phase 2"))
+    }
+}

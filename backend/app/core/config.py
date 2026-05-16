@@ -320,6 +320,15 @@ class Settings(BaseSettings):
 
         return f"{scheme}://{username}:{password}@{self.RABBITMQ_HOST}:{self.RABBITMQ_PORT}{vhost}"
 
+    # ------------------------------------------------------------------
+    # 5B. NATS (High-Performance Telemetry Broker)
+    # ------------------------------------------------------------------
+    NATS_URL: str = "nats://nats:4222"
+    NATS_TOKEN: SecretStr | None = None
+    NATS_CONNECT_TIMEOUT: int = 10
+    NATS_RECONNECT_WAIT: int = 2
+    NATS_MAX_RECONNECT_ATTEMPTS: int = 60
+
     # ======================================================================
     # 6. FREERADIUS SECURITY CONFIGURATION (MVP FEATURE)
     # ======================================================================

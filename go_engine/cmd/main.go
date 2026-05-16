@@ -50,8 +50,8 @@ import (
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/config"
 
 	// "github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/deployer"
-	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/discovery"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/queue"
+	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/sentinel"
 
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/utils/startup"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/xdp"
@@ -144,14 +144,25 @@ func main() {
 	defer func() { _ = cacheClient.Close() }()
 
 	// ==================================================================
-	// INITIALIZE PUBLISHER
+	// INITIALIZE PUBLISHERS
 	// ==================================================================
+	// 1. RabbitMQ (Control Plane)
 	publisher, err := queue.NewPublisher(conn)
 	if err != nil {
-		slog.Error("Failed to create publisher", "error", err)
+		slog.Error("Failed to create RabbitMQ publisher", "error", err)
 		os.Exit(1)
 	}
 	defer func() { _ = publisher.Close() }()
+
+	// 2. NATS (High-Performance Telemetry/Security Data Plane)
+	natsPublisher, err := queue.NewNatsPublisher(cfg.NATSURL, cfg.NATSToken)
+	if err != nil {
+		slog.Error("Failed to create NATS publisher", "error", err)
+		// We don't exit here to maintain CoA/SSH capability if NATS is down
+		slog.Warn("Continuing without NATS integration - Security metrics will be degraded")
+	} else {
+		defer natsPublisher.Close()
+	}
 
 	// ==================================================================
 	// INITIALIZE CONSUMER WITH HANDLERS
@@ -199,13 +210,16 @@ func main() {
 	// ==================================================================
 	if cfg.ZabbixURL != "" {
 		go zabbixHandler.StartAlertPolling(ctx)
-		go zabbixHandler.StartMetricPolling(ctx)
-		slog.Info("Zabbix observability pipeline started", "url", cfg.ZabbixURL)
+		// [2026-05-16] SNMP metric polling migrated to Rust Engine (Supreme Telemetry Core)
+		// go zabbixHandler.StartMetricPolling(ctx)
+		slog.Info("Zabbix alert observability pipeline started (Metrics handled by Rust)", "url", cfg.ZabbixURL)
 	}
 
 	// ==================================================================
-	// START DEVICE DISCOVERY SERVICE
+	// [MIGRATED] DEVICE DISCOVERY SERVICE
 	// ==================================================================
+	// [2026-05-16] SNMP-based discovery migrated to Rust Engine.
+	/*
 	discoveryService := discovery.NewService(1 * time.Hour) // Default 1 hour scan
 	discoveryService.SetPublisher(publisher)
 	go func() {
@@ -213,6 +227,7 @@ func main() {
 			slog.Error("Discovery Service error", "error", err)
 		}
 	}()
+	*/
 
 
 
@@ -257,7 +272,12 @@ func main() {
 	// START XDP ACCELERATION (eBPF DDoS Protection)
 	// ==================================================================
 	// [BEST PRACTICE] Graceful fallback if XDP loading fails
-	xdpService := xdp.NewXDPService(logger.WithGroup("xdp"), publisher)
+	// [2026-05-16] Use NATS for high-performance security metrics
+	var xdpPublisher xdp.Publisher = publisher
+	if natsPublisher != nil {
+		xdpPublisher = natsPublisher
+	}
+	xdpService := xdp.NewXDPService(logger.WithGroup("xdp"), xdpPublisher)
 
 	if cfg.XDPEnabled {
 		// Try to load only if configured or default to eth0
@@ -268,6 +288,22 @@ func main() {
 		}
 	} else {
 		slog.Info("XDP Acceleration disabled by configuration")
+	}
+
+	// ==================================================================
+	// START NETWORK SENTINEL (Proactive Security)
+	// ==================================================================
+	// [2026-05-16] Go Engine evolution into "Network Sentinel"
+	if natsPublisher != nil {
+		networkSentinel := sentinel.NewSentinel(logger.WithGroup("sentinel"), natsPublisher, cfg.XDPInterface)
+		go func() {
+			// Authorized DHCP servers (can be expanded to pull from config/DB)
+			authorized := []string{"192.168.1.1", "10.0.0.1"}
+			if err := networkSentinel.StartDhcpGuard(ctx, authorized); err != nil {
+				slog.Error("Network Sentinel: DHCP Guard failed", "error", err)
+			}
+		}()
+		slog.Info("Network Sentinel: Proactive security guards active", "interface", cfg.XDPInterface)
 	}
 
 	// ============================================================================

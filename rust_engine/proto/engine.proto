@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package engine;
+
+import "google/protobuf/timestamp.proto";
+
+// [2026-05-16] CNIAP Enterprise - Engine Service Definition
+// Purpose: High-performance control plane for network analytics and automation.
+
+service EngineService {
+    // [CONTROL] Push new security policies to the engine
+    rpc UpdatePolicy (PolicyUpdateRequest) returns (PolicyUpdateResponse);
+
+    // [DATA] Stream real-time anomaly events to the backend
+    rpc StreamAnomalies (AnomalyStreamRequest) returns (stream AnomalyEvent);
+}
+
+message PolicyUpdateRequest {
+    string request_id = 1;
+    uint64 version = 2;
+    bytes payload = 3; // Protobuf encoded rules
+}
+
+message PolicyUpdateResponse {
+    bool success = 1;
+    string message = 2;
+    uint32 rules_applied = 3;
+}
+
+message AnomalyStreamRequest {
+    string client_id = 1;
+    repeated string filters = 2;
+}
+
+message AnomalyEvent {
+    string event_id = 1;
+    string type = 2; // e.g., "ScanPattern", "DDoS", "Exfiltration"
+    string source_ip = 3;
+    string target_ip = 4;
+    uint32 severity = 5;
+    google.protobuf.Timestamp timestamp = 6;
+    string metadata_json = 7;
+}
+

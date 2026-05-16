@@ -148,6 +148,20 @@ class BackgroundServiceManager:
                 error=str(e),
             )
 
+        # 9. Start NATS Telemetry Consumer (telemetry.nas.>)
+        try:
+            from app.domains.observability.services.nats_telemetry_consumer import (
+                nats_telemetry_consumer,
+            )
+
+            await nats_telemetry_consumer.start()
+            logger.info("background_services.nats_telemetry_consumer.started")
+        except Exception as e:
+            logger.exception(
+                "background_services.nats_telemetry_consumer.failed",
+                error=str(e),
+            )
+
     async def stop_all(self) -> None:
         """Stop all background services."""
         if broker.is_worker_process or settings.is_test:
@@ -253,6 +267,20 @@ class BackgroundServiceManager:
         except Exception as e:
             logger.warning(
                 "background_services.telemetry_consumer.stop_error",
+                error=str(e),
+            )
+
+        # 9. Stop NATS Telemetry Consumer
+        try:
+            from app.domains.observability.services.nats_telemetry_consumer import (
+                nats_telemetry_consumer,
+            )
+
+            await nats_telemetry_consumer.stop()
+            logger.info("background_services.nats_telemetry_consumer.stopped")
+        except Exception as e:
+            logger.warning(
+                "background_services.nats_telemetry_consumer.stop_error",
                 error=str(e),
             )
 

@@ -19,6 +19,9 @@ path = "src/lib.rs"
 name = "cniap_engine"
 path = "src/main.rs"
 
+[build-dependencies]
+tonic-build = "0.12" # Required for .proto compilation
+
 [dependencies]
 # Global Allocator
 mimalloc = "0.1"
@@ -55,6 +58,12 @@ rustls = { version = "0.23", features = ["ring"] } # [HARDENING]
 tokio-executor-trait = "2.1"
 tokio-reactor-trait = "1.1"
 futures-util = { version = "0.3", features = ["sink"] }  # For StreamExt trait
+tonic = "0.12"
+prost = "0.13"
+prost-types = "0.13"
+tokio-stream = { version = "0.1", features = ["net"] }
+async-nats = "0.48"
+async-ssh2-tokio = "0.12"
 
 # Redis client
 redis = { version = "1.2", features = ["tokio-comp", "tokio-rustls-comp", "connection-manager", "tls-rustls", "tls-rustls-insecure"] }
@@ -91,6 +100,7 @@ netflow_parser = "1.0.2"
 tokio-util = { version = "0.7.17", features = ["codec"] }
 parking_lot = "0.12.5"
 ipnet = "2.11.0"
+async-snmp = "0.4"
 
 [dev-dependencies]
 tokio-test = "0.4"
