@@ -134,6 +134,20 @@ class BackgroundServiceManager:
                 error=str(e),
             )
 
+        # 8. Start NAS Telemetry Consumer (go.telemetry.nas.update)
+        try:
+            from app.domains.observability.services.telemetry_consumer import (
+                telemetry_consumer,
+            )
+
+            await telemetry_consumer.start()
+            logger.info("background_services.telemetry_consumer.started")
+        except Exception as e:
+            logger.exception(
+                "background_services.telemetry_consumer.failed",
+                error=str(e),
+            )
+
     async def stop_all(self) -> None:
         """Stop all background services."""
         if broker.is_worker_process or settings.is_test:
@@ -227,6 +241,20 @@ class BackgroundServiceManager:
                     "background_services.radius_accounting_consumer.stop_error",
                     error=str(e),
                 )
+
+        # 8. Stop NAS Telemetry Consumer
+        try:
+            from app.domains.observability.services.telemetry_consumer import (
+                telemetry_consumer,
+            )
+
+            await telemetry_consumer.stop()
+            logger.info("background_services.telemetry_consumer.stopped")
+        except Exception as e:
+            logger.warning(
+                "background_services.telemetry_consumer.stop_error",
+                error=str(e),
+            )
 
 
 background_services = BackgroundServiceManager()

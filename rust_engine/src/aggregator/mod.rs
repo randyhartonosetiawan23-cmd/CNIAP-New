@@ -255,12 +255,13 @@ impl FlowAggregator {
                 // 1. Map IP -> NAS ID
                 let lookup_key = format!("nas:lookup:ip:{}", exporter_ip);
                 if let Ok(Some(nas_id)) = cache_clone.get::<String>(&lookup_key).await {
-                    let state_key = format!("telemetry:nas:{}:state", nas_id);
+                    let flows_key = format!("telemetry:nas:{}:flows", nas_id);
                     // 2. Update throughput (Physical Real-time)
-                    // We split bps between In/Out as a placeholder or sum it. 
-                    // Most NetFlow from NAS is 'outbound' from the interface perspective.
-                    let _ = cache_clone.hset(&state_key, "traffic_out_bps", &bps.to_string()).await;
-                    let _ = cache_clone.hset(&state_key, "status", "online").await;
+                    let _ = cache_clone.hset(&flows_key, "traffic_out_bps", &bps.to_string()).await;
+                    
+                    // Update status in main state (optional, or just rely on poller)
+                    // We don't want to overwrite the whole JSON here, so we just let the poller handle status.
+                    // Or we could use a simple string for status if needed, but poller is better.
                 }
             });
         }

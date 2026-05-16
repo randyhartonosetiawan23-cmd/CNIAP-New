@@ -179,7 +179,7 @@ export function NasTable({
                     }
                 },
                 {
-                    header: 'Traffic (In/Out)',
+                    header: 'Traffic (Ingress/Egress)',
                     align: 'right',
                     cell: (n) => {
                         const formatBandwidth = (bps: number) => {
@@ -190,16 +190,22 @@ export function NasTable({
                                 : `${mbps.toFixed(1)} Mbps`;
                         };
 
-                        const wanList = Array.isArray((n.interface_info as Record<string, unknown> | undefined)?.wan_interfaces)
-                            ? ((n.interface_info as Record<string, unknown>).wan_interfaces as string[])
-                            : [];
+                        const info = n.interface_info as Record<string, any> | undefined;
+                        const tagsRegistry = (info?.interface_tags as Record<string, string[]>) || {};
+                        const wanList = Object.entries(tagsRegistry)
+                            .filter(([_, tags]) => tags.includes('WAN'))
+                            .map(([name]) => name);
+                            
+                        const finalWanList = wanList.length > 0 
+                            ? wanList 
+                            : (Array.isArray(info?.wan_interfaces) ? (info.wan_interfaces as string[]) : []);
 
                         let rxBps = n.traffic_in_bps || 0;
                         let txBps = n.traffic_out_bps || 0;
                         let isWanAggregated = false;
 
-                        if (wanList.length > 0 && Array.isArray(n.interfaces)) {
-                            const filteredIfaces = n.interfaces.filter(i => i && wanList.includes(i.name));
+                        if (finalWanList.length > 0 && Array.isArray(n.interfaces)) {
+                            const filteredIfaces = n.interfaces.filter(i => i && finalWanList.includes(i.name));
                             if (filteredIfaces.length > 0) {
                                 rxBps = filteredIfaces.reduce((acc, i) => acc + (i.traffic_in_bps || 0), 0);
                                 txBps = filteredIfaces.reduce((acc, i) => acc + (i.traffic_out_bps || 0), 0);
@@ -208,20 +214,20 @@ export function NasTable({
                         }
 
                         return (
-                            <div className="flex items-center gap-2 tabular-nums text-[11px] font-black justify-end">
+                            <div className="flex items-center gap-3 tabular-nums text-[11px] font-black justify-end">
                                 {isWanAggregated && (
-                                    <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.2 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter" title="Sum of tagged WAN uplink interfaces">
+                                    <span className="text-[7px] font-bold text-cyan-400 px-1 py-0.2 bg-cyan-950/40 border border-cyan-800/20 rounded" title="WAN Integrated Uplink">
                                         WAN
                                     </span>
                                 )}
-                                <div className="flex items-center gap-3">
-                                    <div className="flex flex-col items-end">
-                                        <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Rx</span>
-                                        <span className={cn("leading-none", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>{formatBandwidth(rxBps)}</span>
+                                <div className="flex items-center gap-2.5">
+                                    <div className="flex flex-col items-end leading-none">
+                                        <span className="text-emerald-500/40 text-[7px] font-black pb-0.5">Ingress</span>
+                                        <span className={cn(!n.is_enabled ? "text-zinc-600" : "text-emerald-500")}>{formatBandwidth(rxBps)}</span>
                                     </div>
-                                    <div className="flex flex-col items-end">
-                                        <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Tx</span>
-                                        <span className={cn("leading-none", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>{formatBandwidth(txBps)}</span>
+                                    <div className="flex flex-col items-end leading-none border-l border-zinc-900 pl-2">
+                                        <span className="text-blue-500/40 text-[7px] font-black pb-0.5">Egress</span>
+                                        <span className={cn(!n.is_enabled ? "text-zinc-600" : "text-blue-500")}>{formatBandwidth(txBps)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -343,7 +349,7 @@ export function NasTable({
                     <td colSpan={11} className="px-4 py-3 bg-[#0f0f11] border-t border-zinc-800/50">
                         {data.length > 0 && (
                             <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
+                                <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-tight">
                                     <span>Registry navigation</span>
                                     <div className="w-1 h-1 rounded-full bg-zinc-800" />
                                     <span className="text-zinc-300 font-mono">
@@ -358,7 +364,7 @@ export function NasTable({
                                     {!hidePagination && (
                                         <>
                                             <div className="flex items-center gap-2">
-                                                <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Rows per page</span>
+                                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Rows per page</span>
                                                 <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded-sm overflow-hidden">
                                                     {[10, 20, 50, 100].map((size) => (
                                                         <button

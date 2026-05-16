@@ -49,7 +49,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                                     {selectedCount === 1 ? 'NAS Asset' : 'NAS Assets'} selected
                                 </span>
                             </div>
-                            <span className="text-[9px] font-medium text-zinc-600 tracking-tight leading-none uppercase">
+                            <span className="text-[9px] font-medium text-zinc-600 tracking-tight leading-none ">
                                 Batch Operations Pending
                             </span>
                         </div>

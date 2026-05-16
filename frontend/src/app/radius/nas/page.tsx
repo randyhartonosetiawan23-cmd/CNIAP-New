@@ -120,9 +120,16 @@ export default function NasPage() {
         try {
             const trends = await getNetworkUsageTrends({ granularity: 'hour', limit: 15 });
             if (trends && trends.length > 0) {
+                // [2026-05-16] Antigravity
+                // CHANGE  : Added .reverse() to both traffic and sessions arrays
+                // REASON  : API returns data ORDER BY time DESC (newest first),
+                //           but sparkline charts need ASC (oldest→newest left→right).
+                //           Without reverse(), the graph renders time backwards.
+                // IMPACT  : NasObservabilityGrid sparklines (traffic, sessions)
+                // REF     : Bug: graph rendered backwards, -100% trend badge
                 setTelemetryTrend({
-                    traffic: trends.map(t => (t.download_mbps || 0) + (t.upload_mbps || 0)),
-                    sessions: trends.map(t => t.sessions || 0),
+                    traffic: trends.map(t => (t.download_mbps || 0) + (t.upload_mbps || 0)).reverse(),
+                    sessions: trends.map(t => t.sessions || 0).reverse(),
                 });
             }
         } catch { }
@@ -400,6 +407,25 @@ export default function NasPage() {
                                 return ((normalizedLive - normalizedBaseline) / normalizedBaseline) * 100;
                             };
 
+                            // [2026-05-16] Antigravity
+                            // CHANGE  : calcTrendFromHistory - derive trend purely from historical array
+                            // REASON  : stats.sessions comes from WebSocket/Redis (often 0 on fresh load),
+                            //           mixing it with historical API data (telemetryTrend.sessions) caused
+                            //           spurious -100% readings. Comparing last historical point vs 3-point
+                            //           baseline is self-consistent and avoids source-mismatch artifacts.
+                            // IMPACT  : RADIUS Sessions trend badge in NasObservabilityGrid
+                            // REF     : Bug: -100% trend on NAS page stats bar
+                            const calcTrendFromHistory = (arr: number[], noiseFloor: number): number => {
+                                if (arr.length < 4) return 0;
+                                const baselinePoints = arr.slice(-4, -1);
+                                const avgBaseline = baselinePoints.reduce((a, b) => a + b, 0) / baselinePoints.length;
+                                const lastPoint = arr[arr.length - 1];
+                                const normalizedLast = lastPoint < noiseFloor ? 0 : lastPoint;
+                                const normalizedBaseline = avgBaseline < noiseFloor ? 0 : avgBaseline;
+                                if (normalizedBaseline === 0) return normalizedLast > 0 ? 100 : 0;
+                                return ((normalizedLast - normalizedBaseline) / normalizedBaseline) * 100;
+                            };
+
                             // Convert live Bps to Mbps to match historical API unit
                             const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
                             const liveTrafficMbps = totalBps / 1000000;
@@ -415,7 +441,7 @@ export default function NasPage() {
                                     stats={stats} 
                                     telemetryTrend={liveTelemetryTrend} 
                                     trafficChange={calcTrend(liveTrafficMbps, telemetryTrend.traffic, 0.1).toFixed(1)}
-                                    sessionsChange={calcTrend(stats.sessions, telemetryTrend.sessions, 1).toFixed(1)}
+                                    sessionsChange={calcTrendFromHistory(telemetryTrend.sessions, 1).toFixed(1)}
                                 />
                             );
                         })()}
@@ -475,6 +501,11 @@ export default function NasPage() {
                     community: 'public',
                     snmp_version: 'v2c',
                     snmp_port: 161,
+                    snmp_security_name: null,
+                    snmp_auth_protocol: null,
+                    snmp_auth_password: null,
+                    snmp_priv_protocol: null,
+                    snmp_priv_password: null,
                     zabbix_host_id: null,
                     rack_id: null,
                     room_id: null,

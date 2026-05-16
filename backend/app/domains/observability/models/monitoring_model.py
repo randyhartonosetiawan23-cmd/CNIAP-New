@@ -63,7 +63,12 @@ class MonitoringAlert(SQLModel, table=True):
     # Source identification
     source: AlertSource = Field(
         sa_column=Column(
-            Enum(AlertSource, name="alertsource", native_enum=True),
+            Enum(
+                AlertSource,
+                name="alertsource",
+                native_enum=True,
+                values_callable=lambda obj: [e.value for e in obj],
+            ),
             nullable=False,
             server_default=AlertSource.INTERNAL.value,
         ),
@@ -91,7 +96,12 @@ class MonitoringAlert(SQLModel, table=True):
     # Alert details
     severity: AlertSeverity = Field(
         sa_column=Column(
-            Enum(AlertSeverity, name="alertseverity", native_enum=True),
+            Enum(
+                AlertSeverity,
+                name="alertseverity",
+                native_enum=True,
+                values_callable=lambda obj: [e.value for e in obj],
+            ),
             nullable=False,
             server_default=AlertSeverity.INFO.value,
         ),
@@ -110,7 +120,12 @@ class MonitoringAlert(SQLModel, table=True):
     # Status tracking
     status: AlertStatus = Field(
         sa_column=Column(
-            Enum(AlertStatus, name="alertstatus", native_enum=True),
+            Enum(
+                AlertStatus,
+                name="alertstatus",
+                native_enum=True,
+                values_callable=lambda obj: [e.value for e in obj],
+            ),
             nullable=False,
             server_default=AlertStatus.ACTIVE.value,
         ),
@@ -216,6 +231,7 @@ class DeviceStatus(SQLModel, table=True):
 
     # Metrics (cached from Zabbix)
     cpu_percent: float | None = Field(default=None)
+    cpu_temperature: float | None = Field(default=None)
     memory_percent: float | None = Field(default=None)
     active_clients: int | None = Field(default=None)
     interface_up_count: int | None = Field(default=None)
@@ -308,6 +324,7 @@ class DeviceMetrics(SQLModel, table=True):
 
     # Device metrics
     cpu_percent: float | None = Field(default=None)
+    cpu_temperature: float | None = Field(default=None)
     memory_percent: float | None = Field(default=None)
     uptime_seconds: int | None = Field(default=None)
     client_count: int | None = Field(default=None, description="Connected clients.")

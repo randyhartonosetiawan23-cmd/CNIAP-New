@@ -199,7 +199,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             mapping = {
                 "is_online": ("is_online", bool),
                 "cpu_percent": ("cpu_percent", float),
+                "cpu_temperature": ("cpu_temperature", float),
                 "memory_percent": ("memory_percent", float),
+                "storage_percent": ("storage_percent", float),
+                "storage_size_bytes": ("storage_size_bytes", int),
                 "uptime_seconds": ("uptime_seconds", int),
                 "active_sessions": ("active_sessions", int),
                 "active_clients": ("active_sessions", int), # Support both naming conventions
@@ -327,7 +330,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             # 1.5 Reverse lookup for IP -> ID
             await cache.set(
                 f"nas:lookup:ip:{nas.nasname}",
-                str(nas.id),
+                nas.id,
                 db_index=settings.REDIS_DB_GO,
             )
             # 2. State (nx to prevent wiping real-time data if already exists)
@@ -532,40 +535,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             type=getattr(nas.type_, "value", nas.type_),
         )
 
-        # [REDIS SYNC] Sync secret to Redis for Go Engine (DB 1)
-        if nas.secret:
-            secret_value = (
-                nas.secret.get_secret_value()
-                if hasattr(nas.secret, "get_secret_value")
-                else str(nas.secret)
-            )
-            await cache.set(
-                f"nas:secret:{nas.nasname}",
-                secret_value,
-                ttl=None,
-                db_index=settings.REDIS_DB_GO,
-            )
+        # [2026-05-16] Antigravity
+        # CHANGE  : Delegated metadata and Zabbix synchronization to unified helper.
+        # REASON  : Ensures SNMPv3 USM credentials are consistently synced to all engines.
+        await self._sync_to_external_engines(nas)
 
-        # [TELEMETRY] Seed Redis for Go Engine SNMP Poller (DB 1)
-        # Metadata for polling (IP and Community)
-        # [SECURITY] Decrypt community string for Go Engine (RAW required)
-        raw_community = (
-            field_encryption.decrypt(nas.community) if nas.community else "public"
-        )
-        await cache.hset(
-            f"nas:meta:{nas.id}",
-            mapping={
-                "ip": nas.nasname,
-                "community": raw_community,
-            },
-            db_index=settings.REDIS_DB_GO,
-        )
-        # Reverse lookup for IP -> ID (Used by Rust Engine)
-        await cache.set(
-            f"nas:lookup:ip:{nas.nasname}",
-            str(nas.id),
-            db_index=settings.REDIS_DB_GO,
-        )
         # Initial telemetry state so Poller discovers it via Keys("telemetry:nas:*:state")
         # [2026-05-11] engineer@sistem.id
         # CHANGE  : Use set() instead of hset() to match Go Engine JSON pattern.
@@ -584,14 +558,6 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         # [PERF] Invalidate inventory list cache
         await cache.delete("nas:inventory:list:default")
-
-        # [TELEMETRY] Trigger Zabbix Registration if monitored
-        if nas.is_monitored:
-            from app.domains.observability.services.zabbix_rpc_service import (
-                zabbix_rpc_service,
-            )
-            await zabbix_rpc_service.trigger_poll(nas.nasname)
-            logger.info("nas.create.zabbix_sync_triggered", nasname=nas.nasname)
 
         return nas
 
@@ -676,61 +642,24 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 updated_by=updated_by,
             )
 
-        # [REDIS SYNC] Update secret in Redis if changed or renamed (Go Engine DB)
-        if secret_rotated or nas.nasname != nasname_before:
-            if nasname_before != nas.nasname:
-                await cache.delete(
-                    f"nas:secret:{nasname_before}",
-                    db_index=settings.REDIS_DB_GO,
-                )
-            if nas.secret:
-                secret_value = (
-                    nas.secret.get_secret_value()
-                    if hasattr(nas.secret, "get_secret_value")
-                    else str(nas.secret)
-                )
-                await cache.set(
-                    f"nas:secret:{nas.nasname}",
-                    secret_value,
-                    ttl=None,
-                    db_index=settings.REDIS_DB_GO,
-                )
+        # [2026-05-16] Antigravity
+        # CHANGE  : Triggered metadata and Zabbix sync on every update via unified helper.
+        # REASON  : Ensures rotated secrets or changed SNMP versions propagate instantly to engines.
+        await self._sync_to_external_engines(nas)
 
-        # [TELEMETRY] Update Redis metadata for Go Engine SNMP Poller
-        if cache.redis:
-            # [FIX] Ensure we write to DB 1 (Go Engine DB)
-            await cache.hset(
-                f"nas:meta:{nas.id}",
-                mapping={
-                    "ip": nas.nasname,
-                    "community": nas.community or "public",
-                },
-                db_index=settings.REDIS_DB_GO,
-            )
-            # Ensure reverse lookup for IP -> ID is updated
-            if nas.nasname != nasname_before:
-                await cache.delete(
-                    f"nas:lookup:ip:{nasname_before}",
-                    db_index=settings.REDIS_DB_GO,
-                )
+        # [2026-05-13] Antigravity
+        # CHANGE  : Conditionally initialize telemetry state key only if missing or disabled.
+        # REASON  : Blindly writing {"status": "offline"} on every update/enable action instantly erased active real-time metrics polled by Go Engine, causing the dashboard charts/latency to disappear upon saving NAS settings.
+        # IMPACT  : nas_service.update, redis_telemetry_state
+        state_key = f"telemetry:nas:{nas.id}:state"
+        existing_state = await cache.get(state_key, db_index=settings.REDIS_DB_GO)
+        if not existing_state or not nas.is_enabled:
             await cache.set(
-                f"nas:lookup:ip:{nas.nasname}",
-                str(nas.id),
+                state_key,
+                value={"status": "offline"},
+                ttl=600,
                 db_index=settings.REDIS_DB_GO,
             )
-            # [2026-05-13] Antigravity
-            # CHANGE  : Conditionally initialize telemetry state key only if missing or disabled.
-            # REASON  : Blindly writing {"status": "offline"} on every update/enable action instantly erased active real-time metrics polled by Go Engine, causing the dashboard charts/latency to disappear upon saving NAS settings.
-            # IMPACT  : nas_service.update, redis_telemetry_state
-            state_key = f"telemetry:nas:{nas.id}:state"
-            existing_state = await cache.get(state_key, db_index=settings.REDIS_DB_GO)
-            if not existing_state or not nas.is_enabled:
-                await cache.set(
-                    state_key,
-                    value={"status": "offline"},
-                    ttl=600,
-                    db_index=settings.REDIS_DB_GO,
-                )
 
         # [PERF] Invalidate inventory list cache
         await cache.delete("nas:inventory:list:default")
@@ -858,5 +787,85 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 "error": str(e),
             }
 
+    async def _sync_to_external_engines(self, nas: Nas) -> None:
+        """[2026-05-16] Antigravity
+        Sync NAS metadata to Redis (for Rust/Go Engines) and Zabbix (for Polling).
+        """
+        # [SECURITY] Decrypt community string for Engines (RAW required)
+
+        raw_community = (
+            field_encryption.decrypt(nas.community) if nas.community else "public"
+        )
+
+        # 1. Update Redis Secret (for RADIUS Auth)
+        if nas.secret:
+            secret_value = (
+                nas.secret.get_secret_value()
+                if hasattr(nas.secret, "get_secret_value")
+                else str(nas.secret)
+            )
+            await cache.set(
+                f"nas:secret:{nas.nasname}",
+                secret_value,
+                db_index=settings.REDIS_DB_GO,
+            )
+
+        # 2. Update Redis Metadata (for Rust/Go Engine Polling)
+        snmp_ver = str(nas.snmp_version or "v2c").lower()
+        # [2026-05-16] Antigravity
+        # Protocol mappings for Go Engine / Zabbix compatibility
+        # Auth: 0=MD5, 1=SHA1, 2=SHA224, 3=SHA256, 4=SHA384, 5=SHA512
+        # Priv: 0=DES, 1=AES128, 2=AES192, 3=AES256
+        auth_proto_map = {"MD5": 0, "SHA": 1, "SHA1": 1, "SHA224": 2, "SHA256": 3, "SHA384": 4, "SHA512": 5}
+        priv_proto_map = {"DES": 0, "AES": 1, "AES128": 1, "AES192": 2, "AES256": 3}
+
+        meta_mapping = {
+            "ip": nas.nasname,
+            "community": raw_community,
+            "snmp_version": snmp_ver,
+        }
+        if snmp_ver == "v3":
+            meta_mapping.update({
+                "snmp_security_name": nas.snmp_security_name or "",
+                "snmp_auth_protocol": auth_proto_map.get(str(nas.snmp_auth_protocol), 1),
+                "snmp_auth_password": field_encryption.decrypt(nas.snmp_auth_password) if nas.snmp_auth_password else "",
+                "snmp_priv_protocol": priv_proto_map.get(str(nas.snmp_priv_protocol), 1),
+                "snmp_priv_password": field_encryption.decrypt(nas.snmp_priv_password) if nas.snmp_priv_password else "",
+            })
+
+        await cache.hset(
+            f"nas:meta:{nas.id}",
+            mapping=meta_mapping,
+            db_index=settings.REDIS_DB_GO,
+        )
+
+        # 3. Update Reverse Lookup
+        await cache.set(
+            f"nas:lookup:ip:{nas.nasname}",
+            str(nas.id),
+            db_index=settings.REDIS_DB_GO,
+        )
+
+        # 4. Sync to Zabbix (via Go Engine RPC)
+        if nas.is_monitored:
+            host_spec = {
+                "host": nas.nasname,
+                "name": nas.shortname or nas.nasname,
+                "ip": nas.nasname,
+                "port": 161,
+                "community": raw_community,
+                "snmp_version": snmp_ver,
+                "groups": ["NAS", nas.type_.value if nas.type_ else "Other"],
+                "templates": ["Template Net Network Generic Device SNMP"],
+            }
+            if snmp_ver == "v3":
+                host_spec.update({
+                    "snmp_security_name": nas.snmp_security_name or "",
+                    "snmp_auth_protocol": nas.snmp_auth_protocol or 1,
+                    "snmp_auth_password": field_encryption.decrypt(nas.snmp_auth_password) if nas.snmp_auth_password else "",
+                    "snmp_priv_protocol": nas.snmp_priv_protocol or 1,
+                    "snmp_priv_password": field_encryption.decrypt(nas.snmp_priv_password) if nas.snmp_priv_password else "",
+                })
+            await zabbix_rpc_service.sync_hosts([host_spec])
 
 nas_service = NasService(Nas)

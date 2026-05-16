@@ -52,7 +52,7 @@ import (
 	// "github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/deployer"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/discovery"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/queue"
-	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/snmp"
+
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/utils/startup"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/xdp"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/zabbix"
@@ -164,21 +164,7 @@ func main() {
 	consumer.RegisterHandler("go.coa.mass", coaHandler.HandleMassDisconnect)
 	consumer.RegisterHandler("go.coa.generic", coaHandler.HandleCoAGeneric)
 
-	// SNMP handler - Device polling
-	snmpHandler := snmp.NewHandler(
-		cfg.SNMPCommunity,
-		time.Duration(cfg.SNMPTimeout)*time.Second,
-		cfg.SNMPConcurrency,
-	)
-	consumer.RegisterHandler("go.snmp.requests", func(ctx context.Context, body []byte) error {
-		result, err := snmpHandler.Handle(ctx, body)
-		if err != nil {
-			slog.Error("SNMP Handler error", "error", err)
-			return err
-		}
-		// Store result in Redis
-		return cacheClient.SetCache("snmp:result:latest", string(result), 5*time.Minute)
-	})
+
 
 	// Zabbix handler - Host synchronization
 	zabbixCfg := &zabbix.Config{
@@ -228,16 +214,7 @@ func main() {
 		}
 	}()
 
-	// ==================================================================
-	// START HIGH-FREQUENCY SNMP POLLER
-	// ==================================================================
-	poller := snmp.NewPoller(cacheClient, snmpHandler, time.Duration(cfg.SNMPPollingInterval)*time.Second).
-		WithPublisher(publisher) // [INTEGRATION] Publish telemetry to Rust Engine via RabbitMQ
-	go func() {
-		if err := poller.Start(ctx); err != nil {
-			slog.Error("SNMP Poller error", "error", err)
-		}
-	}()
+
 
 	// ==================================================================
 	// START ZTP SERVICE (DHCP Layer)

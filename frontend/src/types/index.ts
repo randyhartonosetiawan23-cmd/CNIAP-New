@@ -129,6 +129,7 @@ export interface Nas {
     snmp_priv_protocol: string | null;
     snmp_priv_password: string | null;
     zabbix_host_id: string | null;
+    zabbix_status: string | null; // [2026-05-16] Antigravity — synced from NasRead: Zabbix host status (1=Up, 2=Down)
     is_monitored: boolean;
     is_enabled: boolean;
     description: string | null;
@@ -151,25 +152,48 @@ export interface Nas {
     rack_face: string | null;
     secret: string; // Will be masked '********' from API
     
+    // [2026-05-16] Antigravity
+    // CHANGE  : Synced Nas type with backend NasRead schema — added missing telemetry fields
+    // REASON  : cpu_temperature, storage_size_bytes, zabbix_status, interfaces were absent causing
+    //           NasRow override to be inconsistent and type-unsafe
+    // IMPACT  : All NAS detail components, NasRow type consumers
+    // REF     : GAP-4, backend/app/domains/radius/schemas/nas.py:NasRead
+
     // [TELEMETRY] Operational Data
     is_online: boolean;
     mac_address: string | null;
     cpu_percent: number | null;
+    cpu_temperature: number | null;      // CPU thermal state in Celsius
     memory_percent: number | null;
     storage_percent: number | null;
+    storage_size_bytes: number | null;   // Total storage capacity in bytes
     uptime_seconds: number | null;
     uptime_human: string | null;
     active_sessions: number | null;
     traffic_in_bps: number | null;
     traffic_out_bps: number | null;
-    
+
+    // [TELEMETRY] Per-port interface granular metrics (from SNMP polling)
+    interfaces: Array<{
+        name: string;
+        index: number;
+        status: string;          // 'up' | 'down'
+        speed_bps: number;       // Physical port max speed
+        traffic_in_bps: number;
+        traffic_out_bps: number;
+        packets_in?: number;
+        packets_out?: number;
+        description?: string;    // Interface description from SNMP ifDescr
+        mac_address?: string;    // Per-interface MAC address
+    }> | null;
+
     // Connectivity & SLA
     latency_ms: number | null;
     packet_loss: number | null;
     availability_pct: number | null;
-    
+
     last_seen: string | null;
-    
+
     // [ENRICHED] Join data
     site_name: string | null;
     rack_name: string | null;
@@ -185,7 +209,8 @@ export interface NasCreate extends Omit<Nas,
     'active_sessions' | 'traffic_in_bps' | 'traffic_out_bps' | 'last_seen' |
     'latency_ms' | 'packet_loss' | 'availability_pct' |
     'vendor' | 'model' | 'firmware_version' | 'management_mac' | 'interface_info' |
-    'mac_address' | 'site_name' | 'rack_name' | 'has_secret'
+    'mac_address' | 'site_name' | 'rack_name' | 'has_secret' |
+    'cpu_temperature' | 'storage_size_bytes' | 'zabbix_status' | 'interfaces'
 > {
     secret: string;
 }

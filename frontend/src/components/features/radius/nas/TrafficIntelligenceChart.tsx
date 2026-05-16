@@ -108,7 +108,7 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
         return (
             <div className="h-64 flex flex-col items-center justify-center space-y-3 bg-zinc-900/50 border border-zinc-800 rounded-none animate-pulse">
                 <IconActivity className="w-8 h-8 text-zinc-700" />
-                <span className="text-zinc-600 text-[10px] font-black uppercase tracking-[0.2em]">Syncing NOC Intelligence...</span>
+                <span className="text-zinc-600 text-[10px] font-bold tracking-[0.1em]">Syncing NOC Intelligence...</span>
             </div>
         );
     }
@@ -117,7 +117,7 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
         return (
             <div className="h-64 flex flex-col items-center justify-center space-y-3 bg-zinc-900/50 border border-red-900/20 rounded-none">
                 <IconAlertCircle className="w-8 h-8 text-red-900/40" />
-                <span className="text-red-900/60 text-[10px] font-bold uppercase tracking-widest">{error || 'Intelligence Feed Empty'}</span>
+                <span className="text-red-900/60 text-[10px] font-bold ">{error || 'Intelligence feed empty'}</span>
             </div>
         );
     }
@@ -127,16 +127,16 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
             <div className="flex items-center justify-between mb-6 border-b border-zinc-800 pb-3">
                 <div className="flex items-center gap-3">
                     <div className="w-1 h-4 bg-cyan-500" />
-                    <h3 className="text-[11px] font-black text-zinc-100 uppercase tracking-[0.15em]">Traffic Intelligence Protocol</h3>
+                    <h3 className="text-[11px] font-bold text-zinc-100 tracking-tight">Traffic Intelligence Protocol</h3>
                 </div>
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-cyan-500" />
-                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-tighter">Layer 1</span>
+                        <span className="text-[9px] font-bold text-zinc-500 tracking-tighter">Layer 1</span>
                     </div>
                     <div className="flex items-center gap-2">
                         <div className="w-2 h-2 bg-indigo-500" />
-                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-tighter">Layer 2</span>
+                        <span className="text-[9px] font-bold text-zinc-500 tracking-tighter">Layer 2</span>
                     </div>
                 </div>
             </div>
@@ -155,8 +155,8 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
             <div className="mt-6 p-4 bg-zinc-900/30 border-l-2 border-l-cyan-500/50 flex items-start gap-4">
                 <IconInfoCircle className="w-5 h-5 text-zinc-600 shrink-0" />
                 <div className="space-y-1">
-                    <p className="text-[10px] text-zinc-300 font-bold uppercase tracking-wide">Infrastructure Correlation</p>
-                    <p className="text-[9px] text-zinc-500 leading-relaxed font-medium uppercase tracking-tight">
+                    <p className="text-[10px] text-zinc-300 font-bold tracking-wide">Infrastructure Correlation</p>
+                    <p className="text-[9px] text-zinc-500 leading-relaxed font-medium tracking-tight">
                         Discrepancies between <span className="text-cyan-500">L1 Physical</span> and <span className="text-indigo-500">L2 Logical</span> indicate non-RADIUS traffic (OSPF, BGP, ICMP, DNS) or unauthenticated client attempts.
                     </p>
                 </div>

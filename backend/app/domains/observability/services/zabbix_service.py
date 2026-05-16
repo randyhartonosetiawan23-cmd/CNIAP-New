@@ -937,29 +937,58 @@ class ZabbixClient:
         group_ids: list[str],
         template_ids: list[str] | None = None,
         snmp_community: str | None = None,
+        snmp_version: int = 2,
+        snmp_security_name: str | None = None,
+        snmp_auth_protocol: int | None = None,
+        snmp_auth_password: str | None = None,
+        snmp_priv_protocol: int | None = None,
+        snmp_priv_password: str | None = None,
     ) -> dict[str, Any] | None:
         """Create a new host in Zabbix.
 
         [SYNC] Used by auto-sync to create hosts from NAS devices.
+        [2026-05-16] Antigravity
+        CHANGE  : Extended to support SNMPv3 USM (SecurityName, Auth/Priv).
+        REASON  : Hardening NAS telemetry for GKT-series units requiring encrypted polling.
         """
         if not self._auth_token:
             await self.authenticate()
 
         # Build interface (SNMP or Agent)
+        interface_type = 2 if (snmp_community or snmp_version == 3) else 1
         interface = {
-            "type": 2 if snmp_community else 1,  # 2=SNMP, 1=Agent
+            "type": interface_type,
             "main": 1,
             "useip": 1,
             "ip": ip_address,
             "dns": "",
-            "port": "161" if snmp_community else "10050",
+            "port": "161" if interface_type == 2 else "10050",
         }
 
-        if snmp_community:
-            interface["details"] = {
-                "version": 2,
-                "community": snmp_community,
-            }
+        if interface_type == 2:
+            if snmp_version == 3:
+                # [SECURITY] SNMPv3 Details (Security Level: authPriv preferred)
+                details = {
+                    "version": 3,
+                    "securityname": snmp_security_name or "cniap-poller",
+                    "securitylevel": 2, # 0=noAuthNoPriv, 1=authNoPriv, 2=authPriv
+                }
+                if snmp_auth_password:
+                    details.update({
+                        "authprotocol": snmp_auth_protocol or 1, # 0=MD5, 1=SHA1 (Default), 2=SHA224, etc.
+                        "authpassphrase": snmp_auth_password,
+                    })
+                if snmp_priv_password:
+                    details.update({
+                        "privprotocol": snmp_priv_protocol or 1, # 0=DES, 1=AES128 (Default)
+                        "privpassphrase": snmp_priv_password,
+                    })
+                interface["details"] = details
+            else:
+                interface["details"] = {
+                    "version": 2,
+                    "community": snmp_community or "public",
+                }
 
         params = {
             "host": host,
@@ -973,7 +1002,7 @@ class ZabbixClient:
 
         try:
             result = await self._call("host.create", params)
-            logger.info("zabbix.host.created", host=host, result=result)
+            logger.info("zabbix.host.created", host=host, version=snmp_version)
             return result
         except ZabbixAPIError as e:
             logger.warning("zabbix.host.create_failed", host=host, error=e.message)
@@ -1415,23 +1444,34 @@ class ZabbixIntegrationService:
 
                     # Create new host
                     template_ids = []
-                    if nas.community and snmp_template_id:
+                    is_snmp = bool(nas.community or nas.snmp_version == "v3")
+
+                    if is_snmp and snmp_template_id:
                         template_ids.append(snmp_template_id)
                     elif icmp_template_id:
                         template_ids.append(icmp_template_id)
 
                     host_name = nas.shortname or f"NAS-{nas.nasname}"
-                    # Ensure host_name is unique in Zabbix (technical name must be unique)
-                    # We'll use nasname (IP) as technical host name as it's unique.
 
-                    logger.info("zabbix.nas.creating_host", host=nas.nasname, name=host_name)
+                    # [SECURITY] Decrypt credentials before sending to Zabbix RPC
+                    from app.security.encryption import field_encryption
+
+                    raw_community = field_encryption.decrypt(nas.community) if nas.community else None
+                    raw_auth_pass = field_encryption.decrypt(nas.snmp_auth_password) if nas.snmp_auth_password else None
+                    raw_priv_pass = field_encryption.decrypt(nas.snmp_priv_password) if nas.snmp_priv_password else None
+
+                    logger.info("zabbix.nas.creating_host", host=nas.nasname, name=host_name, v3=(nas.snmp_version == "v3"))
                     created = await self.client.create_host(
                         host=nas.nasname,
                         name=host_name,
                         ip_address=nas.nasname,
                         group_ids=[group_id],
                         template_ids=template_ids,
-                        snmp_community=nas.community,
+                        snmp_community=raw_community,
+                        snmp_version=3 if nas.snmp_version == "v3" else 2,
+                        snmp_security_name=nas.snmp_security_name,
+                        snmp_auth_password=raw_auth_pass,
+                        snmp_priv_password=raw_priv_pass,
                     )
 
                     if created:
@@ -1875,12 +1915,23 @@ class ZabbixIntegrationService:
                     name=getattr(nas, "shortname", None) or nas.nasname,
                 )
                 return True
+
+            # [SECURITY] Decrypt credentials before sending to Zabbix
+            from app.security.encryption import field_encryption
+            raw_community = field_encryption.decrypt(nas.community) if getattr(nas, "community", None) else None
+            raw_auth_pass = field_encryption.decrypt(nas.snmp_auth_password) if getattr(nas, "snmp_auth_password", None) else None
+            raw_priv_pass = field_encryption.decrypt(nas.snmp_priv_password) if getattr(nas, "snmp_priv_password", None) else None
+
             result = await self.client.create_host(
                 host=nas.nasname,
                 name=getattr(nas, "shortname", None) or nas.nasname,
                 ip_address=nas.nasname,
                 group_ids=[group_id],
-                snmp_community=nas.secret if getattr(getattr(nas, "type_", None), "value", getattr(nas, "type_", None)) == "mikrotik" else None,
+                snmp_community=raw_community,
+                snmp_version=3 if getattr(nas, "snmp_version", None) == "v3" else 2,
+                snmp_security_name=getattr(nas, "snmp_security_name", None),
+                snmp_auth_password=raw_auth_pass,
+                snmp_priv_password=raw_priv_pass,
             )
             return bool(result)
         except Exception as e:

@@ -1,8 +1,7 @@
-// [2026-05-15] Antigravity / engineer@sistem.id
-// CHANGE  : Migrated NasControlHeader from @tabler/icons-react → @carbon/icons-react
-// REASON  : ADR-008 Total Carbon compliance — all icons must be IBM Carbon
-// IMPACT  : NAS page header icon rendering
-// REF     : ADR-008, CNIAP-NAS-CARBON-2026
+// [2026-05-16] engineer@sistem.id
+// CHANGE  : Cleaned up NasControlHeader UI by removing legacy  and fixing duplications.
+// REASON  : Enforce Industrial Stealth design and resolve structural errors.
+// IMPACT  : NAS page header consistency.
 
 "use client";
 
@@ -17,8 +16,6 @@ import {
     Upload,
     Network_2
 } from '@carbon/icons-react';
-
-// OperationalMicroPanel removed as it's not currently used in the 3-zone layout
 
 interface NasControlHeaderProps {
     query: string;
@@ -53,15 +50,14 @@ export function NasControlHeader({
 }: NasControlHeaderProps) {
     return (
         <header className="h-14 min-h-[56px] bg-[#111113] border-b border-zinc-800/50 px-5 flex items-center justify-between sticky top-0 z-50 shadow-lg shadow-black/20">
-            {/* Left: Identity & Status */}
             <div className="flex items-center gap-6">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded-sm shadow-inner group-hover:border-zinc-700 transition-colors">
                         <Network_2 size={18} className="text-zinc-400" />
                     </div>
                     <div className="flex flex-col justify-center">
-                        <h1 className="text-[13px] font-bold text-zinc-200 tracking-tight leading-none uppercase">
-                            NAS Inventory
+                        <h1 className="text-[13px] font-bold text-zinc-200 tracking-tight leading-none">
+                            Nas Inventory
                         </h1>
                         <div className="flex items-center gap-2 mt-1">
                             <div className="flex items-center gap-1.5">
@@ -71,13 +67,13 @@ export function NasControlHeader({
                                         ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-heartbeat" 
                                         : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
                                 )} />
-                                <span className="text-[9px] text-zinc-400 font-semibold tracking-tight">
+                                <span className="text-[9px] text-zinc-400 font-bold tracking-tight">
                                     {isApiHealthy ? 'Active' : 'Offline'}
                                 </span>
                             </div>
                             <span className="text-zinc-800 font-bold text-[8px]">•</span>
                             <div className="flex items-center gap-1">
-                                <span className="text-[9px] text-zinc-500 font-bold tracking-tight uppercase opacity-60">Last Sync</span>
+                                <span className="text-[9px] text-zinc-500 font-bold tracking-tight opacity-60">Last Sync</span>
                                 <span className="text-[9px] text-zinc-100 font-mono font-bold tracking-tight">{lastSyncTime}</span>
                             </div>
                         </div>
@@ -85,7 +81,6 @@ export function NasControlHeader({
                 </div>
             </div>
 
-            {/* Right: Search & Actions */}
             <div className="flex items-center gap-2">
                 <div className="relative flex items-center group">
                     <Search size={12} className="absolute left-2.5 text-zinc-600 group-focus-within:text-zinc-400 transition-colors" />
@@ -102,9 +97,8 @@ export function NasControlHeader({
                     <button 
                         onClick={onFilterToggle}
                         className="h-8 px-3 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm whitespace-nowrap"
-                        aria-label="Toggle inventory filters panel"
                     >
-                        <Filter size={16} className="text-zinc-400" aria-hidden="true" />
+                        <Filter size={16} className="text-zinc-400" />
                         <span className="hidden sm:inline">Filter</span>
                         {activeFilterCount > 0 && (
                             <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
@@ -118,10 +112,8 @@ export function NasControlHeader({
                     <button 
                         onClick={onRefresh}
                         className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm"
-                        title="Refresh"
-                        aria-label="Refresh telemetry data stream"
                     >
-                        <Renew size={16} className={cn(isRefreshing && "animate-spin")} aria-hidden="true" />
+                        <Renew size={16} className={cn(isRefreshing && "animate-spin")} />
                         <span className="hidden sm:inline">Refresh</span>
                     </button>
 
@@ -129,7 +121,6 @@ export function NasControlHeader({
                         value={refreshCadence}
                         onChange={(e) => onRefreshCadenceChange?.(e.target.value as never)}
                         className="h-8 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-medium px-2 rounded-sm focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer"
-                        title="Real-time Telemetry Refresh Cadence"
                     >
                         <option value="30">30s Sync</option>
                         <option value="45">45s Sync</option>
@@ -139,29 +130,24 @@ export function NasControlHeader({
                     <button 
                         onClick={onExport}
                         className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm"
-                        title="Export registry"
-                        aria-label="Export NAS inventory to file"
                     >
-                        <Download size={16} aria-hidden="true" />
+                        <Download size={16} />
                         <span className="hidden sm:inline">Export</span>
                     </button>
 
                     <button 
                         onClick={onAddNas}
-                        className="h-8 px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded-sm whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
-                        aria-label="Add new NAS to inventory"
+                        className="h-8 px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded-sm whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)]"
                     >
-                        <Add size={16} aria-hidden="true" />
+                        <Add size={16} />
                         <span>Add NAS</span>
                     </button>
 
                     <button 
                         onClick={onBatchImport}
                         className="h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center gap-1.5 transition-all border border-zinc-700/50 rounded-sm text-[11px] font-medium"
-                        title="Batch Import NAS"
-                        aria-label="Batch import NAS from file"
                     >
-                        <Upload size={16} aria-hidden="true" />
+                        <Upload size={16} />
                         <span className="hidden sm:inline">Import</span>
                     </button>
                 </div>

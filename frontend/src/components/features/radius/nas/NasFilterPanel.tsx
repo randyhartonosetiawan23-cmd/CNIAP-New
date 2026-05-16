@@ -90,7 +90,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                 <div className="space-y-4">
                     <div className="flex items-center gap-2 text-zinc-300 px-1 border-l-2 border-zinc-700">
                         <Task size={14} aria-hidden="true" />
-                        <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Operational State</span>
+                        <span className="text-[10px] font-bold tracking-[0.08em]">Operational State</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2" role="group" aria-label="Filter by operational state">
                         {(['operational', 'warning', 'critical', 'offline', 'maintenance', 'unmanaged'] as NasInventoryStatus[]).map(status => {
@@ -125,7 +125,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                 <div className="space-y-4">
                     <div className="flex items-center gap-2 text-zinc-300 px-1 border-l-2 border-zinc-700">
                         <Product size={14} aria-hidden="true" />
-                        <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Hardware Vendor</span>
+                        <span className="text-[10px] font-bold tracking-[0.08em]">Hardware Vendor</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2" role="group" aria-label="Filter by hardware vendor">
                         {['mikrotik', 'cisco', 'ubiquiti', 'generic'].map(vendor => (
@@ -150,13 +150,13 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                 <div className="space-y-4">
                     <div className="flex items-center gap-2 text-zinc-300 px-1 border-l-2 border-zinc-700">
                         <Map size={14} aria-hidden="true" />
-                        <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Network Site</span>
+                        <span className="text-[10px] font-bold tracking-[0.08em]">Network Site</span>
                     </div>
                     <div className="space-y-1" role="group" aria-label="Filter by network site">
                         {filteredSites.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-10 px-4 border border-dashed border-zinc-800/60 rounded-sm bg-zinc-900/20">
                                 <Map size={24} className="text-zinc-800 mb-2" />
-                                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest text-center" role="status">No active sites found</p>
+                                <p className="text-[10px] text-zinc-500 font-bold  text-center" role="status">No active sites found</p>
                             </div>
                         ) : (
                             filteredSites.map(site => (

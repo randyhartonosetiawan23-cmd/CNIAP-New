@@ -125,7 +125,7 @@ impl Config {
             snmp_poller_interval_secs: env::var("SNMP_POLLER_INTERVAL_SECS")
                 .ok()
                 .and_then(|s| s.parse().ok())
-                .unwrap_or(300), // default to relaxed 5 minutes Asset Heartbeat
+                .unwrap_or(30), // default to 30 seconds to balance with Go Engine v3 pipeline
 
             // Performance
             aggregation_window_secs: env::var("AGGREGATION_WINDOW_SECS")

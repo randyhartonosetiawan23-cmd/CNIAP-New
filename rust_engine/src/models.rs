@@ -127,6 +127,8 @@ pub struct TelemetryUpdate {
     #[serde(default)]
     pub memory_percent: f64,
     #[serde(default)]
+    pub cpu_temperature: f64,
+    #[serde(default)]
     pub traffic_in_bps: i64,
     #[serde(default)]
     pub traffic_out_bps: i64,

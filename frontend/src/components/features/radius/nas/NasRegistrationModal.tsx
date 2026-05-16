@@ -152,6 +152,14 @@ export function NasRegistrationModal({
         if (!formData.shortname) errors.shortname = "Identity required";
         if (!isEditing && !formData.secret) errors.secret = "Secret required";
         if (!formData.type) errors.type = "Vendor required";
+
+        // [SNMPv3 VALIDATION]
+        if (formData.snmp_version === 'v3') {
+            if (!formData.snmp_security_name) errors.snmp_security_name = "Security Name required";
+            if (!formData.snmp_auth_password) errors.snmp_auth_password = "Auth Password required";
+            // Privacy is optional in some contexts (authNoPriv), but we require it for CNIAP standard
+            if (!formData.snmp_priv_password) errors.snmp_priv_password = "Privacy Password required";
+        }
         
         setFieldErrors(errors);
         return Object.keys(errors).length === 0;
@@ -164,7 +172,19 @@ export function NasRegistrationModal({
         }
         setFormError('');
         try {
-            await onSubmit(formData);
+            // [2026-05-16] Antigravity
+            // CHANGE  : Ensure default SNMPv3 protocols are injected into payload if falsy.
+            // REASON  : The UI Select component visually defaults to 'SHA' and 'AES',
+            //           but if the user never clicked them, formData kept them as null,
+            //           resulting in null being saved to the database.
+            // IMPACT  : NAS SNMPv3 update stability
+            const payload = { ...formData };
+            if (payload.snmp_version === 'v3') {
+                if (!payload.snmp_auth_protocol) payload.snmp_auth_protocol = 'SHA';
+                if (!payload.snmp_priv_protocol) payload.snmp_priv_protocol = 'AES';
+            }
+
+            await onSubmit(payload);
             if (!applyOnly) onClose();
         } catch (err: unknown) {
             const error = err as Error;
@@ -214,7 +234,7 @@ export function NasRegistrationModal({
                                 className={cn(
                                     "flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold transition-all border-l-2 active:scale-[0.98]",
                                     activeTab === tab.id 
-                                        ? "bg-zinc-900/50 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]" 
+                                        ? "bg-zinc-900/50 border-zinc-300 text-zinc-100" 
                                         : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30"
                                 )}
                             >
@@ -370,7 +390,7 @@ export function NasRegistrationModal({
                                         <div className="space-y-6 pt-6 border-t border-zinc-900 animate-in fade-in slide-in-from-top-2 duration-300">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Security size={14} className="text-amber-500" />
-                                                <span className="text-[10px] font-black text-amber-500 tracking-widest uppercase">SNMPv3 Security Model (USM)</span>
+                                                <span className="text-[10px] font-black text-amber-500 ">SNMPv3 Security Model (USM)</span>
                                             </div>
 
                                             <div className="grid grid-cols-1 gap-6">
@@ -535,6 +555,45 @@ export function NasRegistrationModal({
                                                 </SelectContent>
                                             </Select>
                                         </IndustrialField>
+                                        <IndustrialField label="Operational Role (Description)">
+                                            <Input
+                                                placeholder="e.g. Core Gateway, Branch AP, etc."
+                                                value={formData.description || ''}
+                                                onChange={(e) => handleChange('description', e.target.value)}
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
+                                            />
+                                        </IndustrialField>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-6">
+                                        <IndustrialField label="Rack Position (U)">
+                                            <Input
+                                                type="number"
+                                                min={1}
+                                                max={48}
+                                                placeholder="1-48"
+                                                value={formData.rack_position || ''}
+                                                onChange={(e) => handleChange('rack_position', e.target.value ? Number(e.target.value) : null)}
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200"
+                                            />
+                                        </IndustrialField>
+                                        <IndustrialField label="Rack Face">
+                                            <Select
+                                                value={formData.rack_face || 'front'}
+                                                onValueChange={(val) => handleChange('rack_face', val)}
+                                            >
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent className="bg-zinc-900 border-zinc-800">
+                                                    <SelectItem value="front" className="text-[11px]">Front</SelectItem>
+                                                    <SelectItem value="rear" className="text-[11px]">Rear</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </IndustrialField>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 gap-6">
                                         <IndustrialField label="Network Aliases">
                                             <Input
                                                 placeholder="Comma separated IP/MAC..."

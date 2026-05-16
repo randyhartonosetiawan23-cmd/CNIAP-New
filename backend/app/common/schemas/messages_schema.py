@@ -160,6 +160,12 @@ class ZabbixHostSpec(BaseModel):
     ip: str
     port: int = 161
     community: str = "public"
+    snmp_version: str = "v2c"
+    snmp_security_name: str | None = None
+    snmp_auth_protocol: int | None = None
+    snmp_auth_password: str | None = None
+    snmp_priv_protocol: int | None = None
+    snmp_priv_password: str | None = None
     groups: list[str] = Field(default_factory=list)
     templates: list[str] = Field(default_factory=list)
 

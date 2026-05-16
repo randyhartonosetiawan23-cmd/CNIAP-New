@@ -1,39 +1,23 @@
+// [2026-05-16] Antigravity
+// CHANGE  : Simplified NasRow to eliminate field duplication with Nas base type
+// REASON  : After syncing Nas base interface with NasRead backend schema (GAP-4),
+//           all telemetry, interface, and zabbix fields are now canonically declared
+//           in types/index.ts. NasRow remains only for inventory-view optional overrides.
+// IMPACT  : nas-inventory.types.ts consumers (NasTable, NasDetailModal, nas-inventory.utils.ts)
+// REF     : GAP-1, GAP-4, backend/app/domains/radius/schemas/nas.py:NasRead
+
 import type { Nas, NasHealthResult } from '@/types';
 export type { NasHealthResult };
 
-export type NasRow = Nas & { 
-    is_enabled?: boolean;
-    has_secret?: boolean;
-    // [REAL-TIME TELEMETRY]
-    is_online?: boolean;
-    cpu_percent?: number;
-    memory_percent?: number;
-    storage_percent?: number;
-    latency_ms?: number;
-    packet_loss?: number;
-    uptime_seconds?: number;
-    uptime_human?: string;
-    traffic_in_bps?: number;
-    traffic_out_bps?: number;
-    packets_in?: number;
-    packets_out?: number;
-    last_seen?: string;
-    vendor?: string;
-    model?: string;
-    firmware_version?: string;
-    serial_number?: string;
-    mac_address?: string;
-    active_sessions?: number;
-    interfaces?: Array<{
-        name: string;
-        index: number;
-        status: string;
-        speed_bps: number;
-        traffic_in_bps: number;
-        traffic_out_bps: number;
-        packets_in?: number;
-        packets_out?: number;
-    }>;
+// NasRow extends Nas with optional overrides for optional telemetry fields
+// in the inventory table context. All canonical fields are in Nas base type.
+export type NasRow = Nas & {
+    // These are canonical in Nas but declared as optional here because
+    // inventory list responses may omit them for performance reasons.
+    cpu_temperature?: number | null;
+    storage_size_bytes?: number | null;
+    serial_number?: string | null;
+    zabbix_status?: string | null;
 };
 
 export type NasInventoryStatus = 'operational' | 'warning' | 'critical' | 'offline' | 'maintenance' | 'unmanaged';

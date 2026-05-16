@@ -454,13 +454,13 @@ export function TrafficTrendChart({
                         <div className="w-12 h-12 rounded-none border border-rose-500/50 bg-rose-500/10 flex items-center justify-center mb-6">
                             <span className="text-rose-500 font-black">!</span>
                         </div>
-                        <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-rose-500 mb-2">Network acquisition failure</h4>
-                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest max-w-xs text-center mb-8">
+                        <h4 className="text-[11px] font-black  tracking-[0.3em] text-rose-500 mb-2">Network acquisition failure</h4>
+                        <p className="text-[10px] font-bold text-zinc-500   max-w-xs text-center mb-8">
                             {error instanceof Error ? error.message : "The connection to the traffic stream was interrupted."}
                         </p>
                         <button
                             onClick={() => refetch()}
-                            className="px-6 py-2 bg-zinc-100 text-zinc-950 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-200 transition-colors"
+                            className="px-6 py-2 bg-zinc-100 text-zinc-950 text-[10px] font-black   hover:bg-zinc-200 transition-colors"
                         >
                             Re-establish stream
                         </button>
@@ -485,7 +485,7 @@ export function TrafficTrendChart({
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2.5">
                                                 <div className="w-1 h-3 bg-primary" />
-                                                <p className="text-[10px] font-bold text-zinc-400">Ingress throughput (Rx)</p>
+                                                <p className="text-[10px] font-bold text-zinc-400">Ingress throughput (Down)</p>
                                             </div>
                                             <IconArrowDown className="w-3.5 h-3.5 text-primary animate-pulse" />
                                         </div>
@@ -493,7 +493,7 @@ export function TrafficTrendChart({
                                             <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
                                                 {formatBytes(totalDown).split(' ')[0]}
                                             </p>
-                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                            <p className="text-[12px] font-bold text-zinc-500 tracking-tight">
                                                 {formatBytes(totalDown).split(' ')[1]}
                                             </p>
                                         </div>
@@ -516,7 +516,7 @@ export function TrafficTrendChart({
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2.5">
                                                 <div className="w-1 h-3 bg-primary/60" />
-                                                <p className="text-[10px] font-bold text-zinc-400">Egress throughput (Tx)</p>
+                                                <p className="text-[10px] font-bold text-zinc-400">Egress throughput (Up)</p>
                                             </div>
                                             <IconArrowUp className="w-3.5 h-3.5 text-primary/60" />
                                         </div>
@@ -524,7 +524,7 @@ export function TrafficTrendChart({
                                             <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
                                                 {formatBytes(totalUp).split(' ')[0]}
                                             </p>
-                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                            <p className="text-[12px] font-bold text-zinc-500 tracking-tight">
                                                 {formatBytes(totalUp).split(' ')[1]}
                                             </p>
                                         </div>
@@ -550,24 +550,24 @@ export function TrafficTrendChart({
                                 </div>
                                 <div className="grid grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_1fr] gap-y-6 lg:gap-0">
                                     <div className="flex flex-col border-r border-zinc-800 pr-4">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Data points</span>
+                                        <span className="text-[8px] font-black   text-zinc-600 mb-1 whitespace-nowrap">Data points</span>
                                         <span className="text-[12px] font-bold font-mono text-zinc-300">{xAxisData.length} pts</span>
                                     </div>
                                     <div className="flex flex-col lg:border-r border-zinc-800 lg:px-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Granularity</span>
-                                        <span className="text-[12px] font-bold font-mono text-zinc-300 uppercase">{effectiveInterval}</span>
+                                        <span className="text-[8px] font-black   text-zinc-600 mb-1 whitespace-nowrap">Granularity</span>
+                                        <span className="text-[12px] font-bold font-mono text-zinc-300 ">{effectiveInterval}</span>
                                     </div>
                                     <div className="flex flex-col border-r border-zinc-800 lg:px-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">NAS IP</span>
+                                        <span className="text-[8px] font-black tracking-tight text-zinc-600 mb-1 whitespace-nowrap">Nas Ip</span>
                                         <span className="text-[12px] font-bold font-mono text-zinc-400">{nasIp || '127.0.0.1'}</span>
                                     </div>
                                     <div className="flex flex-col lg:pl-6">
                                         <span className="text-[8px] font-bold text-zinc-600 mb-1 whitespace-nowrap">Session state</span>
                                         <div className="flex items-center gap-2">
                                             <div className="w-1.5 h-1.5 bg-success animate-pulse" />
-                                            <span className="text-[11px] font-bold font-mono text-success tracking-widest">Connected</span>
+                                            <span className="text-[11px] font-bold font-mono text-success ">Connected</span>
                                         </div>
-                                        <span className="text-[7px] font-bold text-zinc-700 mt-1 uppercase">Last sync: {format(lastSyncedAt, 'HH:mm:ss')}</span>
+                                        <span className="text-[7px] font-bold text-zinc-700 mt-1 ">Last sync: {format(lastSyncedAt, 'HH:mm:ss')}</span>
                                     </div>
                                 </div>
                             </div>
@@ -621,7 +621,7 @@ export function TrafficTrendChart({
                                 {report.monthRows.map((month) => (
                                     <div key={month.monthLabel} className="rounded-sm border border-zinc-900 bg-[#0B0B0C] p-2.5 space-y-2 hover:border-zinc-800 transition-colors">
                                         <div className="flex items-center justify-between border-b border-zinc-900/60 pb-1">
-                                            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">{month.monthLabel}</p>
+                                            <p className="text-[10px] font-bold   text-zinc-400">{month.monthLabel}</p>
                                             <p className="text-[9px] font-mono font-bold text-zinc-500">{formatBytes(month.totalBytes)}</p>
                                         </div>
                                         <div className="grid grid-cols-2 gap-1 text-[9px] font-mono">
@@ -673,7 +673,7 @@ export function TrafficTrendChart({
                             <button
                                 onClick={() => setChartType('line')}
                                 className={cn(
-                                    "px-3 h-full text-[9px] font-black uppercase tracking-widest transition-all",
+                                    "px-3 h-full text-[9px] font-black   transition-all",
                                     chartType === 'line' ? "bg-zinc-800 text-primary" : "text-zinc-500 hover:text-zinc-300"
                                 )}
                             >
@@ -682,7 +682,7 @@ export function TrafficTrendChart({
                             <button
                                 onClick={() => setChartType('bar')}
                                 className={cn(
-                                    "px-3 h-full text-[9px] font-black uppercase tracking-widest transition-all",
+                                    "px-3 h-full text-[9px] font-black   transition-all",
                                     chartType === 'bar' ? "bg-zinc-800 text-primary/80" : "text-zinc-500 hover:text-zinc-300"
                                 )}
                             >
@@ -697,7 +697,7 @@ export function TrafficTrendChart({
                                     key={i}
                                     onClick={() => handleGranularityChange(i)}
                                     className={cn(
-                                        "px-2.5 h-full flex items-center justify-center text-[9px] font-black uppercase tracking-[0.1em] transition-all",
+                                        "px-2.5 h-full flex items-center justify-center text-[9px] font-black  tracking-[0.1em] transition-all",
                                         intervalSelection === i ? "text-zinc-950 bg-zinc-100" : "text-zinc-500 hover:text-zinc-300"
                                     )}
                                 >
@@ -711,7 +711,7 @@ export function TrafficTrendChart({
                             <button
                                 onClick={() => handleGranularityChange("custom")}
                                 className={cn(
-                                    "flex items-center gap-2 px-3 h-8 text-[9px] font-black uppercase tracking-widest border transition-all",
+                                    "flex items-center gap-2 px-3 h-8 text-[9px] font-black   border transition-all",
                                     intervalSelection === "custom"
                                         ? "bg-zinc-100 text-zinc-950 border-zinc-100"
                                         : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:border-zinc-700 hover:text-zinc-300"
@@ -736,7 +736,7 @@ export function TrafficTrendChart({
                                 title="Export CSV"
                             >
                                 <IconArrowDown className="w-3 h-3 rotate-180" />
-                                <span className="ml-2 text-[9px] font-black uppercase tracking-widest">Export</span>
+                                <span className="ml-2 text-[9px] font-black  ">Export</span>
                             </button>
 
                             <button
@@ -769,7 +769,7 @@ export function TrafficTrendChart({
                                     <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                                         <div className="flex items-center gap-3">
                                             <div className="w-1.5 h-1.5 bg-primary" />
-                                            <span className="text-[10px] font-black tracking-widest text-zinc-500">Select observation period</span>
+                                            <span className="text-[10px] font-black  text-zinc-500">Select observation period</span>
                                         </div>
                                         <DateRangePicker
                                             value={customRange}
@@ -814,7 +814,7 @@ export function TrafficTrendChart({
                                                             setCustomRange({ from: start, to: end });
                                                         }}
                                                         className={cn(
-                                                            "h-8 flex items-center justify-center text-[9px] font-black uppercase tracking-widest transition-all border",
+                                                            "h-8 flex items-center justify-center text-[9px] font-black   transition-all border",
                                                             isSelected 
                                                                 ? "bg-zinc-100 text-zinc-950 border-zinc-100" 
                                                                 : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:border-zinc-700 hover:text-zinc-200"
@@ -838,13 +838,13 @@ export function TrafficTrendChart({
                         <div className="w-12 h-12 rounded-none border border-rose-500/50 bg-rose-500/10 flex items-center justify-center mb-6">
                             <span className="text-rose-500 font-black">!</span>
                         </div>
-                        <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-rose-500 mb-2">Network acquisition failure</h4>
-                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest max-w-xs text-center mb-8">
+                        <h4 className="text-[11px] font-black  tracking-[0.3em] text-rose-500 mb-2">Network acquisition failure</h4>
+                        <p className="text-[10px] font-bold text-zinc-500   max-w-xs text-center mb-8">
                             {error instanceof Error ? error.message : "The connection to the traffic stream was interrupted."}
                         </p>
                         <button
                             onClick={() => refetch()}
-                            className="px-6 py-2 bg-zinc-100 text-zinc-950 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-200 transition-colors"
+                            className="px-6 py-2 bg-zinc-100 text-zinc-950 text-[10px] font-black   hover:bg-zinc-200 transition-colors"
                         >
                             Re-establish stream
                         </button>
@@ -869,7 +869,7 @@ export function TrafficTrendChart({
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2.5">
                                                 <div className="w-1 h-3 bg-primary" />
-                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Ingress throughput (Rx)</p>
+                                                <p className="text-[10px] font-black  tracking-[0.2em] text-zinc-500">Ingress throughput (Rx)</p>
                                             </div>
                                             <IconArrowDown className="w-3.5 h-3.5 text-primary animate-pulse" />
                                         </div>
@@ -877,7 +877,7 @@ export function TrafficTrendChart({
                                             <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
                                                 {formatBytes(totalDown).split(' ')[0]}
                                             </p>
-                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                            <p className="text-[12px] font-bold text-zinc-500  ">
                                                 {formatBytes(totalDown).split(' ')[1]}
                                             </p>
                                         </div>
@@ -900,7 +900,7 @@ export function TrafficTrendChart({
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2.5">
                                                 <div className="w-1 h-3 bg-primary/60" />
-                                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Egress throughput (Tx)</p>
+                                                <p className="text-[10px] font-black  tracking-[0.2em] text-zinc-500">Egress throughput (Tx)</p>
                                             </div>
                                             <IconArrowUp className="w-3.5 h-3.5 text-primary/60" />
                                         </div>
@@ -908,7 +908,7 @@ export function TrafficTrendChart({
                                             <p className="text-[32px] font-black tracking-tight text-zinc-100 font-mono leading-none">
                                                 {formatBytes(totalUp).split(' ')[0]}
                                             </p>
-                                            <p className="text-[12px] font-bold text-zinc-500 uppercase tracking-widest">
+                                            <p className="text-[12px] font-bold text-zinc-500  ">
                                                 {formatBytes(totalUp).split(' ')[1]}
                                             </p>
                                         </div>
@@ -933,22 +933,22 @@ export function TrafficTrendChart({
                                 </div>
                                 <div className="grid grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_1fr] gap-y-6 lg:gap-0">
                                     <div className="flex flex-col border-r border-zinc-800 pr-4">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Data points</span>
+                                        <span className="text-[8px] font-black   text-zinc-600 mb-1 whitespace-nowrap">Data points</span>
                                         <span className="text-[12px] font-bold font-mono text-zinc-300">{xAxisData.length} pts</span>
                                     </div>
                                     <div className="flex flex-col lg:border-r border-zinc-800 lg:px-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Sampling</span>
+                                        <span className="text-[8px] font-black tracking-tight text-zinc-600 mb-1 whitespace-nowrap">Sampling</span>
                                         <span className="text-[12px] font-bold font-mono text-zinc-300">{effectiveInterval === 'hour' ? '60m' : '24h'}</span>
                                     </div>
                                     <div className="flex flex-col border-r border-zinc-800 lg:px-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">NAS IP</span>
+                                        <span className="text-[8px] font-black tracking-tight text-zinc-600 mb-1 whitespace-nowrap">Nas Ip</span>
                                         <span className="text-[12px] font-bold font-mono text-zinc-400">{nasIp || '127.0.0.1'}</span>
                                     </div>
                                     <div className="flex flex-col lg:pl-6">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-600 mb-1 whitespace-nowrap">Link status</span>
+                                        <span className="text-[8px] font-black tracking-tight text-zinc-600 mb-1 whitespace-nowrap">Link status</span>
                                         <div className="flex items-center gap-2">
                                             <div className="w-1.5 h-1.5 bg-success animate-pulse" />
-                                            <span className="text-[11px] font-bold font-mono text-success uppercase tracking-widest">Connected</span>
+                                            <span className="text-[11px] font-bold font-mono text-success tracking-tight">Connected</span>
                                         </div>
                                     </div>
                                 </div>

@@ -190,20 +190,22 @@ impl TelemetryConsumer {
             SET 
                 is_online = $1,
                 cpu_percent = $2,
-                memory_percent = $3,
-                traffic_in_bps = $4,
-                traffic_out_bps = $5,
-                latency_ms = $6,
-                uptime_seconds = $7,
+                cpu_temperature = $3,
+                memory_percent = $4,
+                traffic_in_bps = $5,
+                traffic_out_bps = $6,
+                latency_ms = $7,
+                uptime_seconds = $8,
                 last_seen = NOW()
             FROM nas 
             WHERE device_status.nas_id = nas.id 
-              AND (nas.id = $8 OR nas.zabbix_host_id = $9)
+              AND (nas.id = $9 OR nas.zabbix_host_id = $10)
             RETURNING nas.id, nas.nasname
             "#,
         )
         .bind(update.is_online)
         .bind(update.cpu_percent as f32)
+        .bind(update.cpu_temperature as f32)
         .bind(update.memory_percent as f32)
         .bind(update.traffic_in_bps)
         .bind(update.traffic_out_bps)
@@ -245,19 +247,20 @@ impl TelemetryConsumer {
                 r#"
                 INSERT INTO device_metrics (
                     time, device_id, device_ip, 
-                    cpu_percent, memory_percent, 
+                    cpu_percent, cpu_temperature, memory_percent, 
                     bytes_in, bytes_out, 
                     packets_in, packets_out,
                     speed_in, speed_out,
                     uptime_seconds, extra
                 ) VALUES (
-                    NOW(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+                    NOW(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
                 )
                 "#,
             )
             .bind(nas_id)
             .bind(&nasname)
             .bind(update.cpu_percent as f32)
+            .bind(update.cpu_temperature as f32)
             .bind(update.memory_percent as f32)
             .bind(0i64) // bytes_in (counter not yet available from Go SNMP)
             .bind(0i64) // bytes_out (counter not yet available from Go SNMP)

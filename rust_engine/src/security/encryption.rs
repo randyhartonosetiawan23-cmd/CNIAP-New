@@ -13,7 +13,7 @@ use aes::Aes128;
 use cbc::cipher::{BlockDecryptMut, KeyIvInit};
 use hmac::{Hmac, Mac};
 use pbkdf2::pbkdf2;
-use sha2::{Sha256, Digest};
+use sha2::Sha256;
 use std::env;
 use base64::Engine as _;
 use tracing::{error, info};

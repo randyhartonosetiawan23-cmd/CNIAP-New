@@ -315,6 +315,14 @@ services:
       - "0.0.0.0:2055:2055/udp"   # NetFlow - [LAB] NAS reachability
       - "0.0.0.0:4739:4739/udp"   # IPFIX - [LAB] NAS reachability
       - "0.0.0.0:6343:6343/udp"   # sFlow - [LAB] NAS reachability
+      - "0.0.0.0:1162:1162/udp"   # SNMP Trap - [LAB] Inbound Alerts
+    # [HARDENING] Drop all and add only required
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE # Required for binding to privileged ports if needed
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       db:
         condition: service_healthy
@@ -357,8 +365,17 @@ services:
       - ./environments/dev/go_engine.env
     volumes:
       - ../certs:/app/certs:ro
-    # ports:
-    #   - "127.0.0.1:8091:8091" # HTTP API - internal only
+    ports:
+      # - "127.0.0.1:8091:8091" # HTTP API - internal only
+      - "0.0.0.0:3799:3799/udp" # RADIUS CoA/POD - [LAB] Disconnects
+    # [HARDENING] Secure configuration for Control Plane
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN # Required for raw socket manipulation and eBPF
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
     environment:
       RABBITMQ_GO_QUEUE: "go_engine_jobs"
       # [PERF] Increased SNMP concurrency for 3000+ devices
@@ -384,8 +401,6 @@ services:
       timeout: 10s
       retries: 3
       start_period: 60s
-    security_opt:
-      - no-new-privileges:true
     deploy:
       resources:
         limits:

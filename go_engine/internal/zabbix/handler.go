@@ -36,6 +36,7 @@ type Handler struct {
 type CacheClient interface {
 	SetCache(key string, value any, expiration time.Duration) error
 	GetCache(key string, target any) error
+	GetCacheString(key string) (string, error)
 }
 
 // NewHandler creates a new Zabbix sync handler
@@ -70,13 +71,19 @@ type SyncRequest struct {
 // HostSpec specifies a host to sync with Zabbix monitoring.
 // Each host represents a network device (NAS, switch, AP) to be monitored.
 type HostSpec struct {
-	Host      string   `json:"host"` // Unique ID (e.g. nasname)
-	Name      string   `json:"name"` // Visible Name
-	IP        string   `json:"ip"`
-	Port      uint16   `json:"port"`
-	Community string   `json:"community"`
-	Groups    []string `json:"groups"`
-	Templates []string `json:"templates"`
+	Host          string   `json:"host"` // Unique ID (e.g. nasname)
+	Name          string   `json:"name"` // Visible Name
+	IP            string   `json:"ip"`
+	Port          uint16   `json:"port"`
+	Community     string   `json:"community"`
+	Version       string   `json:"snmp_version"`       // [2026-05-16] added v3 support
+	SecurityName  string   `json:"snmp_security_name"` // v3
+	AuthProtocol  int      `json:"snmp_auth_protocol"` // v3
+	AuthPassword  string   `json:"snmp_auth_password"` // v3
+	PrivProtocol  int      `json:"snmp_priv_protocol"` // v3
+	PrivPassword  string   `json:"snmp_priv_password"` // v3
+	Groups        []string `json:"groups"`
+	Templates     []string `json:"templates"`
 }
 
 // SyncResponse contains sync results
@@ -219,10 +226,10 @@ func (h *Handler) syncHosts(_ context.Context, req *SyncRequest) (SyncResponse, 
 
 	// Process each host
 	for _, spec := range req.Hosts {
-		if _, exists := existingMap[spec.Name]; exists {
-			resp.Skipped++
-			continue
-		}
+		// [2026-05-16] Antigravity
+		// CHANGE  : Removed skip on existing host.
+		// REASON  : Ensure host configuration (especially SNMP version) is synchronized even if host already exists in Zabbix.
+		existingHost, exists := existingMap[spec.Name]
 
 		// Ensure groups exist
 		groups := make([]Group, 0, len(spec.Groups))
@@ -244,33 +251,75 @@ func (h *Handler) syncHosts(_ context.Context, req *SyncRequest) (SyncResponse, 
 			groups = append(groups, Group{GroupID: groupID})
 		}
 
-		// Create host
-		host := &Host{
-			Host:   spec.Name,
-			Name:   spec.Name,
-			Groups: groups,
-			Interfaces: []Interface{{
-				Type:  2, // SNMP
-				Main:  1,
-				UseIP: 1,
-				IP:    spec.IP,
-				Port:  fmt.Sprintf("%d", spec.Port),
-			}},
-			Macros: []Macro{
-				{Macro: "{$SNMP_COMMUNITY}", Value: spec.Community},
-			},
+		// Build interface details based on SNMP version
+		iface := Interface{
+			Type:  2, // SNMP
+			Main:  1,
+			UseIP: 1,
+			IP:    spec.IP,
+			Port:  fmt.Sprintf("%d", spec.Port),
 		}
 
-		_, err := h.client.CreateHost(host)
-		if err != nil {
-			resp.Errors = append(resp.Errors, SyncError{
-				Host:  spec.Name,
-				Error: err.Error(),
-			})
-			continue
+		details := make(map[string]any)
+		if spec.Version == "v3" {
+			details["version"] = 3
+			details["bulk"] = 1
+			details["securityname"] = spec.SecurityName
+			details["securitylevel"] = 2 // authPriv (Hardened Standard)
+			details["authprotocol"] = spec.AuthProtocol
+			details["authpassphrase"] = spec.AuthPassword
+			details["privprotocol"] = spec.PrivProtocol
+			details["privpassphrase"] = spec.PrivPassword
+		} else {
+			details["version"] = 2 // Default to v2c
+			if spec.Version == "v1" {
+				details["version"] = 1
+			}
+			details["bulk"] = 1
+			details["community"] = spec.Community
+		}
+		iface.Details = details
+
+		if exists && len(existingHost.Interfaces) > 0 {
+			iface.InterfaceID = existingHost.Interfaces[0].InterfaceID
 		}
 
-		resp.Created++
+		if exists {
+			// Update existing host
+			updates := map[string]any{
+				"interfaces": []Interface{iface},
+			}
+			err := h.client.UpdateHost(existingHost.HostID, updates)
+			if err != nil {
+				resp.Errors = append(resp.Errors, SyncError{
+					Host:  spec.Name,
+					Error: fmt.Sprintf("update host: %v", err),
+				})
+				continue
+			}
+			resp.Updated++
+		} else {
+			// Create new host
+			host := &Host{
+				Host:       spec.Name,
+				Name:       spec.Name,
+				Groups:     groups,
+				Interfaces: []Interface{iface},
+				Macros: []Macro{
+					{Macro: "{$SNMP_COMMUNITY}", Value: spec.Community},
+				},
+			}
+
+			_, err := h.client.CreateHost(host)
+			if err != nil {
+				resp.Errors = append(resp.Errors, SyncError{
+					Host:  spec.Name,
+					Error: fmt.Sprintf("create host: %v", err),
+				})
+				continue
+			}
+			resp.Created++
+		}
 	}
 
 	// Determine status
@@ -440,10 +489,26 @@ func (h *Handler) RunMetricPoll(ctx context.Context) {
 		log.Printf("[zabbix] Metric poll failed (get hosts): %v", err)
 		return
 	}
-
 	for _, host := range hosts {
 		// Only poll hosts with an IP (interfaces[0])
 		if len(host.Interfaces) == 0 || host.Interfaces[0].IP == "" {
+			continue
+		}
+
+		// [2026-05-16] Antigravity
+		// STRATEGY: Version-Aware Polling Delegation
+		// - v3: Handled by Zabbix (Go Engine Proxy)
+		// - v1/v2c: Handled by Rust Engine directly
+		isV3 := false
+		if ver, ok := host.Interfaces[0].Details["version"]; ok {
+			// Zabbix API might return version as string or float64 from JSON
+			if fmt.Sprintf("%v", ver) == "3" {
+				isV3 = true
+			}
+		}
+
+		if !isV3 {
+			// Skip legacy hosts - they are now handled by the ultra-optimized Rust Engine poller.
 			continue
 		}
 
@@ -462,9 +527,9 @@ func (h *Handler) RunMetricPoll(ctx context.Context) {
 		// [2026-05-10] engineer@sistem.id
 		// CHANGE  : Unified telemetry key to use ID instead of IP.
 		// REASON  : Consistency with SNMP poller and single source of truth in backend.
-		nasID := ""
 		lookupKey := fmt.Sprintf("nas:lookup:ip:%s", ip)
-		if err := h.cacheClient.GetCache(lookupKey, &nasID); err == nil && nasID != "" {
+		nasID, err := h.cacheClient.GetCacheString(lookupKey)
+		if err == nil && nasID != "" {
 			// [2026-05-13] Antigravity
 			// CHANGE  : Passed 'telemetry' map directly to SetCache instead of pre-marshaled string(data).
 			// REASON  : SetCache internally invokes json.Marshal(). Passing a pre-marshaled JSON string causes double-escaping, storing a string literal in Redis. Python backend's json.loads() then returned a string instead of a dict, triggering silent TypeErrors and preventing UI metric overlays.
@@ -584,6 +649,18 @@ func (h *Handler) processItems(items []Item) map[string]any {
 	}
 	if totalMem > 0 {
 		data["memory_percent"] = (usedMem / totalMem) * 100
+	}
+
+	// 3.1. CPU Temperature
+	for k, v := range itemMap {
+		lowerK := strings.ToLower(k)
+		if (strings.Contains(lowerK, "temp") || strings.Contains(lowerK, "sensor.cpu") || strings.Contains(lowerK, "temperature")) && v != "" {
+			var val float64
+			if _, err := fmt.Sscanf(v, "%f", &val); err == nil {
+				data["cpu_temperature"] = val
+				break
+			}
+		}
 	}
 
 	// 4. Asset Discovery (Model/Firmware/MAC/Vendor/Uptime)

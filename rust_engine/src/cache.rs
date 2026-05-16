@@ -214,6 +214,20 @@ impl CacheClient {
         Ok(())
     }
 
+    /// Get a hash field
+    pub async fn hget(&self, key: &str, field: &str) -> anyhow::Result<Option<String>> {
+        let mut conn = self.get_conn().await?;
+
+        let val: Option<String> = redis::cmd("HGET")
+            .arg(key)
+            .arg(field)
+            .query_async(&mut conn)
+            .await
+            .context("Failed to HGET")?;
+
+        Ok(val)
+    }
+
     /// Increment a hash field atomically
     pub async fn hincrby(&self, key: &str, field: &str, delta: i64) -> anyhow::Result<i64> {
         let mut conn = self.get_conn().await?;

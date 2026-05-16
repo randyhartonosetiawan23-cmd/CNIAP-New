@@ -223,6 +223,7 @@ class NasBase(BaseModel):
             return {}
         return v
 
+
     site_id: int | None = Field(
         default=None,
         description="FK ke tabel sites (letak gedung NAS).",
@@ -388,6 +389,18 @@ class NasCreate(NasBase):
     def validate_secret(cls, v: SecretStr | None) -> SecretStr | None:
         return NasBase._validate_shared_secret(v)
 
+    @model_validator(mode="after")
+    def validate_snmpv3_fields(self) -> "NasCreate":
+        """Ensure SNMPv3 credentials are provided if version is v3 during creation."""
+        if self.snmp_version == SnmpVersion.V3:
+            if not self.snmp_security_name:
+                raise ValueError("snmp_security_name is required for SNMPv3")
+            if not self.snmp_auth_password:
+                raise ValueError("snmp_auth_password is required for SNMPv3")
+            if not self.snmp_priv_password:
+                raise ValueError("snmp_priv_password is required for SNMPv3")
+        return self
+
 
 # ============================================================================
 # Update - input saat mengubah NAS
@@ -455,13 +468,19 @@ class NasUpdate(BaseModel):
     rack_position: int | None = Field(default=None, ge=1, le=48)
     rack_face: str | None = Field(default=None, min_length=1, max_length=10)
 
-    @field_validator("secret", mode="before")
+    @field_validator("secret", "snmp_auth_password", "snmp_priv_password", mode="before")
     @classmethod
     def coerce_secret_before(cls, v: Any) -> SecretStr | None:
         """Convert string values to SecretStr before validation."""
         if v is None:
             return None
         if isinstance(v, str):
+            # [2026-05-16] Antigravity
+            # CHANGE  : Intercept and ignore 8-asterisk frontend mask
+            # REASON  : The UI sends "********" if the secret is unchanged,
+            #           which fails the (1 letter + 1 digit) Pydantic validation.
+            if v == "" or v == "********":
+                return None
             return SecretStr(v)
         return v
 
@@ -527,11 +546,11 @@ class NasRead(NasBase):
         alias="secret",
         description="Masked. Nilai asli tidak pernah dikirim ke client.",
     )
-    snmp_auth_password: str = Field(
+    snmp_auth_password: str | None = Field(
         default="********",  # nosec S105
         description="Masked SNMPv3 Auth Password.",
     )
-    snmp_priv_password: str = Field(
+    snmp_priv_password: str | None = Field(
         default="********",  # nosec S105
         description="Masked SNMPv3 Priv Password.",
     )
@@ -551,11 +570,17 @@ class NasRead(NasBase):
     cpu_percent: float | None = Field(
         default=None, description="Current CPU utilization.",
     )
+    cpu_temperature: float | None = Field(
+        default=None, description="Current CPU temperature (Celsius).",
+    )
     memory_percent: float | None = Field(
         default=None, description="Current RAM utilization.",
     )
     storage_percent: float | None = Field(
         default=None, description="Current Storage/Disk utilization.",
+    )
+    storage_size_bytes: int | None = Field(
+        default=None, description="Total storage size in bytes.",
     )
     uptime_seconds: int | None = Field(
         default=None, description="Device uptime in seconds.",

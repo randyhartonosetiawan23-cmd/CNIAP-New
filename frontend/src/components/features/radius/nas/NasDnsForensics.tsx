@@ -150,9 +150,9 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
             {/* ── Header ── */}
             <div className="flex items-center justify-between border-b border-zinc-900 pb-3 shrink-0">
                 <div className="flex items-center gap-3">
-                    <Globe size={14} className="text-cyan-500" />
+                    <Globe size={14} className="text-zinc-500" />
                     <span className="text-[11.5px] font-bold text-zinc-400 tracking-tight">DNS Resolution Forensics</span>
-                    <span className="text-[9px] font-bold text-cyan-600 bg-cyan-500/5 border border-cyan-500/10 px-1.5 py-0.5 rounded">L7 Application Audit</span>
+                    <span className="text-[9px] font-bold text-zinc-600 border border-zinc-800 px-1.5 py-0.5 rounded tracking-tighter">L7 Audit</span>
                 </div>
                 <div className="flex items-center gap-2">
                     {/* Horizon Selector */}
@@ -166,7 +166,7 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
                                 className={cn(
                                     "px-1.5 py-0.5 rounded text-[9px] font-bold transition-all",
                                     granularity === t
-                                        ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"
+                                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
                                         : "text-zinc-600 hover:text-zinc-300"
                                 )}
                             >
@@ -178,17 +178,16 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
                         type="button"
                         onClick={() => refetch()}
                         disabled={isRefetching}
-                        className={cn("p-1 hover:bg-cyan-500/10 rounded transition-colors group", isRefetching && "opacity-40")}
+                        className={cn("p-1 hover:bg-zinc-800 rounded transition-colors group", isRefetching && "opacity-40")}
                     >
-                        <Renew size={13} className={cn("text-zinc-500 group-hover:text-cyan-400 transition-colors", isRefetching && "animate-spin")} />
+                        <Renew size={13} className={cn("text-zinc-500 group-hover:text-zinc-300 transition-colors", isRefetching && "animate-spin")} />
                     </button>
                 </div>
             </div>
 
             {isEmpty ? (
                 // ── Empty State ──
-                <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8 min-h-[350px] relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/5 to-transparent pointer-events-none" />
+                <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8 min-h-[350px] relative">
                     <div className="w-14 h-14 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center">
                         <Globe size={28} className="text-zinc-600" />
                     </div>
@@ -216,8 +215,8 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
                         <div className="flex items-center justify-between px-0.5">
                             <div className="flex items-center gap-2">
                                 {isMonthly
-                                    ? <Calendar size={13} className="text-cyan-500" />
-                                    : <Filter size={13} className="text-cyan-500" />
+                                    ? <Calendar size={13} className="text-zinc-500" />
+                                    : <Filter size={13} className="text-zinc-500" />
                                 }
                                 <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">
                                     {isMonthly ? 'Monthly Top Domains' : 'Domain Distribution'}

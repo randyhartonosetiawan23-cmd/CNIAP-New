@@ -80,9 +80,9 @@ func Load() *Config {
 		RabbitMQURL:   buildRabbitMQURL(),
 		RabbitMQQueue: getEnv("RABBITMQ_GO_QUEUE", "go_engine_jobs"),
 
-		// Redis (use DB=1 same as TaskIQ for result coherence)
+		// Redis (use DB=0 same as Backend for metadata consistency)
 		RedisURL: buildRedisURL(),
-		RedisDB:  getEnvInt("REDIS_DB", 1),
+		RedisDB:  getEnvInt("REDIS_DB", 0),
 
 		//SSH
 		SSHTimeout:     getEnvInt("SSH_TIMEOUT", 30),
@@ -234,7 +234,7 @@ func buildRedisURL() string {
 	host := getEnv("REDIS_HOST", "localhost")
 	port := getEnv("REDIS_PORT", "6379")
 	pass := getEnv("REDIS_PASSWORD", "")
-	db := getEnv("REDIS_DB", "1")
+	db := getEnv("REDIS_DB", "0")
 
 	// URL-encode password
 	encodedPass := ""

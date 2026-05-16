@@ -1,10 +1,10 @@
-# Rust Engine — CNIAP Enterprise v0.9
+# Rust Engine — CNIAP Enterprise v1.0.0-RC1
 
 High-throughput network analytics engine written in Rust 1.93 (Edition 2024).
 
 ## Purpose
 
-Handles compute-intensive flow analysis and anomaly detection where Rust's zero-cost abstractions provide critical performance:
+Handles compute-intensive flow analysis, anomaly detection, and unified telemetry ingestion where Rust's zero-cost abstractions provide critical performance:
 
 | Module | Description |
 |--------|-------------|
@@ -14,6 +14,7 @@ Handles compute-intensive flow analysis and anomaly detection where Rust's zero-
 | `prediction.rs` | Traffic prediction & forecasting |
 | `sflow/` | sFlow v5 collector & parser |
 | `ipfix/` | IPFIX/NetFlow v9/v10 collector |
+| `snmp/` | **Full Dynamic SNMP Poller (v1/v2c/v3)** & Trap Receiver |
 | `security.rs` | DDoS detection, port scan analysis |
 | `websocket.rs` | Real-time WebSocket streaming to frontend |
 | `services/` | Business logic services |

@@ -127,8 +127,8 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif denga
 
 | Engine | Language | Version | Purpose & Recalibration Role |
 |--------|----------|---------|------------------------------|
-| **Data Plane Core** | Rust | 1.92.0 (2024 Edition) | **Supreme Throughput & Asset Heartbeat**: Wire-speed IPFIX (NetFlow v10) Ingest, RADIUS Accounting, plus native Zero-Copy SNMP Poller (5m) & Trap Receiver for resource-constrained targets |
-| **Control Plane Core** | Go | **1.26** (Green Tea GC) | **Execution Guard & Shield**: Instant CoA/POD Disconnects, Dynamic eBPF XDP Maps, Mass Parallel gRPC/SSH Configs, & Zabbix RPC Sync |
+| **Data Plane Core** | Rust | 1.92.0 (2024 Edition) | **Supreme Throughput & Unified Telemetry**: Wire-speed IPFIX (NetFlow v10), sFlow, RADIUS Accounting, plus Full Dynamic SNMP Poller (v1/v2c/v3) & Trap Receiver with HDD Protection Shield |
+| **Control Plane Core** | Go | **1.26** (Green Tea GC) | **Execution Guard & Shield**: Instant CoA/POD Disconnects, Dynamic eBPF XDP Maps, Mass Parallel gRPC/SSH Configs, & Zabbix Alert Management |
 | **Orchestration Core** | Python | 3.14.4 | **API Brain & L7 Viewer**: REST API Gateway, Pydantic v2 schemas, RBAC, & Identity Forensics |
 
 ### Frontend
@@ -230,13 +230,15 @@ flowchart TD
 
     %% Go Engine: Primary Driver
     Go ===>|"CoA Disconnect"| AP
-    Go ===>|"SNMP Polling"| SW
-    Go ===>|"DHCP/ZTP"| SW
     Go ===>|"BPF Policies"| XDP
+    Go ===>|"DHCP/ZTP"| SW
     
     %% Rust & RADIUS: Ingestion
     GW ===>|"NetFlow"| Rust
-    Clients <==>|"EAP/RADIUS"| Radius
+    SW ===>|"SNMP Polling"| Rust
+    Rust ===>|"Trapper"| ZBX
+    Clients <==>|"EAP/RADIUS 1812"| Radius
+    Radius ===>|"HTTP Proxy 1813"| Rust
     Radius ==>|"Management"| API
     
     %% Security Enforcement
@@ -246,8 +248,7 @@ flowchart TD
     %% Persistence
     API <==> TSDB[("💾 TimescaleDB")]
     API <==> Redis[("🔑 Redis Cache")]
-    Go ===>|"Metrics"| TSDB
-    Rust ===>|"Flows"| TSDB
+    Rust ===>|"Metrics/Flows"| TSDB
     Radius ===>|"Logs"| TSDB
 ```
 
@@ -257,13 +258,14 @@ flowchart TD
 |-----------|----------|------|-------|
 | **Frontend ↔ Backend** | HTTPS / WSS | 443 | Secure REST API and WebSocket real-time feeds |
 | **Devices → Rust Engine** | UDP (NetFlow) | 2055/4739 | Primary Throughput Telemetry: IPFIX (NetFlow v10) & sFlow |
-| **Devices → Rust Engine** | UDP (RADIUS) | 1813 | Dedicated RADIUS Accounting Ingestion (`radacct`) |
-| **Devices ↔ Rust Engine** | UDP (SNMP) | 161/1162 | Native Zero-Copy **Asset Heartbeat** Poller (5m) & SNMP Trap Receiver |
+| **Devices → FreeRADIUS** | UDP (RADIUS) | 1813 | RADIUS Accounting (Relayed via HTTP Proxy to Rust) |
+| **FreeRADIUS → Rust** | HTTP (JSON) | 8090 | Enriched Accounting Ingestion (`radacct`) |
+| **Devices ↔ Rust Engine** | UDP (SNMP) | 161/1162 | Native Full Dynamic SNMP Poller & Trap Receiver |
 | **Devices ↔ Go Engine** | TCP/gRPC/SSH| 22/830 | High-concurrency Mass Parallel Configurations |
 | **Devices ↔ FreeRADIUS** | UDP (RADIUS) | 1812 | Endpoint Authentication & Authorization (AAA) |
 | **Go Engine ↔ Devices** | UDP (CoA/POD)| **3799** | Instant Change of Authorization & Packet of Disconnects |
 | **Backend ↔ Zabbix** | HTTPS/JSON | 443 | Monitoring & Observability synchronization |
-| **Go Engine → Zabbix** | TCP (Trapper)| 10051 | Dynamic LLD Asset Discovery (Zabbix Sender Push) |
+| **Rust Engine → Zabbix** | TCP (Trapper)| 10051 | Dynamic LLD Asset Discovery & Metric Sync (Trapper Push) |
 | **All ↔ Message Queue** | AMQP (TLS) | 5671 | Internal event bus (RabbitMQ) |
 
 ### Component Roles & Responsibilities
@@ -278,10 +280,10 @@ flowchart TD
     *   **Tech**: Go **1.26**, **eBPF/XDP**, Cilium/ebpf, raw sockets.
     *   **Key Tasks**: Sub-millisecond packet drop via dynamic eBPF maps, instant **CoA / POD** disconnect triggers, DHCP Hooks for **ZTP**, **Mass Parallel SSH/gRPC Configs**, and dynamic Zabbix RPC Trapper push.
 
-3.  **Rust Engine (The Supreme Telemetry Core & Native Asset Heartbeat)**
-    *   **Role**: Unified Minimal-Footprint Telemetry Engine for Resource-Constrained Environments.
+3.  **Rust Engine (The Supreme Telemetry Core & Unified SNMP Poller)**
+    *   **Role**: Unified Minimal-Footprint Telemetry Engine for All Infrastructure.
     *   **Tech**: Rust 2024 Edition, Tokio, lock-free caching (`parking_lot`), zero-copy `bytes` slicing.
-    *   **Key Tasks**: Wire-speed Flow ingestion (100k+ FPS NetFlow v10 IPFIX, sFlow) powering real-time bandwidth charts in `UserTable`, consolidated **RADIUS Accounting Receiver** (`radacct`), continuous Identity-Enriched DNS Forensics correlation, and natively-integrated **SNMP Subsystem** (relaxed Asset Heartbeat polling every 5 mins for CPU Temp, RAM/Disk usage, Link states, plus zero-copy Trap Receiver).
+    *   **Key Tasks**: Wire-speed Flow ingestion (100k+ FPS NetFlow v10 IPFIX, sFlow), consolidated **RADIUS Accounting Receiver** (`radacct`), and **Full Dynamic SNMP Poller (v1/v2c/v3)** querying hardware parameters (Temperature, Memory/Storage size, Link status) driven by database-managed OID catalogs.
 
 4.  **TaskIQ Workers (Ops Background)**
     *   **Role**: Post-Process & Storage Maintenance.
@@ -292,20 +294,34 @@ flowchart TD
 ### Data & Control Flow
 
 1.  **Telemetry Ingestion (Unified Edge Processing)**:
-    *   **Rust Engine** serves as the ultimate unified processing hub for highly resource-constrained environments:
-        *   **Dynamic Throughput**: Exclusively ingests IPFIX/NetFlow v10 (UDP 2055/4739) and RADIUS Accounting (UDP 1813) to drive real-time bandwidth visualization in `UserTable` without device polling overhead.
-        *   **Static Asset Heartbeat**: Runs a natively integrated zero-copy SNMP subsystem querying hardware parameters (Temperature, Memory/Storage size, Link status up/down) at relaxed 5-minute intervals, while listening asynchronously on UDP port 1162 for trap alerts with zero heap string allocation bloat.
+    *   **Rust Engine** serves as the high-throughput processing hub:
+        *   **Dynamic Throughput**: Ingests IPFIX/NetFlow v10 (UDP 2055/4739) and sFlow (UDP 6343) directly from hardware.
+        *   **Accounting Proxy**: Receives RADIUS Accounting data (UDP 1813) via **FreeRADIUS HTTP Relay** (port 8090). This separation ensures FreeRADIUS handles complex Auth logic while Rust handles high-volume session telemetry.
+        *   **Static Asset Heartbeat**: Runs a natively integrated zero-copy SNMP subsystem querying hardware parameters (Temperature, Memory, Storage) at relaxed intervals, driven by **Dynamic OID Catalogs**.
+        *   **Trapper Push**: Rust acts as a **Zabbix Trapper** client, pushing normalized telemetry metrics directly to Zabbix port 10051 for instant observability.
 
-2.  **Command Execution (Core)**:
-    *   **Backend** (FastAPI) receives user/policy requests and dispatches structured jobs to **RabbitMQ**.
-    *   **Go Engine** consumes control-plane queues to instantly fire **Change of Authorization (CoA)** or **Packet of Disconnects (POD)** to NAS targets, update dynamic eBPF hardware blacklists, or push parallel configuration payloads.
-    *   **TaskIQ Workers** handle offline batch jobs, long-term aggregations, and data archiving.
+2.  **Command Execution (Control Plane)**:
+    *   **Backend** (FastAPI) receives user requests and dispatches jobs to **RabbitMQ**.
+    *   **Go Engine** (Guard) consumes control queues to instantly fire **CoA / POD** disconnects, update **eBPF/XDP** blacklists, or push parallel configuration payloads (SSH/gRPC).
+    *   **TaskIQ Workers** handle background maintenance, TimescaleDB compression, and automated reporting.
 
 3.  **Persistence & Analysis**:
-    *   All time-series data is stored in **TimescaleDB** (PostgreSQL extension) with automatic retention policies.
-    *   **Redis** provides caching and pub/sub for real-time frontend updates (WebSockets).
+    *   All time-series data is stored in **TimescaleDB** with automatic retention.
+    *   **Redis** provides real-time state caching and WebSocket pub/sub for the frontend.
 
-> 📚 **Deep Dive**: For a detailed detailed explanations of the Automation Architecture (RabbitMQ, Go Engine, Nornir), see [Automation Integration Architecture](obsidian/X-Documentation/03-Architecture/06_Automation_Integration.md).
+---
+
+## ⚖️ Tradeoffs & Architectural Rationales
+
+| Decision | Pros | Cons | Rationale |
+|----------|------|------|-----------|
+| **Rust for Telemetry** | Zero-copy memory safety, extreme throughput (100k+ FPS), minimal CPU jitter. | Higher complexity for custom protocol parsing. | CNIAP requires wire-speed analytics on edge hardware with limited resources. |
+| **Go for Control Plane** | Massive concurrency for parallel configs, mature network libraries, instant execution. | GC overhead (minimized in 1.26). | Control plane requires "Guard" logic that is often IO-bound (SSH/gRPC), where Go excels. |
+| **Zabbix as Observer** | Mature alerting engine, enterprise-grade visualization, wide vendor support. | Polling overhead removed; requires Trapper sync. | Offloading polling to Rust eliminates Zabbix "I/O wait" bottlenecks in massive deployments. |
+| **FreeRADIUS → Rust Proxy** | Leverages standard AAA engine while offloading usage analysis to Rust. | Extra HTTP hop (minimal latency). | FreeRADIUS is the industry standard for Auth; Rust is the 2026 standard for Telemetry. |
+| **TimescaleDB vs InfluxDB** | SQL power, complex joins (Identity + Flow), familiar relational semantics. | Higher storage footprint than specialized TSDBs. | Identity forensics requires joining Radius sessions with NetFlow logs — impossible in non-SQL TSDBs. |
+
+> 📚 **Deep Dive**: For detailed explanations of the Automation Architecture (RabbitMQ, Go Engine), see [Automation Integration Architecture](obsidian/X-Documentation/03-Architecture/06_Automation_Integration.md).
 
 ---
 
@@ -356,10 +372,10 @@ docker compose -f deployment/docker-compose.dev.yml logs -f backend
 │   ├── environments/ # Dev/Prod Env Variables
 │   └── docker-*.yml  # Orchestration Manifests
 ├── docs/             # Technical Documentation
-├── frontend/         # Dashboard (Next.js 14, Tailwind)
-├── go_engine/        # High-Perf Automation (SNMP, CoA)
-├── obsidian/         # Knowledge Base & Architecture Docs
-├── rust_engine/      # Policy Enforcement Engine (NetFlow)
+├── frontend/         # Dashboard (Next.js 16, Tailwind 4)
+├── go_engine/        # Control Plane & Execution Guard (CoA, eBPF, DHCP)
+├── obsidian/         # Knowledge Base & Architecture Docs (Single Source of Truth)
+├── rust_engine/      # Unified Telemetry Core (NetFlow, SNMP, RADIUS Accounting)
 └── scripts/          # Developer Utility Scripts
 ```
 
@@ -604,9 +620,9 @@ cd go_engine && gofmt -w .
 ### v1.0.0-RC1 (May 2026) — Final Functional Parity & Triad Recalibration
 
 **Triad Architecture & Telemetry Data Plane:**
-- 🔄 Recalibrasi arsitektur tripartit ekstrem: Pemisahan murni jalur **Data Plane Ingest** ke dalam **Rust Engine** (NetFlow v10/IPFIX, sFlow, dan RADIUS Accounting Receiver) untuk memastikan jejak memori dan penggunaan CPU server *flatline*.
-- 🟢 Pemurnian peran **Go Engine** sebagai **Dedicated Control Plane**: Fokus eksklusif pada pemancaran interupsi seketika **Change of Authorization (CoA)**, sinkronisasi aturan **Zabbix API**, dan pemfilteran tingkat kernel **eBPF/XDP**.
-- 🛡️ **Ekstrem Proteksi HDD & Perbaikan Round-Trip Latency**: Penerapan perisai deduplikasi memori serempak (*HDD Protection Shield*) dan *Trap Debounce Guard* di subsistem SNMP Rust untuk mencegah keausan fisik media penyimpanan piringan mekanis. Pengukuran latensi jaringan kini dilakukan secara riil dan dinamis menggunakan selisih waktu paket soket aktif (*Dynamic Timeout & Fallback Response Time*), mengeliminasi fenomena metrik mati/statis secara permanen.
+- 🔄 Recalibrasi arsitektur tripartit ekstrem: Pemisahan murni jalur **Data Plane Ingest** ke dalam **Rust Engine** (NetFlow v10/IPFIX, sFlow, RADIUS Accounting, dan **Full Dynamic SNMP v1/v2c/v3**) untuk memastikan jejak memori dan penggunaan CPU server *flatline*.
+- 🟢 Pemurnian peran **Go Engine** sebagai **Dedicated Control Plane**: Fokus eksklusif pada pemancaran interupsi seketika **Change of Authorization (CoA)**, sinkronisasi alert **Zabbix API**, dan pemfilteran tingkat kernel **eBPF/XDP**. Polling SNMP aktif telah bermigrasi sepenuhnya ke Rust.
+- 🛡️ **Ekstrem Proteksi HDD & Dynamic OID Intelligence**: Penerapan perisai deduplikasi memori serempak (*HDD Protection Shield*) dan *Trap Debounce Guard* di subsistem SNMP Rust. Implementasi **Dynamic OID Catalog** berbasis database yang memungkinkan polling multivendor tanpa perubahan kode, serta integrasi **Zabbix Trapper** untuk sinkronisasi metrik real-time. Pengukuran latensi jaringan kini dilakukan secara riil dan dinamis menggunakan selisih waktu paket soket aktif.
 
 **RADIUS Identity Hardening & Provisioning:**
 - ✅ Integrasi kontrol tingkat lanjut **Quota & QoS** persisten pada entitas `RadiusUser`: Penegakan batas *Bandwidth* unduh/unggah langsung ke tabel `radreply` (`Mikrotik-Rate-Limit`) dan batas kuota Data/Waktu bulanan ke tabel `radcheck` secara transaksi atomik.

@@ -69,12 +69,13 @@ export function deriveStandardStatus(nas: NasRow): NasInventoryStatus {
     const latency = nas.latency_ms ?? 0;
     const cpu = nas.cpu_percent ?? 0;
     const mem = nas.memory_percent ?? 0;
+    const temp = nas.cpu_temperature ?? 0;
 
     // Critical thresholds
-    if (latency > 250 || cpu > 95 || mem > 98) return 'critical';
+    if (latency > 250 || cpu > 95 || mem > 98 || temp > 85) return 'critical';
     
     // Warning thresholds
-    if (latency > 100 || cpu > 85 || mem > 90) return 'warning';
+    if (latency > 100 || cpu > 85 || mem > 90 || temp > 70) return 'warning';
 
     return 'operational';
 }
@@ -164,6 +165,56 @@ export function matchQuery(nas: NasRow, siteName: string | null, query: string) 
         .join(' ')
         .toLowerCase();
     return haystack.includes(query.toLowerCase());
+}
+
+/**
+ * [2026-05-16] Antigravity
+ * Detect interface roles based on naming conventions and metadata (Intelligent Tagging)
+ */
+export function deriveInterfaceTags(name: string, isWanManual: boolean = false): string[] {
+    const tags: string[] = [];
+    const lowerName = name.toLowerCase();
+
+    // 1. WAN Detection - ONLY if explicitly marked as WAN manual override
+    if (isWanManual) {
+        tags.push('WAN');
+    }
+
+    // 2. VLAN Detection - Automatic based on naming convention
+    if (lowerName.includes('vlan') || lowerName.includes('.')) {
+        const vlanId = name.match(/\d+/)?.[0];
+        tags.push(vlanId ? `VLAN ${vlanId}` : 'VLAN');
+    }
+
+    // 3. SFP Detection - Automatic based on hardware naming
+    if (
+        lowerName.includes('sfp') || 
+        lowerName.includes('optic') || 
+        lowerName.includes('fiber') || 
+        lowerName.includes('xfp') || 
+        lowerName.includes('qsfp')
+    ) {
+        tags.push('SFP');
+    }
+
+    // 4. Trunk/Bridge/Aggregation Detection - Automatic
+    if (
+        lowerName.includes('bridge') || 
+        lowerName.includes('bond') || 
+        lowerName.includes('po') || 
+        lowerName.includes('trunk') || 
+        lowerName.includes('agg') || 
+        lowerName.includes('ae')
+    ) {
+        tags.push('Trunk');
+    }
+
+    // 5. Local/LAN - Default for all interfaces that are not explicitly WAN
+    if (!isWanManual || lowerName.includes('lan') || lowerName.includes('local') || lowerName.includes('inside') || lowerName.includes('trusted')) {
+        tags.push('Local/LAN');
+    }
+
+    return tags;
 }
 
 import { readStoredJson, writeStoredJson } from '@/lib/storage';

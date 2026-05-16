@@ -1,22 +1,29 @@
-
 import asyncio
-# Import base first to register all models
-import app.db.base # noqa: F401
-from sqlmodel import select
-from app.core.db import async_session_factory
-from app.domains.radius.models import Nas
+import os
+import sys
 
-async def check_nas_data():
-    async with async_session_factory() as session:
-        stmt = select(Nas)
+# Add backend to path
+sys.path.append(os.path.join(os.getcwd(), 'backend'))
+
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy import select
+from app.domains.radius.models.radius_models import Nas
+from app.core.config import settings
+
+async def check_db():
+    engine = create_async_engine(settings.sqlalchemy_database_uri)
+    SessionLocal = async_sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession)
+    
+    async with SessionLocal() as session:
+        stmt = select(Nas.id, Nas.nasname, Nas.snmp_version).where(Nas.is_deleted == False)
         result = await session.execute(stmt)
-        devices = result.scalars().all()
+        rows = result.all()
         
-        print(f"Total NAS in DB: {len(devices)}")
-        for nas in devices:
-            # We use getattr because type_ might be masked or handled differently
-            nas_type = getattr(nas, "type_", "UNKNOWN")
-            print(f"ID: {nas.id}, Name: {nas.nasname}, Type: {nas_type} ({type(nas_type)})")
+        print(f"--- DAFTAR NAS DI DATABASE ---")
+        if not rows:
+            print("Database Kosong!")
+        for row in rows:
+            print(f"ID: {row.id}, IP: {row.nasname}, SNMP: {row.snmp_version}")
             
 if __name__ == "__main__":
-    asyncio.run(check_nas_data())
+    asyncio.run(check_db())
