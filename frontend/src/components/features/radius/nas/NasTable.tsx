@@ -1,30 +1,24 @@
-// [2026-05-15] Antigravity / engineer@sistem.id
-// CHANGE  : Migrated NasTable from lucide-react → @carbon/icons-react
-// REASON  : ADR-008 Total Carbon compliance — all icons must be IBM Carbon
-// IMPACT  : NAS table action and status icons
-// REF     : ADR-008
+// [2026-05-09] Antigravity
+// CHANGE  : Overhauled NasTable for maximum operational density (WinBox 4.0 style)
+// REASON  : Implement infrastructure-grade table density and semantic status visualization
+// IMPACT  : NAS Inventory table
+// REF     : NOC-OPERATIONAL-REDSIGN
 
 "use client";
 
 import React, { useMemo, useEffect, useRef } from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
-    Launch,
-    Settings,
-    TrashCan,
-    Filter,
-    Activity,
-    ChevronLeft,
-    ChevronRight,
-    BareMetalServer
-} from '@carbon/icons-react';
-import {
-    ActionIcon,
-    StatusIcon,
-    type StatusVariant
-} from '@/components/ui/icons';
+    IconEdit as Edit,
+    IconTrash as Trash,
+    IconExternalLink as ExternalLink,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconFilter,
+    IconActivity,
+} from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
-import type { NasRow } from '../nas-inventory.types';
+import type { NasRow, NasInventoryStatus } from '../nas-inventory.types';
 import {
     deriveStandardStatus
 } from './nas-inventory.utils';
@@ -61,8 +55,11 @@ export function NasTable({
     onClearFilters
 }: NasTableProps): React.ReactElement {
 
-    // Maintain consistent operational height regardless of data volume (WinBox/NOC pattern)
-    const minRowsValue = 10;
+    // Dynamic minRows: show 8 empty rows when filtered but no results, helps maintain visual structure
+    const minRowsValue = useMemo(
+        () => data.length === 0 && hasActiveFilters ? 8 : 0,
+        [data.length, hasActiveFilters]
+    );
 
     const clearBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -75,13 +72,11 @@ export function NasTable({
 
     const columns = useMemo((): Column<NasRow>[] => [
         {
-            header: 'NAS Identity',
+            header: 'NAS Information',
             columns: [
                 {
                     header: 'Identity',
                     sortable: true,
-                    accessorKey: 'shortname',
-                    className: 'w-full',
                     cell: (n) => (
                         <div className="flex items-center gap-3 py-1 group/id cursor-pointer" onClick={() => onAnalytics(n)}>
                             <div className={cn(
@@ -96,25 +91,20 @@ export function NasTable({
                                     {n.nasname}
                                 </span>
                             </div>
-                            <ActionIcon icon={Launch} size={10} className="opacity-0 group-hover/id:opacity-60 transition-opacity text-blue-400 mt-0.5" />
+                            <ExternalLink size={10} className="opacity-0 group-hover/id:opacity-60 transition-opacity text-blue-400 mt-0.5" />
                         </div>
                     )
                 },
                 {
                     header: 'Device Information',
-                    sortable: true,
-                    accessorKey: 'vendor',
                     cell: (n) => (
-                        <div className="flex items-center gap-2">
-                            <BareMetalServer size={14} className="opacity-60" />
-                            <div className="flex flex-col">
-                                <span className="text-zinc-400 font-medium tabular-nums text-[11px]">
-                                    {n.vendor || n.type || 'Generic'} {n.model ? `/ ${n.model}` : ''}
-                                </span>
-                                <span className="text-[10px] text-zinc-400 font-medium tabular-nums">
-                                    MAC: {n.management_mac || '---'}
-                                </span>
-                            </div>
+                        <div className="flex flex-col">
+                            <span className="text-zinc-400 font-medium tabular-nums text-[11px]">
+                                {n.vendor || n.type || 'Generic'} {n.model ? `/ ${n.model}` : ''}
+                            </span>
+                            <span className="text-[10px] text-zinc-400 font-medium tabular-nums">
+                                MAC: {n.management_mac || '---'}
+                            </span>
                         </div>
                     )
                 }
@@ -125,8 +115,6 @@ export function NasTable({
             columns: [
                 {
                     header: 'Connectivity',
-                    sortable: true,
-                    accessorKey: 'ports',
                     cell: (n) => (
                         <div className="flex flex-col">
                             <span className="text-zinc-300 font-medium tabular-nums text-[11px]">
@@ -140,19 +128,33 @@ export function NasTable({
                 },
                 {
                     header: 'Status',
-                    sortable: true,
-                    accessorKey: 'is_online',
+                    align: 'center',
                     cell: (n) => {
                         const status = deriveStandardStatus(n);
+
+                        const config: Record<NasInventoryStatus, { color: string; bg: string; label: string }> = {
+                            operational: { color: 'text-emerald-400', bg: 'bg-emerald-500/10', label: 'Active' },
+                            warning: { color: 'text-amber-400', bg: 'bg-amber-500/10', label: 'Degraded' },
+                            critical: { color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'Critical' },
+                            offline: { color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'Offline' },
+                            maintenance: { color: 'text-purple-400', bg: 'bg-purple-500/10', label: 'Maintenance' },
+                            unmanaged: { color: 'text-zinc-500', bg: 'bg-zinc-900', label: 'Disabled' }
+                        };
+
+                        const { color, bg, label } = config[status] || config.operational;
                         const isUnreachable = n.is_enabled && !n.is_online;
+                        const displayLabel = isUnreachable ? 'Ping Failed' : label;
+                        const displayBg = isUnreachable ? 'bg-rose-500/20 border-rose-500/40 animate-pulse' : bg;
+                        const displayColor = isUnreachable ? 'text-rose-400 font-bold' : color;
 
                         return (
-                            <StatusIcon
-                                status={status as StatusVariant}
-                                pulse={isUnreachable}
-                                showLabel
-                                customLabel={isUnreachable ? "Ping Failed" : undefined}
-                            />
+                            <div className={cn(
+                                "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border border-zinc-800/50",
+                                displayBg, displayColor
+                            )}>
+                                <div className={cn("w-1 h-1 rounded-full", isUnreachable ? "bg-rose-400 animate-ping" : color.replace('text-', 'bg-'))} />
+                                {displayLabel}
+                            </div>
                         );
                     }
                 }
@@ -164,8 +166,6 @@ export function NasTable({
                 {
                     header: 'Sessions',
                     align: 'right',
-                    sortable: true,
-                    accessorKey: 'active_sessions',
                     cell: (n) => {
                         const sessions = n.active_sessions ?? 0;
                         const isHigh = sessions > 800;
@@ -188,10 +188,8 @@ export function NasTable({
                     }
                 },
                 {
-                    header: 'Traffic (Ingress/Egress)',
+                    header: 'Traffic (In/Out)',
                     align: 'right',
-                    sortable: true,
-                    accessorKey: 'traffic_out_bps',
                     cell: (n) => {
                         const formatBandwidth = (bps: number) => {
                             if (!n.is_enabled) return '--';
@@ -201,26 +199,19 @@ export function NasTable({
                                 : `${mbps.toFixed(1)} Mbps`;
                         };
 
-                        // [2026-05-17] engineer@sistem.id
-                        // CHANGE  : Replaced loose 'any' cast with type-safe 'unknown' in interface_info parsing.
-                        // REASON  : Eliminate 'any' type to satisfy strict Zero-Warning Standard (Rule 11 & 12).
-                        // IMPACT  : NasTable.tsx traffic cell parsing
-                        const info = n.interface_info as Record<string, unknown> | undefined;
-                        const tagsRegistry = (info?.interface_tags as Record<string, string[]>) || {};
-                        const wanList = Object.entries(tagsRegistry)
-                            .filter(([_, tags]) => tags.includes('WAN'))
-                            .map(([name]) => name);
-
-                        const finalWanList = wanList.length > 0
-                            ? wanList
-                            : (Array.isArray(info?.wan_interfaces) ? (info.wan_interfaces as string[]) : []);
+                        // [2026-05-13] Antigravity
+                        // CHANGE  : Derive throughput aggregate directly from tagged WAN interfaces array.
+                        // REASON  : Fulfill Request 8 instruction to display active multi-port WAN summation inside inventory table rows.
+                        const wanList = Array.isArray((n.interface_info as Record<string, unknown> | undefined)?.wan_interfaces)
+                            ? ((n.interface_info as Record<string, unknown>).wan_interfaces as string[])
+                            : [];
 
                         let rxBps = n.traffic_in_bps || 0;
                         let txBps = n.traffic_out_bps || 0;
                         let isWanAggregated = false;
 
-                        if (finalWanList.length > 0 && Array.isArray(n.interfaces)) {
-                            const filteredIfaces = n.interfaces.filter(i => i && finalWanList.includes(i.name));
+                        if (wanList.length > 0 && Array.isArray(n.interfaces)) {
+                            const filteredIfaces = n.interfaces.filter(i => i && wanList.includes(i.name));
                             if (filteredIfaces.length > 0) {
                                 rxBps = filteredIfaces.reduce((acc, i) => acc + (i.traffic_in_bps || 0), 0);
                                 txBps = filteredIfaces.reduce((acc, i) => acc + (i.traffic_out_bps || 0), 0);
@@ -229,20 +220,20 @@ export function NasTable({
                         }
 
                         return (
-                            <div className="flex items-center gap-3 tabular-nums text-[11px] font-black justify-end">
+                            <div className="flex items-center gap-2 tabular-nums text-[11px] font-black justify-end">
                                 {isWanAggregated && (
-                                    <span className="text-[7px] font-bold text-sky-400 px-1 py-0.2 bg-sky-950/40 border border-sky-800/20 rounded-[2px]" title="WAN Integrated Uplink">
+                                    <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.2 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter" title="Sum of tagged WAN uplink interfaces">
                                         WAN
                                     </span>
                                 )}
-                                <div className="flex items-center gap-2.5">
-                                    <div className="flex flex-col items-end leading-none">
-                                        <span className="text-emerald-500/65 text-[7px] font-black pb-0.5">Ingress</span>
-                                        <span className={cn(!n.is_enabled ? "text-zinc-600" : "text-emerald-500")}>{formatBandwidth(rxBps)}</span>
+                                <div className="flex items-center gap-3">
+                                    <div className="flex flex-col items-end">
+                                        <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Rx</span>
+                                        <span className={cn("leading-none", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>{formatBandwidth(rxBps)}</span>
                                     </div>
-                                    <div className="flex flex-col items-end leading-none border-l border-zinc-800 pl-2">
-                                        <span className="text-blue-500/65 text-[7px] font-black pb-0.5">Egress</span>
-                                        <span className={cn(!n.is_enabled ? "text-zinc-600" : "text-blue-500")}>{formatBandwidth(txBps)}</span>
+                                    <div className="flex flex-col items-end">
+                                        <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Tx</span>
+                                        <span className={cn("leading-none", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>{formatBandwidth(txBps)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -252,8 +243,6 @@ export function NasTable({
                 {
                     header: 'Latency',
                     align: 'center',
-                    sortable: true,
-                    accessorKey: 'latency_ms',
                     cell: (n) => {
                         const lat = typeof n.latency_ms === 'number' ? n.latency_ms : 0;
                         const hasLat = typeof n.latency_ms === 'number' && n.is_enabled;
@@ -273,67 +262,27 @@ export function NasTable({
             header: 'Compliance',
             columns: [
                 {
-                    // [2026-05-17] engineer@sistem.id
-                    // CHANGE  : Renamed 'Health' column header to 'Telemetry'.
-                    // REASON  : The cell contents represent the active telemetry poller ('Rust Engine' or 'None'), making 'Telemetry' a much more accurate and professional column header than 'Health'.
-                    // IMPACT  : NasTable.tsx column header rendering
-                    // REF     : none
-                    header: 'Telemetry',
-                    sortable: true,
-                    accessorKey: 'is_monitored',
+                    header: 'Health',
                     cell: (n) => (
                         <div className="flex items-center gap-2">
-                            <div className={cn("w-1.5 h-1.5 rounded-full", n.is_monitored ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.4)]" : "bg-zinc-700")} />
-                            <span className={cn(
-                                "text-[11px] font-semibold",
-                                n.is_monitored ? "text-zinc-300" : "text-zinc-500 font-medium"
-                            )}>
-                                {/* [2026-05-17] engineer@sistem.id
-                                    CHANGE  : Changed monitoring indicator label from 'Rust Engine' to 'Live'.
-                                    REASON  : Using 'Live' and 'None' is visually cleaner and avoids redundant service engine names in UI cells.
-                                    IMPACT  : NasTable.tsx Telemetry column label representation
-                                    REF     : none */}
-                                {n.is_monitored ? 'Live' : 'None'}
+                            <div className={cn("w-1.5 h-1.5 rounded-full", n.is_monitored ? "bg-emerald-500" : "bg-zinc-700")} />
+                            <span className="text-[11px] font-medium text-zinc-500">
+                                {n.is_monitored ? 'Zabbix' : 'None'}
                             </span>
                         </div>
                     )
                 },
                 {
-                    header: 'Hardware',
+                    header: 'State',
                     align: 'center',
-                    sortable: true,
-                    accessorKey: 'cpu_temperature',
-                    cell: (n) => {
-                        const temp = n.cpu_temperature;
-                        const cpu = n.cpu_percent;
-                        const hasTemp = typeof temp === 'number' && n.is_enabled;
-                        const hasCpu = typeof cpu === 'number' && n.is_enabled;
-
-                        return (
-                            <div className="flex flex-col items-center gap-0.5 justify-center">
-                                <span className={cn(
-                                    "font-black tabular-nums text-[11px]",
-                                    !n.is_enabled ? 'text-zinc-500' : cpu && cpu > 80 ? 'text-rose-400' : cpu && cpu > 50 ? 'text-amber-400' : 'text-zinc-300'
-                                )}>
-                                    {hasCpu ? `CPU: ${cpu.toFixed(0)}%` : '--'}
-                                </span>
-                                {hasTemp ? (
-                                    <span className={cn(
-                                        "text-[9px] px-1 py-0.2 font-bold rounded-[2px]",
-                                        temp > 70
-                                            ? "text-rose-400 bg-rose-950/30 border border-rose-500/20"
-                                            : temp > 55
-                                                ? "text-amber-400 bg-amber-950/30 border border-amber-500/20"
-                                                : "text-emerald-400 bg-emerald-950/30 border border-emerald-500/15"
-                                    )}>
-                                        {temp.toFixed(1)} °C
-                                    </span>
-                                ) : (
-                                    <span className="text-[9px] text-zinc-500 font-medium">-- °C</span>
-                                )}
-                            </div>
-                        );
-                    }
+                    cell: (n) => (
+                        <div className={cn(
+                            "px-2 py-0.5 rounded text-[10px] font-semibold",
+                            n.is_enabled ? "text-emerald-500 bg-emerald-500/5" : "text-rose-500 bg-rose-500/5"
+                        )}>
+                            {n.is_enabled ? 'Live' : 'Locked'}
+                        </div>
+                    )
                 }
             ]
         },
@@ -346,29 +295,25 @@ export function NasTable({
                 data={data}
                 columns={columns}
                 loading={loading}
-                actions={(row: NasRow) => (
-                    <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200" role="toolbar" aria-label={`Actions for ${row.shortname || row.nasname}`}>
+                actions={(n: NasRow) => (
+                    <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
                         <button
-                            onClick={() => onDelete(row)}
+                            onClick={() => onEdit(n)}
+                            className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
+                        >
+                            <Edit size={14} />
+                        </button>
+                        <button
+                            onClick={() => onAnalytics(n)}
+                            className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-zinc-800 transition-all"
+                        >
+                            <ExternalLink size={14} />
+                        </button>
+                        <button
+                            onClick={() => onDelete(n)}
                             className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all"
-                            aria-label={`Delete ${row.shortname || row.nasname}`}
-                            title="Delete"
                         >
-                            <TrashCan size={14} aria-hidden="true" />
-                        </button>
-                        <button
-                            onClick={() => onAnalytics(row)}
-                            className="p-1.5 text-zinc-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all border border-transparent hover:border-emerald-500/20 rounded-sm"
-                            title="Open Operational Diagnostics"
-                        >
-                            <Launch size={14} />
-                        </button>
-                        <button
-                            onClick={() => onEdit(row)}
-                            className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-transparent hover:border-blue-500/20 rounded-sm"
-                            title="Edit RADIUS Configuration"
-                        >
-                            <Settings size={14} />
+                            <Trash size={14} />
                         </button>
                     </div>
                 )}
@@ -385,7 +330,6 @@ export function NasTable({
                         <button
                             onClick={onClearFilters}
                             className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded-sm transition-all shadow-lg"
-                            aria-label="Clear active NAS inventory filters"
                         >
                             Clear Filters
                         </button>
@@ -393,20 +337,19 @@ export function NasTable({
                         <button
                             onClick={() => onAddNas?.()}
                             className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded-sm transition-all shadow-lg"
-                            aria-label="Register new NAS device"
                         >
                             Add NAS
                         </button>
                     )
                 ) : null}
-                emptyIcon={hasActiveFilters ? <ActionIcon icon={Filter} size={28} className="text-zinc-700" /> : <ActionIcon icon={Activity} size={28} className="text-zinc-700" />}
+                emptyIcon={hasActiveFilters ? <IconFilter size={28} className="text-zinc-700" /> : <IconActivity size={28} className="text-zinc-700" />}
                 emptyTitle={hasActiveFilters ? "No NAS matches current filters" : "No NAS registered"}
                 emptyDescription={hasActiveFilters ? "Try adjusting or clearing your active filters" : "Infrastructure registry is currently empty"}
                 footer={(table) => (
                     <td colSpan={11} className="px-4 py-3 bg-[#0f0f11] border-t border-zinc-800/50">
                         {data.length > 0 && (
                             <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-tight">
+                                <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
                                     <span>Registry navigation</span>
                                     <div className="w-1 h-1 rounded-full bg-zinc-800" />
                                     <span className="text-zinc-300 font-mono">
@@ -419,49 +362,44 @@ export function NasTable({
 
                                 <div className="flex items-center gap-6">
                                     {!hidePagination && (
-                                        <>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Rows per page</span>
-                                                <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded-sm overflow-hidden">
-                                                    {[10, 20, 50, 100].map((size) => (
-                                                        <button
-                                                            key={size}
-                                                            onClick={() => table.setPageSize(size)}
-                                                            className={cn(
-                                                                "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
-                                                                table.getState().pagination.pageSize === size
-                                                                    ? "bg-zinc-800 text-zinc-100"
-                                                                    : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
-                                                            )}
-                                                            aria-label={`Set rows per page to ${size}`}
-                                                        >
-                                                            {size}
-                                                        </button>
-                                                    ))}
-                                                </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Rows per page</span>
+                                            <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded-sm overflow-hidden">
+                                                {[10, 20, 50, 100].map((size) => (
+                                                    <button
+                                                        key={size}
+                                                        onClick={() => table.setPageSize(size)}
+                                                        className={cn(
+                                                            "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
+                                                            table.getState().pagination.pageSize === size
+                                                                ? "bg-zinc-800 text-zinc-100"
+                                                                : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
+                                                        )}
+                                                    >
+                                                        {size}
+                                                    </button>
+                                                ))}
                                             </div>
+                                        </div>
+                                    )}
 
-                                            {table.getPageCount() > 1 && (
-                                                <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
-                                                    <button
-                                                        onClick={() => table.previousPage()}
-                                                        disabled={!table.getCanPreviousPage()}
-                                                        className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded-[2px]"
-                                                        aria-label="Go to previous page"
-                                                    >
-                                                        <ActionIcon icon={ChevronLeft} size={14} aria-hidden="true" />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => table.nextPage()}
-                                                        disabled={!table.getCanNextPage()}
-                                                        className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded-[2px]"
-                                                        aria-label="Go to next page"
-                                                    >
-                                                        <ActionIcon icon={ChevronRight} size={14} aria-hidden="true" />
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </>
+                                    {table.getPageCount() > 1 && (
+                                        <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
+                                            <button
+                                                onClick={() => table.previousPage()}
+                                                disabled={!table.getCanPreviousPage()}
+                                                className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                            >
+                                                <ChevronLeft size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => table.nextPage()}
+                                                disabled={!table.getCanNextPage()}
+                                                className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                            >
+                                                <ChevronRight size={14} />
+                                            </button>
+                                        </div>
                                     )}
                                 </div>
                             </div>

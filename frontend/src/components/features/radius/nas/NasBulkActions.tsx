@@ -1,14 +1,7 @@
-// [2026-05-15] Antigravity / engineer@sistem.id
-// CHANGE  : Migrated NasBulkActions from @tabler/icons-react → @carbon/icons-react
-// REASON  : ADR-008 Total Carbon compliance
-// IMPACT  : NAS bulk action toolbar icons
-// REF     : ADR-008
-// NOTE    : Carbon has no 'PowerOff' — using 'Unplug' (semantic: disconnect node from network)
-
 "use client";
 
 import React, { useEffect } from 'react';
-import { CheckmarkFilled, Power, Unplug, TrashCan, Close } from '@carbon/icons-react';
+import { IconCircleCheck as CheckCircle, IconPower as Power, IconBoltOff as PowerOff, IconTrash as Trash2, IconX as Close } from '@tabler/icons-react';
 
 interface NasBulkActionsProps {
     selectedCount: number;
@@ -37,74 +30,59 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             {loading ? (
                                 <div className="w-3.5 h-3.5 border-2 border-emerald-400 border-t-transparent animate-spin" />
                             ) : (
-                            <CheckmarkFilled size={16} />
+                                <CheckCircle size={16} className="stroke-[2.5px]" />
                             )}
                         </div>
-                        <div className="flex flex-col">
+                        <div className="flex flex-col -gap-0.5">
                             <div className="flex items-center gap-2">
                                 <span className="font-mono text-[14px] font-black text-white tabular-nums tracking-tighter">
                                     {selectedCount.toString().padStart(2, '0')}
                                 </span>
                                 <span className="text-[10px] font-bold text-zinc-400 tracking-wide">
-                                    {selectedCount === 1 ? 'NAS Asset' : 'NAS Assets'} selected
+                                    {selectedCount === 1 ? 'Network entity' : 'Network entities'} tagged
                                 </span>
                             </div>
-                            <span className="text-[9px] font-medium text-zinc-600 tracking-tight leading-none ">
-                                Batch Operations Pending
+                            <span className="text-[9px] font-medium text-zinc-600 tracking-tight leading-none">
+                                Pending orchestration execution
                             </span>
                         </div>
                     </div>
                     
                     <div className="flex items-center gap-2">
-                        <div className="flex items-center bg-zinc-900/30 border border-zinc-800/50 p-1 rounded-sm" role="toolbar" aria-label="Bulk actions toolbar">
+                        <div className="flex items-center bg-zinc-900/30 border border-zinc-800/50 p-1 rounded-sm">
                             <button 
                                 disabled={loading}
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('enable')}
-                                aria-label={`Enable ${selectedCount} selected NAS nodes`}
-                                aria-busy={loading}
                             >
-                                <Power size={14} aria-hidden="true" /> Enable node
+                                <Power size={14} /> Enable node
                             </button>
-                            <div className="w-px h-4 bg-zinc-800/50" aria-hidden="true" />
+                            <div className="w-px h-4 bg-zinc-800/50" />
                             <button 
-                                disabled={loading}
-                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400 flex items-center gap-2 disabled:opacity-30" 
-                                onClick={() => onAction('enable')}
-                                aria-label="Enable selected assets"
-                            >
-                                <Power size={14} aria-hidden="true" /> Enable Service
-                            </button>
-                            <div className="w-px h-4 bg-zinc-800/50" aria-hidden="true" />
-                            <button 
-                                disabled={loading}
+                                disabled={loading} 
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-amber-500 hover:bg-amber-500/10 hover:text-amber-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('disable')}
-                                aria-label="Disable selected assets"
                             >
-                                <Unplug size={14} aria-hidden="true" /> Disable Service
+                                <PowerOff size={14} /> Disable node
                             </button>
-                            <div className="w-px h-4 bg-zinc-800/50" aria-hidden="true" />
+                            <div className="w-px h-4 bg-zinc-800/50" />
                             <button 
                                 disabled={loading}
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-rose-500 hover:bg-rose-500/10 hover:text-rose-400 flex items-center gap-2 disabled:opacity-30" 
                                 onClick={() => onAction('delete')}
-                                aria-label="Decommission selected assets"
                             >
-                                <TrashCan size={14} aria-hidden="true" /> Decommission Assets
+                                <Trash2 size={14} /> Decommission {selectedCount} node{selectedCount !== 1 ? 's' : ''}
                             </button>
                         </div>
                         
-                        <div className="w-px h-6 bg-zinc-800/60 mx-2" aria-hidden="true" />
+                        <div className="w-px h-6 bg-zinc-800/60 mx-2" />
                         
                         <button 
                             disabled={loading}
                             className="px-3 py-1.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-200 flex items-center gap-2" 
                             onClick={onClear}
-                            aria-label="Clear selection"
-                            aria-busy={loading}
                         >
-                            <Close size={14} aria-hidden="true" /> Clear selection
+                            <Close size={14} /> Clear selection
                         </button>
                     </div>
                 </div>

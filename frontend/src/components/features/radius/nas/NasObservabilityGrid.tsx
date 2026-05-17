@@ -1,21 +1,127 @@
-// [2026-05-15] Antigravity / engineer@sistem.id
-// CHANGE  : Migrated NasObservabilityGrid from @tabler/icons-react → @carbon/icons-react
-// REASON  : ADR-008 Total Carbon compliance
-// IMPACT  : NAS observability widget icons
-// REF     : ADR-008
+// [2026-05-09] Antigravity
+// CHANGE  : Created NasObservabilityGrid (Splunk-inspired event monitoring)
+// REASON  : Implement high-density trend visualization for real-time infrastructure observability
+// IMPACT  : NAS operational monitoring UX
+// REF     : NOC-OPERATIONAL-REDSIGN
 
 "use client";
 
 import React from 'react';
+import { cn } from '@/lib/utils';
 import {
-    Activity,
-    UserMultiple,
-    DataShare,
-    WarningAlt,
-    BareMetalServer
-} from '@carbon/icons-react';
+    IconActivity as Activity,
+    IconUsers as Users,
+    IconArrowUpRight as ArrowUpRight,
+    IconAlertCircle as AlertCircle,
+    IconWaveSine as WaveSine
+} from '@tabler/icons-react';
 
-import { TrendWidget } from '@/components/ui/TrendWidget';
+interface TrendWidgetProps {
+    title: string;
+    value: string;
+    change?: string;
+    negativeIsBad?: boolean;
+    icon: React.ReactNode;
+    color: 'success' | 'info' | 'live' | 'warning' | 'danger' | 'neutral';
+    sparklineData?: number[];
+    subInfo?: string;
+}
+
+function TrendWidget({ title, value, change, negativeIsBad = false, icon, color, sparklineData, subInfo }: TrendWidgetProps) {
+    const colors = {
+        success: 'text-emerald-400', // Emerald: Healthy/Sessions
+        info: 'text-blue-400',       // Blue: Metrics/Info
+        live: 'text-emerald-400',    // Unified with health for positive throughput
+        warning: 'text-amber-400',   // Amber: Warning
+        danger: 'text-rose-400',     // Rose: Critical
+        neutral: 'text-zinc-100'     // White/Zinc: Primary Info
+    };
+
+    const iconColors = {
+        success: 'text-emerald-400/70',
+        info: 'text-blue-400/70',
+        live: 'text-emerald-400/70',
+        warning: 'text-amber-400/70',
+        danger: 'text-rose-400/70',
+        neutral: 'text-zinc-500/70'
+    };
+
+    const getChangeBadgeClass = (changeVal: string) => {
+        const num = parseFloat(changeVal);
+        if (num === 0) return "text-zinc-600 bg-zinc-950/30 border-zinc-800/20";
+        if (num > 0) return "text-emerald-500 bg-emerald-500/5 border-emerald-500/10";
+        // num < 0
+        if (negativeIsBad) return "text-rose-500 bg-rose-500/5 border-rose-500/10";
+        return "text-amber-500 bg-amber-500/5 border-amber-500/10";
+    };
+
+    return (
+        <div className="bg-[#111113] border-r border-zinc-800/50 p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all last:border-r-0">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                    <span className={cn(
+                        iconColors[color],
+                        color === 'live' && "animate-heartbeat"
+                    )}>
+                        {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
+                    </span>
+                    <span className="text-[11px] font-black text-zinc-400 tracking-tight">
+                        {title}
+                    </span>
+                </div>
+                {change && (
+                    <div className={cn(
+                        "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded-sm border",
+                        getChangeBadgeClass(change)
+                    )}>
+                        {parseFloat(change) > 0 ? '+' : ''}{change}%
+                    </div>
+                )}
+            </div>
+
+            <div className="flex items-end justify-between gap-6">
+                <div className="flex flex-col gap-0.5">
+                    <span className={cn("text-[24px] font-black tabular-nums leading-none tracking-tighter", color === 'neutral' ? 'text-zinc-100' : colors[color])}>
+                        {value}
+                    </span>
+                    {subInfo && (
+                        <span className="text-[10px] text-zinc-500 tabular-nums">
+                            {subInfo}
+                        </span>
+                    )}
+                </div>
+
+                {sparklineData && sparklineData.length > 1 && (
+                    <div className="flex-1 h-7 max-w-[80px] relative opacity-40">
+                        {(() => {
+                            const data = sparklineData!;
+                            const maxVal = Math.max(...data) || 1;
+                            const allZero = data.every(v => v === 0);
+                            const points = data.map((d, i) => {
+                                const x = (i / (data.length - 1)) * 100;
+                                const y = allZero ? 40 : 40 - (d / maxVal) * 35; // flat line at bottom when all zero
+                                return `${x} ${y}`;
+                            }).join(' L ');
+
+                            return (
+                                <svg className="w-full h-full overflow-visible" viewBox="0 0 100 40" preserveAspectRatio="none">
+                                    <path
+                                        d={`M ${points}`}
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.5"
+                                        strokeLinecap="round"
+                                        className={cn(colors[color])}
+                                    />
+                                </svg>
+                            );
+                        })()}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
 
 interface NasObservabilityGridProps {
     stats: {
@@ -47,54 +153,41 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
 
     const alertColor: 'danger' | 'neutral' = stats.degraded > 0 ? 'danger' : 'neutral';
 
-    // [2026-05-17] engineer@sistem.id
-    // CHANGE  : Changed sessionsColor to be neutral when active sessions count is 0.
-    // REASON  : 0 active sessions is a normal idle state in small/lab networks.
-    //           High-alert red for 0 sessions causes unnecessary panic to operators.
-    // IMPACT  : NasObservabilityGrid active sessions color indicator
-    const sessionTrendNum = parseFloat(sessionsChange);
-    const sessionsColor: 'success' | 'danger' | 'neutral' =
-        stats.sessions > 0 ? 'success' : 'neutral';
-
-    // Validate Bandwidth State
-    const trafficTrendNum = parseFloat(trafficChange);
-    const bandwidthColor: 'live' | 'neutral' = parseFloat(stats.throughput) > 0 ? 'live' : 'neutral';
-
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 px-4 pt-1 pb-2 bg-transparent">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-900 border-b border-zinc-800">
             <TrendWidget
-                title="Registered NAS Nodes"
+                title="Total NAS Assets"
                 value={stats.total.toLocaleString()}
-                icon={<BareMetalServer />}
+                icon={<Activity />}
                 color="neutral"
-                description={`${stats.online}/${stats.total} online`}
+                subInfo={`${stats.online}/${stats.total} online`}
             />
             <TrendWidget
-                title="Bandwidth Monitoring"
+                title="Network Traffic"
                 value={stats.throughput}
-                trend={trafficTrendNum}
-                icon={<DataShare />}
-                color={bandwidthColor}
-                data={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
+                change={trafficChange}
+                icon={<ArrowUpRight />}
+                color="live"
+                sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
             />
             <TrendWidget
-                title="RADIUS Sessions"
+                title="Active Sessions"
                 value={stats.sessions.toLocaleString()}
-                trend={sessionTrendNum}
-                icon={<UserMultiple />}
-                color={sessionsColor}
-                data={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
+                change={sessionsChange}
+                icon={<Users />}
+                color="success"
+                sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
             />
             <TrendWidget
-                title="Latency Alerts"
+                title="Degraded Nodes"
                 value={stats.degraded.toString()}
-                icon={<WarningAlt />}
+                icon={<AlertCircle />}
                 color={alertColor}
             />
             <TrendWidget
-                title="Uptime (SLA 24h)"
+                title="Availability (24h)"
                 value={`${stats.availability.toFixed(2)}%`}
-                icon={<Activity />}
+                icon={<WaveSine />}
                 color={slaColor}
             />
         </div>
