@@ -41,6 +41,7 @@ export interface Column<T> {
     cell?: (item: T) => React.ReactNode;
     sortable?: boolean;
     width?: string;
+    size?: number;
     className?: string;
     align?: 'left' | 'center' | 'right';
     id?: string;
@@ -130,6 +131,7 @@ export function DataTable<T extends { id: number | string }>({
             const columnDef: ColumnDef<T> = {
                 id: col.id || (col.accessorKey as string) || col.header,
                 ...(col.accessorKey ? { accessorKey: col.accessorKey as string } : {}),
+                ...(col.size ? { size: col.size } : {}),
                 header: ({ column }: HeaderContext<T, unknown>) => {
                     const isSorted = column.getIsSorted?.() || false;
                     return (
@@ -149,7 +151,7 @@ export function DataTable<T extends { id: number | string }>({
                         >
                             <span className={cn(
                                 "text-[11.5px] font-bold tracking-normal transition-colors",
-                                isSorted ? "text-primary" : "text-zinc-400 group-hover:text-zinc-100"
+                                isSorted ? "text-primary" : "text-zinc-400 group-hover:text-zinc-200"
                             )}>
                                 {col.header}
                             </span>
@@ -244,14 +246,14 @@ export function DataTable<T extends { id: number | string }>({
                 // IMPACT  : Action column header styling and layout.
                 // REF     : CNIAP-UI-TABLE-ALIGN-POLISH
                 header: () => (
-                    <div className="flex items-center justify-end gap-2 transition-all group py-1">
+                    <div className="flex items-center justify-center gap-2 transition-all group py-1">
                         <span className="text-[11.5px] font-bold tracking-normal text-zinc-400 group-hover:text-zinc-100 transition-colors">
                             Action
                         </span>
                     </div>
                 ),
                 cell: ({ row }) => (
-                    <div className="flex items-center justify-end gap-1.5 px-1">
+                    <div className="flex items-center justify-center gap-1.5 px-1">
                         {actions ? actions(row.original) : (
                             <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
                                 {onEdit && (
@@ -276,7 +278,7 @@ export function DataTable<T extends { id: number | string }>({
                 ),
                 size: 110,
                 meta: {
-                    align: 'right'
+                    align: 'center'
                 }
             });
         }
@@ -441,7 +443,7 @@ export function DataTable<T extends { id: number | string }>({
                                                     // REASON  : Aligns spanning leaf headers (like select checkbox and Action text) to the bottom row, matching all other leaf headers perfectly.
                                                     // IMPACT  : DataTable column alignment.
                                                     rowSpan > 1 ? (density === 'compact' ? 'pb-2.5 pt-4' : density === 'relaxed' ? 'pb-6 pt-8' : 'pb-4 pt-6') : (density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4'),
-                                                    'whitespace-nowrap border-r border-border/20 last:border-r-0',
+                                                    'whitespace-nowrap border-r border-border/20 last:border-r-0 bg-[#161619]',
                                                     rowSpan > 1 ? 'align-bottom' : 'align-middle',
                                                     meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
                                                     meta?.className
@@ -519,7 +521,7 @@ export function DataTable<T extends { id: number | string }>({
                                                         meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
                                                         meta?.className
                                                     )}
-                                                    style={{ width: shouldStretch ? '100%' : undefined }}
+                                                    style={{ width: shouldStretch ? '100%' : (cell.column.getSize() !== 150 ? cell.column.getSize() : undefined) }}
                                                 >
                                                     {i === 0 && row.getIsSelected() && (
                                                         <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary shadow-[0_0_8px_rgba(0,111,255,0.6)]" />

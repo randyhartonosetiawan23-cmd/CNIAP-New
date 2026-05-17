@@ -152,11 +152,31 @@ export default function NasPage() {
 
     const fetchTrendData = useCallback(async () => {
         try {
-            const trends = await getNetworkUsageTrends({ granularity: 'hour', limit: 15 });
+            // Constrain search to the last 15 hours to ensure we query actual recent telemetry, not old seeded seeds
+            const startDate = new Date(Date.now() - 15 * 60 * 60 * 1000).toISOString();
+            const trends = await getNetworkUsageTrends({ 
+                granularity: 'hour', 
+                limit: 15,
+                start_date: startDate
+            });
+            
             if (trends && trends.length > 0) {
+                const rawTraffic = trends.map(t => (t.download_mbps || 0) + (t.upload_mbps || 0));
+                const rawSessions = trends.map(t => t.sessions || 0);
+                
+                // Pad with leading zeroes to ensure we always have exactly 15 data points representing a full consistent 15h timeline
+                const paddedTraffic = [...Array(Math.max(0, 15 - rawTraffic.length)).fill(0), ...rawTraffic].slice(-15);
+                const paddedSessions = [...Array(Math.max(0, 15 - rawSessions.length)).fill(0), ...rawSessions].slice(-15);
+                
                 setTelemetryTrend({
-                    traffic: trends.map(t => (t.download_mbps || 0) + (t.upload_mbps || 0)),
-                    sessions: trends.map(t => t.sessions || 0),
+                    traffic: paddedTraffic,
+                    sessions: paddedSessions,
+                });
+            } else {
+                // Reset to clean zeroes if no recent telemetry exists in the 15h window
+                setTelemetryTrend({
+                    traffic: Array(15).fill(0),
+                    sessions: Array(15).fill(0),
                 });
             }
         } catch { }
@@ -177,6 +197,13 @@ export default function NasPage() {
             return { traffic, sessions };
         });
     }, [nasList]);
+
+    // Sync live data into the last trend point whenever nasList changes (covers initial fetch immediately)
+    useEffect(() => {
+        if (nasList.length > 0) {
+            updateLiveTrend();
+        }
+    }, [nasList, updateLiveTrend]);
 
     // Initial fetch
     useEffect(() => {
@@ -430,7 +457,7 @@ export default function NasPage() {
                                 if (arr.length < 2) return 0;
                                 const current = arr[arr.length - 1];
                                 const previous = arr[arr.length - 2];
-                                if (previous === 0) return 0;
+                                if (previous === 0) return current > 0 ? 100 : 0;
                                 return ((current - previous) / previous) * 100;
                             };
 

@@ -1,7 +1,19 @@
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Swapped Tabler icons for IBM Carbon icons.
+// REASON  : Satisfy user requirements for premium IBM Carbon aesthetics and avoid styling mismatch.
+// IMPACT  : NAS operational bulk action footer aesthetics.
+// REF     : none
+
 "use client";
 
 import React, { useEffect } from 'react';
-import { IconCircleCheck as CheckCircle, IconPower as Power, IconBoltOff as PowerOff, IconTrash as Trash2, IconX as Close } from '@tabler/icons-react';
+import { 
+    CheckmarkFilled as CheckCircle, 
+    Play as Power, 
+    StopFilled as PowerOff, 
+    TrashCan as Trash2, 
+    Close 
+} from '@carbon/icons-react';
 
 interface NasBulkActionsProps {
     selectedCount: number;

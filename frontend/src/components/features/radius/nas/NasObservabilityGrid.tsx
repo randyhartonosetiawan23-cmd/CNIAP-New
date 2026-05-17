@@ -1,20 +1,20 @@
-// [2026-05-09] Antigravity
-// CHANGE  : Created NasObservabilityGrid (Splunk-inspired event monitoring)
-// REASON  : Implement high-density trend visualization for real-time infrastructure observability
-// IMPACT  : NAS operational monitoring UX
-// REF     : NOC-OPERATIONAL-REDSIGN
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Swapped Activity pulse icon for BareMetalServer icon to represent total assets.
+// REASON  : Satisfies user request ("kedua jangna pakai icon pulse sama sekali") to eliminate pulse icons.
+// IMPACT  : NAS operational observability grid aesthetics.
+// REF     : none
 
 "use client";
 
 import React from 'react';
 import { cn } from '@/lib/utils';
 import {
-    IconActivity as Activity,
-    IconUsers as Users,
-    IconArrowUpRight as ArrowUpRight,
-    IconAlertCircle as AlertCircle,
-    IconWaveSine as WaveSine
-} from '@tabler/icons-react';
+    BareMetalServer,
+    UserMultiple as Users,
+    ArrowUpRight,
+    Warning as AlertCircle,
+    SignalStrength as WaveSine
+} from '@carbon/icons-react';
 
 interface TrendWidgetProps {
     title: string;
@@ -62,7 +62,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                     <span className={cn(
                         iconColors[color],
                         color === 'live' && "animate-heartbeat"
-                    )}>
+                     )}>
                         {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
                     </span>
                     <span className="text-[11px] font-black text-zinc-400 tracking-tight">
@@ -99,7 +99,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                             const allZero = data.every(v => v === 0);
                             const points = data.map((d, i) => {
                                 const x = (i / (data.length - 1)) * 100;
-                                const y = allZero ? 40 : 40 - (d / maxVal) * 35; // flat line at bottom when all zero
+                                const y = allZero ? 36 : 36 - (d / maxVal) * 32; // safe 4px margins to prevent line clipping at top/bottom
                                 return `${x} ${y}`;
                             }).join(' L ');
 
@@ -111,6 +111,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                                         stroke="currentColor"
                                         strokeWidth="2.5"
                                         strokeLinecap="round"
+                                        strokeLinejoin="round"
                                         className={cn(colors[color])}
                                     />
                                 </svg>
@@ -153,12 +154,27 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
 
     const alertColor: 'danger' | 'neutral' = stats.degraded > 0 ? 'danger' : 'neutral';
 
+    // Dynamic sessions color depending on active sessions count and trend drops
+    const sessionsChangeNum = parseFloat(sessionsChange);
+    const sessionsColor: 'success' | 'warning' | 'danger' | 'neutral' =
+        stats.sessions === 0 && sessionsChangeNum < 0 ? 'danger' :
+        sessionsChangeNum < 0 ? 'warning' :
+        stats.sessions > 0 ? 'success' : 'neutral';
+
+    // Dynamic traffic color depending on current throughput and trend drops
+    const trafficChangeNum = parseFloat(trafficChange);
+    const hasNoTraffic = stats.throughput.startsWith('0.0') || stats.throughput === '0 bps';
+    const trafficColor: 'live' | 'warning' | 'danger' | 'neutral' =
+        hasNoTraffic && trafficChangeNum < 0 ? 'danger' :
+        trafficChangeNum < 0 ? 'warning' :
+        !hasNoTraffic ? 'live' : 'neutral';
+
     return (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-900 border-b border-zinc-800">
             <TrendWidget
                 title="Total NAS Assets"
                 value={stats.total.toLocaleString()}
-                icon={<Activity />}
+                icon={<BareMetalServer />}
                 color="neutral"
                 subInfo={`${stats.online}/${stats.total} online`}
             />
@@ -166,16 +182,18 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
                 title="Network Traffic"
                 value={stats.throughput}
                 change={trafficChange}
+                negativeIsBad={true}
                 icon={<ArrowUpRight />}
-                color="live"
+                color={trafficColor}
                 sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
             />
             <TrendWidget
                 title="Active Sessions"
                 value={stats.sessions.toLocaleString()}
                 change={sessionsChange}
+                negativeIsBad={true}
                 icon={<Users />}
-                color="success"
+                color={sessionsColor}
                 sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
             />
             <TrendWidget

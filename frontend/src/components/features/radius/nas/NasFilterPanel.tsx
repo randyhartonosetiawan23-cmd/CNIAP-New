@@ -1,20 +1,20 @@
-// [2026-05-09] Antigravity
-// CHANGE  : Created NasFilterPanel for high-density infrastructure filtering
-// REASON  : Implement professional NOC filtering capabilities with Tabler icons
-// IMPACT  : NAS operational interface UX
-// REF     : NOC-FILTER-SYSTEM
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Swapped Tabler icons for IBM Carbon icons.
+// REASON  : Satisfy user requirements for premium IBM Carbon aesthetics and avoid styling mismatch.
+// IMPACT  : NAS operational filter panel aesthetics.
+// REF     : none
 
 "use client";
 
 import React, { useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { 
-    IconX as X, 
-    IconFilter as Filter, 
-    IconDeviceDesktop as Device, 
-    IconMapPin as MapPin, 
-    IconActivity as Activity 
-} from '@tabler/icons-react';
+    Close as X, 
+    Filter, 
+    BareMetalServer as Device, 
+    Map as MapPin, 
+    Timer 
+} from '@carbon/icons-react';
 import type { NasInventoryFilters, NasInventoryStatus } from '../nas-inventory.types';
 
 interface NasFilterPanelProps {
@@ -89,7 +89,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                 {/* Status Section */}
                 <div className="space-y-3">
                     <div className="flex items-center gap-2 text-zinc-500">
-                        <Activity size={12} />
+                        <Timer size={14} />
                         <span className="text-[11px] font-semibold tracking-tight">Operational State</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">

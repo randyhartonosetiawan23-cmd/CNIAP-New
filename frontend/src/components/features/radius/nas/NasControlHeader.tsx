@@ -1,22 +1,23 @@
-// [2026-05-09] Antigravity
-// CHANGE  : Created NasControlHeader component with 3-zone operational structure
-// REASON  : Implement infrastructure-grade command header inspired by WinBox, UniFi, and Splunk
-// IMPACT  : NAS Page Header UX
-// REF     : NOC-OPERATIONAL-REDSIGN
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Replaced BareMetalServer header icon with Network_2 to match the sidebar icon.
+// REASON  : Satisfies user request ("pertama liat lah iconsiten itu") to align sidebar and page header iconography.
+// IMPACT  : NAS header identity icon.
+// REF     : none
 
 "use client";
 
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { 
-    IconPlus as Plus, 
-    IconRefresh as Refresh, 
-    IconFilter as Filter, 
-    IconDownload as Download,
-    IconSearch as Search,
-    IconDatabaseImport as Import,
-    IconServer
-} from '@tabler/icons-react';
+    Add as Plus, 
+    Renew as Refresh, 
+    Filter, 
+    Download,
+    Search,
+    Catalog as Import,
+    Network_2 as IconServer
+} from '@carbon/icons-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 
 // OperationalMicroPanel removed as it's not currently used in the 3-zone layout
 
@@ -88,7 +89,7 @@ export function NasControlHeader({
             {/* Right: Search & Actions */}
             <div className="flex items-center gap-2">
                 <div className="relative flex items-center group">
-                    <Search size={12} className="absolute left-2.5 text-zinc-600 group-focus-within:text-zinc-400 transition-colors" />
+                    <Search size={14} className="absolute left-2.5 text-zinc-600 group-focus-within:text-zinc-400 transition-colors" />
                     <input 
                         type="text" 
                         placeholder="Search NAS (IP, Identity, Vendor)..." 
@@ -108,7 +109,7 @@ export function NasControlHeader({
                         {activeFilterCount > 0 && (
                             <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
                                 {activeFilterCount}
-                            </span>
+                             </span>
                         )}
                     </button>
 
@@ -123,16 +124,22 @@ export function NasControlHeader({
                         <span className="hidden sm:inline">Refresh</span>
                     </button>
 
-                    <select
+                    <Select
                         value={refreshCadence}
-                        onChange={(e) => onRefreshCadenceChange?.(e.target.value as never)}
-                        className="h-8 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-medium px-2 rounded-sm focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer"
-                        title="Real-time Telemetry Refresh Cadence"
+                        onValueChange={(val) => onRefreshCadenceChange?.(val as '30' | '45' | '60')}
                     >
-                        <option value="30">30s Sync</option>
-                        <option value="45">45s Sync</option>
-                        <option value="60">60s Sync</option>
-                    </select>
+                        <SelectTrigger 
+                            className="h-8 w-[78px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-medium px-2 rounded-sm focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer justify-between [&>svg]:hidden"
+                            title="Real-time Telemetry Refresh Cadence"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="bg-zinc-950 border border-zinc-800 rounded-sm min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-2xl">
+                            <SelectItem value="30" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden rounded-none">30s Sync</SelectItem>
+                            <SelectItem value="45" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden rounded-none">45s Sync</SelectItem>
+                            <SelectItem value="60" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden rounded-none">60s Sync</SelectItem>
+                        </SelectContent>
+                    </Select>
 
                     <button 
                         onClick={onExport}
@@ -147,7 +154,7 @@ export function NasControlHeader({
                         onClick={onAddNas}
                         className="h-8 px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded-sm whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
                     >
-                        <Plus size={16} strokeWidth={3} />
+                        <Plus size={16} />
                         <span>Add NAS</span>
                     </button>
 
