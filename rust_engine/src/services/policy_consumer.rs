@@ -262,6 +262,11 @@ mod tests {
 
     #[test]
     fn test_policy_update_deserialization() {
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Added missing 'mode' field to the test JSON policy mock
+        // REASON  : PolicyRule struct expects 'mode' key; missing key caused deserialization panic
+        // IMPACT  : policy_consumer.rs unit tests
+        // REF     : none
         let json = r#"{
             "policy_version": 1,
             "rules": [
@@ -270,6 +275,7 @@ mod tests {
                     "name": "test_rule",
                     "priority": 10,
                     "action": "deny",
+                    "mode": "active",
                     "conditions": [
                         {"field": "dst_ip", "op": "ip_subnet", "value": "10.0.0.0/8"}
                     ]
@@ -281,5 +287,6 @@ mod tests {
         assert_eq!(update.policy_version, 1);
         assert_eq!(update.rules.len(), 1);
         assert_eq!(update.rules[0].name, "test_rule");
+        assert_eq!(update.rules[0].mode, "active");
     }
 }

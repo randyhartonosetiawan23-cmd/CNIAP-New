@@ -1,7 +1,7 @@
 # Mikrotik Hotspot Portal - Politala NOC Series 2026
 
 ## Deskripsi
-Template hotspot modern dengan standar keamanan *Industrial Stealth* dan fitur *Zero Trust*. Mendukung autentikasi Google SSO, Akun Resmi Politala (NIM/NIP), dan Akses Tamu berbasis MAC.
+Template hotspot modern dan aman untuk Politeknik Negeri Tanah Laut. Mendukung autentikasi Google SSO, Akun Resmi Politala (NIM/NIP), dan Akses Tamu berbasis MAC.
 
 ## Fitur Unggulan
 1. **Network Status Monitoring**: Indikator "Server Active" real-time di header.

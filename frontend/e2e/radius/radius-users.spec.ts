@@ -40,7 +40,12 @@ test.describe('RADIUS Users Management', () => {
     });
 
     test('should allow searching for a specific user', async ({ authenticatedPage: page }) => {
-        const searchInput = page.locator('main input[placeholder*="username or group"]').first();
+        // [2026-05-17] Antigravity
+        // CHANGE  : Updated placeholder lookup and removed 'main' constraint
+        // REASON  : UserControlHeader renders outside <main>, so targeting input under 'main' failed
+        // IMPACT  : RADIUS Users E2E search test correctness
+        // REF     : none
+        const searchInput = page.locator('input[placeholder*="Search identities"], input[placeholder*="Search identity"]').first();
         await expect(searchInput).toBeVisible({ timeout: 30000 });
 
         await searchInput.fill('student01');

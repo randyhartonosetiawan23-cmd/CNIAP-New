@@ -840,9 +840,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         )
 
         # 3. Update Reverse Lookup
+        # [2026-05-17] engineer@sistem.id
+        # CHANGE  : Store nas.id as raw integer rather than string representation
+        # REASON  : Rust cache.get expects a raw JSON integer when fetching i32; string causes Deserialization Error
+        # IMPACT  : nas_service.py, rust_engine lookup
+        # REF     : none
         await cache.set(
             f"nas:lookup:ip:{nas.nasname}",
-            str(nas.id),
+            nas.id,
             db_index=settings.REDIS_DB_GO,
         )
 

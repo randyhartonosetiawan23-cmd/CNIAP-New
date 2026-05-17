@@ -78,6 +78,21 @@ export const test = base.extend<TestFixtures>({
             window.localStorage.setItem('campus_nms_token', token);
         }, seededToken);
 
+        // [2026-05-17] Antigravity
+        // CHANGE  : Added global catch-all mock for non-auth /api/v1/ calls
+        // REASON  : Prevent unmocked endpoints from hitting real backend and causing 401 redirects
+        // IMPACT  : E2E test isolation and stability
+        // REF     : none
+        await page.route('**/api/v1/**', async (route) => {
+            const url = route.request().url();
+            if (url.includes('/api/v1/auth/')) return route.fallback();
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({}),
+            });
+        });
+
         console.info(`[E2E] Seeding session for ${username}...`);
 
         // Avoid booting the entire dashboard shell for every test — it can be slow and flaky in dev mode.
@@ -137,6 +152,21 @@ export const test = base.extend<TestFixtures>({
         await page.addInitScript((token: string) => {
             window.localStorage.setItem('campus_nms_token', token);
         }, seededToken);
+
+        // [2026-05-17] Antigravity
+        // CHANGE  : Added global catch-all mock for non-auth /api/v1/ calls
+        // REASON  : Prevent unmocked endpoints from hitting real backend and causing 401 redirects
+        // IMPACT  : E2E test isolation and stability
+        // REF     : none
+        await page.route('**/api/v1/**', async (route) => {
+            const url = route.request().url();
+            if (url.includes('/api/v1/auth/')) return route.fallback();
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({}),
+            });
+        });
 
         console.info(`[E2E] Seeding admin session for ${username}...`);
 

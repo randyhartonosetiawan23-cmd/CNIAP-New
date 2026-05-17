@@ -1,5 +1,13 @@
 <!DOCTYPE html>
+<!--
+[DATE: 2026-05-17] 
+CHANGE  : Updated error maps and helpdesk details to route to UPA TIK WhatsApp 0852-5051-2228, fixed logo shadow and button squish layout
+REASON  : Direct support needs to go strictly through the central IT team, brand logo had square border bug, and login anchor button was inline squished
+IMPACT  : Helpdesk FAB text, error descriptions, logo rendering, and button visual alignment in error.html
+REF     : none
+-->
 <html lang="id">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -7,206 +15,79 @@
     <meta http-equiv="expires" content="-1">
     <title>Hotspot Politala - Terjadi Kesalahan</title>
     <link rel="icon" href="logo.png">
-    <style>
-        :root {
-            --politala-white: #FFFFFF;
-            --politala-off-white: #F8FAFC;
-            --politala-blue-primary: #0D47A1;
-            --politala-blue-secondary: #1976D2;
-            --politala-blue-light: #E3F2FD;
-            --politala-text-dark: #1F2937;
-            --politala-text-medium: #4B5563;
-            --politala-text-light: #6B7280;
-            --politala-border-grey: #D1D5DB;
-            --politala-error-bg: #FEF2F2;
-            --politala-error-text: #B91C1C;
-            --politala-error-border: #FCA5A5;
-            --politala-success-bg: #D1FAE5;
-            --politala-success-text: #065F46;
-            --politala-info-bg: #EFF6FF;
-            --politala-info-text: #1D4ED8;
-            --font-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
-            --shadow-card: 0 18px 40px rgba(15, 23, 42, 0.12);
-            --radius-md: 0.75rem;
-            --radius-lg: 1rem;
-            --transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        html, body { height: 100%; }
-        body {
-            font-family: var(--font-base); 
-            background: linear-gradient(135deg, #DBEAFE 0%, #F8FAFC 48%, #EFF6FF 100%);
-            color: var(--politala-text-dark);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 1rem;
-            -webkit-font-smoothing: antialiased;
-            min-height: 100vh;
-        }
-        .card {
-            background: rgba(255, 255, 255, 0.84);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.55);
-            border-radius: var(--radius-lg);
-            padding: 2.5rem 2rem;
-            max-width: 440px;
-            width: 100%;
-            text-align: center;
-            box-shadow: var(--shadow-card);
-            border-top: 4px solid var(--politala-error-text);
-            animation: fadeUp 0.4s ease-out;
-        }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        .brand img {
-            width: 64px;
-            height: 64px;
-            margin-bottom: 1rem;
-            display: block;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        h1 { font-size: 1.5rem; font-weight: 700; color: var(--politala-error-text); margin-bottom: 0.5rem; }
-        .subtitle { font-size: 0.9375rem; color: var(--politala-text-medium); margin-bottom: 1.5rem; line-height: 1.6; }
-        
-        .error-box {
-            background: var(--politala-error-bg);
-            border: 1px solid var(--politala-error-border);
-            border-radius: var(--radius-md);
-            padding: 1rem;
-            text-align: left;
-            margin-bottom: 1.5rem;
-        }
-        .error-box p { font-size: 0.875rem; color: var(--politala-error-text); font-weight: 600; margin-bottom: 0.5rem; }
-        .error-box details summary {
-            font-size: 0.8125rem; color: var(--politala-text-medium); cursor: pointer; list-style: none;
-            display: flex; align-items: center; gap: 0.375rem;
-        }
-        .error-box details summary:hover { color: var(--politala-text-dark); }
-        .error-box .raw { 
-            font-family: monospace; font-size: 0.75rem; color: var(--politala-text-medium);
-            background: rgba(0,0,0,0.05); padding: 0.5rem; border-radius: 0.375rem;
-            margin-top: 0.5rem; word-break: break-all; 
-        }
-        
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.75rem;
-            width: 100%;
-            min-height: 50px;
-            padding: 0 1.5rem;
-            background: var(--politala-blue-secondary);
-            color: var(--politala-white);
-            border: none;
-            border-radius: var(--radius-md);
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: none;
-            transition: var(--transition);
-        }
-        .btn:hover {
-            background: var(--politala-blue-primary);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(13, 71, 161, 0.2);
-        }
-        .btn:active { transform: translateY(0); }
-
-        /* Helpdesk FAB Styles */
-        .helpdesk-fab {
-            position: fixed; bottom: 2rem; right: 2rem;
-            background-color: #25D366; color: white; border-radius: 50px;
-            display: flex; align-items: center; padding: 0 1rem;
-            height: 56px; min-width: 56px;
-            box-shadow: 0 10px 25px rgba(37, 211, 102, 0.3);
-            text-decoration: none; z-index: 1002;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            border: 2px solid rgba(255, 255, 255, 0.2);
-            animation: bounceIn 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        .helpdesk-fab:hover { transform: scale(1.1) rotate(-3deg); background-color: #128C7E; }
-        .helpdesk-fab svg { width: 28px; height: 28px; flex-shrink: 0; }
-        .helpdesk-fab-text {
-            margin-left: 0.75rem; font-weight: 600; white-space: nowrap;
-            font-size: 0.9rem; max-width: 0; overflow: hidden;
-            transition: max-width 0.4s ease;
-        }
-        .helpdesk-fab:hover .helpdesk-fab-text { max-width: 200px; margin-right: 0.5rem; }
-        @keyframes bounceIn {
-            0% { transform: scale(0.3); opacity: 0; }
-            50% { transform: scale(1.05); opacity: 1; }
-            70% { transform: scale(0.9); }
-            100% { transform: scale(1); }
-        }
-        @media (max-width: 480px) {
-            .helpdesk-fab { bottom: 1.5rem; right: 1.5rem; }
-            .helpdesk-fab-text { display: none; }
-            .card { padding: 2rem 1.5rem; }
-        }
-    </style>
+    <link rel="stylesheet" href="css/shared.css" />
 </head>
+
 <body>
-    <div class="card">
-        <div class="brand">
-            <img src="logo.png" alt="Logo Politala">
-        </div>
-        <h1 id="err-title">Terjadi Kesalahan</h1>
-        <p class="subtitle" id="err-subtitle">Autentikasi gagal. Silakan periksa koneksi atau coba kembali.</p>
+    <div class="container">
+        <div class="card error-page-card">
+            <div class="brand">
+                <img src="logo.png" alt="Logo Politala">
+            </div>
+            <h1 id="err-title">Terjadi Kesalahan</h1>
+            <p class="subtitle" id="err-subtitle">Autentikasi gagal. Silakan periksa koneksi atau coba kembali.</p>
 
-        <div class="error-box">
-            <p id="err-friendly">Koneksi ke hotspot tidak dapat diselesaikan.</p>
-            <details>
-                <summary>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                    Detail Teknis
-                </summary>
-                <div class="raw">$(error)</div>
-            </details>
-        </div>
+            <div class="error-box">
+                <p id="err-friendly">Koneksi ke hotspot tidak dapat diselesaikan.</p>
+                <details>
+                    <summary>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="16" x2="12" y2="12" />
+                            <line x1="12" y1="8" x2="12.01" y2="8" />
+                        </svg>
+                        Detail Teknis
+                    </summary>
+                    <div class="raw">$(error)</div>
+                </details>
+            </div>
 
-        <a href="$(link-login)" class="btn">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-            Kembali ke Login
-        </a>
+            <a href="$(link-login)" class="btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+                Kembali ke Login
+            </a>
+        </div>
     </div>
 
-    <a href="https://wa.me/6285250512228" id="helpdeskFab" class="helpdesk-fab" target="_blank" rel="noopener noreferrer">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/></svg>
+    <a href="https://wa.me/6285250512228" id="helpdeskFab" class="helpdesk-fab" target="_blank"
+        rel="noopener noreferrer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+            <path d="M8 12h.01" />
+            <path d="M12 12h.01" />
+            <path d="M16 12h.01" />
+        </svg>
         <span id="helpdeskText" class="helpdesk-fab-text">Bantuan ICT</span>
     </a>
 
     <script>
-        (function() {
+        (function () {
             var raw = '$(error)';
             var title = document.getElementById('err-title');
             var subtitle = document.getElementById('err-subtitle');
             var friendly = document.getElementById('err-friendly');
 
             var errorMap = {
-                'invalid username or password': { t:'Kredensial Tidak Valid', s:'Username atau password yang Anda masukkan salah.', f:'Periksa username (NIM/NIP) dan password Anda, lalu coba lagi.' },
-                'invalid username': { t:'Username Tidak Valid', s:'Akun tidak dikenali oleh sistem autentikasi.', f:'Periksa penulisan username atau hubungi Tim ICT Politala.' },
-                'invalid password': { t:'Password Tidak Valid', s:'Password tidak cocok dengan akun Anda.', f:'Gunakan tombol lupa password jika tersedia, atau hubungi Tim ICT Politala.' },
-                'no more sessions': { t:'Batas Sesi Perangkat', s:'Profil Anda tidak mengizinkan sesi tambahan.', f:'Putuskan sesi di perangkat lain lalu coba lagi.' },
-                'user is disabled': { t:'Akun Dinonaktifkan', s:'Akun ini tidak diizinkan untuk login saat ini.', f:'Hubungi Tim ICT Politala untuk aktivasi kembali.' },
-                'mac': { t:'Perangkat Tidak Diizinkan', s:'Alamat MAC Anda tidak cocok dengan kebijakan akses.', f:'Gunakan perangkat yang terdaftar atau hubungi Tim ICT Politala.' },
-                'simultaneous': { t:'Login Bersamaan', s:'Terlalu banyak sesi aktif untuk akun ini.', f:'Logout dari perangkat lain atau tunggu sesi lama berakhir.' },
-                'radius': { t:'Server Autentikasi Tidak Merespons', s:'Server RADIUS tidak dapat dihubungi saat ini.', f:'Coba beberapa saat lagi atau hubungi Tim ICT Politala jika masalah berlanjut.' },
-                'session limit': { t:'Batas Sesi Tercapai', s:'Anda telah mencapai jumlah maksimum sesi aktif.', f:'Logout dari perangkat lain, lalu coba login kembali.' },
-                'uptime limit': { t:'Batas Waktu Tercapai', s:'Kuota waktu penggunaan Anda telah habis.', f:'Hubungi Tim ICT Politala untuk memperpanjang akses.' },
-                'traffic limit': { t:'Kuota Data Habis', s:'Batas pemakaian data Anda telah tercapai.', f:'Hubungi Tim ICT Politala untuk informasi lebih lanjut.' },
-                'not logged in': { t:'Sesi Tidak Ditemukan', s:'Anda belum login atau sesi telah berakhir.', f:'Silakan login kembali dari halaman utama.' },
-                'ippool': { t:'Alamat IP Tidak Tersedia', s:'Semua alamat IP sedang digunakan.', f:'Coba lagi dalam beberapa menit.' },
-                'shutting down': { t:'Layanan Sedang Dimatikan', s:'Hotspot sedang dalam pemeliharaan.', f:'Coba lagi nanti.' },
-                'access denied': { t:'Akses Ditolak', s:'Autentikasi ditolak oleh kebijakan jaringan.', f:'Hubungi Tim ICT Politala dengan kode error di bawah.' }
+                'invalid username or password': { t: 'Kredensial Tidak Valid', s: 'Username atau password yang Anda masukkan salah.', f: 'Periksa username (NIM/NIP) dan password Anda, lalu coba lagi.' },
+                'invalid username': { t: 'Username Tidak Valid', s: 'Akun tidak dikenali oleh sistem autentikasi.', f: 'Periksa penulisan username atau hubungi UPA TIK Politala.' },
+                'invalid password': { t: 'Password Tidak Valid', s: 'Password tidak cocok dengan akun Anda.', f: 'Gunakan tombol lupa password jika tersedia, atau hubungi UPA TIK Politala.' },
+                'no more sessions': { t: 'Batas Sesi Perangkat', s: 'Profil Anda tidak mengizinkan sesi tambahan.', f: 'Putuskan sesi di perangkat lain lalu coba lagi.' },
+                'user is disabled': { t: 'Akun Dinonaktifkan', s: 'Akun ini tidak diizinkan untuk login saat ini.', f: 'Hubungi UPA TIK Politala untuk aktivasi kembali.' },
+                'mac': { t: 'Perangkat Tidak Diizinkan', s: 'Alamat MAC Anda tidak cocok dengan kebijakan akses.', f: 'Gunakan perangkat yang terdaftar atau hubungi UPA TIK Politala.' },
+                'simultaneous': { t: 'Login Bersamaan', s: 'Terlalu banyak sesi aktif untuk akun ini.', f: 'Logout dari perangkat lain atau tunggu sesi lama berakhir.' },
+                'radius': { t: 'Server Autentikasi Tidak Merespons', s: 'Server RADIUS tidak dapat dihubungi saat ini.', f: 'Coba beberapa saat lagi atau hubungi UPA TIK Politala jika masalah berlanjut.' },
+                'session limit': { t: 'Batas Sesi Tercapai', s: 'Anda telah mencapai jumlah maksimum sesi aktif.', f: 'Logout dari perangkat lain, lalu coba login kembali.' },
+                'uptime limit': { t: 'Batas Waktu Tercapai', s: 'Kuota waktu penggunaan Anda telah habis.', f: 'Hubungi UPA TIK Politala untuk memperpanjang akses.' },
+                'traffic limit': { t: 'Kuota Data Habis', s: 'Batas pemakaian data Anda telah tercapai.', f: 'Hubungi UPA TIK Politala untuk informasi lebih lanjut.' },
+                'not logged in': { t: 'Sesi Tidak Ditemukan', s: 'Anda belum login atau sesi telah berakhir.', f: 'Silakan login kembali dari halaman utama.' },
+                'ippool': { t: 'Alamat IP Tidak Tersedia', s: 'Semua alamat IP sedang digunakan.', f: 'Coba lagi dalam beberapa menit.' },
+                'shutting down': { t: 'Layanan Sedang Dimatikan', s: 'Hotspot sedang dalam pemeliharaan.', f: 'Coba lagi nanti.' },
+                'access denied': { t: 'Akses Ditolak', s: 'Autentikasi ditolak oleh kebijakan jaringan.', f: 'Hubungi UPA TIK Politala dengan kode error di bawah.' }
             };
 
             if (raw && raw.indexOf('$(') === -1) {
@@ -226,13 +107,13 @@
             const lang = localStorage.getItem('preferredLanguage') || 'id';
             const helpdeskFab = document.getElementById('helpdeskFab');
             const helpdeskText = document.getElementById('helpdeskText');
-            
+
             const messages = {
-                id: { text: "Bantuan ICT", msg: "Halo Tim ICT Politala, saya butuh bantuan karena error Hotspot: " },
-                en: { text: "ICT Helpdesk", msg: "Hello Politala ICT Team, I need assistance with Hotspot error: " }
+                id: { text: "Bantuan UPA TIK", msg: "Halo UPA TIK Politala, saya butuh bantuan karena error Hotspot: " },
+                en: { text: "UPA TIK Helpdesk", msg: "Hello UPA TIK Politala, I need assistance with Hotspot error: " }
             };
             const current = messages[lang] || messages.id;
-            
+
             if (helpdeskFab && helpdeskText) {
                 helpdeskText.innerText = current.text;
                 helpdeskFab.href = `https://wa.me/6285250512228?text=${encodeURIComponent(current.msg + raw)}`;
@@ -241,4 +122,5 @@
         })();
     </script>
 </body>
+
 </html>

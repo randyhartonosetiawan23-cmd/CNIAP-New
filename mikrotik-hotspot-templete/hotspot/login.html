@@ -1,5 +1,13 @@
 <!DOCTYPE html>
+<!--
+[DATE: 2026-05-17]
+CHANGE  : Updated helpdesk support details to route to UPA TIK WhatsApp, and set popup parameter to false for single-window experience
+REASON  : Direct support needs to go strictly through UPA TIK Politala, and user requested seamless navigation without popup windows
+IMPACT  : Helpdesk modal, user support guides, translations, and successful login redirection flow in login.html
+REF     : none
+-->
 <html lang="id">
+
 <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -8,518 +16,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title data-translate="pageTitle">Portal Login Hotspot Politala</title>
     <link rel="icon" href="logo.png" />
+    <link rel="stylesheet" href="css/shared.css" />
     <!-- [HARDENED] No external font dependencies - uses system font stack -->
-    <style>
-        :root {
-            --politala-white: #FFFFFF;
-            --politala-off-white: #F8FAFC;
-            --politala-blue-primary: #0D47A1;
-            --politala-blue-primary-rgb: 13, 71, 161;
-            --politala-blue-secondary: #1976D2;
-            --politala-blue-secondary-rgb: 25, 118, 210;
-            --politala-blue-light: #E3F2FD;
-            --politala-text-dark: #1F2937;
-            --politala-text-medium: #4B5563;
-            --politala-text-light: #6B7280;
-            --politala-border-grey: #D1D5DB;
-            --politala-border-light-grey: #E5E7EB;
-            --politala-error-bg: #FEF2F2;
-            --politala-error-text: #B91C1C;
-            --politala-error-border: #FCA5A5;
-            --politala-success-bg: #D1FAE5;
-            --politala-success-text: #065F46;
-            --politala-success-border: #6EE7B7;
-            --politala-warning-bg: #FFFBEB;
-            --politala-warning-text: #92400E;
-            --politala-warning-border: #F59E0B;
-            --politala-info-bg: #EFF6FF;
-            --politala-info-text: #1D4ED8;
-            --font-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
-            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.07);
-            --shadow-card: 0 18px 40px rgba(15, 23, 42, 0.12);
-            --radius-md: 0.75rem;
-            --radius-lg: 1rem;
-            --radius-xl: 1.25rem;
-            --transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        html { -webkit-tap-highlight-color: transparent; }
-        
-        body {
-            font-family: var(--font-base);
-            color: var(--politala-text-dark);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            line-height: 1.6;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            overflow-x: hidden;
-            background: linear-gradient(135deg, #DBEAFE 0%, #F8FAFC 48%, #EFF6FF 100%);
-        }
-
-        .visually-hidden {
-            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-            overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-        }
-
-        .container {
-            flex-grow: 1; display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            padding: 2rem 1rem; width: 100%;
-        }
-
-        .card {
-            background: rgba(255, 255, 255, 0.84);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.55);
-            border-radius: var(--radius-lg);
-            padding: 2.5rem;
-            max-width: 440px;
-            width: 100%;
-            box-shadow: var(--shadow-card);
-        }
-
-        .brand { margin-bottom: 2rem; position: relative; text-align: center; }
-        .brand img {
-            width: 80px;
-            height: 80px;
-            object-fit: contain;
-            margin-bottom: 1.25rem;
-            display: block;
-            margin-left: auto;
-            margin-right: auto;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        }
-        .tagline {
-            font-family: var(--font-heading);
-            font-size: clamp(1.5rem, 3.5vw, 1.8rem);
-            font-weight: 800;
-            color: var(--politala-blue-primary);
-            margin-bottom: 0.5rem;
-            letter-spacing: -0.02em;
-            line-height: 1.2;
-        }
-        .subtitle {
-            font-size: 1rem; color: var(--politala-text-medium);
-            margin-bottom: 2rem; line-height: 1.55;
-        }
-
-        /* --- NOC Standards: Network Pulse --- */
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.4rem 0.85rem;
-            background: rgba(219, 234, 254, 0.9);
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: var(--politala-info-text);
-            margin-bottom: 1.5rem;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-        .pulse {
-            width: 8px;
-            height: 8px;
-            background: #10B981;
-            border-radius: 50%;
-            animation: pulse-ring 1.5s ease-in-out infinite;
-            will-change: opacity;
-        }
-        @keyframes pulse-ring {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-        }
-
-        .mikrotik-error-message {
-            display: none;
-            align-items: flex-start;
-            gap: 0.75rem;
-            background-color: var(--politala-error-bg);
-            border-left: 4px solid var(--politala-error-text);
-            padding: 1rem;
-            border-radius: var(--radius-md);
-            margin-bottom: 1.5rem;
-        }
-        .mikrotik-error-message.visible { display: flex; }
-        .mikrotik-error-message .error-icon {
-            flex-shrink: 0;
-            width: 1.25rem;
-            height: 1.25rem;
-            color: var(--politala-error-text);
-            margin-top: 0.125rem;
-        }
-        .mikrotik-error-message .error-content {
-            text-align: left;
-            flex-grow: 1;
-        }
-        .mikrotik-error-message .friendly-error {
-            font-size: 0.9rem;
-            color: var(--politala-error-text);
-            font-weight: 600;
-        }
-        .mikrotik-error-message details { margin-top: 0.75rem; }
-        .mikrotik-error-message summary {
-            cursor: pointer;
-            font-size: 0.8rem;
-            font-weight: 500;
-            color: var(--politala-text-light);
-            display: inline-block;
-            list-style: none;
-        }
-        .mikrotik-error-message summary::-webkit-details-marker { display: none; }
-        .mikrotik-error-message summary:hover { color: var(--politala-text-dark); }
-        .mikrotik-error-message .technical-error {
-            margin-top: 0.5rem;
-            font-family: monospace;
-            font-size: 0.8rem;
-            color: var(--politala-text-medium);
-            background-color: rgba(0,0,0,0.05);
-            padding: 0.5rem;
-            border-radius: 0.375rem;
-            word-break: break-all;
-        }
-
-        .login-form-wrapper { display: flex; flex-direction: column; }
-        .login-form { display: flex; flex-direction: column; }
-
-        .login-btn {
-            width: 100%; border: 1.5px solid transparent; padding: 0.875rem 1.25rem;
-            font-size: 1rem; font-weight: 600; border-radius: var(--radius-md);
-            display: flex; align-items: center; justify-content: center; gap: 0.75rem;
-            transition: var(--transition);
-            cursor: pointer; position: relative; text-decoration: none;
-        }
-        .login-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: var(--shadow-md); }
-        .login-btn:active:not(:disabled) { transform: translateY(0px); box-shadow: var(--shadow-sm); }
-        .login-btn:focus-visible {
-            outline: 3px solid rgba(var(--politala-blue-secondary-rgb), 0.5); outline-offset: 2px;
-        }
-        .login-btn:disabled {
-            background-color: var(--politala-border-grey) !important; color: var(--politala-text-light) !important;
-            cursor: not-allowed; box-shadow: none !important; transform: none !important; border-color: transparent !important;
-        }
-        .login-btn .btn-text { flex-grow: 1; text-align: center; }
-        
-        .separator {
-            display: flex; align-items: center; text-align: center;
-            margin: 1.75rem 0;
-        }
-        .separator-line { 
-            flex-grow: 1; border: none; 
-            border-top: 1px solid var(--politala-border-light-grey); 
-        }
-        .separator-text {
-            padding: 0 1rem; color: var(--politala-text-light);
-            font-size: 0.8rem; font-weight: 500; 
-            flex-shrink: 0;
-        }
-        #manualLoginForm { gap: 1.25rem; }
-        #guestLoginBtn {
-            background-color: var(--politala-white);
-            border-color: var(--politala-blue-secondary);
-            color: var(--politala-blue-secondary);
-            font-weight: 500;
-        }
-        #guestLoginBtn:hover:not(:disabled) {
-            background-color: var(--politala-blue-light);
-            color: var(--politala-blue-primary);
-            border-color: var(--politala-blue-primary);
-        }
-        .guest-info-box {
-            background-color: var(--politala-white);
-            border: 1px solid var(--politala-border-grey);
-            border-left: 4px solid var(--politala-blue-secondary);
-            border-radius: var(--radius-md);
-            padding: 0.875rem 1.125rem;
-            text-align: left;
-            font-size: 0.775rem;
-            color: var(--politala-text-medium);
-            margin-top: 1rem;
-            line-height: 1.6;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-            transition: var(--transition);
-        }
-        .guest-info-box:hover {
-            border-color: var(--politala-blue-secondary);
-            background-color: var(--politala-blue-light);
-        }
-        .guest-info-box strong { color: var(--politala-blue-primary); }
-        #manualLoginBtn {
-            margin-top: 0.25rem;
-            background-color: var(--politala-white);
-            border-color: var(--politala-border-grey);
-            color: var(--politala-text-medium);
-            font-weight: 500;
-        }
-        #manualLoginBtn:hover:not(:disabled) {
-            border-color: var(--politala-blue-secondary);
-            color: var(--politala-blue-primary);
-            background-color: var(--politala-blue-light);
-        }
-        
-        .manual-form-group { position: relative; }
-        .input-icon {
-            position: absolute;
-            left: 1rem;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--politala-text-light);
-            pointer-events: none;
-            transition: color var(--transition);
-            width: 1rem;
-            height: 1rem;
-        }
-        .manual-form-group input {
-            width: 100%; padding: 0.875rem 1rem 0.875rem 2.75rem;
-            border: 1px solid var(--politala-border-grey); border-radius: var(--radius-md);
-            font-size: 0.95rem; background-color: var(--politala-white); color: var(--politala-text-dark);
-            transition: border-color var(--transition), box-shadow var(--transition);
-        }
-        .manual-form-group input#password {
-             padding-right: 3.25rem; /* Make space for toggle icon */
-        }
-        .manual-form-group input::placeholder { color: var(--politala-text-light); opacity: 0.9; }
-        .manual-form-group input:focus {
-            border-color: var(--politala-blue-secondary); outline: none;
-            box-shadow: 0 0 0 4px rgba(var(--politala-blue-secondary-rgb), 0.1);
-        }
-        .manual-form-group input:focus ~ .input-icon {
-            color: var(--politala-blue-primary);
-        }
-        .manual-form-group input.input-error {
-            border-color: var(--politala-error-border);
-        }
-        .manual-form-group input.input-error:focus {
-            box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.1);
-        }
-         .manual-form-group input.input-error ~ .input-icon {
-            color: var(--politala-error-text);
-        }
-        .password-toggle-btn {
-            position: absolute;
-            right: 0.5rem;
-            top: 50%;
-            transform: translateY(-50%);
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            padding: 0.5rem;
-            border-radius: 50%;
-            color: var(--politala-text-light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: var(--transition);
-        }
-        .password-toggle-btn:hover {
-            color: var(--politala-text-dark);
-            background-color: var(--politala-off-white);
-        }
-        .password-toggle-btn:focus-visible {
-            outline: 2px solid var(--politala-blue-secondary);
-            color: var(--politala-blue-primary);
-        }
-        .password-toggle-btn .icon-hide { display: none; }
-        .password-toggle-btn.visible .icon-show { display: none; }
-        .password-toggle-btn.visible .icon-hide { display: block; }
-        .password-toggle-btn.visible { color: var(--politala-blue-primary); }
-        .password-toggle-btn .toggle-icon {
-            width: 1.25rem;
-            height: 1.25rem;
-        }
-        .password-toggle-btn .icon-hide { display: none; }
-        .password-toggle-btn.visible .icon-hide { display: block; }
-        .password-toggle-btn.visible .icon-show { display: none; }
-
-        .client-error-text {
-            font-size: 0.8rem; color: var(--politala-error-text); font-weight: 500;
-            text-align: left; padding-left: 0.25rem; margin-top: 0.375rem;
-            display: none; min-height: 1.2em;
-        }
-        .client-error-text.visible { display: block; }
-
-        .spinner {
-            width: 1.125rem; height: 1.125rem; border: 2.5px solid rgba(255,255,255,0.35);
-            border-top-color: var(--politala-white); border-radius: 50%;
-            animation: spin .7s linear infinite; display: none;
-        }
-        #manualLoginBtn.processing .spinner { 
-            border-color: rgba(var(--politala-text-medium), 0.3);
-            border-top-color: var(--politala-text-dark);
-        }
-        .login-btn.processing .spinner { display: inline-block; }
-        .login-btn.processing .btn-text { margin-right: 0.625rem; }
-
-        .agreement-text {
-            font-size: 0.8125rem; color: var(--politala-text-medium);
-            margin-top: 2.5rem; line-height: 1.55;
-        }
-        .link-btn {
-            font-size: inherit; color: var(--politala-blue-secondary); cursor: pointer;
-            text-decoration: none; font-weight: 600;
-            transition: color var(--transition); border-radius: 2px;
-        }
-        .link-btn:hover, .link-btn:focus-visible {
-            text-decoration: underline; color: var(--politala-blue-primary);
-        }
-
-        .modal-overlay {
-            position: fixed; inset: 0; background: rgba(17, 24, 39, 0.8);
-            display: flex; align-items: center; justify-content: center;
-            padding: 1rem; z-index: 1000; opacity: 0; visibility: hidden;
-            transition: opacity 0.2s linear, visibility 0s linear 0.2s;
-        }
-        .modal-overlay.active { opacity: 1; visibility: visible; transition-delay: 0s; }
-        .modal {
-            background: var(--politala-white);
-            border-radius: var(--radius-lg);
-            padding: 0;
-            width: 100%;
-            max-width: 720px;
-            max-height: 90vh;
-            display: flex;
-            flex-direction: column;
-            box-shadow: var(--shadow-lg);
-            color: var(--politala-text-dark);
-            animation: slideUp 0.2s ease-out;
-        }
-        @keyframes slideUp {
-            from { transform: translateY(20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .modal-header {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--politala-border-light-grey);
-            flex-shrink: 0;
-        }
-        .modal-header h3 {
-            font-family: var(--font-heading); font-size: 1.25rem; font-weight: 600;
-            color: var(--politala-text-dark); margin: 0; line-height: 1.3;
-        }
-        .modal-close-icon {
-            background: none; border: none; font-size: 1.875rem; line-height: 1;
-            color: var(--politala-text-light); cursor: pointer; padding: 0.25rem;
-            transition: color var(--transition), transform 0.2s ease; border-radius: 50%;
-        }
-        .modal-close-icon:hover { color: var(--politala-text-dark); transform: rotate(90deg); }
-        .modal-close-icon:focus-visible { outline: 2px solid var(--politala-blue-secondary); }
-        .modal-body { padding: 1.75rem; overflow-y: auto; flex-grow: 1; }
-        .modal-footer {
-            display: flex; justify-content: flex-end; align-items: center;
-            padding: 1rem 1.75rem;
-            border-top: 1px solid var(--politala-border-light-grey);
-            background-color: var(--politala-off-white);
-            border-bottom-left-radius: var(--radius-lg);
-            border-bottom-right-radius: var(--radius-lg);
-            flex-shrink: 0;
-        }
-        .modal-close-btn {
-            padding: 0.625rem 1.25rem; background: var(--politala-blue-secondary);
-            border: none; border-radius: var(--radius-md); color: var(--politala-white);
-            cursor: pointer; transition: background-color var(--transition);
-            font-weight: 500;
-        }
-        .modal-close-btn:hover { background: var(--politala-blue-primary); }
-        
-        .modal-accordion-item {
-            background-color: var(--politala-white); border: 1px solid var(--politala-border-grey);
-            border-radius: var(--radius-md); margin-bottom: 0.75rem;
-            transition: box-shadow 0.2s ease;
-        }
-        .modal-accordion-item:hover { box-shadow: var(--shadow-sm); }
-        .modal-accordion-item:last-child { margin-bottom: 0; }
-        .modal-accordion-summary {
-            padding: 1rem 1.25rem; font-weight: 600; color: var(--politala-blue-primary);
-            cursor: pointer; list-style: none; display: block; position: relative;
-            transition: background-color var(--transition);
-            border-radius: var(--radius-md);
-        }
-        .modal-accordion-item:not([open]) .modal-accordion-summary:hover { background-color: var(--politala-blue-light); }
-        .modal-accordion-summary::-webkit-details-marker, .modal-accordion-summary::marker { display: none; }
-        .modal-accordion-summary::after {
-            content: '+'; font-size: 1.6em; font-weight: 300;
-            color: var(--politala-blue-secondary); position: absolute;
-            right: 1.25rem; top: 50%; transform: translateY(-50%) rotate(0deg);
-            transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
-        }
-        .modal-accordion-item[open] > .modal-accordion-summary {
-            background-color: var(--politala-blue-light);
-            border-bottom-left-radius: 0; border-bottom-right-radius: 0;
-        }
-        .modal-accordion-item[open] > .modal-accordion-summary::after { transform: translateY(-50%) rotate(45deg); }
-        .modal-accordion-content {
-            padding: 1rem 1.25rem 1.25rem 1.25rem; font-size: 0.9rem;
-            color: var(--politala-text-medium); border-top: 1px solid var(--politala-border-grey);
-            background-color: var(--politala-white);
-            border-bottom-left-radius: var(--radius-md);
-            border-bottom-right-radius: var(--radius-md);
-        }
-        .modal-accordion-content ul { list-style-position: inside; padding-left: 0.5rem; margin-top: 0.75rem; }
-        .modal-accordion-content ul li { margin-bottom: 0.625rem; }
-        .modal-accordion-content p { margin-bottom: 1rem; }
-        .modal-accordion-content code {
-            background-color: var(--politala-blue-light);
-            color: var(--politala-blue-primary);
-            padding: 0.2em 0.4em;
-            margin: 0;
-            font-size: 85%;
-            border-radius: 6px;
-            font-family: monospace;
-        }
-
-        footer {
-            text-align: center; padding: 1.75rem 1rem; font-size: .875rem;
-            color: var(--politala-text-medium); background-color: transparent;
-            width: 100%;
-            margin-top: auto;
-        }
-
-        .language-switcher {
-            position: fixed; top: 1rem; right: 1rem;
-            z-index: 1001; display: flex; gap: 0.5rem;
-            background-color: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(5px);
-            padding: 0.375rem; border-radius: var(--radius-md);
-            box-shadow: var(--shadow-md);
-        }
-        .language-switcher button {
-            background: transparent; color: var(--politala-blue-primary);
-            border: none; padding: 0.5rem 0.875rem; border-radius: 0.375rem;
-            cursor: pointer; font-family: var(--font-base); font-size: 0.8125rem;
-            font-weight: 600;
-            transition: background-color var(--transition), color var(--transition);
-        }
-        .language-switcher button:hover, .language-switcher button:focus-visible {
-            background-color: var(--politala-blue-light); outline: none;
-        }
-        .language-switcher button.active-lang {
-            background-color: var(--politala-blue-primary); color: var(--politala-white);
-        }
-
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-        @media (max-width: 480px) {
-            .card { padding: 2rem 1.5rem; }
-            .tagline { font-size: 1.375rem; }
-            .subtitle { font-size: 0.9rem; margin-bottom: 1.5rem; }
-            .login-btn, .manual-form-group input { font-size: 0.9rem; }
-            .login-btn, .manual-form-group input { min-height: 50px; }
-            .modal { max-width: 95%; }
-            .modal-header, .modal-body, .modal-footer { padding: 1.25rem; }
-            .modal-header h3 { font-size: 1.125rem; }
-            .language-switcher { top: 0.75rem; right: 0.75rem; }
-        }
-    </style>
 </head>
+
 <body>
     <!-- 
       MIKROTIK WALLED GARDEN CONFIGURATION (IMPORTANT!):
@@ -530,14 +30,18 @@
       - ssl.gstatic.com        (If using Google SSO)
     -->
     <noscript>
-        <div style="background-color: #ffcdd2; border: 1px solid #f44336; padding: 1rem; text-align: center; color: #c62828; font-weight: 500; position: sticky; top: 0; z-index: 2000;">
-            <strong>Peringatan: JavaScript tidak aktif!</strong> Halaman ini memerlukan JavaScript agar dapat berfungsi dengan baik.
+        <div
+            style="background-color: #ffcdd2; border: 1px solid #f44336; padding: 1rem; text-align: center; color: #c62828; font-weight: 500; position: sticky; top: 0; z-index: 2000;">
+            <strong>Peringatan: JavaScript tidak aktif!</strong> Halaman ini memerlukan JavaScript agar dapat berfungsi
+            dengan baik.
         </div>
     </noscript>
 
     <div class="language-switcher" role="group" aria-label="Pilih Bahasa">
-        <button id="lang-id" class="active-lang" aria-pressed="true" data-translate-title="langIndonesianTitle" title="Ganti ke Bahasa Indonesia">ID</button>
-        <button id="lang-en" aria-pressed="false" data-translate-title="langEnglishTitle" title="Switch to English">EN</button>
+        <button id="lang-id" class="active-lang" aria-pressed="true" data-translate-title="langIndonesianTitle"
+            title="Ganti ke Bahasa Indonesia">ID</button>
+        <button id="lang-en" aria-pressed="false" data-translate-title="langEnglishTitle"
+            title="Switch to English">EN</button>
     </div>
 
     <div class="container">
@@ -548,12 +52,15 @@
                 <h1 class="tagline" id="login-tagline">
                     <span data-translate="politeknikName">Politeknik Negeri Tanah Laut</span>
                 </h1>
-                <p class="subtitle" data-translate="loginPrimarySubtitle">Selamat datang! Masuk dengan Akun Resmi (NIM/NIP) atau lanjutkan sebagai Tamu.</p>
+                <p class="subtitle" data-translate="loginPrimarySubtitle">Selamat datang! Masuk dengan Akun Resmi
+                    (NIM/NIP) atau lanjutkan sebagai Tamu.</p>
             </header>
 
             <div id="mikrotikErrorMessage" class="mikrotik-error-message" role="alert" aria-live="assertive">
                 <svg class="error-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+                    <path fill-rule="evenodd"
+                        d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
+                        clip-rule="evenodd" />
                 </svg>
                 <div class="error-content">
                     <p class="friendly-error"></p>
@@ -565,35 +72,67 @@
             </div>
 
             <div class="login-form-wrapper">
-                <form name="login" id="manualLoginForm" class="login-form" action="$(link-login-only)" method="post" novalidate>
+                <form name="login" id="manualLoginForm" class="login-form" action="$(link-login-only)" method="post"
+                    novalidate>
                     <input type="hidden" name="dst" value="$(link-orig)" />
-                    <input type="hidden" name="popup" value="true" />
+                    <input type="hidden" name="popup" value="false" />
                     <div class="manual-form-group">
-                        <label for="username" class="visually-hidden" data-translate="usernamePlaceholder">Username</label>
-                        <input name="username" id="username" type="text" value="$(username)" data-translate-placeholder="usernamePlaceholder" placeholder="Username (NIM/NIP)"
-                               aria-required="true" maxlength="64"
-                               aria-describedby="usernameError" autocomplete="username">
-                        <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        <label for="username" class="visually-hidden"
+                            data-translate="usernamePlaceholder">Username</label>
+                        <div class="input-wrapper">
+                            <input name="username" id="username" type="text" value="$(username)"
+                                data-translate-placeholder="usernamePlaceholder" placeholder="Username (NIM/NIP)"
+                                aria-required="true" maxlength="64" aria-describedby="usernameError"
+                                autocomplete="username">
+                            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
                         <p id="usernameError" class="client-error-text" aria-live="polite"></p>
                     </div>
                     <div class="manual-form-group">
-                        <label for="password" class="visually-hidden" data-translate="passwordPlaceholder">Password</label>
-                        <input name="password" id="password" type="password" data-translate-placeholder="passwordPlaceholder" placeholder="Password"
-                               aria-required="true" maxlength="128"
-                               aria-describedby="passwordError"
-                               autocomplete="current-password">
-                        <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                        <button type="button" class="password-toggle-btn" id="passwordToggleBtn" aria-label="Tampilkan password" title="Tampilkan password">
-                            <svg class="toggle-icon icon-show" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                            <svg class="toggle-icon icon-hide" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-                        </button>
+                        <label for="password" class="visually-hidden"
+                            data-translate="passwordPlaceholder">Password</label>
+                        <div class="input-wrapper">
+                            <input name="password" id="password" type="password"
+                                data-translate-placeholder="passwordPlaceholder" placeholder="Password"
+                                aria-required="true" maxlength="128" aria-describedby="passwordError"
+                                autocomplete="current-password">
+                            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <button type="button" class="password-toggle-btn" id="passwordToggleBtn"
+                                aria-label="Tampilkan password" title="Tampilkan password">
+                                <svg class="toggle-icon icon-show" xmlns="http://www.w3.org/2000/svg" width="24"
+                                    height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg class="toggle-icon icon-hide" xmlns="http://www.w3.org/2000/svg" width="24"
+                                    height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path
+                                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                    </path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </button>
+                        </div>
                         <p id="passwordError" class="client-error-text" aria-live="polite"></p>
                     </div>
                     <div style="text-align: right; margin-top: -0.5rem; margin-bottom: 1.25rem;">
-                        <a href="#" class="link-btn" id="forgotPassLink" style="font-size: 0.8rem;" data-translate="forgotPassword">Lupa password?</a>
+                        <a href="#" class="link-btn" id="forgotPassLink" style="font-size: 0.8rem;"
+                            data-translate="forgotPassword">Lupa password?</a>
                     </div>
                     <button type="submit" class="login-btn" id="manualLoginBtn"
-                            style="background-color:var(--politala-blue-primary);color:var(--politala-white);">
+                        style="background-color:var(--politala-blue-primary);color:var(--politala-white);">
                         <span class="btn-text" data-translate="loginWithOfficialAccount">Login dengan Akun Resmi</span>
                         <div class="spinner"></div>
                     </button>
@@ -606,19 +145,22 @@
                 </div>
 
                 <div>
-                    <button type="button" class="login-btn" id="guestLoginBtn" data-translate="guestLoginBtn">Lanjutkan sebagai Tamu</button>
+                    <button type="button" class="login-btn" id="guestLoginBtn" data-translate="guestLoginBtn">Lanjutkan
+                        sebagai Tamu</button>
                     <div class="guest-info-box" data-translate="guestInfoBox">
-                        <strong>&#9432; Akses Tamu:</strong> Kecepatan terbatas, sesi dibatasi waktu, dan aktivitas tetap dicatat untuk keamanan jaringan.
+                        <strong>&#9432; Akses Tamu:</strong> Kecepatan terbatas, sesi dibatasi waktu, dan aktivitas
+                        tetap dicatat untuk keamanan jaringan.
                     </div>
                 </div>
             </div>
 
             $(if chap-id)
-            <form name="sendin" id="chapSendinForm" action="$(link-login-only)" method="post" style="display:none;" aria-hidden="true">
+            <form name="sendin" id="chapSendinForm" action="$(link-login-only)" method="post" style="display:none;"
+                aria-hidden="true">
                 <input type="hidden" name="username" />
                 <input type="hidden" name="password" />
                 <input type="hidden" name="dst" value="$(link-orig)" />
-                <input type="hidden" name="popup" value="true" />
+                <input type="hidden" name="popup" value="false" />
                 <input type="hidden" name="chap-id" value="$(chap-id)" />
                 <input type="hidden" name="chap-challenge" value="$(chap-challenge)" />
             </form>
@@ -633,11 +175,13 @@
         </main>
     </div>
 
-    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle"
+        tabindex="-1">
         <div class="modal" id="modalContent" role="document">
             <header class="modal-header">
                 <h3 id="modalTitle"></h3>
-                <button class="modal-close-icon" id="modalCloseIcon" aria-label="Tutup Modal" data-translate-title="closeModalTitle">×</button>
+                <button class="modal-close-icon" id="modalCloseIcon" aria-label="Tutup Modal"
+                    data-translate-title="closeModalTitle">×</button>
             </header>
             <div id="modalListContainer" class="modal-body" tabindex="0">
             </div>
@@ -646,10 +190,14 @@
             </footer>
         </div>
     </div>
-    
+
     <footer role="contentinfo">
+        <!-- [2026-05-17] AI-ASSISTANT
+             CHANGE  : Removed the non-essential Zero Trust / Security Level footers and config variables
+             REASON  : Purging hype-like terminology to align with clean, NOC-grade, and jargon-free standards as requested
+             IMPACT  : login_page, visual_aesthetics
+             REF     : none -->
         <p><span data-translate="footerText">© {year} ICT Politeknik Negeri Tanah Laut</span></p>
-        <p style="font-size: 0.65rem; color: var(--politala-text-light); margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.1em;">Security Level: <span style="color: var(--politala-blue-primary); font-weight: 700;">Zero Trust Verified</span></p>
     </footer>
 
     $(if chap-id)
@@ -669,26 +217,25 @@
             // IMPACT  : Improves reliability of login and password strength checks from within the internal network
             get useLocalIp() {
                 const h = window.location.hostname.toLowerCase();
-                return h === 'hotspot.politala.ac.id' || 
-                       h.startsWith('10.') || 
-                       h.startsWith('172.') || 
-                       h.startsWith('192.168.') || 
-                       h === '30.10.10.1';
+                return h === 'hotspot.politala.ac.id' ||
+                    h.startsWith('10.') ||
+                    h.startsWith('172.') ||
+                    h.startsWith('192.168.') ||
+                    h === '30.10.10.1';
             },
             publicBase: 'https://acc.politala.ac.id/api/public/portal',
             localBase: 'http://10.200.0.254/api/public/portal',
             get apiBase() {
                 return this.useLocalIp ? this.localBase : this.publicBase;
             },
-            version: '0.9.0-2026-NOC',
-            securityLevel: 'Zero Trust - Industrial Stealth'
+            version: '0.9.0-2026-NOC'
         };
-        
+
         // --- 1. STATE & CONFIGURATION ---
         const useChap = ('$(if chap-id)true$(else)false$(endif)' === 'true');
         let currentLanguage = localStorage.getItem('preferredLanguage') || 'id';
         let lockoutManagerTimer;
-        
+
         const translations = {
             id: {
                 // General
@@ -723,7 +270,7 @@
                 technicalDetails: "Lihat Detail Teknis",
                 lockedOutMessage: "Terlalu banyak percobaan gagal. Anda diblokir sementara.",
                 tryAgainIn: "Coba lagi dalam {seconds} detik...",
-                
+
                 // CHAP Errors
                 chapFormNotFound: "Formulir login internal tidak ditemukan. Hubungi administrator.",
                 md5ScriptNotFound: "Skrip enkripsi (md5.js) tidak ditemukan. Login mungkin gagal.",
@@ -736,7 +283,7 @@
                 closeButton: "Tutup",
                 closeModalTitle: "Tutup Modal",
                 noContentAvailableModal: "Informasi tidak tersedia untuk bahasa ini.",
-                
+
                 // Terms and Guide Content
                 ketentuan: [
                     { judulKey: 'skTitleIntro', deskripsiHtmlKey: 'skDescIntroHTML' }, { judulKey: 'skTitleUsers', deskripsiHtmlKey: 'skDescUsersHTML' },
@@ -754,19 +301,19 @@
                 skTitleViolationsSanctions: "7. Pelanggaran dan Sanksi", skDescViolationsSanctionsHTML: "Setiap pelanggaran terhadap Syarat & Ketentuan ini akan dikenakan sanksi secara bertahap sesuai tingkat pelanggaran. Sanksi dapat berupa:<ul><li>Peringatan lisan atau tertulis.</li><li>Penangguhan (suspensi) sementara hak akses hotspot.</li><li>Pencabutan (pemutusan) permanen hak akses hotspot.</li><li>Sanksi akademik atau administratif lainnya sesuai dengan peraturan yang berlaku di Politeknik Negeri Tanah Laut.</li></ul>",
                 skTitleDisclaimer: "8. Sangkalan Tanggung Jawab (Disclaimer)", skDescDisclaimerHTML: "Layanan hotspot ini disediakan 'sebagaimana adanya' (as is) dan 'sesuai ketersediaan' (as available). Politala tidak memberikan jaminan atas ketersediaan, kecepatan, atau keandalan koneksi yang stabil dan tanpa gangguan. Politala tidak bertanggung jawab atas segala bentuk kerugian, termasuk kehilangan data, kerusakan perangkat keras/lunak, atau dampak negatif lainnya yang mungkin timbul akibat penggunaan, penyalahgunaan, atau ketidakmampuan menggunakan layanan ini.",
                 skTitleChanges: "9. Perubahan Ketentuan", skDescChangesHTML: "Politala berhak untuk mengubah, menambah, atau mengurangi sebagian atau seluruh isi dari Syarat & Ketentuan ini sewaktu-waktu tanpa pemberitahuan terlebih dahulu. Pengguna dihimbau untuk meninjau halaman ini secara berkala. Dengan terus menggunakan layanan setelah adanya perubahan, pengguna dianggap menyetujui ketentuan yang baru.",
-                
+
                 panduan: [
                     { judulKey: 'guideTitleIntro', deskripsiHtmlKey: 'guideDescIntroHTML' }, { judulKey: 'guideTitleTroubleshooting', deskripsiHtmlKey: 'guideDescTroubleshootingHTML' },
                     { judulKey: 'tsFurtherHelpTitle', deskripsiHtmlKey: 'tsFurtherHelpDescHTML' }
                 ],
                 guideTitleIntro: "Selamat Datang di Portal Bantuan", guideDescIntroHTML: "<p>Halaman yang Anda lihat ini adalah <strong>Captive Portal</strong>, gerbang Anda untuk terhubung ke jaringan Wi-Fi Politala. Berikut adalah panduan untuk memastikan Anda dapat terhubung dengan lancar.</p><h4>Metode Login</h4><ul><li><strong>Login dengan Google (Sangat Disarankan):</strong> Gunakan akun Google Anda (@politala.ac.id atau pribadi). Ini adalah metode yang paling aman, cepat, dan kompatibel dengan sebagian besar perangkat.</li><li><strong>Login dengan Akun Resmi:</strong> Opsi ini tersedia jika Anda tidak dapat menggunakan Google. Gunakan Username (NIM/NIP) dan Password yang telah terdaftar di sistem akademik kami.</li></ul>",
                 guideTitleTroubleshooting: "Mengalami Masalah Saat Login?", guideDescTroubleshootingHTML: "<p>Jika Anda mengalami kendala, coba beberapa solusi umum di bawah ini:</p><ul><li><strong>Halaman Login Tidak Muncul Otomatis?</strong><br>Beberapa perangkat tidak langsung menampilkan halaman ini. Buka browser Anda (misal: Chrome, Safari) dan coba kunjungi alamat non-HTTPS seperti <code>http://captive.apple.com</code> (untuk Apple) atau <code>http://politala.ac.id</code> untuk memicu ulang portal ini.</li><li><strong>Sudah Login Tapi Belum Ada Internet?</strong><br>Putuskan koneksi Wi-Fi, tunggu 10 detik, lalu sambungkan kembali. Jika masih gagal, gunakan fitur 'Lupakan Jaringan' pada pengaturan Wi-Fi perangkat Anda, lalu sambungkan dan login ulang dari awal.</li><li><strong>Pesan Error 'Username/Password' Salah?</strong><br>Pastikan Anda memasukkan NIM/NIP dan password dengan benar. Ingat, kolom username untuk akun resmi tidak boleh berisi '@'.</li><li><strong>Peringatan 'Private DNS' atau 'Secure DNS'?</strong><br>Fitur ini terkadang dapat mengganggu proses login awal. Nonaktifkan sementara di pengaturan jaringan perangkat Anda (Contoh di Android: Pengaturan > Jaringan & Internet > DNS Pribadi > Pilih 'Mati'). Anda dapat mengaktifkannya kembali setelah berhasil terhubung.</li></ul>",
-                tsFurtherHelpTitle: "Butuh Bantuan Lebih Lanjut?", tsFurtherHelpDescHTML: "<p>Jika masalah berlanjut, jangan ragu untuk menghubungi Tim ICT Politala melalui WhatsApp di nomor <strong>0852-5051-2228</strong>.</p><p>Untuk mempercepat penanganan, mohon sertakan informasi berikut saat melapor:</p><ul><li><strong>NIM/NIP</strong> Anda.</li><li><strong>Jenis perangkat dan OS</strong> (misal: iPhone 13, iOS 16.5 atau Laptop Lenovo, Windows 11).</li><li><strong> Browser</strong> yang digunakan (misal: Chrome, Safari).</li><li><strong>Lokasi</strong> Anda di area kampus.</li><li><strong>Pesan error</strong> yang muncul (sertakan tangkapan layar jika memungkinkan).</li></ul><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn' style='background-color:#25D366; color:white; text-decoration:none;'><span class='btn-text'>Hubungi Helpdesk via WhatsApp</span></a></div>",
+                tsFurtherHelpTitle: "Butuh Bantuan Lebih Lanjut?", tsFurtherHelpDescHTML: "<p>Jika masalah koneksi berlanjut, silakan hubungi UPA TIK Politeknik Negeri Tanah Laut (Gedung GKT ruang data center) melalui WhatsApp di nomor <strong>0852-5051-2228</strong>.</p><p>Untuk mempercepat penanganan, mohon sertakan informasi berikut saat melapor:</p><ul><li><strong>NIM/NIP</strong> Anda.</li><li><strong>Jenis perangkat dan OS</strong> (misal: iPhone 13, iOS 16.5 atau Laptop Lenovo, Windows 11).</li><li><strong>Browser</strong> yang digunakan (misal: Chrome, Safari).</li><li><strong>Lokasi</strong> Anda di area kampus.</li><li><strong>Pesan error</strong> yang muncul (sertakan tangkapan layar jika memungkinkan).</li></ul><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>Hubungi Helpdesk via WhatsApp</span></a></div>",
                 forgotPassword: "Lupa password?",
                 forgotPassTitle: "Bantuan Lupa Password",
-                forgotPassDescHTML: "<p>Jika Anda lupa password Akun Resmi (NIM/NIP), silakan ikuti langkah berikut:</p><ul><li>Gunakan fitur <strong>Lupa Password</strong> pada Sistem Informasi Akademik (SIAKAD) jika tersedia.</li><li>Hubungi admin departemen/prodi masing-masing untuk reset password manual.</li><li>Datang langsung ke Gedung ICT Politala dengan membawa bukti identitas (KTM/Kartu Pegawai).</li></ul><p>Atau hubungi Helpdesk kami via WhatsApp di bawah ini.</p><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn' style='background-color:#25D366; color:white; text-decoration:none;'><span class='btn-text'>WhatsApp Helpdesk ICT</span></a></div>",
+                forgotPassDescHTML: "<p>Layanan pemulihan dan reset password sepenuhnya dikelola secara terpusat oleh UPA TIK Politeknik Negeri Tanah Laut. Silakan ikuti langkah berikut:</p><ul><li><strong>Kunjungi UPA TIK:</strong> Datang langsung ke Gedung GKT ruang data center pada jam kerja dengan membawa bukti identitas resmi (KTM bagi Mahasiswa, atau Kartu Pegawai bagi Dosen/Staf).</li><li><strong>Hubungi WhatsApp Helpdesk:</strong> Ajukan permohonan reset password secara online melalui tombol WhatsApp di bawah ini. Mohon lampirkan NIM/NIP serta foto kartu identitas Anda demi keamanan akun.</li></ul><p>Semua kendala akun resmi Anda akan diselesaikan langsung oleh Tim IT UPA TIK.</p><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>WhatsApp Helpdesk UPA TIK</span></a></div>",
             },
-            en: { 
+            en: {
                 // General
                 pageTitle: "Politala Hotspot Login Portal",
                 politeknikName: "Tanah Laut State Polytechnic",
@@ -799,13 +346,13 @@
                 technicalDetails: "View Technical Details",
                 lockedOutMessage: "Too many failed attempts. You are temporarily locked out.",
                 tryAgainIn: "Try again in {seconds} seconds...",
-                
+
                 // CHAP Errors
                 chapFormNotFound: "Internal login form not found. Contact administrator.",
                 md5ScriptNotFound: "Encryption script (md5.js) not found. Login may fail.",
                 errorDuringLogin: "An error occurred during the login process. Please try again.",
                 errorChapConfig: "Login configuration error. Contact administrator.",
-                
+
                 // Standard Modal
                 termsTitle: "Network Usage Terms & Conditions",
                 guideTitle: "Login Guide & Technical Support",
@@ -837,7 +384,10 @@
                 ],
                 guideTitleIntro: "Welcome to the Help Portal", guideDescIntroHTML: "<p>The page you are seeing is the <strong>Captive Portal</strong>, your gateway to connecting to the Politala Wi-Fi network. Here is a guide to ensure you can connect smoothly.</p><h4>Login Methods</h4><ul><li><strong>Sign in with Google (Highly Recommended):</strong> Use your Google account (@politala.ac.id or personal). This is the most secure, fastest, and most compatible method for most devices.</li><li><strong>Login with Official Account:</strong> This option is available if you cannot use Google. Use the Username (Student/Employee ID) and Password registered in our academic system.</li></ul>",
                 guideTitleTroubleshooting: "Having Trouble Logging In?", guideDescTroubleshootingHTML: "<p>If you encounter issues, try these common solutions below:</p><ul><li><strong>Login Page Doesn't Appear Automatically?</strong><br>Some devices do not immediately display this page. Open your browser (e.g., Chrome, Safari) and try visiting a non-HTTPS address like <code>http://captive.apple.com</code> (for Apple) or <code>http://politala.ac.id</code> to re-trigger this portal.</li><li><strong>Logged In But Still No Internet?</strong><br>Disconnect from the Wi-Fi, wait 10 seconds, then reconnect. If that fails, use the 'Forget Network' feature in your device's Wi-Fi settings, then reconnect and log in again from scratch.</li><li><strong>'Invalid Username/Password' Error?</strong><br>Ensure you are entering your Student/Employee ID and password correctly. Remember, the username field for an official account must not contain an '@'.</li><li><strong>'Private DNS' or 'Secure DNS' Warning?</strong><br>This feature can sometimes interfere with the initial login process. Temporarily disable it in your device's network settings (Example on Android: Settings > Network & Internet > Private DNS > Select 'Off'). You can re-enable it after a successful connection.</li></ul>",
-                tsFurtherHelpTitle: "Need Further Assistance?", tsFurtherHelpDescHTML: "<p>If the problem persists, do not hesitate to contact the Politala ICT Team. To expedite support, please include the following information in your report:</p><ul><li>Your <strong>Student/Employee ID</strong>.</li><li><strong>Device type and OS</strong> (e.g., iPhone 13, iOS 16.5 or Lenovo Laptop, Windows 11).</li><li><strong>Browser</strong> used (e.g., Chrome, Safari).</li><li>Your <strong>location on campus</strong>.</li><li>The <strong>error message</strong> that appeared (include a screenshot if possible).</li><li>The <strong>steps</strong> you have already tried.</li></ul>"
+                tsFurtherHelpTitle: "Need Further Assistance?", tsFurtherHelpDescHTML: "<p>If the problem persists, do not hesitate to contact UPA TIK Politeknik Negeri Tanah Laut (GKT Building, data center room) via WhatsApp at <strong>0852-5051-2228</strong>.</p><p>To expedite support, please include the following information in your report:</p><ul><li>Your <strong>Student/Employee ID (NIM/NIP)</strong>.</li><li><strong>Device type and OS</strong> (e.g., iPhone 13, iOS 16.5 or Lenovo Laptop, Windows 11).</li><li><strong>Browser</strong> used (e.g., Chrome, Safari).</li><li>Your <strong>location on campus</strong>.</li><li>The <strong>error message</strong> that appeared (include a screenshot if possible).</li></ul><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>Contact Helpdesk via WhatsApp</span></a></div>",
+                forgotPassword: "Forgot password?",
+                forgotPassTitle: "Forgot Password Help",
+                forgotPassDescHTML: "<p>Official Account password recovery and reset services are centrally managed by UPA TIK Politeknik Negeri Tanah Laut. Please follow these steps:</p><ul><li><strong>Visit UPA TIK:</strong> Come directly to the GKT Building, data center room during working hours with your official identity card (Student ID Card for Students, or Employee ID Card for Faculty/Staff).</li><li><strong>Contact WhatsApp Helpdesk:</strong> Request a password reset online via the WhatsApp button below. Please attach your Student/Employee ID and a photo of your identity card for verification and security purposes.</li></ul><p>All official credential issues will be resolved directly by the UPA TIK IT Team.</p><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>WhatsApp Helpdesk UPA TIK</span></a></div>",
             }
         };
         if (!translations[currentLanguage]) { currentLanguage = 'id'; }
@@ -876,7 +426,7 @@
             const currentYear = new Date().getFullYear();
             const lang = translations[currentLanguage] ? currentLanguage : 'id';
             let content = translations[lang]?.[key] || translations['id']?.[key] || `[[${key}]]`;
-            
+
             if (typeof content === 'string') {
                 content = content.replace('{year}', currentYear);
                 for (const placeholder in replacements) {
@@ -897,19 +447,19 @@
             DOMElements.langIdButton.setAttribute('aria-pressed', String(lang === 'id'));
             DOMElements.langEnButton.classList.toggle('active-lang', lang === 'en');
             DOMElements.langEnButton.setAttribute('aria-pressed', String(lang === 'en'));
-            
+
             DOMElements.getTranslatableElements().forEach(el => {
                 const key = el.getAttribute('data-translate');
                 if (key && !el.closest('.modal-overlay.active')) {
                     el.innerHTML = getTranslation(key);
                 }
             });
-            
+
             DOMElements.getPlaceholderElements().forEach(el => {
                 const key = el.getAttribute('data-translate-placeholder');
                 if (key) el.placeholder = getTranslation(key);
             });
-            
+
             DOMElements.getTranslatableTitleElements().forEach(el => {
                 const key = el.getAttribute('data-translate-title');
                 if (key) el.title = getTranslation(key);
@@ -946,9 +496,9 @@
             if (btnTextSpan) {
                 let key = textKey;
                 if (!key) {
-                   if(isProcessing) {
+                    if (isProcessing) {
                         key = 'processing';
-                   } else {
+                    } else {
                         if (btn.id === 'guestLoginBtn') {
                             key = 'guestLoginBtn';
                         } else if (btn.id === 'oauthLoginBtn') {
@@ -956,7 +506,7 @@
                         } else {
                             key = 'loginWithOfficialAccount';
                         }
-                   }
+                    }
                 }
                 btnTextSpan.textContent = getTranslation(key);
             }
@@ -986,18 +536,18 @@
                 delete errorElement.dataset.errorKey;
             }
         }
-        
+
         // --- 4. CORE LOGIC MODULES ---
 
         const LoginTimeoutManager = {
             attempts: parseInt(sessionStorage.getItem('loginAttempts') || '0', 10),
             lockoutExpiry: parseInt(sessionStorage.getItem('lockoutExpiry') || '0', 10),
-            
-            isLockedOut: function() {
+
+            isLockedOut: function () {
                 return Date.now() < this.lockoutExpiry;
             },
-            
-            recordFailedAttempt: function() {
+
+            recordFailedAttempt: function () {
                 this.attempts++;
                 sessionStorage.setItem('loginAttempts', this.attempts);
 
@@ -1009,22 +559,22 @@
                 } else if (this.attempts >= 3) {
                     lockoutDuration = 30;
                 }
-                
+
                 if (lockoutDuration > 0) {
                     this.lockoutExpiry = Date.now() + lockoutDuration * 1000;
                     sessionStorage.setItem('lockoutExpiry', this.lockoutExpiry);
                     this.updateUI();
                 }
             },
-            
-            clearAttempts: function() {
+
+            clearAttempts: function () {
                 this.attempts = 0;
                 this.lockoutExpiry = 0;
                 sessionStorage.removeItem('loginAttempts');
                 sessionStorage.removeItem('lockoutExpiry');
             },
 
-            updateUI: function() {
+            updateUI: function () {
                 if (!this.isLockedOut()) {
                     setButtonProcessingState(DOMElements.manualLoginBtn, false);
                     return;
@@ -1050,30 +600,30 @@
         };
 
         const LoginFormHandler = {
-            handleGuest: function() {
+            handleGuest: function () {
                 // [MODERNIZED] Using MAC address as identity for guest monitoring
                 // This ensures each guest device is tracked individually in RadAcct
                 const mac = '$(mac)' || 'unknown_mac';
                 const cleanMac = mac.replace(/[:\.-]/g, '').toUpperCase();
                 const guestUser = 'guest_' + cleanMac;
-                
+
                 DOMElements.usernameField.value = guestUser;
                 // Generate a consistent password from MAC for auto-auth if NAS supports it,
                 // otherwise use a static 'guest' password.
                 DOMElements.passwordField.value = 'guest_politala_2026';
-                
+
                 setButtonProcessingState(DOMElements.guestLoginBtn, true, 'processing');
-                
+
                 // Show a small notice before submitting
                 const guestBox = document.querySelector('.guest-info-box');
                 if (guestBox) guestBox.innerHTML = '<strong>Menghubungkan...</strong> Perangkat Anda sedang didaftarkan sebagai Tamu.';
-                
+
                 setTimeout(() => {
                     DOMElements.manualLoginForm.submit();
                 }, 800);
             },
 
-            validateManual: function() {
+            validateManual: function () {
                 let isValid = true;
                 clearClientValidationError(DOMElements.usernameField, DOMElements.usernameError);
                 clearClientValidationError(DOMElements.passwordField, DOMElements.passwordError);
@@ -1098,11 +648,11 @@
                 return isValid;
             },
 
-            submitManual: function(event) {
+            submitManual: function (event) {
                 event.preventDefault();
                 if (LoginTimeoutManager.isLockedOut()) return;
                 if (!this.validateManual()) return;
-                
+
                 const username = DOMElements.usernameField.value.trim();
                 const password = DOMElements.passwordField.value;
                 setButtonProcessingState(DOMElements.manualLoginBtn, true);
@@ -1121,7 +671,7 @@
                     if (fallbackCalled) return;
                     fallbackCalled = true;
                     console.warn(`Proceeding with standard login (Source: ${source})`);
-                    if (useChap) { this.submitChap(); } 
+                    if (useChap) { this.submitChap(); }
                     else { DOMElements.manualLoginForm.submit(); }
                 };
 
@@ -1142,7 +692,7 @@
 
                     const url = apiEndpoints[index];
                     console.log('Checking user status via:', url);
-                    
+
                     try {
                         const data = await fetchJsonWithTimeout(url);
                         if (data && data.must_change_password) {
@@ -1157,16 +707,16 @@
                 };
 
                 runPreAuthCheck(0);
-                
+
                 // Safety timer if race condition happens or promise neither resolves nor rejects
                 setTimeout(() => runFallback('safety_timer'), 2500);
             },
 
-            submitChap: function() {
+            submitChap: function () {
                 const username = DOMElements.usernameField.value.trim();
                 const password = DOMElements.passwordField.value;
                 const chapForm = document.forms['sendin'];
-                
+
                 if (!chapForm || typeof hexMD5 !== 'function') {
                     console.error('CHAP form or md5.js script not found.');
                     // Fallback to manual login if CHAP fails
@@ -1177,7 +727,7 @@
                     const chapId = chapForm['chap-id'].value;
                     const chapChallenge = chapForm['chap-challenge'].value;
                     if (!chapId || !chapChallenge) throw new Error('CHAP variables are not defined.');
-                    
+
                     chapForm.username.value = username;
                     chapForm.password.value = hexMD5(chapId + password + chapChallenge);
                     chapForm.submit();
@@ -1187,14 +737,14 @@
                 }
             },
 
-            togglePasswordVisibility: function() {
+            togglePasswordVisibility: function () {
                 const field = DOMElements.passwordField;
                 const button = DOMElements.passwordToggleBtn;
                 const isPassword = field.type === 'password';
-                
+
                 field.type = isPassword ? 'text' : 'password';
                 button.classList.toggle('visible', isPassword);
-                
+
                 const newTitleKey = isPassword ? 'hidePassword' : 'showPassword';
                 button.setAttribute('aria-label', getTranslation(newTitleKey));
                 button.title = getTranslation(newTitleKey);
@@ -1203,20 +753,20 @@
 
         // --- 5. MODAL MANAGEMENT ---
         const ModalManager = {
-            open: function(modalOverlay, focusElement = null) {
+            open: function (modalOverlay, focusElement = null) {
                 modalOverlay?.classList.add('active');
                 (focusElement || modalOverlay.querySelector('button, [href], input, [tabindex]:not([tabindex="-1"])'))?.focus();
             },
 
-            close: function(modalOverlay) {
+            close: function (modalOverlay) {
                 modalOverlay?.classList.remove('active');
             },
 
-            openInfoModal: function(titleKey, dataKey) {
+            openInfoModal: function (titleKey, dataKey) {
                 DOMElements.modalTitle.innerHTML = getTranslation(titleKey);
                 DOMElements.modalListContainer.innerHTML = '';
                 const items = getTranslation(dataKey);
-                
+
                 if (Array.isArray(items) && items.length > 0) {
                     const fragment = document.createDocumentFragment();
                     items.forEach(itemData => fragment.appendChild(this.createAccordionItem(itemData)));
@@ -1227,7 +777,7 @@
                 this.open(DOMElements.modalOverlay);
             },
 
-            createAccordionItem: function(item) {
+            createAccordionItem: function (item) {
                 const details = document.createElement('details');
                 details.className = 'modal-accordion-item';
                 const summary = document.createElement('summary');
@@ -1249,7 +799,7 @@
             const errorContainer = DOMElements.mikrotikErrorContainer;
             const technicalErrorText = DOMElements.mikrotikTechnicalError?.textContent.trim();
             const placeholderPattern = /^\$\(if error\)\$\(error\)\$\(endif\)$/i;
-            
+
             if (technicalErrorText && !placeholderPattern.test(technicalErrorText)) {
                 const errLower = technicalErrorText.toLowerCase();
                 // [SECURITY] Detect password-change-required signal from RADIUS
@@ -1273,12 +823,12 @@
             // Language Switcher Events
             DOMElements.langIdButton.addEventListener('click', () => setLanguage('id'));
             DOMElements.langEnButton.addEventListener('click', () => setLanguage('en'));
-            
+
             // Login Form Events
             DOMElements.manualLoginForm?.addEventListener('submit', (e) => LoginFormHandler.submitManual(e));
             DOMElements.passwordToggleBtn?.addEventListener('click', LoginFormHandler.togglePasswordVisibility);
             DOMElements.guestLoginBtn?.addEventListener('click', () => LoginFormHandler.handleGuest());
-            
+
             // Input Validation Events
             DOMElements.usernameField?.addEventListener('input', () => clearClientValidationError(DOMElements.usernameField, DOMElements.usernameError));
             DOMElements.passwordField?.addEventListener('input', () => clearClientValidationError(DOMElements.passwordField, DOMElements.passwordError));
@@ -1294,9 +844,9 @@
                     e.preventDefault();
                     if (typeof t.data === 'string' && t.data.includes('HTML')) {
                         // Handle direct HTML content
-                         DOMElements.modalTitle.innerHTML = getTranslation(t.title);
-                         DOMElements.modalListContainer.innerHTML = getTranslation(t.data);
-                         ModalManager.open(DOMElements.modalOverlay);
+                        DOMElements.modalTitle.innerHTML = getTranslation(t.title);
+                        DOMElements.modalListContainer.innerHTML = getTranslation(t.data);
+                        ModalManager.open(DOMElements.modalOverlay);
                     } else {
                         ModalManager.openInfoModal(t.title, t.data);
                     }
@@ -1309,7 +859,7 @@
             DOMElements.modalCloseBtn?.addEventListener('click', () => ModalManager.close(modal));
 
             // Global Keyboard Events
-            document.addEventListener('keydown', (e) => { 
+            document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && modal.classList.contains('active')) {
                     ModalManager.close(modal);
                 }
@@ -1317,4 +867,5 @@
         });
     </script>
 </body>
+
 </html>

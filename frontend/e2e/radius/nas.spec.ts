@@ -11,7 +11,12 @@ test.describe('Network Access Servers (NAS) Management', () => {
             await route.fulfill({ json });
         });
 
-        await page.goto('/cniap/nas');
+        // [2026-05-17] Antigravity
+        // CHANGE  : Updated navigation target to /cniap/radius/nas/
+        // REASON  : Match actual Next.js routing path configuration instead of dead 404 URL
+        // IMPACT  : NAS management E2E test correctness
+        // REF     : none
+        await page.goto('/cniap/radius/nas/');
     });
 
     test('should display the NAS inventory table', async ({ authenticatedPage: page }) => {

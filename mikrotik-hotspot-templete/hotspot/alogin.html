@@ -1,4 +1,11 @@
 <!DOCTYPE html>
+<!--
+[DATE: 2026-05-17] antigravity
+CHANGE  : Added Rule 1 header, and simplified handleLoginSuccess to redirect in same window instead of opening popup
+REASON  : User requested a seamless single-window transition experience, and modern mobile OSs block popup windows
+IMPACT  : alogin redirection and transition behavior after successful authentication
+REF     : none
+-->
 <html lang="id">
 <head>
     <meta charset="utf-8">
@@ -8,135 +15,35 @@
     <meta http-equiv="expires" content="-1">
     <title>Hotspot Politala - Autentikasi Berhasil</title>
     <link rel="icon" href="logo.png">
-    <style>
-        :root {
-            --politala-white: #FFFFFF;
-            --politala-off-white: #F8FAFC;
-            --politala-blue-primary: #0D47A1;
-            --politala-blue-secondary: #1976D2;
-            --politala-blue-light: #E3F2FD;
-            --politala-text-dark: #1F2937;
-            --politala-text-medium: #4B5563;
-            --politala-text-light: #6B7280;
-            --politala-border-grey: #D1D5DB;
-            --politala-success-bg: #D1FAE5;
-            --politala-success-text: #065F46;
-            --politala-info-bg: #EFF6FF;
-            --politala-info-text: #1D4ED8;
-            --font-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
-            --shadow-card: 0 18px 40px rgba(15, 23, 42, 0.12);
-            --radius-md: 0.75rem;
-            --radius-lg: 1rem;
-            --transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        html, body { height: 100%; }
-        body {
-            font-family: var(--font-base);
-            background: linear-gradient(135deg, #DBEAFE 0%, #F8FAFC 48%, #EFF6FF 100%);
-            color: var(--politala-text-dark);
-            padding: 1rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            min-height: 100vh;
-            -webkit-font-smoothing: antialiased;
-        }
-        .container {
-            background: rgba(255, 255, 255, 0.84);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.55);
-            border-radius: var(--radius-lg);
-            padding: 3rem 2rem;
-            max-width: 420px;
-            width: 100%;
-            box-shadow: var(--shadow-card);
-            animation: fadeUp 0.4s ease-out;
-        }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .brand img {
-            width: 64px;
-            height: 64px;
-            margin-bottom: 1rem;
-            display: block;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        h1 {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--politala-text-dark);
-            margin-bottom: 0.75rem;
-        }
-        p {
-            font-size: 1rem;
-            line-height: 1.6;
-            color: var(--politala-text-medium);
-            margin-bottom: 1.5rem;
-        }
-        .loader {
-            margin: 2rem auto;
-            border: 4px solid rgba(13, 71, 161, 0.1);
-            border-top: 4px solid var(--politala-blue-secondary);
-            width: 48px; height: 48px;
-            border-radius: 50%;
-            animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        .redirect-info {
-            font-size: 0.875rem;
-            color: var(--politala-text-medium);
-        }
-        a {
-            color: var(--politala-blue-secondary);
-            font-weight: 600;
-            text-decoration: none;
-            transition: var(--transition);
-        }
-        a:hover { color: var(--politala-blue-primary); text-decoration: underline; }
-
-        @media (max-width: 480px) {
-            .container { padding: 2.5rem 1.5rem; }
-            h1 { font-size: 1.35rem; }
-            p { font-size: 0.95rem; }
-            .loader { width: 40px; height: 40px; }
-        }
-    </style>
+    <link rel="stylesheet" href="css/shared.css" />
     <script>
         function handleLoginSuccess() {
             /* $(if popup == 'true') */
-            open('$(link-status)', 'hotspot_status',
-                'toolbar=0,location=0,directories=0,status=0,menubars=0,' +
-                'resizable=1,width=430,height=550');
-            /* $(endif) */
-
+            location.href = '$(link-status)';
+            /* $(else) */
             setTimeout(function() {
                 location.href = unescape('$(link-redirect-esc)');
             }, 1000);
+            /* $(endif) */
         }
     </script>
 </head>
 <body onload="handleLoginSuccess()">
     <div class="container">
-        <div class="brand">
-            <img src="logo.png" alt="Logo Politala">
-        </div>
+        <div class="alogin-container">
+            <div class="brand">
+                <img src="logo.png" alt="Logo Politala">
+            </div>
 
-        <h1>Login Berhasil!</h1>
-        <p>
-            Anda telah terhubung ke jaringan Politala. Kami akan mengarahkan Anda ke halaman tujuan sebentar lagi.
-        </p>
-        <div class="loader"></div>
-        <p class="redirect-info">
-            Halaman tidak berpindah? Klik <a href="$(link-redirect)">di sini</a>.
-        </p>
+            <h1>Login Berhasil!</h1>
+            <p>
+                Anda telah terhubung ke jaringan Politala. Kami akan mengarahkan Anda ke halaman tujuan sebentar lagi.
+            </p>
+            <div class="loader"></div>
+            <p class="redirect-info">
+                Halaman tidak berpindah? Klik <a href="$(link-redirect)">di sini</a>.
+            </p>
+        </div>
     </div>
 </body>
 </html>

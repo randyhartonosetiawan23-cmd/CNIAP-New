@@ -58,20 +58,31 @@ async def sync_all_nas():
                 )
 
             # Sync lookup
+            # [2026-05-17] engineer@sistem.id
+            # CHANGE  : Store lookup as raw integer and state as JSON string (cache.set) instead of hset
+            # REASON  : Match Rust Engine i32 deserialization and JSON state schema
+            # IMPACT  : sync_nas_to_redis.py scratch script
+            # REF     : none
             await cache.set(
                 f"nas:lookup:ip:{nasname}",
-                str(nas_id),
+                nas_id,
                 db_index=settings.REDIS_DB_GO,
             )
 
             # Sync state
-            await cache.hset(
+            await cache.set(
                 f"telemetry:nas:{nas_id}:state",
-                mapping={
+                value={
                     "status": "offline",
                     "last_seen": "never",
                     "active_sessions": 0,
+                    "cpu_percent": 0.0,
+                    "memory_percent": 0.0,
+                    "uptime_seconds": 0,
+                    "traffic_in_bps": 0,
+                    "traffic_out_bps": 0,
                 },
+                ttl=600,
                 db_index=settings.REDIS_DB_GO,
             )
 
