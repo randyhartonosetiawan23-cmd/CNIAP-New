@@ -42,6 +42,11 @@ function StatusIconComponent({
   customLabel 
 }: StatusIconProps) {
   const config = STATUS_CONFIG[status] || STATUS_CONFIG.operational;
+  // [2026-05-17] engineer@sistem.id
+  // CHANGE  : Removed full uppercase all-caps and refined text to clean, natural casing.
+  // REASON  : User feedback: 'Active' status look screaming/unnatural. Restores natural sentence casing.
+  // IMPACT  : Global status labels presentation
+  // REF     : none
   const label = customLabel || config.label;
 
   return (
@@ -60,7 +65,7 @@ function StatusIconComponent({
       </div>
       {showLabel && (
         <span className={cn(
-          "text-[10px] font-black uppercase tracking-[0.1em]",
+          "text-[11px] font-semibold tracking-tight",
           config.color
         )}>
           {label}

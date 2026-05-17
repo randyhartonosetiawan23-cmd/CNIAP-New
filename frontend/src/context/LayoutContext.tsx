@@ -19,6 +19,11 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
     const [isMobile, setIsMobile] = useState(false);
     const [isTheaterMode, setTheaterMode] = useState(false);
 
+    // [2026-05-17] engineer@sistem.id
+    // CHANGE  : Removed browser-level HTML5 Fullscreen API integrations and focused purely on CSS/Layout-level theater mode.
+    // REASON  : User clarified that they want an in-window theater mode (hiding header/sidebar) without forcing actual full screen.
+    // IMPACT  : LayoutContext.tsx core toggle logic
+    // REF     : NOC-THEATER-MODE-CORRECTION
     useEffect(() => {
         const handleResize = () => {
             const mobile = window.innerWidth < 1024;
@@ -31,41 +36,62 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
         // Initialize on mount
         handleResize();
 
-        // Load preferences in a separate microtask or just use a condition
-        // to avoid the "synchronous setState in effect" lint warning
+        // Persist and restore sidebar collapse state
+        const savedSidebar = localStorage.getItem('cniap_sidebar_collapsed');
+        if (savedSidebar !== null) {
+            setTimeout(() => setSidebarCollapsedState(savedSidebar === 'true'), 0);
+        } else {
+            const mobile = window.innerWidth < 1024;
+            if (mobile) {
+                setTimeout(() => setSidebarCollapsedState(true), 0);
+            }
+        }
+
+        // Restore theater mode
         const savedTheater = localStorage.getItem('cniap_theater_mode') === 'true';
         if (savedTheater) {
             setTimeout(() => setTheaterMode(true), 0);
         }
 
-        // Listen for resize
         window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
+
+        return () => {
+            window.removeEventListener('resize', handleResize);
+        };
     }, []);
 
     const toggleSidebar = () => {
-        setSidebarCollapsedState((prev) => !prev);
+        setSidebarCollapsedState((prev) => {
+            const newValue = !prev;
+            localStorage.setItem('cniap_sidebar_collapsed', String(newValue));
+            return newValue;
+        });
     };
 
     const toggleTheaterMode = () => {
         setTheaterMode((prev) => {
             const newValue = !prev;
             localStorage.setItem('cniap_theater_mode', String(newValue));
-            // When entering theater mode, collapse sidebar as well
-            if (newValue) setSidebarCollapsedState(true);
+            if (newValue) {
+                setSidebarCollapsedState(true);
+                localStorage.setItem('cniap_sidebar_collapsed', 'true');
+            }
             return newValue;
         });
     };
 
-    // Public setter for explicit control
     const setTheaterModePublic = (enabled: boolean) => {
         setTheaterMode(enabled);
         localStorage.setItem('cniap_theater_mode', String(enabled));
-        if (enabled) setSidebarCollapsedState(true);
+        if (enabled) {
+            setSidebarCollapsedState(true);
+            localStorage.setItem('cniap_sidebar_collapsed', 'true');
+        }
     };
 
     const setSidebarCollapsed = (collapsed: boolean) => {
         setSidebarCollapsedState(collapsed);
+        localStorage.setItem('cniap_sidebar_collapsed', String(collapsed));
     };
 
     return (

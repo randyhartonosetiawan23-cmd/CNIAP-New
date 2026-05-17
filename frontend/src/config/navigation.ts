@@ -301,17 +301,30 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 path: "/monitoring/router-bandwidth",
                 allowedRoles: ["admin", "engineer"],
             },
+            // [2026-05-17] engineer@sistem.id
+            // CHANGE  : Integrated the orphan main /analytics route into the sidebar under the new parent item 'Analytics Overview'.
+            // REASON  : Prevents orphan status of the fully functional main analytics dashboard.
+            // IMPACT  : Navigation hierarchy, Analytics routes usability
+            // REF     : none
             {
-                name: "Traffic Flows",
-                icon: ConnectionReceive,
-                path: "/analytics/flows",
-                allowedRoles: ["admin", "engineer", "viewer"],
-            },
-            {
-                name: "System Reports",
+                name: "Analytics Overview",
                 icon: ReportData,
-                path: "/analytics/reports",
+                path: "/analytics",
                 allowedRoles: ["admin", "engineer", "viewer"],
+                children: [
+                    {
+                        name: "Traffic Flows",
+                        icon: ConnectionReceive,
+                        path: "/analytics/flows",
+                        allowedRoles: ["admin", "engineer", "viewer"],
+                    },
+                    {
+                        name: "System Reports",
+                        icon: ReportData,
+                        path: "/analytics/reports",
+                        allowedRoles: ["admin", "engineer", "viewer"],
+                    },
+                ]
             },
         ],
     },
@@ -342,11 +355,24 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 path: "/academic",
                 allowedRoles: ["admin", "engineer"],
             },
+            // [2026-05-17] engineer@sistem.id
+            // CHANGE  : Nest the orphan main /noc route as parent of NOC Wallboard and register /infrastructure/status as System Status child under Infrastructure Tools.
+            // REASON  : Resolves orphan navigation status and improves dashboard reachability.
+            // IMPACT  : Sidebar configuration, NOC and Infrastructure pages discovery
+            // REF     : none
             {
-                name: "NOC Wallboard",
+                name: "NOC Center",
                 icon: Screen,
-                path: "/noc/wallboard",
+                path: "/noc",
                 allowedRoles: ["admin", "engineer", "operator"],
+                children: [
+                    {
+                        name: "NOC Wallboard",
+                        icon: Screen,
+                        path: "/noc/wallboard",
+                        allowedRoles: ["admin", "engineer", "operator"],
+                    },
+                ]
             },
             {
                 name: "Infrastructure Tools",
@@ -358,6 +384,12 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                         name: "Infrastructure Overview",
                         icon: Screen,
                         path: "/infrastructure",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "System Status",
+                        icon: Activity,
+                        path: "/infrastructure/status",
                         allowedRoles: ["admin", "engineer"],
                     },
                     {

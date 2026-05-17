@@ -80,7 +80,7 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
                 data: sorted.map(d => d.infra),
                 smooth: true,
                 areaStyle: true,
-                color: '#06b6d4',
+                color: '#0ea5e9',
             },
             {
                 name: 'Layer 2: User (RADIUS)',
@@ -126,12 +126,12 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
         <div className={className}>
             <div className="flex items-center justify-between mb-6 border-b border-zinc-800 pb-3">
                 <div className="flex items-center gap-3">
-                    <div className="w-1 h-4 bg-cyan-500" />
+                    <div className="w-1 h-4 bg-sky-500" />
                     <h3 className="text-[11px] font-bold text-zinc-100 tracking-tight">Traffic Intelligence Protocol</h3>
                 </div>
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 bg-cyan-500" />
+                        <div className="w-2 h-2 bg-sky-500" />
                         <span className="text-[9px] font-bold text-zinc-500 tracking-tighter">Layer 1</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -152,12 +152,12 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
                 />
             </div>
 
-            <div className="mt-6 p-4 bg-zinc-900/30 border-l-2 border-l-cyan-500/50 flex items-start gap-4">
+            <div className="mt-6 p-4 bg-zinc-900/30 border-l-2 border-l-sky-500/50 flex items-start gap-4">
                 <IconInfoCircle className="w-5 h-5 text-zinc-600 shrink-0" />
                 <div className="space-y-1">
                     <p className="text-[10px] text-zinc-300 font-bold tracking-wide">Infrastructure Correlation</p>
                     <p className="text-[9px] text-zinc-500 leading-relaxed font-medium tracking-tight">
-                        Discrepancies between <span className="text-cyan-500">L1 Physical</span> and <span className="text-indigo-500">L2 Logical</span> indicate non-RADIUS traffic (OSPF, BGP, ICMP, DNS) or unauthenticated client attempts.
+                        Discrepancies between <span className="text-sky-500">L1 Physical</span> and <span className="text-indigo-500">L2 Logical</span> indicate non-RADIUS traffic (OSPF, BGP, ICMP, DNS) or unauthenticated client attempts.
                     </p>
                 </div>
             </div>

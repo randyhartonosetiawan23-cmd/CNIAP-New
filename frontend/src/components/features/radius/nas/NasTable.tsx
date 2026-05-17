@@ -18,10 +18,10 @@ import {
     ChevronRight,
     BareMetalServer
 } from '@carbon/icons-react';
-import { 
-    ActionIcon, 
-    StatusIcon, 
-    type StatusVariant 
+import {
+    ActionIcon,
+    StatusIcon,
+    type StatusVariant
 } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import type { NasRow } from '../nas-inventory.types';
@@ -80,6 +80,8 @@ export function NasTable({
                 {
                     header: 'Identity',
                     sortable: true,
+                    accessorKey: 'shortname',
+                    className: 'w-full',
                     cell: (n) => (
                         <div className="flex items-center gap-3 py-1 group/id cursor-pointer" onClick={() => onAnalytics(n)}>
                             <div className={cn(
@@ -100,6 +102,8 @@ export function NasTable({
                 },
                 {
                     header: 'Device Information',
+                    sortable: true,
+                    accessorKey: 'vendor',
                     cell: (n) => (
                         <div className="flex items-center gap-2">
                             <BareMetalServer size={14} className="opacity-60" />
@@ -121,6 +125,8 @@ export function NasTable({
             columns: [
                 {
                     header: 'Connectivity',
+                    sortable: true,
+                    accessorKey: 'ports',
                     cell: (n) => (
                         <div className="flex flex-col">
                             <span className="text-zinc-300 font-medium tabular-nums text-[11px]">
@@ -134,17 +140,18 @@ export function NasTable({
                 },
                 {
                     header: 'Status',
+                    sortable: true,
+                    accessorKey: 'is_online',
                     cell: (n) => {
                         const status = deriveStandardStatus(n);
                         const isUnreachable = n.is_enabled && !n.is_online;
-                        
+
                         return (
-                            <StatusIcon 
-                                status={status as StatusVariant} 
-                                pulse={isUnreachable} 
-                                showLabel 
+                            <StatusIcon
+                                status={status as StatusVariant}
+                                pulse={isUnreachable}
+                                showLabel
                                 customLabel={isUnreachable ? "Ping Failed" : undefined}
-                                className="px-2 py-0.5 rounded-full bg-zinc-900/50 border border-zinc-800/50"
                             />
                         );
                     }
@@ -157,6 +164,8 @@ export function NasTable({
                 {
                     header: 'Sessions',
                     align: 'right',
+                    sortable: true,
+                    accessorKey: 'active_sessions',
                     cell: (n) => {
                         const sessions = n.active_sessions ?? 0;
                         const isHigh = sessions > 800;
@@ -181,6 +190,8 @@ export function NasTable({
                 {
                     header: 'Traffic (Ingress/Egress)',
                     align: 'right',
+                    sortable: true,
+                    accessorKey: 'traffic_out_bps',
                     cell: (n) => {
                         const formatBandwidth = (bps: number) => {
                             if (!n.is_enabled) return '--';
@@ -190,14 +201,18 @@ export function NasTable({
                                 : `${mbps.toFixed(1)} Mbps`;
                         };
 
-                        const info = n.interface_info as Record<string, any> | undefined;
+                        // [2026-05-17] engineer@sistem.id
+                        // CHANGE  : Replaced loose 'any' cast with type-safe 'unknown' in interface_info parsing.
+                        // REASON  : Eliminate 'any' type to satisfy strict Zero-Warning Standard (Rule 11 & 12).
+                        // IMPACT  : NasTable.tsx traffic cell parsing
+                        const info = n.interface_info as Record<string, unknown> | undefined;
                         const tagsRegistry = (info?.interface_tags as Record<string, string[]>) || {};
                         const wanList = Object.entries(tagsRegistry)
                             .filter(([_, tags]) => tags.includes('WAN'))
                             .map(([name]) => name);
-                            
-                        const finalWanList = wanList.length > 0 
-                            ? wanList 
+
+                        const finalWanList = wanList.length > 0
+                            ? wanList
                             : (Array.isArray(info?.wan_interfaces) ? (info.wan_interfaces as string[]) : []);
 
                         let rxBps = n.traffic_in_bps || 0;
@@ -216,17 +231,17 @@ export function NasTable({
                         return (
                             <div className="flex items-center gap-3 tabular-nums text-[11px] font-black justify-end">
                                 {isWanAggregated && (
-                                    <span className="text-[7px] font-bold text-cyan-400 px-1 py-0.2 bg-cyan-950/40 border border-cyan-800/20 rounded" title="WAN Integrated Uplink">
+                                    <span className="text-[7px] font-bold text-sky-400 px-1 py-0.2 bg-sky-950/40 border border-sky-800/20 rounded-[2px]" title="WAN Integrated Uplink">
                                         WAN
                                     </span>
                                 )}
                                 <div className="flex items-center gap-2.5">
                                     <div className="flex flex-col items-end leading-none">
-                                        <span className="text-emerald-500/40 text-[7px] font-black pb-0.5">Ingress</span>
+                                        <span className="text-emerald-500/65 text-[7px] font-black pb-0.5">Ingress</span>
                                         <span className={cn(!n.is_enabled ? "text-zinc-600" : "text-emerald-500")}>{formatBandwidth(rxBps)}</span>
                                     </div>
-                                    <div className="flex flex-col items-end leading-none border-l border-zinc-900 pl-2">
-                                        <span className="text-blue-500/40 text-[7px] font-black pb-0.5">Egress</span>
+                                    <div className="flex flex-col items-end leading-none border-l border-zinc-800 pl-2">
+                                        <span className="text-blue-500/65 text-[7px] font-black pb-0.5">Egress</span>
                                         <span className={cn(!n.is_enabled ? "text-zinc-600" : "text-blue-500")}>{formatBandwidth(txBps)}</span>
                                     </div>
                                 </div>
@@ -237,6 +252,8 @@ export function NasTable({
                 {
                     header: 'Latency',
                     align: 'center',
+                    sortable: true,
+                    accessorKey: 'latency_ms',
                     cell: (n) => {
                         const lat = typeof n.latency_ms === 'number' ? n.latency_ms : 0;
                         const hasLat = typeof n.latency_ms === 'number' && n.is_enabled;
@@ -256,27 +273,67 @@ export function NasTable({
             header: 'Compliance',
             columns: [
                 {
-                    header: 'Health',
+                    // [2026-05-17] engineer@sistem.id
+                    // CHANGE  : Renamed 'Health' column header to 'Telemetry'.
+                    // REASON  : The cell contents represent the active telemetry poller ('Rust Engine' or 'None'), making 'Telemetry' a much more accurate and professional column header than 'Health'.
+                    // IMPACT  : NasTable.tsx column header rendering
+                    // REF     : none
+                    header: 'Telemetry',
+                    sortable: true,
+                    accessorKey: 'is_monitored',
                     cell: (n) => (
                         <div className="flex items-center gap-2">
-                            <div className={cn("w-1.5 h-1.5 rounded-full", n.is_monitored ? "bg-emerald-500" : "bg-zinc-700")} />
-                            <span className="text-[11px] font-medium text-zinc-500">
-                                {n.is_monitored ? 'Zabbix' : 'None'}
+                            <div className={cn("w-1.5 h-1.5 rounded-full", n.is_monitored ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.4)]" : "bg-zinc-700")} />
+                            <span className={cn(
+                                "text-[11px] font-semibold",
+                                n.is_monitored ? "text-zinc-300" : "text-zinc-500 font-medium"
+                            )}>
+                                {/* [2026-05-17] engineer@sistem.id
+                                    CHANGE  : Changed monitoring indicator label from 'Rust Engine' to 'Live'.
+                                    REASON  : Using 'Live' and 'None' is visually cleaner and avoids redundant service engine names in UI cells.
+                                    IMPACT  : NasTable.tsx Telemetry column label representation
+                                    REF     : none */}
+                                {n.is_monitored ? 'Live' : 'None'}
                             </span>
                         </div>
                     )
                 },
                 {
-                    header: 'State',
+                    header: 'Hardware',
                     align: 'center',
-                    cell: (n) => (
-                        <div className={cn(
-                            "px-2 py-0.5 rounded text-[10px] font-semibold",
-                            n.is_enabled ? "text-emerald-500 bg-emerald-500/5" : "text-rose-500 bg-rose-500/5"
-                        )}>
-                            {n.is_enabled ? 'Live' : 'Locked'}
-                        </div>
-                    )
+                    sortable: true,
+                    accessorKey: 'cpu_temperature',
+                    cell: (n) => {
+                        const temp = n.cpu_temperature;
+                        const cpu = n.cpu_percent;
+                        const hasTemp = typeof temp === 'number' && n.is_enabled;
+                        const hasCpu = typeof cpu === 'number' && n.is_enabled;
+
+                        return (
+                            <div className="flex flex-col items-center gap-0.5 justify-center">
+                                <span className={cn(
+                                    "font-black tabular-nums text-[11px]",
+                                    !n.is_enabled ? 'text-zinc-500' : cpu && cpu > 80 ? 'text-rose-400' : cpu && cpu > 50 ? 'text-amber-400' : 'text-zinc-300'
+                                )}>
+                                    {hasCpu ? `CPU: ${cpu.toFixed(0)}%` : '--'}
+                                </span>
+                                {hasTemp ? (
+                                    <span className={cn(
+                                        "text-[9px] px-1 py-0.2 font-bold rounded-[2px]",
+                                        temp > 70
+                                            ? "text-rose-400 bg-rose-950/30 border border-rose-500/20"
+                                            : temp > 55
+                                                ? "text-amber-400 bg-amber-950/30 border border-amber-500/20"
+                                                : "text-emerald-400 bg-emerald-950/30 border border-emerald-500/15"
+                                    )}>
+                                        {temp.toFixed(1)} °C
+                                    </span>
+                                ) : (
+                                    <span className="text-[9px] text-zinc-500 font-medium">-- °C</span>
+                                )}
+                            </div>
+                        );
+                    }
                 }
             ]
         },
@@ -299,14 +356,14 @@ export function NasTable({
                         >
                             <TrashCan size={14} aria-hidden="true" />
                         </button>
-                        <button 
+                        <button
                             onClick={() => onAnalytics(row)}
                             className="p-1.5 text-zinc-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all border border-transparent hover:border-emerald-500/20 rounded-sm"
                             title="Open Operational Diagnostics"
                         >
                             <Launch size={14} />
                         </button>
-                        <button 
+                        <button
                             onClick={() => onEdit(row)}
                             className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-transparent hover:border-blue-500/20 rounded-sm"
                             title="Edit RADIUS Configuration"
@@ -389,7 +446,7 @@ export function NasTable({
                                                     <button
                                                         onClick={() => table.previousPage()}
                                                         disabled={!table.getCanPreviousPage()}
-                                                        className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                                        className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded-[2px]"
                                                         aria-label="Go to previous page"
                                                     >
                                                         <ActionIcon icon={ChevronLeft} size={14} aria-hidden="true" />
@@ -397,7 +454,7 @@ export function NasTable({
                                                     <button
                                                         onClick={() => table.nextPage()}
                                                         disabled={!table.getCanNextPage()}
-                                                        className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                                        className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded-[2px]"
                                                         aria-label="Go to next page"
                                                     >
                                                         <ActionIcon icon={ChevronRight} size={14} aria-hidden="true" />

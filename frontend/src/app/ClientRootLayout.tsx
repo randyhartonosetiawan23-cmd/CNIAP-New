@@ -1,25 +1,28 @@
 "use client";
 
-
 import { AuthGuard } from "@/components/features/auth/AuthGuard";
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { cn } from "@/lib/utils";
 import routeGovernance from "@/config/route-governance.json";
-
 import { useLayout } from "@/context/LayoutContext";
-
 import { PerformancePatch } from "@/lib/patches/PerformancePatch";
 import { CommandMenu } from "@/components/layout/CommandMenu";
 import { IncidentBanner } from "@/components/layout/IncidentBanner";
-// [CLEANUP] Font is already handled in RootLayout
 import { usePathname } from "next/navigation";
 import React, { Suspense } from "react";
+import { Minimize } from "lucide-react";
+import { GlobalProviders } from "@/providers/GlobalProviders";
 
 // Layout Content Wrapper
 function AppContent({ children }: { children: React.ReactNode }) {
-    const { isSidebarCollapsed, isTheaterMode } = useLayout();
+    // [2026-05-17] engineer@sistem.id
+    // CHANGE  : Integrated a global floating Exit View button visible on all pages in Theater Mode and destructured toggleTheaterMode.
+    // REASON  : Prevents users from getting trapped on the NAS Inventory page (or any other page) when in theater/NOC mode.
+    // IMPACT  : Global layout shell (ClientRootLayout.tsx)
+    // REF     : NOC-THEATER-MODE-EXIT-POLISH
+    const { isSidebarCollapsed, isTheaterMode, toggleTheaterMode } = useLayout();
     const pathname = usePathname();
     const isPublicRoute = routeGovernance.publicRoutes.some(
         (route) => pathname === route || pathname.startsWith(`${route}/`)
@@ -70,11 +73,23 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
                 {/* Global Workspace Footer removed per request */}
             </div>
+            {/* Global floating Exit View button (Theater Mode Only) */}
+            {isTheaterMode && (
+                <div className="fixed top-4 right-4 z-[100] animate-in fade-in slide-in-from-top-4 duration-700">
+                    <button
+                        onClick={() => toggleTheaterMode()}
+                        className="h-10 pl-2 pr-4 bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-all duration-500 gap-3 group flex items-center shadow-lg"
+                    >
+                        <div className="flex items-center justify-center w-6 h-6 bg-zinc-900 group-hover:bg-zinc-800 transition-colors border border-zinc-800">
+                             <Minimize className="w-3 h-3 text-zinc-400 group-hover:text-zinc-200 transition-colors" />
+                        </div>
+                        <span className="text-[10px] font-bold tracking-widest uppercase">EXIT VIEW</span>
+                    </button>
+                </div>
+            )}
         </div>
     );
 }
-
-import { GlobalProviders } from "@/providers/GlobalProviders";
 
 export default function ClientRootLayout({
     children,

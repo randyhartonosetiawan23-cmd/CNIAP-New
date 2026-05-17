@@ -55,6 +55,7 @@ export function UserTable({
                     header: 'Handle',
                     id: 'username',
                     sortable: true,
+                    className: 'w-full',
                     cell: (user: RadiusUser) => (
                         <div className="flex flex-col gap-0.5 py-1">
                             <span className="text-[11px] font-black text-zinc-100 tracking-tight font-mono">
@@ -95,7 +96,6 @@ export function UserTable({
                                 pulse={user.is_active} 
                                 showLabel 
                                 customLabel={user.is_active ? "Authorized" : "Suspended"}
-                                className="bg-zinc-900/50 border border-zinc-800/50 px-2 py-0.5 rounded-full"
                             />
                         </div>
                     )

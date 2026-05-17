@@ -1,7 +1,8 @@
-/**
- * Legacy compatibility - Re-export Radix Select primitives
- * Used by pages that expect Radix-style API (SelectTrigger, SelectValue, etc.)
- */
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized Select styles to compact, high-density, flat (rounded-none) layout.
+// REASON  : Create consistent, professional, non-rounded visual styling for dropdown menus matching input boxes.
+// IMPACT  : UI Dropdown menus and forms across the entire CNIAP dashboard.
+// REF     : NOC-UI-DROPDOWN-COMPACT
 
 
 "use client";
@@ -22,14 +23,14 @@ const SelectTrigger = React.forwardRef<
     <SelectPrimitive.Trigger
         ref={ref}
         className={cn(
-            "flex h-10 w-full items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-[10px] font-bold text-zinc-100 ring-offset-background placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-all shadow-[0_0_0_1px_rgba(255,255,255,0.03)]",
+            "flex h-9 w-full items-center justify-between rounded-none border border-zinc-800 bg-zinc-900 px-3 py-2 text-[11px] font-bold text-zinc-100 ring-offset-background placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-all",
             className
         )}
         {...props}
     >
         {children}
         <SelectPrimitive.Icon asChild>
-            <ChevronDown className="h-4 w-4 opacity-50" />
+            <ChevronDown className="h-4 w-4 opacity-50 text-zinc-400" />
         </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
 ));
@@ -71,7 +72,7 @@ const SelectContent = React.forwardRef<
         <SelectPrimitive.Content
             ref={ref}
             className={cn(
-                    "relative z-50 max-h-96 min-w-32 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-100 shadow-[0_24px_70px_rgba(0,0,0,0.35)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+                "relative z-50 max-h-96 min-w-32 overflow-hidden rounded-none border border-zinc-800 bg-zinc-950 text-zinc-100 shadow-[0_24px_70px_rgba(0,0,0,0.5)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1",
                 position === "popper" &&
                 "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
                 className
@@ -82,7 +83,7 @@ const SelectContent = React.forwardRef<
             <SelectScrollUpButton />
             <SelectPrimitive.Viewport
                 className={cn(
-                    "p-1.5",
+                    "p-1",
                     position === "popper" &&
                     "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
                 )}
@@ -114,12 +115,12 @@ const SelectItem = React.forwardRef<
     <SelectPrimitive.Item
         ref={ref}
         className={cn(
-            "relative flex min-h-10 w-full cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2 text-[10px] font-bold text-zinc-100 outline-none focus:bg-zinc-800/70 focus:text-zinc-50 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 transition-colors",
+            "relative flex min-h-[30px] w-full cursor-default select-none items-center rounded-none py-1.5 pl-8 pr-2 text-[11px] font-semibold text-zinc-300 outline-none focus:bg-zinc-800/80 focus:text-zinc-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 transition-colors",
             className
         )}
         {...props}
     >
-        <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center text-zinc-400">
+        <span className="absolute left-2.5 flex h-3.5 w-3.5 items-center justify-center text-cyan-500">
             <SelectPrimitive.ItemIndicator>
                 <Check className="h-3.5 w-3.5" />
             </SelectPrimitive.ItemIndicator>

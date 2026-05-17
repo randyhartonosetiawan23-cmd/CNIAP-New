@@ -1,6 +1,11 @@
 "use client";
 
 import React from "react";
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Removed unused IconTemperature import.
+// REASON  : Resolve compiler warning and satisfy strict Zero-Warning Standard.
+// IMPACT  : NasMonitoringPanel.tsx
+
 import {
   IconActivity,
   IconBolt,
@@ -8,7 +13,6 @@ import {
   IconShield,
   IconDatabase,
   IconNetwork,
-  IconTemperature,
 } from '@tabler/icons-react';
 import { Card } from "@/components/ui/Card";
 import { IndustrialMetricCard } from "@/components/ui/IndustrialMetricCard";

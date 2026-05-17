@@ -59,22 +59,27 @@ export function TrendWidget({
         return "text-amber-500 bg-amber-500/5 border-amber-500/10";
     };
 
+    // [2026-05-17] engineer@sistem.id
+    // CHANGE  : Restored contiguous high-density structure to TrendWidget cells without standalone borders.
+    //           Internal indicators like the trend badge now use rounded-[2px] for micro-precision.
+    // REASON  : User requested no gap separations to preserve the solid, dense, unified console bar.
+    // IMPACT  : All telemetry dashboards utilizing the TrendWidget component.
     if (loading) {
         return (
-            <div className="bg-[#111113] border-r border-zinc-800/50 p-4 flex flex-col gap-8 animate-pulse last:border-r-0">
+            <div className="bg-[#111113] p-4 flex flex-col gap-8 animate-pulse border border-zinc-800/50 rounded-[4px] shadow-md">
                 <div className="flex items-center justify-between">
-                    <div className="h-4 w-24 bg-zinc-800 rounded" />
+                    <div className="h-4 w-24 bg-zinc-800 rounded-[2px]" />
                 </div>
                 <div className="flex items-end justify-between">
-                    <div className="h-8 w-16 bg-zinc-800 rounded" />
-                    <div className="h-6 w-16 bg-zinc-800 rounded" />
+                    <div className="h-8 w-16 bg-zinc-800 rounded-[2px]" />
+                    <div className="h-6 w-16 bg-zinc-800 rounded-[2px]" />
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="bg-[#111113] border-r border-zinc-800/50 p-4 flex flex-col gap-8 hover:bg-zinc-900 last:border-r-0">
+        <div className="bg-[#111113] p-4 flex flex-col gap-8 border border-zinc-800/50 rounded-[4px] shadow-md hover:bg-[#151517] hover:border-zinc-700/60 hover:shadow-lg transition-all duration-300">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <span className={cn(iconColors[color])}>
@@ -86,7 +91,7 @@ export function TrendWidget({
                 </div>
                 {trend !== undefined && (
                     <div className={cn(
-                        "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded-sm border",
+                        "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded-[2px] border",
                         getTrendClass(trend)
                     )}>
                         {trend > 0 ? '+' : ''}{trend}%

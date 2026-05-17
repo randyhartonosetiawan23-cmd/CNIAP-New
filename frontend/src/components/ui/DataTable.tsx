@@ -168,12 +168,17 @@ export function DataTable<T extends { id: number | string }>({
                 },
                 cell: ({ row }: CellContext<T, unknown>) => {
                     const cellContent = col.cell ? col.cell(row.original) : (col.accessorKey ? ((row.original as Record<string, unknown>)[col.accessorKey as string] ?? '-') : '-');
+                    
+                    if (col.cell) {
+                        return cellContent as React.ReactElement;
+                    }
+                    
                     return (
                         <div className={cn(
-                            "font-mono tabular-nums tracking-tight transition-all duration-200",
+                            "transition-all duration-200 text-[11.5px] font-medium text-zinc-300",
                             isClientSide && "text-[11.5px]"
                         )}>
-                            {typeof cellContent === 'number' ? cellContent.toFixed(2) : cellContent as React.ReactNode}
+                            {typeof cellContent === 'number' ? cellContent.toFixed(2) : String(cellContent)}
                         </div>
                     );
                 },
@@ -225,12 +230,24 @@ export function DataTable<T extends { id: number | string }>({
 
         baseCols.push(...columns.map(mapColumn));
 
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Standardized Actions column width (110) and added explicit right alignment metadata.
+        // REASON  : Resolves layout misalignment where action icons were squeezed and the cell alignment fell back to left-aligned.
+        // IMPACT  : All DataTables rendering action buttons; ensures pixel-perfect column sizing.
+        // REF     : CNIAP-UI-TABLE-ALIGN
         if (actions || onEdit || onDelete) {
             baseCols.push({
                 id: 'actions',
+                // [2026-05-17] engineer@sistem.id
+                // CHANGE  : Standardized Actions header font size, weight, color, and hover transition.
+                // REASON  : Ensures Actions header visual styling matches all other columns exactly (Rule 15 Professionalism).
+                // IMPACT  : Actions column header rendering.
+                // REF     : none
                 header: () => (
-                    <div className="flex items-center justify-end px-1">
-                        <span className="text-[10px] font-bold tracking-tight text-zinc-500">Actions</span>
+                    <div className="flex items-center justify-end px-1 py-1 transition-all group">
+                        <span className="text-[11.5px] font-bold tracking-normal text-zinc-400 group-hover:text-zinc-100 transition-colors">
+                            Actions
+                        </span>
                     </div>
                 ),
                 cell: ({ row }) => (
@@ -257,7 +274,10 @@ export function DataTable<T extends { id: number | string }>({
                         )}
                     </div>
                 ),
-                size: 60,
+                size: 110,
+                meta: {
+                    align: 'right'
+                }
             });
         }
 
@@ -365,33 +385,65 @@ export function DataTable<T extends { id: number | string }>({
             )}
 
             <div className={cn(
-                "rounded-none bg-surface-0 overflow-hidden flex flex-col shadow-none border-t border-border/60",
+                "w-full rounded-none bg-surface-0 overflow-hidden flex flex-col shadow-none border-t border-border/60",
                 !borderless && "border-x border-b border-border/60"
             )}>
-                <div className="overflow-x-auto custom-scrollbar relative">
-                    <table className="w-full text-sm text-left border-collapse">
+                <div className="w-full overflow-x-auto custom-scrollbar relative">
+                    {/* [2026-05-17] engineer@sistem.id
+                        CHANGE  : Upgraded table width to use both w-full and min-w-full.
+                        REASON  : Solves the horizontal clipping bug where table row background colors (zebra striping) cut off at the viewport boundary when columns overflowed.
+                        IMPACT  : DataTable.tsx responsive layout and background spanning
+                        REF     : NOC-TABLE-CLIPPING-FIX */}
+                    <table className="w-full min-w-full text-sm text-left border-collapse">
                         <thead className={cn(
                             "bg-surface-1/80 backdrop-blur-sm border-b border-border/60",
                             stickyHeader && "sticky top-0 z-10"
                         )}>
+                            {/* [2026-05-17] engineer@sistem.id
+                                CHANGE  : Implemented robust isPlaceholder skipping that accounts for root columns in nested headers.
+                                REASON  : Root columns have their actual headers placed at the bottom row by TanStack Table, but must start rendering at the top row with rowSpan=2. Skipping them only in lower rows ensures clean spanning and resolves top-row blank box gaps.
+                                IMPACT  : DataTable header row grid layout and column alignment.
+                                REF     : CNIAP-UI-TABLE-ROWSPAN-FIX */}
                             {table.getHeaderGroups().map(headerGroup => (
                                 <tr key={headerGroup.id}>
                                     {headerGroup.headers.map(header => {
+                                        // Skip placeholder cells in lower rows to allow higher cells to span down.
+                                        const isRootColumn = !header.column.parent;
+                                        const isPlaceholder = header.isPlaceholder || (isRootColumn && headerGroup.depth > 0);
+                                        if (isPlaceholder && headerGroup.depth > 0) {
+                                            return null;
+                                        }
+
                                         const meta = header.column.columnDef.meta as { className?: string; align?: string };
+                                        
+                                        // Detect if this is a leaf column (like select, actions, or sub-columns)
+                                        const isLeaf = !header.column.columns || header.column.columns.length === 0;
+                                        const rowSpan = isLeaf ? table.getHeaderGroups().length - headerGroup.depth : 1;
+                                        const headerContent = flexRender(header.column.columnDef.header, header.getContext());
+ 
+                                        // [2026-05-17] engineer@sistem.id
+                                        // CHANGE  : Restricted explicit style width on headers to leaf columns only and added explicit width: 100% for w-full columns.
+                                        // REASON  : Prevented grouped headers in multi-header tables from rendering with fixed pixel widths in Row 0, and guarantees that w-full columns (e.g. Identity) are assigned style width: 100% in the DOM, forcing layout engine horizontal stretching.
+                                        // IMPACT  : DataTable header sizing and stretching.
+                                        // REF     : CNIAP-UI-TABLE-STYLE-STRETCH
+                                        const shouldStretch = meta?.className?.includes('w-full');
+                                        const widthStyle = shouldStretch ? '100%' : (isLeaf && header.getSize() !== 150 ? header.getSize() : undefined);
+ 
                                         return (
                                             <th
                                                 key={header.id}
                                                 colSpan={header.colSpan}
+                                                rowSpan={rowSpan}
                                                 className={cn(
                                                     header.id === 'select' ? 'px-3' : 'px-4',
                                                     density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4',
-                                                    'whitespace-nowrap align-middle border-r border-border/20 last:border-0',
+                                                    'whitespace-nowrap align-middle border-r border-border/20 last:border-r-0',
                                                     meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
                                                     meta?.className
                                                 )}
-                                                style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
+                                                style={{ width: widthStyle }}
                                             >
-                                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                                {headerContent}
                                             </th>
                                         );
                                     })}
@@ -435,23 +487,34 @@ export function DataTable<T extends { id: number | string }>({
                                         key={row.id}
                                         className={cn(
                                             "group transition-all duration-150 border-b border-zinc-800/10 last:border-0",
-                                            zebra && idx % 2 === 0 ? "bg-[#0c0c0e]" : "bg-[#0f0f11]",
-                                            row.getIsSelected() ? "bg-blue-600/5" : "hover:bg-zinc-800/40",
+                                            // [2026-05-17] engineer@sistem.id
+                                            // CHANGE  : Standardized alternating zebra striping colors to solid, non-transparent premium deep grays (#121214 and #19191d).
+                                            // REASON  : Transparent opacities (/65 and /45) caused color bleeding, visual splitting across columns, and disjointed gaps between real data and empty filler rows.
+                                            // IMPACT  : DataTable.tsx row rendering and zebra consistency
+                                            // REF     : NOC-ZEBRA-UNIFICATION
+                                            zebra && idx % 2 === 0 ? "bg-[#121214]" : "bg-[#19191d]",
+                                            row.getIsSelected() ? "bg-blue-600/5" : "hover:bg-[#202025]",
                                             typeof rowClassName === 'function' ? rowClassName(row.original) : rowClassName
                                         )}
                                     >
                                         {row.getVisibleCells().map((cell, i) => {
                                             const meta = cell.column.columnDef.meta as { className?: string; align?: string };
+                                            const shouldStretch = meta?.className?.includes('w-full');
                                             return (
                                                 <td
                                                     key={cell.id}
                                                     className={cn(
                                                         cell.column.id === 'select' ? 'px-3' : 'px-4',
                                                         density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4',
-                                                        'align-middle relative transition-colors border-r border-border/10 last:border-0',
+                                                        // [2026-05-17] engineer@sistem.id
+                                                        // CHANGE  : Replaced last:border-0 with last:border-r-0 to guarantee clean edge removal.
+                                                        // REASON  : Ensures that the right border of the final column (actions) is fully neutralized in all layout engines.
+                                                        // IMPACT  : DataTable rightmost column rendering.
+                                                        'align-middle relative transition-colors border-r border-border/10 last:border-r-0',
                                                         meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
                                                         meta?.className
                                                     )}
+                                                    style={{ width: shouldStretch ? '100%' : undefined }}
                                                 >
                                                     {i === 0 && row.getIsSelected() && (
                                                         <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary shadow-[0_0_8px_rgba(0,111,255,0.6)]" />
@@ -468,20 +531,39 @@ export function DataTable<T extends { id: number | string }>({
                             {/* Fill empty rows to maintain consistent height */}
                             {!loading && table.getRowModel().rows.length < minRows && (
                                 Array.from({ length: minRows - table.getRowModel().rows.length }).map((_, i) => {
-                                    const idx = table.getRowModel().rows.length + i;
                                     return (
                                         <tr key={`empty-${i}`} className={cn(
                                             "border-b border-zinc-800/20 last:border-0",
-                                            zebra && idx % 2 === 0 ? "bg-[#0c0c0e]/30" : "bg-[#0f0f11]/30"
+                                            // [2026-05-17] engineer@sistem.id
+                                            // CHANGE  : Configured solid dark background (#0c0c0e) for empty filler rows.
+                                            // REASON  : Ensures zebra striping is only active on actual rows that contain data, avoiding visual clutter on empty space.
+                                            // IMPACT  : DataTable.tsx empty row styling
+                                            // REF     : none
+                                            "bg-[#0c0c0e]"
                                         )}>
-                                            {tableColumns.map((_, j) => (
-                                                <td key={j} className={cn(
-                                                    "px-4",
-                                                    density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4'
-                                                )}>
-                                                    <div className="h-4" />
-                                                </td>
-                                            ))}
+                                            {/* [2026-05-17] engineer@sistem.id
+                                                CHANGE  : Aligned empty filler cells with the exact same width styles, borders, and column-specific padding as real cells.
+                                                REASON  : Prevented empty cells with no content from collapsing to minimum padding width (32px), which caused empty rows to misalign under wide header columns and spawned the blank black gap strip on the right side of empty spaces.
+                                                IMPACT  : DataTable.tsx empty filler rows pixel-perfect layout and horizontal alignment.
+                                                REF     : CNIAP-UI-TABLE-EMPTY-ALIGN-STRETCH */}
+                                            {table.getVisibleFlatColumns().map((column, j) => {
+                                                const meta = column.columnDef.meta as { className?: string; align?: string } | undefined;
+                                                const shouldStretch = meta?.className?.includes('w-full');
+                                                const widthStyle = shouldStretch ? '100%' : (column.getSize() !== 150 ? column.getSize() : undefined);
+                                                return (
+                                                    <td
+                                                        key={j}
+                                                        className={cn(
+                                                            column.id === 'select' ? 'px-3' : 'px-4',
+                                                            density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4',
+                                                            'align-middle relative border-r border-border/10 last:border-r-0'
+                                                        )}
+                                                        style={{ width: widthStyle }}
+                                                    >
+                                                        <div className="h-4" />
+                                                    </td>
+                                                );
+                                            })}
                                         </tr>
                                     );
                                 })

@@ -1,8 +1,8 @@
-// [2026-05-15] Antigravity / engineer@sistem.id
-// CHANGE  : Migrated NasImportModal from @tabler/icons-react → @carbon/icons-react
-// REASON  : ADR-008 Total Carbon compliance
-// IMPACT  : NAS import modal icons
-// REF     : ADR-008
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Swapped clashing icons for unique Carbon icons (Catalog, List, BareMetalServer) and optimized padding from p-8 to p-6.
+// REASON  : Avoid clashing with the sidebar navigation icons and establish total structural symmetry with NasDetailModal/NasRegistrationModal.
+// IMPACT  : Bulk import and export modal tabs, dropzones, template actions, and content padding.
+// REF     : ICON-UNIQUENESS-STEALTH
 
 "use client";
 
@@ -18,8 +18,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Label } from "@/components/ui/Label";
 import {
     Checkmark,
-    Upload,
-    Table,
+    Catalog,
+    BareMetalServer,
     List,
     Idea,
     Close,
@@ -123,8 +123,8 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
     };
 
     const navTabs = [
-        { id: 'import', label: 'Bulk Import', icon: <Upload size={14} /> },
-        { id: 'templates', label: 'Import Templates', icon: <Table size={14} /> },
+        { id: 'import', label: 'Bulk Import', icon: <Catalog size={14} /> },
+        { id: 'templates', label: 'Import Templates', icon: <List size={14} /> },
         { id: 'export', label: 'Registry Export', icon: <Download size={14} /> }
     ];
 
@@ -137,7 +137,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                 <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
                         <div className="w-5 h-5 bg-zinc-800 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner">
-                            <Upload size={14} className="stroke-[2.5px]" />
+                            <BareMetalServer size={14} className="stroke-[2.5px]" />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
                             NAS Registry Maintenance: Bulk Import
@@ -150,12 +150,13 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                     </div>
                 </div>
 
-                <div className="flex h-[540px]">
-                    {/* Industrial Zinc Rail */}
-                    <div className="w-52 bg-[#0c0c0e] border-r border-zinc-900/80 p-1.5 flex flex-col gap-0.5">
+                <div className="flex flex-col h-[540px] max-h-[calc(90vh-40px)]">
+                    {/* Top Tab Bar - Perfectly consistent with NasDetailModal */}
+                    <div className="bg-[#0c0c0e] border-b border-zinc-900 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
                         {navTabs.map(tab => (
                             <button
                                 key={tab.id}
+                                type="button"
                                 onClick={() => {
                                     setActiveTab(tab.id);
                                     if (tab.id !== 'import') {
@@ -164,14 +165,14 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                     }
                                 }}
                                 className={cn(
-                                    "flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold transition-all border-l-2",
-                                    activeTab === tab.id 
-                                        ? "bg-zinc-900/50 border-zinc-300 text-zinc-100 shadow-[inset_0_0_20px_rgba(255,255,255,0.02)]" 
-                                        : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30"
+                                    "flex items-center gap-2.5 px-3.5 py-1.5 text-[11.5px] font-semibold tracking-tight transition-all rounded-md shrink-0 active:scale-[0.98]",
+                                    activeTab === tab.id
+                                        ? "bg-zinc-800/80 border border-zinc-700/50 text-zinc-100"
+                                        : "border border-transparent text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/50"
                                 )}
                             >
-                                <span className={cn("transition-colors", activeTab === tab.id ? "text-zinc-100" : "text-zinc-600")}>
-                                    {tab.icon}
+                                <span className={cn("transition-colors", activeTab === tab.id ? "text-sky-500" : "text-zinc-600")}>
+                                    {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; stroke?: number }>, { size: 12 })}
                                 </span>
                                 {tab.label}
                             </button>
@@ -179,8 +180,8 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                     </div>
 
                     {/* Content Area */}
-                    <div className="flex-1 flex flex-col bg-zinc-950 relative">
-                        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                    <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden relative">
+                        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
                             {activeTab === 'import' && (
                                 <div className="space-y-6">
                                     {!result ? (
@@ -228,7 +229,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                     "w-16 h-16 rounded-none flex items-center justify-center transition-transform group-hover:scale-110",
                                                     file ? "bg-emerald-500/20 text-emerald-500" : "bg-zinc-900 text-zinc-500"
                                                 )}>
-                                                    {file ? <Checkmark className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
+                                                     {file ? <Checkmark className="w-8 h-8" /> : <Catalog className="w-8 h-8" />}
                                                 </div>
 
                                                 <div className="flex flex-col items-center text-center gap-1">
@@ -330,7 +331,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                             className="p-6 bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-all flex flex-col items-center gap-3 group"
                                         >
                                             <div className="w-12 h-12 bg-zinc-800 flex items-center justify-center text-zinc-400 group-hover:text-emerald-400 transition-colors">
-                                                <Table size={24} />
+                                                <List size={24} />
                                             </div>
                                             <div className="flex flex-col items-center">
                                                 <span className="text-[11px] font-bold text-zinc-100">Microsoft Excel (.xlsx)</span>

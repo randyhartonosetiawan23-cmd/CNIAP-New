@@ -8,8 +8,8 @@
 
 import React from 'react';
 import { TrendWidget } from '@/components/ui/TrendWidget';
-import { 
-    IconUsers, 
+import {
+    IconUsers,
     IconNetwork,
     IconArrowUpRight,
     IconArrowDownLeft
@@ -32,8 +32,8 @@ export function SessionObservabilityGrid({
     loading
 }: SessionObservabilityGridProps) {
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-800/50 border-b border-zinc-800/50">
-            <TrendWidget 
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-1.5 p-2 bg-transparent">
+            <TrendWidget
                 title="Active Orchestration"
                 value={stats.active_sessions}
                 unit="Sessions"
@@ -44,7 +44,7 @@ export function SessionObservabilityGrid({
                 description="Live accounting streams"
                 color="live"
             />
-            <TrendWidget 
+            <TrendWidget
                 title="Identity Reach"
                 value={stats.unique_users_today}
                 unit="Users"
@@ -55,7 +55,7 @@ export function SessionObservabilityGrid({
                 description="Unique principals (24h)"
                 color="info"
             />
-            <TrendWidget 
+            <TrendWidget
                 title="Downstream Throughput"
                 value={stats.download_speed || '0.0'}
                 unit="Mbps"
@@ -66,7 +66,7 @@ export function SessionObservabilityGrid({
                 description="Aggregated ingress traffic"
                 color="success"
             />
-            <TrendWidget 
+            <TrendWidget
                 title="Upstream Throughput"
                 value={stats.upload_speed || '0.0'}
                 unit="Mbps"

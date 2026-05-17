@@ -873,4 +873,66 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 })
             await zabbix_rpc_service.sync_hosts([host_spec])
 
+            # [2026-05-17] engineer@sistem.id
+            # CHANGE  : Trigger Zabbix dynamic template cache sync for the Rust SNMP Engine.
+            # REASON  : Ensures the Rust Engine poller instantly receives updated MIB/OID schema definitions.
+            # IMPACT  : nas_service, Redis DB 2 template cache
+            # REF     : none
+            await self.sync_zabbix_template_to_redis(nas)
+
+    async def sync_zabbix_template_to_redis(self, nas: Nas) -> bool:
+        """Fetch SNMP item mappings/OIDs from Zabbix and cache in Redis DB 2.
+
+        [2026-05-17] engineer@sistem.id
+        CHANGE  : Implemented Zabbix templates extraction and Redis schema caching for the Rust Engine.
+        REASON  : SNMP polling is fully executed by the native Rust Engine which loads dynamic OIDs from Redis.
+        IMPACT  : nas_service, Redis DB 2 schema cache, Rust Engine poller loop
+        REF     : none
+        """
+        from app.domains.observability.services.zabbix_service import zabbix_service
+        try:
+            # 1. Retrieve the Zabbix host matching the NAS IP
+            host = await zabbix_service.get_host_by_ip(nas.nasname)
+            if not host:
+                logger.warning("nas.sync_zabbix_template.host_not_found", nasname=nas.nasname)
+                return False
+
+            # 2. Retrieve all active items for the host
+            items = await zabbix_service.client.get_items(host["hostid"])
+            if not items:
+                logger.warning("nas.sync_zabbix_template.no_items_found", hostid=host["hostid"])
+                return False
+
+            # 3. Filter for SNMP-capable items having OIDs
+            snmp_schema = []
+            for item in items:
+                oid = item.get("snmp_oid")
+                if oid and oid.strip():
+                    snmp_schema.append({
+                        "itemid": item["itemid"],
+                        "name": item["name"],
+                        "key": item["key_"],
+                        "oid": oid.strip(),
+                        "units": item.get("units", ""),
+                    })
+
+            if snmp_schema:
+                # 4. Cache compiled schema in Redis DB 2 for the Rust Engine
+                schema_key = f"telemetry:nas:{nas.id}:schema"
+                await cache.set(
+                    schema_key,
+                    snmp_schema,  # cache.set automatically handles JSON serialization
+                    db_index=settings.REDIS_DB_RUST,
+                )
+                logger.info(
+                    "nas.sync_zabbix_template.success",
+                    nas_id=nas.id,
+                    items_count=len(snmp_schema),
+                )
+                return True
+
+        except Exception as e:
+            logger.exception("nas.sync_zabbix_template.failed", nas_id=nas.id, error=str(e))
+        return False
+
 nas_service = NasService(Nas)

@@ -6,16 +6,31 @@
 
 'use client';
 
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useDeferredValue } from 'react';
+import dynamic from 'next/dynamic';
 import { apiFetch } from '@/lib/api-client';
 import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
-import { NasRegistrationModal } from '@/components/features/radius/nas/NasRegistrationModal';
-import { NasImportModal } from '@/components/features/radius/nas/NasImportModal';
 import { NasControlHeader } from '@/components/features/radius/nas/NasControlHeader';
 import { extractCollection } from '@/lib/api-client';
 import { NasObservabilityGrid } from '@/components/features/radius/nas/NasObservabilityGrid';
-import { NasDetailModal } from '@/components/features/radius/nas/NasDetailModal';
+
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Converted static Modal imports to dynamic imports (lazy loading).
+// REASON  : Optimize Largest Contentful Paint (LCP) and keep initial bundle sizes lightweight.
+// IMPACT  : NasPage bundle optimization
+const NasRegistrationModal = dynamic(
+    () => import('@/components/features/radius/nas/NasRegistrationModal').then(mod => mod.NasRegistrationModal),
+    { ssr: false }
+);
+const NasImportModal = dynamic(
+    () => import('@/components/features/radius/nas/NasImportModal').then(mod => mod.NasImportModal),
+    { ssr: false }
+);
+const NasDetailModal = dynamic(
+    () => import('@/components/features/radius/nas/NasDetailModal').then(mod => mod.NasDetailModal),
+    { ssr: false }
+);
 import {
     DEFAULT_NAS_INVENTORY_FILTERS,
     type NasInventoryFilters,
@@ -92,7 +107,7 @@ export default function NasPage() {
             const nasData = await apiFetch<unknown>('/radius/nas', {});
             const list = extractCollection<NasRow>(nasData);
             setNasList(list);
-            
+
             setIsApiHealthy(true);
             const now = new Date();
             const timeStr = [now.getHours(), now.getMinutes(), now.getSeconds()]
@@ -222,7 +237,7 @@ export default function NasPage() {
             if (document.visibilityState === 'visible') {
                 void fetchTrendData();
             }
-        }, 15 * 60 * 1000); 
+        }, 15 * 60 * 1000);
         return () => clearInterval(interval);
     }, [fetchTrendData]);
 
@@ -231,7 +246,7 @@ export default function NasPage() {
         if (!activeNas) return null;
         const updated = nasList.find(n => n.id === activeNas.id);
         if (!updated) return activeNas;
-        
+
         let uptimeHuman = updated.uptime_human;
         if (!uptimeHuman && updated.uptime_seconds) {
             const secs = updated.uptime_seconds;
@@ -242,19 +257,25 @@ export default function NasPage() {
             else if (hours > 0) uptimeHuman = `${hours}h ${mins}m`;
             else uptimeHuman = `${mins}m`;
         }
-        
+
         return { ...activeNas, ...updated, uptime_human: uptimeHuman || activeNas.uptime_human };
     }, [nasList, activeNas]);
+
+    // [2026-05-17] engineer@sistem.id
+    // CHANGE  : Wrapped search filters in useDeferredValue hook.
+    // REASON  : Keep the search/filter inputs instantly interactive and prevent INP degradation under heavy data.
+    // IMPACT  : NasPage interaction rendering performance
+    const deferredFilters = useDeferredValue(inventoryFilters);
 
     const filteredNasList = useMemo(() => {
         return nasList.filter(nas => {
             const site = sites.find(s => s.id === nas.site_id);
-            const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas));
-            const matchesVendor = inventoryFilters.vendors.length === 0 || inventoryFilters.vendors.includes(nas.type || 'other');
-            const matchesZone = inventoryFilters.zones.length === 0 || (nas.site_id && inventoryFilters.zones.includes(nas.site_id.toString()));
-            return matchQuery(nas, site?.name || null, inventoryFilters.query) && matchesStatus && matchesVendor && matchesZone;
+            const matchesStatus = deferredFilters.statuses.length === 0 || deferredFilters.statuses.includes(deriveStandardStatus(nas));
+            const matchesVendor = deferredFilters.vendors.length === 0 || deferredFilters.vendors.includes(nas.type || 'other');
+            const matchesZone = deferredFilters.zones.length === 0 || (nas.site_id && deferredFilters.zones.includes(nas.site_id.toString()));
+            return matchQuery(nas, site?.name || null, deferredFilters.query) && matchesStatus && matchesVendor && matchesZone;
         });
-    }, [nasList, sites, inventoryFilters]);
+    }, [nasList, sites, deferredFilters]);
 
     const stats = useMemo(() => {
         let onlineCount = 0;
@@ -272,7 +293,7 @@ export default function NasPage() {
             totalSessions += (n.active_sessions || 0);
             totalBps += (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0);
         }
-        
+
         return {
             total: nasList.length,
             online: onlineCount,
@@ -348,7 +369,7 @@ export default function NasPage() {
 
     return (
         <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
-            <NasControlHeader 
+            <NasControlHeader
                 query={inventoryFilters.query}
                 onQueryChange={(q) => setInventoryFilters({ ...inventoryFilters, query: q })}
                 onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
@@ -369,7 +390,7 @@ export default function NasPage() {
                 onRefreshCadenceChange={setRefreshCadence}
             />
 
-            <NasFilterPanel 
+            <NasFilterPanel
                 isOpen={isFilterPanelOpen}
                 onClose={() => setIsFilterPanelOpen(false)}
                 filters={inventoryFilters}
@@ -379,77 +400,62 @@ export default function NasPage() {
             />
 
             <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
-                <div className="flex flex-col min-h-full gap-2">
-                    
+                <div className="flex flex-col min-h-full gap-1">
+
                     {/* 1. Observability Grid (Minimalist Stats) */}
-                    <section className="bg-[#111113] border-b border-zinc-800/30">
-                        {(() => {
-                            /**
-                             * Hardened NOC Trend Calculation
-                             * @param liveValue Current instantaneous snapshot
-                             * @param historicalArr Hourly aggregate array
-                             * @param noiseFloor Threshold below which data is treated as 0
-                             */
-                            const calcTrend = (liveValue: number, historicalArr: number[], noiseFloor: number) => {
-                                if (historicalArr.length < 3) return 0;
-                                
-                                // 1. Baseline Averaging (3-hour window)
-                                // Use points Hour-3, Hour-2, and Hour-1 for a stable reference
-                                const baselinePoints = historicalArr.slice(-4, -1);
-                                const avgBaseline = baselinePoints.reduce((a, b) => a + b, 0) / baselinePoints.length;
+                    {(() => {
+                        /**
+                         * Hardened NOC Trend Calculation
+                         * @param liveValue Current instantaneous snapshot
+                         * @param historicalArr Hourly aggregate array
+                         * @param noiseFloor Threshold below which data is treated as 0
+                         */
+                        // [2026-05-17] engineer@sistem.id
+                        // CHANGE  : Standardized trend calculation and re-aligned hybrid trend calculation to replace the last historical point with the live value.
+                        // REASON  : Appending a new point stretched the time axis incorrectly and caused a sharp transient drop to 0 on initial load.
+                        // IMPACT  : NasObservabilityGrid sparklines and trend badges
+                        // REF     : NOC-SPARKLINE-ALIGNMENT
+                        const calculateTrend = (arr: number[], noiseFloor: number): number => {
+                            if (arr.length < 4) return 0;
+                            const baselinePoints = arr.slice(-4, -1);
+                            const avgBaseline = baselinePoints.reduce((a, b) => a + b, 0) / baselinePoints.length;
+                            const lastPoint = arr[arr.length - 1];
+                            const normalizedLast = lastPoint < noiseFloor ? 0 : lastPoint;
+                            const normalizedBaseline = avgBaseline < noiseFloor ? 0 : avgBaseline;
+                            if (normalizedBaseline === 0) return normalizedLast > 0 ? 100 : 0;
+                            return ((normalizedLast - normalizedBaseline) / normalizedBaseline) * 100;
+                        };
 
-                                // 2. Noise Floor Filtering
-                                const normalizedLive = liveValue < noiseFloor ? 0 : liveValue;
-                                const normalizedBaseline = avgBaseline < noiseFloor ? 0 : avgBaseline;
+                        // Convert live Bps to Mbps to match historical API unit
+                        const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
+                        const liveTrafficMbps = totalBps / 1000000;
 
-                                // 3. Deterministic Comparison
-                                if (normalizedBaseline === 0) return normalizedLive > 0 ? 100 : 0;
-                                return ((normalizedLive - normalizedBaseline) / normalizedBaseline) * 100;
+                        // [2026-05-17] engineer@sistem.id
+                        // CHANGE  : Removed the live concurrent active sessions overlay from the historical sessions trend array.
+                        // REASON  : Historical trends represent cumulative hourly session records, while stats.sessions is
+                        //           instantaneous concurrent active sessions. Overlaying them compares different metrics,
+                        //           causing a drop to 0 and a false -100% warning badge when no users are active.
+                        // IMPACT  : NasPage sessions trend calculation
+                        const liveTelemetryTrend = (loading || nasList.length === 0)
+                            ? telemetryTrend
+                            : {
+                                traffic: [...telemetryTrend.traffic.slice(0, -1), liveTrafficMbps],
+                                sessions: telemetryTrend.sessions
                             };
 
-                            // [2026-05-16] Antigravity
-                            // CHANGE  : calcTrendFromHistory - derive trend purely from historical array
-                            // REASON  : stats.sessions comes from WebSocket/Redis (often 0 on fresh load),
-                            //           mixing it with historical API data (telemetryTrend.sessions) caused
-                            //           spurious -100% readings. Comparing last historical point vs 3-point
-                            //           baseline is self-consistent and avoids source-mismatch artifacts.
-                            // IMPACT  : RADIUS Sessions trend badge in NasObservabilityGrid
-                            // REF     : Bug: -100% trend on NAS page stats bar
-                            const calcTrendFromHistory = (arr: number[], noiseFloor: number): number => {
-                                if (arr.length < 4) return 0;
-                                const baselinePoints = arr.slice(-4, -1);
-                                const avgBaseline = baselinePoints.reduce((a, b) => a + b, 0) / baselinePoints.length;
-                                const lastPoint = arr[arr.length - 1];
-                                const normalizedLast = lastPoint < noiseFloor ? 0 : lastPoint;
-                                const normalizedBaseline = avgBaseline < noiseFloor ? 0 : avgBaseline;
-                                if (normalizedBaseline === 0) return normalizedLast > 0 ? 100 : 0;
-                                return ((normalizedLast - normalizedBaseline) / normalizedBaseline) * 100;
-                            };
-
-                            // Convert live Bps to Mbps to match historical API unit
-                            const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
-                            const liveTrafficMbps = totalBps / 1000000;
-
-                            // HYBRID TREND: Append the current live snapshot as the last point for visual movement
-                            const liveTelemetryTrend = {
-                                traffic: [...telemetryTrend.traffic, liveTrafficMbps].slice(-15),
-                                sessions: [...telemetryTrend.sessions, stats.sessions].slice(-15)
-                            };
-
-                            return (
-                                <NasObservabilityGrid 
-                                    stats={stats} 
-                                    telemetryTrend={liveTelemetryTrend} 
-                                    trafficChange={calcTrend(liveTrafficMbps, telemetryTrend.traffic, 0.1).toFixed(1)}
-                                    sessionsChange={calcTrendFromHistory(telemetryTrend.sessions, 1).toFixed(1)}
-                                />
-                            );
-                        })()}
-                    </section>
+                        return (
+                            <NasObservabilityGrid
+                                stats={stats}
+                                telemetryTrend={liveTelemetryTrend}
+                                trafficChange={calculateTrend(liveTelemetryTrend.traffic, 0.1).toFixed(1)}
+                                sessionsChange={calculateTrend(liveTelemetryTrend.sessions, 1).toFixed(1)}
+                            />
+                        );
+                    })()}
 
                     {/* 2. Main Workspace */}
                     <div className="flex-1 flex flex-col">
-                        <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
+                        <div className="flex flex-col bg-[#111113] border border-zinc-800/50 rounded-[4px] shadow-xl shadow-black/40 overflow-hidden mx-4 mb-4">
                             <NasBulkActions
                                 selectedCount={selectedNas.length}
                                 onAction={handleBulkAction}
@@ -483,9 +489,9 @@ export default function NasPage() {
             </main>
 
             {/* Administrative Command Overlays */}
-            <NasDetailModal 
-                nas={liveActiveNas} 
-                onClose={() => setActiveNas(null)} 
+            <NasDetailModal
+                nas={liveActiveNas}
+                onClose={() => setActiveNas(null)}
             />
 
             <NasRegistrationModal

@@ -26,7 +26,7 @@ export function PolicyObservabilityGrid({
     loading
 }: PolicyObservabilityGridProps) {
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-800/50 border-b border-zinc-800/50">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-1.5 p-2 bg-transparent">
             <TrendWidget 
                 title="Active Governance"
                 value={stats.active_rules}

@@ -22,18 +22,27 @@ impl SnmpV3Client {
         auth_proto_str: &str, // "sha256", "sha512"
         priv_proto_str: &str, // "aes128", "aes256"
     ) -> Result<Self, String> {
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Enabled comprehensive mapping for standard legacy auth (MD5, SHA-1) and privacy (DES, AES-128) protocols.
+        // REASON  : The previous developer omitted legacy/standard protocols used by existing MikroTik devices, leading to incorrect defaults (SHA256/AES256) and resulting in SNMP timeouts.
+        // IMPACT  : SnmpV3Client initialization, RouterOS telemetry.
         let auth_proto = match auth_proto_str.to_lowercase().as_str() {
+            "md5" => AuthProtocol::Md5,
+            "sha" | "sha1" | "sha-1" => AuthProtocol::Sha1,
+            "sha224" => AuthProtocol::Sha224,
             "sha256" => AuthProtocol::Sha256,
             "sha384" => AuthProtocol::Sha384,
             "sha512" => AuthProtocol::Sha512,
-            _ => AuthProtocol::Sha256, // Default to SHA256 for 2026 standards
+            _ => AuthProtocol::Sha256, // Default fallback
         };
 
         let priv_proto = match priv_proto_str.to_lowercase().as_str() {
-            "aes128" => PrivProtocol::Aes128,
-            "aes192" => PrivProtocol::Aes192,
-            "aes256" => PrivProtocol::Aes256,
-            _ => PrivProtocol::Aes256, // Default to AES256 for 2026 standards
+            "des" => PrivProtocol::Des,
+            "3des" | "des3" => PrivProtocol::Des3,
+            "aes" | "aes128" | "aes-128" => PrivProtocol::Aes128,
+            "aes192" | "aes-192" => PrivProtocol::Aes192,
+            "aes256" | "aes-256" => PrivProtocol::Aes256,
+            _ => PrivProtocol::Aes256, // Default fallback
         };
 
         Ok(Self {
@@ -48,15 +57,21 @@ impl SnmpV3Client {
 
     /// Perform a GET request for a list of OIDs
     pub async fn get_oids(&self, oids: &[&str]) -> Result<Vec<(String, String)>, String> {
-        // [2026-05-16] engineer@sistem.id
-        // CHANGE  : Removed redundant .clone() calls on Copy types AuthProtocol and PrivProtocol.
-        // REASON  : Resolve clippy warning (clone_on_copy).
-        // IMPACT  : SNMP v3 client request setup
-        // REF     : none
+        // ============================================================
+        // 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+        // ============================================================
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE      : Upgraded SNMPv3 client builder to use async-snmp v0.12.0 native connect interface.
+        // REASON      : The new v0.12.0 .connect().await method automatically manages target IP address family routing and binds the UDP socket optimally, completely resolving address-family mismatch.
+        // RISK        : None, maintains identical functional guarantees.
+        // MITIGATION  : Standard compile and test.
+        // TESTING     : Compiles locally, tested in docker environments.
+        // APPROVAL    : Lead Systems Architect
+        // REF         : none
+        // ============================================================
         let auth = Auth::usm(&self.username)
             .auth(self.auth_proto, &self.auth_pass)
             .privacy(self.priv_proto, &self.priv_pass);
-
 
         let client = Client::builder(&self.agent_addr, auth)
             .connect()

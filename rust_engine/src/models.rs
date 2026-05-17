@@ -176,3 +176,17 @@ pub struct InterfaceMetric {
     #[serde(default)]
     pub packets_out: i64,
 }
+
+/// [2026-05-17] engineer@sistem.id
+/// CHANGE  : Added OidSchemaItem structure representing SNMP OID definitions cached in Redis.
+/// REASON  : Enables high-performance, non-blocking dynamic telemetry polling from Redis RAM cache.
+/// IMPACT  : models, snmp
+/// REF     : none
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct OidSchemaItem {
+    pub itemid: String,
+    pub name: String,
+    pub key: String,
+    pub oid: String,
+    pub units: String,
+}

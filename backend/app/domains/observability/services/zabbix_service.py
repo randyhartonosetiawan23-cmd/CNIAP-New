@@ -281,8 +281,13 @@ class ZabbixClient:
             logger.warning("zabbix.api.auth_unavailable", method="item.get")
             return []
 
+        # [2026-05-17] engineer@sistem.id
+        # CHANGE  : Added "snmp_oid" and "type" to output fields.
+        # REASON  : Enables the dynamic mapping of SNMP keys to OIDs for the Rust Engine polling flow.
+        # IMPACT  : get_items API schema, zabbix_service
+        # REF     : none
         params: dict[str, Any] = {
-            "output": ["itemid", "name", "key_", "lastvalue", "units"],
+            "output": ["itemid", "name", "key_", "lastvalue", "units", "snmp_oid", "type"],
             "hostids": host_id,
             "filter": {"status": 0},  # Only enabled items
         }

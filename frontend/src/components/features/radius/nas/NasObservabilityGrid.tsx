@@ -46,19 +46,22 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
             stats.availability >= 98.0 ? 'warning' : 'danger';
 
     const alertColor: 'danger' | 'neutral' = stats.degraded > 0 ? 'danger' : 'neutral';
-    
-    // Validate Sessions State
+
+    // [2026-05-17] engineer@sistem.id
+    // CHANGE  : Changed sessionsColor to be neutral when active sessions count is 0.
+    // REASON  : 0 active sessions is a normal idle state in small/lab networks.
+    //           High-alert red for 0 sessions causes unnecessary panic to operators.
+    // IMPACT  : NasObservabilityGrid active sessions color indicator
     const sessionTrendNum = parseFloat(sessionsChange);
-    const sessionsColor: 'success' | 'danger' | 'neutral' = 
-        stats.sessions > 0 ? 'success' : 
-        (sessionTrendNum < 0 ? 'danger' : 'neutral');
+    const sessionsColor: 'success' | 'danger' | 'neutral' =
+        stats.sessions > 0 ? 'success' : 'neutral';
 
     // Validate Bandwidth State
     const trafficTrendNum = parseFloat(trafficChange);
     const bandwidthColor: 'live' | 'neutral' = parseFloat(stats.throughput) > 0 ? 'live' : 'neutral';
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-900 border-b border-zinc-800">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 px-4 pt-1 pb-2 bg-transparent">
             <TrendWidget
                 title="Registered NAS Nodes"
                 value={stats.total.toLocaleString()}

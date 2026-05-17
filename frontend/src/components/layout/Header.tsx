@@ -72,20 +72,24 @@ export default function Header() {
 
                     <div className="w-[1px] h-4 bg-border/40 mx-2" aria-hidden="true" />
 
-                    {/* NOC Mode Toggle - UniFi Blue Accent */}
+                    {/* [2026-05-17] engineer@sistem.id
+                    // CHANGE  : Renamed NOC toggle button to FULLSCREEN and simplified labels.
+                    // REASON  : Professional clarity and alignment with standard full screen nomenclature.
+                    // IMPACT  : Header.tsx navigation buttons
+                    // REF     : NOC-HEADER-POLISH */}
                     <button
                         onClick={toggleTheaterMode}
                         className={cn(
-                            "h-9 px-3 flex items-center gap-2 rounded-none transition-all duration-300 border font-bold text-[10px] tracking-widest",
+                            "h-9 px-3 flex items-center gap-2 rounded-none transition-all duration-300 border font-bold text-[10px] tracking-widest uppercase",
                             isTheaterMode
                                 ? "bg-primary border-primary text-white shadow-[0_0_20px_rgba(0,111,255,0.3)]"
                                 : "text-muted-foreground border-border/40 hover:text-primary hover:border-primary/40 hover:bg-primary/5"
                         )}
-                        title={isTheaterMode ? "Exit NOC Mode" : "Enter NOC Mode"}
-                        aria-label={isTheaterMode ? "Exit NOC Mode" : "Enter NOC Mode"}
+                        title={isTheaterMode ? "Exit Fullscreen" : "Enter Fullscreen"}
+                        aria-label={isTheaterMode ? "Exit Fullscreen" : "Enter Fullscreen"}
                     >
                         <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span className="hidden lg:inline">NOC</span>
+                        <span className="hidden lg:inline">FULLSCREEN</span>
                     </button>
                 </div>
             </div>

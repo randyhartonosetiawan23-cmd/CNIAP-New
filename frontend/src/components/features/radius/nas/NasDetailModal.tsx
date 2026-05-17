@@ -1,8 +1,8 @@
-// [2026-05-16] engineer@sistem.id
-// CHANGE  : Hardened real-time telemetry visual feedback and finalized Industrial Stealth design consistency.
-// REASON  : Reverted RX/TX swap (In=RX, Out=TX) and added active pulse animations to prove data is live/syncing.
-// IMPACT  : NAS observability interface, telemetry accuracy, and UX responsiveness.
-// REF     : NOC-FINAL-TELEMETRY-SYNC
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Migrated tab and sync icons to completely unique Carbon icons that do not clash with sidebar navigation.
+// REASON  : User requirement to eliminate cognitive overlap/confusion between the main sidebar and modal view tabs.
+// IMPACT  : NAS Detail modal tab icons, sync status indicators, visual telemetry consistency.
+// REF     : ICON-UNIQUENESS-STEALTH
 
 "use client";
 
@@ -19,17 +19,14 @@ import {
 import {
     Close,
     Information,
-    Network_4,
-    DataBase,
-    ChartLine,
     Catalog,
-    Globe,
-    Time,
     ArrowUpRight,
     ArrowDownLeft,
     RecentlyViewed,
-    Warning,
-    CheckmarkFilled
+    CheckmarkFilled,
+    Renew,
+    Calendar,
+    Search
 } from '@carbon/icons-react';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
@@ -145,7 +142,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     }
 
     const wanIfaces = React.useMemo(() => {
-        const info = liveNas?.interface_info as Record<string, any> | undefined;
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Replaced loose 'any' cast with type-safe 'unknown' in interface_info parsing.
+        // REASON  : Eliminate 'any' type to satisfy strict Zero-Warning Standard (Rule 11 & 12).
+        // IMPACT  : NasDetailModal.tsx WAN interface parsing
+        const info = liveNas?.interface_info as Record<string, unknown> | undefined;
         if (!info) return [];
         
         const tagsRegistry = (info.interface_tags as Record<string, string[]>) || {};
@@ -163,7 +164,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     const handleUpdateInterfaceTags = React.useCallback((ifaceName: string, tag: string) => {
         if (!liveNas?.id) return;
         const targetId = liveNas.id;
-        const info = (liveNas.interface_info as Record<string, any>) || {};
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Replaced loose 'any' cast with type-safe 'unknown' in interface_info parsing.
+        // REASON  : Eliminate 'any' type to satisfy strict Zero-Warning Standard (Rule 11 & 12).
+        // IMPACT  : NasDetailModal.tsx interface tags update
+        const info = (liveNas.interface_info as Record<string, unknown>) || {};
         const tagsRegistry = (info.interface_tags as Record<string, string[]>) || {};
         
         // If interface not in registry yet, initialize it with current derived tags
@@ -210,7 +215,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     }, [liveNas?.interfaces]);
 
     const renderInterfaceTags = React.useCallback((name: string) => {
-        const info = (liveNas?.interface_info as Record<string, any>) || {};
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Replaced loose 'any' cast with type-safe 'unknown' in interface_info parsing.
+        // REASON  : Eliminate 'any' type to satisfy strict Zero-Warning Standard (Rule 11 & 12).
+        // IMPACT  : NasDetailModal.tsx interface tags render
+        const info = (liveNas?.interface_info as Record<string, unknown>) || {};
         const tagsRegistry = (info.interface_tags as Record<string, string[]>) || {};
         
         let tags = tagsRegistry[name];
@@ -229,8 +238,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             key={tag}
                             onClick={() => handleUpdateInterfaceTags(name, tag)}
                             className={cn(
-                                "px-1.5 py-0.2 rounded text-[8px] font-black uppercase tracking-tighter border transition-all hover:brightness-125",
-                                tag === 'WAN' ? "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" :
+                                "px-1.5 py-0.2 rounded-[2px] text-[8px] font-black uppercase tracking-tighter border transition-all hover:brightness-125",
+                                tag === 'WAN' ? "bg-sky-500/10 text-sky-400 border-sky-500/20" :
                                 tag === 'Local/LAN' ? "bg-zinc-800/40 text-zinc-500 border-zinc-700/30" :
                                 tag.startsWith('VLAN') ? "bg-purple-500/10 text-purple-400 border-purple-500/20" :
                                 tag === 'SFP' ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
@@ -250,7 +259,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                         <button
                             key={role}
                             onClick={() => handleUpdateInterfaceTags(name, role)}
-                            className="text-[7px] font-bold text-zinc-500 hover:text-zinc-300 border border-zinc-800 px-1 rounded-sm hover:bg-zinc-900 transition-colors"
+                            className="text-[7px] font-bold text-zinc-500 hover:text-zinc-300 border border-zinc-800 px-1 rounded-[2px] hover:bg-zinc-900 transition-colors"
                         >
                             +{role}
                         </button>
@@ -280,6 +289,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
             header: 'Interface',
             accessorKey: 'name',
             sortable: true,
+            className: 'w-full',
             cell: (row) => (
                 <div className="flex flex-col gap-0.5">
                     <span className="font-bold text-zinc-200 text-[11px]">{row.name}</span>
@@ -445,11 +455,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
     const navTabs = [
         { id: 'overview', label: 'Overview', icon: <Information size={14} /> },
-        { id: 'network', label: 'Interfaces', icon: <Network_4 size={14} /> },
-        { id: 'intelligence', label: 'Analytics', icon: <ChartLine size={14} /> },
-        { id: 'dns', label: 'DNS', icon: <Globe size={14} /> },
-        { id: 'inventory', label: 'Inventory', icon: <DataBase size={14} /> },
-        { id: 'logs', label: 'Logs', icon: <Catalog size={14} /> }
+        { id: 'network', label: 'Interfaces', icon: <Renew size={14} /> },
+        { id: 'intelligence', label: 'Analytics', icon: <Calendar size={14} /> },
+        { id: 'dns', label: 'DNS', icon: <Search size={14} /> },
+        { id: 'inventory', label: 'Inventory', icon: <Catalog size={14} /> },
+        { id: 'logs', label: 'Logs', icon: <RecentlyViewed size={14} /> }
     ];
 
     return (
@@ -469,7 +479,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                         </span>
                     </div>
                     <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1 bg-zinc-950/80 px-1.5 py-0.5 rounded border border-zinc-800/80 shadow-inner">
+                        <div className="flex items-center gap-1 bg-zinc-950/80 px-1.5 py-0.5 rounded-[2px] border border-zinc-800/80 shadow-inner">
                             <span className="text-[8px] font-bold text-zinc-500 px-1">Sync:</span>
                             {(['30', '45', '60'] as const).map(mode => (
                                 <button
@@ -477,7 +487,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     type="button"
                                     onClick={() => setRefreshMode(mode)}
                                     className={cn(
-                                        "px-1.5 py-0.2 rounded text-[8px] font-bold transition-all",
+                                        "px-1.5 py-0.2 rounded-[2px] text-[8px] font-bold transition-all",
                                         refreshMode === mode 
                                             ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" 
                                             : "text-zinc-500 hover:text-zinc-300"
@@ -487,26 +497,26 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                 </button>
                             ))}
                         </div>
-                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded">
+                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded-[2px]">
                             <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
                         </DialogClose>
                     </div>
                 </div>
 
                 <div className="flex flex-col h-[600px] max-h-[calc(90vh-40px)]">
-                    <div className="bg-[#0c0c0e] border-b border-zinc-900 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10">
+                    <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
                         {navTabs.map(tab => (
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id)}
                                 className={cn(
-                                    "flex items-center gap-2.5 px-3.5 py-1.5 text-[11.5px] font-semibold tracking-tight transition-all rounded-md shrink-0",
+                                    "flex items-center gap-2.5 px-4 text-[11px] font-bold tracking-wide transition-colors rounded-none shrink-0 relative outline-none select-none",
                                     activeTab === tab.id
-                                        ? "bg-zinc-800/80 border border-zinc-700/50 text-zinc-100"
-                                        : "border border-transparent text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/50"
+                                        ? "bg-[#0c0c0e] border border-zinc-800 border-b-transparent text-zinc-100 h-[32px] z-20 -mb-[1px]"
+                                        : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20 h-[32px] -mb-[1px]"
                                 )}
                             >
-                                <span className={cn("transition-colors", activeTab === tab.id ? "text-cyan-500" : "text-zinc-600")}>
+                                <span className={cn("transition-colors", activeTab === tab.id ? "text-sky-400" : "text-zinc-600")}>
                                     {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; stroke?: number }>, { size: 12 })}
                                 </span>
                                 {tab.label}
@@ -595,7 +605,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         <div className="flex items-center justify-between mb-1">
                                             <span className="text-[11px] font-bold text-zinc-400">SNMP Configuration</span>
                                             <span className={cn(
-                                                "text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded border",
+                                                "text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-[2px] border",
                                                 liveNas.snmp_version === 'v3'
                                                     ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                                                     : 'text-zinc-500 bg-zinc-800/50 border-zinc-700/30'
@@ -660,14 +670,14 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                 <span className="text-[11px] font-bold text-zinc-300">Live Traffic Intelligence</span>
                                             </div>
                                             {liveNas.last_seen && (
-                                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded">
-                                                    <Time size={10} className="text-zinc-500" />
+                                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded-[2px]">
+                                                    <RecentlyViewed size={10} className="text-zinc-500" />
                                                     <span className="text-[9px] font-bold text-zinc-500">Synced {format(new Date(liveNas.last_seen), 'HH:mm:ss')}</span>
                                                 </div>
                                             )}
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
-                                            <div className="p-4 bg-zinc-900/40 border border-zinc-800/50 rounded-xl group hover:border-emerald-500/20 transition-all relative overflow-hidden">
+                                            <div className="p-4 bg-zinc-900/40 border border-zinc-800/50 rounded-[3px] group hover:border-emerald-500/20 transition-all relative overflow-hidden">
                                                 <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
                                                     <ArrowDownLeft size={24} className="text-emerald-500" />
                                                 </div>
@@ -678,7 +688,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                     {formatThroughput(activeRxBps)}
                                                 </div>
                                             </div>
-                                            <div className="p-4 bg-zinc-900/40 border border-zinc-800/50 rounded-xl group hover:border-blue-500/20 transition-all relative overflow-hidden">
+                                            <div className="p-4 bg-zinc-900/40 border border-zinc-800/50 rounded-[3px] group hover:border-blue-500/20 transition-all relative overflow-hidden">
                                                 <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
                                                     <ArrowUpRight size={24} className="text-blue-500" />
                                                 </div>
@@ -751,13 +761,13 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                             {ledgerData.length === 0 ? (
-                                                <div className="col-span-full py-12 flex flex-col items-center justify-center border border-dashed border-zinc-800/50 rounded bg-zinc-900/5">
+                                                <div className="col-span-full py-12 flex flex-col items-center justify-center border border-dashed border-zinc-800/50 rounded-[2px] bg-zinc-900/5">
                                                     <RecentlyViewed size={24} className="text-zinc-800/50 mb-2" />
                                                     <span className="text-[10px] font-bold text-zinc-600">No telemetry data for {selectedLedgerYear}</span>
                                                 </div>
                                             ) : (
                                                 ledgerData.map((row, idx) => (
-                                                    <div key={idx} className="p-3 bg-zinc-900/30 border border-zinc-900/50 rounded-lg space-y-3 group hover:border-zinc-700/50 transition-all shadow-sm">
+                                                    <div key={idx} className="p-3 bg-zinc-900/30 border border-zinc-900/50 rounded-[3px] space-y-3 group hover:border-zinc-700/50 transition-all shadow-sm">
                                                         <div className="flex items-center justify-between border-b border-zinc-800/50 pb-2">
                                                             <span className="text-[11px] font-bold text-zinc-300">{row.month}</span>
                                                             <span className="text-[10px] font-bold text-zinc-500 tabular-nums">{formatBytes(row.total)}</span>
@@ -804,7 +814,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between px-1">
                                             <h4 className="text-[11.5px] font-bold text-zinc-400">Throughput & SLA Analytics</h4>
-                                            <div className="flex items-center gap-2 px-2 py-0.5 bg-emerald-500/5 border border-emerald-500/10 rounded-sm">
+                                            <div className="flex items-center gap-2 px-2 py-0.5 bg-emerald-500/5 border border-emerald-500/10 rounded-[2px]">
                                                 <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
                                                 <span className="text-[9px] font-black text-emerald-500/80 tracking-tight">Live Telemetry</span>
                                             </div>

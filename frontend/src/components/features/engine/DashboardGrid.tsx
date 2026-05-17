@@ -409,22 +409,6 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
             {/* NOC Intelligence Center - Unified Alerting */}
             <NOCIntelligenceBar />
 
-            {/* Floating Exit NOC Mode Button (Theater Mode Only) */}
-            {isTheaterMode && (
-                <div className="fixed top-6 right-6 z-[100] animate-in fade-in slide-in-from-top-4 duration-700">
-                    <Button
-                        onClick={() => toggleTheaterMode()}
-                        variant="ghost"
-                        className="h-10 pl-2 pr-4 rounded-none bg-background/40 backdrop-blur-xl border border-border text-foreground-muted hover:text-foreground hover:bg-surface-1 transition-all duration-500 gap-3 group"
-                    >
-                        <div className="flex items-center justify-center w-6 h-6 rounded-none bg-foreground/5 group-hover:bg-foreground/10 transition-colors border border-border">
-                             <Minimize className="w-3 h-3 text-foreground-muted group-hover:text-foreground transition-colors" />
-                        </div>
-                        <span className="text-[10px] font-bold tracking-widest uppercase">EXIT VIEW</span>
-                    </Button>
-                </div>
-            )}
-
             {/* Tabs Navigation - Hidden in Theater Mode */}
             {!isTheaterMode && (
                 <div className="mb-6">

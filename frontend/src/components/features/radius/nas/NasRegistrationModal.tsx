@@ -1,8 +1,8 @@
-// [2026-05-15] Antigravity / engineer@sistem.id
-// CHANGE  : Migrated NasRegistrationModal from @tabler/icons-react → @carbon/icons-react
-// REASON  : ADR-008 Total Carbon compliance
-// IMPACT  : NAS registration modal icons
-// REF     : ADR-008
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Updated tab/field icons to unique Carbon icons (UserAccess, Events, Workspace, Password, BareMetalServer) and optimized content padding to p-6.
+// REASON  : Eliminate icon overlap with sidebar; enhance visual density and professional enterprise alignment.
+// IMPACT  : NAS registration/edit modal tabs, field layouts, and overall layout density.
+// REF     : ICON-UNIQUENESS-STEALTH
 
 "use client";
 
@@ -21,16 +21,18 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Label } from "@/components/ui/Label";
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
 import {
-    DataBase,
     Warning,
     Close,
-    Security,
-    Meter,
-    Location,
+    UserAccess,
+    MeterAlt,
+    Information,
+    Workspace,
     View,
     ViewOff,
-    Network_2
+    BareMetalServer,
+    Password
 } from '@carbon/icons-react';
+import { InfoTooltip } from '@/components/ui/Tooltip';
 import type { NasCreate, Site } from '@/types';
 
 interface IndustrialFieldProps {
@@ -38,17 +40,27 @@ interface IndustrialFieldProps {
     error?: string;
     children: React.ReactNode;
     className?: string;
+    tooltip?: string;
 }
 
-const IndustrialField = ({ label, error, children, className }: IndustrialFieldProps) => {
+const IndustrialField = ({ label, error, children, className, tooltip }: IndustrialFieldProps) => {
     return (
-        <div className={cn("flex flex-col gap-1", className)}>
-            <div className="flex items-center justify-between px-1">
-                <label className="text-[10px] font-bold text-zinc-400 tracking-tight">
-                    {label}
-                </label>
+        <div className={cn("flex flex-col gap-0.5", className)}>
+            <div className="flex items-center justify-between px-1 mb-0.5">
+                <div className="flex items-center gap-1.5">
+                    <label className="text-[10px] font-bold text-zinc-400 tracking-wide">
+                        {label}
+                    </label>
+                    {tooltip && (
+                        <InfoTooltip content={tooltip}>
+                            <span className="text-zinc-500 hover:text-zinc-300 cursor-help transition-colors select-none">
+                                <Information size={12} />
+                            </span>
+                        </InfoTooltip>
+                    )}
+                </div>
                 {error && (
-                    <span className="text-[9px] font-bold text-rose-500">
+                    <span className="text-[9px] font-bold text-rose-500 tracking-wide">
                         Error
                     </span>
                 )}
@@ -193,9 +205,9 @@ export function NasRegistrationModal({
     };
 
     const navTabs = [
-        { id: 'core', label: 'RADIUS Config', icon: <Security size={14} /> },
-        { id: 'monitoring', label: 'SNMP & Health', icon: <Meter size={14} /> },
-        { id: 'inventory', label: 'Deployment Info', icon: <Location size={14} /> }
+        { id: 'core', label: 'RADIUS Config', icon: <UserAccess size={14} /> },
+        { id: 'monitoring', label: 'SNMP & Health', icon: <MeterAlt size={14} /> },
+        { id: 'inventory', label: 'Deployment Info', icon: <Workspace size={14} /> }
     ];
 
     return (
@@ -208,10 +220,10 @@ export function NasRegistrationModal({
                 <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
                         <div className={cn(
-                            "w-5 h-5 bg-zinc-800 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner",
-                            isEditing && "animate-heartbeat text-emerald-500 border-emerald-500/20"
+                            "w-5 h-5 bg-zinc-900 flex items-center justify-center rounded-[2px] border shadow-inner",
+                            isEditing ? "text-emerald-500 border-emerald-500/30" : "text-zinc-500 border-zinc-800"
                         )}>
-                            <Network_2 size={14} />
+                            <BareMetalServer size={12} />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
                             {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add new NAS registry'}
@@ -224,22 +236,23 @@ export function NasRegistrationModal({
                     </div>
                 </div>
 
-                <div className="flex h-[600px]">
-                    {/* Industrial Zinc Rail */}
-                    <div className="w-52 bg-[#0c0c0e] border-r border-zinc-900/80 p-1.5 flex flex-col gap-0.5">
+                <div className="flex flex-col h-[600px] max-h-[calc(90vh-40px)]">
+                    {/* Top Tab Bar - Premium Folder Tab Geometry */}
+                    <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
                         {navTabs.map(tab => (
                             <button
                                 key={tab.id}
+                                type="button"
                                 onClick={() => setActiveTab(tab.id)}
                                 className={cn(
-                                    "flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold transition-all border-l-2 active:scale-[0.98]",
-                                    activeTab === tab.id 
-                                        ? "bg-zinc-900/50 border-zinc-300 text-zinc-100" 
-                                        : "border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30"
+                                    "flex items-center gap-2.5 px-4 text-[11px] font-bold tracking-wide transition-colors rounded-none shrink-0 relative outline-none select-none",
+                                    activeTab === tab.id
+                                        ? "bg-[#0c0c0e] border border-zinc-800 border-b-transparent text-zinc-100 h-[32px] z-20 -mb-[1px]"
+                                        : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20 h-[32px] -mb-[1px]"
                                 )}
                             >
-                                <span className={cn("transition-colors", activeTab === tab.id ? "text-zinc-100" : "text-zinc-600")}>
-                                    {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; stroke?: number }>, { size: 14, stroke: 2.5 })}
+                                <span className={cn("transition-colors", activeTab === tab.id ? "text-sky-400" : "text-zinc-600")}>
+                                    {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; stroke?: number }>, { size: 12 })}
                                 </span>
                                 {tab.label}
                             </button>
@@ -247,8 +260,8 @@ export function NasRegistrationModal({
                     </div>
 
                     {/* Content Area */}
-                    <div className="flex-1 flex flex-col bg-zinc-950">
-                        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                    <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
+                        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
                             {formError && (
                                 <div className="mb-6 p-3 bg-rose-500/5 border border-rose-500/20 flex items-center gap-3">
                                     <Warning size={16} className="text-rose-500" />
@@ -259,7 +272,11 @@ export function NasRegistrationModal({
                             <TabPanel value="core" activeTab={activeTab}>
                                 <div className="space-y-6">
                                     <div className="grid grid-cols-2 gap-6">
-                                        <IndustrialField label="Address (IP/FQDN)" error={fieldErrors.nasname}>
+                                        <IndustrialField 
+                                            label="Address (IP/FQDN)" 
+                                            error={fieldErrors.nasname}
+                                            tooltip="IP address or fully qualified domain name of the NAS device (e.g. 10.10.10.254 or core-router-01.local)."
+                                        >
                                             <Input
                                                 placeholder="e.g., 10.10.10.254 or core-router-01.local"
                                                 value={formData.nasname || ''}
@@ -267,7 +284,11 @@ export function NasRegistrationModal({
                                                 className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded-none font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
                                             />
                                         </IndustrialField>
-                                        <IndustrialField label="Identity (Short Name)" error={fieldErrors.shortname}>
+                                        <IndustrialField 
+                                            label="Identity (Short Name)" 
+                                            error={fieldErrors.shortname}
+                                            tooltip="A unique, short identifier for the NAS used in RADIUS logs and metrics (e.g. Router-Core-01)."
+                                        >
                                             <Input
                                                 placeholder="Router-Core-01"
                                                 value={formData.shortname || ''}
@@ -278,7 +299,11 @@ export function NasRegistrationModal({
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-6">
-                                        <IndustrialField label="Vendor Profile" error={fieldErrors.type}>
+                                        <IndustrialField 
+                                            label="Vendor Profile" 
+                                            error={fieldErrors.type}
+                                            tooltip="The dictionary profile matching your hardware vendor. Used for custom RADIUS attributes."
+                                        >
                                             <div className="space-y-2">
                                                 <Select
                                                     value={isCustomType ? 'custom' : (formData.type || 'mikrotik')}
@@ -315,7 +340,10 @@ export function NasRegistrationModal({
                                                 )}
                                             </div>
                                         </IndustrialField>
-                                        <IndustrialField label="RADIUS Port">
+                                        <IndustrialField 
+                                            label="RADIUS Port"
+                                            tooltip="The UDP port for RADIUS authentication. Default standard is 1812."
+                                        >
                                             <Input
                                                 type="number"
                                                 value={formData.ports || 1812}
@@ -325,7 +353,11 @@ export function NasRegistrationModal({
                                         </IndustrialField>
                                     </div>
 
-                                    <IndustrialField label="Shared Secret" error={fieldErrors.secret}>
+                                    <IndustrialField 
+                                        label="Shared Secret" 
+                                        error={fieldErrors.secret}
+                                        tooltip="The cryptographic secret key shared between this NAS and the RADIUS server. Must be identical on both sides."
+                                    >
                                         <div className="relative">
                                             <Input
                                                 type={showSecret ? "text" : "password"}
@@ -349,7 +381,10 @@ export function NasRegistrationModal({
                             <TabPanel value="monitoring" activeTab={activeTab}>
                                 <div className="space-y-6">
                                     <div className="grid grid-cols-2 gap-6">
-                                        <IndustrialField label="SNMP Version">
+                                        <IndustrialField 
+                                            label="SNMP Version"
+                                            tooltip="SNMP version for querying system health and metrics. SNMPv3 is highly recommended for secure production environments."
+                                        >
                                             <Select
                                                 value={formData.snmp_version || 'v2c'}
                                                 onValueChange={(val) => handleChange('snmp_version', val)}
@@ -364,7 +399,10 @@ export function NasRegistrationModal({
                                                 </SelectContent>
                                             </Select>
                                         </IndustrialField>
-                                        <IndustrialField label="SNMP Port">
+                                        <IndustrialField 
+                                            label="SNMP Port"
+                                            tooltip="The UDP port used for sending SNMP query requests. The industrial standard port is 161."
+                                        >
                                             <Input
                                                 type="number"
                                                 value={formData.snmp_port || 161}
@@ -373,7 +411,10 @@ export function NasRegistrationModal({
                                             />
                                         </IndustrialField>
                                     </div>
-                                    <IndustrialField label="Read Community">
+                                    <IndustrialField 
+                                        label="Read Community"
+                                        tooltip="SNMP v1/v2c Read-Only community password string. Standard default is usually 'public'."
+                                    >
                                         <div className="relative">
                                             <Input
                                                 value={formData.community || ''}
@@ -382,19 +423,22 @@ export function NasRegistrationModal({
                                                 placeholder={formData.snmp_version === 'v3' ? "Not used in v3" : "e.g., public"}
                                                 disabled={formData.snmp_version === 'v3'}
                                             />
-                                            <DataBase className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" size={14} />
+                                            <Password className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" size={14} />
                                         </div>
                                     </IndustrialField>
 
                                     {formData.snmp_version === 'v3' && (
                                         <div className="space-y-6 pt-6 border-t border-zinc-900 animate-in fade-in slide-in-from-top-2 duration-300">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <Security size={14} className="text-amber-500" />
+                                                <UserAccess size={14} className="text-amber-500" />
                                                 <span className="text-[10px] font-black text-amber-500 ">SNMPv3 Security Model (USM)</span>
                                             </div>
 
                                             <div className="grid grid-cols-1 gap-6">
-                                                <IndustrialField label="Security Name (Username)">
+                                                <IndustrialField 
+                                                    label="Security Name (Username)"
+                                                    tooltip="SNMPv3 USM username/security name configured on the target NAS hardware."
+                                                >
                                                     <Input
                                                         placeholder="e.g., snmp-admin"
                                                         value={formData.snmp_security_name || ''}
@@ -405,7 +449,10 @@ export function NasRegistrationModal({
                                             </div>
 
                                             <div className="grid grid-cols-2 gap-6">
-                                                <IndustrialField label="Authentication Protocol">
+                                                <IndustrialField 
+                                                    label="Authentication Protocol"
+                                                    tooltip="Hash algorithm used for authentication packets in SNMPv3. SHA is the standard recommended protocol."
+                                                >
                                                     <Select
                                                         value={formData.snmp_auth_protocol || 'SHA'}
                                                         onValueChange={(val) => handleChange('snmp_auth_protocol', val)}
@@ -423,7 +470,10 @@ export function NasRegistrationModal({
                                                         </SelectContent>
                                                     </Select>
                                                 </IndustrialField>
-                                                <IndustrialField label="Authentication Password">
+                                                <IndustrialField 
+                                                    label="Authentication Password"
+                                                    tooltip="The secret key/password used to verify authenticity under the USM model."
+                                                >
                                                     <div className="relative">
                                                         <Input
                                                             type={showSnmpAuthPass ? "text" : "password"}
@@ -444,7 +494,10 @@ export function NasRegistrationModal({
                                             </div>
 
                                             <div className="grid grid-cols-2 gap-6">
-                                                <IndustrialField label="Privacy Protocol (Encryption)">
+                                                <IndustrialField 
+                                                    label="Privacy Protocol (Encryption)"
+                                                    tooltip="Symmetric encryption algorithm used to encrypt SNMPv3 packet payload. AES-128 is highly recommended."
+                                                >
                                                     <Select
                                                         value={formData.snmp_priv_protocol || 'AES'}
                                                         onValueChange={(val) => handleChange('snmp_priv_protocol', val)}
@@ -460,7 +513,10 @@ export function NasRegistrationModal({
                                                         </SelectContent>
                                                     </Select>
                                                 </IndustrialField>
-                                                <IndustrialField label="Privacy Password">
+                                                <IndustrialField 
+                                                    label="Privacy Password"
+                                                    tooltip="The secret key/password used to encrypt and decrypt the SNMPv3 payload."
+                                                >
                                                     <div className="relative">
                                                         <Input
                                                             type={showSnmpPrivPass ? "text" : "password"}
@@ -508,7 +564,10 @@ export function NasRegistrationModal({
                             <TabPanel value="inventory" activeTab={activeTab}>
                                 <div className="space-y-6">
                                     <div className="grid grid-cols-2 gap-6">
-                                        <IndustrialField label="Deployment Site">
+                                        <IndustrialField 
+                                            label="Deployment Site"
+                                            tooltip="The physical campus site or data center branch where this NAS hardware is physically deployed."
+                                        >
                                             <Select
                                                 value={String(formData.site_id || 'null')}
                                                 onValueChange={(val) => handleChange('site_id', val === 'null' ? null : Number(val))}
@@ -522,7 +581,10 @@ export function NasRegistrationModal({
                                                 </SelectContent>
                                             </Select>
                                         </IndustrialField>
-                                        <IndustrialField label="Rack Location">
+                                        <IndustrialField 
+                                            label="Rack Location"
+                                            tooltip="The physical cabinet/rack unit inside the server room housing this hardware."
+                                        >
                                             <Select
                                                 value={String(formData.rack_id || 'null')}
                                                 onValueChange={(val) => handleChange('rack_id', val === 'null' ? null : Number(val))}
@@ -541,7 +603,10 @@ export function NasRegistrationModal({
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-6">
-                                        <IndustrialField label="Room / Zone">
+                                        <IndustrialField 
+                                            label="Room / Zone"
+                                            tooltip="The specific network closet room or logical firewall/distribution zone."
+                                        >
                                             <Select
                                                 value={String(formData.room_id || 'null')}
                                                 onValueChange={(val) => handleChange('room_id', val === 'null' ? null : Number(val))}
@@ -555,7 +620,10 @@ export function NasRegistrationModal({
                                                 </SelectContent>
                                             </Select>
                                         </IndustrialField>
-                                        <IndustrialField label="Operational Role (Description)">
+                                        <IndustrialField 
+                                            label="Operational Role (Description)"
+                                            tooltip="Descriptive note outlining the primary role of this device (e.g. Core Gateway, Branch Distribution AP)."
+                                        >
                                             <Input
                                                 placeholder="e.g. Core Gateway, Branch AP, etc."
                                                 value={formData.description || ''}
@@ -566,7 +634,10 @@ export function NasRegistrationModal({
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-6">
-                                        <IndustrialField label="Rack Position (U)">
+                                        <IndustrialField 
+                                            label="Rack Position (U)"
+                                            tooltip="The precise vertical server Rack Unit slot where this device is installed (commonly 1 to 48)."
+                                        >
                                             <Input
                                                 type="number"
                                                 min={1}
@@ -577,7 +648,10 @@ export function NasRegistrationModal({
                                                 className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200"
                                             />
                                         </IndustrialField>
-                                        <IndustrialField label="Rack Face">
+                                        <IndustrialField 
+                                            label="Rack Face"
+                                            tooltip="Indicates whether the primary ports/control panel face the front or the rear of the network rack."
+                                        >
                                             <Select
                                                 value={formData.rack_face || 'front'}
                                                 onValueChange={(val) => handleChange('rack_face', val)}
@@ -594,7 +668,10 @@ export function NasRegistrationModal({
                                     </div>
 
                                     <div className="grid grid-cols-1 gap-6">
-                                        <IndustrialField label="Network Aliases">
+                                        <IndustrialField 
+                                            label="Network Aliases"
+                                            tooltip="A comma-separated list of secondary IP addresses or management MAC addresses mapped to this device."
+                                        >
                                             <Input
                                                 placeholder="Comma separated IP/MAC..."
                                                 value={formData.aliases ? formData.aliases.join(', ') : ''}
@@ -604,7 +681,10 @@ export function NasRegistrationModal({
                                         </IndustrialField>
                                     </div>
 
-                                    <IndustrialField label="Administrative Notes">
+                                    <IndustrialField 
+                                        label="Administrative Notes"
+                                        tooltip="General administrative commentary, hardware revisions, or manual notes for engineers."
+                                    >
                                         <textarea
                                             placeholder="Hardware revision, maintenance history, or operational notes..."
                                             value={formData.comment || ''}

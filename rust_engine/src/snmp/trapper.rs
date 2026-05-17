@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
-use std::io::{Read, Write};
-use std::net::TcpStream;
 use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 
-// [2026-05-16] Antigravity
-// CHANGE  : Implemented Zabbix Trapper client for Rust Engine.
-// REASON  : Enables pushing real-time telemetry from Rust to Zabbix port 10051
-//           without active polling from Zabbix side.
-// IMPACT  : snmp/trapper.rs, Unified Telemetry Pipeline.
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Modernized ZabbixTrapper to use tokio::net::TcpStream and tokio::io asinkron primitives.
+// REASON  : Prevents blocking operations (like standard sync TcpStream::connect) from stalling the Tokio thread pool executor.
+// IMPACT  : snmp/trapper.rs, SNMP dynamic polling task loop
+// REF     : none
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct TrapperData {
@@ -32,7 +32,7 @@ impl ZabbixTrapper {
         Self { server, port }
     }
 
-    pub fn send_batch(&self, data: Vec<TrapperData>) -> Result<(), String> {
+    pub async fn send_batch(&self, data: Vec<TrapperData>) -> Result<(), String> {
         if data.is_empty() {
             return Ok(());
         }
@@ -56,18 +56,22 @@ impl ZabbixTrapper {
         // JSON body
         full_payload.extend_from_slice(payload.as_bytes());
 
-        let mut stream = TcpStream::connect(format!("{}:{}", self.server, self.port))
-            .map_err(|e| format!("Failed to connect to Zabbix: {}", e))?;
-        
-        stream.set_write_timeout(Some(Duration::from_secs(5))).ok();
-        stream.set_read_timeout(Some(Duration::from_secs(5))).ok();
+        // Asynchronous, non-blocking TCP socket connect
+        let mut stream = tokio::time::timeout(
+            Duration::from_secs(5),
+            TcpStream::connect(format!("{}:{}", self.server, self.port))
+        )
+        .await
+        .map_err(|_| "Zabbix connection timeout".to_string())?
+        .map_err(|e| format!("Failed to connect to Zabbix: {}", e))?;
 
         stream.write_all(&full_payload)
+            .await
             .map_err(|e| format!("Failed to send data to Zabbix: {}", e))?;
 
-        // Zabbix returns a response, we should consume it to ensure success
+        // Zabbix returns a response, consume it to ensure success
         let mut response = Vec::new();
-        stream.read_to_end(&mut response).ok();
+        let _ = stream.read_to_end(&mut response).await;
         
         log::debug!("[trapper] Sent {} metrics to Zabbix", request.data.len());
         

@@ -1,6 +1,11 @@
 'use client';
 
-import { motion } from 'framer-motion';
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Overhauled Tabs.tsx with controlled/uncontrolled state, standard ARIA accessibility roles, and anti-jitter layout borders.
+// REASON  : Prevent vertical jitter/layout shifts on tab switch and enable accessibility standard WAI-ARIA compliance.
+// IMPACT  : UI Tabs component used in policy editors and profile screens.
+// REF     : NOC-TABS-ACCESSIBILITY-OPTIMIZATION
+
 import React, { useState } from 'react';
 import { cn } from "@/lib/utils";
 
@@ -8,24 +13,27 @@ import { cn } from "@/lib/utils";
 // TYPES
 // =============================================================================
 
-interface Tab {
+export interface Tab {
     id: string;
     label: string;
     icon?: React.ReactNode;
     badge?: number;
 }
 
-interface TabsProps {
+export interface TabsProps {
     tabs: Tab[];
+    value?: string;
+    onValueChange?: (value: string) => void;
     defaultTab?: string;
     onChange?: (tabId: string) => void;
     className?: string;
 }
 
-interface TabPanelProps {
+export interface TabPanelProps {
     children: React.ReactNode;
     value: string;
     activeTab: string;
+    className?: string;
 }
 
 // =============================================================================
@@ -35,50 +43,62 @@ interface TabPanelProps {
 /**
  * Tabs Component.
  *
- * Segmented control style tabs with animated slider.
+ * Segmented control style tabs with stable pure CSS selection indicator.
+ * Supports both controlled and uncontrolled states with zero-jitter border math.
  */
-export function Tabs({ tabs, defaultTab, onChange, className = '' }: TabsProps) {
-    const [activeTab, setActiveTab] = useState(defaultTab || tabs[0]?.id || '');
+export function Tabs({ tabs, value, onValueChange, defaultTab, onChange, className = '' }: TabsProps) {
+    const [localActiveTab, setLocalActiveTab] = useState(defaultTab || tabs[0]?.id || '');
+
+    const isControlled = value !== undefined;
+    const activeTab = isControlled ? value : localActiveTab;
 
     const handleTabChange = (tabId: string) => {
-        setActiveTab(tabId);
+        if (!isControlled) {
+            setLocalActiveTab(tabId);
+        }
+        onValueChange?.(tabId);
         onChange?.(tabId);
     };
 
     return (
-        <div className={`flex ${className}`}>
+        <div className={cn("flex", className)}>
             <div
-                className="inline-flex p-1 rounded-none border bg-surface-2 border-border"
+                role="tablist"
+                aria-label="Navigation Tabs"
+                className="inline-flex p-0.5 rounded-none border bg-zinc-950/40 border-zinc-800"
             >
-                {tabs.map((tab) => (
-                    <button
-                        key={tab.id}
-                        onClick={() => handleTabChange(tab.id)}
-                        className={cn(
-                            "relative px-4 py-2 text-xs font-bold tracking-tight transition-all rounded-none select-none focus-ring",
-                            activeTab === tab.id ? "text-primary" : "text-foreground-muted hover:text-foreground-secondary"
-                        )}
-                    >
-                        {activeTab === tab.id && (
-                            <motion.div
-                                layoutId="activeTab"
-                                className="absolute inset-0 rounded-none bg-primary/10 border-b-2 border-primary"
-                                transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                            />
-                        )}
-                        <span className="relative z-10 flex items-center gap-2">
-                            {tab.icon}
-                            {tab.label}
-                            {tab.badge !== undefined && tab.badge > 0 && (
-                                <span
-                                    className="px-1.5 py-0.5 text-[9px] font-bold rounded-none bg-primary text-primary-foreground"
-                                >
-                                    {tab.badge > 99 ? '99+' : tab.badge}
-                                </span>
+                {tabs.map((tab) => {
+                    const isSelected = activeTab === tab.id;
+                    return (
+                        <button
+                            key={tab.id}
+                            id={`tab-${tab.id}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={isSelected}
+                            aria-controls={`panel-${tab.id}`}
+                            onClick={() => handleTabChange(tab.id)}
+                            className={cn(
+                                "relative px-4 py-2 text-xs font-bold tracking-tight rounded-none select-none outline-none border-b-2 transition-all duration-150",
+                                isSelected 
+                                    ? "text-primary bg-primary/10 border-primary" 
+                                    : "text-zinc-500 border-transparent hover:text-zinc-300 hover:bg-zinc-900/10"
                             )}
-                        </span>
-                    </button>
-                ))}
+                        >
+                            <span className="relative z-10 flex items-center gap-2">
+                                {tab.icon}
+                                {tab.label}
+                                {tab.badge !== undefined && tab.badge > 0 && (
+                                    <span
+                                        className="px-1.5 py-0.5 text-[9px] font-bold rounded-none bg-primary text-primary-foreground"
+                                    >
+                                        {tab.badge > 99 ? '99+' : tab.badge}
+                                    </span>
+                                )}
+                            </span>
+                        </button>
+                    );
+                })}
             </div>
         </div>
     );
@@ -88,18 +108,19 @@ export function Tabs({ tabs, defaultTab, onChange, className = '' }: TabsProps) 
 // TAB PANEL COMPONENT
 // =============================================================================
 
-export function TabPanel({ children, value, activeTab }: TabPanelProps) {
-    if (value !== activeTab) return null;
-
+export function TabPanel({ children, value, activeTab, className }: TabPanelProps) {
+    const isSelected = value === activeTab;
+    if (!isSelected) return null;
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
+        <div 
+            id={`panel-${value}`}
+            role="tabpanel"
+            aria-labelledby={`tab-${value}`}
+            className={cn("w-full h-full focus-visible:outline-none", className)}
+            tabIndex={0}
         >
             {children}
-        </motion.div>
+        </div>
     );
 }
 

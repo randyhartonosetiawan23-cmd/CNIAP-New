@@ -1,8 +1,8 @@
-// [2026-05-07] Antigravity
-// CHANGE  : Created NasOperationalEvents component for high-density event monitoring
-// REASON  : Implements the "Event Layer" of the NOC interface modernization
-// IMPACT  : NAS management dashboard (Event Stream)
-// REF     : UI-NOC-EVENT-LAYER
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Replaced legacy heartbeat animations in log indicators with standard, gentle Tailwind animate-pulse.
+// REASON  : User requirement to replace scale heartbeat animations with standard, natural fade/glow transitions.
+// IMPACT  : NAS management dashboard (Event Stream) indicators.
+// REF     : NOC-UI-PULSE-NATURAL
 
 import React, { useState } from 'react';
 import { formatTimestamp } from '@/lib/formatters';
@@ -92,7 +92,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                                                 <div className="flex items-center gap-4">
                                                     <div className={cn(
                                                          "w-1.5 h-1.5 rounded-full",
-                                                         isAccept ? "bg-emerald-500 animate-heartbeat" : "bg-rose-500"
+                                                         isAccept ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.3)] animate-pulse" : "bg-rose-500"
                                                      )} />
                                                      <div className="flex flex-col">
                                                          <div className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                                         <div className="flex items-center gap-4">
                                             <div className={cn(
                                                  "w-1.5 h-1.5 rounded-full",
-                                                 isStart ? "bg-blue-500 animate-heartbeat" : "bg-zinc-700"
+                                                 isStart ? "bg-blue-500 shadow-[0_0_6px_rgba(59,130,246,0.3)] animate-pulse" : "bg-zinc-700"
                                              )} />
                                              <div className="flex flex-col">
                                                  <div className="flex items-center gap-2">
