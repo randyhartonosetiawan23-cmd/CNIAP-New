@@ -3,6 +3,12 @@
 [ZERO-TRUST] Comprehensive audit trail for compliance
 """
 
+# [2026-05-17] engineer@sistem.id
+# CHANGE  : Imported datetime at runtime instead of hiding it behind TYPE_CHECKING.
+# REASON  : Pydantic v2 requires datetime to be available in module globals at runtime for rebuilding model schemas, otherwise it throws PydanticUserError.
+# IMPACT  : app/domains/observability/schemas/audit_schema.py
+# REF     : none
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
@@ -12,9 +18,6 @@ from pydantic import (
     Field,
     field_validator,
 )
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 # ==============================================================================
 # ENUMS
