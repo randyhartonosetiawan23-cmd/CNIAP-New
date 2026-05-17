@@ -275,11 +275,9 @@ impl FlowAggregator {
 
         // 3. Batch HSET updates into a single pipeline
         let mut pipeline_updates = Vec::new();
-        for item in resolved_nas {
-            if let Some((nas_id, bps)) = item {
-                let flows_key = format!("telemetry:nas:{}:flows", nas_id);
-                pipeline_updates.push((flows_key, "traffic_out_bps".to_string(), bps.to_string()));
-            }
+        for (nas_id, bps) in resolved_nas.into_iter().flatten() {
+            let flows_key = format!("telemetry:nas:{}:flows", nas_id);
+            pipeline_updates.push((flows_key, "traffic_out_bps".to_string(), bps.to_string()));
         }
 
         // 4. Execute HSET pipeline asynchronously

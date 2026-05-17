@@ -78,12 +78,28 @@ impl SnmpV3Client {
             .await
             .map_err(|e| format!("Failed to connect to SNMP agent {}: {}", self.agent_addr, e))?;
 
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Optimized SNMPv3 GET queries to execute concurrently using futures_util::future::join_all.
+        // REASON  : Prevents sequential head-of-line blocking when querying multiple target OIDs over high-latency WAN links.
+        // IMPACT  : SnmpV3Client::get_oids
+        // REF     : none
         let mut results = Vec::new();
+        let mut futures = Vec::new();
+        
         for oid_str in oids {
             let parsed_oid = oid_str.parse().map_err(|e| format!("Invalid OID {}: {}", oid_str, e))?;
-            match client.get(&parsed_oid).await {
+            let client_ref = &client;
+            futures.push(async move {
+                let res = client_ref.get(&parsed_oid).await;
+                (oid_str.to_string(), res)
+            });
+        }
+        
+        let joined = futures_util::future::join_all(futures).await;
+        for (oid_str, res) in joined {
+            match res {
                 Ok(response) => {
-                    results.push((oid_str.to_string(), format!("{:?}", response.value)));
+                    results.push((oid_str, format!("{:?}", response.value)));
                 },
                 Err(e) => {
                     error!("[snmpv3] GET error for OID {}: {}", oid_str, e);

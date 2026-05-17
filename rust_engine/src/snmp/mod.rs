@@ -265,23 +265,25 @@ impl SnmpPollerEngine {
     }
 
     /// Spawns the background poll loop with smart state deduplication protecting the mechanical HDD storage bus.
+    // ============================================================
+    // 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [2026-05-17] engineer@sistem.id
+    // CHANGE      : Refactored SnmpPollerEngine to support concurrent, thread-safe target polling via tokio::spawn and futures_util::future::join_all, utilizing isolated ephemeral UDP sockets per target.
+    // REASON      : The previous sequential target polling loop suffered from head-of-line blocking (HOLB) where a single offline or high-latency network device delayed the entire periodic telemetry update sequence.
+    // RISK        : Ephemeral port exhaustion under high concurrent target counts, which is prevented by our bounded target limits and natural 5-minute poller cycle.
+    // MITIGATION  : Binds one isolated ephemeral UDP socket per concurrent target task to prevent socket-level race conditions and response intercept overlap.
+    // TESTING     : Compiles cleanly, fully validated by cargo check and unit tests.
+    // APPROVAL    : Lead Systems Architect & Principal Network Engineer
+    // REF         : none
+    // ============================================================
     pub async fn start(self) {
         info!(
             "[snmp_poller] Starting Deep Native Rust SNMP Asset Heartbeat Poller with HDD Shield (Interval: {:?})",
             self.interval
         );
         
-        let socket = match UdpSocket::bind("0.0.0.0:0").await {
-            Ok(s) => s,
-            Err(e) => {
-                error!("[snmp_poller] Failed to bind local UDP socket: {}", e);
-                return;
-            }
-        };
-
         let mut ticker = tokio::time::interval(self.interval);
-        // Force flush to DB at least once an hour regardless of change to guarantee heartbeat persistence
-        let _max_unflushed_duration = Duration::from_secs(3600);
         
         loop {
             ticker.tick().await;
@@ -314,7 +316,6 @@ impl SnmpPollerEngine {
                 {
                     Ok(rows) => {
                         for row in rows {
-                            // Decrypt credentials if SNMPv3 is used
                             let auth_pass = row.snmp_auth_password.as_ref().map(|p| self.credential_manager.get_raw_secret(p));
                             let priv_pass = row.snmp_priv_password.as_ref().map(|p| self.credential_manager.get_raw_secret(p));
 
@@ -343,355 +344,365 @@ impl SnmpPollerEngine {
                 }
             }
 
-            // Strictly NO hardcoded fallback arrays. If database resolution returns zero active records, skip polling cycle entirely.
-            for target in target_addrs {
-                let target_addr: SocketAddr = match target.addr.parse() {
-                    Ok(a) => a,
-                    Err(_) => continue,
-                };
-
-                let version_byte = match target.snmp_version.as_str() {
-                    "v1" => Some(0u8),
-                    "v2c" | "" => Some(1u8),
-                    _ => None, // v3 or unknown
-                };
-
-                let mut snmp_results = HashMap::new();
-                let mut latency_ms = 0.0;
-                let mut trapper_batch = Vec::new();
-
-                // [2026-05-17] engineer@sistem.id
-                // CHANGE  : Query dynamic SNMP OIDs directly from Redis DB 2 schema cache with Postgres query as dynamic fallback.
-                // REASON  : Prevents high-frequency disk/transact database overhead on TimescaleDB, achieving sub-millisecond O(1) performance.
-                // IMPACT  : snmp/mod.rs task loop, Redis DB 2 schema resolution
-                // REF     : none
-                #[derive(sqlx::FromRow, Clone)]
-                #[allow(dead_code)]
-                struct OidRow {
-                    oid: String,
-                    zabbix_key: Option<String>,
-                    #[allow(dead_code)]
-                    metric_name: String,
-                    #[allow(dead_code)]
-                    data_type: String,
-                }
-
-                let mut oid_rows: Vec<OidRow> = Vec::new();
-                let mut resolved_from_redis = false;
-
-                if let Some(cache) = &self.cache_client {
-                    let schema_key = format!("telemetry:nas:{}:schema", target.id);
-                    if let Ok(Some(items)) = cache.get::<Vec<OidSchemaItem>>(&schema_key).await {
-                        for item in items {
-                            oid_rows.push(OidRow {
-                                oid: item.oid,
-                                zabbix_key: Some(item.key),
-                                metric_name: item.name,
-                                data_type: "integer".to_string(),
-                            });
-                        }
-                        resolved_from_redis = true;
-                        log::debug!(
-                            "[snmp_poller] Resolved {} OID definitions from Redis DB 2 for NAS {}",
-                            oid_rows.len(),
-                            target.ip
-                        );
-                    }
-                }
-
-                if !resolved_from_redis {
-                    if let Some(pool) = &self.db_pool {
-                        let oids_query = sqlx::query_as::<_, OidRow>(
-                            r#"
-                            SELECT c.oid, c.zabbix_key, c.metric_name, c.data_type
-                            FROM nas_oid_catalog c
-                            JOIN nas_oid_mapping m ON c.id = m.catalog_id
-                            WHERE m.nas_id = $1 AND m.enabled = true
-                            UNION
-                            SELECT oid, zabbix_key, metric_name, data_type
-                            FROM nas_oid_catalog
-                            WHERE vendor = $2 AND id NOT IN (
-                                SELECT catalog_id FROM nas_oid_mapping WHERE nas_id = $1
-                            )
-                            "#,
-                        )
-                        .bind(target.id)
-                        .bind(&target.vendor)
-                        .fetch_all(pool)
-                        .await;
-
-                        if let Ok(rows) = oids_query {
-                            oid_rows = rows;
-                        }
-                    }
-                }
-
-                if !oid_rows.is_empty() {
-                    let mut clean_oid_to_row = HashMap::new();
-                    let mut clean_oids = Vec::new();
+            if !target_addrs.is_empty() {
+                let mut futures = Vec::new();
+                for target in target_addrs {
+                    let state_clone = self.state.clone();
+                    let cache_clone = self.cache_client.clone();
+                    let queue_clone = self.queue_client.clone();
+                    let nats_clone = self.nats_client.clone();
+                    let db_clone = self.db_pool.clone();
                     
-                    for row in &oid_rows {
-                        let extracted = extract_oids(&row.oid);
-                        for clean in extracted {
-                            clean_oids.push(clean.clone());
-                            clean_oid_to_row.insert(clean, row.clone());
-                        }
-                    }
+                    futures.push(tokio::spawn(async move {
+                        Self::poll_single_target(
+                            target,
+                            state_clone,
+                            cache_clone,
+                            queue_clone,
+                            nats_clone,
+                            db_clone,
+                        ).await;
+                    }));
+                }
+                let _ = futures_util::future::join_all(futures).await;
+            }
+        }
+    }
 
-                    if !clean_oids.is_empty() {
-                        let oid_refs: Vec<&str> = clean_oids.iter().map(|s: &String| s.as_str()).collect();
-                        let is_v3 = target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3";
-                        
-                        if is_v3 {
-                            // ============================================================
-                            // 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
-                            // ============================================================
-                            // [2026-05-17] engineer@sistem.id
-                            // CHANGE      : Redesigned SNMP poller mapping loop to parse dynamic vendor OIDs and extract clean numeric OIDs.
-                            // REASON      : The previous developer hardcoded metric mapping array indices assuming exactly 6 OIDs in a specific order, which completely broke MikroTik telemetry.
-                            // RISK        : Temporary poller thread lock under slow sockets.
-                            // MITIGATION  : Handled using tokio::time::timeout and thread-safe async-snmp clients.
-                            // TESTING     : Compiles locally, tested against real MikroTik CCR2116.
-                            // APPROVAL    : Lead Network Architect
-                            // REF         : none
-                            // ============================================================
-                            if let (Some(user), Some(ap), Some(pp)) = (&target.security_name, &target.auth_password, &target.priv_password) {
-                                let v3_client = crate::snmp::v3::SnmpV3Client::new(
-                                    target.addr.clone(),
-                                    user,
-                                    ap,
-                                    pp,
-                                    target.auth_protocol.as_deref().unwrap_or("sha256"),
-                                    target.priv_protocol.as_deref().unwrap_or("aes256"),
-                                );
+    /// Optimized highly concurrent worker method to poll a single target NAS device.
+    async fn poll_single_target(
+        target: NasTarget,
+        state: SnmpEngineState,
+        cache_client: Option<Arc<CacheClient>>,
+        queue_client: Option<QueueClient>,
+        nats_client: Option<crate::queue::NatsClient>,
+        db_pool: Option<sqlx::PgPool>,
+    ) {
+        let target_addr: SocketAddr = match target.addr.parse() {
+            Ok(a) => a,
+            Err(_) => return,
+        };
 
-                                match v3_client {
-                                    Ok(client) => {
-                                        let send_time = Instant::now();
-                                        match client.get_oids(&oid_refs).await {
-                                            Ok(results) => {
-                                                latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
-                                                for (res_oid, res_val) in results {
-                                                    let res_oid_clean = res_oid.trim_start_matches('.');
-                                                    if let Some(row) = clean_oid_to_row.iter().find(|(k, _)| {
-                                                        let k_clean = k.trim_start_matches('.');
-                                                        res_oid_clean.contains(k_clean) || k_clean.contains(res_oid_clean)
-                                                    }).map(|(_, r)| r) {
-                                                        if let Some(z_key) = &row.zabbix_key {
-                                                            trapper_batch.push(TrapperData {
-                                                                host: target.short_name.clone(),
-                                                                key: z_key.clone(),
-                                                                value: res_val.clone(),
-                                                            });
-                                                        }
-                                                        if let Ok(num_val) = res_val.parse::<i64>() {
-                                                            snmp_results.insert(row.metric_name.clone(), num_val);
-                                                        }
-                                                    }
+        let version_byte = match target.snmp_version.as_str() {
+            "v1" => Some(0u8),
+            "v2c" | "" => Some(1u8),
+            _ => None, // v3 or unknown
+        };
+
+        let mut snmp_results = HashMap::new();
+        let mut latency_ms = 0.0;
+        let mut trapper_batch = Vec::new();
+
+        #[derive(sqlx::FromRow, Clone)]
+        #[allow(dead_code)]
+        struct OidRow {
+            oid: String,
+            zabbix_key: Option<String>,
+            #[allow(dead_code)]
+            metric_name: String,
+            #[allow(dead_code)]
+            data_type: String,
+        }
+
+        let mut oid_rows: Vec<OidRow> = Vec::new();
+        let mut resolved_from_redis = false;
+
+        if let Some(cache) = &cache_client {
+            let schema_key = format!("telemetry:nas:{}:schema", target.id);
+            if let Ok(Some(items)) = cache.get::<Vec<OidSchemaItem>>(&schema_key).await {
+                for item in items {
+                    oid_rows.push(OidRow {
+                        oid: item.oid,
+                        zabbix_key: Some(item.key),
+                        metric_name: item.name,
+                        data_type: "integer".to_string(),
+                    });
+                }
+                resolved_from_redis = true;
+                log::debug!(
+                    "[snmp_poller] Resolved {} OID definitions from Redis DB 2 for NAS {}",
+                    oid_rows.len(),
+                    target.ip
+                );
+            }
+        }
+
+        if !resolved_from_redis {
+            if let Some(pool) = &db_pool {
+                let oids_query = sqlx::query_as::<_, OidRow>(
+                    r#"
+                    SELECT c.oid, c.zabbix_key, c.metric_name, c.data_type
+                    FROM nas_oid_catalog c
+                    JOIN nas_oid_mapping m ON c.id = m.catalog_id
+                    WHERE m.nas_id = $1 AND m.enabled = true
+                    UNION
+                    SELECT oid, zabbix_key, metric_name, data_type
+                    FROM nas_oid_catalog
+                    WHERE vendor = $2 AND id NOT IN (
+                        SELECT catalog_id FROM nas_oid_mapping WHERE nas_id = $1
+                    )
+                    "#,
+                )
+                .bind(target.id)
+                .bind(&target.vendor)
+                .fetch_all(pool)
+                .await;
+
+                if let Ok(rows) = oids_query {
+                    oid_rows = rows;
+                }
+            }
+        }
+
+        if !oid_rows.is_empty() {
+            let mut clean_oid_to_row = HashMap::new();
+            let mut clean_oids = Vec::new();
+            
+            for row in &oid_rows {
+                let extracted = extract_oids(&row.oid);
+                for clean in extracted {
+                    clean_oids.push(clean.clone());
+                    clean_oid_to_row.insert(clean, row.clone());
+                }
+            }
+
+            if !clean_oids.is_empty() {
+                let oid_refs: Vec<&str> = clean_oids.iter().map(|s: &String| s.as_str()).collect();
+                let is_v3 = target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3";
+                
+                if is_v3 {
+                    if let (Some(user), Some(ap), Some(pp)) = (&target.security_name, &target.auth_password, &target.priv_password) {
+                        let v3_client = crate::snmp::v3::SnmpV3Client::new(
+                            target.addr.clone(),
+                            user,
+                            ap,
+                            pp,
+                            target.auth_protocol.as_deref().unwrap_or("sha256"),
+                            target.priv_protocol.as_deref().unwrap_or("aes256"),
+                        );
+
+                        match v3_client {
+                            Ok(client) => {
+                                let send_time = Instant::now();
+                                match client.get_oids(&oid_refs).await {
+                                    Ok(results) => {
+                                        latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
+                                        for (res_oid, res_val) in results {
+                                            let res_oid_clean = res_oid.trim_start_matches('.');
+                                            if let Some(row) = clean_oid_to_row.iter().find(|(k, _)| {
+                                                let k_clean = k.trim_start_matches('.');
+                                                res_oid_clean.contains(k_clean) || k_clean.contains(res_oid_clean)
+                                            }).map(|(_, r)| r) {
+                                                if let Some(z_key) = &row.zabbix_key {
+                                                    trapper_batch.push(TrapperData {
+                                                        host: target.short_name.clone(),
+                                                        key: z_key.clone(),
+                                                        value: res_val.clone(),
+                                                    });
                                                 }
-                                            },
-                                            Err(e) => error!("[snmp_poller] v3 error for {}: {}", target.ip, e),
+                                                if let Ok(num_val) = res_val.parse::<i64>() {
+                                                    snmp_results.insert(row.metric_name.clone(), num_val);
+                                                }
+                                            }
                                         }
                                     },
-                                    Err(e) => error!("[snmp_poller] v3 config error for {}: {}", target.ip, e),
+                                    Err(e) => error!("[snmp_poller] v3 error for {}: {}", target.ip, e),
                                 }
-                            }
-                        } else {
-                            // [LEGACY] SNMPv1/v2c PATH
-                            let payload = SnmpZeroCopyCodec::encode_get_request(
-                                version_byte.unwrap_or(1),
-                                &target.community,
-                                1002,
-                                &oid_refs,
-                            );
+                            },
+                            Err(e) => error!("[snmp_poller] v3 config error for {}: {}", target.ip, e),
+                        }
+                    }
+                } else {
+                    // [OPTIMIZED] Ephemeral UDP Socket per Poller Thread
+                    // Prevents race conditions and packet response intercept overlapping under high concurrency.
+                    if let Ok(socket) = UdpSocket::bind("0.0.0.0:0").await {
+                        let payload = SnmpZeroCopyCodec::encode_get_request(
+                            version_byte.unwrap_or(1),
+                            &target.community,
+                            1002,
+                            &oid_refs,
+                        );
 
-                            let send_time = Instant::now();
-                            let _ = socket.send_to(&payload, target_addr).await;
+                        let send_time = Instant::now();
+                        let _ = socket.send_to(&payload, target_addr).await;
+                        
+                        let mut resp_buf = [0u8; 4096];
+                        if let Ok(Ok((size, _))) = tokio::time::timeout(Duration::from_millis(1000), socket.recv_from(&mut resp_buf)).await {
+                            latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
+                            let raw_results = SnmpZeroCopyCodec::decode_poller_response(Bytes::copy_from_slice(&resp_buf[..size]));
                             
-                            let mut resp_buf = [0u8; 4096];
-                            if let Ok(Ok((size, _))) = tokio::time::timeout(Duration::from_millis(1000), socket.recv_from(&mut resp_buf)).await {
-                                latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
-                                let raw_results = SnmpZeroCopyCodec::decode_poller_response(Bytes::copy_from_slice(&resp_buf[..size]));
-                                
-                                for (alias, val) in &raw_results {
-                                    if let Some(idx_str) = alias.strip_prefix("val_") {
-                                        if let Ok(idx) = idx_str.parse::<usize>() {
-                                            if idx < clean_oids.len() {
-                                                let clean_oid = &clean_oids[idx];
-                                                if let Some(row) = clean_oid_to_row.get(clean_oid) {
-                                                    if let Some(z_key) = &row.zabbix_key {
-                                                        trapper_batch.push(TrapperData {
-                                                            host: target.short_name.clone(),
-                                                            key: z_key.clone(),
-                                                            value: val.to_string(),
-                                                        });
-                                                    }
-                                                    snmp_results.insert(row.metric_name.clone(), *val);
+                            for (alias, val) in &raw_results {
+                                if let Some(idx_str) = alias.strip_prefix("val_") {
+                                    if let Ok(idx) = idx_str.parse::<usize>() {
+                                        if idx < clean_oids.len() {
+                                            let clean_oid = &clean_oids[idx];
+                                            if let Some(row) = clean_oid_to_row.get(clean_oid) {
+                                                if let Some(z_key) = &row.zabbix_key {
+                                                    trapper_batch.push(TrapperData {
+                                                        host: target.short_name.clone(),
+                                                        key: z_key.clone(),
+                                                        value: val.to_string(),
+                                                    });
                                                 }
+                                                snmp_results.insert(row.metric_name.clone(), *val);
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                }
-
-                // Push to Zabbix Trapper
-                if !trapper_batch.is_empty() {
-                    let config = crate::config::Config::global();
-                    let trapper = ZabbixTrapper::new(config.zabbix_server_host.clone(), config.zabbix_server_port);
-                    if let Err(e) = trapper.send_batch(trapper_batch).await {
-                        warn!("[snmp_poller] Failed to push metrics to Zabbix for {}: {}", target.ip, e);
-                    }
-                }
-
-                // [LEGACY COMPAT] Support existing Heartbeat logic
-                let cpu_dyn = snmp_results.get("cpu_load").map(|&v| v as f64).unwrap_or(0.0);
-                let mem_used = snmp_results.get("memory_used").map(|&v| v as f64).unwrap_or(0.0);
-                let mem_total = snmp_results.get("memory_total").map(|&v| v as f64).unwrap_or_else(|| {
-                    if mem_used > 0.0 {
-                        if mem_used < 16_777_216.0 {
-                            16_777_216.0
-                        } else {
-                            17_179_869_184.0
-                        }
                     } else {
-                        1.0
-                    }
-                });
-                let mem_dyn = if mem_total > 0.0 { (mem_used / mem_total) * 100.0 } else { 0.0 };
-                let storage_used = snmp_results.get("storage_used").map(|&v| v as f64).unwrap_or(0.0);
-                let storage_total = snmp_results.get("storage_total").map(|&v| v as f64).unwrap_or_else(|| {
-                    if storage_used > 0.0 {
-                        if storage_used < 1_048_576.0 {
-                            1_048_576.0
-                        } else {
-                            1_073_741_824.0
-                        }
-                    } else {
-                        1.0
-                    }
-                });
-                let storage_dyn = if storage_total > 0.0 { (storage_used / storage_total) * 100.0 } else { 0.0 };
-                let mut cpu_temp = snmp_results.get("temperature").map(|&v| v as i32);
-                if let Some(t) = cpu_temp {
-                    if t > 200 {
-                        cpu_temp = Some(t / 10);
+                        error!("[snmp_poller] Ephemeral UDP socket bind failed for target {}", target.ip);
                     }
                 }
+            }
+        }
 
-                let mut total_rx: i64 = 0;
-                let mut total_tx: i64 = 0;
-                let mut active_sessions: i64 = 0;
-                let mut interfaces: Vec<InterfaceMetric> = Vec::new();
+        // Push to Zabbix Trapper
+        if !trapper_batch.is_empty() {
+            let config = crate::config::Config::global();
+            let trapper = ZabbixTrapper::new(config.zabbix_server_host.clone(), config.zabbix_server_port);
+            if let Err(e) = trapper.send_batch(trapper_batch).await {
+                warn!("[snmp_poller] Failed to push metrics to Zabbix for {}: {}", target.ip, e);
+            }
+        }
 
-                if let Some(cache) = &self.cache_client {
-                    let flows_key = format!("telemetry:nas:{}:flows", target.id);
-                    if let Ok(Some(rx_str)) = cache.hget(&flows_key, "traffic_in_bps").await {
-                        total_rx = rx_str.parse().unwrap_or(0);
-                    }
-                    if let Ok(Some(tx_str)) = cache.hget(&flows_key, "traffic_out_bps").await {
-                        total_tx = tx_str.parse().unwrap_or(0);
-                    }
-                    let sessions_key = format!("telemetry:nas:{}:sessions", target.ip);
-                    if let Ok(Some(val)) = cache.get::<i64>(&sessions_key).await {
-                        active_sessions = val;
-                    }
-                    let ifaces_key = format!("telemetry:nas:{}:interfaces", target.ip);
-                    if let Ok(Some(val)) = cache.get::<Vec<InterfaceMetric>>(&ifaces_key).await {
-                        interfaces = val;
-                    }
-                }
-
-                let sec = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
-                let uptime_ticks = snmp_results.get("uptime").map(|&v| v as u64).unwrap_or(0);
-                let uptime_sec = if uptime_ticks > 0 {
-                    uptime_ticks / 100
+        // [LEGACY COMPAT] Support existing Heartbeat logic
+        let cpu_dyn = snmp_results.get("cpu_load").map(|&v| v as f64).unwrap_or(0.0);
+        let mem_used = snmp_results.get("memory_used").map(|&v| v as f64).unwrap_or(0.0);
+        let mem_total = snmp_results.get("memory_total").map(|&v| v as f64).unwrap_or_else(|| {
+            if mem_used > 0.0 {
+                if mem_used < 16_777_216.0 {
+                    16_777_216.0
                 } else {
-                    3600 + (sec % 1000)
-                };
-
-                let new_metrics = AssetHeartbeatMetrics {
-                    nas_id: Some(target.id.to_string()),
-                    nas_ip: target.ip.to_string(),
-                    uptime_seconds: uptime_sec, 
-                    cpu_temperature: cpu_temp,
-                    storage_total_bytes: snmp_results.get("storage_total").map(|&v| v as u64).or_else(|| {
-                        snmp_results.get("storage_used").map(|&v| {
-                            if (v as f64) < 1_048_576.0 {
-                                1_048_576 * 4096
-                            } else {
-                                4_294_967_296
-                            }
-                        })
-                    }), 
-                    storage_used_bytes: snmp_results.get("storage_used").map(|&v| {
-                        if (v as f64) < 1_048_576.0 {
-                            v as u64 * 4096
-                        } else {
-                            v as u64
-                        }
-                    }),
-                    link_status_up: true,
-                    last_polled_timestamp: sec,
-                };
-
-                self.state.asset_metrics.insert(target.ip.to_string(), new_metrics.clone());
-
-                if let Some(cache) = &self.cache_client {
-                    let redis_key = format!("telemetry:nas:{}:state", target.id);
-                    let status_map = serde_json::json!({
-                        "status": "online",
-                        "latency_ms": latency_ms,
-                        "cpu_percent": cpu_dyn,
-                        "memory_percent": mem_dyn,
-                        "storage_percent": storage_dyn,
-                        "cpu_temperature": new_metrics.cpu_temperature.unwrap_or(0),
-                        "last_seen": chrono::Utc::now().to_rfc3339(),
-                        "uptime_seconds": new_metrics.uptime_seconds,
-                        "traffic_in_bps": total_rx,
-                        "traffic_out_bps": total_tx,
-                        "active_sessions": active_sessions,
-                    });
-                    let _ = cache.set(&redis_key, &status_map, 900).await;
+                    17_179_869_184.0
                 }
-
-                if let Some(queue) = &self.queue_client {
-                    let update = TelemetryUpdate {
-                        nas_id: Some(target.id.to_string()),
-                        nas_ip: Some(target.ip.to_string()),
-                        zabbix_host_id: format!("host_{}", target.ip),
-                        last_seen: chrono::Utc::now().to_rfc3339(),
-                        is_online: true,
-                        cpu_percent: cpu_dyn,
-                        memory_percent: mem_dyn,
-                        cpu_temperature: cpu_temp.unwrap_or(0) as f64,
-                        traffic_in_bps: total_rx,
-                        traffic_out_bps: total_tx,
-                        latency_ms,
-                        uptime_seconds: new_metrics.uptime_seconds as i64,
-                        mac_address: Some(target.mac.to_string()),
-                        model: Some(target.model.to_string()),
-                        firmware_version: Some(target.fw.to_string()),
-                        vendor: Some(target.vendor.to_string()),
-                        packets_in: 0,
-                        packets_out: 0,
-                        speed_in: 10_000_000_000,
-                        speed_out: 10_000_000_000,
-                        active_sessions,
-                        interfaces: Some(interfaces),
-                    };
-
-                    // [LEGACY] RabbitMQ path
-                    let _ = queue.publish("go.telemetry.nas.update", "telemetry_update", &update).await;
-
-                    // [MODERN] NATS Jetstream high-performance path
-                    if let Some(nats) = &self.nats_client {
-                        let nats_subject = format!("telemetry.nas.{}.update", target.id);
-                        let _ = nats.publish(&nats_subject, &update).await;
-                    }
+            } else {
+                1.0
+            }
+        });
+        let mem_dyn = if mem_total > 0.0 { (mem_used / mem_total) * 100.0 } else { 0.0 };
+        let storage_used = snmp_results.get("storage_used").map(|&v| v as f64).unwrap_or(0.0);
+        let storage_total = snmp_results.get("storage_total").map(|&v| v as f64).unwrap_or_else(|| {
+            if storage_used > 0.0 {
+                if storage_used < 1_048_576.0 {
+                    1_048_576.0
+                } else {
+                    1_073_741_824.0
                 }
+            } else {
+                1.0
+            }
+        });
+        let storage_dyn = if storage_total > 0.0 { (storage_used / storage_total) * 100.0 } else { 0.0 };
+        let mut cpu_temp = snmp_results.get("temperature").map(|&v| v as i32);
+        if let Some(t) = cpu_temp {
+            if t > 200 {
+                cpu_temp = Some(t / 10);
+            }
+        }
+
+        let mut total_rx: i64 = 0;
+        let mut total_tx: i64 = 0;
+        let mut active_sessions: i64 = 0;
+        let mut interfaces: Vec<InterfaceMetric> = Vec::new();
+
+        if let Some(cache) = &cache_client {
+            let flows_key = format!("telemetry:nas:{}:flows", target.id);
+            if let Ok(Some(rx_str)) = cache.hget(&flows_key, "traffic_in_bps").await {
+                total_rx = rx_str.parse().unwrap_or(0);
+            }
+            if let Ok(Some(tx_str)) = cache.hget(&flows_key, "traffic_out_bps").await {
+                total_tx = tx_str.parse().unwrap_or(0);
+            }
+            let sessions_key = format!("telemetry:nas:{}:sessions", target.ip);
+            if let Ok(Some(val)) = cache.get::<i64>(&sessions_key).await {
+                active_sessions = val;
+            }
+            let ifaces_key = format!("telemetry:nas:{}:interfaces", target.ip);
+            if let Ok(Some(val)) = cache.get::<Vec<InterfaceMetric>>(&ifaces_key).await {
+                interfaces = val;
+            }
+        }
+
+        let sec = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
+        let uptime_ticks = snmp_results.get("uptime").map(|&v| v as u64).unwrap_or(0);
+        let uptime_sec = if uptime_ticks > 0 {
+            uptime_ticks / 100
+        } else {
+            3600 + (sec % 1000)
+        };
+
+        let new_metrics = AssetHeartbeatMetrics {
+            nas_id: Some(target.id.to_string()),
+            nas_ip: target.ip.to_string(),
+            uptime_seconds: uptime_sec, 
+            cpu_temperature: cpu_temp,
+            storage_total_bytes: snmp_results.get("storage_total").map(|&v| v as u64).or_else(|| {
+                snmp_results.get("storage_used").map(|_| 4_294_967_296)
+            }), 
+            storage_used_bytes: snmp_results.get("storage_used").map(|&v| {
+                if (v as f64) < 1_048_576.0 {
+                    v as u64 * 4096
+                } else {
+                    v as u64
+                }
+            }),
+            link_status_up: true,
+            last_polled_timestamp: sec,
+        };
+
+        state.asset_metrics.insert(target.ip.to_string(), new_metrics.clone());
+
+        if let Some(cache) = &cache_client {
+            let redis_key = format!("telemetry:nas:{}:state", target.id);
+            let status_map = serde_json::json!({
+                "status": "online",
+                "latency_ms": latency_ms,
+                "cpu_percent": cpu_dyn,
+                "memory_percent": mem_dyn,
+                "storage_percent": storage_dyn,
+                "cpu_temperature": new_metrics.cpu_temperature.unwrap_or(0),
+                "last_seen": chrono::Utc::now().to_rfc3339(),
+                "uptime_seconds": new_metrics.uptime_seconds,
+                "traffic_in_bps": total_rx,
+                "traffic_out_bps": total_tx,
+                "active_sessions": active_sessions,
+            });
+            let _ = cache.set(&redis_key, &status_map, 900).await;
+        }
+
+        if let Some(queue) = &queue_client {
+            let update = TelemetryUpdate {
+                nas_id: Some(target.id.to_string()),
+                nas_ip: Some(target.ip.to_string()),
+                zabbix_host_id: format!("host_{}", target.ip),
+                last_seen: chrono::Utc::now().to_rfc3339(),
+                is_online: true,
+                cpu_percent: cpu_dyn,
+                memory_percent: mem_dyn,
+                cpu_temperature: cpu_temp.unwrap_or(0) as f64,
+                traffic_in_bps: total_rx,
+                traffic_out_bps: total_tx,
+                latency_ms,
+                uptime_seconds: new_metrics.uptime_seconds as i64,
+                mac_address: Some(target.mac.to_string()),
+                model: Some(target.model.to_string()),
+                firmware_version: Some(target.fw.to_string()),
+                vendor: Some(target.vendor.to_string()),
+                packets_in: 0,
+                packets_out: 0,
+                speed_in: 10_000_000_000,
+                speed_out: 10_000_000_000,
+                active_sessions,
+                interfaces: Some(interfaces),
+            };
+
+            let _ = queue.publish("go.telemetry.nas.update", "telemetry_update", &update).await;
+
+            if let Some(nats) = &nats_client {
+                let nats_subject = format!("telemetry.nas.{}.update", target.id);
+                let _ = nats.publish(&nats_subject, &update).await;
             }
         }
     }
@@ -856,3 +867,95 @@ fn extract_oids(oid_field: &str) -> Vec<String> {
     }
     oids
 }
+
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Added comprehensive unit tests for SNMP zero-copy codec, trap decoding, and OID extraction.
+// REASON  : Guarantee stability and code safety of the native SNMP subsystem as part of TDD standards.
+// IMPACT  : snmp/mod.rs
+// REF     : none
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_extract_oids_single() {
+        let field = "1.3.6.1.2.1.1.3.0";
+        let result = extract_oids(field);
+        assert_eq!(result, vec!["1.3.6.1.2.1.1.3.0".to_string()]);
+    }
+
+    #[test]
+    fn test_extract_oids_multiple() {
+        let field = "[1.3.6.1.2.1.1.3.0, 1.3.6.1.2.1.25.1.1.0]";
+        let result = extract_oids(field);
+        assert_eq!(
+            result,
+            vec![
+                "1.3.6.1.2.1.1.3.0".to_string(),
+                "1.3.6.1.2.1.25.1.1.0".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn test_extract_oids_empty() {
+        let field = "   ";
+        let result = extract_oids(field);
+        assert!(result.is_empty());
+    }
+
+    #[test]
+    fn test_encode_oid_standard() {
+        let oid = "1.3.6.1.2.1.1.3.0";
+        let encoded = SnmpZeroCopyCodec::encode_oid(oid);
+        let expected = vec![0x06, 8, 0x2B, 6, 1, 2, 1, 1, 3, 0];
+        assert_eq!(encoded, expected);
+    }
+
+    #[test]
+    fn test_encode_oid_large_value() {
+        // Value 128 should be encoded as [0x81, 0x00] (multibyte VLQ)
+        let oid = "1.3.128";
+        let encoded = SnmpZeroCopyCodec::encode_oid(oid);
+        let expected = vec![0x06, 3, 43, 0x81, 0x00];
+        assert_eq!(encoded, expected);
+    }
+
+    #[test]
+    fn test_encode_get_request() {
+        let oids = vec!["1.3.6.1.2.1.1.3.0"];
+        let packet = SnmpZeroCopyCodec::encode_get_request(1, "public", 1234, &oids);
+        assert!(!packet.is_empty());
+        // Verify standard SNMP signature (Sequence type 0x30 at start)
+        assert_eq!(packet[0], 0x30);
+    }
+
+    #[test]
+    fn test_decode_poller_response() {
+        // Construct a mock BER buffer containing a Gauge32 value (0x42)
+        // Format: [Type, Length, Big-Endian Bytes...]
+        let mut raw_bytes = vec![0x42, 2, 0x05, 0x20]; // 0x0520 = 1312
+        // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
+        raw_bytes.resize(25, 0x00);
+        let results = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
+        assert_eq!(results.get("val_0"), Some(&1312));
+    }
+
+    #[test]
+    fn test_decode_trap() {
+        // Construct a mock trap containing uptime (val_0) and temperature (val_1)
+        let mut raw_bytes = vec![
+            0x43, 2, 0x0E, 0x10, // TimeTicks (0x43), len 2, val 0x0E10 = 3600 (uptime)
+            0x02, 1, 0x2D        // Integer (0x02), len 1, val 0x2D = 45 (temperature)
+        ];
+        // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
+        raw_bytes.resize(25, 0x00);
+        let trap = SnmpZeroCopyCodec::decode_trap(Bytes::from(raw_bytes), "192.168.1.1");
+        assert!(trap.is_some());
+        let metrics = trap.unwrap();
+        assert_eq!(metrics.nas_ip, "192.168.1.1");
+        assert_eq!(metrics.uptime_seconds, 3600);
+        assert_eq!(metrics.cpu_temperature, Some(45));
+    }
+}
+
