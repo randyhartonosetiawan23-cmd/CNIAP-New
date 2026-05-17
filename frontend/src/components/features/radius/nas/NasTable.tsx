@@ -1,4 +1,16 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Replaced Traffic (In/Out) with Traffic (Ingress / Egress) and Rx/Tx with Ingress/Egress labels.
+// REASON  : Satisfy user request ("in out atu rx/tx ganti jadi ingres. egress") to align with industry standard network terminology.
+// IMPACT  : NAS Inventory table traffic column naming.
+// REF     : METRICS-INGRESS-EGRESS
+
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Enabled 10-row constant grid layout under empty states by raising minRows to 10.
+// REASON  : Satisfy user request ("pastikan ada row 10 gitu, kalau emang gak ada data jadi berasa harus ngisi gitu") to incentivize data synchronization.
+// IMPACT  : NAS Inventory table layout.
+// REF     : NOC-GRID-MINROWS-10
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Standardized border radius of empty action buttons and pagination select wrapper from rounded-sm to rounded.
 // REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
 // IMPACT  : NAS Inventory table empty states, footer controls.
@@ -183,7 +195,7 @@ export function NasTable({
             }
         },
         {
-            header: 'Traffic (In/Out)',
+            header: 'Traffic (Ingress / Egress)',
             align: 'center',
             size: 175,
             cell: (n) => {
@@ -221,11 +233,11 @@ export function NasTable({
                         )}
                         <div className="flex items-center gap-3">
                             <div className="flex flex-col items-end">
-                                <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Rx</span>
+                                <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Ingress</span>
                                 <span className={cn("leading-none whitespace-nowrap", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>{formatBandwidth(rxBps)}</span>
                             </div>
                             <div className="flex flex-col items-end">
-                                <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Tx</span>
+                                <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Egress</span>
                                 <span className={cn("leading-none whitespace-nowrap", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>{formatBandwidth(txBps)}</span>
                             </div>
                         </div>
@@ -328,7 +340,7 @@ export function NasTable({
                 borderless
                 rowClassName={cn("group transition-all duration-200", data.length === 0 && hasActiveFilters ? "opacity-40" : "")}
                 pageSize={10}
-                minRows={0}
+                minRows={10}
                 emptyAction={data.length === 0 ? (
                     hasActiveFilters ? (
                         <button

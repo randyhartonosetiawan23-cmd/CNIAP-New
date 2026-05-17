@@ -1,21 +1,3 @@
-// [2026-05-17] engineer@sistem.id
-// CHANGE  : Unified grid background with page background (#0c0c0e) and eliminated bottom padding.
-// REASON  : Satisfy user request ("hapus gap kebawah dan ganti warnya") to eliminate vertical page gaps and ensure consistent dashboard panel borders.
-// IMPACT  : NAS Observability Grid background and margins.
-// REF     : METRICS-GAP-REFINEMENT-FINAL
-
-// [2026-05-17] engineer@sistem.id
-// CHANGE  : Standardized border radius of modal dialogs, inputs, checkboxes, panels, buttons, and badges from rounded-sm/rounded-t-sm to rounded/rounded-t.
-// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
-// IMPACT  : NAS operational view, forms, detail views, and bulk actions.
-// REF     : BORDER-RADIUS-HARMONIZATION-2
-
-// [2026-05-17] engineer@sistem.id
-// CHANGE  : Swapped Activity pulse icon for BareMetalServer icon to represent total assets.
-// REASON  : Satisfies user request ("kedua jangna pakai icon pulse sama sekali") to eliminate pulse icons.
-// IMPACT  : NAS operational observability grid aesthetics.
-// REF     : none
-
 "use client";
 
 import React from 'react';
@@ -74,7 +56,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                     <span className={cn(
                         iconColors[color],
                         color === 'live' && "animate-heartbeat"
-                     )}>
+                    )}>
                         {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
                     </span>
                     <span className="text-[11px] font-black text-zinc-400 tracking-tight">
@@ -170,19 +152,19 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
     const sessionsChangeNum = parseFloat(sessionsChange);
     const sessionsColor: 'success' | 'warning' | 'danger' | 'neutral' =
         stats.sessions === 0 && sessionsChangeNum < 0 ? 'danger' :
-        sessionsChangeNum < 0 ? 'warning' :
-        stats.sessions > 0 ? 'success' : 'neutral';
+            sessionsChangeNum < 0 ? 'warning' :
+                stats.sessions > 0 ? 'success' : 'neutral';
 
     // Dynamic traffic color depending on current throughput and trend drops
     const trafficChangeNum = parseFloat(trafficChange);
     const hasNoTraffic = stats.throughput.startsWith('0.0') || stats.throughput === '0 bps';
     const trafficColor: 'live' | 'warning' | 'danger' | 'neutral' =
         hasNoTraffic && trafficChangeNum < 0 ? 'danger' :
-        trafficChangeNum < 0 ? 'warning' :
-        !hasNoTraffic ? 'live' : 'neutral';
+            trafficChangeNum < 0 ? 'warning' :
+                !hasNoTraffic ? 'live' : 'neutral';
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-[#0c0c0e] gap-2 border-b border-zinc-800/50">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-[#0c0c0e] gap-2">
             <TrendWidget
                 title="Total NAS Assets"
                 value={stats.total.toLocaleString()}

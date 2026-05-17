@@ -1,4 +1,16 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Swapped leading-none with leading-tight on page title to give descenders breathing room.
+// REASON  : Satisfy user request ("sesuaikan lagi gap nya") to prevent subtext from colliding with title descenders after font resize.
+// IMPACT  : NAS Control Header typography spacing.
+// REF     : HEADER-TYPOGRAPHY-GAP
+
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Enlarged header container height slightly and increased title font size by 2px (to 15px).
+// REASON  : Satisfy user request ("perbanyak sedikit header dan font utama tambah 2 px jagnan uppercase") for balanced and readable page header.
+// IMPACT  : NAS Control Header visual structure.
+// REF     : HEADER-RESIZING
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Standardized border radius of control buttons, dropdown, and search box from rounded-sm to rounded.
 // REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
 // IMPACT  : NAS Control Header layout, search input, actions, dropdowns.
@@ -59,7 +71,7 @@ export function NasControlHeader({
     onRefreshCadenceChange
 }: NasControlHeaderProps) {
     return (
-        <header className="h-14 min-h-[56px] bg-[#111113] border-b border-zinc-800/50 px-5 flex items-center justify-between sticky top-0 z-50 shadow-lg shadow-black/20">
+        <header className="h-16 min-h-[64px] bg-[#111113] border-b border-zinc-800/50 px-5 flex items-center justify-between sticky top-0 z-50 shadow-lg shadow-black/20">
             {/* Left: Identity & Status */}
             <div className="flex items-center gap-6">
                 <div className="flex items-center gap-3">
@@ -67,7 +79,7 @@ export function NasControlHeader({
                         <IconServer size={18} className="text-zinc-400" />
                     </div>
                     <div className="flex flex-col justify-center">
-                        <h1 className="text-[13px] font-bold text-zinc-200 tracking-tight leading-none">
+                        <h1 className="text-[15px] font-bold text-zinc-200 tracking-tight leading-tight">
                             NAS Management
                         </h1>
                         <div className="flex items-center gap-2 mt-1">

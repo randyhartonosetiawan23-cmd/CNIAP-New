@@ -1,3 +1,9 @@
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Re-routed empty state illustration to render inline within a high-density 10-row grid layout.
+// REASON  : Satisfy user request ("kalau emang gak ada data jadi berasa harus ngisi gitu dan zebra strip hanya untuk data terisi") to maintain constant NOC structural density.
+// IMPACT  : DataTable rendering lifecycle when empty.
+// REF     : NOC-EMPTY-GRID-PROMPT
+
 // [2026-05-04] Antigravity
 // CHANGE  : Added optional 'id' property to Column interface and ensured structural grid integrity
 // REASON  : Supporting explicit column identification and resolving 'div-heavy' visual inconsistency
@@ -471,7 +477,7 @@ export function DataTable<T extends { id: number | string }>({
                                         ))}
                                     </tr>
                                 ))
-                            ) : table.getRowModel().rows.length === 0 ? (
+                            ) : table.getRowModel().rows.length === 0 && minRows === 0 ? (
                                 <tr>
                                     <td colSpan={table.getVisibleFlatColumns().length} className="bg-surface-0/20">
                                         <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-100 animate-in fade-in zoom-in-95 duration-500">
@@ -538,6 +544,33 @@ export function DataTable<T extends { id: number | string }>({
                             {/* Fill empty rows to maintain consistent height */}
                             {!loading && table.getRowModel().rows.length < minRows && (
                                 Array.from({ length: minRows - table.getRowModel().rows.length }).map((_, i) => {
+                                    const isFirstEmpty = i === 0 && table.getRowModel().rows.length === 0;
+
+                                    if (isFirstEmpty) {
+                                        return (
+                                            <tr key="empty-prompt" className="border-b border-zinc-800/10 bg-[#0c0c0e] hover:bg-zinc-900/5 transition-colors group/prompt">
+                                                <td colSpan={table.getVisibleFlatColumns().length} className="px-4 py-3.5 align-middle">
+                                                    <div className="flex items-center justify-between">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-6 h-6 rounded bg-zinc-900 border border-zinc-800/80 flex items-center justify-center text-zinc-500 shadow-[inset_0_0_8px_rgba(0,0,0,0.6)]">
+                                                                {emptyIcon || <FileX2 size={12} />}
+                                                            </div>
+                                                            <div className="flex flex-col">
+                                                                <span className="text-[11px] font-bold text-zinc-300 tracking-tight leading-none">{emptyTitle}</span>
+                                                                <span className="text-[10px] text-zinc-500 font-medium leading-none mt-1.5">{emptyDescription}</span>
+                                                            </div>
+                                                        </div>
+                                                        {emptyAction && (
+                                                            <div className="scale-90 origin-right transition-transform group-hover/prompt:scale-[0.92]">
+                                                                {emptyAction}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    }
+
                                     return (
                                         <tr key={`empty-${i}`} className={cn(
                                             "border-b border-zinc-800/20 last:border-0",
