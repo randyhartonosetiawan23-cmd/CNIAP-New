@@ -1,3 +1,9 @@
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Refactored drawer buttons and dragbox icon container borders from rounded-sm to rounded.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : NAS Import side-drawer provisioning flow UI component.
+// REF     : UI-UX-PROFESSIONALIZATION, BORDER-RADIUS-HARMONIZATION-2
+
 // [2026-05-07] Antigravity
 // CHANGE  : Refactored NasImportModal to NasImportDrawer and modernized the bulk provisioning flow
 // REASON  : Satisfying Rule 8 (Modern Standards) and Rule 9 (No-Gap Integration) for NOC operations
@@ -110,7 +116,7 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                                 onClick={handleUpload}
                                 disabled={!file || isUploading}
                                 isLoading={isUploading}
-                                className="h-10 bg-zinc-100 hover:bg-white text-zinc-950 rounded-none px-8 font-bold text-[11px] shadow-lg transition-all tracking-tight"
+                                className="h-10 bg-zinc-100 hover:bg-white text-zinc-950 rounded px-8 font-bold text-[11px] shadow-lg transition-all tracking-tight"
                             >
                                 Start ingestion
                             </Button>
@@ -122,7 +128,7 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                                 setFile(null);
                                 onClose();
                             }}
-                            className="h-10 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-none px-8 font-bold text-[11px] transition-all tracking-tight"
+                            className="h-10 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded px-8 font-bold text-[11px] transition-all tracking-tight"
                         >
                             Close & sync registry
                         </Button>
@@ -182,7 +188,7 @@ export function NasImportDrawer({ isOpen, onClose, onSuccess, title = "Infrastru
                         />
                         
                         <div className={cn(
-                            "w-16 h-16 rounded-none flex items-center justify-center transition-transform group-hover:scale-110",
+                            "w-16 h-16 rounded flex items-center justify-center transition-transform group-hover:scale-110",
                             file ? "bg-emerald-500/20 text-emerald-500" : "bg-zinc-900 text-zinc-500"
                         )}>
                             {file ? <Check className="w-8 h-8" /> : <Upload className="w-8 h-8" />}

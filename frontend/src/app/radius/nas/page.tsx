@@ -1,3 +1,9 @@
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Symmetrized margins of the metrics panel and cleaned up redundant borders.
+// REASON  : Satisfy user request ("gap antara metric ke table iut sama besar nya dengan mteric ke header") to ensure balanced vertical spacing.
+// IMPACT  : NAS operational view page layout.
+// REF     : METRICS-MARGINS-SYMMETRY
+
 // [2026-05-09] Antigravity
 // CHANGE  : Overhauled NasPage with 'Operational Workspace' design philosophy
 // REASON  : Implement high-density NOC interface inspired by WinBox, UniFi, and Splunk
@@ -448,10 +454,10 @@ export default function NasPage() {
             />
 
             <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
-                <div className="flex flex-col min-h-full gap-2">
+                <div className="flex flex-col min-h-full">
                     
                     {/* 1. Observability Grid (Minimalist Stats) */}
-                    <section className="bg-[#111113] border-b border-zinc-800/30">
+                    <section className="bg-[#0c0c0e]">
                         {(() => {
                             const calcChange = (arr: number[]) => {
                                 if (arr.length < 2) return 0;
@@ -473,7 +479,7 @@ export default function NasPage() {
                     </section>
 
                     {/* 2. Main Workspace */}
-                    <div className="flex-1 flex flex-col">
+                    <div className="flex-1 flex flex-col mt-2">
                         <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
                             <NasBulkActions
                                 selectedCount={selectedNas.length}

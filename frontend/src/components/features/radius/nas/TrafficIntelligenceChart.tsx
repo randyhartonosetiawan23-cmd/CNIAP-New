@@ -1,3 +1,9 @@
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized border radius of chart loading and error placeholders to rounded.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : Traffic intelligence chart UI component.
+// REF     : NOC-GRADE-OBSERVABILITY, BORDER-RADIUS-HARMONIZATION-2
+
 // [2026-05-08] Antigravity
 // CHANGE  : Refactored TrafficIntelligenceChart to use ECharts via EnhancedCharts.
 // REASON  : Project standardizes on ECharts for production-grade visualization.
@@ -106,7 +112,7 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
 
     if (loading) {
         return (
-            <div className="h-64 flex flex-col items-center justify-center space-y-3 bg-zinc-900/50 border border-zinc-800 rounded-none animate-pulse">
+            <div className="h-64 flex flex-col items-center justify-center space-y-3 bg-zinc-900/50 border border-zinc-800 rounded animate-pulse">
                 <IconActivity className="w-8 h-8 text-zinc-700" />
                 <span className="text-zinc-600 text-[10px] font-bold tracking-[0.1em]">Syncing NOC Intelligence...</span>
             </div>
@@ -115,7 +121,7 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
 
     if (error || !data) {
         return (
-            <div className="h-64 flex flex-col items-center justify-center space-y-3 bg-zinc-900/50 border border-red-900/20 rounded-none">
+            <div className="h-64 flex flex-col items-center justify-center space-y-3 bg-zinc-900/50 border border-red-900/20 rounded">
                 <IconAlertCircle className="w-8 h-8 text-red-900/40" />
                 <span className="text-red-900/60 text-[10px] font-bold ">{error || 'Intelligence feed empty'}</span>
             </div>

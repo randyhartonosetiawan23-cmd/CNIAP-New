@@ -1,4 +1,10 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized border radius of modal dialogs, inputs, checkboxes, panels, buttons, and badges from rounded-sm/rounded-t-sm to rounded/rounded-t.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : NAS operational view, forms, detail views, and bulk actions.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Swapped Tabler icons for IBM Carbon icons.
 // REASON  : Satisfy user requirements for premium IBM Carbon aesthetics and avoid styling mismatch.
 // IMPACT  : NAS operational bulk action footer aesthetics.
@@ -61,7 +67,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                     </div>
                     
                     <div className="flex items-center gap-2">
-                        <div className="flex items-center bg-zinc-900/30 border border-zinc-800/50 p-1 rounded-sm">
+                        <div className="flex items-center bg-zinc-900/30 border border-zinc-800/50 p-1 rounded">
                             <button 
                                 disabled={loading}
                                 className="px-3 py-1.5 text-[10px] font-black tracking-tight text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400 flex items-center gap-2 disabled:opacity-30" 

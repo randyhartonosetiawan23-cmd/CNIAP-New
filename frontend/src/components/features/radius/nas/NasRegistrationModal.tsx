@@ -1,4 +1,16 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized border radius of modal dialogs, inputs, checkboxes, panels, buttons, and badges from rounded-sm/rounded-t-sm to rounded/rounded-t.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : NAS operational view, forms, detail views, and bulk actions.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized dialog wrapper, inputs, triggers, textareas, checkboxes, buttons to rounded, and tab headers to rounded-t.
+// REASON  : Satisfy border styling consistency request (transitioning sharp none corners to premium round 1/rounded).
+// IMPACT  : NAS registration/edit modal components, inputs, and button controls.
+// REF     : ICON-UNIQUENESS-STEALTH, BORDER-RADIUS-HARMONIZATION
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Updated tab/field icons to unique Carbon icons (UserAccess, Events, Workspace, Password, BareMetalServer) and optimized content padding to p-6.
 // REASON  : Eliminate icon overlap with sidebar; enhance visual density and professional enterprise alignment.
 // IMPACT  : NAS registration/edit modal tabs, field layouts, and overall layout density.
@@ -212,7 +224,7 @@ export function NasRegistrationModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="max-w-4xl bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded-none [&>button]:hidden">
+            <DialogContent className="max-w-4xl bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
                 <DialogTitle className="sr-only">
                     {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add New NAS Registry'}
                 </DialogTitle>
@@ -245,7 +257,7 @@ export function NasRegistrationModal({
                                 type="button"
                                 onClick={() => setActiveTab(tab.id)}
                                 className={cn(
-                                    "flex items-center gap-2.5 px-4 text-[11px] font-bold tracking-wide transition-colors rounded-none shrink-0 relative outline-none select-none",
+                                    "flex items-center gap-2.5 px-4 text-[11px] font-bold tracking-wide transition-colors rounded-t shrink-0 relative outline-none select-none",
                                     activeTab === tab.id
                                         ? "bg-[#0c0c0e] border border-zinc-800 border-b-transparent text-zinc-100 h-[32px] z-20 -mb-[1px]"
                                         : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20 h-[32px] -mb-[1px]"
@@ -281,7 +293,7 @@ export function NasRegistrationModal({
                                                 placeholder="e.g., 10.10.10.254 or core-router-01.local"
                                                 value={formData.nasname || ''}
                                                 onChange={(e) => handleChange('nasname', e.target.value)}
-                                                className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded-none font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+                                                className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
                                             />
                                         </IndustrialField>
                                         <IndustrialField 
@@ -293,7 +305,7 @@ export function NasRegistrationModal({
                                                 placeholder="Router-Core-01"
                                                 value={formData.shortname || ''}
                                                 onChange={(e) => handleChange('shortname', e.target.value)}
-                                                className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded-none font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+                                                className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
                                             />
                                         </IndustrialField>
                                     </div>
@@ -309,7 +321,7 @@ export function NasRegistrationModal({
                                                     value={isCustomType ? 'custom' : (formData.type || 'mikrotik')}
                                                     onValueChange={(val) => handleChange('type', val)}
                                                 >
-                                                    <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                    <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent className="bg-zinc-900 border-zinc-800">
@@ -335,7 +347,7 @@ export function NasRegistrationModal({
                                                         placeholder="Enter manual vendor type (lowercase)"
                                                         value={formData.type || ''}
                                                         onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value.toLowerCase() }))}
-                                                        className="h-8 bg-zinc-950 border-zinc-800 rounded-none font-mono text-[10px] text-amber-500 focus:border-amber-900/50"
+                                                        className="h-8 bg-zinc-950 border-zinc-800 rounded font-mono text-[10px] text-amber-500 focus:border-amber-900/50"
                                                     />
                                                 )}
                                             </div>
@@ -348,7 +360,7 @@ export function NasRegistrationModal({
                                                 type="number"
                                                 value={formData.ports || 1812}
                                                 onChange={(e) => handleChange('ports', Number(e.target.value))}
-                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200"
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] text-zinc-200"
                                             />
                                         </IndustrialField>
                                     </div>
@@ -364,7 +376,7 @@ export function NasRegistrationModal({
                                                 placeholder={isEditing ? "••••••••" : "Min. 8 characters"}
                                                 value={formData.secret || ''}
                                                 onChange={(e) => handleChange('secret', e.target.value)}
-                                                className="h-9 bg-zinc-900 border-zinc-800 pr-10 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
+                                                className="h-9 bg-zinc-900 border-zinc-800 pr-10 rounded font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
                                             />
                                             <button
                                                 type="button"
@@ -389,7 +401,7 @@ export function NasRegistrationModal({
                                                 value={formData.snmp_version || 'v2c'}
                                                 onValueChange={(val) => handleChange('snmp_version', val)}
                                             >
-                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent className="bg-zinc-900 border-zinc-800">
@@ -407,7 +419,7 @@ export function NasRegistrationModal({
                                                 type="number"
                                                 value={formData.snmp_port || 161}
                                                 onChange={(e) => handleChange('snmp_port', Number(e.target.value))}
-                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200"
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] text-zinc-200"
                                             />
                                         </IndustrialField>
                                     </div>
@@ -419,7 +431,7 @@ export function NasRegistrationModal({
                                             <Input
                                                 value={formData.community || ''}
                                                 onChange={(e) => handleChange('community', e.target.value)}
-                                                className="h-9 bg-zinc-900 border-zinc-800 pl-10 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
+                                                className="h-9 bg-zinc-900 border-zinc-800 pl-10 rounded font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
                                                 placeholder={formData.snmp_version === 'v3' ? "Not used in v3" : "e.g., public"}
                                                 disabled={formData.snmp_version === 'v3'}
                                             />
@@ -443,7 +455,7 @@ export function NasRegistrationModal({
                                                         placeholder="e.g., snmp-admin"
                                                         value={formData.snmp_security_name || ''}
                                                         onChange={(e) => handleChange('snmp_security_name', e.target.value)}
-                                                        className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200"
+                                                        className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] text-zinc-200"
                                                     />
                                                 </IndustrialField>
                                             </div>
@@ -457,7 +469,7 @@ export function NasRegistrationModal({
                                                         value={formData.snmp_auth_protocol || 'SHA'}
                                                         onValueChange={(val) => handleChange('snmp_auth_protocol', val)}
                                                     >
-                                                        <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200">
+                                                        <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] text-zinc-200">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent className="bg-zinc-900 border-zinc-800">
@@ -480,7 +492,7 @@ export function NasRegistrationModal({
                                                             placeholder={isEditing ? "••••••••" : "Auth Key"}
                                                             value={formData.snmp_auth_password || ''}
                                                             onChange={(e) => handleChange('snmp_auth_password', e.target.value)}
-                                                            className="h-9 bg-zinc-900 border-zinc-800 pr-10 rounded-none font-bold text-[11px] text-zinc-200"
+                                                            className="h-9 bg-zinc-900 border-zinc-800 pr-10 rounded font-bold text-[11px] text-zinc-200"
                                                         />
                                                         <button
                                                             type="button"
@@ -502,7 +514,7 @@ export function NasRegistrationModal({
                                                         value={formData.snmp_priv_protocol || 'AES'}
                                                         onValueChange={(val) => handleChange('snmp_priv_protocol', val)}
                                                     >
-                                                        <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200">
+                                                        <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] text-zinc-200">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent className="bg-zinc-900 border-zinc-800">
@@ -523,7 +535,7 @@ export function NasRegistrationModal({
                                                             placeholder={isEditing ? "••••••••" : "Priv Key"}
                                                             value={formData.snmp_priv_password || ''}
                                                             onChange={(e) => handleChange('snmp_priv_password', e.target.value)}
-                                                            className="h-9 bg-zinc-900 border-zinc-800 pr-10 rounded-none font-bold text-[11px] text-zinc-200"
+                                                            className="h-9 bg-zinc-900 border-zinc-800 pr-10 rounded font-bold text-[11px] text-zinc-200"
                                                         />
                                                         <button
                                                             type="button"
@@ -544,7 +556,7 @@ export function NasRegistrationModal({
                                                 id="is_enabled"
                                                 checked={formData.is_enabled}
                                                 onCheckedChange={(val) => handleChange('is_enabled', !!val)}
-                                                className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded-none transition-colors"
+                                                className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded transition-colors"
                                             />
                                             <Label htmlFor="is_enabled" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors">Enable RADIUS service</Label>
                                         </div>
@@ -553,7 +565,7 @@ export function NasRegistrationModal({
                                                 id="is_monitored"
                                                 checked={formData.is_monitored}
                                                 onCheckedChange={(val) => handleChange('is_monitored', !!val)}
-                                                className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded-none transition-colors"
+                                                className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded transition-colors"
                                             />
                                             <Label htmlFor="is_monitored" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors">Enable health telemetry</Label>
                                         </div>
@@ -572,7 +584,7 @@ export function NasRegistrationModal({
                                                 value={String(formData.site_id || 'null')}
                                                 onValueChange={(val) => handleChange('site_id', val === 'null' ? null : Number(val))}
                                             >
-                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent className="bg-zinc-900 border-zinc-800">
@@ -589,7 +601,7 @@ export function NasRegistrationModal({
                                                 value={String(formData.rack_id || 'null')}
                                                 onValueChange={(val) => handleChange('rack_id', val === 'null' ? null : Number(val))}
                                             >
-                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent className="bg-zinc-900 border-zinc-800">
@@ -611,7 +623,7 @@ export function NasRegistrationModal({
                                                 value={String(formData.room_id || 'null')}
                                                 onValueChange={(val) => handleChange('room_id', val === 'null' ? null : Number(val))}
                                             >
-                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] focus:border-zinc-700 text-zinc-200">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent className="bg-zinc-900 border-zinc-800">
@@ -628,7 +640,7 @@ export function NasRegistrationModal({
                                                 placeholder="e.g. Core Gateway, Branch AP, etc."
                                                 value={formData.description || ''}
                                                 onChange={(e) => handleChange('description', e.target.value)}
-                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
                                             />
                                         </IndustrialField>
                                     </div>
@@ -645,7 +657,7 @@ export function NasRegistrationModal({
                                                 placeholder="1-48"
                                                 value={formData.rack_position || ''}
                                                 onChange={(e) => handleChange('rack_position', e.target.value ? Number(e.target.value) : null)}
-                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200"
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] text-zinc-200"
                                             />
                                         </IndustrialField>
                                         <IndustrialField 
@@ -656,7 +668,7 @@ export function NasRegistrationModal({
                                                 value={formData.rack_face || 'front'}
                                                 onValueChange={(val) => handleChange('rack_face', val)}
                                             >
-                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200">
+                                                <SelectTrigger className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] text-zinc-200">
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent className="bg-zinc-900 border-zinc-800">
@@ -676,7 +688,7 @@ export function NasRegistrationModal({
                                                 placeholder="Comma separated IP/MAC..."
                                                 value={formData.aliases ? formData.aliases.join(', ') : ''}
                                                 onChange={(e) => handleChange('aliases', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
-                                                className="h-9 bg-zinc-900 border-zinc-800 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
+                                                className="h-9 bg-zinc-900 border-zinc-800 rounded font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
                                             />
                                         </IndustrialField>
                                     </div>
@@ -689,7 +701,7 @@ export function NasRegistrationModal({
                                             placeholder="Hardware revision, maintenance history, or operational notes..."
                                             value={formData.comment || ''}
                                             onChange={(e) => handleChange('comment', e.target.value)}
-                                            className="w-full h-24 bg-zinc-900 border border-zinc-800 p-3 rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:border-zinc-700 outline-none resize-none custom-scrollbar"
+                                            className="w-full h-24 bg-zinc-900 border border-zinc-800 p-3 rounded font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:border-zinc-700 outline-none resize-none custom-scrollbar"
                                         />
                                     </IndustrialField>
                                 </div>
@@ -701,21 +713,21 @@ export function NasRegistrationModal({
                             <Button
                                 onClick={handleClose}
                                 disabled={isSubmitting}
-                                className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95"
+                                className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95"
                             >
                                 Cancel
                             </Button>
                             <Button
                                 onClick={() => handleAction(true)}
                                 isLoading={isSubmitting}
-                                className="h-8 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95"
+                                className="h-8 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95"
                             >
                                 Apply
                             </Button>
                             <Button
                                 onClick={() => handleAction(false)}
                                 disabled={isSubmitting}
-                                className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] active:scale-95"
+                                className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] active:scale-95"
                             >
                                 OK
                             </Button>

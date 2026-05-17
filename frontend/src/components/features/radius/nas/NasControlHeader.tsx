@@ -1,4 +1,10 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized border radius of control buttons, dropdown, and search box from rounded-sm to rounded.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : NAS Control Header layout, search input, actions, dropdowns.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Replaced BareMetalServer header icon with Network_2 to match the sidebar icon.
 // REASON  : Satisfies user request ("pertama liat lah iconsiten itu") to align sidebar and page header iconography.
 // IMPACT  : NAS header identity icon.
@@ -57,7 +63,7 @@ export function NasControlHeader({
             {/* Left: Identity & Status */}
             <div className="flex items-center gap-6">
                 <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded-sm shadow-inner group-hover:border-zinc-700 transition-colors">
+                    <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded shadow-inner group-hover:border-zinc-700 transition-colors">
                         <IconServer size={18} className="text-zinc-400" />
                     </div>
                     <div className="flex flex-col justify-center">
@@ -93,7 +99,7 @@ export function NasControlHeader({
                     <input 
                         type="text" 
                         placeholder="Search NAS (IP, Identity, Vendor)..." 
-                        className="bg-zinc-900/80 border border-zinc-800 pl-7 pr-3 h-8 w-40 md:w-48 lg:w-56 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-700 focus:bg-zinc-900 transition-all rounded-none"
+                        className="bg-zinc-900/80 border border-zinc-800 pl-7 pr-3 h-8 w-40 md:w-48 lg:w-56 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-700 focus:bg-zinc-900 transition-all rounded"
                         value={query}
                         onChange={(e) => onQueryChange(e.target.value)}
                     />
@@ -102,7 +108,7 @@ export function NasControlHeader({
                 <div className="flex items-center gap-1.5">
                     <button 
                         onClick={onFilterToggle}
-                        className="h-8 px-3 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm whitespace-nowrap"
+                        className="h-8 px-3 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded whitespace-nowrap"
                     >
                         <Filter size={16} className="text-zinc-400" />
                         <span className="hidden sm:inline">Filter</span>
@@ -117,7 +123,7 @@ export function NasControlHeader({
 
                     <button 
                         onClick={onRefresh}
-                        className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm"
+                        className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded"
                         title="Refresh"
                     >
                         <Refresh size={16} className={cn(isRefreshing && "animate-spin")} />
@@ -129,21 +135,21 @@ export function NasControlHeader({
                         onValueChange={(val) => onRefreshCadenceChange?.(val as '30' | '45' | '60')}
                     >
                         <SelectTrigger 
-                            className="h-8 w-[78px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-medium px-2 rounded-sm focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer justify-between [&>svg]:hidden"
+                            className="h-8 w-[78px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-medium px-2 rounded focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer justify-between [&>svg]:hidden"
                             title="Real-time Telemetry Refresh Cadence"
                         >
                             <SelectValue />
                         </SelectTrigger>
-                        <SelectContent className="bg-zinc-950 border border-zinc-800 rounded-sm min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-2xl">
-                            <SelectItem value="30" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden rounded-none">30s Sync</SelectItem>
-                            <SelectItem value="45" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden rounded-none">45s Sync</SelectItem>
-                            <SelectItem value="60" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden rounded-none">60s Sync</SelectItem>
+                        <SelectContent className="bg-zinc-950 border border-zinc-800 rounded min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-2xl">
+                            <SelectItem value="30" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden rounded">30s Sync</SelectItem>
+                            <SelectItem value="45" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden rounded">45s Sync</SelectItem>
+                            <SelectItem value="60" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden rounded">60s Sync</SelectItem>
                         </SelectContent>
                     </Select>
 
                     <button 
                         onClick={onExport}
-                        className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded-sm"
+                        className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded"
                         title="Export registry"
                     >
                         <Download size={16} />
@@ -152,7 +158,7 @@ export function NasControlHeader({
 
                     <button 
                         onClick={onAddNas}
-                        className="h-8 px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded-sm whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+                        className="h-8 px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
                     >
                         <Plus size={16} />
                         <span>Add NAS</span>
@@ -160,7 +166,7 @@ export function NasControlHeader({
 
                     <button 
                         onClick={onBatchImport}
-                        className="h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center gap-1.5 transition-all border border-zinc-700/50 rounded-sm text-[11px] font-medium"
+                        className="h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center gap-1.5 transition-all border border-zinc-700/50 rounded text-[11px] font-medium"
                         title="Batch Import NAS"
                     >
                         <Import size={16} />

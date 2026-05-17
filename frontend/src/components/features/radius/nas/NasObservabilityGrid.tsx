@@ -1,4 +1,16 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Unified grid background with page background (#0c0c0e) and eliminated bottom padding.
+// REASON  : Satisfy user request ("hapus gap kebawah dan ganti warnya") to eliminate vertical page gaps and ensure consistent dashboard panel borders.
+// IMPACT  : NAS Observability Grid background and margins.
+// REF     : METRICS-GAP-REFINEMENT-FINAL
+
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized border radius of modal dialogs, inputs, checkboxes, panels, buttons, and badges from rounded-sm/rounded-t-sm to rounded/rounded-t.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : NAS operational view, forms, detail views, and bulk actions.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Swapped Activity pulse icon for BareMetalServer icon to represent total assets.
 // REASON  : Satisfies user request ("kedua jangna pakai icon pulse sama sekali") to eliminate pulse icons.
 // IMPACT  : NAS operational observability grid aesthetics.
@@ -13,7 +25,7 @@ import {
     UserMultiple as Users,
     ArrowUpRight,
     Warning as AlertCircle,
-    SignalStrength as WaveSine
+    Time
 } from '@carbon/icons-react';
 
 interface TrendWidgetProps {
@@ -56,7 +68,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
     };
 
     return (
-        <div className="bg-[#111113] border-r border-zinc-800/50 p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all last:border-r-0">
+        <div className="bg-[#111113] border border-zinc-800/40 rounded p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <span className={cn(
@@ -71,7 +83,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                 </div>
                 {change && (
                     <div className={cn(
-                        "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded-sm border",
+                        "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded border",
                         getChangeBadgeClass(change)
                     )}>
                         {parseFloat(change) > 0 ? '+' : ''}{change}%
@@ -170,7 +182,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
         !hasNoTraffic ? 'live' : 'neutral';
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-900 border-b border-zinc-800">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-[#0c0c0e] gap-2 border-b border-zinc-800/50">
             <TrendWidget
                 title="Total NAS Assets"
                 value={stats.total.toLocaleString()}
@@ -205,7 +217,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
             <TrendWidget
                 title="Availability (24h)"
                 value={`${stats.availability.toFixed(2)}%`}
-                icon={<WaveSine />}
+                icon={<Time />}
                 color={slaColor}
             />
         </div>

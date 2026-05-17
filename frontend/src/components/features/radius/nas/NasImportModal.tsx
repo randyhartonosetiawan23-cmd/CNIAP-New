@@ -1,4 +1,10 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized border radius of modal dialogs, inputs, checkboxes, panels, buttons, and badges from rounded-sm/rounded-t-sm to rounded/rounded-t.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : NAS operational view, forms, detail views, and bulk actions.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Swapped clashing icons for unique Carbon icons (Catalog, List, BareMetalServer) and optimized padding from p-8 to p-6.
 // REASON  : Avoid clashing with the sidebar navigation icons and establish total structural symmetry with NasDetailModal/NasRegistrationModal.
 // IMPACT  : Bulk import and export modal tabs, dropzones, template actions, and content padding.
@@ -130,7 +136,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-4xl bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded-none [&>button]:hidden">
+            <DialogContent className="max-w-4xl bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
                 <DialogTitle className="sr-only">Infrastructure Orchestration</DialogTitle>
                 
                 {/* WinBox Title Bar */}
@@ -226,7 +232,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                 />
                                                 
                                                 <div className={cn(
-                                                    "w-16 h-16 rounded-none flex items-center justify-center transition-transform group-hover:scale-110",
+                                                    "w-16 h-16 rounded flex items-center justify-center transition-transform group-hover:scale-110",
                                                     file ? "bg-emerald-500/20 text-emerald-500" : "bg-zinc-900 text-zinc-500"
                                                 )}>
                                                      {file ? <Checkmark className="w-8 h-8" /> : <Catalog className="w-8 h-8" />}
@@ -251,7 +257,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                         id="skip-duplicates"
                                                         checked={skipDuplicates}
                                                         onCheckedChange={(val) => setSkipDuplicates(!!val)}
-                                                        className="border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded-none"
+                                                        className="border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded"
                                                     />
                                                     <div className="flex flex-col">
                                                         <Label htmlFor="skip-duplicates" className="text-[11px] font-bold text-zinc-100 cursor-pointer">
@@ -383,7 +389,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         </div>
                                         <Button 
                                             onClick={handleExport}
-                                            className="h-10 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-8 rounded-none shadow-xl"
+                                            className="h-10 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-8 rounded shadow-xl"
                                         >
                                             Generate XLSX Manifest
                                         </Button>
@@ -416,7 +422,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                     <Button
                                         onClick={onClose}
                                         disabled={isUploading}
-                                        className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-none font-bold text-[10px] border border-zinc-700/50 transition-all"
+                                        className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all"
                                     >
                                         Cancel
                                     </Button>
@@ -424,7 +430,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         onClick={handleUpload}
                                         disabled={!file || isUploading}
                                         isLoading={isUploading}
-                                        className="h-8 px-6 bg-zinc-300 hover:bg-white text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
+                                        className="h-8 px-6 bg-zinc-300 hover:bg-white text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
                                     >
                                         Execute Import
                                     </Button>
@@ -439,7 +445,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         }
                                         onClose();
                                     }}
-                                    className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded-none font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
+                                    className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]"
                                 >
                                     Finish Operations
                                 </Button>

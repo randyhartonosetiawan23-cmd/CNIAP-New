@@ -1,4 +1,10 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized border radius of modal dialogs, inputs, checkboxes, panels, buttons, and badges from rounded-sm/rounded-t-sm to rounded/rounded-t.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : NAS operational view, forms, detail views, and bulk actions.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Replaced legacy heartbeat animations in log indicators with standard, gentle Tailwind animate-pulse.
 // REASON  : User requirement to replace scale heartbeat animations with standard, natural fade/glow transitions.
 // IMPACT  : NAS management dashboard (Event Stream) indicators.
@@ -41,7 +47,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
     const loading = activeTab === 'auth' ? authLoading : acctLoading;
 
     return (
-        <div className="flex-1 bg-[#0B0B0C] border border-zinc-900 flex flex-col rounded-sm shadow-inner overflow-hidden">
+        <div className="flex-1 bg-[#0B0B0C] border border-zinc-900 flex flex-col rounded shadow-inner overflow-hidden">
             {/* Header Tabs */}
             <div className="flex items-center justify-between px-6 py-3 border-b border-zinc-900">
                 <div className="flex items-center gap-1">

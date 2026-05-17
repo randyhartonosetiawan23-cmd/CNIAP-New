@@ -1,4 +1,10 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized border radius of modal dialogs, inputs, checkboxes, panels, buttons, and badges from rounded-sm/rounded-t-sm to rounded/rounded-t.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : NAS operational view, forms, detail views, and bulk actions.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Migrated tab and sync icons to completely unique Carbon icons that do not clash with sidebar navigation.
 // REASON  : User requirement to eliminate cognitive overlap/confusion between the main sidebar and modal view tabs.
 // IMPACT  : NAS Detail modal tab icons, sync status indicators, visual telemetry consistency.
@@ -464,7 +470,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
     return (
         <Dialog open={!!liveNas} onOpenChange={onClose}>
-            <DialogContent aria-describedby={undefined} className="max-w-4xl max-h-[90vh] bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded-none [&>button]:hidden">
+            <DialogContent aria-describedby={undefined} className="max-w-4xl max-h-[90vh] bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
                 <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
                 <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
@@ -510,7 +516,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id)}
                                 className={cn(
-                                    "flex items-center gap-2.5 px-4 text-[11px] font-bold tracking-wide transition-colors rounded-none shrink-0 relative outline-none select-none",
+                                    "flex items-center gap-2.5 px-4 text-[11px] font-bold tracking-wide transition-colors rounded-t shrink-0 relative outline-none select-none",
                                     activeTab === tab.id
                                         ? "bg-[#0c0c0e] border border-zinc-800 border-b-transparent text-zinc-100 h-[32px] z-20 -mb-[1px]"
                                         : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20 h-[32px] -mb-[1px]"
@@ -530,7 +536,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             <TabPanel value="overview" activeTab={activeTab}>
                                 <div className="space-y-6">
                                     {liveNas.snmp_version === 'v3' && (
-                                        <div className="p-3 bg-emerald-500/5 border border-emerald-500/20 flex items-start gap-3 rounded-none">
+                                        <div className="p-3 bg-emerald-500/5 border border-emerald-500/20 flex items-start gap-3 rounded">
                                             <CheckmarkFilled size={16} className="text-emerald-500 mt-0.5 shrink-0" />
                                             <div className="space-y-1">
                                                 <h5 className="text-[10px] font-black text-emerald-500 uppercase tracking-wider">SNMPv3 Secure USM Mode</h5>
@@ -731,10 +737,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <Select value={selectedLedgerYear} onValueChange={setSelectedLedgerYear}>
-                                                    <SelectTrigger className="h-7 bg-zinc-900/50 border-zinc-800 rounded-sm text-[10px] font-bold text-zinc-400 min-w-[60px] w-[60px] hover:bg-zinc-800 transition-colors px-2 [&>svg]:hidden">
+                                                    <SelectTrigger className="h-7 bg-zinc-900/50 border-zinc-800 rounded text-[10px] font-bold text-zinc-400 min-w-[60px] w-[60px] hover:bg-zinc-800 transition-colors px-2 [&>svg]:hidden">
                                                         <SelectValue placeholder="Year" />
                                                     </SelectTrigger>
-                                                    <SelectContent className="bg-zinc-950 border-zinc-800 min-w-[60px] w-[60px] rounded-sm shadow-2xl">
+                                                    <SelectContent className="bg-zinc-950 border-zinc-800 min-w-[60px] w-[60px] rounded shadow-2xl">
                                                         {availableYears.map(y => (
                                                             <SelectItem key={y} value={y} className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden">
                                                                 {y}
@@ -744,10 +750,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                 </Select>
 
                                                 <Select value={selectedLedgerIface} onValueChange={setSelectedLedgerIface}>
-                                                    <SelectTrigger className="h-7 bg-zinc-900/50 border-zinc-800 rounded-sm text-[10px] font-bold text-zinc-400 min-w-[120px] max-w-[180px] hover:bg-zinc-800 transition-colors px-2 [&>svg]:hidden">
+                                                    <SelectTrigger className="h-7 bg-zinc-900/50 border-zinc-800 rounded text-[10px] font-bold text-zinc-400 min-w-[120px] max-w-[180px] hover:bg-zinc-800 transition-colors px-2 [&>svg]:hidden">
                                                         <SelectValue placeholder="Interface" />
                                                     </SelectTrigger>
-                                                    <SelectContent className="bg-zinc-950 border-zinc-800 max-h-[200px] min-w-[120px] w-[var(--radix-select-trigger-width)] rounded-sm shadow-2xl">
+                                                    <SelectContent className="bg-zinc-950 border-zinc-800 max-h-[200px] min-w-[120px] w-[var(--radix-select-trigger-width)] rounded shadow-2xl">
                                                         <SelectItem value="all" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden">Aggregate WAN</SelectItem>
                                                         {sortedInterfaces.map(iface => (
                                                             <SelectItem key={iface.name} value={iface.name} className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden">

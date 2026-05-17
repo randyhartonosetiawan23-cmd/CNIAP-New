@@ -1,3 +1,9 @@
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Standardized border radius of empty action buttons and pagination select wrapper from rounded-sm to rounded.
+// REASON  : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
+// IMPACT  : NAS Inventory table empty states, footer controls.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
 // [2026-05-09] Antigravity
 // CHANGE  : Overhauled NasTable for maximum operational density (WinBox 4.0 style)
 // REASON  : Implement infrastructure-grade table density and semantic status visualization
@@ -327,14 +333,14 @@ export function NasTable({
                     hasActiveFilters ? (
                         <button
                             onClick={onClearFilters}
-                            className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded-sm transition-all shadow-lg"
+                            className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
                         >
                             Clear Filters
                         </button>
                     ) : (
                         <button
                             onClick={() => onAddNas?.()}
-                            className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded-sm transition-all shadow-lg"
+                            className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
                         >
                             Add NAS
                         </button>
@@ -362,7 +368,7 @@ export function NasTable({
                                     {!hidePagination && (
                                         <div className="flex items-center gap-2">
                                             <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Rows per page</span>
-                                            <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded-sm overflow-hidden">
+                                            <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded overflow-hidden">
                                                 {[10, 20, 50, 100].map((size) => (
                                                     <button
                                                         key={size}
