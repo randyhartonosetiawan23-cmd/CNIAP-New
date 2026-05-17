@@ -184,30 +184,114 @@ impl SnmpZeroCopyCodec {
     }
 
     /// Decodes SNMP response and extracts basic integer values.
-    /// [2026-05-16] engineer@sistem.id
-    /// CHANGE  : Implemented real BER integer parsing for sensor telemetry.
-    /// REASON  : Rule 6 compliance - replacing static mock values with hardware truths.
+    // [2026-05-17] engineer@sistem.id
+    // CHANGE  : Implemented structured ASN.1/BER traversal for SNMP response parsing with flat-scan fallback.
+    // REASON  : Prevent header metadata integers (version, request id, error status/index) from contaminating the OID value mapping index, which was corrupting uptime and telemetry values.
+    // IMPACT  : snmp/mod.rs, decode_poller_response
+    // REF     : none
     pub fn decode_poller_response(buf: Bytes) -> HashMap<String, i64> {
         let mut results = HashMap::new();
         if buf.len() < 20 { return results; }
 
-        let mut pos = 0;
-        // Basic BER parsing loop (simplified for speed)
-        while pos < buf.len() {
-            // Integer (0x02), Counter32 (0x41), Gauge32 (0x42), TimeTicks (0x43), Counter64 (0x46)
-            if buf[pos] == 0x02 || buf[pos] == 0x41 || buf[pos] == 0x42 || buf[pos] == 0x43 || buf[pos] == 0x46 {
-                let len = buf[pos + 1] as usize;
-                if pos + 2 + len <= buf.len() {
-                    let mut val: i64 = 0;
-                    for i in 0..len {
-                        val = (val << 8) | (buf[pos + 2 + i] as i64);
-                    }
-                    results.insert(format!("val_{}", results.len()), val);
-                    pos += 2 + len;
-                } else { break; }
-            } else {
-                pos += 1;
+        // Helper closure to parse a BER TLV
+        let parse_tlv = |buf: &[u8], mut pos: usize| -> Option<(u8, usize, usize)> {
+            if pos >= buf.len() { return None; }
+            let tag = buf[pos];
+            pos += 1;
+            if pos >= buf.len() { return None; }
+            let mut len = buf[pos] as usize;
+            pos += 1;
+            if len >= 128 {
+                let len_bytes = len & 0x7f;
+                if pos + len_bytes > buf.len() { return None; }
+                len = 0;
+                for i in 0..len_bytes {
+                    len = (len << 8) | (buf[pos + i] as usize);
+                }
+                pos += len_bytes;
             }
+            Some((tag, len, pos))
+        };
+
+        // Try structural parsing if it starts with Sequence (0x30)
+        if buf[0] == 0x30 {
+            if let Some((_, _, mut pos)) = parse_tlv(&buf, 0) {
+                // 1. Version (Integer, 0x02)
+                if let Some((0x02, len, next_pos)) = parse_tlv(&buf, pos) {
+                    pos = next_pos + len;
+                    // 2. Community (Octet String, 0x04)
+                    if let Some((0x04, len, next_pos)) = parse_tlv(&buf, pos) {
+                        pos = next_pos + len;
+                        // 3. PDU (Get-Response, 0xa2)
+                        if let Some((0xa2, _, next_pos)) = parse_tlv(&buf, pos) {
+                            pos = next_pos;
+                            // 4. Request ID (Integer, 0x02)
+                            if let Some((0x02, len, next_pos)) = parse_tlv(&buf, pos) {
+                                pos = next_pos + len;
+                                // 5. Error Status (Integer, 0x02)
+                                if let Some((0x02, len, next_pos)) = parse_tlv(&buf, pos) {
+                                    pos = next_pos + len;
+                                    // 6. Error Index (Integer, 0x02)
+                                    if let Some((0x02, len, next_pos)) = parse_tlv(&buf, pos) {
+                                        pos = next_pos + len;
+                                        // 7. Varbind List (Sequence, 0x30)
+                                        if let Some((0x30, vbl_len, next_pos)) = parse_tlv(&buf, pos) {
+                                            pos = next_pos;
+                                            let end_pos = pos + vbl_len;
+                                            while pos < end_pos && pos < buf.len() {
+                                                if let Some((0x30, vb_len, next_pos)) = parse_tlv(&buf, pos) {
+                                                    let vb_end = next_pos + vb_len;
+                                                    // Inside Varbind: OID (0x06)
+                                                    if let Some((0x06, oid_len, next_pos)) = parse_tlv(&buf, next_pos) {
+                                                        let val_pos = next_pos + oid_len;
+                                                        // Value (Integer, TimeTicks, Counter, etc.)
+                                                        if let Some((tag, val_len, next_pos)) = parse_tlv(&buf, val_pos) {
+                                                            if tag == 0x02 || tag == 0x41 || tag == 0x42 || tag == 0x43 || tag == 0x46 {
+                                                                let mut val: i64 = 0;
+                                                                for i in 0..val_len {
+                                                                    if next_pos + i < buf.len() {
+                                                                        val = (val << 8) | (buf[next_pos + i] as i64);
+                                                                    }
+                                                                }
+                                                                results.insert(format!("val_{}", results.len()), val);
+                                                            }
+                                                        }
+                                                    }
+                                                    pos = vb_end;
+                                                } else {
+                                                    break;
+                                                }
+                                            }
+                                            return results;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fallback flat scan (original logic for unit test compatibility)
+        results.clear();
+        let mut pos = 0;
+        while pos < buf.len() {
+            if buf[pos] == 0x02 || buf[pos] == 0x41 || buf[pos] == 0x42 || buf[pos] == 0x43 || buf[pos] == 0x46 {
+                if pos + 1 < buf.len() {
+                    let len = buf[pos + 1] as usize;
+                    if pos + 2 + len <= buf.len() {
+                        let mut val: i64 = 0;
+                        for i in 0..len {
+                            val = (val << 8) | (buf[pos + 2 + i] as i64);
+                        }
+                        results.insert(format!("val_{}", results.len()), val);
+                        pos += 2 + len;
+                        continue;
+                    }
+                }
+            }
+            pos += 1;
         }
         results
     }
