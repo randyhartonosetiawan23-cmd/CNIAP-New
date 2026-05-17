@@ -151,7 +151,8 @@ export default function LoginPage() {
         if (domain && institutionalDomains.includes(domain.toLowerCase())) {
             // Kinetic Redirect to SSO
             // eslint-disable-next-line react-hooks/immutability
-            window.location.href = "/api/v1/auth/saml/login";
+            const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
+            window.location.href = `${basePath}/api/v1/auth/saml/login`;
             return;
         }
 
@@ -254,7 +255,8 @@ export default function LoginPage() {
                                             const domain = val.split('@')[1];
                                             if (domain && institutionalDomains.includes(domain.toLowerCase())) {
                                                 setIsSubmitting(true);
-                                                window.location.href = "/api/v1/auth/saml/login";
+                                                const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
+                                                window.location.href = `${basePath}/api/v1/auth/saml/login`;
                                             }
                                         }}
                                         className={`block w-full h-[44px] bg-background border ${error ? 'border-destructive/40 focus:border-destructive' : 'border-border focus:border-border-strong'} text-foreground ${error ? 'caret-destructive' : 'caret-foreground'} rounded-none px-4 focus:outline-none focus:ring-0 transition-all placeholder:text-foreground-muted/50 text-sm font-mono`}
@@ -340,7 +342,8 @@ export default function LoginPage() {
                                         type="button"
                                         onClick={() => {
                                             setIsSubmitting(true);
-                                            window.location.href = "/api/v1/auth/saml/login";
+                                            const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
+                                            window.location.href = `${basePath}/api/v1/auth/saml/login`;
                                         }}
                                         className="w-full h-11 bg-surface-1 border border-border hover:border-border-strong text-foreground-muted hover:text-foreground rounded-none font-bold text-[11px] tracking-widest transition-all flex items-center justify-center gap-2 hover:bg-surface-2"
                                     >

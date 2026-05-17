@@ -132,7 +132,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setMfaChallenge(null);
       setPendingCredentials(null);
-      router.push("/cniap/login");
+      // [2026-05-17] engineer@sistem.id
+      // CHANGE  : Corrected Next.js router redirect path from '/cniap/login' to '/login'.
+      // REASON  : Next.js router automatically prepends the basePath '/cniap'. Direct redirect to '/cniap/login' resulted in double prefixing ('/cniap/cniap/login/') causing a 404.
+      // IMPACT  : Client logout redirection flow.
+      // REF     : none
+      router.push("/login");
     }
   }, [router]);
 

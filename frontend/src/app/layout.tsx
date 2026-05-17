@@ -63,6 +63,27 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`midnight ${plusJakarta.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
+      <head>
+        {/* [2026-05-17] engineer@sistem.id
+            CHANGE  : Removed dangerous WebSocket monkeypatch. Added global error tracker.
+            REASON  : Clean native WebSocket restoration to prevent hydration crashes. Global tracker catches and logs any client runtime errors.
+            IMPACT  : Client script stability and observability.
+            REF     : none */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                window.addEventListener("error", function(e) {
+                  console.error("[RUNTIME-ERROR]", e.message, "at", e.filename, ":", e.lineno);
+                });
+                window.addEventListener("unhandledrejection", function(e) {
+                  console.error("[RUNTIME-REJECTION]", e.reason);
+                });
+              })();
+            `
+          }}
+        />
+      </head>
       <body className="custom-scrollbar" suppressHydrationWarning>
         <ClientRootLayout>{children}</ClientRootLayout>
       </body>

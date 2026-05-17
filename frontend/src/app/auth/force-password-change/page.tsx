@@ -110,7 +110,8 @@ function ForcePasswordChangeContent() {
             if (response.access_token) setToken(response.access_token);
             await minTime;
             setSuccess("Credential Updated Successfully");
-            setTimeout(() => { window.location.href = "/dashboard"; }, 1500);
+            const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
+            setTimeout(() => { window.location.href = `${basePath}/dashboard`; }, 1500);
         } catch (err: unknown) {
             setError({ 
                 message: err instanceof Error ? err.message : "Update Protocol Failed", 

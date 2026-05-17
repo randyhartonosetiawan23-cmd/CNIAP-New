@@ -239,14 +239,14 @@ export function DataTable<T extends { id: number | string }>({
             baseCols.push({
                 id: 'actions',
                 // [2026-05-17] engineer@sistem.id
-                // CHANGE  : Standardized Actions header font size, weight, color, and hover transition.
-                // REASON  : Ensures Actions header visual styling matches all other columns exactly (Rule 15 Professionalism).
-                // IMPACT  : Actions column header rendering.
-                // REF     : none
+                // CHANGE  : Standardized Action column header to match exactly the style of all other headers.
+                // REASON  : User requested the Action text to match the other table headers exactly, removing visual padding offsets and aligning structure.
+                // IMPACT  : Action column header styling and layout.
+                // REF     : CNIAP-UI-TABLE-ALIGN-POLISH
                 header: () => (
-                    <div className="flex items-center justify-end px-1 py-1 transition-all group">
+                    <div className="flex items-center justify-end gap-2 transition-all group py-1">
                         <span className="text-[11.5px] font-bold tracking-normal text-zinc-400 group-hover:text-zinc-100 transition-colors">
-                            Actions
+                            Action
                         </span>
                     </div>
                 ),
@@ -436,8 +436,13 @@ export function DataTable<T extends { id: number | string }>({
                                                 rowSpan={rowSpan}
                                                 className={cn(
                                                     header.id === 'select' ? 'px-3' : 'px-4',
-                                                    density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4',
-                                                    'whitespace-nowrap align-middle border-r border-border/20 last:border-r-0',
+                                                    // [2026-05-17] engineer@sistem.id
+                                                    // CHANGE  : Standardized vertical alignment for multi-row spanning headers.
+                                                    // REASON  : Aligns spanning leaf headers (like select checkbox and Action text) to the bottom row, matching all other leaf headers perfectly.
+                                                    // IMPACT  : DataTable column alignment.
+                                                    rowSpan > 1 ? (density === 'compact' ? 'pb-2.5 pt-4' : density === 'relaxed' ? 'pb-6 pt-8' : 'pb-4 pt-6') : (density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4'),
+                                                    'whitespace-nowrap border-r border-border/20 last:border-r-0',
+                                                    rowSpan > 1 ? 'align-bottom' : 'align-middle',
                                                     meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
                                                     meta?.className
                                                 )}

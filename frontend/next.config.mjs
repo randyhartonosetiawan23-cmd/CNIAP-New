@@ -145,6 +145,26 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Redirect internal root path `/` to `/login/`.
+        // REASON  : Ensures instant router-level redirection to the login gateway for unauthenticated users, while authenticated users will be handled by AuthGuard.
+        // IMPACT  : Root landing page routing.
+        // REF     : none
+        source: "/",
+        destination: "/login/",
+        permanent: false,
+      },
+      {
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Redirect SSO/institutional logout return path `/logout/` to `/login/`.
+        // REASON  : University SSO or reverse proxies redirect users to `/cniap/logout/` upon session end. This prevents a 404 page by cleanly routing them to our login page.
+        // IMPACT  : SSO / Logout routing flow.
+        // REF     : none
+        source: "/logout/",
+        destination: "/login/",
+        permanent: false,
+      },
+      {
         source: "/auth/login",
         destination: "/login",
         permanent: true,
