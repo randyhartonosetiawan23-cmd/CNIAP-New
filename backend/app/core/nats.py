@@ -4,7 +4,6 @@ Purpose: High-performance telemetry ingestion and state synchronization.
 
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 
 import nats
@@ -33,7 +32,7 @@ class NatsManager:
 
         try:
             token = settings.NATS_TOKEN.get_secret_value() if settings.NATS_TOKEN else None
-            
+
             self.nc = await nats.connect(
                 servers=[settings.NATS_URL],
                 token=token,
@@ -42,7 +41,7 @@ class NatsManager:
                 max_reconnect_attempts=settings.NATS_MAX_RECONNECT_ATTEMPTS,
                 name="cniap-backend",
             )
-            
+
             # Initialize Jetstream
             self.js = self.nc.jetstream()
             self._connected = True
@@ -64,7 +63,7 @@ class NatsManager:
         """Publish message to a NATS subject (Core NATS)."""
         if not self.nc:
             await self.connect()
-        
+
         if self.nc:
             await self.nc.publish(subject, data)
 
@@ -72,7 +71,7 @@ class NatsManager:
         """Subscribe to a NATS subject (Core NATS)."""
         if not self.nc:
             await self.connect()
-        
+
         if self.nc:
             await self.nc.subscribe(subject, cb=cb)
 

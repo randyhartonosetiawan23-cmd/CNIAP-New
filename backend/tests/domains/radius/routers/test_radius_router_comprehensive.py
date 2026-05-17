@@ -1,3 +1,9 @@
+# [2026-05-17] engineer@sistem.id
+# CHANGE  : Replaced import_nas_csv with import_nas_bulk in comprehensive router tests.
+# REASON  : Fix collection/import error due to renaming of the bulk import function in app.domains.radius.router.
+# IMPACT  : pytest unit tests suite in backend.
+# REF     : none
+
 """Refined Unit Tests for Radius Domain API Endpoints.
 Ensuring correct mock behavior for sync and async methods.
 """
@@ -13,7 +19,7 @@ from app.domains.radius.router import (
     create_radius_user,
     disconnect_session,
     get_user_distribution,
-    import_nas_csv,
+    import_nas_bulk,
     import_users_csv,
 )
 
@@ -202,7 +208,7 @@ async def test_import_nas_csv_real(mock_session):
     ):
         user = MagicMock()
         ctx = MagicMock()
-        result = await import_nas_csv(
+        result = await import_nas_bulk(
             session=mock_session,
             file=mock_file,
             current_user=user,

@@ -8,7 +8,11 @@ from pydantic import SecretStr
 from sqlalchemy import String, cast, select
 from structlog import get_logger
 
-from app.common.schemas.messages_schema import CoAAction, CoAGenericRequest, CoARequest, PoDRequest
+from app.common.schemas.messages_schema import (
+    CoAAction,
+    CoAGenericRequest,
+    PoDRequest,
+)
 from app.core.messaging import send_to_go_engine
 from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
 

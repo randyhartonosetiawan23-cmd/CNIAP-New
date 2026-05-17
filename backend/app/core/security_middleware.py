@@ -1,30 +1,25 @@
-"""Security Middleware - Request ID Correlation & Response Compression.
-
-[ZERO-TRUST] Request tracing for distributed debugging.
-[PERF] Response compression for bandwidth optimization.
-[OWASP] Security headers enforcement.
-"""
+# [2026-05-17] engineer@sistem.id
+# CHANGE  : Refactored RequestIDMiddleware and MTLSMiddleware to Pure ASGI middlewares.
+# REASON  : Eliminate BaseHTTPMiddleware thread pool overhead and context-switching bottlenecks for request tracing and mutual TLS gates.
+# IMPACT  : app.core.security_middleware
+# REF     : none
 
 from __future__ import annotations
 
 import uuid
-from typing import TYPE_CHECKING
 
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
+from fastapi import Request
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from structlog import get_logger
 
 from app.core.config import settings
 
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
-    from starlette.types import ASGIApp
-
 logger = get_logger("middleware.security")
 
 
-class RequestIDMiddleware(BaseHTTPMiddleware):
+class RequestIDMiddleware:
     """[ZERO-TRUST] Request ID correlation middleware.
 
     Adds a unique X-Request-ID header to all requests for:
@@ -44,47 +39,46 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
             app (ASGIApp): The ASGI application instance.
 
         """
-        super().__init__(app)
+        self.app = app
         self.header_name = settings.REQUEST_ID_HEADER
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        """Process the request and attach a Request ID.
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Process the request and attach a Request ID."""
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-        Args:
-            request (Request): The incoming HTTP request.
-            call_next (Callable): The next middleware or route handler.
-
-        Returns:
-            Response: The HTTP response with X-Request-ID header attached.
-
-        """
-        # Get existing request ID or generate new one
-        request_id = request.headers.get(self.header_name)
+        headers = Headers(scope=scope)
+        request_id = headers.get(self.header_name)
 
         if not request_id:
             request_id = str(uuid.uuid4())
 
+        # Sync to mutable request headers so subsequent code can find it
+        mut_headers = MutableHeaders(scope=scope)
+        if self.header_name not in headers:
+            mut_headers[self.header_name] = request_id
+
         # Store in request state for access in route handlers
-        request.state.request_id = request_id
+        if "state" not in scope:
+            scope["state"] = {}
+        scope["state"]["request_id"] = request_id
 
         # Bind to structlog context for all logs in this request
         logger.bind(request_id=request_id)
 
         # Process request
-        response = await call_next(request)
+        async def send_with_id(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                if settings.REQUEST_ID_INCLUDE_IN_RESPONSE:
+                    resp_headers = MutableHeaders(scope=message)
+                    resp_headers[self.header_name] = request_id
+            await send(message)
 
-        # Add to response header if configured
-        if settings.REQUEST_ID_INCLUDE_IN_RESPONSE:
-            response.headers[self.header_name] = request_id
-
-        return response
+        await self.app(scope, receive, send_with_id)
 
 
-class MTLSMiddleware(BaseHTTPMiddleware):
+class MTLSMiddleware:
     """[ZERO-TRUST] Mutual TLS Enforcement Middleware.
 
     Verifies that a valid client certificate was presented and verified
@@ -97,48 +91,58 @@ class MTLSMiddleware(BaseHTTPMiddleware):
     """
 
     def __init__(self, app: ASGIApp) -> None:
-        super().__init__(app)
+        self.app = app
         self.enabled = settings.ENABLE_MTLS
         self.verify_mode = settings.MTLS_VERIFY_MODE
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
         # 1. Skip if disabled or optional mode with no cert
         if not self.enabled:
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
+
+        headers = Headers(scope=scope)
 
         # 2. Check header presence (Gatekeeper)
         cert_present = (
-            request.headers.get("X-Client-Cert-Present", "false").lower() == "true"
+            headers.get("X-Client-Cert-Present", "false").lower() == "true"
         )
-        cert_verified = request.headers.get("X-Client-Cert-Verified", "FAILED")
+        cert_verified = headers.get("X-Client-Cert-Verified", "FAILED")
+
+        client = scope.get("client")
+        client_host = client[0] if client else "unknown"
 
         # 3. Enforcement Logic
         if self.verify_mode == "required":
             if not cert_present:
-                logger.warning("mtls.missing_cert", ip=request.client.host)
-                return Response("mTLS Certificate Required", status_code=403)
+                logger.warning("mtls.missing_cert", ip=client_host)
+                response = Response("mTLS Certificate Required", status_code=403)
+                await response(scope, receive, send)
+                return
 
             if cert_verified != "SUCCESS":
                 logger.warning(
                     "mtls.invalid_cert_status",
                     status=cert_verified,
-                    ip=request.client.host,
+                    ip=client_host,
                 )
-                return Response("mTLS Certificate Verification Failed", status_code=403)
+                response = Response("mTLS Certificate Verification Failed", status_code=403)
+                await response(scope, receive, send)
+                return
 
         # 4. Optional Logic (Log but allow if missing)
         elif self.verify_mode == "optional":
             if cert_present and cert_verified != "SUCCESS":
                 logger.warning(
                     "mtls.optional_verification_failed",
-                    ip=request.client.host,
+                    ip=client_host,
                 )
 
-        return await call_next(request)
+        await self.app(scope, receive, send)
 
 
 def get_request_id(request: Request) -> str:
@@ -149,3 +153,4 @@ def get_request_id(request: Request) -> str:
         logger.info("processing", request_id=request_id)
     """
     return getattr(request.state, "request_id", "unknown")
+

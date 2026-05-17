@@ -18,7 +18,7 @@ logger = get_logger("observability.nats_telemetry_consumer")
 
 
 class NatsTelemetryConsumer:
-    """Consumes NAS telemetry updates from NATS Jetstream 
+    """Consumes NAS telemetry updates from NATS Jetstream
     and broadcasts them via WebSocket for real-time dashboard updates.
     """
 
@@ -49,15 +49,15 @@ class NatsTelemetryConsumer:
         while self._is_running:
             try:
                 await nats_manager.connect()
-                
+
                 # Subscribe to all telemetry updates
-                # Note: We use core NATS subscribe for real-time push-to-websocket 
+                # Note: We use core NATS subscribe for real-time push-to-websocket
                 # as we don't need persistent pull for ephemeral dashboard updates.
                 sub = await nats_manager.nc.subscribe(self.subject, cb=self._handle_msg)
-                
+
                 while self._is_running:
                     await asyncio.sleep(1)
-                
+
                 await sub.unsubscribe()
 
             except asyncio.CancelledError:
@@ -71,7 +71,7 @@ class NatsTelemetryConsumer:
         try:
             subject = msg.subject
             data = json.loads(msg.data.decode())
-            
+
             # 1. Telemetry Updates
             if ".update" in subject:
                 await broadcast_event(
@@ -84,10 +84,10 @@ class NatsTelemetryConsumer:
                     data,
                     room="dashboard",
                 )
-            
+
             # 2. Security Threats (from Sentinel)
             elif ".threat" in subject:
-                logger.warn("sentinel.threat_detected", data=data)
+                logger.warning("sentinel.threat_detected", data=data)
                 await broadcast_event(
                     "security.threat",
                     data,
@@ -114,7 +114,7 @@ class NatsTelemetryConsumer:
                     data,
                     room="monitoring",
                 )
-            
+
         except Exception as e:
             logger.warning("nats_telemetry_consumer.process_failed", error=str(e))
 

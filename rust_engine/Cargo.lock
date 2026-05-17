@@ -593,9 +593,9 @@ dependencies = [
 
 [[package]]
 name = "async-snmp"
-version = "0.4.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "554000236572f870ed836d5351596d57b24edc641301b21b38b2ddaa468e1d0c"
+checksum = "9753617ea95bb92032db317fe8f4d0c3a36fd4901d4a4dccf3ab5c7ab8462aa2"
 dependencies = [
  "aes",
  "bytes",
@@ -604,7 +604,7 @@ dependencies = [
  "des",
  "digest 0.10.7",
  "futures-core",
- "getrandom 0.3.4",
+ "getrandom 0.4.2",
  "hmac",
  "md-5",
  "quinn-udp",
@@ -3638,16 +3638,15 @@ dependencies = [
 
 [[package]]
 name = "quinn-udp"
-version = "0.5.14"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "addec6a0dcad8a8d96a771f815f0eaf55f9d1805756410b39f5fa81332574cbd"
+checksum = "76150b617afc75e6e21ac5f39bc196e80b65415ae48d62dbef8e2519d040ce42"
 dependencies = [
  "cfg_aliases",
  "libc",
- "once_cell",
  "socket2 0.6.3",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

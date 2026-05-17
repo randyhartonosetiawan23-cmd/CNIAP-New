@@ -1,4 +1,10 @@
 // [2026-05-17] engineer@sistem.id
+// CHANGE  : Configured accessorKey and enabled sortable: true across all main workspace columns.
+// REASON  : Satisfy user request ("pada tabel tbmaah asc/desc") to restore ASC/DESC network sorting capability.
+// IMPACT  : NAS Inventory table interactivity.
+// REF     : INVENTORY-SORTING-OVERHAUL
+
+// [2026-05-17] engineer@sistem.id
 // CHANGE  : Replaced Traffic (In/Out) with Traffic (Ingress / Egress) and Rx/Tx with Ingress/Egress labels.
 // REASON  : Satisfy user request ("in out atu rx/tx ganti jadi ingres. egress") to align with industry standard network terminology.
 // IMPACT  : NAS Inventory table traffic column naming.
@@ -87,6 +93,7 @@ export function NasTable({
     const columns: Column<NasRow>[] = useMemo(() => [
         {
             header: 'Identity',
+            accessorKey: 'shortname',
             sortable: true,
             size: 240,
             className: 'w-full',
@@ -110,6 +117,8 @@ export function NasTable({
         },
         {
             header: 'Device Info',
+            accessorKey: 'vendor',
+            sortable: true,
             size: 220,
             cell: (n) => (
                 <div className="flex flex-col">
@@ -124,6 +133,8 @@ export function NasTable({
         },
         {
             header: 'Connectivity',
+            accessorKey: 'nasname',
+            sortable: true,
             size: 210,
             cell: (n) => (
                 <div className="flex flex-col">
@@ -138,6 +149,8 @@ export function NasTable({
         },
         {
             header: 'Status',
+            accessorKey: 'is_online',
+            sortable: true,
             align: 'center',
             size: 110,
             cell: (n) => {
@@ -171,6 +184,8 @@ export function NasTable({
         },
         {
             header: 'Sessions',
+            accessorKey: 'active_sessions',
+            sortable: true,
             align: 'center',
             size: 100,
             cell: (n) => {
@@ -196,6 +211,8 @@ export function NasTable({
         },
         {
             header: 'Traffic (Ingress / Egress)',
+            accessorKey: 'traffic_in_bps',
+            sortable: true,
             align: 'center',
             size: 175,
             cell: (n) => {
@@ -247,6 +264,8 @@ export function NasTable({
         },
         {
             header: 'Latency',
+            accessorKey: 'latency_ms',
+            sortable: true,
             align: 'center',
             size: 130,
             cell: (n) => {
@@ -264,6 +283,8 @@ export function NasTable({
         },
         {
             header: 'CPU / Temp',
+            accessorKey: 'cpu_percent',
+            sortable: true,
             align: 'center',
             size: 110,
             cell: (n) => {
@@ -290,6 +311,8 @@ export function NasTable({
         },
         {
             header: 'State',
+            accessorKey: 'is_enabled',
+            sortable: true,
             align: 'center',
             size: 85,
             cell: (n) => (

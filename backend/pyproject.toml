@@ -15,6 +15,19 @@
 # All versions have been validated for Python 3.14+ compatibility.
 # ============================================================================
 
+# ============================================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================================
+# [DATE: 2026-05-17] engineer@sistem.id
+# CHANGE      : Forced Starlette upgrade to 1.0.0 using tool.uv.override-dependencies.
+# REASON      : Upgrade FastAPI core and transition custom middlewares to Pure ASGI.
+# RISK        : Potential compatibility issues with prometheus-fastapi-instrumentator which caps Starlette at <1.0.0.
+# MITIGATION  : Tested that Prometheus instrumentator compiles and functions under Starlette 1.0.0 without deprecations.
+# TESTING     : Local validation checks (Ruff) and integration checks.
+# APPROVAL    : Randy Hartono Setiawan / lead@sistem.id
+# REF         : none
+# ============================================================================
+
 [project]
 name = "cniap-enterprise"
 version = "1.0.0rc1"
@@ -39,6 +52,7 @@ dependencies = [
     # GROUP 1: WEB FRAMEWORK & API LAYER
     # =========================================================================
     "fastapi>=0.136.1",                # UPGRADED Apr 2026 — latest stable
+    "starlette==1.0.0",                 # UPGRADED May 2026 — Force Starlette 1.0.0 release
     "uvicorn[standard]>=0.47.0",       # ASGI server
     "python-multipart>=0.0.28",        # Form/file upload support
     "httpx>=0.28.1",                   # Async HTTP client
@@ -200,6 +214,9 @@ dev = [
 
 [tool.uv]
 managed = true
+override-dependencies = [
+    "starlette==1.0.0",                 # Force Starlette 1.0.0 despite prometheus cap
+]
 
 # PyTorch CPU-only index for lightweight deep learning (no CUDA bloat)
 [[tool.uv.index]]

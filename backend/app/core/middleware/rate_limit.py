@@ -1,16 +1,17 @@
-"""Rate Limiting Middleware - CNIAP Enterprise
-======================================
-Redis-based API rate limiting for abuse prevention.
-Uses sliding window counter pattern with automatic TTL cleanup.
-"""
+# [2026-05-17] engineer@sistem.id
+# CHANGE  : Refactored RateLimitMiddleware to Pure ASGI middleware.
+# REASON  : Minimize thread-pool context switching and avoid BaseHTTPMiddleware streaming issues under heavy rate-limiting checks.
+# IMPACT  : app.core.middleware.rate_limit
+# REF     : none
 
 from __future__ import annotations
 
 import time
 from typing import Any
 
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.datastructures import MutableHeaders
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from structlog import get_logger
 
 logger = get_logger("middleware.rate_limit")
@@ -19,15 +20,15 @@ logger = get_logger("middleware.rate_limit")
 _EXEMPT_PATHS = frozenset({"/health", "/healthz", "/metrics", "/docs", "/openapi.json"})
 
 
-class RateLimitMiddleware(BaseHTTPMiddleware):
+class RateLimitMiddleware:
     """[OWASP] Redis-backed rate limiting to prevent API abuse.
 
     Default: 100 requests per minute per IP.
     Falls back to in-memory with TTL cleanup if Redis is unavailable.
     """
 
-    def __init__(self, app: Any, limit: int = 100, window: int = 60) -> None:
-        super().__init__(app)
+    def __init__(self, app: ASGIApp, limit: int = 100, window: int = 60) -> None:
+        self.app = app
         self.limit = limit
         self.window = window
         # Fallback in-memory store: {ip: [(timestamp, count)]}
@@ -100,17 +101,20 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         remaining = max(0, self.limit - count)
         return count, remaining
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: RequestResponseEndpoint,
-    ) -> Response:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Process the request and check rate limits."""
-        # Skip rate limiting for exempt paths
-        if request.url.path in _EXEMPT_PATHS:
-            return await call_next(request)
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-        client_ip = request.client.host if request.client else "unknown"
+        path = scope.get("path", "")
+        # Skip rate limiting for exempt paths
+        if path in _EXEMPT_PATHS:
+            await self.app(scope, receive, send)
+            return
+
+        client = scope.get("client")
+        client_ip = client[0] if client else "unknown"
 
         # Try Redis first, fallback to in-memory
         try:
@@ -126,19 +130,24 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         if count >= self.limit:
             logger.warning("rate_limit.exceeded", ip=client_ip, count=count)
-            return Response(
-                content='{"error": "Rate limit exceeded"}',
+            response = JSONResponse(
+                content={"error": "Rate limit exceeded"},
                 status_code=429,
-                media_type="application/json",
                 headers={
                     "X-RateLimit-Limit": str(self.limit),
                     "X-RateLimit-Remaining": "0",
                     "Retry-After": str(self.window),
                 },
             )
+            await response(scope, receive, send)
+            return
 
-        response = await call_next(request)
-        response.headers["X-RateLimit-Limit"] = str(self.limit)
-        response.headers["X-RateLimit-Remaining"] = str(remaining)
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["X-RateLimit-Limit"] = str(self.limit)
+                headers["X-RateLimit-Remaining"] = str(remaining)
+            await send(message)
 
-        return response
+        await self.app(scope, receive, send_with_headers)
+
