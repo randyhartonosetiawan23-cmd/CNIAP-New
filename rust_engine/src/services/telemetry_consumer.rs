@@ -281,6 +281,11 @@ impl TelemetryConsumer {
             // for the next 5-second polling cycle.
             if let Some(hub) = &self.ws_hub {
                 let status = if update.is_online { "online" } else { "offline" };
+                // [2026-05-17] engineer@sistem.id
+                // CHANGE  : Passed update.uptime_seconds to broadcast_nas_status_change
+                // REASON  : Transmits real-time device uptime data polled by SNMP to WebSocket clients
+                // IMPACT  : rust_engine/src/services/telemetry_consumer.rs
+                // REF     : none
                 broadcast_nas_status_change(
                     hub,
                     nas_id,
@@ -294,8 +299,9 @@ impl TelemetryConsumer {
                     update.active_sessions as i32,
                     update.latency_ms,
                     update.interfaces.as_ref().map(|ifaces| serde_json::json!(ifaces)),
+                    update.uptime_seconds,
                 );
-                info!("[telemetry_consumer] Broadcast NasStatusChange for nas_id={} status={}", nas_id, status);
+                info!("[telemetry_consumer] Broadcast NasStatusChange for nas_id={} status={} uptime_seconds={}", nas_id, status, update.uptime_seconds);
             }
         }
 

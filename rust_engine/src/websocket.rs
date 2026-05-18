@@ -85,6 +85,11 @@ pub enum WebSocketEvent {
     },
     /// NAS device status change (online/offline/degraded)
     /// Broadcast when Go Engine SNMP Poller detects a status change.
+    // [2026-05-17] engineer@sistem.id
+    // CHANGE  : Added uptime_seconds field to WebSocketEvent::NasStatusChange
+    // REASON  : Enables the React frontend to display dynamic, real-time uptime analytics received from Go poller
+    // IMPACT  : rust_engine/src/websocket.rs, rust_engine/src/services/telemetry_consumer.rs, Next.js frontend
+    // REF     : none
     NasStatusChange {
         nas_id: i32,
         nas_ip: String,
@@ -97,6 +102,7 @@ pub enum WebSocketEvent {
         active_sessions: i32,
         latency_ms: f64,
         interfaces: Option<serde_json::Value>,
+        uptime_seconds: i64,
         timestamp: DateTime<Utc>,
     },
     Ping,
@@ -344,8 +350,11 @@ pub fn broadcast_policy_hit(
     });
 }
 
-/// Broadcast NAS status change to all connected frontend clients.
-/// Called by TelemetryConsumer after processing a Go Engine telemetry update.
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Added uptime_seconds to broadcast_nas_status_change function parameters
+// REASON  : Propagate real-time device uptime to connected WebSocket clients
+// IMPACT  : rust_engine/src/websocket.rs, rust_engine/src/services/telemetry_consumer.rs
+// REF     : none
 #[allow(clippy::too_many_arguments)]
 pub fn broadcast_nas_status_change(
     hub: &Arc<WebSocketHub>,
@@ -360,6 +369,7 @@ pub fn broadcast_nas_status_change(
     active_sessions: i32,
     latency_ms: f64,
     interfaces: Option<serde_json::Value>,
+    uptime_seconds: i64,
 ) {
     hub.broadcast(WebSocketEvent::NasStatusChange {
         nas_id,
@@ -373,6 +383,7 @@ pub fn broadcast_nas_status_change(
         active_sessions,
         latency_ms,
         interfaces,
+        uptime_seconds,
         timestamp: Utc::now(),
     });
 }

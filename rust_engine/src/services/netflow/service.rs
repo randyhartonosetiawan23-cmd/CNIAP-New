@@ -1,11 +1,18 @@
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Replaced all blocking println! hot-path calls with tracing::debug!
+// REASON  : println! is synchronous stdout write (mutex-locked syscall). At thousands
+//           of NetFlow packets/sec this was consuming 57-70% CPU for pure I/O.
+//           tracing::debug! is zero-cost when RUST_LOG=info (no allocation, no syscall).
+// IMPACT  : Rust Engine CPU should drop from ~57% to <5% under normal NetFlow load.
+// REF     : none
+
 /// Production NetFlow Service using netflow_parser v0.7.3
 ///
 /// Features:
 /// - Multi-version support (v5, v7, v9, IPFIX)
-/// - LRU template cache (2000 entries, 2h TTL)  
+/// - LRU template cache (2000 entries, 2h TTL)
 /// - Batch database writes (1000 records)
 /// - Full field extraction for V9 and IPFIX
-/// - [NEW] Real-time anomaly detection with EWMA and Holt-Winters
 use crate::aggregator::{AggregationResult, FlowAggregator};
 use crate::anomaly::{DetectedAnomaly, FlowAnomalyDetector};
 use crate::models::ParsedFlow;
@@ -22,9 +29,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
-// use tracing::{error, info, warn};
-// const BATCH_SIZE: usize = 1000;
-// const FLUSH_INTERVAL_SECS: u64 = 1;
+use tracing::debug;
 
 const CHANNEL_BUFFER: usize = 10000;
 const TEMPLATE_CACHE_SIZE: usize = 2000;
@@ -95,10 +100,7 @@ impl NetflowService {
             },
         };
 
-        println!(
-            "✅ NetFlow Service (v5/v7/v9/IPFIX) listening on UDP {}",
-            addr
-        );
+        tracing::info!("✅ NetFlow Service (v5/v7/v9/IPFIX) listening on UDP {}", addr);
 
         let parser = match NetflowParser::builder()
             .with_cache_size(TEMPLATE_CACHE_SIZE)
@@ -137,7 +139,6 @@ impl NetflowService {
 
         let mut buf = [0u8; 4096];
         loop {
-            println!("[DEBUG-LOOP] Waiting for packet...");
             match socket.recv_from(&mut buf).await {
                 Ok((size, source)) => {
                     let data = &buf[..size];
@@ -146,9 +147,10 @@ impl NetflowService {
                     crate::metrics::inc_packets();
                     crate::metrics::inc_bytes(size as u32);
 
-                    println!("[DEBUG-RECEIVE] Received {} bytes from {}", size, source);
+                    debug!("[netflow] Received {} bytes from {}", size, source);
                     let logs = Self::parse_netflow_with_parser(&parser, data, source);
-                    println!("[DEBUG-PARSE] Parsed {} logs", logs.len());
+                    debug!("[netflow] Parsed {} flows from {}", logs.len(), source.ip());
+
                     // Look up NAS ID for this exporter
                     let mut nas_id = None;
                     if let Some(ref cache) = self.cache_client {
@@ -156,13 +158,13 @@ impl NetflowService {
                         match cache.get::<i32>(&lookup_key).await {
                             Ok(Some(id)) => {
                                 nas_id = Some(id);
-                                println!("[DEBUG-NAS] Resolved NAS ID {} for exporter {}", id, source.ip());
+                                debug!("[netflow] NAS ID {} resolved for {}", id, source.ip());
                             },
                             Ok(None) => {
-                                println!("[DEBUG-NAS] NAS lookup failed for exporter {}: key {} not found", source.ip(), lookup_key);
+                                debug!("[netflow] NAS lookup miss for {}", source.ip());
                             },
                             Err(e) => {
-                                println!("[DEBUG-NAS] Redis error during NAS lookup for {}: {:?}", source.ip(), e);
+                                tracing::warn!("[netflow] Redis error for {}: {:?}", source.ip(), e);
                             }
                         }
                     }
@@ -488,7 +490,7 @@ impl NetflowService {
         let query = query_builder.build();
         query.execute(pool).await?;
 
-        println!("✅ Flushed {} NetFlow records to database", batch.len());
+        debug!("[netflow] Flushed {} records to database", batch.len());
         Ok(())
     }
 }

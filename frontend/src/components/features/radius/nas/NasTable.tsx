@@ -44,8 +44,15 @@ import {
 import { cn } from '@/lib/utils';
 import type { NasRow, NasInventoryStatus } from '../nas-inventory.types';
 import {
-    deriveStandardStatus
+    deriveStandardStatus,
+    formatUptime
 } from './nas-inventory.utils';
+
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Imported formatUptime and added a dedicated 'Uptime' column to the main NAS inventory table.
+// REASON  : Closes the telemetry display gap so network administrators can see live SNMP device uptime directly from the main workspace.
+// IMPACT  : NasTable.tsx
+// REF     : none
 
 interface NasTableProps {
     data: NasRow[];
@@ -143,6 +150,22 @@ export function NasTable({
                     </span>
                     <span className="text-[10px] text-zinc-400 font-medium whitespace-nowrap">
                         {sites.find(s => s.id === n.site_id)?.name || 'Default Site'}
+                    </span>
+                </div>
+            )
+        },
+        {
+            header: 'Uptime',
+            accessorKey: 'uptime_seconds',
+            sortable: true,
+            size: 130,
+            cell: (n) => (
+                <div className="flex flex-col">
+                    <span className="text-zinc-100 font-semibold tabular-nums text-[11px] whitespace-nowrap">
+                        {formatUptime(n.uptime_seconds)}
+                    </span>
+                    <span className="text-[10px] text-zinc-500 font-medium whitespace-nowrap">
+                        {n.uptime_seconds ? `${n.uptime_seconds.toLocaleString()}s` : 'no telemetry'}
                     </span>
                 </div>
             )

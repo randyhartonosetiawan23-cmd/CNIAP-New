@@ -52,6 +52,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         id: Any,
     ) -> Nas | None:
         """Retrieve a single record by primary key with telemetry join."""
+        # [2026-05-17] engineer@sistem.id
+        # CHANGE  : Replaced DeviceStatus.updated_at with DeviceStatus.last_seen
+        # REASON  : updated_at returns stale creation time; last_seen holds the actual telemetry sync time
+        # IMPACT  : nas_service, backend-frontend telemetry sync visibility
+        # REF     : none
         stmt = (
             select(
                 Nas,
@@ -65,7 +70,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 DeviceStatus.latency_ms,
                 DeviceStatus.packet_loss,
                 DeviceStatus.availability_pct,
-                DeviceStatus.updated_at.label("last_seen"),
+                DeviceStatus.last_seen.label("last_seen"),
                 DeviceStatus.mac_address,
                 Site.name.label("site_name"),
                 Rack.name.label("rack_name"),
@@ -97,6 +102,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         result_count = await session.execute(stmt_count)
         total = result_count.scalar_one()
 
+        # [2026-05-17] engineer@sistem.id
+        # CHANGE  : Replaced DeviceStatus.updated_at with DeviceStatus.last_seen
+        # REASON  : updated_at returns stale creation time; last_seen holds the actual telemetry sync time
+        # IMPACT  : nas_service, backend-frontend telemetry sync visibility
+        # REF     : none
         # 2. Query Items with Join
         stmt = (
             select(
@@ -111,7 +121,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 DeviceStatus.latency_ms,
                 DeviceStatus.packet_loss,
                 DeviceStatus.availability_pct,
-                DeviceStatus.updated_at.label("last_seen"),
+                DeviceStatus.last_seen.label("last_seen"),
                 DeviceStatus.mac_address,
                 Site.name.label("site_name"),
                 Rack.name.label("rack_name"),
@@ -891,8 +901,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         """
         from app.domains.observability.services.zabbix_service import zabbix_service
         try:
-            # 1. Retrieve the Zabbix host matching the NAS IP
-            host = await zabbix_service.get_host_by_ip(nas.nasname)
+            # [2026-05-18] engineer@sistem.id
+            # CHANGE  : Corrected typo calling get_host_by_ip from zabbix_service to zabbix_service.client.
+            # REASON  : ZabbixIntegrationService does not directly define get_host_by_ip, which is present on the underlying client ZabbixClient. Fixing this enables dynamic Redis schema sync.
+            # IMPACT  : sync_zabbix_template_to_redis
+            # REF     : none
+            host = await zabbix_service.client.get_host_by_ip(nas.nasname)
             if not host:
                 logger.warning("nas.sync_zabbix_template.host_not_found", nasname=nas.nasname)
                 return False
@@ -917,12 +931,21 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     })
 
             if snmp_schema:
-                # 4. Cache compiled schema in Redis DB 2 for the Rust Engine
+                # [2026-05-18] engineer@sistem.id
+                # CHANGE  : Write schema to both settings.REDIS_DB_RUST (DB 2) and settings.REDIS_DB_GO (DB 1).
+                # REASON  : Ensures that the Rust Engine poller (which connects to the shared DB 1 runtime cache) can dynamically resolve SNMP MIB schemas.
+                # IMPACT  : sync_zabbix_template_to_redis
+                # REF     : none
                 schema_key = f"telemetry:nas:{nas.id}:schema"
                 await cache.set(
                     schema_key,
                     snmp_schema,  # cache.set automatically handles JSON serialization
                     db_index=settings.REDIS_DB_RUST,
+                )
+                await cache.set(
+                    schema_key,
+                    snmp_schema,
+                    db_index=settings.REDIS_DB_GO,
                 )
                 logger.info(
                     "nas.sync_zabbix_template.success",

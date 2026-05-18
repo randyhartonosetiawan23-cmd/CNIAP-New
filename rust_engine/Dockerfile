@@ -1,13 +1,13 @@
 # ============================================================
 # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
 # ============================================================
-# [DATE: 2026-05-16] engineer@sistem.id
-# CHANGE      : Copy build.rs, proto/ directory, and install protobuf-compiler & libprotobuf-dev in Dockerfile.
-# REASON      : Prevent stale/missing generated gRPC code during container compilation. Protobuf-compiler (protoc) and libprotobuf-dev (standard well-known type proto files like timestamp.proto) are required by tonic-build.
-# RISK        : Slightly larger builder layer (does not affect final runner stage).
-# MITIGATION  : Builder stage is discarded in multi-stage builds; runner stage is unaffected.
-# TESTING     : Tested via cargo build locally; docker build validation to run after this change.
-# APPROVAL    : technical reviewer
+# [DATE: 2026-05-18] engineer@sistem.id
+# CHANGE      : Added local async-snmp dependency folder copying to Dockerfile builder stage.
+# REASON      : Prevent Cargo compilation failures inside the container where the local patched library was missing.
+# RISK        : Minimal builder cache size increase; runner stage remains fully optimized.
+# MITIGATION  : Standard multi-stage build, runner is unaffected.
+# TESTING     : Validated via local cargo check/cargo test; containerized build check to follow.
+# APPROVAL    : NOC Lead & Principal Network Engineer
 # REF         : none
 # ============================================================
 # ==============================================================
@@ -51,6 +51,7 @@ WORKDIR /usr/src/app/campus_nms_engine
 
 # [Cache] Copy manifests and build dependencies first
 COPY Cargo.toml Cargo.lock ./
+COPY async-snmp ./async-snmp
 # [Fix] Create dummy lib.rs because Cargo.toml defines a [lib] target
 RUN touch src/lib.rs
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
@@ -61,7 +62,14 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 COPY src ./src
 COPY build.rs ./build.rs
 COPY proto ./proto
-RUN cargo build --release && \
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Added BuildKit cache mounts to final cargo build step in Dockerfile.
+# REASON  : Bypasses the need to re-compile all dependency crates from scratch by leveraging the prepared target cache from Step 9.
+# IMPACT  : rust_engine Docker build process.
+# REF     : none
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/src/app/campus_nms_engine/target \
+    cargo build --release && \
     # Copy binary out of the target directory to permanent location
     cp target/release/cniap_engine /usr/local/bin/cniap_engine
 

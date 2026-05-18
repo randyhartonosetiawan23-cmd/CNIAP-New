@@ -824,9 +824,19 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         ),
     )
 
-    # [SECURITY] Shared Secret RADIUS (Sensitive)
-    # Using EncryptedString to ensure data is encrypted at rest (H01-FIX)
-    secret: str = Field(sa_column=Column(EncryptedString(128), nullable=False))
+    # ============================================================
+    # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-05-17] engineer@sistem.id
+    # CHANGE      : Expanded EncryptedString length constraint from 128 to 255
+    # REASON      : Prevent StringDataRightTruncationError when 32-character high-entropy auto-generated secrets are encrypted
+    # RISK        : None. Widens Python column metadata constraint to align with migration 64bd9b03da85
+    # MITIGATION  : Rollback via downgrading model change (not required since it aligns with active DB column limit)
+    # TESTING     : Executing test_create_nas_auto_secret unit test
+    # APPROVAL    : Lead Database Architect
+    # REF         : Migration 64bd9b03da85
+    # ============================================================
+    secret: str = Field(sa_column=Column(EncryptedString(255), nullable=False))
 
     ports: int | None = Field(default=None, nullable=True)
     server: str | None = Field(max_length=64, nullable=True)

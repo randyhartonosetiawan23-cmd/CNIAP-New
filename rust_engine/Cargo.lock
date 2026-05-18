@@ -594,8 +594,6 @@ dependencies = [
 [[package]]
 name = "async-snmp"
 version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9753617ea95bb92032db317fe8f4d0c3a36fd4901d4a4dccf3ab5c7ab8462aa2"
 dependencies = [
  "aes",
  "bytes",

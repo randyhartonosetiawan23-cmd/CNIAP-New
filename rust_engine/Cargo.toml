@@ -114,3 +114,10 @@ lto = "fat"       # [OPTIMIZATION] Maximum Link Time Optimization (was true/thin
 codegen-units = 1
 strip = "symbols" # [OPTIMIZATION] Strip symbols for smaller binary
 panic = "abort"   # Optimization: Smaller binary, no stack unwind overhead
+
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Patched async-snmp crate to use local modified version.
+# REASON  : Resolve encrypted Report PDU bypass bug where not_in_time_window was ignored.
+# IMPACT  : cniap_engine dependency resolution.
+[patch.crates-io]
+async-snmp = { path = "async-snmp" }

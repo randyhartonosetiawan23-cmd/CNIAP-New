@@ -241,6 +241,7 @@ export default function NasPage() {
                     memory_percent?: number;
                     active_sessions?: number;
                     latency_ms?: number;
+                    uptime_seconds?: number;
                     interfaces?: Array<{
                         name: string;
                         index: number;
@@ -256,8 +257,11 @@ export default function NasPage() {
                 const data = event.data as unknown as NasStatusData;
                 setNasList(prev => prev.map(nas => {
                     if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
-                        // [2026-05-12] engineer@sistem.id
-                        // CHANGE: Reconciled backend 'status' string mapping to frontend 'is_online' property.
+                        // [2026-05-17] engineer@sistem.id
+                        // CHANGE: Reconciled backend 'status' string mapping to frontend 'is_online' property, and integrated real-time uptime_seconds.
+                        // REASON: Closes the telemetry gap so device uptime changes propagate to the frontend.
+                        // IMPACT: frontend/src/app/radius/nas/page.tsx
+                        // REF: none
                         const isOnline = data.status ? (data.status === 'online' || data.status === 'degraded') : (data.is_online ?? nas.is_online);
                         return {
                             ...nas,
@@ -269,6 +273,8 @@ export default function NasPage() {
                             active_sessions: data.active_sessions ?? nas.active_sessions,
                             latency_ms: data.latency_ms ?? nas.latency_ms,
                             interfaces: data.interfaces ?? nas.interfaces,
+                            uptime_seconds: data.uptime_seconds ?? nas.uptime_seconds,
+                            uptime_human: data.uptime_seconds ? null : nas.uptime_human, // Trigger dynamic uptime_human recalculation from the new seconds
                             last_seen: data.timestamp || nas.last_seen
                         };
                     }
@@ -301,21 +307,32 @@ export default function NasPage() {
         return () => clearInterval(interval);
     }, []);
 
-    // Derive activeNas synchronized with live inventory updates declaratively
+    // [2026-05-17] engineer@sistem.id
+    // CHANGE: Dynamically compute uptimeHuman from updated.uptime_seconds in real-time.
+    // REASON: Keeps the human readable uptime ticking and responsive to live WebSocket telemetry changes.
+    // IMPACT: frontend/src/app/radius/nas/page.tsx
+    // REF: none
     const liveActiveNas = useMemo(() => {
         if (!activeNas) return null;
         const updated = nasList.find(n => n.id === activeNas.id);
         if (!updated) return activeNas;
         
         let uptimeHuman = updated.uptime_human;
-        if (!uptimeHuman && updated.uptime_seconds) {
+        if (updated.uptime_seconds) {
             const secs = updated.uptime_seconds;
             const days = Math.floor(secs / 86400);
             const hours = Math.floor((secs % 86400) / 3600);
             const mins = Math.floor((secs % 3600) / 60);
-            if (days > 0) uptimeHuman = `${days}d ${hours}h`;
-            else if (hours > 0) uptimeHuman = `${hours}h ${mins}m`;
-            else uptimeHuman = `${mins}m`;
+            const remainderSecs = secs % 60;
+            if (days > 0) {
+                uptimeHuman = `${days}d ${hours}h`;
+            } else if (hours > 0) {
+                uptimeHuman = `${hours}h ${mins}m`;
+            } else if (mins > 0) {
+                uptimeHuman = `${mins}m ${remainderSecs}s`;
+            } else {
+                uptimeHuman = `${secs}s`;
+            }
         }
         
         return { ...activeNas, ...updated, uptime_human: uptimeHuman || activeNas.uptime_human };

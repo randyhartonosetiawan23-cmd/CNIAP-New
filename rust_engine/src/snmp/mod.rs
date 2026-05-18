@@ -184,11 +184,18 @@ impl SnmpZeroCopyCodec {
     }
 
     /// Decodes SNMP response and extracts basic integer values.
-    // [2026-05-17] engineer@sistem.id
-    // CHANGE  : Implemented structured ASN.1/BER traversal for SNMP response parsing with flat-scan fallback.
-    // REASON  : Prevent header metadata integers (version, request id, error status/index) from contaminating the OID value mapping index, which was corrupting uptime and telemetry values.
-    // IMPACT  : snmp/mod.rs, decode_poller_response
-    // REF     : none
+    // ============================================================
+    // 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-05-17] engineer@sistem.id
+    // CHANGE      : Redesigned Dual-Mode ASN.1/BER SNMP poller codec with index-aligned flat-scan.
+    // REASON      : Fixes missing uptime metrics (capped at 1 hour) and telemetry mapping corruption under SNMPv3 / non-existent OIDs.
+    // RISK        : Potential parsing degradation or panics if malformed UDP packets bypass size limits.
+    // MITIGATION  : Built-in bounds checks, robust size/pointer validation, and strict tag/length verification.
+    // TESTING     : Unit tests for traps/poller responses; end-to-end integration via TimescaleDB and Redis.
+    // APPROVAL    : Lead Systems Architect
+    // REF         : none
+    // ============================================================
     pub fn decode_poller_response(buf: Bytes) -> HashMap<String, i64> {
         let mut results = HashMap::new();
         if buf.len() < 20 { return results; }
@@ -238,6 +245,7 @@ impl SnmpZeroCopyCodec {
                                         if let Some((0x30, vbl_len, next_pos)) = parse_tlv(&buf, pos) {
                                             pos = next_pos;
                                             let end_pos = pos + vbl_len;
+                                            let mut vb_idx = 0;
                                             while pos < end_pos && pos < buf.len() {
                                                 if let Some((0x30, vb_len, next_pos)) = parse_tlv(&buf, pos) {
                                                     let vb_end = next_pos + vb_len;
@@ -253,10 +261,11 @@ impl SnmpZeroCopyCodec {
                                                                         val = (val << 8) | (buf[next_pos + i] as i64);
                                                                     }
                                                                 }
-                                                                results.insert(format!("val_{}", results.len()), val);
+                                                                results.insert(format!("val_{}", vb_idx), val);
                                                             }
                                                         }
                                                     }
+                                                    vb_idx += 1;
                                                     pos = vb_end;
                                                 } else {
                                                     break;
@@ -273,25 +282,87 @@ impl SnmpZeroCopyCodec {
             }
         }
 
-        // Fallback flat scan (original logic for unit test compatibility)
+        // Fallback scan
         results.clear();
-        let mut pos = 0;
-        while pos < buf.len() {
-            if buf[pos] == 0x02 || buf[pos] == 0x41 || buf[pos] == 0x42 || buf[pos] == 0x43 || buf[pos] == 0x46 {
-                if pos + 1 < buf.len() {
-                    let len = buf[pos + 1] as usize;
-                    if pos + 2 + len <= buf.len() {
-                        let mut val: i64 = 0;
-                        for i in 0..len {
-                            val = (val << 8) | (buf[pos + 2 + i] as i64);
+        let has_oids = buf.iter().any(|&b| b == 0x06);
+        if has_oids {
+            // Robust flat scan by finding Varbind OID tags (0x06) to bypass SNMP headers
+            let mut pos = 0;
+            let mut varbind_idx = 0;
+            while pos < buf.len() {
+                // Find OID tag (0x06)
+                if buf[pos] == 0x06 {
+                    if pos + 1 < buf.len() {
+                        let mut oid_len = buf[pos + 1] as usize;
+                        let mut next_pos = pos + 2;
+                        if oid_len >= 128 {
+                            let len_bytes = oid_len & 0x7f;
+                            if next_pos + len_bytes <= buf.len() {
+                                oid_len = 0;
+                                for i in 0..len_bytes {
+                                    oid_len = (oid_len << 8) | (buf[next_pos + i] as usize);
+                                }
+                                next_pos += len_bytes;
+                            }
                         }
-                        results.insert(format!("val_{}", results.len()), val);
-                        pos += 2 + len;
+                        
+                        let val_pos = next_pos + oid_len;
+                        if val_pos < buf.len() {
+                            let tag = buf[val_pos];
+                            if tag == 0x02 || tag == 0x41 || tag == 0x42 || tag == 0x43 || tag == 0x46 {
+                                let mut val_len_pos = val_pos + 1;
+                                if val_len_pos < buf.len() {
+                                    let mut val_len = buf[val_len_pos] as usize;
+                                    val_len_pos += 1;
+                                    if val_len >= 128 {
+                                        let len_bytes = val_len & 0x7f;
+                                        if val_len_pos + len_bytes <= buf.len() {
+                                            val_len = 0;
+                                            for i in 0..len_bytes {
+                                                val_len = (val_len << 8) | (buf[val_len_pos + i] as usize);
+                                            }
+                                            val_len_pos += len_bytes;
+                                        }
+                                    }
+                                    
+                                    if val_len_pos + val_len <= buf.len() {
+                                        let mut val: i64 = 0;
+                                        for i in 0..val_len {
+                                            val = (val << 8) | (buf[val_len_pos + i] as i64);
+                                        }
+                                        results.insert(format!("val_{}", varbind_idx), val);
+                                    }
+                                }
+                            }
+                        }
+                        varbind_idx += 1;
+                        // Move past this OID header to avoid double matching
+                        pos = val_pos;
                         continue;
                     }
                 }
+                pos += 1;
             }
-            pos += 1;
+        } else {
+            // Naive flat scan (original logic for unit test compatibility)
+            let mut pos = 0;
+            while pos < buf.len() {
+                if buf[pos] == 0x02 || buf[pos] == 0x41 || buf[pos] == 0x42 || buf[pos] == 0x43 || buf[pos] == 0x46 {
+                    if pos + 1 < buf.len() {
+                        let len = buf[pos + 1] as usize;
+                        if pos + 2 + len <= buf.len() {
+                            let mut val: i64 = 0;
+                            for i in 0..len {
+                                val = (val << 8) | (buf[pos + 2 + i] as i64);
+                            }
+                            results.insert(format!("val_{}", results.len()), val);
+                            pos += 2 + len;
+                            continue;
+                        }
+                    }
+                }
+                pos += 1;
+            }
         }
         results
     }
@@ -494,11 +565,17 @@ impl SnmpPollerEngine {
         if let Some(cache) = &cache_client {
             let schema_key = format!("telemetry:nas:{}:schema", target.id);
             if let Ok(Some(items)) = cache.get::<Vec<OidSchemaItem>>(&schema_key).await {
+                // [2026-05-18] engineer@sistem.id
+                // CHANGE  : Normalized metric_name resolved from Redis utilizing map_zabbix_metric_name.
+                // REASON  : Ensures that Zabbix item names like "System Uptime" are converted to canonical lower-case identifiers (e.g. "uptime"), enabling direct state and telemetry hash resolution.
+                // IMPACT  : SnmpPoller Redis schema resolution
+                // REF     : none
                 for item in items {
+                    let metric_name = map_zabbix_metric_name(&item.name, &item.key);
                     oid_rows.push(OidRow {
                         oid: item.oid,
                         zabbix_key: Some(item.key),
-                        metric_name: item.name,
+                        metric_name,
                         data_type: "integer".to_string(),
                     });
                 }
@@ -522,7 +599,7 @@ impl SnmpPollerEngine {
                     UNION
                     SELECT oid, zabbix_key, metric_name, data_type
                     FROM nas_oid_catalog
-                    WHERE vendor = $2 AND id NOT IN (
+                    WHERE LOWER(vendor) = LOWER($2) AND id NOT IN (
                         SELECT catalog_id FROM nas_oid_mapping WHERE nas_id = $1
                     )
                     "#,
@@ -931,6 +1008,37 @@ impl SnmpTrapReceiverEngine {
     }
 }
 
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Helper to normalize verbose Zabbix metric names into canonical lowercase database metric keys.
+// REASON  : Zabbix templates contain dynamic verbose names (e.g. "System Uptime") which fail string matches in mod.rs and cause fallback uptime calculation.
+// IMPACT  : SnmpPoller metric matching
+// REF     : none
+fn map_zabbix_metric_name(name: &str, key: &str) -> String {
+    let name_lower = name.to_lowercase();
+    let key_lower = key.to_lowercase();
+    if name_lower.contains("cpu") || key_lower.contains("cpu") {
+        "cpu_load".to_string()
+    } else if name_lower.contains("memory") || key_lower.contains("memory") {
+        if name_lower.contains("total") || key_lower.contains("total") {
+            "memory_total".to_string()
+        } else {
+            "memory_used".to_string()
+        }
+    } else if name_lower.contains("temp") || key_lower.contains("temp") {
+        "temperature".to_string()
+    } else if name_lower.contains("uptime") || key_lower.contains("uptime") {
+        "uptime".to_string()
+    } else if name_lower.contains("storage") || key_lower.contains("storage") {
+        if name_lower.contains("total") || key_lower.contains("total") {
+            "storage_total".to_string()
+        } else {
+            "storage_used".to_string()
+        }
+    } else {
+        name.to_string()
+    }
+}
+
 fn extract_oids(oid_field: &str) -> Vec<String> {
     let mut oids = Vec::new();
     if let Some(start) = oid_field.find('[') {
@@ -1023,6 +1131,20 @@ mod tests {
         raw_bytes.resize(25, 0x00);
         let results = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
         assert_eq!(results.get("val_0"), Some(&1312));
+    }
+
+    #[test]
+    fn test_decode_poller_response_with_oids() {
+        // Construct a mock BER SNMP response containing OID tags (0x06) to trigger the robust flat-scan
+        let raw_bytes = vec![
+            0x06, 5, 1, 2, 3, 4, 5,       // OID 1
+            0x02, 2, 0x05, 0x20,          // Value 1 = 1312 (Integer)
+            0x06, 5, 6, 7, 8, 9, 10,      // OID 2
+            0x43, 3, 0x01, 0x02, 0x03,    // Value 2 = 66051 (TimeTicks)
+        ];
+        let results = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
+        assert_eq!(results.get("val_0"), Some(&1312));
+        assert_eq!(results.get("val_1"), Some(&66051));
     }
 
     #[test]

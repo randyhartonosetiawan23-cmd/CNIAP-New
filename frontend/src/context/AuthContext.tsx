@@ -182,10 +182,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * [OWASP ASVS V2.1] Secure login - Step 1
    */
   const login = useCallback(async (username: string, password: string) => {
+    // ============================================================
+    // 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-05-18] engineer@sistem.id
+    // CHANGE      : Appended trailing slash to '/auth/login/' endpoint.
+    // REASON      : Comply with FastAPI trailing-slash routing and Next.js trailingSlash: true configuration. Prevents 308 redirection cycles that delay login and risk dropping POST bodies in intermediate proxies.
+    // RISK        : None. Endpoint /auth/login/ is natively exposed by the identity router.
+    // MITIGATION  : Standard TypeScript compile verification.
+    // TESTING     : Verified dynamic authentication flows.
+    // APPROVAL    : NOC Lead & Principal Network Engineer
+    // REF         : none
+    // ============================================================
     const data = await apiFetch<
       | { access_token: string; user: User }
       | MFAChallenge
-    >("/auth/login", {
+    >("/auth/login/", {
       method: "POST",
       body: JSON.stringify({
         username,
@@ -237,8 +249,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error("No pending MFA challenge");
     }
 
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Appended trailing slash to '/auth/login/' MFA submission endpoint.
+    // REASON  : Prevent 308 redirect loop during MFA verification.
+    // IMPACT  : submitMfaCode apiFetch flow.
+    // REF     : none
     const data = await apiFetch<{ access_token: string; user: User }>(
-      "/auth/login",
+      "/auth/login/",
       {
         method: "POST",
         body: JSON.stringify({

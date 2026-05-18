@@ -83,7 +83,15 @@ impl SyslogService {
                 Ok((size, src)) => {
                     let nas_ip = src.ip().to_string();
                     if let Ok(log_line) = std::str::from_utf8(&buf[..size]) {
-                        info!("[RAW SYSLOG] [{}] {}", nas_ip, log_line);
+                        // [2026-05-18] engineer@sistem.id
+                        // CHANGE  : Downgraded RAW SYSLOG logging from info to debug
+                        // REASON  : RouterOS sends thousands of DNS/packet logs per minute.
+                        //           Formatting these at info level caused significant CPU burn
+                        //           (string allocation + tracing overhead on every UDP packet).
+                        // IMPACT  : RAW SYSLOG lines no longer appear at RUST_LOG=info (production).
+                        //           Still visible at RUST_LOG=debug for dev troubleshooting.
+                        // REF     : none
+                        debug!("[RAW SYSLOG] [{}] {}", nas_ip, log_line);
                         // ─── DNS Telemetry ────────────────────────────────────
                         if log_line.contains("dns") {
                             if let Some(captures) = dns_regex.captures(log_line) {

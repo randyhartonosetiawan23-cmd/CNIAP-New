@@ -122,9 +122,12 @@ impl PolicyConsumer {
 
     /// Process a single policy update message
     async fn process_message(&self, data: &[u8]) -> Result<(), String> {
-        use std::io::Write;
-        println!("[DEBUG_RUST] process_message entry: data_len={}", data.len());
-        std::io::stdout().flush().unwrap();
+        // [2026-05-18] engineer@sistem.id
+        // CHANGE  : Removed blocking println! + stdout flush from message handler
+        // REASON  : Called on every policy update message — stdout syscall + flush is wasteful.
+        // IMPACT  : Policy consumer message processing overhead eliminated.
+        // REF     : none
+        tracing::debug!("[policy_consumer] process_message: data_len={}", data.len());
         // [ZERO TRUST] Validate envelope and extract payload
         let (message_id, update) = crate::security::validate_envelope::<PolicyUpdateMessage>(data)
             .map_err(|e| format!("Envelope validation failed: {:?}", e))?;

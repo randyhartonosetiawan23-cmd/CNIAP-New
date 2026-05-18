@@ -37,8 +37,27 @@ async def sync_nas_keys():
             }
         )
         
+        # Seed IP lookup keys in both DB 0 and DB 1 for engine robustness
+        lookup_key = f"nas:lookup:ip:{row['nasname']}"
+        await cache.set(lookup_key, nas_id, db_index=0)
+        await cache.set(lookup_key, nas_id, db_index=1)
+        
         # Initialize state if it doesn't exist
-        await cache.redis.hsetnx(state_key, "status", "offline")
+        state_exists = await cache.get(state_key)
+        if not state_exists:
+            await cache.set(
+                state_key,
+                value={
+                    "status": "offline",
+                    "cpu_percent": 0.0,
+                    "memory_percent": 0.0,
+                    "uptime_seconds": 0,
+                    "active_sessions": 0,
+                    "traffic_in_bps": 0,
+                    "traffic_out_bps": 0,
+                },
+                ttl=600,
+            )
         count += 1
         
     print(f"Successfully seeded metadata and telemetry keys for {count} NAS devices.")

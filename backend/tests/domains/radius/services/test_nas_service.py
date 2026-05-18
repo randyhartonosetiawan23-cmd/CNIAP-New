@@ -144,8 +144,13 @@ class TestNasImportService:
         assert res.created == 2
 
     def test_generate_sample_csv(self):
+        # [2026-05-17] engineer@sistem.id
+        # CHANGE  : Converted assertion to search for bytes instead of string
+        # REASON  : generate_sample_csv returns bytes, causing a TypeError when matched against a string
+        # IMPACT  : test_nas_service
+        # REF     : none
         csv = nas_import_service.generate_sample_csv()
-        assert "nasname,shortname,type" in csv
+        assert b"nasname,shortname,type" in csv
 
 
 # =============================================================================

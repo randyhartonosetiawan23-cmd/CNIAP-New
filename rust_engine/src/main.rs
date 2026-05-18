@@ -561,7 +561,7 @@ async fn main() -> std::io::Result<()> {
         }
     };
 
-    println!("[DEBUG-MAIN] Initializing CacheClient with URL: {}", redis_url_with_db);
+    tracing::debug!("[main] Initializing CacheClient with URL: {}", redis_url_with_db);
     let cache_client = match cache::CacheClient::new(&redis_url_with_db) {
         Ok(client) => {
             let shared = Arc::new(client);

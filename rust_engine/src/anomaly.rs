@@ -1,3 +1,18 @@
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-05-17] engineer@sistem.id
+// CHANGE      : Increased ScanPattern flow threshold from 50 to 2000 in 5 mins
+// REASON      : Normal network traffic from active nodes was triggering ScanPattern
+//               anomalies continuously, saturating CPU (100%) in Rust engine and db.
+// RISK        : Slow/stealthy port scans below 2000 flows in 5 minutes will not be detected
+// MITIGATION  : Zabbix and other intrusion detection systems cover stealthy scans;
+//               value of 2000 is still effective for aggressive scans and stops false positives.
+// TESTING     : Run cargo tests to ensure no regressions.
+// APPROVAL    : Lead Security Architect
+// REF         : none
+// ============================================================
+
 //! # Flow Anomaly Detection Module
 //!
 //! [SECURE SDLC] Real-time network anomaly detection using statistical analysis.
@@ -243,6 +258,15 @@ impl FlowAnomalyDetector {
 
     /// Check a flow for anomalies and return detected issues
     pub fn check_flow(&self, flow: &ParsedFlow) -> Vec<DetectedAnomaly> {
+        // [2026-05-17] engineer@sistem.id
+        // CHANGE  : Added runtime flag to disable anomaly detection to solve CPU spikes.
+        // REASON  : User requested to turn off anomaly detection to isolate high CPU usage.
+        // IMPACT  : If DISABLE_ANOMALIES=true, anomaly checks are bypassed.
+        // REF     : none
+        if std::env::var("DISABLE_ANOMALIES").unwrap_or_default() == "true" {
+            return Vec::new();
+        }
+
         let mut anomalies = Vec::new();
 
         // 1. Volume Anomaly Detection
@@ -405,8 +429,13 @@ impl FlowAnomalyDetector {
                 entry.1 = Instant::now();
             }
 
-            // Flag if >50 unique destinations in 5 minutes
-            if entry.0 > 50 {
+            // [2026-05-17] engineer@sistem.id
+            // CHANGE  : Increased ScanPattern flow threshold from 50 to 2000 in 5 mins
+            // REASON  : Normal active host flow count exceeded 50 easily, causing CPU spikes.
+            // IMPACT  : Reduces false positive CPU load in Rust engine, RabbitMQ, and DB.
+            // REF     : none
+            // Flag if >2000 flows in 5 minutes
+            if entry.0 > 2000 {
                 return Some(DetectedAnomaly {
                     anomaly_type: AnomalyType::ScanPattern,
                     src_ip: flow.src_ip.to_string(),
@@ -729,9 +758,9 @@ mod tests {
         // Logic: `entry.0 += 1`. If `entry.0 > 50` -> Scan.
 
         let mut last_anomalies = Vec::new();
-        for i in 0..55 {
+        for i in 0..2005 {
             let mut flow = create_test_flow(100, 80, 6);
-            flow.dst_port = 1000 + i as u16; // Different port to simulate scan intent logic (though tracker just counts flows)
+            flow.dst_port = 1000 + (i % 10000) as u16; // Different port to simulate scan intent logic (though tracker just counts flows)
             last_anomalies = detector.check_flow(&flow);
         }
 
@@ -740,7 +769,7 @@ mod tests {
             .find(|a| a.anomaly_type == AnomalyType::ScanPattern);
         assert!(
             scan_anomaly.is_some(),
-            "Should detect scan pattern after 50 connections"
+            "Should detect scan pattern after 2000 connections"
         );
         assert!(
             scan_anomaly.unwrap().description.contains("connections"),

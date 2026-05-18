@@ -217,6 +217,29 @@ export function deriveInterfaceTags(name: string, isWanManual: boolean = false):
     return tags;
 }
 
+export function formatUptime(secs: number | null | undefined): string {
+    if (secs === null || secs === undefined || secs === 0) return '---';
+    const days = Math.floor(secs / 86400);
+    const hours = Math.floor((secs % 86400) / 3600);
+    const mins = Math.floor((secs % 3600) / 60);
+    const remainderSecs = secs % 60;
+    if (days > 0) {
+        return `${days}d ${hours}h`;
+    } else if (hours > 0) {
+        return `${hours}h ${mins}m`;
+    } else if (mins > 0) {
+        return `${mins}m ${remainderSecs}s`;
+    } else {
+        return `${secs}s`;
+    }
+}
+
+// [2026-05-17] engineer@sistem.id
+// CHANGE  : Exported readStoredJson and writeStoredJson
+// REASON  : Keep legacy imports working
+// IMPACT  : nas-inventory.utils.ts
+// REF     : none
 import { readStoredJson, writeStoredJson } from '@/lib/storage';
 
 export { readStoredJson, writeStoredJson };
+
