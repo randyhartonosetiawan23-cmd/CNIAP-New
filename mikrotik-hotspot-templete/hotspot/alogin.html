@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!--
-[DATE: 2026-05-17] antigravity
-CHANGE  : Added Rule 1 header, and simplified handleLoginSuccess to redirect in same window instead of opening popup
-REASON  : User requested a seamless single-window transition experience, and modern mobile OSs block popup windows
+[DATE: 2026-05-18] engineer@sistem.id
+CHANGE  : Added relative status redirection with fallback host correlation
+REASON  : Prevents infinite login loops caused by DNS/DoH resolving $(link-status) to the public IP.
 IMPACT  : alogin redirection and transition behavior after successful authentication
 REF     : none
 -->
@@ -10,7 +10,7 @@ REF     : none
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta http-equiv="refresh" content="2; url=$(link-redirect)">
+    <meta http-equiv="refresh" content="2; url=status">
     <meta http-equiv="pragma" content="no-cache">
     <meta http-equiv="expires" content="-1">
     <title>Hotspot Politala - Autentikasi Berhasil</title>
@@ -18,13 +18,27 @@ REF     : none
     <link rel="stylesheet" href="css/shared.css" />
     <script>
         function handleLoginSuccess() {
-            /* $(if popup == 'true') */
-            location.href = '$(link-status)';
-            /* $(else) */
+            // [2026-05-18] engineer@sistem.id
+            // CHANGE  : Enforced relative status redirection with fallback host correlation
+            // REASON  : Prevents infinite login loops caused by DNS/DoH resolving $(link-status) 
+            //           to the public IP, which fails Mikrotik's local interface auth check.
+            // IMPACT  : alogin redirection stability, loop prevention
+            // REF     : none
             setTimeout(function() {
-                location.href = unescape('$(link-redirect-esc)');
+                var target = 'status';
+                try {
+                    var original = '$(link-status)';
+                    if (original && original.indexOf('http') === 0) {
+                        var urlObj = new URL(original);
+                        // Rewrite domain name to match exact current host browser loaded page from
+                        target = window.location.protocol + '//' + window.location.host + urlObj.pathname + urlObj.search;
+                    }
+                } catch(e) {
+                    target = 'status';
+                }
+                console.log('[DEBUG] Redirecting to status:', target);
+                window.location.href = target;
             }, 1000);
-            /* $(endif) */
         }
     </script>
 </head>
@@ -41,7 +55,7 @@ REF     : none
             </p>
             <div class="loader"></div>
             <p class="redirect-info">
-                Halaman tidak berpindah? Klik <a href="$(link-redirect)">di sini</a>.
+                Halaman tidak berpindah? Klik <a href="status">di sini</a>.
             </p>
         </div>
     </div>

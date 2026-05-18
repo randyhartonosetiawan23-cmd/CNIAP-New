@@ -41,6 +41,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -390,12 +391,98 @@ func main() {
 		}
 	}()
 
+	// [2026-05-18] engineer@sistem.id
+	// CHANGE  : Added thread-safe consumer auto-reconnection callback on RabbitMQ reconnect
+	// REASON  : RabbitMQ reconnection drops all channels and background consumer goroutines.
+	//           Re-subscribing ensures immediate message consumption after connection recovery.
+	// IMPACT  : All AMQP consumer endpoints (CoA, XDP, Topology, Zabbix sync)
+	// REF     : none
+	var consumerMu sync.Mutex
+	activeConsumer := consumer
+
+	conn.SetCallbacks(func() {
+		consumerMu.Lock()
+		defer consumerMu.Unlock()
+
+		slog.Info("RabbitMQ Reconnected - Re-initializing Consumers...")
+
+		// Stop current active consumer (graceful cleanup of any remaining state)
+		if activeConsumer != nil {
+			activeConsumer.Stop()
+		}
+
+		// Re-create consumer and register all handlers
+		newConsumer := queue.NewConsumer(conn)
+
+		// 1. CoA Handlers
+		newConsumer.RegisterHandler("go.coa.requests", coaHandler.HandleDisconnect)
+		newConsumer.RegisterHandler("go.pod.requests", coaHandler.HandlePacketOfDisconnect)
+		newConsumer.RegisterHandler("go.coa.mass", coaHandler.HandleMassDisconnect)
+		newConsumer.RegisterHandler("go.coa.generic", coaHandler.HandleCoAGeneric)
+
+		// 2. Zabbix Handlers
+		newConsumer.RegisterHandler("go.zabbix.sync", func(ctx context.Context, body []byte) error {
+			result, err := zabbixHandler.Handle(ctx, body)
+			if err != nil {
+				slog.Error("Zabbix Handler error", "error", err)
+				return err
+			}
+			return cacheClient.SetCache("zabbix:result:latest", string(result), 5*time.Minute)
+		})
+		newConsumer.RegisterHandler("go.xdp.metrics", zabbixHandler.HandleMetrics)
+
+		// 3. Topology Handler
+		newConsumer.RegisterHandler("go.topology.crawl", topoHandler.Handle)
+
+		// 4. XDP Handlers
+		newConsumer.RegisterHandler("go.xdp.block_ip", func(ctx context.Context, body []byte) error {
+			var req xdp.BlockIPRequest
+			if err := json.Unmarshal(body, &req); err != nil {
+				slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
+				return fmt.Errorf("invalid XDP block request: %w", err)
+			}
+			err := xdpService.BlockIP(ctx, req)
+			if errors.Is(err, xdp.ErrXDPDisabled) {
+				return nil
+			}
+			return err
+		})
+		newConsumer.RegisterHandler("go.xdp.unblock_ip", func(ctx context.Context, body []byte) error {
+			var req xdp.BlockIPRequest
+			if err := json.Unmarshal(body, &req); err != nil {
+				slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
+				return fmt.Errorf("invalid XDP unblock request: %w", err)
+			}
+			err := xdpService.UnblockIP(ctx, req)
+			if errors.Is(err, xdp.ErrXDPDisabled) {
+				return nil
+			}
+			return err
+		})
+
+		// Start consuming
+		if err := newConsumer.Start(); err != nil {
+			slog.Error("Failed to restart consumer after reconnect", "error", err)
+		} else {
+			activeConsumer = newConsumer
+			slog.Info("Consumers successfully restarted after reconnect")
+		}
+	}, func() {
+		slog.Warn("RabbitMQ connection lost - Consumers will stand by for auto-recovery")
+	})
+
 	// Start consuming AMQP messages after all handlers are registered
 	if err := consumer.Start(); err != nil {
 		slog.Error("Failed to start consumer", "error", err)
 		os.Exit(1)
 	}
-	defer consumer.Stop()
+	defer func() {
+		consumerMu.Lock()
+		defer consumerMu.Unlock()
+		if activeConsumer != nil {
+			activeConsumer.Stop()
+		}
+	}()
 
 	slog.Info("Engine Ready", "status", "waiting_for_jobs")
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <!--
-[DATE: 2026-05-17] antigravity
-CHANGE  : Updated helpdesk support details to route to UPA TIK WhatsApp 0852-5051-2228, and simplified openLogout to redirect in same window
-REASON  : Direct support needs to go strictly through UPA TIK Politala, and user requested seamless single-window transition
-IMPACT  : Helpdesk FAB text, user support session messages, footer, and logout redirection behavior in status.html
+[DATE: 2026-05-18] engineer@sistem.id
+CHANGE  : Removed dynamic split speed display and simplified to only show active devices count
+REASON  : User requested removing bandwidth limit speed profile and group lookup, keeping only active devices count
+IMPACT  : status page UI details
 REF     : none
 -->
 <html lang="id">
@@ -17,6 +17,8 @@ REF     : none
     $(endif)
     <title data-translate="statusPageTitle">Hotspot Politala - Status Koneksi</title>
     <link rel="icon" href="logo.png" />
+    <link rel="preconnect" href="http://10.200.0.254" />
+    <link rel="preconnect" href="https://acc.politala.ac.id" />
     <link rel="stylesheet" href="css/shared.css" />
     <!-- [HARDENED] System font stack, no external dependencies -->
 </head>
@@ -107,6 +109,16 @@ REF     : none
                             <span class="value">$(ip)</span>
                         </div>
                     </li>
+
+                    <li>
+                        <div class="summary-icon" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" /></svg>
+                        </div>
+                        <div class="summary-content">
+                            <span class="label" data-translate="activeDevicesLabel">Perangkat Aktif</span>
+                            <span class="value" id="activeDevicesValue">-</span>
+                        </div>
+                    </li>
                 </ul>
             </div>
 
@@ -145,7 +157,22 @@ REF     : none
         }
 
         function openLogout() {
-            window.location.href = '$(link-logout)';
+            // [2026-05-18] engineer@sistem.id
+            // CHANGE  : Enforced host-relative logout redirection
+            // REASON  : Prevents cross-host logout session failures due to DoH/DNS domain mismatches.
+            // IMPACT  : status page logout reliability
+            // REF     : none
+            var target = 'logout';
+            try {
+                var original = '$(link-logout)';
+                if (original && original.indexOf('http') === 0) {
+                    var urlObj = new URL(original);
+                    target = window.location.protocol + '//' + window.location.host + urlObj.pathname + urlObj.search;
+                }
+            } catch(e) {
+                target = 'logout';
+            }
+            window.location.href = target;
             return false;
         }
 
@@ -167,8 +194,10 @@ REF     : none
                 timeLeftLabel: "Sisa Waktu",
                 uptimeLabel: "Durasi Terhubung",
                 ipLabel: "Alamat IP",
+                activeDevicesLabel: "Perangkat Aktif",
+                splitSpeedLabel: "Limit Kecepatan",
                 logoutBtn: "Putuskan Koneksi",
-                 footerText: "© 2026 UPA TIK Politeknik Negeri Tanah Laut",
+                footerText: "© 2026 UPA TIK Politeknik Negeri Tanah Laut",
                 helpdeskText: "Bantuan UPA TIK",
                 helpdeskMsg: "Halo UPA TIK Politala, saya butuh bantuan terkait sesi Hotspot saya. User: ",
                 advertText: "Koneksi Anda terbatas. Silakan {link} untuk melanjutkan.",
@@ -185,6 +214,8 @@ REF     : none
                 timeLeftLabel: "Time Remaining",
                 uptimeLabel: "Uptime",
                 ipLabel: "IP Address",
+                activeDevicesLabel: "Active Devices",
+                splitSpeedLabel: "Bandwidth Limit",
                 logoutBtn: "Disconnect",
                 footerText: "© 2026 UPA TIK Politeknik Negeri Tanah Laut",
                 helpdeskText: "UPA TIK Helpdesk",
@@ -254,15 +285,46 @@ REF     : none
                 if (!badge) {
                     badge = document.createElement('span');
                     badge.className = 'guest-user-badge';
-                    badge.style.cssText = 'font-size:0.7em;background:#E3F2FD;color:#0D47A1;padding:2px 8px;border-radius:12px;margin-left:8px;vertical-align:middle;display:inline-block;';
+                    badge.style.cssText = 'font-size:0.7em;background:#E3F2FD;color:#0D47A1;padding:2px 8px;border-radius:6px;margin-left:8px;vertical-align:middle;display:inline-block;';
                     h1.appendChild(badge);
                 }
                 badge.textContent = current.guestBadge;
             }
         }
 
+        function fetchSessionInfo() {
+            var username = document.getElementById('currentUser')?.innerText.trim() || '$(username)';
+            if (!username || username.indexOf('$(') === 0) {
+                return;
+            }
+            
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', 'http://10.200.0.254/api/public/portal/session-info?username=' + encodeURIComponent(username), true);
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    try {
+                        var res = JSON.parse(xhr.responseText);
+                        if (res.status === 'success') {
+                            var info = res.data || res;
+                            var devicesElem = document.getElementById('activeDevicesValue');
+                            if (devicesElem && info.active_devices !== undefined) {
+                                devicesElem.textContent = info.active_devices + ' Perangkat / Device' + (info.active_devices > 1 ? 's' : '');
+                            }
+                        }
+                    } catch (e) {
+                        console.error('Failed to parse session info response', e);
+                    }
+                }
+            };
+            xhr.onerror = function() {
+                console.error('Network error querying session info');
+            };
+            xhr.send();
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
             startKeepalive();
+            fetchSessionInfo();
 
             const lang = localStorage.getItem('preferredLanguage') || 'id';
             setLanguage(lang);

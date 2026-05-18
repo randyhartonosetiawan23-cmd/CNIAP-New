@@ -29,6 +29,7 @@ from app.api.public.schemas import (
     PortalLoginRequest,
     PortalLoginResponse,
     PortalLogoutRequest,
+    PortalSessionInfoResponse,
     PortalStatusResponse,
 )
 from app.core.config import settings
@@ -794,13 +795,13 @@ async def portal_password_change(
 
             # 3. Update Password
             # [SECURITY] Standardize to NT-Hash for compatibility with modern MS-CHAPv2 / EAP (WPA2-Enterprise).
-            # Mikrotik Hotspot is configured to use HTTPS + PAP, allowing FreeRADIUS to safely 
+            # Mikrotik Hotspot is configured to use HTTPS + PAP, allowing FreeRADIUS to safely
             # receive the cleartext over an encrypted tunnel and compare it against this NT-Hash.
             await radius_service.update_user_password(
                 session,
-                # [FIX] Force username to lowercase to prevent creating duplicate RadCheck entries 
+                # [FIX] Force username to lowercase to prevent creating duplicate RadCheck entries
                 # if user typed Ujicoba instead of ujicoba
-                username=radcheck.username, 
+                username=radcheck.username,
                 new_password=data.new_password,
                 encryption="nt-hash",
             )
@@ -849,3 +850,47 @@ async def portal_password_change(
                 status=AuthStatus.FAILED,
                 message=f"Gagal mengganti password: {e!s}",
             )
+
+
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Simplified session-info endpoint to only query active session count and return status and active_devices
+# REASON  : User requested removing group and bandwidth profile lookup, focusing exclusively on active session count
+# IMPACT  : public_portal_api
+# REF     : none
+@router.get(
+    "/session-info",
+    response_model=PortalSessionInfoResponse,
+    summary="Get Active Session Info",
+)
+async def portal_session_info(
+    username: Annotated[
+        str,
+        Query(
+            min_length=1,
+            max_length=255,
+            description="Username to query active sessions for",
+        ),
+    ],
+    session: SessionDep,
+) -> PortalSessionInfoResponse:
+    """Fetch active devices count for a user."""
+    try:
+        from app.domains.policy.services.radius_context_service import (
+            radius_context_service,
+        )
+
+        # Fetch active session count using real-time Redis cache with SQL fallback
+        count = await radius_context_service.get_active_session_count(session, username)
+        active_devices = max(1, count)
+
+        return PortalSessionInfoResponse(
+            status="success",
+            active_devices=active_devices,
+        )
+    except Exception:
+        logger.exception("portal.session_info.error", username=username)
+        return PortalSessionInfoResponse(
+            status="error",
+            active_devices=1,
+        )
+

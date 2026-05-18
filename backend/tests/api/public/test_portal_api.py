@@ -338,3 +338,39 @@ async def test_password_reset_confirm(async_client, mock_radius_service):
         assert mock_token.used is True
     finally:
         app.dependency_overrides = {}
+
+
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Simplified test_portal_session_info to only mock active session count and assert status and active_devices
+# REASON  : User requested removal of bandwidth speed profile and group lookup, keeping only active devices count
+# IMPACT  : public_portal_tests
+# REF     : none
+@pytest.mark.asyncio
+async def test_portal_session_info(async_client):
+    mock_session = AsyncMock()
+
+    from app.api.deps import get_session
+    from app.main import app
+
+    app.dependency_overrides[get_session] = lambda: mock_session
+
+    # Mock the RadiusContextService.get_active_session_count method at class level
+    with patch(
+        "app.domains.policy.services.radius_context_service.RadiusContextService.get_active_session_count",
+        new_callable=AsyncMock,
+        return_value=2,
+    ):
+        try:
+            resp = await async_client.get("/api/public/portal/session-info?username=testuser")
+            data = resp.json()
+            print("DEBUG: portal/session-info response data =", data)
+            assert resp.status_code == 200
+            assert data["status"] == "success"
+            nested = data["data"]
+            assert nested["active_devices"] == 2
+        finally:
+            app.dependency_overrides = {}
+
+
+
+

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <!--
-[DATE: 2026-05-17]
-CHANGE  : Updated helpdesk support details to route to UPA TIK WhatsApp, and set popup parameter to false for single-window experience
-REASON  : Direct support needs to go strictly through UPA TIK Politala, and user requested seamless navigation without popup windows
-IMPACT  : Helpdesk modal, user support guides, translations, and successful login redirection flow in login.html
+[DATE: 2026-05-18] engineer@sistem.id
+CHANGE  : Removed Google login reference from captive portal user guide translations
+REASON  : User requested making login instructions strictly about official account, removing Google login method details
+IMPACT  : login help guide translations
 REF     : none
 -->
 <html lang="id">
@@ -16,6 +16,8 @@ REF     : none
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title data-translate="pageTitle">Portal Login Hotspot Politala</title>
     <link rel="icon" href="logo.png" />
+    <link rel="preconnect" href="http://10.200.0.254" />
+    <link rel="preconnect" href="https://acc.politala.ac.id" />
     <link rel="stylesheet" href="css/shared.css" />
     <!-- [HARDENED] No external font dependencies - uses system font stack -->
 </head>
@@ -306,7 +308,7 @@ REF     : none
                     { judulKey: 'guideTitleIntro', deskripsiHtmlKey: 'guideDescIntroHTML' }, { judulKey: 'guideTitleTroubleshooting', deskripsiHtmlKey: 'guideDescTroubleshootingHTML' },
                     { judulKey: 'tsFurtherHelpTitle', deskripsiHtmlKey: 'tsFurtherHelpDescHTML' }
                 ],
-                guideTitleIntro: "Selamat Datang di Portal Bantuan", guideDescIntroHTML: "<p>Halaman yang Anda lihat ini adalah <strong>Captive Portal</strong>, gerbang Anda untuk terhubung ke jaringan Wi-Fi Politala. Berikut adalah panduan untuk memastikan Anda dapat terhubung dengan lancar.</p><h4>Metode Login</h4><ul><li><strong>Login dengan Google (Sangat Disarankan):</strong> Gunakan akun Google Anda (@politala.ac.id atau pribadi). Ini adalah metode yang paling aman, cepat, dan kompatibel dengan sebagian besar perangkat.</li><li><strong>Login dengan Akun Resmi:</strong> Opsi ini tersedia jika Anda tidak dapat menggunakan Google. Gunakan Username (NIM/NIP) dan Password yang telah terdaftar di sistem akademik kami.</li></ul>",
+                guideTitleIntro: "Selamat Datang di Portal Bantuan", guideDescIntroHTML: "<p>Halaman yang Anda lihat ini adalah <strong>Captive Portal</strong>, gerbang Anda untuk terhubung ke jaringan Wi-Fi Politala. Berikut adalah panduan untuk memastikan Anda dapat terhubung dengan lancar.</p><h4>Metode Login</h4><ul><li><strong>Login dengan Akun Resmi:</strong> Masuk menggunakan Username (NIM/NIP) dan Password yang telah terdaftar di sistem akademik kami.</li></ul>",
                 guideTitleTroubleshooting: "Mengalami Masalah Saat Login?", guideDescTroubleshootingHTML: "<p>Jika Anda mengalami kendala, coba beberapa solusi umum di bawah ini:</p><ul><li><strong>Halaman Login Tidak Muncul Otomatis?</strong><br>Beberapa perangkat tidak langsung menampilkan halaman ini. Buka browser Anda (misal: Chrome, Safari) dan coba kunjungi alamat non-HTTPS seperti <code>http://captive.apple.com</code> (untuk Apple) atau <code>http://politala.ac.id</code> untuk memicu ulang portal ini.</li><li><strong>Sudah Login Tapi Belum Ada Internet?</strong><br>Putuskan koneksi Wi-Fi, tunggu 10 detik, lalu sambungkan kembali. Jika masih gagal, gunakan fitur 'Lupakan Jaringan' pada pengaturan Wi-Fi perangkat Anda, lalu sambungkan dan login ulang dari awal.</li><li><strong>Pesan Error 'Username/Password' Salah?</strong><br>Pastikan Anda memasukkan NIM/NIP dan password dengan benar. Ingat, kolom username untuk akun resmi tidak boleh berisi '@'.</li><li><strong>Peringatan 'Private DNS' atau 'Secure DNS'?</strong><br>Fitur ini terkadang dapat mengganggu proses login awal. Nonaktifkan sementara di pengaturan jaringan perangkat Anda (Contoh di Android: Pengaturan > Jaringan & Internet > DNS Pribadi > Pilih 'Mati'). Anda dapat mengaktifkannya kembali setelah berhasil terhubung.</li></ul>",
                 tsFurtherHelpTitle: "Butuh Bantuan Lebih Lanjut?", tsFurtherHelpDescHTML: "<p>Jika masalah koneksi berlanjut, silakan hubungi UPA TIK Politeknik Negeri Tanah Laut (Gedung GKT ruang data center) melalui WhatsApp di nomor <strong>0852-5051-2228</strong>.</p><p>Untuk mempercepat penanganan, mohon sertakan informasi berikut saat melapor:</p><ul><li><strong>NIM/NIP</strong> Anda.</li><li><strong>Jenis perangkat dan OS</strong> (misal: iPhone 13, iOS 16.5 atau Laptop Lenovo, Windows 11).</li><li><strong>Browser</strong> yang digunakan (misal: Chrome, Safari).</li><li><strong>Lokasi</strong> Anda di area kampus.</li><li><strong>Pesan error</strong> yang muncul (sertakan tangkapan layar jika memungkinkan).</li></ul><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>Hubungi Helpdesk via WhatsApp</span></a></div>",
                 forgotPassword: "Lupa password?",
@@ -382,7 +384,7 @@ REF     : none
                     { judulKey: 'guideTitleIntro', deskripsiHtmlKey: 'guideDescIntroHTML' }, { judulKey: 'guideTitleTroubleshooting', deskripsiHtmlKey: 'guideDescTroubleshootingHTML' },
                     { judulKey: 'tsFurtherHelpTitle', deskripsiHtmlKey: 'tsFurtherHelpDescHTML' }
                 ],
-                guideTitleIntro: "Welcome to the Help Portal", guideDescIntroHTML: "<p>The page you are seeing is the <strong>Captive Portal</strong>, your gateway to connecting to the Politala Wi-Fi network. Here is a guide to ensure you can connect smoothly.</p><h4>Login Methods</h4><ul><li><strong>Sign in with Google (Highly Recommended):</strong> Use your Google account (@politala.ac.id or personal). This is the most secure, fastest, and most compatible method for most devices.</li><li><strong>Login with Official Account:</strong> This option is available if you cannot use Google. Use the Username (Student/Employee ID) and Password registered in our academic system.</li></ul>",
+                guideTitleIntro: "Welcome to the Help Portal", guideDescIntroHTML: "<p>The page you are seeing is the <strong>Captive Portal</strong>, your gateway to connecting to the Politala Wi-Fi network. Here is a guide to ensure you can connect smoothly.</p><h4>Login Methods</h4><ul><li><strong>Login with Official Account:</strong> Use the Username (Student/Employee ID) and Password registered in our academic system.</li></ul>",
                 guideTitleTroubleshooting: "Having Trouble Logging In?", guideDescTroubleshootingHTML: "<p>If you encounter issues, try these common solutions below:</p><ul><li><strong>Login Page Doesn't Appear Automatically?</strong><br>Some devices do not immediately display this page. Open your browser (e.g., Chrome, Safari) and try visiting a non-HTTPS address like <code>http://captive.apple.com</code> (for Apple) or <code>http://politala.ac.id</code> to re-trigger this portal.</li><li><strong>Logged In But Still No Internet?</strong><br>Disconnect from the Wi-Fi, wait 10 seconds, then reconnect. If that fails, use the 'Forget Network' feature in your device's Wi-Fi settings, then reconnect and log in again from scratch.</li><li><strong>'Invalid Username/Password' Error?</strong><br>Ensure you are entering your Student/Employee ID and password correctly. Remember, the username field for an official account must not contain an '@'.</li><li><strong>'Private DNS' or 'Secure DNS' Warning?</strong><br>This feature can sometimes interfere with the initial login process. Temporarily disable it in your device's network settings (Example on Android: Settings > Network & Internet > Private DNS > Select 'Off'). You can re-enable it after a successful connection.</li></ul>",
                 tsFurtherHelpTitle: "Need Further Assistance?", tsFurtherHelpDescHTML: "<p>If the problem persists, do not hesitate to contact UPA TIK Politeknik Negeri Tanah Laut (GKT Building, data center room) via WhatsApp at <strong>0852-5051-2228</strong>.</p><p>To expedite support, please include the following information in your report:</p><ul><li>Your <strong>Student/Employee ID (NIM/NIP)</strong>.</li><li><strong>Device type and OS</strong> (e.g., iPhone 13, iOS 16.5 or Lenovo Laptop, Windows 11).</li><li><strong>Browser</strong> used (e.g., Chrome, Safari).</li><li>Your <strong>location on campus</strong>.</li><li>The <strong>error message</strong> that appeared (include a screenshot if possible).</li></ul><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>Contact Helpdesk via WhatsApp</span></a></div>",
                 forgotPassword: "Forgot password?",
@@ -664,8 +666,16 @@ REF     : none
                     if (fallbackCalled) return;
                     fallbackCalled = true;
                     console.warn(`Proceeding with standard login (Source: ${source})`);
-                    if (useChap) { this.submitChap(); }
-                    else { DOMElements.manualLoginForm.submit(); }
+                    
+                    // Always enforce weak credentials check as a last resort fallback!
+                    if (username.toLowerCase() === password.toLowerCase()) {
+                        ModalManager.openChangePasswordModal(username, true);
+                        setButtonProcessingState(DOMElements.manualLoginBtn, false);
+                    } else if (useChap) { 
+                        this.submitChap(); 
+                    } else { 
+                        DOMElements.manualLoginForm.submit(); 
+                    }
                 };
 
                 const allEndpoints = [
@@ -807,22 +817,12 @@ REF     : none
             },
 
             openChangePasswordModal: function(username, isWeak) {
-                DOMElements.modalTitle.innerHTML = 'Ganti Password';
-                DOMElements.modalListContainer.innerHTML = '';
-                const iframe = document.createElement('iframe');
                 // [2026-05-18] engineer@sistem.id
-                // CHANGE  : Appended iframe=true to force minimalist rendering and reduced static height.
-                // REASON  : Eliminate huge empty whitespace and double scrollbars on mobile.
-                // IMPACT  : change_password_ux
-                iframe.src = 'change-password.html?user=' + encodeURIComponent(username) + (isWeak ? '&weak=true' : '') + '&iframe=true';
-                iframe.style.width = '100%';
-                iframe.style.minHeight = '60vh';
-                iframe.style.maxHeight = '400px';
-                iframe.style.border = 'none';
-                iframe.style.borderRadius = '8px';
-                iframe.style.overflow = 'hidden';
-                DOMElements.modalListContainer.appendChild(iframe);
-                this.open(DOMElements.modalOverlay);
+                // CHANGE  : Redirect directly to change-password.html page instead of showing in iframe modal
+                // REASON  : User reported modal layout is squished and unprofessional; full-page redirect is robust, prevents CORS/postMessage failures, and avoids cut-off forms.
+                // IMPACT  : change_password_flow, user_onboarding_ux
+                // REF     : none
+                window.location.href = 'change-password.html?user=' + encodeURIComponent(username) + (isWeak ? '&weak=true' : '');
             }
         };
 

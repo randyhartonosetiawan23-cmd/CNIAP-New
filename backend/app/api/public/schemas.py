@@ -347,3 +347,16 @@ class PasswordChangeRequest(BaseModel):
             msg = "Password cannot be the same as username"
             raise ValueError(msg)
         return v
+
+
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Simplified PortalSessionInfoResponse schema to only return status and active_devices
+# REASON  : User requested removal of bandwidth speed profile and group lookup, keeping only active devices count
+# IMPACT  : public_portal_api
+# REF     : none
+class PortalSessionInfoResponse(BaseModel):
+    """Response containing active session count."""
+
+    status: str
+    active_devices: int
+
