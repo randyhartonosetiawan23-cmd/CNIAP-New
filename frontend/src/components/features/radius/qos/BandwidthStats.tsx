@@ -1,5 +1,5 @@
-// [2026-05-04] Antigravity
-// CHANGE  : Refined BandwidthStats icons and labels to achieve absolute parity with NasStats aesthetics
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Refined BandwidthStats icons and labels to use premium sentence-case naming
 // REASON  : Ensuring high-fidelity consistency across the NOC management plane
 // IMPACT  : Bandwidth Profiles telemetry summary
 // REF     : UI-UX-PROFESSIONALIZATION
@@ -51,9 +51,9 @@ export const BandwidthStats: React.FC<BandwidthStatsProps> = ({ profiles }) => {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="Template Capacity"
+                    title="Template capacity"
                     value={stats.total}
-                    subValue="QoS Definitions"
+                    subValue="QoS definitions"
                     color="neutral"
                     icon={<Layers className="w-5 h-5" />}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
@@ -67,9 +67,9 @@ export const BandwidthStats: React.FC<BandwidthStatsProps> = ({ profiles }) => {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="Average Throughput"
+                    title="Average throughput"
                     value={`${stats.avgDownload.toFixed(1)}M`}
-                    subValue="Downlink Baseline"
+                    subValue="Downlink baseline"
                     color="info"
                     icon={<ChartLine className="w-5 h-5" />}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
@@ -83,9 +83,9 @@ export const BandwidthStats: React.FC<BandwidthStatsProps> = ({ profiles }) => {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="Burst Activation"
+                    title="Burst activation"
                     value={`${stats.burstPercentage}%`}
-                    subValue="Templates w/ Burst"
+                    subValue="Templates with burst"
                     icon={<Bolt className="w-5 h-5" />}
                     color="success"
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
@@ -99,9 +99,9 @@ export const BandwidthStats: React.FC<BandwidthStatsProps> = ({ profiles }) => {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="Priority Density"
+                    title="Priority density"
                     value={stats.highPriority.toString()}
-                    subValue="RT/High Templates"
+                    subValue="Real-time/high templates"
                     icon={<Alert className="w-5 h-5" />}
                     color={stats.highPriority > 0 ? "warning" : "neutral"}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
@@ -115,9 +115,9 @@ export const BandwidthStats: React.FC<BandwidthStatsProps> = ({ profiles }) => {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="Registry Integrity"
+                    title="Registry integrity"
                     value={`${stats.complianceScore}%`}
-                    subValue="Policy Compliant"
+                    subValue="Policy compliant"
                     icon={<ShieldCheck className="w-5 h-5" />}
                     color={stats.complianceScore === 100 ? "success" : stats.complianceScore > 80 ? "warning" : "danger"}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"

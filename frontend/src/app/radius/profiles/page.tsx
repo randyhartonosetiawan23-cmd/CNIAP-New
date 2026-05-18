@@ -1,7 +1,7 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Overhauled RadiusProfilesPage for 100% parity with NAS operational standards
-// REASON  : User request: achieves high-density NOC-grade consistency across all RADIUS modules
-// IMPACT  : RADIUS Profiles/QoS operational interface UX
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Integrated refreshCadence state, auto-polling telemetry useEffect, and passed cadence controls to ProfileControlHeader
+// REASON  : User request: achieves complete UI/UX consistency, symmetrized spacing, and parities with NAS/Users operational pages, including auto-sync cadence
+// IMPACT  : RADIUS Profiles/QoS operational interface live sync behavior
 // REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
 'use client';
@@ -80,6 +80,7 @@ export default function RadiusProfilesPage() {
 
     const [isApiHealthy, setIsApiHealthy] = useState(true);
     const [lastSyncTime, setLastSyncTime] = useState<string>('Never');
+    const [refreshCadence, setRefreshCadence] = useState<'30' | '45' | '60'>('30');
 
     // Effects for storage
     useEffect(() => { writeStoredJson(PROFILE_FILTER_KEY, profileFilters); }, [profileFilters]);
@@ -115,6 +116,17 @@ export default function RadiusProfilesPage() {
         }, 0);
         return () => clearTimeout(t);
     }, [fetchData]);
+
+    // [FALLBACK] Adaptive Polling Cadence (Scalable from Live Stream to 60s intervals)
+    useEffect(() => {
+        const ms = parseInt(refreshCadence, 10) * 1000;
+        const interval = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                void fetchData({ silent: true });
+            }
+        }, ms);
+        return () => clearInterval(interval);
+    }, [fetchData, refreshCadence]);
 
     // === HANDLERS ===
     const handleProfileSubmit = async (formData: RadiusProfileCreate) => {
@@ -279,7 +291,7 @@ export default function RadiusProfilesPage() {
     }, [editingProfile]);
 
     return (
-        <div className="flex flex-col min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 overflow-hidden">
+        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
             <ProfileControlHeader 
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
@@ -299,6 +311,8 @@ export default function RadiusProfilesPage() {
                 lastSyncTime={lastSyncTime}
                 isRefreshing={loading}
                 activeFilterCount={activeTab === 'groups' ? (profileFilters.statuses.length + (profileFilters.withQos !== null ? 1 : 0)) : 0}
+                refreshCadence={refreshCadence}
+                onRefreshCadenceChange={setRefreshCadence}
             />
 
             <ProfileFilterPanel 
@@ -308,31 +322,55 @@ export default function RadiusProfilesPage() {
                 onFiltersChange={setProfileFilters}
             />
 
-            <main className="flex-1 overflow-auto relative">
-                {activeTab === 'groups' ? (
-                    <>
-                        <ProfileObservabilityGrid stats={groupStats} />
-                        <ProfileTable
-                            data={filteredProfiles}
-                            bwProfiles={bwProfiles}
-                            loading={loading}
-                            onEdit={(p) => { setEditingProfile(p); setIsProfileModalOpen(true); }}
-                            onDelete={handleProfileDelete}
-                            onRefresh={fetchData}
-                        />
-                    </>
-                ) : (
-                    <>
-                        <BandwidthObservabilityGrid stats={bandwidthStats} />
-                        <BandwidthProfileTable
-                            data={filteredBwProfiles}
-                            loading={loading}
-                            onEdit={(p) => { setEditingBwProfile(p); setIsBwModalOpen(true); }}
-                            onDelete={handleBwDelete}
-                            onRefresh={fetchData}
-                        />
-                    </>
-                )}
+            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
+                <div className="flex flex-col min-h-full">
+                    {activeTab === 'groups' ? (
+                        <>
+                            {/* 1. Observability Grid */}
+                            <section className="bg-[#0c0c0e]">
+                                <ProfileObservabilityGrid stats={groupStats} />
+                            </section>
+
+                            {/* 2. Main Workspace */}
+                            <div className="flex-1 flex flex-col mt-2">
+                                <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
+                                    <div className="border-t border-zinc-800/30">
+                                        <ProfileTable
+                                            data={filteredProfiles}
+                                            bwProfiles={bwProfiles}
+                                            loading={loading}
+                                            onEdit={(p) => { setEditingProfile(p); setIsProfileModalOpen(true); }}
+                                            onDelete={handleProfileDelete}
+                                            onRefresh={fetchData}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            {/* 1. Observability Grid */}
+                            <section className="bg-[#0c0c0e]">
+                                <BandwidthObservabilityGrid stats={bandwidthStats} />
+                            </section>
+
+                            {/* 2. Main Workspace */}
+                            <div className="flex-1 flex flex-col mt-2">
+                                <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
+                                    <div className="border-t border-zinc-800/30">
+                                        <BandwidthProfileTable
+                                            data={filteredBwProfiles}
+                                            loading={loading}
+                                            onEdit={(p) => { setEditingBwProfile(p); setIsBwModalOpen(true); }}
+                                            onDelete={handleBwDelete}
+                                            onRefresh={fetchData}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
             </main>
 
             {/* Modals */}

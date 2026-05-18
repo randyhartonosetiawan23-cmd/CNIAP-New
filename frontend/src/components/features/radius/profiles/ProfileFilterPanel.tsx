@@ -1,5 +1,5 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Created ProfileFilterPanel for consolidated policy filtering
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Refactored ProfileFilterPanel for consolidated policy filtering
 // REASON  : Consistency with NAS and Identity Registry operational standards
 // IMPACT  : RADIUS Profiles/QoS filtering UX
 // REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
@@ -49,7 +49,7 @@ export function ProfileFilterPanel({
                         <div className="space-y-4">
                             <div className="flex items-center gap-2">
                                 <div className="w-1 h-3 bg-emerald-500 rounded-full" />
-                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">Policy Status</h4>
+                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">Policy status</h4>
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {(['active', 'disabled', 'scheduled', 'legacy'] as ProfileStatus[]).map((s) => (
@@ -67,16 +67,16 @@ export function ProfileFilterPanel({
                         <div className="space-y-4">
                             <div className="flex items-center gap-2">
                                 <div className="w-1 h-3 bg-blue-500 rounded-full" />
-                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">QoS Integration</h4>
+                                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">QoS integration</h4>
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 <FilterChip
-                                    label="Has QoS Link"
+                                    label="Has QoS link"
                                     active={filters.withQos === true}
                                     onClick={() => onFiltersChange({ ...filters, withQos: filters.withQos === true ? null : true })}
                                 />
                                 <FilterChip
-                                    label="Best Effort Only"
+                                    label="Best effort only"
                                     active={filters.withQos === false}
                                     onClick={() => onFiltersChange({ ...filters, withQos: filters.withQos === false ? null : false })}
                                 />
@@ -90,13 +90,13 @@ export function ProfileFilterPanel({
                                 className="text-[10px] font-bold text-zinc-500 hover:text-zinc-300 transition-colors uppercase tracking-widest flex items-center gap-2"
                             >
                                 <IconX size={14} />
-                                Clear All Parameters
+                                Clear all parameters
                             </button>
                             <button 
                                 onClick={onClose}
                                 className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[10px] font-black uppercase tracking-widest transition-all rounded-sm border border-zinc-700"
                             >
-                                Apply Optimization
+                                Apply optimization
                             </button>
                         </div>
                     </div>

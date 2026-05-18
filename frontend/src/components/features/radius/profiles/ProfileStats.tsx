@@ -1,5 +1,5 @@
-// [2026-05-04] Antigravity
-// CHANGE  : Created ProfileStats component with industrial "Pure Enterprise Zinc" aesthetic
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Refactored ProfileStats component to use premium sentence-case naming
 // REASON  : Consistency with NAS Inventory dashboard
 // IMPACT  : RADIUS Profiles page UI
 // REF     : UI-UX-PROFESSIONALIZATION
@@ -33,9 +33,9 @@ export function ProfileStats({ stats, loading = false }: ProfileStatsProps) {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="Profile Directory"
+                    title="Profile directory"
                     value={stats.total}
-                    subValue="Defined RADIUS Groups"
+                    subValue="Defined RADIUS groups"
                     color="neutral"
                     icon={<Layers className="w-5 h-5" />}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
@@ -51,9 +51,9 @@ export function ProfileStats({ stats, loading = false }: ProfileStatsProps) {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="Active Policies"
+                    title="Active policies"
                     value={stats.active}
-                    subValue="In-Service Groups"
+                    subValue="In-service groups"
                     color="success"
                     icon={<Activity className="w-5 h-5" />}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
@@ -69,9 +69,9 @@ export function ProfileStats({ stats, loading = false }: ProfileStatsProps) {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="QoS Integration"
+                    title="QoS integration"
                     value={`${stats.qosCoverage}%`}
-                    subValue="Bandwidth Linked"
+                    subValue="Bandwidth linked"
                     color="warning"
                     icon={<Zap className="w-5 h-5" />}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
@@ -87,9 +87,9 @@ export function ProfileStats({ stats, loading = false }: ProfileStatsProps) {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="Concurrency Limit"
+                    title="Concurrency limit"
                     value={stats.concurrencyTotal}
-                    subValue="Total Allowed Flows"
+                    subValue="Total allowed flows"
                     color="info"
                     icon={<Layers className="w-5 h-5" />}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"
@@ -105,9 +105,9 @@ export function ProfileStats({ stats, loading = false }: ProfileStatsProps) {
                 className="flex-1 min-w-[200px] max-w-[280px]"
             >
                 <MetricCard
-                    title="Security Vault"
+                    title="Security vault"
                     value={stats.total}
-                    subValue="Protected Profiles"
+                    subValue="Protected profiles"
                     color="neutral"
                     icon={<ShieldCheck className="w-5 h-5" />}
                     className="bg-zinc-900 border-zinc-800 rounded-none h-full"

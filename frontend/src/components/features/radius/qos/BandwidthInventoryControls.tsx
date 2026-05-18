@@ -1,5 +1,5 @@
-// [2026-05-04] Antigravity
-// CHANGE  : Completely overhauled BandwidthInventoryControls to achieve parity with NAS Infrastructure UI
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Completely overhauled BandwidthInventoryControls to use premium sentence-case naming
 // REASON  : Supporting advanced QoS filtering, preset persistence, and high-density NOC aesthetics
 // IMPACT  : Bandwidth Profiles Registry
 // REF     : BANDWIDTH-MGMT-IMPL, UI-UX-PROFESSIONALIZATION
@@ -83,7 +83,7 @@ export function BandwidthInventoryControls({
             <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2.5">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Registry Scope</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Registry scope</span>
                         <div className="px-1.5 py-0.5 rounded-none bg-zinc-950 border border-zinc-800 text-zinc-100 text-[9px] font-bold tabular-nums">
                             {totalCount}
                         </div>
@@ -91,7 +91,7 @@ export function BandwidthInventoryControls({
                     {filteredCount !== totalCount && (
                         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-amber-500/10 border border-amber-500/20">
                             <span className="text-[9px] font-bold uppercase tracking-wider text-amber-500">
-                                {filteredCount} Matches
+                                {filteredCount} matches
                             </span>
                         </div>
                     )}
@@ -164,7 +164,7 @@ export function BandwidthInventoryControls({
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                                 {/* QoS Priority */}
                                 <div className="space-y-4">
-                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">QoS Priority</h4>
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">QoS priority</h4>
                                     <div className="flex flex-wrap gap-2">
                                         {[1, 2, 4, 8].map(p => (
                                             <FilterChip
@@ -179,15 +179,15 @@ export function BandwidthInventoryControls({
 
                                 {/* Burst Logic */}
                                 <div className="space-y-4">
-                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Burst Logic</h4>
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Burst logic</h4>
                                     <div className="flex flex-wrap gap-2">
                                         <FilterChip
-                                            label="Burst Enabled"
+                                            label="Burst enabled"
                                             active={filters.hasBurst === true}
                                             onClick={() => updateFilter('hasBurst', filters.hasBurst === true ? null : true)}
                                         />
                                         <FilterChip
-                                            label="Standard Only"
+                                            label="Standard only"
                                             active={filters.hasBurst === false}
                                             onClick={() => updateFilter('hasBurst', filters.hasBurst === false ? null : false)}
                                         />
@@ -196,14 +196,14 @@ export function BandwidthInventoryControls({
 
                                 {/* Throughput Scale (Subtle placeholder for later) */}
                                 <div className="space-y-4">
-                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Policy Status</h4>
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Policy status</h4>
                                     <div className="flex items-center gap-3">
                                         <div className="p-2 bg-zinc-950 border border-zinc-800">
                                             <IconBolt className="w-4 h-4 text-emerald-500" />
                                         </div>
                                         <div className="flex flex-col">
-                                            <span className="text-[10px] font-black text-zinc-100 uppercase tracking-widest">Compliant Registry</span>
-                                            <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-tight">Policies under QoS Governance</span>
+                                            <span className="text-[10px] font-black text-zinc-100 uppercase tracking-widest">Compliant registry</span>
+                                            <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-tight">Policies under QoS governance</span>
                                         </div>
                                     </div>
                                 </div>
@@ -212,7 +212,7 @@ export function BandwidthInventoryControls({
                             {/* Preset Persistence */}
                             <div className="pt-6 border-t border-zinc-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                                 <div className="flex flex-wrap items-center gap-3">
-                                    <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400">Active Presets</span>
+                                    <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400">Active presets</span>
                                     {savedFilters.length === 0 ? (
                                         <span className="text-[9px] text-zinc-400 italic font-medium tracking-wide">No saved configurations</span>
                                     ) : savedFilters.map(preset => (

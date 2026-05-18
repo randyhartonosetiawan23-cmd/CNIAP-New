@@ -552,20 +552,34 @@ export function NasRegistrationModal({
 
                                     <div className="flex flex-col gap-3 pt-6 border-t border-zinc-900">
                                         <div className="flex items-center gap-3 group/cb">
+                                            {/* [2026-05-18] engineer@sistem.id
+                                                CHANGE  : Upgraded Checkbox component to size='sm' with custom boxClassName and checkClassName overrides.
+                                                REASON  : Fix default loud blue styling and outer layout squishing by letting the custom component handle size, using a premium zinc-300 fill on check with dark check icon.
+                                                IMPACT  : NAS Enable check UI alignment and colors.
+                                                REF     : NOC-OPERATIONAL-REDSIGN */}
                                             <Checkbox
                                                 id="is_enabled"
+                                                size="sm"
                                                 checked={formData.is_enabled}
                                                 onCheckedChange={(val) => handleChange('is_enabled', !!val)}
-                                                className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded transition-colors"
+                                                boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
+                                                checkClassName="text-zinc-950 stroke-[3]"
                                             />
                                             <Label htmlFor="is_enabled" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors">Enable RADIUS service</Label>
                                         </div>
                                         <div className="flex items-center gap-3 group/cb">
+                                            {/* [2026-05-18] engineer@sistem.id
+                                                CHANGE  : Upgraded Checkbox component to size='sm' with custom boxClassName and checkClassName overrides.
+                                                REASON  : Fix default loud blue styling and outer layout squishing by letting the custom component handle size, using a premium zinc-300 fill on check with dark check icon.
+                                                IMPACT  : NAS Monitor check UI alignment and colors.
+                                                REF     : NOC-OPERATIONAL-REDSIGN */}
                                             <Checkbox
                                                 id="is_monitored"
+                                                size="sm"
                                                 checked={formData.is_monitored}
                                                 onCheckedChange={(val) => handleChange('is_monitored', !!val)}
-                                                className="w-4 h-4 border-zinc-700 data-[state=checked]:bg-zinc-300 data-[state=checked]:border-zinc-300 rounded transition-colors"
+                                                boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
+                                                checkClassName="text-zinc-950 stroke-[3]"
                                             />
                                             <Label htmlFor="is_monitored" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors">Enable health telemetry</Label>
                                         </div>

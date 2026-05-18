@@ -1,107 +1,104 @@
-// [2026-05-05] Antigravity
-// CHANGE  : Created UserBulkActions component for collective identity management
-// REASON  : Professional consistency with NAS registry operational patterns
-// IMPACT  : RadiusUsersPage bulk operations
-// REF     : UI-UX-PROFESSIONALIZATION
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized bulk actions layout, persistent bottom bar, Carbon icons, border roundings, and sentence-casing with NasBulkActions NOC standards.
+// REASON  : User request: complete redesign to achieve NOC-grade parity with NAS workspace
+// IMPACT  : RADIUS Users bulk operations footer styling and layout
+// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
-import React from 'react';
+"use client";
+
+import React, { useEffect } from 'react';
 import { 
-    IconTrash as Trash, 
-    IconCircleX as CircleX,
-    IconCircleCheck as CircleCheck,
-    IconX as X,
-    IconAlertTriangle as AlertTriangle
-} from '@tabler/icons-react';
-import { Button } from '@/components/ui/Button';
+    CheckmarkFilled as CheckCircle, 
+    Play as Power, 
+    StopFilled as PowerOff, 
+    TrashCan as Trash2, 
+    Close 
+} from '@carbon/icons-react';
 
 interface UserBulkActionsProps {
     selectedCount: number;
     onAction: (action: 'enable' | 'disable' | 'delete') => void;
     onClear: () => void;
-    loading: boolean;
+    loading?: boolean;
 }
 
-export function UserBulkActions({
-    selectedCount,
-    onAction,
-    onClear,
-    loading
-}: UserBulkActionsProps) {
-    if (selectedCount === 0) return null;
+export function UserBulkActions({ selectedCount, onAction, onClear, loading = false }: UserBulkActionsProps) {
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && selectedCount > 0) {
+                onClear();
+            }
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [selectedCount, onClear]);
 
     return (
-        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-5 duration-300">
-            <div className="bg-zinc-950 border border-zinc-100/20 shadow-[0_0_50px_rgba(0,0,0,0.8),0_0_20px_rgba(255,255,255,0.05)] flex items-center gap-6 px-6 py-4 backdrop-blur-xl">
-                <div className="flex items-center gap-4 border-r border-zinc-800 pr-6">
-                    <div className="flex items-center justify-center w-8 h-8 bg-zinc-100 text-zinc-950 font-black text-[12px] tabular-nums">
-                        {selectedCount}
+        <>
+            {selectedCount > 0 && (
+                <div className="fixed bottom-0 left-0 right-0 bg-[#0f0f11] border-t border-zinc-800/50 px-6 py-4 flex items-center justify-between z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
+                    <div className="flex items-center gap-5">
+                        <div className="flex items-center justify-center w-8 h-8 bg-emerald-500/5 border border-emerald-500/20 text-emerald-400">
+                            {loading ? (
+                                <div className="w-3.5 h-3.5 border-2 border-emerald-400 border-t-transparent animate-spin" />
+                            ) : (
+                                <CheckCircle size={16} className="stroke-[2.5px]" />
+                            )}
+                        </div>
+                        <div className="flex flex-col -gap-0.5">
+                            <div className="flex items-center gap-2">
+                                <span className="font-mono text-[14px] font-black text-white tabular-nums tracking-tighter">
+                                    {selectedCount.toString().padStart(2, '0')}
+                                </span>
+                                <span className="text-[10px] font-bold text-zinc-400 tracking-wide">
+                                    {selectedCount === 1 ? 'Identity' : 'Identities'} tagged
+                                </span>
+                            </div>
+                            <span className="text-[9px] font-medium text-zinc-600 tracking-tight leading-none">
+                                Pending orchestration execution
+                            </span>
+                        </div>
                     </div>
-                    <div className="flex flex-col">
-                        <span className="text-[10px] font-bold tracking-tight text-zinc-100">
-                            Identities tagged
-                        </span>
-                        <span className="text-[9px] text-zinc-500 font-bold leading-none mt-0.5">
-                            Orchestration execution
-                        </span>
+                    
+                    <div className="flex items-center gap-2">
+                        <div className="flex items-center bg-zinc-900/30 border border-zinc-800/50 p-1 rounded">
+                            <button 
+                                disabled={loading}
+                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400 flex items-center gap-2 disabled:opacity-30 rounded cursor-pointer transition-colors" 
+                                onClick={() => onAction('enable')}
+                            >
+                                <Power size={14} /> Enable identity
+                            </button>
+                            <div className="w-px h-4 bg-zinc-800/50" />
+                            <button 
+                                disabled={loading} 
+                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-amber-500 hover:bg-amber-500/10 hover:text-amber-400 flex items-center gap-2 disabled:opacity-30 rounded cursor-pointer transition-colors" 
+                                onClick={() => onAction('disable')}
+                            >
+                                <PowerOff size={14} /> Disable identity
+                            </button>
+                            <div className="w-px h-4 bg-zinc-800/50" />
+                            <button 
+                                disabled={loading}
+                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-rose-500 hover:bg-rose-500/10 hover:text-rose-400 flex items-center gap-2 disabled:opacity-30 rounded cursor-pointer transition-colors" 
+                                onClick={() => onAction('delete')}
+                            >
+                                <Trash2 size={14} /> Purge {selectedCount} identity{selectedCount !== 1 ? 'ies' : ''}
+                            </button>
+                        </div>
+                        
+                        <div className="w-px h-6 bg-zinc-800/60 mx-2" />
+                        
+                        <button 
+                            disabled={loading}
+                            className="px-3 py-1.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-200 flex items-center gap-2 rounded cursor-pointer transition-colors" 
+                            onClick={onClear}
+                        >
+                            <Close size={14} /> Clear selection
+                        </button>
                     </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={loading}
-                        onClick={() => onAction('enable')}
-                        className="h-9 px-4 rounded-none font-bold text-[10px] text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 transition-all active:scale-95 uppercase tracking-wider"
-                    >
-                        <CircleCheck className="w-4 h-4 mr-2" />
-                        RESTORE IDENTITIES
-                    </Button>
-
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={loading}
-                        onClick={() => onAction('disable')}
-                        className="h-9 px-4 rounded-none font-bold text-[10px] text-amber-400 hover:text-amber-300 hover:bg-amber-400/10 transition-all active:scale-95 uppercase tracking-wider"
-                    >
-                        <CircleX className="w-4 h-4 mr-2" />
-                        SUSPEND IDENTITIES
-                    </Button>
-
-                    <div className="h-4 w-px bg-zinc-800 mx-2" />
-
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={loading}
-                        onClick={() => onAction('delete')}
-                        className="h-9 px-4 rounded-none font-bold text-[10px] text-red-500 hover:text-red-400 hover:bg-red-500/10 transition-all active:scale-95 uppercase tracking-wider"
-                    >
-                        <Trash className="w-4 h-4 mr-2" />
-                        PURGE IDENTITIES
-                    </Button>
-                </div>
-
-                <div className="flex items-center gap-2 border-l border-zinc-800 pl-6 ml-2">
-                    <button
-                        onClick={onClear}
-                        className="p-2 text-zinc-600 hover:text-zinc-100 transition-colors active:scale-90"
-                        title="Deselect All"
-                    >
-                        <X className="w-4 h-4" />
-                    </button>
-                </div>
-            </div>
-            
-            <div className="flex justify-center mt-2">
-                <div className="flex items-center gap-2 px-3 py-1 bg-amber-500/10 border border-amber-500/20">
-                    <AlertTriangle className="w-3 h-3 text-amber-500" />
-                    <span className="text-[8px] font-bold text-amber-500 tracking-tight">
-                        Security notice: Execution applies to all tagged items
-                    </span>
-                </div>
-            </div>
-        </div>
+            )}
+        </>
     );
 }

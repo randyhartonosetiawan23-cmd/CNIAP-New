@@ -1,7 +1,7 @@
-// [2026-05-04] Antigravity
-// CHANGE  : Refactored ProfileCreateModal with industrial "Pure Enterprise Zinc" aesthetic and stable state management
-// REASON  : Satisfying Rule 11 (Zero-Warning Standard) and ensuring consistent UX across RADIUS modules
-// IMPACT  : RADIUS Profiles page UI and lifecycle stability
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized all form fields, labels, section headers, and modal text in ProfileCreateModal to use strict Title Case and updated group labels
+// REASON  : User request: complete visual cleanup, consistency, and alignment with the "Title Case" standard (e.g., Uji Coba) across pages
+// IMPACT  : RADIUS Profiles modal form UI and labels consistency
 // REF     : UI-UX-PROFESSIONALIZATION, NOC-LINT-FIX
 
 "use client";
@@ -187,8 +187,8 @@ export function ProfileCreateModal({
                         </span>
                         <span className="text-[10px] text-foreground-muted uppercase font-bold tracking-widest mt-1">
                             {isEditing
-                                ? `Updating group rules for ${formData.name}`
-                                : 'Define new group-based RADIUS access rules'
+                                ? `Updating Group Rules for ${formData.name}`
+                                : 'Define New Group-Based RADIUS Access Rules'
                             }
                         </span>
                     </div>
@@ -214,12 +214,12 @@ export function ProfileCreateModal({
                                 </div>
                                 <div className="flex flex-col">
                                     <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Identity Registry</h4>
-                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Core group nomenclature and scope</p>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Core Group Nomenclature and Scope</p>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <IndustrialField label="Profile Name" hint="RADIUS-Group" error={fieldErrors.name}>
+                                <IndustrialField label="Profile Identity" hint="RADIUS group" error={fieldErrors.name}>
                                     <Input
                                         placeholder="e.g. VIP_USERS"
                                         value={formData.name}
@@ -229,7 +229,7 @@ export function ProfileCreateModal({
                                     />
                                 </IndustrialField>
 
-                                <IndustrialField label="Description" hint="Optional Meta">
+                                <IndustrialField label="Description" hint="Optional meta">
                                     <Input
                                         placeholder="Group purpose..."
                                         value={formData.description || ''}
@@ -248,13 +248,13 @@ export function ProfileCreateModal({
                                 </div>
                                 <div className="flex flex-col">
                                     <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">QoS & Control Plane</h4>
-                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Bandwidth shaping and session limits</p>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Bandwidth Shaping and Session Limits</p>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <IndustrialField
-                                    label="Bandwidth Profile"
+                                    label="QoS Template"
                                     hint={onManageTemplates ? "Click label to manage" : "Optional"}
                                 >
                                     <div className="flex items-center gap-2">
@@ -264,10 +264,10 @@ export function ProfileCreateModal({
                                                 onValueChange={v => handleChange('bandwidth_profile_id', v === 'none' ? null : parseInt(v))}
                                             >
                                                 <SelectTrigger className="h-10 bg-zinc-800 border-border rounded-none px-4 text-foreground font-bold text-[11px] uppercase tracking-wide">
-                                                    <SelectValue placeholder="Select Template" />
+                                                    <SelectValue placeholder="Select template" />
                                                 </SelectTrigger>
                                                 <SelectContent className="bg-zinc-800 border-border">
-                                                    <SelectItem value="none" className="text-foreground font-bold uppercase text-[10px]">Best Effort</SelectItem>
+                                                    <SelectItem value="none" className="text-foreground font-bold uppercase text-[10px]">Best effort</SelectItem>
                                                     {bwProfiles.map(bw => (
                                                         <SelectItem key={bw.id} value={bw.id.toString()} className="text-foreground font-bold uppercase text-[10px]">
                                                             {bw.name}
@@ -286,7 +286,7 @@ export function ProfileCreateModal({
                                                     onManageTemplates();
                                                 }}
                                                 className="h-10 w-10 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 transition-all rounded-none shrink-0"
-                                                title="Manage QoS Templates"
+                                                title="Manage QoS templates"
                                             >
                                                 <Settings size={14} className="text-zinc-500" />
                                             </Button>
@@ -295,7 +295,7 @@ export function ProfileCreateModal({
                                 </IndustrialField>
 
                                 <div className="grid grid-cols-2 gap-4">
-                                    <IndustrialField label="Device Limit" hint="Sim-Use">
+                                    <IndustrialField label="Device Limit" hint="Simultaneous use">
                                         <Input
                                             type="number"
                                             placeholder="1"
@@ -324,20 +324,27 @@ export function ProfileCreateModal({
                                             Auto-Disconnect Oldest
                                         </Label>
                                         <span className="text-[8px] font-medium text-foreground-muted uppercase tracking-tighter">
-                                            LIFO Session Enforcement via CoA
+                                            LIFO session enforcement via CoA
                                         </span>
                                         {!hasDeviceLimit && (
                                             <span className="text-[8px] font-medium text-amber-400 uppercase tracking-tighter">
-                                                Set device limit first
+                                                Set Device Limit First
                                             </span>
                                         )}
                                     </div>
+                                    {/* [2026-05-18] engineer@sistem.id
+                                        CHANGE  : Upgraded Checkbox component to size='sm' with custom boxClassName and checkClassName overrides.
+                                        REASON  : Fix default loud blue styling and outer layout squishing by letting the custom component handle size, using a premium zinc-300 fill on check with dark check icon.
+                                        IMPACT  : Auto-disconnect oldest check UI alignment and colors.
+                                        REF     : NOC-OPERATIONAL-REDSIGN */}
                                     <Checkbox
                                         id="auto_disconnect"
+                                        size="sm"
                                         checked={formData.auto_disconnect_oldest}
                                         onCheckedChange={(v) => handleChange('auto_disconnect_oldest', !!v)}
                                         disabled={!hasDeviceLimit}
-                                        className="border-zinc-800 data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded-none"
+                                        boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
+                                        checkClassName="text-zinc-950 stroke-[3]"
                                     />
                                 </div>
 
@@ -347,20 +354,27 @@ export function ProfileCreateModal({
                                             Dynamic Bandwidth Split
                                         </Label>
                                         <span className="text-[8px] font-medium text-foreground-muted uppercase tracking-tighter">
-                                            Proportional Fairness Enforcement
+                                            Proportional fairness enforcement
                                         </span>
                                         {!hasBandwidthTemplate && (
                                             <span className="text-[8px] font-medium text-amber-400 uppercase tracking-tighter">
-                                                Select bandwidth profile first
+                                                Select QoS Template First
                                             </span>
                                         )}
                                     </div>
+                                    {/* [2026-05-18] engineer@sistem.id
+                                        CHANGE  : Upgraded Checkbox component to size='sm' with custom boxClassName and checkClassName overrides.
+                                        REASON  : Fix default loud blue styling and outer layout squishing by letting the custom component handle size, using a premium zinc-300 fill on check with dark check icon.
+                                        IMPACT  : Dynamic bandwidth check UI alignment and colors.
+                                        REF     : NOC-OPERATIONAL-REDSIGN */}
                                     <Checkbox
                                         id="dynamic_bandwidth"
+                                        size="sm"
                                         checked={formData.dynamic_bandwidth_split}
                                         onCheckedChange={(v) => handleChange('dynamic_bandwidth_split', !!v)}
                                         disabled={!hasBandwidthTemplate}
-                                        className="border-zinc-800 data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded-none"
+                                        boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
+                                        checkClassName="text-zinc-950 stroke-[3]"
                                     />
                                 </div>
                             </div>
@@ -374,7 +388,7 @@ export function ProfileCreateModal({
                                 </div>
                                 <div className="flex flex-col">
                                     <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Temporal Policy</h4>
-                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Access window and operational days</p>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Access Window and Operational Days</p>
                                 </div>
                             </div>
 
@@ -428,7 +442,7 @@ export function ProfileCreateModal({
                                 </div>
                                 <div className="flex flex-col">
                                     <h4 className="text-[10px] font-bold uppercase tracking-widest text-foreground leading-tight">Infrastructure Plane</h4>
-                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Vendor-specific attributes and tagging</p>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Vendor-Specific Attributes and Tagging</p>
                                 </div>
                             </div>
 
@@ -457,11 +471,18 @@ export function ProfileCreateModal({
                 <Modal.Footer>
                     <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-3">
+                            {/* [2026-05-18] engineer@sistem.id
+                                CHANGE  : Upgraded Checkbox component to size='sm' with custom boxClassName and checkClassName overrides.
+                                REASON  : Fix default loud blue styling and outer layout squishing by letting the custom component handle size, using an emerald green fill mapping to success token.
+                                IMPACT  : Immediate activation checkbox UI alignment and colors.
+                                REF     : NOC-OPERATIONAL-REDSIGN */}
                             <Checkbox
                                 id="is_active"
+                                size="sm"
                                 checked={formData.is_active}
                                 onCheckedChange={(v) => handleChange('is_active', !!v)}
-                                className="border-zinc-800 data-[state=checked]:bg-success data-[state=checked]:border-success rounded-none"
+                                boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-emerald-500 peer-checked:border-emerald-500"
+                                checkClassName="text-zinc-950 stroke-[3]"
                             />
                             <Label htmlFor="is_active" className="text-[10px] font-bold uppercase tracking-widest text-foreground-muted cursor-pointer hover:text-foreground">
                                 Activate Policy Immediately
@@ -482,7 +503,7 @@ export function ProfileCreateModal({
                                 isLoading={isSubmitting}
                                 className="h-11 bg-foreground hover:bg-foreground/90 text-zinc-950 rounded-none px-12 font-bold uppercase tracking-widest text-[10px] shadow-sm active:scale-[0.98] transition-all"
                             >
-                                {isEditing ? "Update Policy" : "Initiate Policy"}
+                                {isEditing ? "Update policy" : "Initiate policy"}
                             </Button>
                         </div>
                     </div>

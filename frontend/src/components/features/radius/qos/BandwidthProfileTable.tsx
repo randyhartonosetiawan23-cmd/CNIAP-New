@@ -1,26 +1,25 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Refactored BandwidthProfileTable for high-density NOC-grade operations
-// REASON  : Consistency with NAS and Identity Registry standards
-// IMPACT  : RADIUS QoS operational interface UX
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Refactored BandwidthProfileTable to use `@carbon/icons-react` icons, lightweight actions, and dynamic table footer for parity with NasTable
+// REASON  : User request: complete visual parity and components consistency with NAS Table
+// IMPACT  : RADIUS QoS datagrid layout, pagination, and interactions
 // REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
 "use client";
 
-import React, { useState } from 'react';
-import { Button } from '@/components/ui/Button';
+import React from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { 
-    IconBolt as Bolt,
-    IconArrowUpRight as Up,
-    IconArrowDownLeft as Down,
-    IconQrcode as QrCode,
-    IconClock as Clock,
-    IconChartLine as ChartLine,
-    IconTrash as Trash,
-    IconEdit as Edit,
-    IconChevronLeft,
-    IconChevronRight
-} from '@tabler/icons-react';
+    Flash as Bolt,
+    ArrowUp as Up,
+    ArrowDown as Down,
+    Catalog as QrCode,
+    Time as Clock,
+    Activity as ChartLine,
+    TrashCan as Trash,
+    Edit,
+    ChevronLeft,
+    ChevronRight
+} from '@carbon/icons-react';
 import type { BandwidthProfile } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -39,8 +38,6 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
     onDelete,
     onRefresh
 }) => {
-    const [pageSize, setPageSize] = useState(20);
-
     const formatBps = (bps: number | null | undefined) => {
         if (bps === null || bps === undefined) return '-';
         if (bps >= 1000000) return `${(bps / 1000000).toFixed(1)}M`;
@@ -51,6 +48,7 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
     const columns: Column<BandwidthProfile>[] = [
         {
             header: 'Identity',
+            id: 'name',
             accessorKey: 'name',
             cell: (row: BandwidthProfile) => (
                 <div className="flex items-center gap-3 group/identity min-w-[200px]">
@@ -62,14 +60,15 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
                             {row.name}
                         </span>
                         <span className="text-[10px] text-zinc-500 font-medium truncate">
-                            {row.description || 'Global QoS Default'}
+                            {row.description || 'Global QoS default'}
                         </span>
                     </div>
                 </div>
             )
         },
         {
-            header: 'Limits Spec',
+            header: 'Limits Specification',
+            id: 'limits_specification',
             cell: (row: BandwidthProfile) => (
                 <div className="flex flex-col gap-1 min-w-[140px]">
                     <div className="flex items-center gap-2">
@@ -89,6 +88,7 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
         },
         {
             header: 'Burst Engine',
+            id: 'burst_engine',
             cell: (row: BandwidthProfile) => {
                 const hasBurst = !!(row.download_burst_limit || row.upload_burst_limit);
                 if (!hasBurst) return <span className="text-[10px] text-zinc-600 italic">Inactive</span>;
@@ -104,7 +104,7 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
                         <div className="flex items-center gap-2">
                             <Clock size={12} className="text-zinc-600" />
                             <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-tighter">
-                                {row.download_burst_time || 0}s Window
+                                {row.download_burst_time || 0}s window
                             </span>
                         </div>
                     </div>
@@ -113,6 +113,7 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
         },
         {
             header: 'Industrial Priority',
+            id: 'priority',
             cell: (row: BandwidthProfile) => {
                 const config: Record<number, { label: string, color: string }> = {
                     1: { label: 'CRIT', color: 'text-rose-400 bg-rose-500/10 border-rose-500/20' },
@@ -133,10 +134,11 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
         },
         {
             header: 'Policy Quota',
+            id: 'max_data_mb',
             cell: (row: BandwidthProfile) => row.max_data_mb ? (
                 <div className="flex flex-col min-w-[80px]">
                     <span className="text-[11px] font-mono font-bold text-zinc-300 tabular-nums">{row.max_data_mb} MB</span>
-                    <span className="text-[9px] font-bold text-zinc-600 uppercase">Hard Limit</span>
+                    <span className="text-[9px] font-bold text-zinc-600 uppercase">Hard limit</span>
                 </div>
             ) : (
                 <span className="text-[10px] text-zinc-600 block italic">Unlimited</span>
@@ -149,77 +151,94 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
             columns={columns}
             data={data}
             loading={loading}
-            onRefresh={onRefresh}
             density="compact"
+            borderless
+            minRows={10}
+            rowClassName="group transition-all duration-200"
             actions={(row: BandwidthProfile) => (
-                <div className="flex items-center gap-1.5">
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
+                    <button
                         onClick={() => {}}
-                        className="h-7 w-7 p-0 rounded-none hover:bg-emerald-500/10 hover:text-emerald-400 text-zinc-600 transition-all active:scale-90"
-                        title="Real-time Analytics"
+                        className="p-1.5 text-zinc-500 hover:text-emerald-400 hover:bg-zinc-800 transition-all"
+                        title="Real-time analytics"
                     >
-                        <ChartLine size={13} />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                        <ChartLine size={14} />
+                    </button>
+                    <button
                         onClick={() => onEdit(row)}
-                        className="h-7 w-7 p-0 rounded-none hover:bg-zinc-100 hover:text-zinc-950 text-zinc-600 transition-all active:scale-90"
-                        title="Modify Configuration"
+                        className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
+                        title="Modify configuration"
                     >
-                        <Edit size={13} />
-                    </Button>
-                    <div className="w-px h-3 bg-zinc-800 mx-1" />
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                        <Edit size={14} />
+                    </button>
+                    <button
                         onClick={() => onDelete(row)}
-                        className="h-7 w-7 p-0 rounded-none hover:bg-rose-500 hover:text-white text-zinc-600 transition-all active:scale-90"
-                        title="Purge Template"
+                        className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all"
+                        title="Purge template"
                     >
-                        <Trash size={13} />
-                    </Button>
+                        <Trash size={14} />
+                    </button>
                 </div>
             )}
-            footer={
-                <div className="h-10 bg-[#111113] border-t border-zinc-800/50 flex items-center justify-between px-4">
-                    <div className="flex items-center gap-3">
-                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
-                            {data.length} Templates Synchronized
-                        </span>
-                    </div>
+            footer={(table) => (
+                <td colSpan={6} className="px-4 py-3 bg-[#0f0f11] border-t border-zinc-800/50">
+                    {data.length > 0 && (
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
+                                <span>Registry navigation</span>
+                                <div className="w-1 h-1 rounded-full bg-zinc-800" />
+                                <span className="text-zinc-300 font-mono">
+                                    {table.getPageCount() > 1
+                                        ? `Page ${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
+                                        : `${data.length} templates synchronized`
+                                    }
+                                </span>
+                            </div>
 
-                    <div className="flex items-center gap-6">
-                        <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">Density</span>
-                            <select 
-                                className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded-sm focus:outline-none focus:border-zinc-700"
-                                value={pageSize}
-                                onChange={(e) => setPageSize(Number(e.target.value))}
-                            >
-                                <option value={10}>10</option>
-                                <option value={20}>20</option>
-                                <option value={50}>50</option>
-                                <option value={100}>100</option>
-                            </select>
-                        </div>
+                            <div className="flex items-center gap-6">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Rows per page</span>
+                                    <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded overflow-hidden">
+                                        {[10, 20, 50, 100].map((size) => (
+                                            <button
+                                                key={size}
+                                                onClick={() => table.setPageSize(size)}
+                                                className={cn(
+                                                    "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
+                                                    table.getState().pagination.pageSize === size
+                                                        ? "bg-zinc-800 text-zinc-100"
+                                                        : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
+                                                )}
+                                            >
+                                                {size}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
 
-                        <div className="flex items-center gap-1">
-                            <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                                <IconChevronLeft size={16} />
-                            </button>
-                            <span className="text-[10px] font-mono font-bold text-zinc-400 px-2">
-                                01 <span className="text-zinc-700 mx-1">/</span> {Math.ceil(data.length / pageSize) || 1}
-                            </span>
-                            <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                                <IconChevronRight size={16} />
-                            </button>
+                                {table.getPageCount() > 1 && (
+                                    <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
+                                        <button
+                                            onClick={() => table.previousPage()}
+                                            disabled={!table.getCanPreviousPage()}
+                                            className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                        >
+                                            <ChevronLeft size={14} />
+                                        </button>
+                                        <button
+                                            onClick={() => table.nextPage()}
+                                            disabled={!table.getCanNextPage()}
+                                            className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                        >
+                                            <ChevronRight size={14} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                </div>
-            }
+                    )}
+                </td>
+            )}
         />
     );
 };

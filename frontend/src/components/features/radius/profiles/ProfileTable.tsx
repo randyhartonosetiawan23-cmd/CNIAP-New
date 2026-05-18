@@ -1,25 +1,24 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Refactored ProfileTable for high-density NOC-grade operations
-// REASON  : Consistency with NAS and Identity Registry standards
-// IMPACT  : RADIUS Profiles operational interface UX
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Refactored ProfileTable to use `@carbon/icons-react` icons, lightweight actions, and dynamic table footer for parity with NasTable
+// REASON  : User request: complete visual parity and components consistency with NAS Table
+// IMPACT  : RADIUS Profiles datagrid layout, pagination, and interactions
 // REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
 "use client";
 
-import React, { useState } from 'react';
-import { Button } from '@/components/ui/Button';
+import React from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
-    IconShieldLock as Shield,
-    IconBolt as Zap,
-    IconLayersIntersect as Layers,
-    IconSettings as Settings,
-    IconTrash as Trash,
-    IconInfoCircle as Info,
-    IconCpu as Cpu,
-    IconChevronLeft,
-    IconChevronRight
-} from '@tabler/icons-react';
+    UserAccess as Shield,
+    Flash as Zap,
+    Workspace as Layers,
+    Settings,
+    TrashCan as Trash,
+    Information as Info,
+    BareMetalServer as Cpu,
+    ChevronLeft,
+    ChevronRight
+} from '@carbon/icons-react';
 import { cn } from '@/lib/utils';
 import type { RadiusProfileRow } from './profile-management.types';
 import type { BandwidthProfile } from '@/types';
@@ -41,14 +40,16 @@ export function ProfileTable({
     onDelete,
     onRefresh
 }: ProfileTableProps) {
-    const [pageSize, setPageSize] = useState(20);
     const formatMbps = (bps: number) => `${(bps / 1_000_000).toFixed(1)} Mbps`;
 
     const columns: Column<RadiusProfileRow>[] = [
         {
             header: 'Profile Identity',
+            id: 'name',
             sortable: true,
             accessorKey: 'name',
+            className: 'w-full',
+            size: 240,
             cell: (p) => (
                 <div className="flex items-center gap-3 group/identity min-w-[220px]">
                     <div className="w-8 h-8 rounded-sm bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 shadow-inner">
@@ -69,7 +70,11 @@ export function ProfileTable({
             )
         },
         {
-            header: 'QoS Strategy',
+            header: 'QoS Template',
+            id: 'qos_strategy',
+            sortable: true,
+            accessorKey: 'bandwidth_profile_id',
+            size: 180,
             cell: (p) => {
                 const bw = bwProfiles.find(b => b.id === p.bandwidth_profile_id);
                 return (
@@ -87,7 +92,7 @@ export function ProfileTable({
                         ) : (
                             <div className="flex items-center gap-2 opacity-40">
                                 <Info size={14} className="text-zinc-600" />
-                                <span className="text-[10px] font-bold text-zinc-600">Best Effort</span>
+                                <span className="text-[10px] font-bold text-zinc-600">Best effort</span>
                             </div>
                         )}
                     </div>
@@ -96,12 +101,16 @@ export function ProfileTable({
         },
         {
             header: 'Access Policy',
+            id: 'access_policy',
+            sortable: true,
+            accessorKey: 'simultaneous_use',
+            size: 160,
             cell: (p) => (
                 <div className="flex flex-col gap-1 min-w-[140px]">
                     <div className="flex items-center gap-2">
                         <Layers size={14} className="text-zinc-500" />
                         <span className="text-[11px] text-zinc-300 font-bold tabular-nums">
-                            {p.simultaneous_use || '∞'} Devices
+                            {p.simultaneous_use || '∞'} devices
                         </span>
                     </div>
                     {(p.auto_disconnect_oldest || p.dynamic_bandwidth_split) && (
@@ -119,6 +128,10 @@ export function ProfileTable({
         },
         {
             header: 'Vendor Extension',
+            id: 'vendor_extension',
+            sortable: true,
+            accessorKey: 'mikrotik_group',
+            size: 160,
             cell: (p) => (
                 <div className="flex flex-col gap-1 min-w-[120px]">
                     {p.mikrotik_address_list || p.mikrotik_group ? (
@@ -141,11 +154,16 @@ export function ProfileTable({
         },
         {
             header: 'Operational Status',
+            id: 'is_active',
+            sortable: true,
+            accessorKey: 'is_active',
+            size: 140,
+            align: 'center',
             cell: (p) => (
-                <div className="flex items-center gap-2 min-w-[100px]">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium border border-zinc-800/50 bg-zinc-950/20">
                     <div className={cn(
-                        "h-1.5 w-1.5 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.5)]",
-                        p.is_active ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                        "w-1 h-1 rounded-full",
+                        p.is_active ? "bg-emerald-500 animate-pulse shadow-[0_0_6px_rgba(16,185,129,0.5)]" : "bg-rose-500"
                     )} />
                     <span className={cn(
                         "text-[10px] font-bold tracking-tight",
@@ -163,69 +181,87 @@ export function ProfileTable({
             data={data}
             columns={columns}
             loading={loading}
-            onRefresh={onRefresh}
             minRows={10}
             actions={(p: RadiusProfileRow) => (
-                <div className="flex items-center gap-1.5">
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
+                    <button
                         onClick={() => onEdit(p)}
-                        className="h-7 w-7 p-0 rounded-none hover:bg-zinc-100 hover:text-zinc-950 text-zinc-600 transition-all active:scale-90"
-                        title="Modify Configuration"
+                        className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
+                        title="Modify configuration"
                     >
-                        <Settings size={13} />
-                    </Button>
-                    <div className="w-px h-3 bg-zinc-800 mx-1" />
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                        <Settings size={14} />
+                    </button>
+                    <button
                         onClick={() => onDelete(p)}
-                        className="h-7 w-7 p-0 rounded-none hover:bg-rose-500 hover:text-white text-zinc-600 transition-all active:scale-90"
-                        title="Purge Policy"
+                        className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all"
+                        title="Purge policy"
                     >
-                        <Trash size={13} />
-                    </Button>
+                        <Trash size={14} />
+                    </button>
                 </div>
             )}
             density="compact"
-            footer={
-                <div className="h-10 bg-[#111113] border-t border-zinc-800/50 flex items-center justify-between px-4">
-                    <div className="flex items-center gap-3">
-                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
-                            {data.length} Policies Synchronized
-                        </span>
-                    </div>
+            borderless
+            rowClassName="group transition-all duration-200"
+            footer={(table) => (
+                <td colSpan={6} className="px-4 py-3 bg-[#0f0f11] border-t border-zinc-800/50">
+                    {data.length > 0 && (
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
+                                <span>Registry navigation</span>
+                                <div className="w-1 h-1 rounded-full bg-zinc-800" />
+                                <span className="text-zinc-300 font-mono">
+                                    {table.getPageCount() > 1
+                                        ? `Page ${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
+                                        : `${data.length} policies synchronized`
+                                    }
+                                </span>
+                            </div>
 
-                    <div className="flex items-center gap-6">
-                        <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">Density</span>
-                            <select 
-                                className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded-sm focus:outline-none focus:border-zinc-700"
-                                value={pageSize}
-                                onChange={(e) => setPageSize(Number(e.target.value))}
-                            >
-                                <option value={10}>10</option>
-                                <option value={20}>20</option>
-                                <option value={50}>50</option>
-                                <option value={100}>100</option>
-                            </select>
-                        </div>
+                            <div className="flex items-center gap-6">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Rows per page</span>
+                                    <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded overflow-hidden">
+                                        {[10, 20, 50, 100].map((size) => (
+                                            <button
+                                                key={size}
+                                                onClick={() => table.setPageSize(size)}
+                                                className={cn(
+                                                    "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
+                                                    table.getState().pagination.pageSize === size
+                                                        ? "bg-zinc-800 text-zinc-100"
+                                                        : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
+                                                )}
+                                            >
+                                                {size}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
 
-                        <div className="flex items-center gap-1">
-                            <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                                <IconChevronLeft size={16} />
-                            </button>
-                            <span className="text-[10px] font-mono font-bold text-zinc-400 px-2">
-                                01 <span className="text-zinc-700 mx-1">/</span> {Math.ceil(data.length / pageSize) || 1}
-                            </span>
-                            <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                                <IconChevronRight size={16} />
-                            </button>
+                                {table.getPageCount() > 1 && (
+                                    <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
+                                        <button
+                                            onClick={() => table.previousPage()}
+                                            disabled={!table.getCanPreviousPage()}
+                                            className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                        >
+                                            <ChevronLeft size={14} />
+                                        </button>
+                                        <button
+                                            onClick={() => table.nextPage()}
+                                            disabled={!table.getCanNextPage()}
+                                            className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+                                        >
+                                            <ChevronRight size={14} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                </div>
-            }
+                    )}
+                </td>
+            )}
         />
     );
 }

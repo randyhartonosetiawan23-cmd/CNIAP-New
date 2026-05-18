@@ -1,5 +1,5 @@
-// [2026-05-04] Antigravity
-// CHANGE  : Refined bandwidth-inventory.types.ts for strict alignment with advanced controls
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Refactored bandwidth-inventory.types.ts for strict alignment with advanced controls
 // REASON  : Ensuring zero-warning type safety and supporting complex QoS filtering logic
 // IMPACT  : Bandwidth Profiles Registry
 // REF     : BANDWIDTH-MGMT-IMPL

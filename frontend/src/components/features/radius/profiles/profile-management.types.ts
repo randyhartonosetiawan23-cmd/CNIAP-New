@@ -1,3 +1,9 @@
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Added high-density NOC comment headers and standard casing
+// REASON  : Strict conformance to Rule 1 and repository engineering standards
+// IMPACT  : RADIUS Profiles page TypeScript types
+// REF     : NOC-OPERATIONAL-REDSIGN
+
 import type { RadiusProfile } from '@/types';
 
 export type ProfileStatus = 'active' | 'disabled' | 'scheduled' | 'legacy';

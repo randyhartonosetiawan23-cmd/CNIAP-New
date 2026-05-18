@@ -1,7 +1,7 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Created BandwidthObservabilityGrid for high-density QoS telemetry
-// REASON  : Consistency with NAS and Identity Registry operational grids
-// IMPACT  : RADIUS QoS operational monitoring UX
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Re-architected container to bg-[#0c0c0e] with gap-2, upgraded TrendWidget to use individual border border-zinc-800/40, Level 2 rounded corners, and Carbon Icons
+// REASON  : User request: complete visual parity and components consistency with NAS and User Observability grids
+// IMPACT  : RADIUS QoS telemetry summary cards layout and style
 // REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
 "use client";
@@ -9,11 +9,11 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import {
-    IconBolt as Bolt,
-    IconChartBar as ChartBar,
-    IconAlertCircle as AlertCircle,
-    IconActivity as Activity
-} from '@tabler/icons-react';
+    Flash as Bolt,
+    Activity,
+    Analytics as ChartBar,
+    Warning as AlertCircle
+} from '@carbon/icons-react';
 
 interface TrendWidgetProps {
     title: string;
@@ -54,7 +54,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
     };
 
     return (
-        <div className="bg-[#111113] border-r border-zinc-800/50 p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all last:border-r-0">
+        <div className="bg-[#111113] border border-zinc-800/40 rounded p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <span className={cn(
@@ -69,7 +69,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                 </div>
                 {change && (
                     <div className={cn(
-                        "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded-sm border",
+                        "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded border",
                         getChangeBadgeClass(change)
                     )}>
                         {parseFloat(change) > 0 ? '+' : ''}{change}%
@@ -97,7 +97,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                             const allZero = data.every(v => v === 0);
                             const points = data.map((d, i) => {
                                 const x = (i / (data.length - 1)) * 100;
-                                const y = allZero ? 40 : 40 - (d / maxVal) * 35;
+                                const y = allZero ? 36 : 36 - (d / maxVal) * 32;
                                 return `${x} ${y}`;
                             }).join(' L ');
 
@@ -109,6 +109,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                                         stroke="currentColor"
                                         strokeWidth="2.5"
                                         strokeLinecap="round"
+                                        strokeLinejoin="round"
                                         className={cn(colors[color])}
                                     />
                                 </svg>
@@ -135,7 +136,7 @@ interface BandwidthObservabilityGridProps {
 
 export function BandwidthObservabilityGrid({ stats, telemetryTrend }: BandwidthObservabilityGridProps) {
     return (
-        <div className="grid grid-cols-2 md:grid-cols-4 bg-zinc-900 border-b border-zinc-800">
+        <div className="grid grid-cols-2 md:grid-cols-4 bg-[#0c0c0e] gap-2">
             <TrendWidget
                 title="QoS Templates"
                 value={stats.total.toLocaleString()}
@@ -156,7 +157,7 @@ export function BandwidthObservabilityGrid({ stats, telemetryTrend }: BandwidthO
                 value={stats.burstEnabled.toString()}
                 icon={<ChartBar />}
                 color="warning"
-                subInfo="Templates with Burst"
+                subInfo="Templates With Burst"
             />
             <TrendWidget
                 title="Industrial Priority"

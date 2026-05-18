@@ -1,7 +1,7 @@
-// [2026-05-04] Antigravity
-// CHANGE  : Overhauled BandwidthProfileModal with tiered industrial planes and high-density validation
-// REASON  : Aligning with the "Pure Enterprise Zinc" gold standard and ensuring precise QoS configuration
-// IMPACT  : Bandwidth Profiles Registry
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized form text, section headers, and close action to use strict Title Case and match ProfileCreateModal design standards
+// REASON  : User request: complete visual cleanup, consistency, and alignment with the "Title Case" standard across pages
+// IMPACT  : Bandwidth Profiles Registry modal form UI and labels consistency
 // REF     : BANDWIDTH-MGMT-IMPL
 
 import React, { useState } from 'react';
@@ -226,15 +226,15 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                 <Modal.Body className="bg-black p-0 border-t border-border">
                     <div className="flex flex-col gap-px bg-border max-h-[80vh] overflow-y-auto custom-scrollbar">
                         
-                        {/* Identity Registry Plate */}
+                        {/* Identity Management Plate */}
                         <div className="p-8 bg-zinc-950 space-y-6 relative group/card">
                             <div className="flex items-center gap-4">
                                 <div className="flex-none w-10 h-10 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-foreground">
                                     <QrCode className="w-5 h-5" />
                                 </div>
                                 <div className="flex flex-col">
-                                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground leading-tight">Identity Registry</h4>
-                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Core template identification</p>
+                                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground leading-tight">Template Identity</h4>
+                                    <p className="text-[9px] font-bold text-foreground-muted uppercase tracking-widest leading-none mt-1 opacity-80">Core Template Identification</p>
                                 </div>
                             </div>
 
@@ -466,7 +466,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                         disabled={isSubmitting}
                         className="h-11 px-8 rounded-none text-[11px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition-all"
                     >
-                        Cancel
+                        Discard
                     </Button>
                     <Button
                         type="submit"

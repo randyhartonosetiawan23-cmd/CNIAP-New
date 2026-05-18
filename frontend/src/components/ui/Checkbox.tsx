@@ -6,12 +6,20 @@ import { Check } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Added boxClassName and checkClassName to custom Checkbox component for advanced granular styling.
+// REASON  : Allow overrides of default bright blue checked state with theme-compliant dark/zinc elements.
+// IMPACT  : Checkbox system-wide custom styling capabilities.
+// REF     : NOC-OPERATIONAL-REDSIGN
+
 interface CheckboxProps
     extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
     label?: string
     description?: string
     size?: "sm" | "md" | "lg"
     onCheckedChange?: (checked: boolean) => void
+    boxClassName?: string
+    checkClassName?: string
 }
 
 const SIZE_CONFIG = {
@@ -22,7 +30,7 @@ const SIZE_CONFIG = {
 
 const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     (
-        { label, description, size = "md", className, disabled, checked, onChange, onCheckedChange, ...props },
+        { label, description, size = "md", className, disabled, checked, onChange, onCheckedChange, boxClassName, checkClassName, ...props },
         ref
     ) => {
         const config = SIZE_CONFIG[size]
@@ -58,7 +66,8 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                             "border-border bg-background",
                             "peer-checked:border-primary peer-checked:bg-primary",
                             "peer-focus-visible:ring-2 peer-focus-visible:ring-primary/50",
-                            "flex items-center justify-center"
+                            "flex items-center justify-center",
+                            boxClassName
                         )}
                         whileTap={{ scale: 0.95 }}
                     >
@@ -70,7 +79,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                             }}
                             transition={{ duration: 0.15, ease: "easeOut" }}
                         >
-                            <Check className={cn(config.icon, "text-white stroke-[3]")} />
+                            <Check className={cn(config.icon, "text-white stroke-[3]", checkClassName)} />
                         </motion.div>
                     </motion.div>
                 </div>

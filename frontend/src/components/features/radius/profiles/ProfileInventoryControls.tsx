@@ -1,5 +1,5 @@
-// [2026-05-05] Antigravity
-// CHANGE  : Created ProfileInventoryControls for high-density RADIUS profile management
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Refactored ProfileInventoryControls for high-density RADIUS profile management
 // REASON  : Consistency with NAS Inventory and enterprise-grade professionalization
 // IMPACT  : RADIUS Profiles filtering interface
 // REF     : UI-UX-PROFESSIONALIZATION
@@ -80,7 +80,7 @@ export function ProfileInventoryControls({
             <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2.5">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Vault Scope</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Vault scope</span>
                         <div className="px-1.5 py-0.5 rounded-none bg-zinc-950 border border-zinc-800 text-zinc-100 text-[9px] font-bold tabular-nums">
                             {totalCount}
                         </div>
@@ -88,7 +88,7 @@ export function ProfileInventoryControls({
                     {filteredCount !== totalCount && (
                         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-amber-500/10 border border-amber-500/20">
                             <span className="text-[9px] font-bold uppercase tracking-wider text-amber-500">
-                                {filteredCount} Matches
+                                {filteredCount} matches
                             </span>
                         </div>
                     )}
@@ -158,7 +158,7 @@ export function ProfileInventoryControls({
                         <div className="p-6 bg-zinc-900 border border-zinc-800 rounded-none space-y-8 shadow-2xl">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-4">
-                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Policy Status</h4>
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Policy status</h4>
                                     <div className="flex flex-wrap gap-2">
                                         {(['active', 'disabled', 'scheduled', 'legacy'] as ProfileStatus[]).map((s) => (
                                             <FilterChip
@@ -172,7 +172,7 @@ export function ProfileInventoryControls({
                                 </div>
 
                                 <div className="space-y-4">
-                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Resource Planning</h4>
+                                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400 border-l border-zinc-700 pl-2">Resource planning</h4>
                                     <div className="flex flex-wrap gap-2">
                                         <FilterChip
                                             label="Has QoS"
@@ -180,7 +180,7 @@ export function ProfileInventoryControls({
                                             onClick={() => updateFilter('withQos', filters.withQos === true ? null : true)}
                                         />
                                         <FilterChip
-                                            label="Best Effort"
+                                            label="Best effort"
                                             active={filters.withQos === false}
                                             onClick={() => updateFilter('withQos', filters.withQos === false ? null : false)}
                                         />
@@ -190,7 +190,7 @@ export function ProfileInventoryControls({
 
                             <div className="pt-6 border-t border-zinc-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                                 <div className="flex flex-wrap items-center gap-3">
-                                    <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400">Vault Presets</span>
+                                    <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-400">Vault presets</span>
                                     {savedPresets.length === 0 ? (
                                         <span className="text-[9px] text-zinc-400 italic font-medium tracking-wide">No persistent policies</span>
                                     ) : savedPresets.map(preset => (
@@ -207,7 +207,7 @@ export function ProfileInventoryControls({
                                     <Input
                                         value={presetName}
                                         onChange={(e) => setPresetName(e.target.value)}
-                                        placeholder="VAULT INDENTIFIER..."
+                                        placeholder="VAULT IDENTIFIER..."
                                         className="h-5 bg-transparent border-0 text-[9px] font-bold uppercase tracking-[0.15em] focus:ring-0 focus:outline-none focus-visible:ring-0 w-44 p-0 placeholder:text-zinc-700 text-zinc-100"
                                     />
                                     <button 
