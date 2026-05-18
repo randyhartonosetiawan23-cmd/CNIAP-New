@@ -4,9 +4,9 @@
  * Consistent styling across all hotspot pages
  *
  * [DATE: 2026-05-18] engineer@sistem.id
- * CHANGE  : Increased logo image margin-bottom to 1.75rem for improved spacing and breathing room
- * REASON  : User requested more space below the logo image to make the interface look cleaner and more professional
- * IMPACT  : overall_captive_portal_aesthetics
+ * CHANGE  : Increased status page logo and title margin-bottom in shared.css for optimal vertical spacing
+ * REASON  : User requested more distance between the status logo, title ("Koneksi Aktif"), and session details to improve layout breathing room
+ * IMPACT  : status_page_visuals
  * REF     : none
  */
 
@@ -116,7 +116,7 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 2rem 1rem;
+    padding: 3.5rem 1rem 2.5rem 1rem; /* Increased top padding to protect logo from being cut off on mobile */
     width: 100%;
 }
 
@@ -131,6 +131,7 @@ body {
     max-width: 440px;
     width: 100%;
     box-shadow: var(--shadow-card);
+    margin: auto 0; /* Auto centering that respects boundaries safely */
 }
 
 /* Brand Section */
@@ -156,7 +157,7 @@ body {
     font-size: clamp(1.5rem, 3.5vw, 1.8rem);
     font-weight: 800;
     color: var(--politala-blue-primary);
-    margin-bottom: 0.5rem;
+    margin-bottom: 1.25rem; /* Increased for optimal spacing between title and subtitle */
     letter-spacing: -0.02em;
     line-height: 1.2;
 }
@@ -1176,6 +1177,7 @@ footer {
     width: 100%;
     text-align: center;
     box-shadow: var(--shadow-card);
+    margin: auto 0; /* Auto centering that respects boundaries safely */
 }
 
 .status-container .brand img,
@@ -1183,7 +1185,7 @@ footer {
     width: 60px;
     height: 60px;
     display: block;
-    margin: 0 auto 1.5rem auto;
+    margin: 0 auto 1.75rem auto; /* Increased margin for better brand logo spacing */
     animation: bounce 2.5s ease-in-out infinite;
 }
 
@@ -1192,7 +1194,7 @@ footer {
     font-family: var(--font-heading);
     font-size: 1.5rem;
     color: var(--politala-text-dark);
-    margin-bottom: 0.5rem;
+    margin-bottom: 1.25rem; /* Increased margin-bottom for better breathing space under title */
 }
 
 .status-container .subtitle,

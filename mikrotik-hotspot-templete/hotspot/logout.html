@@ -1,12 +1,7 @@
 <!DOCTYPE html>
-<!--
-[DATE: 2026-05-17] antigravity
-CHANGE  : Updated helpdesk support details to route to UPA TIK WhatsApp 0852-5051-2228, and simplified openLogin to redirect in the same window
-REASON  : Direct support needs to go strictly through UPA TIK Politala, and user requested seamless navigation without popup windows
-IMPACT  : Helpdesk FAB text, messages, and login redirection behavior in logout.html
-REF     : none
--->
+
 <html lang="id">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -15,16 +10,10 @@ REF     : none
     <title data-translate="logoutPageTitle">Hotspot Politala - Koneksi Terputus</title>
     <link rel="icon" href="logo.png" />
     <link rel="stylesheet" href="css/shared.css" />
-    <!-- [HARDENED] System font stack, no external dependencies -->
+
 </head>
+
 <body>
-    <!-- 
-      [2026-05-17] AI-ASSISTANT
-      CHANGE  : Simplified page title, header, labels, and action buttons to use clear student-friendly words.
-      REASON  : Avoid complex terminology or marketing/administrative terms that can confuse normal users.
-      IMPACT  : logout_page, user_onboarding_ux
-      REF     : none
-    -->
 
     <div class="language-switcher" role="group" aria-label="Pilih Bahasa">
         <button id="lang-id" class="active-lang" aria-pressed="true" title="Ganti ke Bahasa Indonesia">ID</button>
@@ -36,15 +25,19 @@ REF     : none
             <div class="brand">
                 <img src="logo.png" alt="Logo Politala">
             </div>
-            
+
             <h1 data-translate="loggedOutTitle">Koneksi Terputus</h1>
             <p class="subtitle" data-translate="loggedOutSubtitle">Anda telah keluar dari jaringan hotspot Politala.</p>
-            
+
             <div class="session-summary">
                 <ul>
                     <li>
                         <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                            </svg>
                         </div>
                         <div class="summary-content">
                             <span class="label" data-translate="usernameLabel">Nama Pengguna</span>
@@ -54,7 +47,11 @@ REF     : none
 
                     <li>
                         <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
                         </div>
                         <div class="summary-content">
                             <span class="label" data-translate="sessionDurationLabel">Durasi Koneksi</span>
@@ -64,9 +61,13 @@ REF     : none
 
                     <li>
                         <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12.75h16.5m-16.5 3.75h16.5M3.75 6.75h16.5m-16.5 9.75h16.5" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3.75 12.75h16.5m-16.5 3.75h16.5M3.75 6.75h16.5m-16.5 9.75h16.5" />
+                            </svg>
                         </div>
-                         <div class="summary-content">
+                        <div class="summary-content">
                             <span class="label" data-translate="dataUsedLabel">Kuota Terpakai</span>
                             <span class="value">$(bytes-in-nice) (Download) / $(bytes-out-nice) (Upload)</span>
                         </div>
@@ -80,12 +81,20 @@ REF     : none
         </main>
 
         <footer role="contentinfo" style="margin-top: 2rem; text-align: center;">
-            <p style="font-size: 0.85rem; color: var(--politala-text-medium);"><span data-translate="footerText">© 2026 ICT Politeknik Negeri Tanah Laut</span></p>
+            <p style="font-size: 0.85rem; color: var(--politala-text-medium);"><span data-translate="footerText">© 2026
+                    ICT Politeknik Negeri Tanah Laut</span></p>
         </footer>
     </div>
 
-    <a href="https://wa.me/6285250512228" id="helpdeskFab" class="helpdesk-fab" target="_blank" rel="noopener noreferrer">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/></svg>
+    <a href="https://wa.me/6285250512228" id="helpdeskFab" class="helpdesk-fab" target="_blank"
+        rel="noopener noreferrer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+            <path d="M8 12h.01" />
+            <path d="M12 12h.01" />
+            <path d="M16 12h.01" />
+        </svg>
         <span id="helpdeskText" class="helpdesk-fab-text">Bantuan ICT</span>
     </a>
 
@@ -124,7 +133,7 @@ REF     : none
 
         function setLanguage(lang) {
             localStorage.setItem('preferredLanguage', lang);
-            
+
             // Toggle active classes on switcher buttons
             const btnId = document.getElementById('lang-id');
             const btnEn = document.getElementById('lang-en');
@@ -143,7 +152,7 @@ REF     : none
             }
 
             const current = translations[lang] || translations.id;
-            
+
             // Translate document title
             document.title = current.logoutPageTitle;
 
@@ -165,7 +174,7 @@ REF     : none
             }
         }
 
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             const lang = localStorage.getItem('preferredLanguage') || 'id';
             setLanguage(lang);
 
@@ -176,4 +185,5 @@ REF     : none
         });
     </script>
 </body>
+
 </html>

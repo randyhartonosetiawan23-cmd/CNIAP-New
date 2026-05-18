@@ -208,15 +208,8 @@ REF     : none
     <script>
         'use strict';
 
-        // --- 0. NOC OPERATIONAL CONFIGURATION ---
-        // [2026-05-10] CNIAP-Admin
-        // CHANGE: Centralized API base URL. Support for local IP routing.
-        // Set useLocalIp to true if acc.politala.ac.id should bypass public DNS.
         const systemConfig = {
-            // [2026-05-11] AI-ASSISTANT
-            // CHANGE  : Added auto-detection for local vs public network
-            // REASON  : User in hotspot often can't reach the public 'acc.politala.ac.id' domain
-            // IMPACT  : Improves reliability of login and password strength checks from within the internal network
+
             get useLocalIp() {
                 const h = window.location.hostname.toLowerCase();
                 return h === 'hotspot.politala.ac.id' ||
@@ -666,15 +659,15 @@ REF     : none
                     if (fallbackCalled) return;
                     fallbackCalled = true;
                     console.warn(`Proceeding with standard login (Source: ${source})`);
-                    
+
                     // Always enforce weak credentials check as a last resort fallback!
                     if (username.toLowerCase() === password.toLowerCase()) {
                         ModalManager.openChangePasswordModal(username, true);
                         setButtonProcessingState(DOMElements.manualLoginBtn, false);
-                    } else if (useChap) { 
-                        this.submitChap(); 
-                    } else { 
-                        DOMElements.manualLoginForm.submit(); 
+                    } else if (useChap) {
+                        this.submitChap();
+                    } else {
+                        DOMElements.manualLoginForm.submit();
                     }
                 };
 
@@ -699,7 +692,7 @@ REF     : none
                     try {
                         const jsonPayload = await fetchJsonWithTimeout(url);
                         const data = jsonPayload?.data; // Unwrap StandardJSONResponse
-                        
+
                         // Check if user exists
                         if (data && data.exists === false) {
                             displayClientValidationError(DOMElements.usernameField, DOMElements.usernameError, 'mikrotikInvalidLogin');
@@ -711,10 +704,7 @@ REF     : none
                             ModalManager.openChangePasswordModal(username, false);
                             setButtonProcessingState(DOMElements.manualLoginBtn, false);
                         } else if (username.toLowerCase() === password.toLowerCase()) {
-                            // [2026-05-18] engineer@sistem.id
-                            // CHANGE  : Moved 'Weak Credentials' check after existence verification.
-                            // REASON  : Prevent random/fake inputs from triggering the change password modal.
-                            // IMPACT  : login_flow, security UX
+
                             ModalManager.openChangePasswordModal(username, true);
                             setButtonProcessingState(DOMElements.manualLoginBtn, false);
                         } else {
@@ -816,30 +806,25 @@ REF     : none
                 return details;
             },
 
-            openChangePasswordModal: function(username, isWeak) {
-                // [2026-05-18] engineer@sistem.id
-                // CHANGE  : Redirect directly to change-password.html page instead of showing in iframe modal
-                // REASON  : User reported modal layout is squished and unprofessional; full-page redirect is robust, prevents CORS/postMessage failures, and avoids cut-off forms.
-                // IMPACT  : change_password_flow, user_onboarding_ux
-                // REF     : none
+            openChangePasswordModal: function (username, isWeak) {
                 window.location.href = 'change-password.html?user=' + encodeURIComponent(username) + (isWeak ? '&weak=true' : '');
             }
         };
 
         // Listen for success message from change-password iframe
-        window.addEventListener('message', function(event) {
+        window.addEventListener('message', function (event) {
             if (event.data && typeof event.data === 'object' && event.data.type === 'password_changed_success') {
                 ModalManager.close(DOMElements.modalOverlay);
-                
+
                 // Auto-fill the new password
                 DOMElements.passwordField.value = event.data.newPassword;
-                
+
                 if (DOMElements.mikrotikErrorContainer) {
                     DOMElements.mikrotikErrorContainer.style.display = 'block';
                     DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message success';
                     DOMElements.mikrotikFriendlyError.textContent = 'Password berhasil diganti. Sedang mengarahkan ke internet...';
                 }
-                
+
                 // Trigger login automatically
                 setTimeout(() => {
                     LoginAction.submitChap ? LoginAction.submitChap() : DOMElements.manualLoginForm.submit();
