@@ -52,7 +52,7 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
             accessorKey: 'name',
             cell: (row: BandwidthProfile) => (
                 <div className="flex items-center gap-3 group/identity min-w-[200px]">
-                    <div className="w-8 h-8 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 rounded-sm shadow-inner">
+                    <div className="w-8 h-8 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 rounded shadow-inner">
                         <QrCode size={14} className="text-zinc-500 group-hover/identity:text-zinc-300 transition-colors" />
                     </div>
                     <div className="flex flex-col min-w-0">
@@ -124,7 +124,7 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
                 const c = config[row.priority] || config[8];
                 return (
                     <div className={cn(
-                        "px-2 py-0.5 border text-[9px] font-bold rounded-sm text-center w-fit",
+                        "px-2 py-0.5 border text-[9px] font-bold rounded text-center w-fit",
                         c.color
                     )}>
                         {c.label} P{row.priority}

@@ -112,6 +112,16 @@ class RadiusUserCreate(RadiusUserBase):
         description="Atribut RADIUS tambahan per-user (opsional).",
     )
 
+    # [2026-05-18] engineer@sistem.id
+    # CHANGE  : Added is_active to RadiusUserCreate schema
+    # REASON  : Prevent Pydantic validation failure when is_active is supplied in the frontend payload
+    # IMPACT  : RadiusUserCreate validation
+    # REF     : none
+    is_active: bool = Field(
+        default=True,
+        description="Soft disable user (mis. nonaktifkan sementara).",
+    )
+
     # [NOC-HARDENING] Advanced Provisioning (Optional overrides)
     bandwidth_limit_kbps: int | None = Field(default=None, description="Download limit override (Kbps).")
     upload_limit_kbps: int | None = Field(default=None, description="Upload limit override (Kbps).")

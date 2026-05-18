@@ -221,9 +221,15 @@ class RadiusService:
                     session.add(db_reply)
 
             # 4. Save Metadata (Display Name, etc)
+            # [2026-05-18] engineer@sistem.id
+            # CHANGE  : Explicitly save is_active to metadata
+            # REASON  : Ensure the set active/disabled state is persisted
+            # IMPACT  : RadiusUserMetadata persistence
+            # REF     : none
             db_meta = RadiusUserMetadata(
                 username=user_in.username,
                 full_name=user_in.full_name,
+                is_active=user_in.is_active,
                 created_by=created_by,
             )
             session.add(db_meta)
@@ -498,11 +504,16 @@ class RadiusService:
                     effective_up = int(parts[0].replace("k", "")) if parts[0].replace("k", "").isdigit() else None
                     effective_down = int(parts[1].replace("k", "")) if parts[1].replace("k", "").isdigit() else None
 
-        # 8. Form RadiusUserRead schema
+        # 8. [2026-05-18] engineer@sistem.id
+        # CHANGE  : Explicitly map is_active from RadiusUserMetadata to RadiusUserRead
+        # REASON  : Ensure frontend displays the active/disabled status of accounts accurately
+        # IMPACT  : RadiusUserRead model mapping
+        # REF     : none
         user_read = RadiusUserRead(
             id=primary.id or 0,
             username=primary.username,
             full_name=meta.full_name if meta else None,
+            is_active=meta.is_active if meta else True,
             comment=primary.comment,
             groups=group_names,
             custom_attributes=custom_attrs,
@@ -580,7 +591,12 @@ class RadiusService:
         )
         res_meta = await session.execute(stmt_meta)
         all_meta = res_meta.scalars().all()
-        meta_map = {m.username: m.full_name for m in all_meta}
+        # [2026-05-18] engineer@sistem.id
+        # CHANGE  : Store both full_name and is_active in meta_map
+        # REASON  : Ensure list endpoint populates the correct active/disabled status
+        # IMPACT  : RADIUS bulk user listing
+        # REF     : none
+        meta_map = {m.username: {"full_name": m.full_name, "is_active": m.is_active} for m in all_meta}
 
         # Grouping by username
         checks_map: dict[str, list[RadCheck]] = {u: [] for u in usernames}
@@ -658,11 +674,18 @@ class RadiusService:
                         effective_up = int(parts[0].replace("k", "")) if parts[0].replace("k", "").isdigit() else None
                         effective_down = int(parts[1].replace("k", "")) if parts[1].replace("k", "").isdigit() else None
 
+            # [2026-05-18] engineer@sistem.id
+            # CHANGE  : Map both full_name and is_active to RadiusUserRead in bulk list
+            # REASON  : Prevent inactive user accounts from falsely showing up as Active on UI
+            # IMPACT  : RADIUS bulk user listing model
+            # REF     : none
+            meta_info = meta_map.get(username)
             results.append(
                 RadiusUserRead(
                     id=primary.id or 0,
                     username=username,
-                    full_name=meta_map.get(username),
+                    full_name=meta_info["full_name"] if meta_info else None,
+                    is_active=meta_info["is_active"] if meta_info else True,
                     comment=primary.comment,
                     groups=groups_map.get(username, []),
                     custom_attributes=custom_attrs,
@@ -731,66 +754,7 @@ class RadiusService:
 
             # 4. Update Groups if provided
             if user_in.groups is not None:
-                # [NOC-HARDENING] Update individual QoS/Quota overrides
                 from sqlalchemy import delete
-
-                if user_in.bandwidth_limit_kbps is not None or user_in.upload_limit_kbps is not None:
-                    # Delete old
-                    await session.execute(
-                        delete(RadReply).where(
-                            RadReply.username == username,
-                            RadReply.attribute == "Mikrotik-Rate-Limit",
-                        ),
-                    )
-                    # Add new if values provided
-                    up = user_in.upload_limit_kbps or 0
-                    down = user_in.bandwidth_limit_kbps or 0
-                    if up > 0 or down > 0:
-                        session.add(
-                            RadReply(
-                                username=username,
-                                attribute="Mikrotik-Rate-Limit",
-                                op=":=",
-                                value=f"{up}k/{down}k",
-                                created_by=updated_by,
-                            ),
-                        )
-
-                if user_in.data_quota_mb is not None:
-                    await session.execute(
-                        delete(RadCheck).where(
-                            RadCheck.username == username,
-                            RadCheck.attribute == "Usage-Data-Monthly-Limit",
-                        ),
-                    )
-                    if user_in.data_quota_mb > 0:
-                        session.add(
-                            RadCheck(
-                                username=username,
-                                attribute="Usage-Data-Monthly-Limit",
-                                op=":=",
-                                value=str(user_in.data_quota_mb),
-                                created_by=updated_by,
-                            ),
-                        )
-
-                if user_in.time_quota_hours is not None:
-                    await session.execute(
-                        delete(RadCheck).where(
-                            RadCheck.username == username,
-                            RadCheck.attribute == "Usage-Time-Monthly-Limit",
-                        ),
-                    )
-                    if user_in.time_quota_hours > 0:
-                        session.add(
-                            RadCheck(
-                                username=username,
-                                attribute="Usage-Time-Monthly-Limit",
-                                op=":=",
-                                value=str(user_in.time_quota_hours),
-                                created_by=updated_by,
-                            ),
-                        )
                 # Delete existing groups
                 await session.execute(
                     delete(RadUserGroup).where(RadUserGroup.username == username),
@@ -806,8 +770,77 @@ class RadiusService:
                     )
                     session.add(db_group)
 
-            # 5. Update Metadata if provided
-            if user_in.full_name is not None:
+            # 4a. [2026-05-18] engineer@sistem.id
+            # CHANGE  : Moved QoS/Quota overrides outside of the groups condition
+            # REASON  : Allows updating bandwidth and quota limits without requiring groups modification
+            # IMPACT  : FreeRADIUS limit updates
+            # REF     : none
+            from sqlalchemy import delete
+
+            if user_in.bandwidth_limit_kbps is not None or user_in.upload_limit_kbps is not None:
+                # Delete old
+                await session.execute(
+                    delete(RadReply).where(
+                        RadReply.username == username,
+                        RadReply.attribute == "Mikrotik-Rate-Limit",
+                    ),
+                )
+                # Add new if values provided
+                up = user_in.upload_limit_kbps or 0
+                down = user_in.bandwidth_limit_kbps or 0
+                if up > 0 or down > 0:
+                    session.add(
+                        RadReply(
+                            username=username,
+                            attribute="Mikrotik-Rate-Limit",
+                            op=":=",
+                            value=f"{up}k/{down}k",
+                            created_by=updated_by,
+                        ),
+                    )
+
+            if user_in.data_quota_mb is not None:
+                await session.execute(
+                    delete(RadCheck).where(
+                        RadCheck.username == username,
+                        RadCheck.attribute == "Usage-Data-Monthly-Limit",
+                    ),
+                )
+                if user_in.data_quota_mb > 0:
+                    session.add(
+                        RadCheck(
+                            username=username,
+                            attribute="Usage-Data-Monthly-Limit",
+                            op=":=",
+                            value=str(user_in.data_quota_mb),
+                            created_by=updated_by,
+                        ),
+                    )
+
+            if user_in.time_quota_hours is not None:
+                await session.execute(
+                    delete(RadCheck).where(
+                        RadCheck.username == username,
+                        RadCheck.attribute == "Usage-Time-Monthly-Limit",
+                    ),
+                )
+                if user_in.time_quota_hours > 0:
+                    session.add(
+                        RadCheck(
+                            username=username,
+                            attribute="Usage-Time-Monthly-Limit",
+                            op=":=",
+                            value=str(user_in.time_quota_hours),
+                            created_by=updated_by,
+                        ),
+                    )
+
+            # 5. [2026-05-18] engineer@sistem.id
+            # CHANGE  : Also update is_active in RadiusUserMetadata when provided in user_in
+            # REASON  : Ensure user status (active/disabled) is persistent
+            # IMPACT  : RadiusUserMetadata persistence
+            # REF     : none
+            if user_in.full_name is not None or user_in.is_active is not None:
                 stmt_meta = select(RadiusUserMetadata).where(
                     RadiusUserMetadata.username == username,
                 )
@@ -815,13 +848,17 @@ class RadiusService:
                 db_meta = res_meta.scalars().first()
 
                 if db_meta:
-                    db_meta.full_name = user_in.full_name
+                    if user_in.full_name is not None:
+                        db_meta.full_name = user_in.full_name
+                    if user_in.is_active is not None:
+                        db_meta.is_active = user_in.is_active
                     session.add(db_meta)
                 else:
                     # Create if missing (for legacy users)
                     db_meta = RadiusUserMetadata(
                         username=username,
                         full_name=user_in.full_name,
+                        is_active=user_in.is_active if user_in.is_active is not None else True,
                         created_by=updated_by,
                     )
                     session.add(db_meta)

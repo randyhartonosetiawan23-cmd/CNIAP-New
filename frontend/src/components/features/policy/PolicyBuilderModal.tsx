@@ -1,18 +1,18 @@
-// [2026-05-04] Antigravity
-// CHANGE  : Refactored PolicyBuilderModal with stable state management and recursive condition support
-// REASON  : Satisfying Rule 11 (Zero-Warning Standard) while enabling complex Zero Trust logic
-// IMPACT  : Zero Trust Policy Management; improved lifecycle stability
-// REF     : SMART-POLICY-BUILDER, NOC-LINT-FIX
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized PolicyBuilderModal to use IBM Carbon icons (Security, Filter, Activity), unified 4px rounded corners, and premium winbox-style form elements.
+// REASON  : Consistency with NAS registration and edit modals.
+// IMPACT  : Policy Engine rule creation and modification builder modal.
+// REF     : none
 
 import React, { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { 
-    IconShieldLock as Shield,
-    IconFilter as Filter,
-    IconActivity as Activity
-} from '@tabler/icons-react';
+    Security as Shield,
+    Filter,
+    Activity
+} from '@carbon/icons-react';
 import type { 
     PolicyRule, 
     PolicyConditionGroup
@@ -104,7 +104,7 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-4">
                         <h4 className="text-xs font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-2">
-                            <Shield className="w-3 h-3" /> Policy Definition
+                            <Shield className="w-3.5 h-3.5 text-zinc-400" /> Policy Definition
                         </h4>
                         <div className="space-y-1.5">
                             <label className="text-sm font-medium text-zinc-400">Rule Name</label>
@@ -121,7 +121,7 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
                                 <select 
                                     value={formData.effect}
                                     onChange={(e) => setFormData({ ...formData, effect: e.target.value })}
-                                    className="w-full bg-black/40 border border-zinc-700 rounded-lg py-2 px-3 text-sm text-zinc-200 focus:outline-none focus:border-cyan-500/50"
+                                    className="w-full bg-[#111113] border border-zinc-800 rounded py-2 px-3 text-sm text-zinc-200 focus:outline-none focus:border-sky-500/80 transition-colors"
                                 >
                                     <option value="permit">Permit</option>
                                     <option value="deny">Deny</option>
@@ -142,14 +142,14 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
 
                     <div className="space-y-4">
                         <h4 className="text-xs font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-2">
-                            <Activity className="w-3 h-3" /> Execution Context
+                            <Activity className="w-3.5 h-3.5 text-zinc-400" /> Execution Context
                         </h4>
                         <div>
                             <label className="block text-sm font-medium text-zinc-400 mb-1.5">Scope</label>
                             <select 
                                 value={formData.scope}
                                 onChange={(e) => setFormData({ ...formData, scope: e.target.value })}
-                                className="w-full bg-black/40 border border-zinc-700 rounded-lg py-2 px-3 text-sm text-zinc-200 focus:outline-none focus:border-cyan-500/50"
+                                className="w-full bg-[#111113] border border-zinc-800 rounded py-2 px-3 text-sm text-zinc-200 focus:outline-none focus:border-sky-500/80 transition-colors"
                             >
                                 <option value="authorization">Authorization (Login)</option>
                                 <option value="post_auth">Post-Auth (Session)</option>
@@ -170,9 +170,9 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
                 </div>
 
                 {/* 2. Visual Logic Builder */}
-                <div className="space-y-4 p-6 bg-zinc-900/50 border border-zinc-800 rounded-xl">
+                <div className="space-y-4 p-6 bg-zinc-950/40 border border-zinc-900 rounded">
                     <h4 className="text-xs font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-2">
-                        <Filter className="w-3 h-3 text-cyan-500" /> Logical Conditions (Smart Filter)
+                        <Filter className="w-3.5 h-3.5 text-sky-400 animate-pulse" /> Logical Conditions (Smart Filter)
                     </h4>
                     
                     <div className="mt-4">
@@ -184,14 +184,14 @@ export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
                     </div>
                 </div>
 
-                <div className="pt-6 border-t border-zinc-800 flex justify-end gap-3">
+                <div className="pt-6 border-t border-zinc-850 flex justify-end gap-3">
                     <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
                         Cancel
                     </Button>
                     <Button 
                         type="submit" 
                         isLoading={isSubmitting}
-                        className="bg-primary hover:bg-primary/90 text-white min-w-[140px] shadow-lg shadow-primary/20"
+                        className="bg-sky-600 hover:bg-sky-500 text-zinc-100 min-w-[140px] shadow-lg shadow-sky-600/10"
                     >
                         {initialData ? 'Update Policy' : 'Deploy Policy'}
                     </Button>

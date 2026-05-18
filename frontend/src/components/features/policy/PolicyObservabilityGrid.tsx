@@ -1,19 +1,19 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Created PolicyObservabilityGrid for industrial telemetry
-// REASON  : Consistency with NAS and RADIUS Identity/Policy standards
-// IMPACT  : Policy Engine monitoring UX
-// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized PolicyObservabilityGrid to use IBM Carbon icons (Security, Chemistry, Globe, Flash) to match NOC design systems.
+// REASON  : User requested complete visual parity across CNIAP interface.
+// IMPACT  : Policy Engine monitoring section aesthetics.
+// REF     : none
 
 "use client";
 
 import React from 'react';
 import { TrendWidget } from '@/components/ui/TrendWidget';
 import { 
-    IconShieldLock, 
-    IconTestPipe, 
-    IconWorld,
-    IconBolt as IconZap
-} from '@tabler/icons-react';
+    Security as IconShieldLock, 
+    Chemistry as IconTestPipe, 
+    Globe as IconWorld,
+    Flash as IconZap
+} from '@carbon/icons-react';
 import type { PolicyStats } from '@/services/policy-api';
 
 interface PolicyObservabilityGridProps {

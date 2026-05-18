@@ -16,11 +16,11 @@ import { PolicyObservabilityGrid } from "@/components/features/policy/PolicyObse
 import { PolicyFilterPanel } from "@/components/features/policy/PolicyFilterPanel";
 import { PolicyTable } from "@/components/features/policy/PolicyTable";
 import { 
-    IconDeviceLaptop as Laptop, 
-    IconWorld as Globe, 
-    IconAlertTriangle as AlertTriangle,
-    IconPlus
-} from "@tabler/icons-react";
+    Laptop, 
+    Globe, 
+    Warning as AlertTriangle,
+    Add as IconPlus 
+} from "@carbon/icons-react";
 import { Button } from "@/components/ui/Button";
 
 export default function PolicyPage() {

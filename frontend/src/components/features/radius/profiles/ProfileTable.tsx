@@ -52,7 +52,7 @@ export function ProfileTable({
             size: 240,
             cell: (p) => (
                 <div className="flex items-center gap-3 group/identity min-w-[220px]">
-                    <div className="w-8 h-8 rounded-sm bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 shadow-inner">
+                    <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 shadow-inner">
                         <Shield size={14} className="text-zinc-500 group-hover/identity:text-zinc-300 transition-colors" />
                     </div>
                     <div className="flex flex-col overflow-hidden">
@@ -116,10 +116,10 @@ export function ProfileTable({
                     {(p.auto_disconnect_oldest || p.dynamic_bandwidth_split) && (
                         <div className="flex flex-wrap gap-1 mt-0.5">
                             {p.auto_disconnect_oldest && (
-                                <span className="px-1 py-0.5 bg-zinc-800 border border-zinc-700 text-zinc-400 text-[8px] font-bold rounded-sm">LIFO</span>
+                                <span className="px-1 py-0.5 bg-zinc-800 border border-zinc-700 text-zinc-400 text-[8px] font-bold rounded">LIFO</span>
                             )}
                             {p.dynamic_bandwidth_split && (
-                                <span className="px-1 py-0.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-bold rounded-sm">SPLIT</span>
+                                <span className="px-1 py-0.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-bold rounded">SPLIT</span>
                             )}
                         </div>
                     )}

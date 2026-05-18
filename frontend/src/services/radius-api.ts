@@ -132,6 +132,16 @@ export interface RadiusUserCreatePayload {
     comment?: string;
     groups?: string[];
     custom_attributes?: RadiusAttribute[];
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Aligned QoS and Quota overrides in Create payload
+    // REASON  : User reported validation error and edit bugs. Complete API contract parity.
+    // IMPACT  : RADIUS creation schema type definitions
+    // REF     : none
+    is_active?: boolean;
+    bandwidth_limit_kbps?: number;
+    upload_limit_kbps?: number;
+    data_quota_mb?: number;
+    time_quota_hours?: number;
 }
 
 /**
@@ -152,6 +162,15 @@ export interface RadiusUserUpdatePayload {
     groups?: string[];
     is_active?: boolean;
     custom_attributes?: RadiusAttribute[];
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Aligned QoS and Quota overrides in Update payload
+    // REASON  : User reported validation error and edit bugs. Complete API contract parity.
+    // IMPACT  : RADIUS update schema type definitions
+    // REF     : none
+    bandwidth_limit_kbps?: number;
+    upload_limit_kbps?: number;
+    data_quota_mb?: number;
+    time_quota_hours?: number;
 }
 
 /**

@@ -215,7 +215,13 @@ export default function RadiusUsersPage() {
                     full_name: modalData.full_name || undefined,
                     comment: modalData.comment || undefined,
                     groups: modalData.groups,
-                    password: modalData.password || undefined
+                    password: modalData.password || undefined,
+                    is_active: modalData.is_active,
+                    bandwidth_limit_kbps: modalData.bandwidth_limit_kbps ?? undefined,
+                    upload_limit_kbps: modalData.upload_limit_kbps ?? undefined,
+                    data_quota_mb: modalData.data_quota_mb ?? undefined,
+                    time_quota_hours: modalData.time_quota_hours ?? undefined,
+                    custom_attributes: modalData.custom_attributes,
                 };
                 await updateRadiusUser(editingUser.username, payload);
                 showSuccess("User Updated", `Operational context synced for ${editingUser.username}`);

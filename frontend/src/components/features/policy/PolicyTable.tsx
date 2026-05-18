@@ -1,8 +1,8 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Created PolicyTable for high-density security governance
-// REASON  : Consistency with NAS and RADIUS Identity standards
-// IMPACT  : Policy Engine management interface UX
-// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized PolicyTable to use Carbon icons (Security, Flash, ChevronLeft, ChevronRight, Settings) for visual alignment with NOC theme.
+// REASON  : User requested complete consistency with NAS and Profiles pages.
+// IMPACT  : Policy Engine management table presentation.
+// REF     : none
 
 "use client";
 
@@ -10,12 +10,12 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { 
-    IconShieldLock, 
-    IconBolt as IconZap, 
-    IconChevronLeft,
-    IconChevronRight as IconChevronRightTabler,
-    IconSettings
-} from '@tabler/icons-react';
+    Security as IconShieldLock, 
+    Flash as IconZap, 
+    ChevronLeft as IconChevronLeft,
+    ChevronRight as IconChevronRightTabler,
+    Settings as IconSettings
+} from '@carbon/icons-react';
 import { cn } from '@/lib/utils';
 import type { PolicyRule } from '@/services/policy-api';
 import { PolicyEffectBadge } from "@/components/ui/PolicyChip";
@@ -102,7 +102,7 @@ export function PolicyTable({
             sortable: true,
             cell: (p) => (
                 <div className="flex items-center gap-2 min-w-[80px]">
-                    <IconZap size={12} className="text-amber-500/80" />
+                    <IconZap size={14} className="text-amber-500/80 animate-pulse" />
                     <span className="text-[11px] font-mono font-bold text-zinc-300 tabular-nums">
                         {p.hit_count?.toLocaleString() || 0}
                     </span>
@@ -142,15 +142,13 @@ export function PolicyTable({
             density="compact"
             minRows={10}
             actions={(p) => (
-                <Button
-                    variant="ghost"
-                    size="sm"
+                <button
                     onClick={() => onEdit(p)}
-                    className="h-7 w-7 p-0 rounded-none hover:bg-zinc-100 hover:text-zinc-950 text-zinc-600 transition-all active:scale-90"
+                    className="h-7 w-7 rounded-sm border border-zinc-800/80 bg-zinc-900/20 flex items-center justify-center hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors active:scale-90"
                     title="Edit Rule Configuration"
                 >
-                    <IconSettings size={13} />
-                </Button>
+                    <IconSettings size={14} />
+                </button>
             )}
             footer={
                 <div className="h-10 bg-[#111113] border-t border-zinc-800/50 flex items-center justify-between px-4">

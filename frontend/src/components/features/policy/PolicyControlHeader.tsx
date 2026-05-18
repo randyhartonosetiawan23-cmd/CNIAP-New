@@ -1,20 +1,21 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Created PolicyControlHeader for industrial operational parity
-// REASON  : Consistency with NAS and RADIUS Identity/Policy standards
-// IMPACT  : Policy Engine management interface UX
-// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized PolicyControlHeader to use Carbon icons, h-16 height, and "#111113" background for perfect visual consistency.
+// REASON  : User requested parity with NAS and RADIUS directory headers.
+// IMPACT  : Policy Engine management interface header layout and styling.
+// REF     : none
 
 "use client";
 
 import React from 'react';
 import { 
-    IconPlus, 
-    IconRefresh, 
-    IconFilter, 
-    IconHistory, 
-    IconRocket,
-    IconSearch
-} from '@tabler/icons-react';
+    Add as IconPlus, 
+    Renew as IconRefresh, 
+    Filter as IconFilter, 
+    Time as IconHistory, 
+    Rocket as IconRocket,
+    Search as IconSearch,
+    Idea as IdeaIcon
+} from '@carbon/icons-react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 
@@ -46,102 +47,103 @@ export function PolicyControlHeader({
     activeFilterCount = 0
 }: PolicyControlHeaderProps) {
     return (
-        <header className="h-14 bg-[#09090b] border-b border-zinc-800/50 flex items-center justify-between px-4 sticky top-0 z-40 backdrop-blur-md">
+        <header className="h-16 min-h-[64px] bg-[#111113] border-b border-zinc-800/50 px-5 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md shadow-lg shadow-black/20">
             <div className="flex items-center gap-6">
-                <div className="flex flex-col">
-                    <div className="flex items-center gap-2">
-                        <div className={cn(
-                            "w-1.5 h-1.5 rounded-full",
-                            isApiHealthy ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]" : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]"
-                        )} />
-                        <h1 className="text-[13px] font-black text-zinc-100 uppercase tracking-widest flex items-center gap-2">
-                            Policy Engine
-                        </h1>
+                <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded shadow-inner group-hover:border-zinc-700 transition-colors">
+                        <IdeaIcon size={18} className="text-zinc-400" />
                     </div>
-                    <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-tighter">
-                            {isApiHealthy ? 'Engine Operational' : 'Engine Offline'}
-                        </span>
-                        <span className="text-[9px] text-zinc-700">•</span>
-                        <span className="text-[9px] font-bold text-zinc-600 tabular-nums uppercase">
-                            Sync: {lastSyncTime ? lastSyncTime.toLocaleTimeString() : 'Never'}
-                        </span>
+                    <div className="flex flex-col justify-center">
+                        <div className="flex items-center gap-1.5">
+                            <div className={cn(
+                                "w-1.5 h-1.5 rounded-full transition-all duration-500",
+                                isApiHealthy 
+                                    ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-heartbeat" 
+                                    : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
+                            )} />
+                            <h1 className="text-[14px] font-bold text-zinc-200 tracking-tight leading-tight">
+                                Policy Engine
+                            </h1>
+                        </div>
+                        <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-tighter">
+                                {isApiHealthy ? 'Engine Operational' : 'Engine Offline'}
+                            </span>
+                            <span className="text-zinc-800 font-bold text-[8px]">•</span>
+                            <span className="text-[9px] font-bold text-zinc-500 font-mono tracking-tight uppercase">
+                                Sync: {lastSyncTime ? lastSyncTime.toLocaleTimeString() : 'Never'}
+                            </span>
+                        </div>
                     </div>
                 </div>
 
                 <div className="h-8 w-px bg-zinc-800/50" />
 
-                <div className="relative group">
-                    <IconSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within:text-zinc-300 transition-colors" size={14} />
+                <div className="relative flex items-center group">
+                    <IconSearch className="absolute left-2.5 text-zinc-600 group-focus-within:text-zinc-400 transition-colors" size={14} />
                     <input 
                         type="text"
                         placeholder="Search security rules..."
                         value={query}
                         onChange={(e) => onQueryChange(e.target.value)}
-                        className="h-9 w-64 bg-zinc-900/50 border border-zinc-800 rounded-sm pl-9 pr-4 text-[11px] font-medium text-zinc-300 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 focus:bg-zinc-900 transition-all"
+                        className="bg-zinc-900/80 border border-zinc-800 pl-7 pr-3 h-8 w-40 md:w-48 lg:w-56 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-700 focus:bg-zinc-900 transition-all rounded"
                     />
                 </div>
             </div>
 
             <div className="flex items-center gap-2">
-                <Button
-                    variant="ghost"
-                    size="sm"
+                <button
                     onClick={onRefresh}
                     disabled={isRefreshing}
-                    className="h-9 px-3 rounded-none hover:bg-zinc-100 hover:text-zinc-950 text-zinc-400 transition-all active:scale-95"
+                    className="h-8 px-3 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-800 rounded transition-all flex items-center gap-1.5 text-[11px] font-medium active:scale-95 disabled:opacity-40"
                 >
-                    <IconRefresh size={16} className={cn("mr-2", isRefreshing && "animate-spin")} />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Sync</span>
-                </Button>
+                    <IconRefresh size={16} className={cn(isRefreshing && "animate-spin")} />
+                    <span>Sync</span>
+                </button>
 
-                <Button
-                    variant="ghost"
-                    size="sm"
+                <button
                     onClick={onHistory}
-                    className="h-9 px-3 rounded-none hover:bg-zinc-100 hover:text-zinc-950 text-zinc-400 transition-all active:scale-95"
+                    className="h-8 px-3 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-800 rounded transition-all flex items-center gap-1.5 text-[11px] font-medium active:scale-95"
                 >
-                    <IconHistory size={16} className="mr-2" />
-                    <span className="text-[10px] font-black uppercase tracking-widest">History</span>
-                </Button>
+                    <IconHistory size={16} />
+                    <span>History</span>
+                </button>
 
-                <Button
-                    variant="ghost"
-                    size="sm"
+                <button
                     onClick={onFilterToggle}
                     className={cn(
-                        "h-9 px-3 rounded-none transition-all active:scale-95 border-x border-zinc-800/50",
-                        activeFilterCount > 0 ? "bg-zinc-100 text-zinc-950" : "hover:bg-zinc-100 hover:text-zinc-950 text-zinc-400"
+                        "h-8 px-3 transition-all flex items-center gap-1.5 text-[11px] font-medium rounded active:scale-95 border",
+                        activeFilterCount > 0 
+                            ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-bold" 
+                            : "hover:bg-zinc-800 border-zinc-800 text-zinc-400 hover:text-zinc-100"
                     )}
                 >
-                    <IconFilter size={16} className="mr-2" />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Parameters</span>
+                    <IconFilter size={16} />
+                    <span>Parameters</span>
                     {activeFilterCount > 0 && (
-                        <span className="ml-2 bg-rose-500 text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center">
+                        <span className="ml-1 inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-rose-500 text-[8px] font-bold text-white leading-none">
                             {activeFilterCount}
                         </span>
                     )}
-                </Button>
+                </button>
 
-                <Button
-                    variant="secondary"
-                    size="sm"
+                <div className="w-px h-4 bg-zinc-800 mx-0.5" />
+
+                <button
                     onClick={onDeploy}
-                    className="h-9 px-4 rounded-none bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/20 transition-all active:scale-95"
+                    className="h-8 px-3 bg-rose-500/10 hover:bg-rose-500 border border-rose-500/20 text-rose-500 hover:text-white rounded transition-all flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider active:scale-95"
                 >
-                    <IconRocket size={16} className="mr-2" />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Deploy Changes</span>
-                </Button>
+                    <IconRocket size={16} />
+                    <span>Deploy</span>
+                </button>
 
-                <Button
-                    variant="default"
-                    size="sm"
+                <button
                     onClick={onAdd}
-                    className="h-9 px-4 rounded-none bg-zinc-100 hover:bg-white text-zinc-950 border border-zinc-100 transition-all active:scale-95 shadow-[0_0_20px_rgba(255,255,255,0.1)]"
+                    className="h-8 px-3 bg-zinc-100 hover:bg-white border border-zinc-100 text-zinc-950 rounded transition-all flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider active:scale-95 shadow-[0_0_20px_rgba(255,255,255,0.05)]"
                 >
-                    <IconPlus size={16} className="mr-2" />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Create Rule</span>
-                </Button>
+                    <IconPlus size={16} />
+                    <span>Create Rule</span>
+                </button>
             </div>
         </header>
     );

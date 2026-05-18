@@ -137,6 +137,74 @@ class TestRadiusUserManagement:
         )
         assert len(res.scalars().all()) == 0
 
+    @pytest.mark.asyncio
+    async def test_create_user_inactive(self, db_session: AsyncSession, mock_cache):
+        # [2026-05-18] engineer@sistem.id
+        # CHANGE  : Added test for creating user with inactive status
+        # REASON  : Regression test for is_active provisioning
+        # IMPACT  : RadiusUserCreate is_active validation
+        # REF     : none
+        from app.domains.radius.models.radius_models import RadiusUserMetadata
+
+        user_in = RadiusUserCreate(
+            username="inactive.u",
+            password=SecretStr("StrongPass123!"),
+            is_active=False,
+        )
+        await radius_service.create_user(db_session, user_in, "admin")
+
+        # Verify in DB
+        res = await db_session.execute(
+            select(RadiusUserMetadata).where(RadiusUserMetadata.username == "inactive.u"),
+        )
+        meta = res.scalars().first()
+        assert meta is not None
+        assert meta.is_active is False
+
+    @pytest.mark.asyncio
+    async def test_update_user_qos_and_active(self, db_session: AsyncSession, mock_cache):
+        # [2026-05-18] engineer@sistem.id
+        # CHANGE  : Added test for updating user active state and QoS independently of groups
+        # REASON  : Regression test for is_active and QoS update handling
+        # IMPACT  : RadiusUserUpdate is_active and QoS updates
+        # REF     : none
+        from app.domains.radius.models.radius_models import RadiusUserMetadata
+
+        user_in = RadiusUserCreate(
+            username="qos.u",
+            password=SecretStr("StrongPass123!"),
+            is_active=True,
+        )
+        await radius_service.create_user(db_session, user_in, "admin")
+
+        # Update active status and QoS without specifying groups
+        update_in = RadiusUserUpdate(
+            is_active=False,
+            bandwidth_limit_kbps=2048,
+            upload_limit_kbps=1024,
+        )
+        await radius_service.update_user(db_session, "qos.u", update_in, "admin")
+
+        # Verify active state
+        res_meta = await db_session.execute(
+            select(RadiusUserMetadata).where(RadiusUserMetadata.username == "qos.u"),
+        )
+        meta = res_meta.scalars().first()
+        assert meta is not None
+        assert meta.is_active is False
+
+        # Verify QoS state in radreply
+        from app.domains.radius.models import RadReply
+        res_reply = await db_session.execute(
+            select(RadReply).where(
+                RadReply.username == "qos.u",
+                RadReply.attribute == "Mikrotik-Rate-Limit",
+            ),
+        )
+        rate_limit = res_reply.scalars().first()
+        assert rate_limit is not None
+        assert rate_limit.value == "1024k/2048k"
+
 
 # =============================================================================
 # RadiusLogService (Accounting, Auth logs, Leases)

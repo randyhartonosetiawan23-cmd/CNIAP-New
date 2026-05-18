@@ -9,7 +9,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { IconX } from '@tabler/icons-react';
+import { Close as IconX } from '@carbon/icons-react';
 
 interface PolicyFilters {
     scopes: string[];

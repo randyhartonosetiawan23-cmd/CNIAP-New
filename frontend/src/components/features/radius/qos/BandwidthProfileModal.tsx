@@ -207,7 +207,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
             onOpenChange={(open) => !open && onClose()}
             title={
                 <div className="flex items-center gap-4">
-                    <div className="p-3 rounded-none bg-zinc-800 border border-border">
+                    <div className="p-3 rounded bg-zinc-800 border border-border">
                         <Bolt className="w-5 h-5 text-foreground" />
                     </div>
                     <div className="flex flex-col">
@@ -246,7 +246,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                             value={formData.name}
                                             onChange={(e) => handleChange('name', e.target.value)}
                                             className={cn(
-                                                "h-10 bg-zinc-900 border-border pl-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-zinc-100",
+                                                "h-10 bg-zinc-900 border-border pl-10 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-100",
                                                 fieldErrors.name && "border-destructive focus:border-destructive"
                                             )}
                                         />
@@ -262,7 +262,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                             placeholder="Standard Campus High Speed"
                                             value={formData.description || ''}
                                             onChange={(e) => handleChange('description', e.target.value)}
-                                            className="h-10 bg-zinc-900 border-border pl-10 focus:border-primary transition-all rounded-none font-bold text-[13px] text-zinc-100"
+                                            className="h-10 bg-zinc-900 border-border pl-10 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-100"
                                         />
                                         <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
                                             <Settings className="w-3.5 h-3.5 text-zinc-600 group-focus-within/input:text-zinc-200" />
@@ -292,7 +292,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                             step="0.1"
                                             value={convertToMbps(formData.download_limit)}
                                             onChange={(e) => handleChange('download_limit', convertFromMbps(e.target.value))}
-                                            className="h-10 bg-zinc-900 border-border pl-10 font-mono font-bold text-[13px] text-zinc-100 rounded-none focus:border-cyan-500"
+                                            className="h-10 bg-zinc-900 border-border pl-10 font-mono font-bold text-[13px] text-zinc-100 rounded focus:border-cyan-500"
                                         />
                                         <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center bg-cyan-900/10 border-r border-border">
                                             <span className="text-[10px] font-black text-cyan-500">DL</span>
@@ -307,7 +307,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                             step="0.1"
                                             value={convertToMbps(formData.upload_limit)}
                                             onChange={(e) => handleChange('upload_limit', convertFromMbps(e.target.value))}
-                                            className="h-10 bg-zinc-900 border-border pl-10 font-mono font-bold text-[13px] text-zinc-100 rounded-none focus:border-emerald-500"
+                                            className="h-10 bg-zinc-900 border-border pl-10 font-mono font-bold text-[13px] text-zinc-100 rounded focus:border-emerald-500"
                                         />
                                         <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center bg-emerald-900/10 border-r border-border">
                                             <span className="text-[10px] font-black text-emerald-500">UL</span>
@@ -336,7 +336,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                         placeholder="None"
                                         value={convertToMbps(formData.download_burst_limit)}
                                         onChange={(e) => handleChange('download_burst_limit', convertFromMbps(e.target.value))}
-                                        className="h-10 bg-zinc-900 border-border font-mono text-[12px] rounded-none px-2"
+                                        className="h-10 bg-zinc-900 border-border font-mono text-[12px] rounded px-2"
                                     />
                                 </IndustrialField>
                                 <IndustrialField label="Burst UL Limit" error={fieldErrors.upload_burst_limit}>
@@ -345,7 +345,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                         placeholder="None"
                                         value={convertToMbps(formData.upload_burst_limit)}
                                         onChange={(e) => handleChange('upload_burst_limit', convertFromMbps(e.target.value))}
-                                        className="h-10 bg-zinc-900 border-border font-mono text-[12px] rounded-none px-2"
+                                        className="h-10 bg-zinc-900 border-border font-mono text-[12px] rounded px-2"
                                     />
                                 </IndustrialField>
                                 <IndustrialField label="Threshold DL" error={fieldErrors.download_burst_threshold}>
@@ -354,7 +354,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                         placeholder="None"
                                         value={convertToMbps(formData.download_burst_threshold)}
                                         onChange={(e) => handleChange('download_burst_threshold', convertFromMbps(e.target.value))}
-                                        className="h-10 bg-zinc-900 border-border font-mono text-[12px] rounded-none opacity-80 px-2"
+                                        className="h-10 bg-zinc-900 border-border font-mono text-[12px] rounded opacity-80 px-2"
                                     />
                                 </IndustrialField>
                                 <IndustrialField label="Threshold UL" error={fieldErrors.upload_burst_threshold}>
@@ -363,7 +363,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                         placeholder="None"
                                         value={convertToMbps(formData.upload_burst_threshold)}
                                         onChange={(e) => handleChange('upload_burst_threshold', convertFromMbps(e.target.value))}
-                                        className="h-10 bg-zinc-900 border-border font-mono text-[12px] rounded-none opacity-80 px-2"
+                                        className="h-10 bg-zinc-900 border-border font-mono text-[12px] rounded opacity-80 px-2"
                                     />
                                 </IndustrialField>
                             </div>
@@ -379,7 +379,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                                 const val = e.target.value ? parseInt(e.target.value) : null;
                                                 setFormData(prev => ({ ...prev, download_burst_time: val, upload_burst_time: val }));
                                             }}
-                                            className="h-10 bg-zinc-900 border-border pl-10 font-bold text-[13px] rounded-none"
+                                            className="h-10 bg-zinc-900 border-border pl-10 font-bold text-[13px] rounded"
                                         />
                                         <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
                                             <Clock className="w-3.5 h-3.5 text-zinc-600" />
@@ -412,7 +412,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                     <select 
                                         value={formData.priority}
                                         onChange={(e) => handleChange('priority', parseInt(e.target.value))}
-                                        className="w-full h-10 bg-zinc-900 border border-zinc-800 px-4 text-[13px] font-bold text-zinc-100 focus:border-primary outline-none transition-all rounded-none appearance-none"
+                                        className="w-full h-10 bg-zinc-900 border border-zinc-800 px-4 text-[13px] font-bold text-zinc-100 focus:border-primary outline-none transition-all rounded appearance-none"
                                     >
                                         <option value={1} title="L1 (CRIT): Highest priority. Uninterrupted flow for CRIT (ICMP, Protocols, DNS).">Level 1 - Critical (CRIT)</option>
                                         <option value={2} title="L2 (HIGH): High priority. Guaranteed flow for Real-time traffic (VoIP, Video Conf).">Level 2 - High Priority (HIGH)</option>
@@ -445,7 +445,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                                             placeholder="Unlimited"
                                             value={formData.max_data_mb || ''}
                                             onChange={(e) => handleChange('max_data_mb', e.target.value ? parseInt(e.target.value) : null)}
-                                            className="h-10 bg-zinc-900 border-border pl-10 font-mono font-bold text-[13px] rounded-none"
+                                            className="h-10 bg-zinc-900 border-border pl-10 font-mono font-bold text-[13px] rounded"
                                         />
                                         <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center bg-zinc-900 border-r border-zinc-800">
                                             <Database className="w-3.5 h-3.5 text-zinc-600" />
@@ -464,14 +464,14 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
                         type="button"
                         onClick={onClose}
                         disabled={isSubmitting}
-                        className="h-11 px-8 rounded-none text-[11px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition-all"
+                        className="h-11 px-8 rounded text-[11px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition-all"
                     >
                         Discard
                     </Button>
                     <Button
                         type="submit"
                         isLoading={isSubmitting}
-                        className="h-11 bg-zinc-100 hover:bg-white text-black rounded-none px-12 font-black uppercase tracking-[0.2em] text-[11px] transition-all active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.05)]"
+                        className="h-11 bg-zinc-100 hover:bg-white text-black rounded px-12 font-black uppercase tracking-[0.2em] text-[11px] transition-all active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.05)]"
                     >
                         {initialData ? "Synchronize Template" : "Commit Template"}
                     </Button>
