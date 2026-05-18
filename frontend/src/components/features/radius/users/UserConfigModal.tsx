@@ -276,21 +276,31 @@ function UserConfigModalContent({
                                 <div className="grid grid-cols-2 gap-6">
                                     <IndustrialField label="Identity Handle" error={fieldErrors.username}>
                                         <Input
+                                            id="identity-handle"
+                                            name="identity-handle-no-autofill"
                                             disabled={!!editingUser}
                                             placeholder="e.g. noc-admin"
                                             value={formData.username}
                                             onChange={(e) => handleChange('username', e.target.value.toLowerCase().replace(/\s/g, ''))}
                                             className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded-none font-bold text-[11px] placeholder:text-zinc-700 text-zinc-200"
+                                            autoComplete="off"
+                                            data-lpignore="true"
                                         />
                                     </IndustrialField>
                                     <IndustrialField label={editingUser ? "Credential Rotation" : "Primary Passphrase"} error={fieldErrors.password}>
                                         <div className="relative">
+                                            {/* Hidden honeypot to absorb aggressive browser autofill */}
+                                            <input type="text" name="username" value={formData.username} readOnly className="hidden" aria-hidden="true" autoComplete="username" />
                                             <Input
+                                                id="credential-passphrase"
+                                                name="credential-passphrase-new"
                                                 type={showPassword ? "text" : "password"}
                                                 placeholder={editingUser ? "•••••••• (No change if empty)" : "Min. 8 characters"}
                                                 value={formData.password}
                                                 onChange={(e) => handleChange('password', e.target.value)}
                                                 className="h-9 bg-zinc-900 border-zinc-800 pr-10 focus:border-zinc-700 transition-all rounded-none font-bold text-[11px] text-zinc-200 placeholder:text-zinc-700"
+                                                autoComplete="new-password"
+                                                data-lpignore="true"
                                             />
                                             <button
                                                 type="button"

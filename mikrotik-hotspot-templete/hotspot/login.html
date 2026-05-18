@@ -657,15 +657,7 @@ REF     : none
                 const password = DOMElements.passwordField.value;
                 setButtonProcessingState(DOMElements.manualLoginBtn, true);
 
-                // [2026-05-10] CNIAP-Admin
-                // CHANGE  : Added proactive 'Weak Credentials' hijacking to force password change.
-                // REASON  : Prevent security risks where username == password.
-                // IMPACT  : login_flow, onboarding_stability
-                if (username.toLowerCase() === password.toLowerCase()) {
-                    ModalManager.openChangePasswordModal(username, true);
-                    setButtonProcessingState(DOMElements.manualLoginBtn, false);
-                    return;
-                }
+
 
                 let fallbackCalled = false;
                 const runFallback = (source) => {
@@ -695,7 +687,8 @@ REF     : none
                     console.log('Checking user status via:', url);
 
                     try {
-                        const data = await fetchJsonWithTimeout(url);
+                        const jsonPayload = await fetchJsonWithTimeout(url);
+                        const data = jsonPayload?.data; // Unwrap StandardJSONResponse
                         
                         // Check if user exists
                         if (data && data.exists === false) {
@@ -706,6 +699,13 @@ REF     : none
 
                         if (data && data.must_change_password) {
                             ModalManager.openChangePasswordModal(username, false);
+                            setButtonProcessingState(DOMElements.manualLoginBtn, false);
+                        } else if (username.toLowerCase() === password.toLowerCase()) {
+                            // [2026-05-18] engineer@sistem.id
+                            // CHANGE  : Moved 'Weak Credentials' check after existence verification.
+                            // REASON  : Prevent random/fake inputs from triggering the change password modal.
+                            // IMPACT  : login_flow, security UX
+                            ModalManager.openChangePasswordModal(username, true);
                             setButtonProcessingState(DOMElements.manualLoginBtn, false);
                         } else {
                             runFallback(`api_success_${index}`);
@@ -809,14 +809,17 @@ REF     : none
             openChangePasswordModal: function(username, isWeak) {
                 DOMElements.modalTitle.innerHTML = 'Ganti Password';
                 DOMElements.modalListContainer.innerHTML = '';
-                
                 const iframe = document.createElement('iframe');
-                iframe.src = 'change-password.html?user=' + encodeURIComponent(username) + (isWeak ? '&weak=true' : '');
+                // [2026-05-18] engineer@sistem.id
+                // CHANGE  : Appended iframe=true to force minimalist rendering and reduced static height.
+                // REASON  : Eliminate huge empty whitespace and double scrollbars on mobile.
+                // IMPACT  : change_password_ux
+                iframe.src = 'change-password.html?user=' + encodeURIComponent(username) + (isWeak ? '&weak=true' : '') + '&iframe=true';
                 iframe.style.width = '100%';
-                iframe.style.height = '420px';
+                iframe.style.height = isWeak ? '380px' : '320px';
                 iframe.style.border = 'none';
                 iframe.style.borderRadius = '8px';
-                
+                iframe.style.overflow = 'hidden';
                 DOMElements.modalListContainer.appendChild(iframe);
                 this.open(DOMElements.modalOverlay);
             }

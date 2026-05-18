@@ -710,8 +710,8 @@ class RadiusService:
             return None
 
         primary = next(
-            (c for c in checks if c.attribute == RADCHECK_PASSWORD_ATTR),
-            None,
+            (c for c in checks if c.attribute in ["Cleartext-Password", "NT-Password", "User-Password"]),
+            checks[0],
         )
 
         try:
@@ -719,6 +719,7 @@ class RadiusService:
             if user_in.password and primary:
                 from app.security.manager import get_radius_nt_hash
 
+                primary.attribute = RADCHECK_PASSWORD_ATTR # Automatically upgrade to preferred format
                 primary.value = get_radius_nt_hash(user_in.password.get_secret_value())
                 primary.op = ":="  # Ensure op is set
                 session.add(primary)
