@@ -1,0 +1,2 @@
+STATUS: 200
+BODY: {"status":"success","data":[{"username":"ujicoba","full_name":null,"comment":null,"id":5,"is_active":true,"groups":[],"custom_attributes":[{"kind":"check","attribute":"Cleartext-Password","op":":=","value":"ujicoba123","is_sensitive":true}],"active_sessions":0,"total_usage_30d":0,"created_at":"2026-05-18T01:16:23.990081+00:00","created_by":null,"bandwidth_limit_kbps":null,"upload_limit_kbps":null,"data_quota_mb":null,"time_quota_hours":null}]}
