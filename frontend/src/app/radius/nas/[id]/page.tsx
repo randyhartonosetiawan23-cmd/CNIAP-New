@@ -1,90 +1,35 @@
 "use client";
 
-import React from "react";
-import { useParams, useRouter } from "next/navigation";
-import { PageContainer } from "@/components/ui/PageContainer";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { 
-    HardDrive, 
-    ArrowLeft,
-    CheckCircle2,
-    XCircle,
-} from "lucide-react";
-import { useNasAnalytics } from "@/hooks/useRadiusData";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
-import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
-import { NasMonitoringPanel } from "@/components/features/radius/nas/NasMonitoringPanel";
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Converted standalone NAS detail page into a redirect to the URL-sync modal pattern
+// REASON  : Eliminates the [GAP] between two competing NAS detail implementations:
+//           (1) NasDetailModal (952 lines, multi-tab, rich) — the canonical active view
+//           (2) This page with NasMonitoringPanel (simpler, not linked from inventory) — now retired
+//           Direct URL access /radius/nas/{id} now redirects to /radius/nas?detail={id}
+//           so the full-featured NasDetailModal opens over the inventory list.
+// IMPACT  : Removes UI/UX inconsistency for operators who access NAS detail via direct URL or bookmark
+// REF     : NAS-DETAIL-URL-SYNC
 
-export default function NasDetailPage() {
+import { useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+
+export default function NasDetailRedirectPage() {
     const params = useParams();
     const router = useRouter();
-    const nasId = parseInt(params.id as string);
-    const { data: nas, isLoading } = useNasAnalytics(nasId);
+    const id = params.id as string;
 
-    if (isLoading && !nas) {
-        return (
-            <PageContainer>
-                <div className="space-y-8 animate-pulse">
-                    <div className="h-20 bg-white/5 rounded-2xl" />
-                    <div className="grid grid-cols-4 gap-6">
-                        {[1, 2, 3, 4].map(i => <div key={i} className="h-32 bg-white/5 rounded-2xl" />)}
-                    </div>
-                    <div className="h-[400px] bg-white/5 rounded-2xl" />
-                </div>
-            </PageContainer>
-        );
-    }
+    useEffect(() => {
+        // Redirect to the canonical URL-sync modal pattern, preserving the NAS id as query param
+        router.replace(`/radius/nas?detail=${id}`);
+    }, [id, router]);
 
-    if (!nas) return null;
-
-
+    // Minimal loading state while redirect executes
     return (
-        <PageContainer>
-            <div className="space-y-8 pb-20">
-                <div className="flex flex-col gap-2 mb-8">
-                    <TieredBreadcrumbs 
-                        currentTier="nas" 
-                        nasId={nas.nasname} 
-                        nasName={nas.shortname || undefined} 
-                    />
-                    <PageHeader 
-                        title={`NAS Detail: ${nas.shortname || nas.nasname}`}
-                        subtitle={`Operational view for node ${nas.nasname}.`}
-                        icon={HardDrive}
-                        breadcrumbs={[
-                            { label: "Network", href: "/radius" },
-                            { label: "NAS Inventory", href: "/radius/nas" },
-                            { label: nas.shortname || nas.nasname }
-                        ]}
-                        actions={
-                            <div className="flex items-center gap-3">
-                                <Button 
-                                    variant="outline" 
-                                    className="border-white/5 bg-surface-subtle/30 h-10 rounded-xl font-bold uppercase tracking-widest text-[10px]"
-                                    onClick={() => router.back()}
-                                >
-                                    <ArrowLeft className="w-3.5 h-3.5 mr-2" />
-                                    Return
-                                </Button>
-                                <Badge className={cn(
-                                    "h-10 px-4 rounded-xl border font-black uppercase tracking-widest text-[10px] flex items-center gap-2",
-                                    nas.health.status === 'online' 
-                                        ? "bg-success/10 text-success border-success/20 shadow-lg shadow-success/5" 
-                                        : "bg-destructive/10 text-destructive border-destructive/20"
-                                )}>
-                                    {nas.health.status === 'online' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-                                    {nas.health.status}
-                                </Badge>
-                            </div>
-                        }
-                    />
-                </div>
-
-                <NasMonitoringPanel nas={nas} />
+        <div className="min-h-screen bg-[#0c0c0e] flex items-center justify-center">
+            <div className="flex flex-col items-center gap-3">
+                <div className="w-6 h-6 rounded-full border-2 border-zinc-700 border-t-zinc-400 animate-spin" />
+                <span className="text-[11px] font-mono text-zinc-500 tracking-wider">Redirecting to NAS Inventory...</span>
             </div>
-        </PageContainer>
+        </div>
     );
 }
-

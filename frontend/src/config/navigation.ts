@@ -1,3 +1,9 @@
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Renamed "Authentication" to "RADIUS Management" and re-ordered "Asset Inventory" to be the top item under the "Network & Automation" section
+// REASON  : User operational preference for streamlined workflow prioritization and clearer nomenclature
+// IMPACT  : Global Sidebar Navigation config order and section labels
+// REF     : NOC-SIDEBAR-ADJUSTMENT
+
 import {
     Dashboard,
     Security,
@@ -70,7 +76,7 @@ export const NAVIGATION_CONFIG: NavSection[] = [
         ],
     },
     {
-        title: "Authentication",
+        title: "RADIUS Management",
         items: [
             {
                 name: "Auth Dashboard",
@@ -137,6 +143,12 @@ export const NAVIGATION_CONFIG: NavSection[] = [
         title: "Network & Automation",
         items: [
             {
+                name: "Asset Inventory",
+                icon: DataBase,
+                path: "/assets",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
                 name: "Network Map",
                 icon: Map,
                 path: "/network-map",
@@ -190,12 +202,6 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 name: "IP Address Mgmt",
                 icon: Location,
                 path: "/ipam",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Asset Inventory",
-                icon: DataBase,
-                path: "/assets",
                 allowedRoles: ["admin", "engineer"],
             },
         ]

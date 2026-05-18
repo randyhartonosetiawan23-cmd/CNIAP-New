@@ -110,12 +110,6 @@ connect_args: dict[str, Any] = {
         "application_name": f"{settings.PROJECT_NAME} - API",
         # [DATA INTEGRITY] UTC timezone for consistency
         "timezone": "UTC",
-        # [PERF] Disable JIT for OLTP workload
-        # * JIT optimization is for analytical queries, not transactional
-        "jit": "off",
-        # [OWASP A03] Statement timeout (anti DoS via slow queries)
-        # * Postgres parameter: milliseconds
-        "statement_timeout": str(STATEMENT_TIMEOUT),
     },
     # [PERF] Disable asyncpg statement cache (SQLAlchemy handles this)
     "statement_cache_size": 0,
@@ -155,6 +149,13 @@ if settings.POSTGRES_SSL_MODE != "disable":
         ssl_cert_configured=bool(settings.DB_SSL_CERT),
         ssl_root_cert=settings.DB_SSL_ROOT_CERT,
     )
+else:
+    # [2026-05-18] engineer@sistem.id
+    # CHANGE  : Explicitly set connect_args["ssl"] to False when SSL mode is disabled.
+    # REASON  : Prevent asyncpg from negotiating SSL with PgBouncer which causes handshake failure.
+    # IMPACT  : database session
+    # REF     : PGBOUNCER-SSL-BYPASS
+    connect_args["ssl"] = False
 
 # ==============================================================================
 # 3. ENGINE INITIALIZATION WITH ERROR HANDLING

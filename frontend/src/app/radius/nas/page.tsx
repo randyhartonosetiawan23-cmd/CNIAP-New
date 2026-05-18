@@ -10,9 +10,17 @@
 // IMPACT  : NAS operational interface UX
 // REF     : NOC-OPERATIONAL-REDSIGN
 
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Added URL query-param sync (?detail={id}) for NasDetailModal
+// REASON  : Resolves deep-linking gap — NAS detail pages can now be bookmarked and shared via URL
+//           without losing inventory list context. Follows Datadog/Grafana hybrid modal pattern.
+// IMPACT  : NasPage URL state, NasDetailModal open/close handlers, browser Back/Forward history
+// REF     : NAS-DETAIL-URL-SYNC
+
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
 import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
@@ -82,6 +90,9 @@ function extractCollection<T>(payload: unknown): T[] {
 }
 
 export default function NasPage() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+
     const [nasList, setNasList] = useState<NasRow[]>([]);
     const [sites, setSites] = useState<Site[]>([]);
     const [racks, setRacks] = useState<unknown[]>([]);
@@ -107,6 +118,32 @@ export default function NasPage() {
 
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
+
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : URL-sync handlers for NasDetailModal — open sets ?detail={id}, close clears it
+    // REASON  : Enables deep-linking, bookmarking, and browser Back/Forward for NAS detail views
+    // IMPACT  : NasDetailModal open/close UX, browser history stack
+    // REF     : NAS-DETAIL-URL-SYNC
+    const handleOpenNasDetail = useCallback((nas: NasRow) => {
+        setActiveNas(nas);
+        router.push(`/radius/nas?detail=${nas.id}`, { scroll: false });
+    }, [router]);
+
+    const handleCloseNasDetail = useCallback(() => {
+        setActiveNas(null);
+        router.push('/radius/nas', { scroll: false });
+    }, [router]);
+
+    // Restore modal state from URL on mount or when nasList is populated
+    useEffect(() => {
+        const detailId = searchParams.get('detail');
+        if (!detailId || nasList.length === 0) return;
+        const target = nasList.find(n => n.id.toString() === detailId);
+        if (target && (!activeNas || activeNas.id.toString() !== detailId)) {
+            setActiveNas(target);
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchParams, nasList]);
 
     useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, inventoryFilters); }, [inventoryFilters]);
 
@@ -511,7 +548,7 @@ export default function NasPage() {
                                     loading={loading}
                                     onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
                                     onDelete={handleDelete}
-                                    onAnalytics={(n) => setActiveNas(n)}
+                                    onAnalytics={handleOpenNasDetail}
                                     selectedNas={selectedNas}
                                     onSelectionChange={setSelectedNas}
                                     hidePagination={true}
@@ -533,7 +570,7 @@ export default function NasPage() {
             {/* Administrative Command Overlays */}
             <NasDetailModal 
                 nas={liveActiveNas} 
-                onClose={() => setActiveNas(null)} 
+                onClose={handleCloseNasDetail} 
             />
 
             <NasRegistrationModal

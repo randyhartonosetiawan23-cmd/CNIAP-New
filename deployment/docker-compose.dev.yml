@@ -94,18 +94,38 @@ services:
     image: edoburu/pgbouncer:latest
     container_name: cniap-v2-pgbouncer
     restart: unless-stopped
+    user: root
     environment:
       DB_HOST: db
       DB_PORT: 5432
       DB_USER: postgres
       DB_PASSWORD: postgres
       DB_NAME: db_cniap
+      # [2026-05-18] engineer@sistem.id
+      # CHANGE  : Added AUTH_TYPE: scram-sha-256.
+      # REASON  : TimescaleDB requires SCRAM-SHA-256 authentication, but PgBouncer defaults to md5.
+      # IMPACT  : database proxying
+      # REF     : PGBOUNCER-SCRAM-AUTH
+      AUTH_TYPE: scram-sha-256
       LISTEN_PORT: 6432
       POOL_MODE: transaction
       MAX_CLIENT_CONN: 1000
       DEFAULT_POOL_SIZE: 50
+      # [2026-05-18] engineer@sistem.id
+      # CHANGE  : Enabled client-side and server-side SSL/TLS.
+      # REASON  : Dev-Prod secure parity, enforcing Zero Trust network encryption.
+      # IMPACT  : database session security
+      # REF     : PGBOUNCER-SSL-PARITY
+      CLIENT_TLS_SSLMODE: require
+      CLIENT_TLS_KEY_FILE: /etc/pgbouncer/certs/server.key
+      CLIENT_TLS_CERT_FILE: /etc/pgbouncer/certs/server.crt
+      CLIENT_TLS_CA_FILE: /etc/pgbouncer/certs/ca.crt
+      SERVER_TLS_SSLMODE: require
+      SERVER_TLS_CA_FILE: /etc/pgbouncer/certs/ca.crt
     ports:
       - "127.0.0.1:6432:6432"
+    volumes:
+      - ../certs/postgres:/etc/pgbouncer/certs:ro
     depends_on:
       db:
         condition: service_healthy
@@ -465,6 +485,11 @@ services:
           memory: 512M
 
   frontend:
+    # [2026-05-18] engineer@sistem.id
+    # CHANGE  : Lowered NODE_OPTIONS max-old-space-size from 10240 to 4096.
+    # REASON  : Prevents unchecked memory leaks from ballooning RAM and causing heavy CPU thrashing.
+    # IMPACT  : Frontend memory usage, V8 Engine stability.
+    # REF     : FRONTEND-MEM-OPT
     init: true
     build:
       context: ../frontend
@@ -482,7 +507,7 @@ services:
     environment:
       NODE_ENV: development
       CI: "true"
-      NODE_OPTIONS: "--max-old-space-size=10240"
+      NODE_OPTIONS: "--max-old-space-size=4096"
       NODE_NO_WARNINGS: "1"
       NEXT_TELEMETRY_DISABLED: "1"
       PNPM_CONFIG_STORE_DIR: "/pnpm-store"

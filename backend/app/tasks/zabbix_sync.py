@@ -284,10 +284,15 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
     return {"status": "success", "duration": total_duration, "stats": stats}
 
 
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Corrected deprecation comment to refer to the Rust Engine instead of the Go Engine.
+# REASON  : Active SNMP polling and telemetry collection is handled by the high-performance Rust Engine, which pushes data to Zabbix.
+# IMPACT  : observability.sync_zabbix_metrics (comments only)
+# REF     : none
 @broker.task(
     task_name="observability.sync_zabbix_metrics",
-    # [2026-05-10] Antigravity
-    # DEPRECATED: Polling moved to Go Engine for high-fidelity 30s updates.
+    # [2026-05-18] engineer@sistem.id
+    # DEPRECATED: SNMP polling moved to high-performance Rust Engine for 30s updates (Rust pushes to RabbitMQ/Zabbix).
     # schedule=[
     #     {
     #         "cron": "*/1 * * * *",  # Every minute
@@ -466,7 +471,12 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
 
                     # [REAL-TIME] Push to high-performance telemetry cache (Redis Hash)
                     # This enables the NOC dashboard to read O(1) without DB overhead.
-                    # [2026-05-08] Note: Matching schema expected by Go Engine poller.
+                    # [2026-05-18] engineer@sistem.id
+                    # CHANGE  : Updated comment to match schema populated by Rust Engine SNMP poller.
+                    # REASON  : Correcting architectural reference to Rust Engine as the telemetry data plane poller.
+                    # IMPACT  : None (comment only)
+                    # REF     : none
+                    # Note: Matching schema expected by Rust Engine poller.
                     if cache.redis:
                         tel_key = f"telemetry:nas:{nas.id}:state"
                         try:

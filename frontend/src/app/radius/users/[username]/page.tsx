@@ -281,10 +281,11 @@ export default function UserForensicPage() {
                                     ) : (
                                         (() => {
                                             // Handle both hyphenated response and snake_case backup
-                                            const dailyTime = quotaUsage?.["Usage-Time-Daily"] ?? quotaUsage?.daily_time_seconds ?? 0;
-                                            const dailyData = quotaUsage?.["Usage-Data-Daily-Total"] ?? quotaUsage?.daily_data_bytes ?? 0;
-                                            const monthlyTime = quotaUsage?.["Usage-Time-Monthly"] ?? quotaUsage?.monthly_time_seconds ?? 0;
-                                            const monthlyData = quotaUsage?.["Usage-Data-Monthly-Total"] ?? quotaUsage?.monthly_data_bytes ?? 0;
+                                            const usageObj = quotaUsage as any;
+                                            const dailyTime = usageObj?.["Usage-Time-Daily"] ?? usageObj?.daily_time_seconds ?? 0;
+                                            const dailyData = usageObj?.["Usage-Data-Daily-Total"] ?? usageObj?.daily_data_bytes ?? 0;
+                                            const monthlyTime = usageObj?.["Usage-Time-Monthly"] ?? usageObj?.monthly_time_seconds ?? 0;
+                                            const monthlyData = usageObj?.["Usage-Data-Monthly-Total"] ?? usageObj?.monthly_data_bytes ?? 0;
 
                                             const limitDataMb = user?.data_quota_mb || 0;
                                             const limitTimeHours = user?.time_quota_hours || 0;

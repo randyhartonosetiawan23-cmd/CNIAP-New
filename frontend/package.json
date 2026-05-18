@@ -10,7 +10,7 @@
     "edge >= 80"
   ],
   "scripts": {
-    "dev": "next dev -H 0.0.0.0",
+    "dev": "next dev --webpack -H 0.0.0.0",
     "dev:css": "postcss src/app/globals.css -u @tailwindcss/postcss -o src/app/compiled-globals.css --watch",
     "build": "pnpm build:css && next build",
     "build:css": "postcss src/app/globals.css -u @tailwindcss/postcss -o src/app/compiled-globals.css",

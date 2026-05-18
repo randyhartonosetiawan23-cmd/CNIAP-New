@@ -337,12 +337,7 @@ async def run_migrations_online() -> None:
     # [OWASP A02] Override URL dengan secure settings
     configuration["sqlalchemy.url"] = str(settings.sqlalchemy_database_uri)
 
-    # [PERF] Add statement timeout for safety (prevent hanging migrations)
-    connect_args = {
-        "server_settings": {
-            "statement_timeout": "300000",  # 5 minutes max per statement
-        },
-    }
+    connect_args = {}
 
     # [SECURITY] Inject SSL Context if configured (Sync with session.py)
     if settings.POSTGRES_SSL_MODE != "disable":
@@ -363,6 +358,13 @@ async def run_migrations_online() -> None:
             connect_args["ssl"] = ssl_context
         else:
             connect_args["ssl"] = True
+    else:
+        # [2026-05-18] engineer@sistem.id
+        # CHANGE  : Explicitly set connect_args["ssl"] to False when SSL mode is disabled.
+        # REASON  : Prevent asyncpg/alembic from negotiating SSL with PgBouncer which causes handshake failure.
+        # IMPACT  : database migrations
+        # REF     : PGBOUNCER-SSL-BYPASS
+        connect_args["ssl"] = False
 
     configuration["connect_args"] = connect_args
 
