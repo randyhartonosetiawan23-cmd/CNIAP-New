@@ -38,7 +38,11 @@ from app.domains.radius.models import (
     RadUserGroup,
 )
 from app.domains.radius.schemas.admin_accounting import AdminAccountingRequest
-from app.domains.radius.schemas.nas import NasCreate, NasRead, NasUpdate
+from app.domains.radius.schemas.nas import (
+    NasCreate,
+    NasRead,
+    NasUpdate,
+)
 from app.domains.radius.schemas.radius_logs import (
     PaginationMeta,
     RadiusAccountingListResponse,
@@ -256,6 +260,46 @@ async def get_nas_dns_forensics(
         "top_domains": top_domains,
         "recent_logs": recent_logs,
     })
+
+
+@router.get(
+    "/nas/telemetry/summary",
+    summary="Get Aggregated NAS Telemetry Summary",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_nas_telemetry_summary(
+    session: deps.SessionDep,
+) -> StandardJSONResponse:
+    """Retrieve aggregated real-time metrics across all monitored NAS devices.
+
+    Includes 5-second caching in Redis to prevent high-frequency thrasher under load.
+
+    [2026-05-18] engineer@sistem.id
+    CHANGE  : Added real-time telemetry summary endpoint.
+    REASON  : Eliminate client-side reduce bottleneck and default API limit inaccuracies.
+    IMPACT  : nas router, frontend dashboard cards
+    REF     : none
+    """
+    from app.core.cache import cache
+
+    cache_key = "radius:nas:telemetry:summary"
+    try:
+        if cache.redis:
+            cached_data = await cache.get(cache_key)
+            if cached_data:
+                return StandardJSONResponse(content=cached_data)
+    except Exception as e:
+        logger.exception("nas.telemetry_summary.cache_read_failed", error=str(e))
+
+    summary_dict = await nas_service.get_nas_telemetry_summary(session)
+
+    try:
+        if cache.redis:
+            await cache.set(cache_key, summary_dict, ttl=5)
+    except Exception as e:
+        logger.exception("nas.telemetry_summary.cache_write_failed", error=str(e))
+
+    return StandardJSONResponse(content=summary_dict)
 
 
 @router.get(

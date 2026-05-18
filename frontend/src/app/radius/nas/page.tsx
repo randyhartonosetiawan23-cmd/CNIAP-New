@@ -17,6 +17,12 @@
 // IMPACT  : NasPage URL state, NasDetailModal open/close handlers, browser Back/Forward history
 // REF     : NAS-DETAIL-URL-SYNC
 
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Conditionally mounted NasRegistrationModal inside NasPage workspace based on isModalOpen boolean.
+// REASON  : Eliminates initial double-render visual jitter / layout shaking (geter pas awal masuk) by ensuring states are clean and perfectly initialized from props on the very first mount.
+// IMPACT  : NasPage layout, NAS registration modal instantiation lifecycle.
+// REF     : NAS-MODAL-LIFE-CYCLE-JITTER
+
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
@@ -32,7 +38,8 @@ import { NasDetailModal } from '@/components/features/radius/nas/NasDetailModal'
 import {
     DEFAULT_NAS_INVENTORY_FILTERS,
     type NasInventoryFilters,
-    type NasRow
+    type NasRow,
+    type NasTelemetrySummary
 } from '@/components/features/radius/nas-inventory.types';
 import {
     deriveStandardStatus,
@@ -49,7 +56,7 @@ import type { NasCreate, Site } from '@/types';
 // REASON  : Resolves compile failure due to standard filename casing in active repo.
 // IMPACT  : NAS Inventory page compile stability.
 // REF     : none
-import { exportNasXlsx, getAuthLogs, getNetworkUsageTrends } from '@/services/radius-api';
+import { exportNasXlsx, getAuthLogs, getNetworkUsageTrends, getNasTelemetrySummary } from '@/services/radius-api';
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
 
@@ -94,6 +101,7 @@ export default function NasPage() {
     const searchParams = useSearchParams();
 
     const [nasList, setNasList] = useState<NasRow[]>([]);
+    const [telemetrySummary, setTelemetrySummary] = useState<NasTelemetrySummary | null>(null);
     const [sites, setSites] = useState<Site[]>([]);
     const [racks, setRacks] = useState<unknown[]>([]);
     const [rooms, setRooms] = useState<unknown[]>([]);
@@ -104,46 +112,39 @@ export default function NasPage() {
     const [editingNas, setEditingNas] = useState<NasRow | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedNas, setSelectedNas] = useState<NasRow[]>([]);
-    const [activeNas, setActiveNas] = useState<NasRow | null>(null);
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Replaced activeNas useState with derived useMemo from URL query parameter, and replaced telemetryTrend useState with baseTelemetryTrend to use derived memo.
+    // REASON  : Resolve react-hooks/set-state-in-effect ESLint warnings, completely eliminating cascading renders and synchronizing state declaratively.
+    // IMPACT  : page.tsx, telemetryTrend, activeNas modal synchronization
+    // REF     : none
+    const detailId = searchParams.get('detail');
+    const activeNas = useMemo(() => {
+        if (!detailId || nasList.length === 0) return null;
+        return nasList.find(n => n.id.toString() === detailId) || null;
+    }, [detailId, nasList]);
+
     const [statsState, setStatsState] = useState(() => ({ failedAuth: 0 }));
     const [isApiHealthy, setIsApiHealthy] = useState(true);
     const [lastSyncTime, setLastSyncTime] = useState<string>('Never');
     const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS));
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
-    const [telemetryTrend, setTelemetryTrend] = useState({
-        traffic: Array(15).fill(0),
-        sessions: Array(15).fill(0),
+    const [baseTelemetryTrend, setBaseTelemetryTrend] = useState({
+        traffic: Array(24).fill(0),
+        sessions: Array(24).fill(0),
     });
     const [refreshCadence, setRefreshCadence] = useState<'30' | '45' | '60'>('30');
 
     const { showSuccess, showError } = useToast();
     const { confirmDelete } = useConfirmAction();
 
-    // [2026-05-18] engineer@sistem.id
-    // CHANGE  : URL-sync handlers for NasDetailModal — open sets ?detail={id}, close clears it
-    // REASON  : Enables deep-linking, bookmarking, and browser Back/Forward for NAS detail views
-    // IMPACT  : NasDetailModal open/close UX, browser history stack
-    // REF     : NAS-DETAIL-URL-SYNC
+    // URL-sync handlers for NasDetailModal — open sets ?detail={id}, close clears it
     const handleOpenNasDetail = useCallback((nas: NasRow) => {
-        setActiveNas(nas);
         router.push(`/radius/nas?detail=${nas.id}`, { scroll: false });
     }, [router]);
 
     const handleCloseNasDetail = useCallback(() => {
-        setActiveNas(null);
         router.push('/radius/nas', { scroll: false });
     }, [router]);
-
-    // Restore modal state from URL on mount or when nasList is populated
-    useEffect(() => {
-        const detailId = searchParams.get('detail');
-        if (!detailId || nasList.length === 0) return;
-        const target = nasList.find(n => n.id.toString() === detailId);
-        if (target && (!activeNas || activeNas.id.toString() !== detailId)) {
-            setActiveNas(target);
-        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchParams, nasList]);
 
     useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, inventoryFilters); }, [inventoryFilters]);
 
@@ -166,9 +167,20 @@ export default function NasPage() {
         else setIsRefreshing(true);
 
         try {
-            const nasData = await apiFetch<unknown>('/radius/nas', {});
+            // [2026-05-18] engineer@sistem.id
+            // CHANGE  : Fetch both NAS list (increasing default limit to 1000) and live telemetry summary concurrently.
+            // REASON  : Prevent data truncation (backend limit 100) and offload summary aggregates to high-performance Redis Pipeline.
+            // IMPACT  : fetchNas, table records rendering, telemetry dashboard cards
+            // REF     : none
+            const [nasData, summary] = await Promise.all([
+                apiFetch<unknown>('/radius/nas?limit=1000', {}),
+                getNasTelemetrySummary().catch(() => null)
+            ]);
             const list = extractCollection<NasRow>(nasData);
             setNasList(list);
+            if (summary) {
+                setTelemetrySummary(summary);
+            }
             
             setIsApiHealthy(true);
             const now = new Date();
@@ -195,58 +207,45 @@ export default function NasPage() {
 
     const fetchTrendData = useCallback(async () => {
         try {
-            // Constrain search to the last 15 hours to ensure we query actual recent telemetry, not old seeded seeds
-            const startDate = new Date(Date.now() - 15 * 60 * 60 * 1000).toISOString();
+            // Constrain search to the last 24 hours to ensure we query actual recent telemetry, not old seeded seeds
+            const startDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
             const trends = await getNetworkUsageTrends({ 
                 granularity: 'hour', 
-                limit: 15,
+                limit: 24,
                 start_date: startDate
             });
             
             if (trends && trends.length > 0) {
-                const rawTraffic = trends.map(t => (t.download_mbps || 0) + (t.upload_mbps || 0));
-                const rawSessions = trends.map(t => t.sessions || 0);
+                // [2026-05-18] engineer@sistem.id
+                // CHANGE  : Reverse trends list to restore correct chronological order (oldest to newest), convert bytes to Mbps, and expand timeline to a 24-hour cycle.
+                // REASON  : Aligning with standard NOC dashboard cycles where a full 24-hour window (1 day) is required to see peak and off-peak patterns.
+                // IMPACT  : page.tsx, telemetryTrend, calcChange, NasObservabilityGrid
+                // REF     : none
+                const sortedTrends = [...trends].reverse();
+                const rawTraffic = sortedTrends.map(t => {
+                    const downloadMb = t.download_mbps || ((t.download || 0) * 8) / 3600000000;
+                    const uploadMb = t.upload_mbps || ((t.upload || 0) * 8) / 3600000000;
+                    return downloadMb + uploadMb;
+                });
+                const rawSessions = sortedTrends.map(t => t.sessions || 0);
                 
-                // Pad with leading zeroes to ensure we always have exactly 15 data points representing a full consistent 15h timeline
-                const paddedTraffic = [...Array(Math.max(0, 15 - rawTraffic.length)).fill(0), ...rawTraffic].slice(-15);
-                const paddedSessions = [...Array(Math.max(0, 15 - rawSessions.length)).fill(0), ...rawSessions].slice(-15);
+                // Pad with leading zeroes to ensure we always have exactly 24 data points representing a full consistent 24h timeline
+                const paddedTraffic = [...Array(Math.max(0, 24 - rawTraffic.length)).fill(0), ...rawTraffic].slice(-24);
+                const paddedSessions = [...Array(Math.max(0, 24 - rawSessions.length)).fill(0), ...rawSessions].slice(-24);
                 
-                setTelemetryTrend({
+                setBaseTelemetryTrend({
                     traffic: paddedTraffic,
                     sessions: paddedSessions,
                 });
             } else {
-                // Reset to clean zeroes if no recent telemetry exists in the 15h window
-                setTelemetryTrend({
-                    traffic: Array(15).fill(0),
-                    sessions: Array(15).fill(0),
+                // Reset to clean zeroes if no recent telemetry exists in the 24h window
+                setBaseTelemetryTrend({
+                    traffic: Array(24).fill(0),
+                    sessions: Array(24).fill(0),
                 });
             }
         } catch { }
     }, []);
-
-    const updateLiveTrend = useCallback(() => {
-        setTelemetryTrend(prev => {
-            const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
-            const totalSessions = nasList.reduce((acc, n) => acc + (n.active_sessions || 0), 0);
-            
-            const traffic = [...prev.traffic];
-            const sessions = [...prev.sessions];
-            
-            // Update the LAST point with current live data
-            if (traffic.length > 0) traffic[traffic.length - 1] = totalBps / 1000000;
-            if (sessions.length > 0) sessions[sessions.length - 1] = totalSessions;
-            
-            return { traffic, sessions };
-        });
-    }, [nasList]);
-
-    // Sync live data into the last trend point whenever nasList changes (covers initial fetch immediately)
-    useEffect(() => {
-        if (nasList.length > 0) {
-            updateLiveTrend();
-        }
-    }, [nasList, updateLiveTrend]);
 
     // Initial fetch
     useEffect(() => {
@@ -327,22 +326,53 @@ export default function NasPage() {
         const interval = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 void fetchNas({ silent: true });
-                updateLiveTrend();
             }
         }, ms);
         return () => clearInterval(interval);
-    }, [fetchNas, updateLiveTrend, refreshCadence]);
+    }, [fetchNas, refreshCadence]);
 
     // [STABLE TREND] 1h Interval to push new data points
     useEffect(() => {
         const interval = setInterval(() => {
-            setTelemetryTrend(prev => ({
-                traffic: [...prev.traffic, prev.traffic[prev.traffic.length - 1] || 0].slice(-15),
-                sessions: [...prev.sessions, prev.sessions[prev.sessions.length - 1] || 0].slice(-15)
+            setBaseTelemetryTrend(prev => ({
+                traffic: [...prev.traffic, prev.traffic[prev.traffic.length - 1] || 0].slice(-24),
+                sessions: [...prev.sessions, prev.sessions[prev.sessions.length - 1] || 0].slice(-24)
             }));
         }, 60 * 60 * 1000); 
         return () => clearInterval(interval);
     }, []);
+
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Added periodic polling interval for fetchTrendData to pull fresh trend statistics from DB.
+    // REASON  : Prevents telemetry trends from becoming stale when the browser tab is left open for extended periods.
+    // IMPACT  : page.tsx, telemetryTrend, NasObservabilityGrid
+    // REF     : none
+    useEffect(() => {
+        const trendInterval = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                void fetchTrendData();
+            }
+        }, 5 * 60 * 1000); // Poll every 5 minutes
+        return () => clearInterval(trendInterval);
+    }, [fetchTrendData]);
+
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Append live data as a NEW trailing point instead of overwriting the last historical point.
+    // REASON  : The old logic destroyed valid historical data (e.g. sessions=4 at 09:00) by overwriting it
+    //           with live instantaneous values (sessions=0 when nobody is online), causing calcChange to
+    //           show -100.0%. Appending preserves historical accuracy and shows real-time as a distinct point.
+    // IMPACT  : telemetryTrend sparkline, calcChange accuracy, NasObservabilityGrid
+    // REF     : none
+    const telemetryTrend = useMemo(() => {
+        const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
+        const totalSessions = nasList.reduce((acc, n) => acc + (n.active_sessions || 0), 0);
+        
+        // Append live data as the newest point, then trim to keep 24-point window
+        const traffic = [...baseTelemetryTrend.traffic, totalBps / 1_000_000].slice(-24);
+        const sessions = [...baseTelemetryTrend.sessions, totalSessions].slice(-24);
+        
+        return { traffic, sessions };
+    }, [baseTelemetryTrend, nasList]);
 
     // [2026-05-17] engineer@sistem.id
     // CHANGE: Dynamically compute uptimeHuman from updated.uptime_seconds in real-time.
@@ -386,6 +416,24 @@ export default function NasPage() {
     }, [nasList, sites, inventoryFilters]);
 
     const stats = useMemo(() => {
+        // [2026-05-18] engineer@sistem.id
+        // CHANGE  : Use backend-aggregated live telemetry summary when available, falling back to client-side reduce.
+        // REASON  : Optimize CPU consumption, eliminate client-side estimation latency, and ensure statistics reflect 100% of devices.
+        // IMPACT  : stats, metrics dashboard widgets
+        // REF     : none
+        if (telemetrySummary) {
+            return {
+                total: telemetrySummary.total,
+                online: telemetrySummary.online,
+                offline: telemetrySummary.offline,
+                degraded: telemetrySummary.degraded,
+                sessions: telemetrySummary.sessions,
+                throughput: formatThroughput(telemetrySummary.traffic_in_bps + telemetrySummary.traffic_out_bps),
+                failedAuth: statsState.failedAuth,
+                availability: telemetrySummary.availability_pct
+            };
+        }
+
         let onlineCount = 0;
         let degradedCount = 0;
         let totalSessions = 0;
@@ -412,7 +460,7 @@ export default function NasPage() {
             failedAuth: statsState.failedAuth,
             availability: monitoredCount > 0 ? (onlineCount / monitoredCount) * 100 : 100
         };
-    }, [nasList, statsState.failedAuth]);
+    }, [nasList, telemetrySummary, statsState.failedAuth]);
 
     const handleSubmit = async (formData: NasCreate) => {
         setIsSubmitting(true);
@@ -476,24 +524,20 @@ export default function NasPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
+        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">
+            {/* [2026-05-18] engineer@sistem.id
+                CHANGE  : Removed search/filter props from NasControlHeader — header is now identity + utility only.
+                REASON  : Search/filter moved to table toolbar for contextual proximity.
+                IMPACT  : NasControlHeader props, NasPage layout.
+                REF     : NAS-SEARCH-CONTEXTUAL-PLACEMENT */}
             <NasControlHeader 
-                query={inventoryFilters.query}
-                onQueryChange={(q) => setInventoryFilters({ ...inventoryFilters, query: q })}
                 onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
                 onBatchImport={() => setIsImportModalOpen(true)}
                 onRefresh={() => fetchNas({ silent: true })}
                 onExport={handleExport}
-                onFilterToggle={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
                 isApiHealthy={isApiHealthy}
                 lastSyncTime={lastSyncTime}
                 isRefreshing={isRefreshing}
-                activeFilterCount={
-                    (inventoryFilters.statuses.length > 0 ? 1 : 0) +
-                    (inventoryFilters.vendors.length > 0 ? 1 : 0) +
-                    (inventoryFilters.zones.length > 0 ? 1 : 0) +
-                    (inventoryFilters.query.trim().length > 0 ? 1 : 0)
-                }
                 refreshCadence={refreshCadence}
                 onRefreshCadenceChange={setRefreshCadence}
             />
@@ -507,18 +551,39 @@ export default function NasPage() {
                 nasList={nasList}
             />
 
-            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
+            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-zinc-950">
                 <div className="flex flex-col min-h-full">
                     
                     {/* 1. Observability Grid (Minimalist Stats) */}
-                    <section className="bg-[#0c0c0e]">
+                    <section className="bg-zinc-950 border-b border-zinc-800/50">
                         {(() => {
+                            // [2026-05-18] engineer@sistem.id
+                            // CHANGE  : Improved calcChange to handle idle/off-peak state correctly.
+                            // REASON  : When current=0 (no users online), showing -100% falsely implies
+                            //           an outage. In NOC semantics, 0 traffic during off-peak is "idle",
+                            //           not "down". Negative % is only meaningful between two non-zero values
+                            //           (e.g. traffic dropped from 50 Mbps to 30 Mbps = -40%).
+                            // IMPACT  : trafficChange, sessionsChange accuracy in NasObservabilityGrid
+                            // REF     : none
                             const calcChange = (arr: number[]) => {
                                 if (arr.length < 2) return 0;
                                 const current = arr[arr.length - 1];
-                                const previous = arr[arr.length - 2];
-                                if (previous === 0) return current > 0 ? 100 : 0;
-                                return ((current - previous) / previous) * 100;
+                                
+                                // Current is 0 = idle/off-peak, not an outage → show 0% (stable idle)
+                                if (current === 0) return 0;
+                                
+                                // Find the last non-zero reference point for meaningful comparison
+                                let reference = 0;
+                                for (let i = arr.length - 2; i >= 0; i--) {
+                                    if (arr[i] !== 0) {
+                                        reference = arr[i];
+                                        break;
+                                    }
+                                }
+                                
+                                // No historical reference = new activity emerging
+                                if (reference === 0) return 100;
+                                return ((current - reference) / reference) * 100;
                             };
 
                             return (
@@ -533,15 +598,64 @@ export default function NasPage() {
                     </section>
 
                     {/* 2. Main Workspace */}
-                    <div className="flex-1 flex flex-col mt-2">
-                        <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
+                    <div className="flex-1 flex flex-col">
+                        <div className="flex flex-col bg-zinc-950">
+                            {/* [2026-05-18] engineer@sistem.id
+                                CHANGE  : Added table toolbar with search + filter above NasTable.
+                                REASON  : Contextual placement — search/filter should be adjacent to the data they affect (proximity principle).
+                                IMPACT  : NAS inventory UX, mobile responsiveness.
+                                REF     : NAS-SEARCH-CONTEXTUAL-PLACEMENT */}
+                            {/* [2026-05-18] engineer@sistem.id
+                                CHANGE  : Toolbar visibility improved — bg-zinc-950, stronger border, higher contrast input/filter.
+                                REASON  : Toolbar was invisible against bg-[#111113] background. User reported search area not visible.
+                                IMPACT  : NAS table toolbar aesthetics and usability.
+                                REF     : NAS-TOOLBAR-VISIBILITY */}
+                            <div className="flex items-center gap-2 px-3 py-2 border-b border-zinc-700/60 bg-zinc-950">
+                                {/* Search Input — full width priority */}
+                                <div className="relative flex-1 min-w-0 group">
+                                    <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-zinc-300 transition-colors" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input
+                                        id="nas-table-search"
+                                        type="text"
+                                        placeholder="Search by IP, identity, vendor, or site..."
+                                        className="w-full bg-zinc-900 border border-zinc-700 pl-7 pr-3 h-8 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 focus:bg-zinc-800 transition-all rounded"
+                                        value={inventoryFilters.query}
+                                        onChange={(e) => setInventoryFilters({ ...inventoryFilters, query: e.target.value })}
+                                    />
+                                </div>
+                                {/* Filter Toggle */}
+                                <button
+                                    onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
+                                    className="h-8 px-3 flex items-center gap-1.5 text-[11px] font-semibold border rounded transition-all shrink-0 relative"
+                                    style={{
+                                        color: isFilterPanelOpen ? 'rgb(228 228 231)' : 'rgb(161 161 170)',
+                                        background: isFilterPanelOpen ? 'rgba(161,161,170,0.12)' : 'rgba(39,39,42,0.6)',
+                                        borderColor: isFilterPanelOpen ? 'rgb(82 82 91)' : 'rgb(63 63 70)'
+                                    }}
+                                    title="Advanced filters"
+                                >
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    <span className="hidden sm:inline">Filter</span>
+                                    {((inventoryFilters.statuses.length > 0 ? 1 : 0) + (inventoryFilters.vendors.length > 0 ? 1 : 0) + (inventoryFilters.zones.length > 0 ? 1 : 0)) > 0 && (
+                                        <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
+                                            {(inventoryFilters.statuses.length > 0 ? 1 : 0) + (inventoryFilters.vendors.length > 0 ? 1 : 0) + (inventoryFilters.zones.length > 0 ? 1 : 0)}
+                                        </span>
+                                    )}
+                                </button>
+                                {/* Result count chip */}
+                                <span className="hidden sm:inline text-[10px] font-bold text-zinc-500 tabular-nums shrink-0 whitespace-nowrap">
+                                    {filteredNasList.length} device{filteredNasList.length !== 1 ? 's' : ''}
+                                </span>
+                            </div>
+
+
                             <NasBulkActions
                                 selectedCount={selectedNas.length}
                                 onAction={handleBulkAction}
                                 onClear={() => setSelectedNas([])}
                                 loading={isRefreshing}
                             />
-                            <div className="border-t border-zinc-800/30">
+                            <div className="border-t border-zinc-800/30 overflow-x-auto">
                                 <NasTable
                                     data={filteredNasList}
                                     sites={sites}
@@ -573,50 +687,52 @@ export default function NasPage() {
                 onClose={handleCloseNasDetail} 
             />
 
-            <NasRegistrationModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onSubmit={handleSubmit}
-                initialData={editingNas || {
-                    nasname: '',
-                    shortname: '',
-                    type: 'mikrotik',
-                    ports: 1812,
-                    server: null,
-                    community: 'public',
-                    snmp_version: 'v2c',
-                    snmp_port: 161,
-                    zabbix_host_id: null,
-                    rack_id: null,
-                    room_id: null,
-                    is_monitored: true,
-                    is_enabled: true,
-                    description: '',
-                    comment: '',
-                    tags: [],
-                    extra_data: {},
-                    aliases: [],
-                    site_id: null,
-                    rack_position: null,
-                    rack_face: 'front',
-                    secret: '',
-                    // [2026-05-17] engineer@sistem.id
-                    // CHANGE  : Satisfied required SNMP v3 fields on NasCreate fallback object.
-                    // REASON  : Prevents TypeScript compilation errors for the NAS inventory registration modal.
-                    // IMPACT  : NAS Inventory page compile stability.
-                    // REF     : none
-                    snmp_security_name: null,
-                    snmp_auth_protocol: null,
-                    snmp_auth_password: null,
-                    snmp_priv_protocol: null,
-                    snmp_priv_password: null
-                } as NasCreate}
-                isEditing={!!editingNas}
-                sites={sites}
-                racks={racks as never[]}
-                rooms={rooms as never[]}
-                isSubmitting={isSubmitting}
-            />
+            {isModalOpen && (
+                <NasRegistrationModal
+                    isOpen={isModalOpen}
+                    onClose={() => setIsModalOpen(false)}
+                    onSubmit={handleSubmit}
+                    initialData={editingNas || {
+                        nasname: '',
+                        shortname: '',
+                        type: 'mikrotik',
+                        ports: 1812,
+                        server: null,
+                        community: 'public',
+                        snmp_version: 'v2c',
+                        snmp_port: 161,
+                        zabbix_host_id: null,
+                        rack_id: null,
+                        room_id: null,
+                        is_monitored: true,
+                        is_enabled: true,
+                        description: '',
+                        comment: '',
+                        tags: [],
+                        extra_data: {},
+                        aliases: [],
+                        site_id: null,
+                        rack_position: null,
+                        rack_face: 'front',
+                        secret: '',
+                        // [2026-05-17] engineer@sistem.id
+                        // CHANGE  : Satisfied required SNMP v3 fields on NasCreate fallback object.
+                        // REASON  : Prevents TypeScript compilation errors for the NAS inventory registration modal.
+                        // IMPACT  : NAS Inventory page compile stability.
+                        // REF     : none
+                        snmp_security_name: null,
+                        snmp_auth_protocol: null,
+                        snmp_auth_password: null,
+                        snmp_priv_protocol: null,
+                        snmp_priv_password: null
+                    } as NasCreate}
+                    isEditing={!!editingNas}
+                    sites={sites}
+                    racks={racks as never[]}
+                    rooms={rooms as never[]}
+                    isSubmitting={isSubmitting}
+                />
+            )}
 
             <NasImportModal
                 isOpen={isImportModalOpen}

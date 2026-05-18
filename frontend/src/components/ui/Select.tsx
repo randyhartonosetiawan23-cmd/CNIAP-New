@@ -4,6 +4,12 @@
 // IMPACT  : UI Dropdown menus and forms across the entire CNIAP dashboard.
 // REF     : NOC-UI-DROPDOWN-COMPACT
 
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Optimized select trigger transition class from transition-all to transition-colors.
+// REASON  : Prevent dynamic layout transitions/scaling jitters during parent container animations.
+// IMPACT  : CNIAP SelectTrigger UI components.
+// REF     : none
+
 
 "use client";
 
@@ -23,7 +29,7 @@ const SelectTrigger = React.forwardRef<
     <SelectPrimitive.Trigger
         ref={ref}
         className={cn(
-            "flex h-9 w-full items-center justify-between rounded-none border border-zinc-800 bg-zinc-900 px-3 py-2 text-[11px] font-bold text-zinc-100 ring-offset-background placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-all",
+            "flex h-9 w-full items-center justify-between rounded-none border border-zinc-800 bg-zinc-900 px-3 py-2 text-[11px] font-bold text-zinc-100 ring-offset-background placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-colors",
             className
         )}
         {...props}
@@ -115,12 +121,12 @@ const SelectItem = React.forwardRef<
     <SelectPrimitive.Item
         ref={ref}
         className={cn(
-            "relative flex min-h-[30px] w-full cursor-default select-none items-center rounded-none py-1.5 pl-8 pr-2 text-[11px] font-semibold text-zinc-300 outline-none focus:bg-zinc-800/80 focus:text-zinc-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 transition-colors",
+            "relative flex min-h-[30px] w-full cursor-default select-none items-center rounded-none py-1.5 pl-3 pr-8 text-[11px] font-semibold text-zinc-300 outline-none focus:bg-zinc-800/80 focus:text-zinc-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 transition-colors",
             className
         )}
         {...props}
     >
-        <span className="absolute left-2.5 flex h-3.5 w-3.5 items-center justify-center text-cyan-500">
+        <span className="absolute right-2.5 flex h-3.5 w-3.5 items-center justify-center text-cyan-500">
             <SelectPrimitive.ItemIndicator>
                 <Check className="h-3.5 w-3.5" />
             </SelectPrimitive.ItemIndicator>

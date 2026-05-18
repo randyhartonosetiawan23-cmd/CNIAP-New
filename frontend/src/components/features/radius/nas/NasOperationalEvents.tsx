@@ -47,9 +47,9 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
     const loading = activeTab === 'auth' ? authLoading : acctLoading;
 
     return (
-        <div className="flex-1 bg-[#0B0B0C] border border-zinc-900 flex flex-col rounded shadow-inner overflow-hidden">
+        <div className="flex-1 bg-[#0c0c0e] border border-zinc-800/50 flex flex-col rounded overflow-hidden">
             {/* Header Tabs */}
-            <div className="flex items-center justify-between px-6 py-3 border-b border-zinc-900">
+            <div className="flex items-center justify-between px-6 py-3 border-b border-zinc-800/50">
                 <div className="flex items-center gap-1">
                     <button 
                         onClick={() => setActiveTab('auth')}
@@ -172,7 +172,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
             </div>
             
             {/* Footer */}
-            <div className="px-6 py-2.5 border-t border-zinc-900 bg-zinc-950 flex items-center justify-between shrink-0">
+            <div className="px-6 py-2.5 border-t border-zinc-800/50 bg-[#0c0c0e] flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-4">
                     <span className="text-[10px] text-zinc-600 font-bold tracking-tight">
                         Stream Status: {loading ? <span className="text-amber-500 animate-pulse">Synchronizing</span> : <span className="text-emerald-500">Synchronized</span>}

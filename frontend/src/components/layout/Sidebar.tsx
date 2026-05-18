@@ -36,7 +36,7 @@ export default function Sidebar() {
   };
 
   // Dynamic widths
-  const sidebarWidth = isSidebarCollapsed && !isMobile ? "w-[72px]" : "w-[230px]";
+  const sidebarWidth = isSidebarCollapsed && !isMobile ? "w-[72px]" : "w-[219px]";
 
   return (
     <>
@@ -65,7 +65,7 @@ export default function Sidebar() {
         {/* === HEADER / LOGO === */}
         <div className={cn(
           "h-16 flex items-center pt-4 shrink-0 transition-all duration-300 border-b border-border/20",
-          isSidebarCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-6"
+          isSidebarCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-4"
         )}>
           <div className="flex items-center gap-3 overflow-hidden">
             <AppLogo
@@ -94,18 +94,17 @@ export default function Sidebar() {
               {NAVIGATION_CONFIG.map((section, sectionIndex) => (
                 <div key={sectionIndex} className="mb-4 last:mb-0">
 
-                  {/* Section Title */}
-                  {section.title && (!isSidebarCollapsed || isMobile) && (
-                    <div className="px-6 h-8 flex items-center mt-2 first:mt-0">
-                      <h3 className="text-[10px] font-bold tracking-widest text-zinc-500/70 select-none uppercase">
-                        {section.title}
-                      </h3>
+                  {/* Section Separator & Title Container */}
+                  {section.title && (
+                    <div className="mx-3 mt-[3px] mb-1 h-2 flex items-center first:mt-0">
+                      {isSidebarCollapsed && !isMobile ? (
+                        <div className="w-full h-[1px] bg-border/15" />
+                      ) : (
+                        <h3 className="pl-1 text-[11px] font-black tracking-[0.05em] text-zinc-500/70 select-none whitespace-nowrap truncate">
+                          {section.title}
+                        </h3>
+                      )}
                     </div>
-                  )}
-
-                  {/* Separator for Collapsed Mode — thin line, minimal height */}
-                  {section.title && isSidebarCollapsed && !isMobile && (
-                    <div className="mx-3 my-2 h-[1px] bg-border/15" />
                   )}
 
                   {/* Items List */}
@@ -129,7 +128,7 @@ export default function Sidebar() {
 
           {/* Collapse Toggle - Mechanical Style */}
           {!isMobile && (
-            <div className="flex justify-center mb-4 px-6">
+            <div className="flex justify-center mb-3 px-4">
               <button
                 onClick={toggleSidebar}
                 className="w-full h-8 flex items-center justify-center bg-zinc-950/40 border border-border/20 text-zinc-500 hover:text-primary hover:border-primary/40 transition-all group"
@@ -145,7 +144,7 @@ export default function Sidebar() {
             "group relative flex items-center gap-3 transition-all duration-200",
             isSidebarCollapsed && !isMobile
               ? "justify-center px-0 py-2"
-              : "px-6 py-2 hover:bg-foreground/[0.02] cursor-pointer"
+              : "px-4 py-2 hover:bg-foreground/[0.02] cursor-pointer"
           )}>
 
             {/* Avatar with Status */}

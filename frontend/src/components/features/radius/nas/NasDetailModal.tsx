@@ -470,7 +470,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
     return (
         <Dialog open={!!liveNas} onOpenChange={onClose}>
-            <DialogContent aria-describedby={undefined} className="max-w-4xl max-h-[90vh] bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
+            <DialogContent aria-describedby={undefined} className="w-full max-w-2xl sm:max-w-2xl mx-auto bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-lg shadow-black/60 rounded-none sm:rounded [&>button]:hidden sm:my-8 max-h-screen sm:max-h-[90vh]">
                 <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
                 <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
@@ -509,7 +509,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                     </div>
                 </div>
 
-                <div className="flex flex-col h-[600px] max-h-[calc(90vh-40px)]">
+                <div className="flex flex-col h-screen sm:h-[600px] max-h-screen sm:max-h-[calc(90vh-40px)]">
                     <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
                         {navTabs.map(tab => (
                             <button
@@ -531,10 +531,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                     </div>
 
                     <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
-                        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+                        <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
 
                             <TabPanel value="overview" activeTab={activeTab}>
-                                <div className="space-y-6">
+                                <div className="space-y-6 pb-6">
                                     {liveNas.snmp_version === 'v3' && (
                                         <div className="p-3 bg-emerald-500/5 border border-emerald-500/20 flex items-start gap-3 rounded">
                                             <CheckmarkFilled size={16} className="text-emerald-500 mt-0.5 shrink-0" />
@@ -683,7 +683,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             )}
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
-                                            <div className="p-4 bg-zinc-900/40 border border-zinc-800/50 rounded-[3px] group hover:border-emerald-500/20 transition-all relative overflow-hidden">
+                                            <div className="p-4 bg-black/40 border border-zinc-900 rounded group hover:border-emerald-500/20 transition-all relative overflow-hidden">
                                                 <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
                                                     <ArrowDownLeft size={24} className="text-emerald-500" />
                                                 </div>
@@ -694,7 +694,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                     {formatThroughput(activeRxBps)}
                                                 </div>
                                             </div>
-                                            <div className="p-4 bg-zinc-900/40 border border-zinc-800/50 rounded-[3px] group hover:border-blue-500/20 transition-all relative overflow-hidden">
+                                            <div className="p-4 bg-black/40 border border-zinc-900 rounded group hover:border-blue-500/20 transition-all relative overflow-hidden">
                                                 <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
                                                     <ArrowUpRight size={24} className="text-blue-500" />
                                                 </div>
@@ -711,14 +711,14 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             </TabPanel>
 
                             <TabPanel value="network" activeTab={activeTab}>
-                                <div className="space-y-8">
+                                <div className="space-y-8 pb-6">
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
                                             <div className="flex items-center gap-2">
                                                 <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Active Interfaces</h4>
                                             </div>
                                         </div>
-                                        <div className="bg-zinc-950/20 border border-zinc-900 overflow-hidden">
+                                        <div className="bg-[#0c0c0e] border border-zinc-900 overflow-hidden rounded">
                                             <DataTable
                                                 data={sortedInterfaces}
                                                 columns={interfaceColumns}
@@ -767,14 +767,14 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                             {ledgerData.length === 0 ? (
-                                                <div className="col-span-full py-12 flex flex-col items-center justify-center border border-dashed border-zinc-800/50 rounded-[2px] bg-zinc-900/5">
+                                                <div className="col-span-full py-12 flex flex-col items-center justify-center border border-dashed border-zinc-900 rounded bg-black/20">
                                                     <RecentlyViewed size={24} className="text-zinc-800/50 mb-2" />
                                                     <span className="text-[10px] font-bold text-zinc-600">No telemetry data for {selectedLedgerYear}</span>
                                                 </div>
                                             ) : (
                                                 ledgerData.map((row, idx) => (
-                                                    <div key={idx} className="p-3 bg-zinc-900/30 border border-zinc-900/50 rounded-[3px] space-y-3 group hover:border-zinc-700/50 transition-all shadow-sm">
-                                                        <div className="flex items-center justify-between border-b border-zinc-800/50 pb-2">
+                                                    <div key={idx} className="p-3 bg-black/40 border border-zinc-900 rounded space-y-3 group hover:border-zinc-700/50 transition-all shadow-sm">
+                                                        <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
                                                             <span className="text-[11px] font-bold text-zinc-300">{row.month}</span>
                                                             <span className="text-[10px] font-bold text-zinc-500 tabular-nums">{formatBytes(row.total)}</span>
                                                         </div>
@@ -797,8 +797,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             </TabPanel>
 
                             <TabPanel value="intelligence" activeTab={activeTab}>
-                                <div className="space-y-8">
-                                    <div className="grid grid-cols-4 gap-4 p-4 bg-zinc-900/10 border border-zinc-900 shadow-[inset_0_0_20px_rgba(0,0,0,0.2)]">
+                                <div className="space-y-8 pb-6">
+                                    <div className="grid grid-cols-4 gap-4 p-4 bg-black/40 border border-zinc-900 rounded">
                                         <div className="space-y-1">
                                             <span className="text-[9px] font-black text-zinc-500 tracking-tight block">Total Auth Sessions</span>
                                             <span className="text-sm font-black text-zinc-200 tabular-nums">{analytics?.total_sessions?.toLocaleString() || '---'}</span>
@@ -825,7 +825,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                 <span className="text-[9px] font-black text-emerald-500/80 tracking-tight">Live Telemetry</span>
                                             </div>
                                         </div>
-                                        <div className="bg-zinc-900/10 border border-zinc-900 p-6 shadow-[inset_0_0_40px_rgba(0,0,0,0.3)]">
+                                        <div className="bg-black/40 border border-zinc-900 p-6 rounded">
                                             <TrafficTrendChart
                                                 nasIp={liveNas.nasname}
                                                 showControls={true}
@@ -837,14 +837,14 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             </TabPanel>
 
                             <TabPanel value="dns" activeTab={activeTab}>
-                                <div className="h-[500px] flex flex-col">
+                                <div className="h-full min-h-[500px] flex flex-col pb-6">
                                     <NasDnsForensics nasIp={liveNas.nasname} />
                                 </div>
                             </TabPanel>
 
                             {/* [2026-05-16] Antigravity — GAP-3: Added Location & Compliance sections to Inventory tab */}
                             <TabPanel value="inventory" activeTab={activeTab}>
-                                <div className="space-y-6">
+                                <div className="space-y-6 pb-6">
                                     <div className="space-y-1">
                                         <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Hardware Identity</h4>
                                         <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900 pt-1">
@@ -898,7 +898,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     {liveNas.description && (
                                         <div className="space-y-3 pt-4 border-t border-zinc-900">
                                             <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Operational Role</h4>
-                                            <div className="bg-zinc-900/20 border border-zinc-900 p-4">
+                                            <div className="bg-black/40 border border-zinc-900 p-4 rounded">
                                                 <p className="text-[11px] text-zinc-400 leading-relaxed font-medium">
                                                     {liveNas.description}
                                                 </p>
@@ -908,7 +908,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
                                     <div className="space-y-3 pt-4 border-t border-zinc-900">
                                         <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Administrative Notes</h4>
-                                        <div className="bg-zinc-900/20 border border-zinc-900 p-6">
+                                        <div className="bg-black/40 border border-zinc-900 p-6 rounded">
                                             <p className="text-[11px] text-zinc-500 leading-relaxed italic font-medium">
                                                 {liveNas.comment || 'No operational notes documented.'}
                                             </p>
@@ -918,7 +918,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             </TabPanel>
 
                             <TabPanel value="logs" activeTab={activeTab}>
-                                <div className="h-[500px] flex flex-col">
+                                <div className="h-full min-h-[500px] flex flex-col pb-6">
                                     <NasOperationalEvents 
                                         nasIp={liveNas.nasname} 
                                         onViewFullLogs={() => setActiveTab('logs')}
@@ -927,7 +927,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             </TabPanel>
                         </div>
 
-                        <div className="h-8 bg-[#0c0c0e] border-t border-zinc-900 flex items-center justify-between px-4">
+                        <div className="h-[48px] bg-[#111113] border-t border-zinc-800 flex items-center justify-between px-5 shrink-0">
                             <div className="flex items-center gap-3">
                                 <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Sessions: <span className="text-zinc-300 font-black">{liveNas.active_sessions || 0}</span></span>
                                 <span className="text-zinc-800">|</span>

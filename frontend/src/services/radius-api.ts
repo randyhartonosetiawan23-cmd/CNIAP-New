@@ -26,6 +26,8 @@ import type {
     BandwidthProfileCreate,
     BandwidthProfileUpdate
 } from "@/types";
+import type { NasTelemetrySummary } from "@/components/features/radius/nas-inventory.types";
+
 
 // ─── Re-exports ─────────────────────────────────────────────────────────────
 export type { 
@@ -304,6 +306,22 @@ export async function getNetworkUsageTrends(params?: {
 
     return apiFetch<NetworkUsageTrend[]>(`/radius/stats/network/trends?${searchParams}`);
 }
+
+
+/**
+ * Get aggregated live NAS telemetry summary
+ * Backend path: /radius/nas/telemetry/summary
+ * 
+ * [2026-05-18] engineer@sistem.id
+ * CHANGE  : Added getNasTelemetrySummary API fetcher.
+ * REASON  : Support high-performance centralized live telemetry aggregation.
+ * IMPACT  : radius-api.ts, page.tsx
+ * REF     : none
+ */
+export async function getNasTelemetrySummary() {
+    return apiFetch<NasTelemetrySummary>("/radius/nas/telemetry/summary");
+}
+
 
 
 

@@ -548,20 +548,23 @@ export function DataTable<T extends { id: number | string }>({
 
                                     if (isFirstEmpty) {
                                         return (
-                                            <tr key="empty-prompt" className="border-b border-zinc-800/10 bg-[#0c0c0e] hover:bg-zinc-900/5 transition-colors group/prompt">
-                                                <td colSpan={table.getVisibleFlatColumns().length} className="px-4 py-3.5 align-middle">
-                                                    <div className="flex items-center justify-between">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-6 h-6 rounded bg-zinc-900 border border-zinc-800/80 flex items-center justify-center text-zinc-500 shadow-[inset_0_0_8px_rgba(0,0,0,0.6)]">
-                                                                {emptyIcon || <FileX2 size={12} />}
-                                                            </div>
-                                                            <div className="flex flex-col">
-                                                                <span className="text-[11px] font-bold text-zinc-300 tracking-tight leading-none">{emptyTitle}</span>
-                                                                <span className="text-[10px] text-zinc-500 font-medium leading-none mt-1.5">{emptyDescription}</span>
-                                                            </div>
+                                            <tr key="empty-prompt" className="border-b border-zinc-800/10 bg-[#0c0c0e] transition-colors group/prompt">
+                                                <td colSpan={table.getVisibleFlatColumns().length} className="px-4 py-5 align-middle">
+                                                    {/* [2026-05-18] engineer@sistem.id
+                                                        CHANGE  : Changed empty state from left-right split to full-center layout.
+                                                        REASON  : justify-between caused icon+text to stick left and action button to float right — looked misaligned.
+                                                        IMPACT  : DataTable empty state row visual alignment.
+                                                        REF     : NAS-EMPTY-STATE-CENTER */}
+                                                    <div className="flex flex-col items-center justify-center gap-3 py-6">
+                                                        <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800/80 flex items-center justify-center text-zinc-500 shadow-[inset_0_0_8px_rgba(0,0,0,0.6)]">
+                                                            {emptyIcon || <FileX2 size={16} />}
+                                                        </div>
+                                                        <div className="flex flex-col items-center gap-1 text-center">
+                                                            <span className="text-[11px] font-bold text-zinc-300 tracking-tight leading-none">{emptyTitle}</span>
+                                                            <span className="text-[10px] text-zinc-500 font-medium leading-none mt-0.5">{emptyDescription}</span>
                                                         </div>
                                                         {emptyAction && (
-                                                            <div className="scale-90 origin-right transition-transform group-hover/prompt:scale-[0.92]">
+                                                            <div className="mt-1">
                                                                 {emptyAction}
                                                             </div>
                                                         )}

@@ -86,17 +86,21 @@ export default function LoginPage() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
-    // [2026-05-01] engineer@sistem.id
-    // CHANGE  : Fetch real-time telemetry from public API
-    // REASON  : Eliminate hardcoded data and reflect actual system state.
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Prepended basePath to public fetch endpoints and added data envelope unwrapping.
+    // REASON  : Prevent 404 Offline errors on public portal when basePath config is /cniap, and correctly parse wrapped API responses.
+    // IMPACT  : login telemetry and terms fetch reliability
+    // REF     : none
     useEffect(() => {
+        const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
         const fetchTelemetry = async () => {
             const start = performance.now();
             try {
-                const res = await fetch('/api/v1/public/telemetry');
+                const res = await fetch(`${basePath}/api/v1/public/telemetry`);
                 if (!res.ok) throw new Error("API Offline");
-                const data = await res.json();
-                setTelemetry({ ...data, latency: Math.round(performance.now() - start) });
+                const resJson = await res.json();
+                const telemetryData = resJson && typeof resJson === 'object' && 'data' in resJson ? resJson.data : resJson;
+                setTelemetry({ ...telemetryData, latency: Math.round(performance.now() - start) });
                 setApiStatus('ONLINE');
             } catch (err) {
                 setApiStatus('OFFLINE');
@@ -106,10 +110,11 @@ export default function LoginPage() {
 
         const fetchTerms = async () => {
             try {
-                const res = await fetch('/api/public/portal/terms');
+                const res = await fetch(`${basePath}/api/public/portal/terms`);
                 if (res.ok) {
-                    const data = await res.json();
-                    setTermsContent(data.content);
+                    const resJson = await res.json();
+                    const termsData = resJson && typeof resJson === 'object' && 'data' in resJson ? resJson.data : resJson;
+                    setTermsContent(termsData.content);
                 }
             } catch (err) {
                 console.error("Terms fetch failed:", err);
@@ -150,9 +155,8 @@ export default function LoginPage() {
 
         if (domain && institutionalDomains.includes(domain.toLowerCase())) {
             // Kinetic Redirect to SSO
-            // eslint-disable-next-line react-hooks/immutability
             const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
-            window.location.href = `${basePath}/api/v1/auth/saml/login`;
+            window.location.assign(`${basePath}/api/v1/auth/saml/login`);
             return;
         }
 

@@ -50,7 +50,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
     };
 
     return (
-        <div className="bg-[#111113] border border-zinc-800/40 rounded p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all">
+        <div className="bg-zinc-900 border border-zinc-800/40 rounded p-3 flex flex-col gap-8 hover:bg-zinc-800 transition-all">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <span className={cn(
@@ -164,7 +164,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
                 !hasNoTraffic ? 'live' : 'neutral';
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-[#0c0c0e] gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-950 gap-1.5 sm:gap-2 p-1.5 sm:p-0">
             <TrendWidget
                 title="Total NAS Assets"
                 value={stats.total.toLocaleString()}

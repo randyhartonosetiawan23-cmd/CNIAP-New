@@ -160,6 +160,134 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         items, _ = await self.get_multi_with_total(session, skip=skip, limit=limit)
         return items
 
+    async def get_nas_telemetry_summary(self, session: AsyncSession) -> dict[str, Any]:
+        """Aggregate telemetry data for all monitored devices from Redis/DB.
+
+        [2026-05-18] engineer@sistem.id
+        CHANGE  : Implemented centralized high-performance live telemetry summary.
+        REASON  : Eliminate client-side reduce bottleneck and default API limit inaccuracies.
+        IMPACT  : nas_service, new telemetry summary endpoint
+        REF     : none
+        """
+        # 1. Fetch all non-deleted, monitored devices from DB
+        stmt = select(Nas.id, Nas.is_monitored).where(Nas.is_deleted.is_(False))
+        result = await session.execute(stmt)
+        nas_rows = result.all()
+
+        total = len(nas_rows)
+        monitored_ids = [row[0] for row in nas_rows if row[1]]
+        monitored_count = len(monitored_ids)
+
+        online = 0
+        offline = 0
+        degraded = 0
+        sessions = 0
+        traffic_in = 0
+        traffic_out = 0
+        total_latency = 0.0
+        latency_count = 0
+
+        if monitored_ids and cache.redis:
+            # 2. Query telemetry cache from DB2 (Rust Engine primary) in bulk using Redis Pipeline
+            try:
+                # Get a dedicated target client for DB 2
+                target_redis_db2 = await cache._get_target_redis(settings.REDIS_DB_RUST)
+                target_redis_db1 = await cache._get_target_redis(settings.REDIS_DB_GO)
+
+                if target_redis_db2:
+                    keys = [f"telemetry:nas:{nid}:state" for nid in monitored_ids]
+                    # We can use Pipeline or simple MGET
+                    import json
+
+                    # Fetch from Rust DB (DB 2) first
+                    vals_db2 = await target_redis_db2.mget(keys)
+
+                    # Fetch from Go DB (DB 1) for those missing in DB 2
+                    db1_fallback_keys = []
+                    db1_fallback_indices = []
+
+                    for idx, val in enumerate(vals_db2):
+                        if not val:
+                            db1_fallback_keys.append(keys[idx])
+                            db1_fallback_indices.append(idx)
+
+                    vals_db1 = []
+                    if db1_fallback_keys and target_redis_db1:
+                        vals_db1 = await target_redis_db1.mget(db1_fallback_keys)
+
+                    # [2026-05-18] engineer@sistem.id
+                    # CHANGE  : Added strict=True to zip() call
+                    # REASON  : Comply with ruff B905 lint check to prevent potential mismatch in telemetry fallback merges
+                    # IMPACT  : Redis telemetry aggregation fallback phase
+                    # REF     : none
+                    # Merge DB1 fallbacks back into the main list
+                    merged_vals = list(vals_db2)
+                    for fallback_idx, val in zip(db1_fallback_indices, vals_db1, strict=True):
+                        merged_vals[fallback_idx] = val
+
+                    # Process telemetry dicts
+                    for val_str in merged_vals:
+                        if not val_str:
+                            offline += 1
+                            continue
+
+                        try:
+                            tel = json.loads(val_str)
+                            if not isinstance(tel, dict):
+                                offline += 1
+                                continue
+
+                            is_online = bool(tel.get("is_online", False))
+                            if is_online:
+                                online += 1
+                            else:
+                                offline += 1
+
+                            latency = float(tel.get("latency_ms") or 0.0)
+                            if is_online and latency > 0:
+                                total_latency += latency
+                                latency_count += 1
+                                if latency > 100:
+                                    degraded += 1
+
+                            sessions += int(tel.get("active_sessions") or tel.get("active_clients") or 0)
+                            traffic_in += int(tel.get("traffic_in_bps") or 0)
+                            traffic_out += int(tel.get("traffic_out_bps") or 0)
+                        except Exception:
+                            offline += 1
+
+                # Close temp connections if created
+                if target_redis_db2 is not cache.redis and target_redis_db2 is not None:
+                    await target_redis_db2.close()
+                if target_redis_db1 is not cache.redis and target_redis_db1 is not None:
+                    await target_redis_db1.close()
+            except Exception as e:
+                logger.exception("nas.telemetry_summary.redis_failed", error=str(e))
+                # Fallback to DB stats
+                pass
+
+        # 3. Calculate Availability SLA
+        availability = (online / monitored_count * 100) if monitored_count > 0 else 100.0
+        avg_latency = (total_latency / latency_count) if latency_count > 0 else 0.0
+
+        # Calculate offline if Redis had issues
+        if offline == 0 and online == 0 and monitored_count > 0:
+            offline = monitored_count
+
+        return {
+            "total": total,
+            "online": online,
+            "offline": offline,
+            "degraded": degraded,
+            "sessions": sessions,
+            "traffic_in_bps": traffic_in,
+            "traffic_out_bps": traffic_out,
+            "average_latency_ms": round(avg_latency, 2),
+            "availability_pct": round(availability, 2),
+            "failed_auth": 0,
+        }
+
+
     async def _overlay_telemetry(
         self,
         nas_obj: Nas,

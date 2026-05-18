@@ -658,3 +658,23 @@ class NasRead(NasBase):
 
 # [FIX] Force Pydantic to rebuild the model to ensure all types (like datetime) are resolved
 NasRead.model_rebuild()
+
+
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Added NasTelemetrySummary schema.
+# REASON  : Support high-performance centralized live telemetry aggregation.
+# IMPACT  : nas schema definitions, new telemetry dashboard endpoints
+# REF     : none
+class NasTelemetrySummary(BaseModel):
+    """Schema for aggregated real-time telemetry across all monitored devices."""
+    total: int
+    online: int
+    offline: int
+    degraded: int
+    sessions: int
+    traffic_in_bps: int
+    traffic_out_bps: int
+    average_latency_ms: float
+    availability_pct: float
+    failed_auth: int = 0
+

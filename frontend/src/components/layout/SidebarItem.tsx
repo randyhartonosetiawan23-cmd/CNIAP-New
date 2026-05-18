@@ -108,10 +108,7 @@ function SidebarItemTrigger({
                 aria-expanded={hasChildren ? isOpen : undefined}
                 role={hasChildren ? "button" : undefined}
                 className={cn(
-                    "group relative flex items-center flex-nowrap overflow-hidden w-full transition-colors duration-150 rounded-none h-9",
-                    collapsed
-                        ? "justify-center"
-                        : "gap-2.5 pl-[27.5px] pr-4",
+                    "group relative flex items-center flex-nowrap overflow-hidden w-full transition-colors duration-150 rounded-none h-[28px] pl-[27.5px] pr-3 gap-2.5",
                     isExactActive && !hasChildren
                         ? "text-primary bg-foreground/[0.06]"
                         : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
@@ -147,7 +144,7 @@ function SidebarItemTrigger({
                 {!collapsed && (
                     <span className="flex items-center gap-2 min-w-0 flex-1">
                         <span className={cn(
-                            "truncate tracking-tight transition-colors duration-150 text-[12.5px]",
+                            "truncate tracking-tight transition-colors duration-150 text-[12px]",
                             isActive
                                 ? "text-foreground font-semibold"
                                 : "text-muted-foreground group-hover:text-foreground",
@@ -261,7 +258,7 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                                         <Link
                                             href={child.path}
                                             className={cn(
-                                                "flex items-center gap-2.5 px-3 py-2 rounded-sm transition-colors w-full text-[12.5px]",
+                                                "flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm transition-colors w-full text-[12px]",
                                                 pathMatchesNav(child.path, pathname, searchParams)
                                                     ? "bg-primary/10 text-primary font-semibold"
                                                     : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]",
@@ -326,7 +323,7 @@ export function SidebarItem({ item, collapsed = false, depth = 0 }: SidebarItemP
                         transition={{ duration: 0.18, ease: "easeInOut" }}
                         className="overflow-hidden"
                     >
-                        <div className="pt-0.5 pb-1 space-y-0.5 border-l border-border/20 ml-[2.375rem]">
+                        <div className="pt-0.5 pb-1 space-y-0 border-l border-border/20 ml-[2.375rem]">
                             {item.children?.map((child) => (
                                 <SidebarItem
                                     key={child.path}

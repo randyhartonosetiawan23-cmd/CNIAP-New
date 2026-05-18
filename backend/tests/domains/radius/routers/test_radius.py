@@ -19,6 +19,18 @@ def mock_nas_service():
         mock_srv.update = AsyncMock()
         mock_srv.remove = AsyncMock()
         mock_srv.get_by_ip = AsyncMock()
+        mock_srv.get_nas_telemetry_summary = AsyncMock(return_value={
+            "total": 10,
+            "online": 8,
+            "offline": 2,
+            "degraded": 1,
+            "sessions": 150,
+            "traffic_in_bps": 5000000,
+            "traffic_out_bps": 3000000,
+            "average_latency_ms": 12.5,
+            "availability_pct": 80.0,
+            "failed_auth": 5,
+        })
         yield mock_srv
 
 
@@ -225,6 +237,21 @@ async def test_check_all_nas_health(
     )
     resp = await auth_async_client.get("/api/v1/radius/nas/health")
     assert resp.status_code == 200
+
+
+async def test_get_nas_telemetry_summary(
+    auth_async_client: AsyncClient,
+    mock_nas_service,
+    mock_cache,
+):
+    mock_cache.redis = None  # Bypass redis cache
+    resp = await auth_async_client.get("/api/v1/radius/nas/telemetry/summary")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "success"
+    assert data["data"]["total"] == 10
+    assert data["data"]["online"] == 8
+    assert data["data"]["sessions"] == 150
 
 
 # Tests for Users

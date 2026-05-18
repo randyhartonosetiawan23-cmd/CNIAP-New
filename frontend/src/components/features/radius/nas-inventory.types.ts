@@ -59,3 +59,22 @@ export const DEFAULT_NAS_INVENTORY_FILTERS: NasInventoryFilters = {
     trafficBuckets: [],
     lastSeenBuckets: [],
 };
+
+
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Added NasTelemetrySummary interface.
+// REASON  : Support high-performance centralized live telemetry aggregation.
+// IMPACT  : nas-inventory.types.ts, page.tsx
+// REF     : none
+export interface NasTelemetrySummary {
+    total: number;
+    online: number;
+    offline: number;
+    degraded: number;
+    sessions: number;
+    traffic_in_bps: number;
+    traffic_out_bps: number;
+    average_latency_ms: number;
+    availability_pct: number;
+    failed_auth: number;
+}

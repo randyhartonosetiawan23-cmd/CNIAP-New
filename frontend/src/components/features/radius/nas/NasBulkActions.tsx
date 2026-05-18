@@ -42,7 +42,12 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
     return (
         <>
             {selectedCount > 0 && (
-                <div className="fixed bottom-0 left-0 right-0 bg-[#0f0f11] border-t border-zinc-800/50 px-6 py-4 flex items-center justify-between z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
+                // [2026-05-18] engineer@sistem.id
+                // CHANGE  : Made bulk actions bar responsive — stacks on mobile, horizontal on sm+.
+                // REASON  : On small screens the two flex children collide and overflow.
+                // IMPACT  : NasBulkActions layout.
+                // REF     : NAS-MOBILE-RESPONSIVE
+                <div className="fixed bottom-0 left-0 right-0 bg-[#0f0f11] border-t border-zinc-800/50 px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
                     <div className="flex items-center gap-5">
                         <div className="flex items-center justify-center w-8 h-8 bg-emerald-500/5 border border-emerald-500/20 text-emerald-400">
                             {loading ? (
