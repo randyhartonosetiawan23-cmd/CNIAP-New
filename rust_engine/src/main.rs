@@ -77,6 +77,7 @@ mod db;
 mod ipfix;
 mod metrics;
 mod models;
+mod nas_cache; // [2026-05-18] Local NAS IP→ID cache — O(1) lookup, eliminates per-flow Redis GET
 mod prediction;
 mod queue;
 mod security;
@@ -704,6 +705,23 @@ async fn main() -> std::io::Result<()> {
         info!("[telemetry] Telemetry Consumer initialized (listening for updates on go.telemetry.nas.update)");
     }
 
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Initialize NasIpCache — local DashMap for NAS IP→ID resolution.
+    // REASON  : With per-flow Redis lookup: 1 NAS → 19.500 Redis GET/min.
+    //           10 NAS → 195.000 Redis GET/min = system saturation.
+    //           NasIpCache: 1 Redis SCAN per 60s regardless of NAS count or flow volume.
+    // IMPACT  : NetflowService, FlowAggregator — all NAS lookup hot paths.
+    // REF     : src/nas_cache.rs
+    let nas_ip_cache = if let Some(ref rc) = cache_client {
+        let c = nas_cache::NasIpCache::new(Arc::clone(rc)).into_arc();
+        c.start_refresh_task();
+        info!("[nas_cache] Local NAS IP cache initialized with 60s refresh");
+        Some(c)
+    } else {
+        log::warn!("[nas_cache] Redis unavailable — NAS lookup disabled");
+        None
+    };
+
     // Store anomaly detector for API access
     let anomaly_detector_for_api = if let Some(pool) = netflow_db_pool {
         let netflow_service = std::sync::Arc::new(
@@ -713,6 +731,7 @@ async fn main() -> std::io::Result<()> {
                 Arc::new(queue_client.clone()),
                 Some(nats_client.clone()),
                 cache_client.clone(),
+                nas_ip_cache.clone(), // [2026-05-18] Pass local NAS cache — zero Redis per-flow
                 agg_tx,
                 config.aggregation_window_secs,
             ),

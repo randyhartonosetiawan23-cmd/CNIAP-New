@@ -662,7 +662,8 @@ REF     : none
                 // REASON  : Prevent security risks where username == password.
                 // IMPACT  : login_flow, onboarding_stability
                 if (username.toLowerCase() === password.toLowerCase()) {
-                    window.location.href = 'change-password.html?user=' + encodeURIComponent(username) + '&weak=true';
+                    ModalManager.openChangePasswordModal(username, true);
+                    setButtonProcessingState(DOMElements.manualLoginBtn, false);
                     return;
                 }
 
@@ -695,8 +696,17 @@ REF     : none
 
                     try {
                         const data = await fetchJsonWithTimeout(url);
+                        
+                        // Check if user exists
+                        if (data && data.exists === false) {
+                            displayClientValidationError(DOMElements.usernameField, DOMElements.usernameError, 'mikrotikInvalidLogin');
+                            setButtonProcessingState(DOMElements.manualLoginBtn, false);
+                            return;
+                        }
+
                         if (data && data.must_change_password) {
-                            window.location.href = 'change-password.html?user=' + encodeURIComponent(username);
+                            ModalManager.openChangePasswordModal(username, false);
+                            setButtonProcessingState(DOMElements.manualLoginBtn, false);
                         } else {
                             runFallback(`api_success_${index}`);
                         }
@@ -709,7 +719,12 @@ REF     : none
                 runPreAuthCheck(0);
 
                 // Safety timer if race condition happens or promise neither resolves nor rejects
-                setTimeout(() => runFallback('safety_timer'), 2500);
+                setTimeout(() => {
+                    // Only run fallback if manualLoginBtn is still processing
+                    if (DOMElements.manualLoginBtn.classList.contains('processing')) {
+                        runFallback('safety_timer');
+                    }
+                }, 2500);
             },
 
             submitChap: function () {
@@ -789,8 +804,49 @@ REF     : none
                 details.appendChild(summary);
                 details.appendChild(contentDiv);
                 return details;
+            },
+
+            openChangePasswordModal: function(username, isWeak) {
+                DOMElements.modalTitle.innerHTML = 'Ganti Password';
+                DOMElements.modalListContainer.innerHTML = '';
+                
+                const iframe = document.createElement('iframe');
+                iframe.src = 'change-password.html?user=' + encodeURIComponent(username) + (isWeak ? '&weak=true' : '');
+                iframe.style.width = '100%';
+                iframe.style.height = '420px';
+                iframe.style.border = 'none';
+                iframe.style.borderRadius = '8px';
+                
+                DOMElements.modalListContainer.appendChild(iframe);
+                this.open(DOMElements.modalOverlay);
             }
         };
+
+        // Listen for success message from change-password iframe
+        window.addEventListener('message', function(event) {
+            if (event.data === 'password_changed_success') {
+                ModalManager.close(DOMElements.modalOverlay);
+                // Trigger login automatically or tell user
+                const successMsg = document.createElement('p');
+                successMsg.style.color = 'green';
+                successMsg.style.textAlign = 'center';
+                successMsg.style.marginTop = '10px';
+                successMsg.textContent = 'Password berhasil diganti. Memproses login...';
+                DOMElements.manualLoginForm.appendChild(successMsg);
+                
+                // Click login button to re-submit with new password
+                // But wait, they need to type the new password first!
+                // Best to just clear the password field and ask them to type it again.
+                DOMElements.passwordField.value = '';
+                DOMElements.passwordField.focus();
+                
+                if (DOMElements.mikrotikErrorContainer) {
+                    DOMElements.mikrotikErrorContainer.style.display = 'block';
+                    DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message success';
+                    DOMElements.mikrotikFriendlyError.textContent = 'Password berhasil diganti. Silakan login dengan password baru.';
+                }
+            }
+        });
 
         // --- 6. EVENT LISTENERS & INITIALIZATION ---
         document.addEventListener('DOMContentLoaded', () => {

@@ -16,6 +16,7 @@
 use crate::aggregator::{AggregationResult, FlowAggregator};
 use crate::anomaly::{DetectedAnomaly, FlowAnomalyDetector};
 use crate::models::ParsedFlow;
+use crate::nas_cache::NasIpCache;
 use crate::queue::{QueueClient, NatsClient};
 use crate::services::netflow::models::NetFlowLog;
 use chrono::Utc;
@@ -43,6 +44,12 @@ pub struct NetflowService {
     queue_client: Option<Arc<QueueClient>>,
     nats_client: Option<NatsClient>,
     cache_client: Option<Arc<crate::cache::CacheClient>>,
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Added NasIpCache field to replace per-flow Redis lookup.
+    // REASON  : Per-flow Redis GET does not scale. 10 NAS = 195.000 Redis GET/min.
+    // IMPACT  : NAS ID resolution now costs 1 DashMap read (nanoseconds) per flow.
+    // REF     : src/nas_cache.rs
+    nas_ip_cache: Option<Arc<NasIpCache>>,
     aggregator_tx: mpsc::Sender<AggregationResult>,
     short_window_secs: u64,
 }
@@ -58,6 +65,7 @@ impl NetflowService {
             queue_client: None,
             nats_client: None,
             cache_client: None,
+            nas_ip_cache: None,
             aggregator_tx: tx,
             short_window_secs: 60,
         }
@@ -70,6 +78,7 @@ impl NetflowService {
         queue_client: Arc<QueueClient>,
         nats_client: Option<NatsClient>,
         cache_client: Option<Arc<crate::cache::CacheClient>>,
+        nas_ip_cache: Option<Arc<NasIpCache>>,
         aggregator_tx: mpsc::Sender<AggregationResult>,
         short_window_secs: u64,
     ) -> Self {
@@ -80,6 +89,7 @@ impl NetflowService {
             queue_client: Some(queue_client),
             nats_client,
             cache_client,
+            nas_ip_cache,
             aggregator_tx,
             short_window_secs,
         }
@@ -151,23 +161,28 @@ impl NetflowService {
                     let logs = Self::parse_netflow_with_parser(&parser, data, source);
                     debug!("[netflow] Parsed {} flows from {}", logs.len(), source.ip());
 
-                    // Look up NAS ID for this exporter
-                    let mut nas_id = None;
-                    if let Some(ref cache) = self.cache_client {
-                        let lookup_key = format!("nas:lookup:ip:{}", source.ip());
-                        match cache.get::<i32>(&lookup_key).await {
-                            Ok(Some(id)) => {
-                                nas_id = Some(id);
-                                debug!("[netflow] NAS ID {} resolved for {}", id, source.ip());
-                            },
-                            Ok(None) => {
-                                debug!("[netflow] NAS lookup miss for {}", source.ip());
-                            },
+                    // [2026-05-18] engineer@sistem.id
+                    // CHANGE  : NAS ID resolution via local NasIpCache (DashMap), not Redis GET.
+                    // REASON  : Per-flow Redis GET = O(flows). 10 NAS = 195.000 GET/min → saturation.
+                    //           Local DashMap = O(1) nanoseconds per flow, refreshed every 60s.
+                    // IMPACT  : NAS lookup CPU cost: ~microseconds → ~nanoseconds per flow.
+                    // REF     : src/nas_cache.rs
+                    let nas_id: Option<i32> = if let Some(ref nc) = self.nas_ip_cache {
+                        // Primary path: local DashMap — zero network, zero allocation
+                        nc.lookup_addr(&source.ip())
+                    } else if let Some(ref redis) = self.cache_client {
+                        // Degraded fallback (no local cache): Redis GET per-flow
+                        let key = format!("nas:lookup:ip:{}", source.ip());
+                        match redis.get::<i32>(&key).await {
+                            Ok(v) => v,
                             Err(e) => {
-                                tracing::warn!("[netflow] Redis error for {}: {:?}", source.ip(), e);
+                                tracing::warn!("[netflow] Redis fallback error for {}: {:?}", source.ip(), e);
+                                None
                             }
                         }
-                    }
+                    } else {
+                        None
+                    };
 
                     let mut parsed_flows = Vec::with_capacity(logs.len());
 

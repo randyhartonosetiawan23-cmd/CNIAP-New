@@ -793,10 +793,14 @@ async def portal_password_change(
                 )
 
             # 3. Update Password
-            # [SECURITY] Standardize to NT-Hash for compatibility with modern MS-CHAPv2
+            # [SECURITY] Standardize to NT-Hash for compatibility with modern MS-CHAPv2 / EAP (WPA2-Enterprise).
+            # Mikrotik Hotspot is configured to use HTTPS + PAP, allowing FreeRADIUS to safely 
+            # receive the cleartext over an encrypted tunnel and compare it against this NT-Hash.
             await radius_service.update_user_password(
                 session,
-                username=data.username,
+                # [FIX] Force username to lowercase to prevent creating duplicate RadCheck entries 
+                # if user typed Ujicoba instead of ujicoba
+                username=radcheck.username, 
                 new_password=data.new_password,
                 encryption="nt-hash",
             )

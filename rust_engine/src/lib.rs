@@ -14,6 +14,7 @@ pub mod db;
 pub mod ipfix;
 pub mod metrics;
 pub mod models;
+pub mod nas_cache; // [2026-05-18] Local NAS IP→ID cache — eliminates per-flow Redis roundtrip
 pub mod prediction;
 pub mod queue;
 pub mod security;
