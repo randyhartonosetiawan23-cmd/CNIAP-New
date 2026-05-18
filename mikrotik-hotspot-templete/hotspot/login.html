@@ -816,7 +816,8 @@ REF     : none
                 // IMPACT  : change_password_ux
                 iframe.src = 'change-password.html?user=' + encodeURIComponent(username) + (isWeak ? '&weak=true' : '') + '&iframe=true';
                 iframe.style.width = '100%';
-                iframe.style.height = isWeak ? '380px' : '320px';
+                iframe.style.minHeight = '60vh';
+                iframe.style.maxHeight = '400px';
                 iframe.style.border = 'none';
                 iframe.style.borderRadius = '8px';
                 iframe.style.overflow = 'hidden';
