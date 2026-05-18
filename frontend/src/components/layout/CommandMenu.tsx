@@ -16,7 +16,7 @@ const NAVIGATION_ITEMS = [
     { icon: Network, label: "Network Topology", path: "/topology", keywords: ["map", "devices", "network"] },
     { icon: Users, label: "RADIUS Users", path: "/radius/users", keywords: ["users", "accounts"] },
     { icon: Shield, label: "Policy Engine", path: "/policy", keywords: ["rules", "access", "firewall"] },
-    { icon: Ticket, label: "Vouchers", path: "/hotspot/vouchers", keywords: ["hotspot", "billing", "codes"] },
+    { icon: Ticket, label: "Vouchers", path: "/billing/vouchers", keywords: ["hotspot", "billing", "codes"] },
     { icon: HardDrive, label: "IP Management", path: "/ipam", keywords: ["subnet", "ip", "vlan"] },
     { icon: BarChart3, label: "Analytics", path: "/analytics", keywords: ["reports", "stats"] },
     { icon: FileText, label: "Reports", path: "/analytics/reports", keywords: ["pdf", "export"] },

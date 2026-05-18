@@ -1,10 +1,10 @@
 "use client";
 
 // [2026-05-18] engineer@sistem.id
-// CHANGE  : Redesigned page header to h-16 format, replaced pressed telemetry row with separate rounded cards, upgraded all section panels to rounded bg-[#111113] cards, and standardized labels to Title Case
-// REASON  : User request: complete visual cleanup, consistency, and alignment with the "Title Case" standard across detailed forensic pages
-// IMPACT  : RADIUS Users detailed forensic page design and UI/UX consistency
-// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
+// CHANGE  : Replaced the redundant Quota limits configuration form with an elegant real-time Quota Usage Monitoring telemetry panel
+// REASON  : User instruction: Quota Limits are already administrated in User Create/Edit actions. Detail page must focus strictly on real-time quota & bandwidth consumption monitoring.
+// IMPACT  : RADIUS User Detailed forensic management card layout, local states, and live query binding
+// REF     : RADIUS-QUOTA-MONITORING-DASHBOARD
 
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -39,13 +39,14 @@ import {
 import { Button } from "@/components/ui/Button";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
-import { useRadiusUser, useActiveSessions, useUserUsage, useUserDevices, useUserDomains } from "@/hooks/useRadiusData";
+import { useRadiusUser, useActiveSessions, useUserUsage, useUserDevices, useUserDomains, useUserQuotaUsage } from "@/hooks/useRadiusData";
 import { format } from "date-fns";
 import { CoAAuditLog } from "@/components/features/radius/CoAAuditLog";
 import { cn } from "@/lib/utils";
 import { disconnectSession, disconnectUserSessions, type UserDevice } from "@/services/radius-api";
 import { useToast } from "@/context/ToastContext";
 import { useConfirmAction } from "@/hooks/useConfirmAction";
+import { useQueryClient } from "@tanstack/react-query";
 
 // [2026-05-12] Antigravity
 // CHANGE  : Removed local UserDevice duplicate; imported from radiusApi for SSoT
@@ -90,11 +91,14 @@ export default function UserForensicPage() {
     const [domainGranularity, setDomainGranularity] = React.useState<'1h' | '1d' | '1w' | '1m' | '1y'>('1d');
     const { data: domains, isLoading: domainsLoading } = useUserDomains(username, domainGranularity);
 
-    const [domainSort, setDomainSort] = React.useState<'asc' | 'desc'>('desc');
+        const [domainSort, setDomainSort] = React.useState<'asc' | 'desc'>('desc');
     const [sessionsSort, setSessionsSort] = React.useState<'asc' | 'desc'>('desc');
     const [actionLoading, setActionLoading] = React.useState<string | null>(null);
     const { showSuccess, showError } = useToast();
     const { confirmAction } = useConfirmAction();
+
+    const queryClient = useQueryClient();
+    const { data: quotaUsage, isLoading: quotaUsageLoading } = useUserQuotaUsage(username);
 
     const handleForceDisconnect = async (nasIp: string, sessionId: string) => {
         setActionLoading(sessionId);
@@ -236,7 +240,7 @@ export default function UserForensicPage() {
                         
                         {/* LEFT COLUMN: Quota & Active Orbits (Span 4) */}
                         <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
-                                                        {/* Quota Strict Panel */}
+                                                        {/* Usage Metrics Panel */}
                             <div className="bg-[#111113] border border-zinc-800/40 rounded flex flex-col h-fit shadow-md hover:border-zinc-700/50 transition-colors duration-300">
                                 <div className="border-b border-zinc-800/40 p-3 bg-zinc-900/10 rounded-t flex items-center gap-2">
                                     <Database size={14} className="text-zinc-400" />
@@ -258,6 +262,127 @@ export default function UserForensicPage() {
                                         </div>
                                     ) : (
                                         <div className="py-6 text-center text-zinc-600 text-[10px]">No consumption data available</div>
+                                    )}
+                                </div>
+                            </div>                            {/* Active Quota Monitoring Panel */}
+                            <div className="bg-[#111113] border border-zinc-800/40 rounded flex flex-col h-fit shadow-md hover:border-zinc-700/50 transition-colors duration-300">
+                                <div className="border-b border-zinc-800/40 p-3 bg-zinc-900/10 rounded-t flex items-center gap-2">
+                                    <Gauge size={14} className="text-zinc-400" />
+                                    <h3 className="text-[11px] font-bold text-zinc-200 tracking-wide">Active Quota Monitoring</h3>
+                                </div>
+                                <div className="p-4 space-y-4">
+                                    {quotaUsageLoading ? (
+                                        <div className="space-y-3 py-2 animate-pulse">
+                                            <div className="h-3 bg-zinc-900 rounded w-1/3" />
+                                            <div className="h-2 bg-zinc-900 rounded" />
+                                            <div className="h-3 bg-zinc-900 rounded w-1/4" />
+                                            <div className="h-2 bg-zinc-900 rounded" />
+                                        </div>
+                                    ) : (
+                                        (() => {
+                                            // Handle both hyphenated response and snake_case backup
+                                            const dailyTime = quotaUsage?.["Usage-Time-Daily"] ?? quotaUsage?.daily_time_seconds ?? 0;
+                                            const dailyData = quotaUsage?.["Usage-Data-Daily-Total"] ?? quotaUsage?.daily_data_bytes ?? 0;
+                                            const monthlyTime = quotaUsage?.["Usage-Time-Monthly"] ?? quotaUsage?.monthly_time_seconds ?? 0;
+                                            const monthlyData = quotaUsage?.["Usage-Data-Monthly-Total"] ?? quotaUsage?.monthly_data_bytes ?? 0;
+
+                                            const limitDataMb = user?.data_quota_mb || 0;
+                                            const limitTimeHours = user?.time_quota_hours || 0;
+
+                                            const consumedDataMb = monthlyData / (1024 * 1024);
+                                            const consumedTimeHours = monthlyTime / 3600;
+
+                                            const dataPercent = limitDataMb > 0 ? Math.min((consumedDataMb / limitDataMb) * 100, 100) : 0;
+                                            const timePercent = limitTimeHours > 0 ? Math.min((consumedTimeHours / limitTimeHours) * 100, 100) : 0;
+
+                                            return (
+                                                <div className="space-y-4">
+                                                    {/* Data Quota */}
+                                                    <div className="space-y-1.5">
+                                                        <div className="flex justify-between items-end">
+                                                            <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500">Data Quota Limit</span>
+                                                            <span className="text-[11px] font-mono font-bold text-zinc-300">
+                                                                {limitDataMb > 0 ? (
+                                                                    <>
+                                                                        <span className="text-zinc-200">{consumedDataMb.toFixed(1)}</span>
+                                                                        <span className="text-zinc-500 text-[10px]"> / {limitDataMb} MB</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <span className="text-emerald-400 font-bold uppercase text-[9px] tracking-wider">Unlimited</span>
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                        {limitDataMb > 0 ? (
+                                                            <div className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-900">
+                                                                <div 
+                                                                    className={cn(
+                                                                        "h-full rounded-full transition-all duration-500",
+                                                                        dataPercent > 90 ? "bg-red-500" : dataPercent > 75 ? "bg-amber-500" : "bg-emerald-400"
+                                                                    )} 
+                                                                    style={{ width: `${dataPercent}%` }}
+                                                                />
+                                                            </div>
+                                                        ) : null}
+                                                    </div>
+
+                                                    {/* Time Quota */}
+                                                    <div className="space-y-1.5">
+                                                        <div className="flex justify-between items-end">
+                                                            <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500">Time Quota Limit</span>
+                                                            <span className="text-[11px] font-mono font-bold text-zinc-300">
+                                                                {limitTimeHours > 0 ? (
+                                                                    <>
+                                                                        <span className="text-zinc-200">{consumedTimeHours.toFixed(1)}</span>
+                                                                        <span className="text-zinc-500 text-[10px]"> / {limitTimeHours} hrs</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <span className="text-blue-400 font-bold uppercase text-[9px] tracking-wider">Unlimited</span>
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                        {limitTimeHours > 0 ? (
+                                                            <div className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-900">
+                                                                <div 
+                                                                    className={cn(
+                                                                        "h-full rounded-full transition-all duration-500",
+                                                                        timePercent > 90 ? "bg-red-500" : timePercent > 75 ? "bg-amber-500" : "bg-blue-400"
+                                                                    )} 
+                                                                    style={{ width: `${timePercent}%` }}
+                                                                />
+                                                            </div>
+                                                        ) : null}
+                                                    </div>
+
+                                                    {/* Detailed Telemetry Grid */}
+                                                    <div className="pt-2 border-t border-zinc-800/40 grid grid-cols-2 gap-3 text-[10px]">
+                                                        <div className="bg-zinc-950 p-2 rounded border border-zinc-900/60">
+                                                            <div className="text-zinc-500 uppercase tracking-widest text-[8px] font-black">Daily Data Used</div>
+                                                            <div className="font-mono font-bold text-zinc-300 mt-0.5">{(dailyData / (1024**2)).toFixed(2)} MB</div>
+                                                        </div>
+                                                        <div className="bg-zinc-950 p-2 rounded border border-zinc-900/60">
+                                                            <div className="text-zinc-500 uppercase tracking-widest text-[8px] font-black">Daily Time Used</div>
+                                                            <div className="font-mono font-bold text-zinc-300 mt-0.5">{(dailyTime / 60).toFixed(0)} min</div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Speed Limit Passive Info */}
+                                                    <div className="grid grid-cols-2 gap-3 text-[10px]">
+                                                        <div className="bg-zinc-950 p-2 rounded border border-zinc-900/60">
+                                                            <div className="text-zinc-500 uppercase tracking-widest text-[8px] font-black">Download Limit</div>
+                                                            <div className="font-mono font-bold text-zinc-300 mt-0.5">
+                                                                {user?.bandwidth_limit_kbps ? `${(user.bandwidth_limit_kbps / 1024).toFixed(1)} Mbps` : "No Limit"}
+                                                            </div>
+                                                        </div>
+                                                        <div className="bg-zinc-950 p-2 rounded border border-zinc-900/60">
+                                                            <div className="text-zinc-500 uppercase tracking-widest text-[8px] font-black">Upload Limit</div>
+                                                            <div className="font-mono font-bold text-zinc-300 mt-0.5">
+                                                                {user?.upload_limit_kbps ? `${(user.upload_limit_kbps / 1024).toFixed(1)} Mbps` : "No Limit"}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()
                                     )}
                                 </div>
                             </div>

@@ -103,77 +103,33 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Active Sessions",
+                name: "RADIUS Session Center",
                 icon: ConnectionTwoWay,
                 path: "/radius/sessions",
                 allowedRoles: ["admin", "engineer", "operator"],
             },
-            {
-                name: "Accounting Logs",
-                icon: DocumentView,
-                path: "/radius/accounting",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Auth Audit Logs",
-                icon: Time,
-                path: "/radius/auth-logs",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Quota Management",
-                icon: Analytics,
-                path: "/radius/quotas",
-                allowedRoles: ["admin", "engineer"],
-            },
         ]
     },
     {
-        title: "Hotspot & Billing",
+        title: "Billing Management",
         items: [
             {
-                name: "Hotspot Dashboard",
-                icon: Wifi,
-                path: "/hotspot",
+                name: "Billing Dashboard",
+                icon: ReportData,
+                path: "/billing",
                 allowedRoles: ["admin", "finance", "operator"],
-                children: [
-                    {
-                        name: "Hotspot Profiles",
-                        icon: UserMultiple,
-                        path: "/hotspot/profiles",
-                        allowedRoles: ["admin", "finance", "operator"],
-                    },
-                    {
-                        name: "Internet Billing Plans",
-                        icon: SettingsAdjust,
-                        path: "/hotspot/plans/internet",
-                        allowedRoles: ["admin", "finance"],
-                    },
-                ],
             },
             {
-                name: "Hotspot Plans",
-                icon: Tag,
-                path: "/hotspot/plans",
-                allowedRoles: ["admin", "finance"],
-            },
-            {
-                name: "Access Vouchers",
+                name: "Voucher Hub",
                 icon: Ticket,
-                path: "/hotspot/vouchers",
+                path: "/billing/vouchers",
                 allowedRoles: ["admin", "finance", "operator"],
             },
             {
-                name: "Hotspot Sessions",
-                icon: ChartLine,
-                path: "/hotspot/sessions",
-                allowedRoles: ["admin", "engineer", "operator"],
-            },
-            {
-                name: "Hotspot Devices",
-                icon: Mobile,
-                path: "/hotspot/devices",
-                allowedRoles: ["admin", "engineer"],
+                name: "Internet Subscriptions",
+                icon: SettingsAdjust,
+                path: "/billing/plans/internet",
+                allowedRoles: ["admin", "finance"],
             },
         ]
     },

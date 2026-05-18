@@ -129,6 +129,15 @@ export function useUserUsage(username: string) {
     });
 }
 
+export function useUserQuotaUsage(username: string) {
+    return useQuery({
+        queryKey: ['radius', 'user-quota-usage', username],
+        queryFn: () => import('@/services/radius-api').then(m => m.getUserQuotaUsage(username)),
+        enabled: !!username,
+        refetchInterval: 15000, // 15s real-time quota telemetry
+    });
+}
+
 export function useAuthLogs(params: { username?: string; nas_ip?: string; limit?: number; refetchInterval?: number }) {
     return useQuery({
         queryKey: ['radius', 'auth-logs', params],

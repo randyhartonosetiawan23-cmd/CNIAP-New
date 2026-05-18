@@ -51,7 +51,7 @@ function pathMatchesNav(
 
     // Exact match for root-level modules to avoid highlighting parent on all children
     const roots = [
-        "/radius", "/dashboard", "/hotspot", "/infrastructure",
+        "/radius", "/dashboard", "/billing", "/infrastructure",
         "/monitoring", "/analytics", "/settings", "/profile",
     ];
     if (roots.includes(base)) {

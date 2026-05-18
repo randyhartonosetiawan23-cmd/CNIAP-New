@@ -1,13 +1,12 @@
-// [2026-05-01] Antigravity
-// CHANGE  : Refactored PageHeader to use standard Zinc tokens and improved WCAG contrast
-// REASON  : Eliminate hardcoded colors and professionalize the administrative interface
-// IMPACT  : Global layout consistency
-// REF     : UI-UX-PROFESSIONALIZATION
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Refactored PageHeader to use standard Carbon Icons and React.ElementType instead of legacy lucide-react.
+// REASON  : Eliminate lucide-react dependency and establish single Carbon Icons standard across the workspace.
+// IMPACT  : Global PageHeader layout and imports
+// REF     : none
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import type { LucideIcon } from 'lucide-react';
-import { ChevronRight, Home } from 'lucide-react';
+import { ChevronRight, Home } from '@carbon/icons-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
@@ -19,7 +18,7 @@ interface BreadcrumbItem {
 interface PageHeaderProps {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  icon?: LucideIcon;
+  icon?: React.ElementType;
   breadcrumbs?: BreadcrumbItem[];
   actions?: React.ReactNode;
   className?: string;
