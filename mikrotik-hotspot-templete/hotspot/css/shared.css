@@ -4,8 +4,8 @@
  * Consistent styling across all hotspot pages
  *
  * [DATE: 2026-05-18] engineer@sistem.id
- * CHANGE  : Adjusted border-radii to 3px/4px/6px/8px for perfectly balanced minimalist design
- * REASON  : User requested slightly softer borders (changing radius-lg from 3px to 4px) for optimized visual balance
+ * CHANGE  : Increased logo image margin-bottom to 1.75rem for improved spacing and breathing room
+ * REASON  : User requested more space below the logo image to make the interface look cleaner and more professional
  * IMPACT  : overall_captive_portal_aesthetics
  * REF     : none
  */
@@ -144,7 +144,7 @@ body {
     width: 80px;
     height: 80px;
     object-fit: contain;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.75rem;
     display: block;
     margin-left: auto;
     margin-right: auto;
@@ -1183,7 +1183,7 @@ footer {
     width: 60px;
     height: 60px;
     display: block;
-    margin: 0 auto 1rem auto;
+    margin: 0 auto 1.5rem auto;
     animation: bounce 2.5s ease-in-out infinite;
 }
 
