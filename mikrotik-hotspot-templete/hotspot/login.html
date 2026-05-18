@@ -824,22 +824,27 @@ REF     : none
 
         // Listen for success message from change-password iframe
         window.addEventListener('message', function(event) {
-            if (event.data === 'password_changed_success') {
+            if (event.data && typeof event.data === 'object' && event.data.type === 'password_changed_success') {
                 ModalManager.close(DOMElements.modalOverlay);
-                // Trigger login automatically or tell user
-                const successMsg = document.createElement('p');
-                successMsg.style.color = 'green';
-                successMsg.style.textAlign = 'center';
-                successMsg.style.marginTop = '10px';
-                successMsg.textContent = 'Password berhasil diganti. Memproses login...';
-                DOMElements.manualLoginForm.appendChild(successMsg);
                 
-                // Click login button to re-submit with new password
-                // But wait, they need to type the new password first!
-                // Best to just clear the password field and ask them to type it again.
+                // Auto-fill the new password
+                DOMElements.passwordField.value = event.data.newPassword;
+                
+                if (DOMElements.mikrotikErrorContainer) {
+                    DOMElements.mikrotikErrorContainer.style.display = 'block';
+                    DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message success';
+                    DOMElements.mikrotikFriendlyError.textContent = 'Password berhasil diganti. Sedang mengarahkan ke internet...';
+                }
+                
+                // Trigger login automatically
+                setTimeout(() => {
+                    LoginAction.submitChap ? LoginAction.submitChap() : DOMElements.manualLoginForm.submit();
+                }, 800);
+            } else if (event.data === 'password_changed_success') {
+                // Fallback for older string message
+                ModalManager.close(DOMElements.modalOverlay);
                 DOMElements.passwordField.value = '';
                 DOMElements.passwordField.focus();
-                
                 if (DOMElements.mikrotikErrorContainer) {
                     DOMElements.mikrotikErrorContainer.style.display = 'block';
                     DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message success';
