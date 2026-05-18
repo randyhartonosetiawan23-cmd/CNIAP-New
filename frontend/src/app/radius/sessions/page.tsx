@@ -87,7 +87,7 @@ export default function SessionsPage() {
     }
 
     return (
-        <div className="flex flex-col h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 overflow-hidden">
+        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
             <SessionControlHeader 
                 query={query}
                 onQueryChange={setQuery}
@@ -103,25 +103,31 @@ export default function SessionsPage() {
                 onTabChange={setActiveTab}
             />
 
-            <main className="flex-1 overflow-auto relative">
-                <div className="flex flex-col min-h-full">
-                    <SessionObservabilityGrid 
-                        stats={stats}
-                        loading={loading}
-                    />
+            <main className="flex-1 overflow-auto px-5 pb-5">
+                <div className="flex flex-col min-h-full gap-4">
+                    {/* 1. Telemetry Zone */}
+                    <section className="bg-[#0c0c0e]">
+                        <SessionObservabilityGrid 
+                            stats={stats}
+                            loading={loading}
+                        />
+                    </section>
 
-                    <div className="flex-1 p-0 bg-zinc-950/20">
-                        {activeTab === 'operations' && (
-                            <SessionMonitor 
-                                title="Real-time Operational Stream"
-                            />
-                        )}
-                        {activeTab === 'explorer' && (
-                            <SessionExplorerPanel />
-                        )}
-                        {activeTab === 'audit' && (
-                            <CoAAuditLog />
-                        )}
+                    {/* 2. Main Workspace Table/Stream Card */}
+                    <div className="flex-1 flex flex-col bg-[#111113] border border-zinc-800/50 shadow-xl shadow-black/40 rounded">
+                        <div className="border-t border-zinc-800/30 flex-1">
+                            {activeTab === 'operations' && (
+                                <SessionMonitor 
+                                    title="Real-time Operational Stream"
+                                />
+                            )}
+                            {activeTab === 'explorer' && (
+                                <SessionExplorerPanel />
+                            )}
+                            {activeTab === 'audit' && (
+                                <CoAAuditLog />
+                            )}
+                        </div>
                     </div>
                 </div>
             </main>

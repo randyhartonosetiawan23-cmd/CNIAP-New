@@ -1,21 +1,20 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Overhauled SessionMonitor for maximum operational density
-// REASON  : Implement NOC-grade high-fidelity observability and industrial aesthetics
-// IMPACT  : Active Sessions table
-// REF     : NOC-OPERATIONAL-REDESIGN, WINBOX-UX-REDESIGN
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized SessionMonitor to use Carbon icons (Activity, Flash, Power, ChevronLeft, ChevronRight) and 4px rounded corners.
+// REASON  : Consistency with NAS visual layout system and CNIAP-wide standard.
+// IMPACT  : RADIUS Sessions monitor stream table.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
 
 "use client";
 
 import React, { useMemo, useState } from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { 
-    IconActivity as Activity, 
-    IconBolt as Bolt,
-    IconPower as Power,
-    IconChevronLeft,
-    IconChevronRight,
-    IconChevronRight as ChevronRight
-} from '@tabler/icons-react';
+    Activity, 
+    Flash,
+    Power,
+    ChevronLeft,
+    ChevronRight
+} from '@carbon/icons-react';
 import { useActiveSessions } from '@/hooks/useActiveSessions';
 import { formatBytes, formatDuration } from '@/lib/formatters';
 import type { ActiveSession } from '@/services/radius-api';
@@ -132,7 +131,7 @@ export function SessionMonitor({
     }, []);
 
     return (
-        <div className="bg-[#0c0c0e] border border-zinc-800/40 rounded-none overflow-hidden">
+        <div className="bg-transparent border-0 rounded overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2 bg-[#0f0f11] border-b border-zinc-800/60">
                 <div className="flex items-center gap-2">
                     <Activity className="w-4 h-4 text-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.2)]" />
@@ -149,7 +148,7 @@ export function SessionMonitor({
                                         setSelectedSessions([]);
                                     }
                                 }}
-                                className="px-3 py-1 bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/20 transition-all font-black text-[9px] uppercase tracking-widest"
+                                className="px-3 py-1 bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/20 transition-all font-black text-[9px] uppercase tracking-widest rounded"
                             >
                                 Terminate
                             </button>
@@ -177,20 +176,20 @@ export function SessionMonitor({
                     <div className="flex items-center gap-1 opacity-20 group-hover:opacity-100 transition-all duration-200">
                         <button 
                             onClick={() => handleBoost(s)}
-                            className="h-7 w-7 flex items-center justify-center text-zinc-500 hover:text-amber-400 hover:bg-zinc-800/50 transition-all"
+                            className="h-7 w-7 flex items-center justify-center text-zinc-500 hover:text-amber-400 hover:bg-zinc-800/50 transition-all rounded"
                             title="CoA Boost"
                         >
-                            <Bolt size={14} />
+                            <Flash size={14} />
                         </button>
                         <button 
                             onClick={() => handleDisconnect(s)}
-                            className="h-7 w-7 flex items-center justify-center text-zinc-500 hover:text-rose-500 hover:bg-zinc-800/50 transition-all"
+                            className="h-7 w-7 flex items-center justify-center text-zinc-500 hover:text-rose-500 hover:bg-zinc-800/50 transition-all rounded"
                             title="Terminate"
                         >
                             <Power size={14} />
                         </button>
                         <div className="w-px h-3 bg-zinc-800 mx-1" />
-                        <button className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-zinc-100 transition-all">
+                        <button className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-zinc-100 transition-all rounded">
                             <ChevronRight size={14} />
                         </button>
                     </div>
@@ -207,7 +206,7 @@ export function SessionMonitor({
                             <div className="flex items-center gap-2">
                                 <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">Density</span>
                                 <select 
-                                    className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded-sm focus:outline-none focus:border-zinc-700"
+                                    className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded focus:outline-none focus:border-zinc-700"
                                     value={pageSize}
                                     onChange={(e) => setPageSize(Number(e.target.value))}
                                 >
@@ -220,13 +219,13 @@ export function SessionMonitor({
 
                             <div className="flex items-center gap-1">
                                 <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                                    <IconChevronLeft size={16} />
+                                    <ChevronLeft size={16} />
                                 </button>
                                 <span className="text-[10px] font-mono font-bold text-zinc-400 px-2">
                                     01 <span className="text-zinc-700 mx-1">/</span> {Math.ceil(sessions.length / pageSize) || 1}
                                 </span>
                                 <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                                    <IconChevronRight size={16} />
+                                    <ChevronRight size={16} />
                                 </button>
                             </div>
                         </div>
@@ -236,4 +235,3 @@ export function SessionMonitor({
         </div>
     );
 }
-

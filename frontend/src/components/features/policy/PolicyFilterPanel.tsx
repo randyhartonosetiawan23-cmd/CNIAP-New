@@ -1,8 +1,8 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Created PolicyFilterPanel for consolidated rule filtering
-// REASON  : Consistency with NAS and RADIUS identity standards
-// IMPACT  : Policy Engine management interface UX
-// REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized border radius from rounded-sm to rounded (4px level 2 rounding) for Filter Chips and Apply buttons.
+// REASON  : Satisfy visual parity request with NAS operational dashboard.
+// IMPACT  : Policy Engine filter panel styling.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
 
 "use client";
 
@@ -100,7 +100,7 @@ export function PolicyFilterPanel({
                             </button>
                             <button 
                                 onClick={onClose}
-                                className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[10px] font-black uppercase tracking-widest transition-all rounded-sm border border-zinc-700"
+                                className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[10px] font-black uppercase tracking-widest transition-all rounded border border-zinc-700"
                             >
                                 Apply Parameters
                             </button>
@@ -117,7 +117,7 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
         <button
             onClick={onClick}
             className={cn(
-                "px-3 py-1.5 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all border",
+                "px-3 py-1.5 rounded text-[10px] font-bold uppercase tracking-wider transition-all border",
                 active 
                     ? "bg-zinc-100 border-zinc-100 text-zinc-950 shadow-[0_0_10px_rgba(255,255,255,0.1)]" 
                     : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"

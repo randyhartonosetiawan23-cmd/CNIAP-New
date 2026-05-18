@@ -1,8 +1,8 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Re-architected CoAAuditLog for maximum industrial density
-// REASON  : Consistency with NAS and RADIUS Identity modules; implement industrial aesthetics
-// IMPACT  : CoA Audit dashboard
-// REF     : NOC-UI-CONSISTENCY, WINBOX-UX-REDESIGN
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized CoAAuditLog to use Carbon icons (Server, User, Filter, History, Launch, ChevronLeft, ChevronRight) and 4px rounded corners.
+// REASON  : Consistency with NAS visual layout system and CNIAP-wide standard.
+// IMPACT  : RADIUS Sessions forensic CoA audit trail.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
 
 "use client";
 
@@ -10,14 +10,14 @@ import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCoALogs } from '@/services/radius-api';
 import { 
-    IconServer as Server,
-    IconUser as User,
-    IconFilter as Filter,
-    IconHistory as History,
-    IconExternalLink as ExternalLink,
-    IconChevronLeft,
-    IconChevronRight
-} from '@tabler/icons-react';
+    Network_2,
+    User,
+    Filter,
+    Time,
+    Launch,
+    ChevronLeft,
+    ChevronRight
+} from '@carbon/icons-react';
 import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
@@ -63,23 +63,23 @@ export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) 
     }, [currentYear]);
 
     return (
-        <div className="bg-[#0c0c0e] border border-zinc-800/60 flex flex-col overflow-hidden">
+        <div className="bg-transparent border-0 flex flex-col overflow-hidden">
             {/* Control Bar Header */}
             <div className="flex items-center justify-between px-4 py-2 bg-[#0f0f11] border-b border-zinc-800/60">
                 <div className="flex items-center gap-2">
-                    <History className="w-4 h-4 text-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.2)]" />
+                    <Time className="w-4 h-4 text-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.2)]" />
                     <span className="text-[11px] font-black text-zinc-400 tracking-widest uppercase">Forensic Audit Trail</span>
                 </div>
 
                 <div className="flex items-center gap-2">
                     <Filter className="w-3 h-3 text-zinc-600 mr-1" />
                     <Select value={selectedYear} onValueChange={setSelectedYear}>
-                        <SelectTrigger className="w-[80px] h-7 text-[10px] bg-zinc-950 border-zinc-800 rounded-sm font-black uppercase tracking-tighter">
+                        <SelectTrigger className="w-[80px] h-7 text-[10px] bg-zinc-950 border-zinc-800 rounded font-black uppercase tracking-tighter cursor-pointer">
                             <SelectValue placeholder="Year" />
                         </SelectTrigger>
-                        <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-300">
+                        <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-300 rounded shadow-2xl">
                             {years.map(y => (
-                                <SelectItem key={y.value} value={y.value} className="text-[10px] font-bold py-2 focus:bg-primary/10 focus:text-primary">
+                                <SelectItem key={y.value} value={y.value} className="text-[10px] font-bold py-2 focus:bg-primary/10 focus:text-primary rounded">
                                     {y.label}
                                 </SelectItem>
                             ))}
@@ -87,12 +87,12 @@ export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) 
                     </Select>
 
                     <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                        <SelectTrigger className="w-[100px] h-7 text-[10px] bg-zinc-950 border-zinc-800 rounded-sm font-black uppercase tracking-tighter">
+                        <SelectTrigger className="w-[100px] h-7 text-[10px] bg-zinc-950 border-zinc-800 rounded font-black uppercase tracking-tighter cursor-pointer">
                             <SelectValue placeholder="Month" />
                         </SelectTrigger>
-                        <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-300">
+                        <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-300 rounded shadow-2xl">
                             {months.map(m => (
-                                <SelectItem key={m.value} value={m.value} className="text-[10px] font-bold py-2 focus:bg-primary/10 focus:text-primary">
+                                <SelectItem key={m.value} value={m.value} className="text-[10px] font-bold py-2 focus:bg-primary/10 focus:text-primary rounded">
                                     {m.label}
                                 </SelectItem>
                             ))}
@@ -110,7 +110,7 @@ export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) 
                     </div>
                 ) : logs.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 gap-2">
-                        <History className="w-6 h-6 text-zinc-800" />
+                        <Time className="w-6 h-6 text-zinc-800" />
                         <span className="text-[11px] text-zinc-600 font-black uppercase tracking-widest">Zero Forensic Data Found</span>
                     </div>
                 ) : (
@@ -130,11 +130,11 @@ export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) 
                                         
                                         <div className="flex flex-col">
                                             <div className="flex items-center gap-2">
-                                                <span className="text-[11px] font-black text-zinc-200 uppercase tracking-tight">
+                                                <span className="text-[11px] font-bold text-zinc-200 uppercase tracking-tight">
                                                     {log.request_type.replace(/_/g, ' ')}
                                                 </span>
                                                 <span className={cn(
-                                                    "text-[9px] font-black px-1.5 py-0.5 rounded-[2px] border uppercase tracking-tighter",
+                                                    "text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-tighter",
                                                     isSuccess ? "text-emerald-500 border-emerald-500/20 bg-emerald-500/5" : 
                                                     isFailed ? "text-rose-500 border-rose-500/20 bg-rose-500/5" : 
                                                     "text-amber-500 border-amber-500/20 bg-amber-500/5"
@@ -147,7 +147,7 @@ export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) 
                                                     <User size={10} className="text-zinc-600" /> {log.username}
                                                 </span>
                                                 <span className="text-[10px] text-zinc-500 font-bold tabular-nums flex items-center gap-1">
-                                                    <Server size={10} className="text-zinc-600" /> {log.nas_ip}
+                                                    <Network_2 size={10} className="text-zinc-600" /> {log.nas_ip}
                                                 </span>
                                             </div>
                                         </div>
@@ -160,7 +160,7 @@ export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) 
                                             </span>
                                             <div className="flex items-center gap-3 mt-1">
                                                 {log.latency_ms && (
-                                                    <span className="text-[9px] text-zinc-600 font-black uppercase tracking-tighter">
+                                                    <span className="text-[9px] text-zinc-600 font-bold uppercase tracking-tighter">
                                                         {log.latency_ms.toFixed(0)}ms Latency
                                                     </span>
                                                 )}
@@ -169,8 +169,8 @@ export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) 
                                                 </span>
                                             </div>
                                         </div>
-                                        <button className="h-8 w-8 flex items-center justify-center text-zinc-600 hover:text-zinc-300 transition-colors opacity-0 group-hover:opacity-100">
-                                            <ExternalLink size={14} />
+                                        <button className="h-8 w-8 flex items-center justify-center text-zinc-600 hover:text-zinc-300 transition-colors opacity-0 group-hover:opacity-100 rounded">
+                                            <Launch size={14} />
                                         </button>
                                     </div>
 
@@ -189,26 +189,26 @@ export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) 
             {/* Footer */}
             <div className="h-10 px-4 bg-[#0c0c0e] border-t border-zinc-800/50 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                    <span className="text-[10px] text-zinc-600 font-black uppercase tracking-widest">
+                    <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">
                         Audit Stream: <span className="text-emerald-500">Active</span>
                     </span>
-                    <span className="text-[10px] text-zinc-700 font-black uppercase tracking-widest border-l border-zinc-800 pl-4">
+                    <span className="text-[10px] text-zinc-700 font-bold uppercase tracking-widest border-l border-zinc-800 pl-4">
                         Retention: 90D
                     </span>
                 </div>
                 <div className="flex items-center gap-4">
-                    <div className="text-[10px] font-black text-zinc-600 tabular-nums uppercase tracking-tighter">
+                    <div className="text-[10px] font-bold text-zinc-600 tabular-nums uppercase tracking-tighter">
                         Total {logs.length} Records
                     </div>
                     <div className="flex items-center gap-1 border-l border-zinc-800 pl-4">
-                        <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                            <IconChevronLeft size={16} />
+                        <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors rounded">
+                            <ChevronLeft size={16} />
                         </button>
                         <span className="text-[10px] font-mono font-bold text-zinc-400 px-2 uppercase tracking-tighter">
                             Page 01
                         </span>
-                        <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                            <IconChevronRight size={16} />
+                        <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors rounded">
+                            <ChevronRight size={16} />
                         </button>
                     </div>
                 </div>
@@ -216,4 +216,3 @@ export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) 
         </div>
     );
 }
-

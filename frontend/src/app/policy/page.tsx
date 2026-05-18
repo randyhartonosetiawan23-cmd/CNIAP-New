@@ -4,6 +4,12 @@
 // IMPACT  : Policy Engine management interface UX
 // REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized border radius from rounded-sm and rounded-none to rounded (4px level 2 rounding) in FeatureCard and TemplateCard.
+// REASON  : Parity with NAS visual layout system.
+// IMPACT  : Policy Engine landing elements styling.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
 'use client';
 
 import React, { useState, useCallback, useEffect } from "react";
@@ -117,7 +123,7 @@ export default function PolicyPage() {
     // Filter logic
     const filteredPolicies = policies.filter(p => {
         const matchesQuery = p.name.toLowerCase().includes(query.toLowerCase()) || 
-                            p.slug.toLowerCase().includes(query.toLowerCase());
+                             p.slug.toLowerCase().includes(query.toLowerCase());
         const matchesScope = filters.scopes.length === 0 || filters.scopes.includes(p.scope);
         const matchesEffect = filters.effects.length === 0 || filters.effects.includes(p.effect);
         return matchesQuery && matchesScope && matchesEffect;
@@ -136,7 +142,7 @@ export default function PolicyPage() {
     }
 
     return (
-        <div className="flex flex-col h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 overflow-hidden">
+        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
             <PolicyControlHeader 
                 query={query}
                 onQueryChange={setQuery}
@@ -158,20 +164,27 @@ export default function PolicyPage() {
                 onFiltersChange={setFilters}
             />
 
-            <main className="flex-1 overflow-auto relative">
+            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
                 <div className="flex flex-col min-h-full">
-                    <PolicyObservabilityGrid 
-                        stats={stats}
-                        loading={isLoading}
-                    />
-
-                    <div className="flex-1 bg-zinc-950/20">
-                        <PolicyTable 
-                            data={filteredPolicies}
+                    <section className="bg-[#0c0c0e]">
+                        <PolicyObservabilityGrid 
+                            stats={stats}
                             loading={isLoading}
-                            onEdit={(p) => { setEditingRule(p); setIsBuilderOpen(true); }}
-                            onRefresh={() => fetchData({ silent: true })}
                         />
+                    </section>
+
+                    {/* 2. Main Workspace */}
+                    <div className="flex-1 flex flex-col mt-2">
+                        <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
+                            <div className="border-t border-zinc-800/30">
+                                <PolicyTable 
+                                    data={filteredPolicies}
+                                    loading={isLoading}
+                                    onEdit={(p) => { setEditingRule(p); setIsBuilderOpen(true); }}
+                                    onRefresh={() => fetchData({ silent: true })}
+                                />
+                            </div>
+                        </div>
                     </div>
 
                     {/* Features & Templates Section - Industrial Integration */}
@@ -275,9 +288,9 @@ export default function PolicyPage() {
 
 function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
     return (
-        <div className="p-5 bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700 transition-all group rounded-sm">
+        <div className="p-5 bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700 transition-all group rounded">
             <div className="flex items-center gap-3 mb-3">
-                <div className="p-2 bg-zinc-950 rounded-sm border border-zinc-800 transition-colors group-hover:border-zinc-600">
+                <div className="p-2 bg-zinc-950 rounded border border-zinc-800 transition-colors group-hover:border-zinc-600">
                     {icon}
                 </div>
                 <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-100">{title}</h4>
@@ -291,7 +304,7 @@ function FeatureCard({ icon, title, description }: { icon: React.ReactNode; titl
 
 function TemplateCard({ title, description, onUse }: { title: string; description: string; onUse: () => void }) {
     return (
-        <div className="p-5 bg-zinc-900/20 border border-zinc-800/80 rounded-sm flex items-center justify-between gap-6 hover:bg-zinc-900/40 transition-colors">
+        <div className="p-5 bg-zinc-900/20 border border-zinc-800/80 rounded flex items-center justify-between gap-6 hover:bg-zinc-900/40 transition-colors">
             <div className="flex flex-col gap-1.5">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.15em] text-zinc-200">{title}</h4>
                 <p className="text-[10px] text-zinc-500 max-w-sm">{description}</p>
@@ -300,10 +313,10 @@ function TemplateCard({ title, description, onUse }: { title: string; descriptio
                 size="sm"
                 variant="outline"
                 onClick={onUse}
-                className="h-8 px-4 rounded-none border-zinc-700 hover:border-zinc-400 text-zinc-400 hover:text-zinc-100 transition-all active:scale-95 shrink-0"
+                className="h-8 px-4 rounded border-zinc-700 hover:border-zinc-400 text-zinc-400 hover:text-zinc-100 transition-all active:scale-95 shrink-0"
             >
                 <IconPlus size={14} className="mr-2" />
-                <span className="text-[9px] font-black uppercase tracking-widest">Apply Template</span>
+                <span className="text-[10px] font-black">Apply Template</span>
             </Button>
         </div>
     );

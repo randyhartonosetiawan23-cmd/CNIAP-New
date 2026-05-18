@@ -1,8 +1,8 @@
-// [2026-05-14] Antigravity
-// CHANGE  : Modernized SessionExplorerPanel for high-density forensic lookup
-// REASON  : User feedback: align UI/UX patterns, eliminate legacy code, enforce industrial aesthetics
-// IMPACT  : RADIUS Session Explorer tab
-// REF     : NOC-UI-CONSISTENCY, WINBOX-UX-REDESIGN
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized SessionExplorerPanel to use Carbon icons (WifiOff, Time, Server, User, Activity, ChevronLeft, ChevronRight) and 4px rounded corners.
+// REASON  : Consistency with NAS visual layout system and CNIAP-wide standard.
+// IMPACT  : RADIUS Sessions explorer lookup panel.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
 
 "use client";
 
@@ -11,14 +11,14 @@ import { useQuery } from '@tanstack/react-query';
 import { getActiveSessions } from '@/services/radius-api';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
-    IconWifiOff as WifiOff,
-    IconClock as Clock,
-    IconServer as Server,
-    IconUser as User,
-    IconActivity as Activity,
-    IconChevronLeft,
-    IconChevronRight
-} from '@tabler/icons-react';
+    WifiOff,
+    Time,
+    Network_2,
+    User,
+    Activity,
+    ChevronLeft,
+    ChevronRight
+} from '@carbon/icons-react';
 import { formatBytes, formatDuration } from '@/lib/formatters';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -85,7 +85,7 @@ export function SessionExplorerPanel() {
                     header: 'Gateway Ip',
                     cell: (s) => (
                         <div className="flex items-center gap-2">
-                            <Server size={12} className="text-zinc-600" />
+                            <Network_2 size={12} className="text-zinc-600" />
                             <span className="text-[11px] text-zinc-400 font-mono">{s.nas_ip_address}</span>
                         </div>
                     )
@@ -105,7 +105,7 @@ export function SessionExplorerPanel() {
                     header: 'Uptime',
                     cell: (s) => (
                         <div className="flex items-center gap-2">
-                            <Clock size={12} className="text-zinc-600" />
+                            <Time size={12} className="text-zinc-600" />
                             <span className="text-[11px] text-zinc-400 tabular-nums font-medium">
                                 {formatDuration(s.duration_seconds || 0)}
                             </span>
@@ -132,11 +132,11 @@ export function SessionExplorerPanel() {
     })), [sessions]);
 
     return (
-        <div className="bg-[#0c0c0e] border border-zinc-800/60 overflow-hidden">
+        <div className="bg-transparent border-0 overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2 bg-[#0f0f11] border-b border-zinc-800/60">
                 <div className="flex items-center gap-2">
                     <Activity className="w-4 h-4 text-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.2)]" />
-                    <h2 className="text-[11px] font-black text-zinc-400 tracking-widest uppercase tracking-widest">Forensic Lookup Grid</h2>
+                    <h2 className="text-[11px] font-black text-zinc-400 tracking-widest uppercase">Forensic Lookup Grid</h2>
                 </div>
                 <div className="text-[10px] font-bold text-zinc-600 tabular-nums uppercase tracking-tighter">
                     Sync: 30s • Operational
@@ -156,7 +156,7 @@ export function SessionExplorerPanel() {
                 actions={(s) => (
                     <button
                         onClick={() => handleDisconnect(s)}
-                        className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-rose-500 hover:bg-rose-500/10 transition-all opacity-0 group-hover:opacity-100"
+                        className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-rose-500 hover:bg-rose-500/10 transition-all opacity-0 group-hover:opacity-100 rounded"
                         title="Emergency Disconnect"
                     >
                         <WifiOff size={14} />
@@ -174,7 +174,7 @@ export function SessionExplorerPanel() {
                             <div className="flex items-center gap-2">
                                 <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">Density</span>
                                 <select 
-                                    className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded-sm focus:outline-none focus:border-zinc-700"
+                                    className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded focus:outline-none focus:border-zinc-700"
                                     value={pageSize}
                                     onChange={(e) => setPageSize(Number(e.target.value))}
                                 >
@@ -186,14 +186,14 @@ export function SessionExplorerPanel() {
                             </div>
 
                             <div className="flex items-center gap-1">
-                                <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                                    <IconChevronLeft size={16} />
+                                <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors rounded">
+                                    <ChevronLeft size={16} />
                                 </button>
                                 <span className="text-[10px] font-mono font-bold text-zinc-400 px-2">
                                     01 <span className="text-zinc-700 mx-1">/</span> {Math.ceil(sessions.length / pageSize) || 1}
                                 </span>
-                                <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
-                                    <IconChevronRight size={16} />
+                                <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors rounded">
+                                    <ChevronRight size={16} />
                                 </button>
                             </div>
                         </div>

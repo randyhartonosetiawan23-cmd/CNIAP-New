@@ -4,6 +4,12 @@
 // IMPACT  : Policy Engine management table presentation.
 // REF     : none
 
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Standardized border radius from rounded-sm to rounded (4px level 2 rounding) across all table cells, identity badges, and dropdowns.
+// REASON  : Satisfy visual parity request with NAS operational dashboard.
+// IMPACT  : Policy Engine management table styling.
+// REF     : BORDER-RADIUS-HARMONIZATION-2
+
 "use client";
 
 import React, { useState } from 'react';
@@ -41,7 +47,7 @@ export function PolicyTable({
             accessorKey: 'priority',
             sortable: true,
             cell: (p) => (
-                <div className="flex items-center justify-center w-7 h-7 bg-zinc-900 border border-zinc-800 rounded-sm text-[11px] font-mono font-bold text-zinc-400">
+                <div className="flex items-center justify-center w-7 h-7 bg-zinc-900 border border-zinc-800 rounded text-[11px] font-mono font-bold text-zinc-400">
                     {p.priority}
                 </div>
             )
@@ -52,7 +58,7 @@ export function PolicyTable({
             sortable: true,
             cell: (p) => (
                 <div className="flex items-center gap-3 group/identity min-w-[240px]">
-                    <div className="w-8 h-8 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 rounded-sm shadow-inner">
+                    <div className="w-8 h-8 bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 rounded shadow-inner">
                         <IconShieldLock size={14} className="text-zinc-500 group-hover/identity:text-zinc-300 transition-colors" />
                     </div>
                     <div className="flex flex-col overflow-hidden">
@@ -79,7 +85,7 @@ export function PolicyTable({
                 };
                 return (
                     <div className={cn(
-                        "px-2 py-0.5 border text-[9px] font-bold rounded-sm text-center w-fit uppercase tracking-wider",
+                        "px-2 py-0.5 border text-[9px] font-bold rounded text-center w-fit uppercase tracking-wider",
                         colors[p.scope] || colors['global']
                     )}>
                         {p.scope}
@@ -126,7 +132,7 @@ export function PolicyTable({
                         {p.is_active ? 'Operational' : 'Disabled'}
                     </span>
                     {p.ab_test_enabled && (
-                        <span className="px-1 py-0.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-black uppercase rounded-sm">A/B</span>
+                        <span className="px-1 py-0.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-black uppercase rounded">A/B</span>
                     )}
                 </div>
             )
@@ -144,7 +150,7 @@ export function PolicyTable({
             actions={(p) => (
                 <button
                     onClick={() => onEdit(p)}
-                    className="h-7 w-7 rounded-sm border border-zinc-800/80 bg-zinc-900/20 flex items-center justify-center hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors active:scale-90"
+                    className="h-7 w-7 rounded border border-zinc-800/80 bg-zinc-900/20 flex items-center justify-center hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors active:scale-90"
                     title="Edit Rule Configuration"
                 >
                     <IconSettings size={14} />
@@ -162,7 +168,7 @@ export function PolicyTable({
                         <div className="flex items-center gap-2">
                             <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-tighter">Density</span>
                             <select 
-                                className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded-sm focus:outline-none focus:border-zinc-700"
+                                className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded focus:outline-none focus:border-zinc-700"
                                 value={pageSize}
                                 onChange={(e) => setPageSize(Number(e.target.value))}
                             >

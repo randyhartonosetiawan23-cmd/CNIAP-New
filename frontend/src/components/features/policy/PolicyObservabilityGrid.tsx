@@ -1,8 +1,8 @@
 // [2026-05-18] engineer@sistem.id
-// CHANGE  : Standardized PolicyObservabilityGrid to use IBM Carbon icons (Security, Chemistry, Globe, Flash) to match NOC design systems.
-// REASON  : User requested complete visual parity across CNIAP interface.
-// IMPACT  : Policy Engine monitoring section aesthetics.
-// REF     : none
+// CHANGE  : Standardized PolicyObservabilityGrid to use bg-[#0c0c0e] and gap-2 spacing to match NAS Observability grid layout.
+// REASON  : User requested complete design parity with the NAS dashboard.
+// IMPACT  : Policy Engine monitoring grid container.
+// REF     : METRICS-MARGINS-SYMMETRY
 
 "use client";
 
@@ -26,7 +26,7 @@ export function PolicyObservabilityGrid({
     loading
 }: PolicyObservabilityGridProps) {
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-1.5 p-2 bg-transparent">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 bg-[#0c0c0e] gap-2">
             <TrendWidget 
                 title="Active Governance"
                 value={stats.active_rules}
