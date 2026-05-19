@@ -130,7 +130,7 @@ export function UserTable({
                 <div className="flex items-center justify-center">
                     <span className={cn(
                         "text-[10px] font-black font-mono px-2 py-0.5 rounded border border-zinc-800",
-                        (user.active_sessions || 0) > 0 ? "text-blue-400 bg-blue-500/5 border-blue-500/20" : "text-zinc-600 bg-zinc-900/50"
+                        (user.active_sessions || 0) > 0 ? "text-amber-500 bg-amber-500/5 border-amber-500/20" : "text-zinc-600 bg-zinc-900/50"
                     )}>
                         {(user.active_sessions || 0).toString().padStart(2, '0')}
                     </span>
@@ -212,7 +212,7 @@ export function UserTable({
                     <button
                         onClick={() => onDisconnect?.(user.username)}
                         disabled={!user.is_active}
-                        className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-zinc-800 disabled:opacity-20 transition-all rounded cursor-pointer"
+                        className="p-1.5 text-zinc-500 hover:text-amber-500 hover:bg-zinc-800 disabled:opacity-20 transition-all rounded cursor-pointer"
                         title="Quick Disconnect (CoA)"
                     >
                         <Zap size={14} />

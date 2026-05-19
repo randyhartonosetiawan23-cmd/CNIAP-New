@@ -101,7 +101,7 @@ export function UserConfigModal(props: UserConfigModalProps) {
 
     return (
         <Dialog open={props.isOpen} onOpenChange={(open) => !open && props.onClose()}>
-            <DialogContent className="max-w-4xl bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
+            <DialogContent className="max-w-4xl bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
                 <UserConfigModalContent key={contentKey} {...props} />
             </DialogContent>
         </Dialog>
@@ -223,17 +223,17 @@ function UserConfigModalContent({
     if (!isOpen) return null;
 
     return (
-        <div className="flex flex-col w-full h-[600px] max-h-[calc(90vh-40px)]">
+        <div className="flex flex-col w-full h-[410px]">
             <DialogTitle className="sr-only">
                 {editingUser ? `Edit identity: ${editingUser.username}` : 'Provision new identity'}
             </DialogTitle>
             
             {/* WinBox Title Bar */}
-            <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none shrink-0">
+            <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-800/50 select-none shrink-0">
                 <div className="flex items-center gap-2">
                     <div className={cn(
                         "w-5 h-5 bg-zinc-900 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner",
-                        editingUser && "animate-heartbeat text-emerald-500 border-emerald-500/20"
+                        editingUser && "text-emerald-500 border-emerald-500/20"
                     )}>
                         <UserAccess size={12} />
                     </div>
@@ -249,20 +249,20 @@ function UserConfigModalContent({
             </div>
  
             {/* Top Tab Bar - Folder Tab Style */}
-            <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
+            <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
                 {navTabs.map(tab => (
                     <button
                         key={tab.id}
                         type="button"
                         onClick={() => setActiveTab(tab.id)}
                         className={cn(
-                            "flex items-center gap-2.5 px-4 text-[11px] font-bold tracking-wide transition-colors rounded-t shrink-0 relative outline-none select-none cursor-pointer",
+                            "flex items-center gap-2 px-3 text-[11px] font-bold tracking-wide transition-colors rounded-t shrink-0 relative outline-none select-none cursor-pointer",
                             activeTab === tab.id
-                                ? "bg-[#0c0c0e] border border-zinc-800 border-b-transparent text-zinc-100 h-[32px] z-20 -mb-[1px]"
-                                : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20 h-[32px] -mb-[1px]"
+                                ? "bg-[#0c0c0e] border border-zinc-800 border-b-transparent text-zinc-100 h-[28px] z-20 -mb-[1px]"
+                                : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20 h-[28px] -mb-[1px]"
                         )}
                     >
-                        <span className={cn("transition-colors", activeTab === tab.id ? "text-sky-400" : "text-zinc-600")}>
+                        <span className={cn("transition-colors", activeTab === tab.id ? "text-amber-500" : "text-zinc-600")}>
                             {React.cloneElement(tab.icon as React.ReactElement<{ size?: number }>, { size: 12 })}
                         </span>
                         {tab.label}
@@ -357,8 +357,8 @@ function UserConfigModalContent({
                             {/* Access Policies Section - Merged and Tidied Up */}
                             <div className="pt-6 border-t border-zinc-900 space-y-4">
                                 <div className="flex items-center gap-3">
-                                    <Workspace size={14} className="text-sky-400" />
-                                    <span className="text-[10px] font-black tracking-wider text-sky-300">Access policies</span>
+                                    <Workspace size={14} className="text-amber-500" />
+                                    <span className="text-[10px] font-black tracking-wider text-amber-500">Access policies</span>
                                 </div>
                                 
                                 <IndustrialField 
@@ -601,25 +601,25 @@ function UserConfigModalContent({
                 </div>
 
                 {/* WinBox Style Action Buttons */}
-                <div className="h-[52px] bg-zinc-900 border-t border-zinc-800 px-6 flex items-center justify-end gap-2 shrink-0">
+                <div className="h-[48px] bg-zinc-900 border-t border-zinc-800/50 px-6 flex items-center justify-end gap-2 shrink-0">
                     <Button
                         onClick={handleClose}
                         disabled={isSubmitting}
-                        className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
+                        className="h-7 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
                     >
                         Cancel
                     </Button>
                     <Button
                         onClick={() => handleAction(true)}
                         isLoading={isSubmitting}
-                        className="h-8 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
+                        className="h-7 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
                     >
                         Apply
                     </Button>
                     <Button
                         onClick={() => handleAction(false)}
                         disabled={isSubmitting}
-                        className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] active:scale-95 cursor-pointer"
+                        className="h-7 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] active:scale-95 cursor-pointer"
                     >
                         OK
                     </Button>

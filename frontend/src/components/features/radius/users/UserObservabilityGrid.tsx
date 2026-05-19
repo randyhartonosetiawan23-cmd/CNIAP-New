@@ -1,7 +1,7 @@
 // [2026-05-18] engineer@sistem.id
-// CHANGE  : Re-architected container to bg-[#0c0c0e] with gap-2 and upgraded TrendWidget to utilize individual border border-zinc-800/40 and Level 2 (4px) rounded corners.
-// REASON  : User reported that RADIUS stats cards did not match NAS parity (which has separate rounded card blocks instead of a single pressed row with vertical dividing lines).
-// IMPACT  : RADIUS Users observability grid card separation, borders, and rounded corners.
+// CHANGE  : Standardized observability card background (bg-zinc-900), hover state (hover:bg-zinc-800), and grid container gaps with NasObservabilityGrid.
+// REASON  : User request: complete visual parity across all RADIUS workspaces.
+// IMPACT  : RADIUS Users observability grid card styles and layouts.
 // REF     : NOC-OPERATIONAL-REDSIGN, FLAT-CARD-TELEMETRY-PARITY
 
 "use client";
@@ -30,7 +30,7 @@ interface TrendWidgetProps {
 function TrendWidget({ title, value, change, negativeIsBad = false, icon, color, sparklineData, subInfo }: TrendWidgetProps) {
     const colors = {
         success: 'text-emerald-400',
-        info: 'text-blue-400',
+        info: 'text-amber-500',
         live: 'text-emerald-400',
         warning: 'text-amber-400',
         danger: 'text-rose-400',
@@ -39,7 +39,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
 
     const iconColors = {
         success: 'text-emerald-400/70',
-        info: 'text-blue-400/70',
+        info: 'text-amber-500/70',
         live: 'text-emerald-400/70',
         warning: 'text-amber-400/70',
         danger: 'text-rose-400/70',
@@ -55,7 +55,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
     };
 
     return (
-        <div className="bg-[#111113] border border-zinc-800/40 rounded p-3 flex flex-col gap-8 hover:bg-zinc-900 transition-all">
+        <div className="bg-zinc-900 border border-zinc-800/40 rounded p-3 flex flex-col gap-8 hover:bg-zinc-800 transition-all">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <span className={cn(
@@ -84,7 +84,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                         {value}
                     </span>
                     {subInfo && (
-                        <span className="text-[10px] text-zinc-500 tabular-nums font-bold">
+                        <span className="text-[10px] text-zinc-500 tabular-nums">
                             {subInfo}
                         </span>
                     )}
@@ -144,7 +144,7 @@ interface UserObservabilityGridProps {
 
 export function UserObservabilityGrid({ stats, telemetryTrend, authChange = "0.0", activeChange = "0.0" }: UserObservabilityGridProps) {
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-[#0c0c0e] gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-950 gap-1.5 sm:gap-2 p-1.5 sm:p-0">
             <TrendWidget
                 title="Identity Vault"
                 value={stats.total.toLocaleString()}

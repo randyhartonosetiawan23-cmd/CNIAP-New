@@ -69,6 +69,7 @@ export default function RadiusUsersPage() {
     const [isApiHealthy, setIsApiHealthy] = useState(true);
     const [lastSyncTime, setLastSyncTime] = useState<string>('Never');
     const [failedLoginCount, setFailedLoginCount] = useState(0);
+    const [refreshCadence, setRefreshCadence] = useState<'30' | '45' | '60'>('30');
 
     // [STATE] Telemetry Trend Data
     const [telemetryTrend, setTelemetryTrend] = useState({
@@ -361,10 +362,8 @@ export default function RadiusUsersPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2 overflow-hidden">
+        <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">
             <UserControlHeader 
-                query={filters.query}
-                onQueryChange={(q) => setFilters({ ...filters, query: q })}
                 onAddUser={openCreate}
                 onBatchImport={() => setIsImportModalOpen(true)}
                 onRefresh={() => {
@@ -372,11 +371,11 @@ export default function RadiusUsersPage() {
                     void fetchTrendData();
                 }}
                 onExport={() => {}} 
-                onFilterToggle={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
                 isApiHealthy={isApiHealthy}
                 lastSyncTime={lastSyncTime}
                 isRefreshing={isRefreshing}
-                activeFilterCount={activeFiltersCount}
+                refreshCadence={refreshCadence}
+                onRefreshCadenceChange={setRefreshCadence}
             />
 
             <UserFilterPanel 
@@ -387,10 +386,10 @@ export default function RadiusUsersPage() {
                 availableGroups={availableGroups}
             />
 
-            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
+            <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-zinc-950">
                 <div className="flex flex-col min-h-full">
                     {/* 1. Observability Grid */}
-                    <section className="bg-[#0c0c0e]">
+                    <section className="bg-zinc-950 border-b border-zinc-800/50">
                         <UserObservabilityGrid 
                             stats={stats}
                             telemetryTrend={telemetryTrend}
@@ -400,15 +399,54 @@ export default function RadiusUsersPage() {
                     </section>
                     
                     {/* 2. Main Workspace */}
-                    <div className="flex-1 flex flex-col mt-2">
-                        <div className="flex flex-col bg-[#111113] shadow-xl shadow-black/40">
+                    <div className="flex-1 flex flex-col">
+                        <div className="flex flex-col bg-zinc-950">
+                            {/* Contextual Toolbar */}
+                            <div className="flex items-center gap-2 px-3 py-2 border-b border-zinc-700/60 bg-zinc-950">
+                                {/* Search Input — full width priority */}
+                                <div className="relative flex-1 min-w-0 group">
+                                    <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-zinc-300 transition-colors" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input
+                                        id="user-table-search"
+                                        type="text"
+                                        placeholder="Search by identity, full name, or comment..."
+                                        className="w-full bg-zinc-900 border border-zinc-700 pl-7 pr-3 h-8 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 focus:bg-zinc-800 transition-all rounded"
+                                        value={filters.query}
+                                        onChange={(e) => setFilters({ ...filters, query: e.target.value })}
+                                    />
+                                </div>
+                                {/* Filter Toggle */}
+                                <button
+                                    onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
+                                    className="h-8 px-3 flex items-center gap-1.5 text-[11px] font-semibold border rounded transition-all shrink-0 relative"
+                                    style={{
+                                        color: isFilterPanelOpen ? 'rgb(228 228 231)' : 'rgb(161 161 170)',
+                                        background: isFilterPanelOpen ? 'rgba(161,161,170,0.12)' : 'rgba(39,39,42,0.6)',
+                                        borderColor: isFilterPanelOpen ? 'rgb(82 82 91)' : 'rgb(63 63 70)'
+                                    }}
+                                    title="Advanced filters"
+                                >
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    <span className="hidden sm:inline">Filter</span>
+                                    {((filters.statuses.length > 0 ? 1 : 0) + (filters.groups.length > 0 ? 1 : 0)) > 0 && (
+                                        <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
+                                            {(filters.statuses.length > 0 ? 1 : 0) + (filters.groups.length > 0 ? 1 : 0)}
+                                        </span>
+                                    )}
+                                </button>
+                                {/* Result count chip */}
+                                <span className="hidden sm:inline text-[10px] font-bold text-zinc-500 tabular-nums shrink-0 whitespace-nowrap">
+                                    {filteredUsers.length} identity{filteredUsers.length !== 1 ? 'ies' : ''}
+                                </span>
+                            </div>
+
                             <UserBulkActions
                                 selectedCount={selectedUsers.length}
                                 onAction={handleBulkAction}
                                 onClear={() => setSelectedUsers([])}
                                 loading={isRefreshing}
                             />
-                            <div className="border-t border-zinc-800/30">
+                            <div className="border-t border-zinc-800/30 overflow-x-auto">
                                 <UserTable
                                     data={filteredUsers}
                                     loading={loading}
@@ -418,7 +456,7 @@ export default function RadiusUsersPage() {
                                     onDisconnect={handleQuickDisconnect}
                                     selectedUsers={selectedUsers}
                                     onSelectionChange={setSelectedUsers}
-                                    hidePagination={false}
+                                    hidePagination={true}
                                 />
                             </div>
                         </div>

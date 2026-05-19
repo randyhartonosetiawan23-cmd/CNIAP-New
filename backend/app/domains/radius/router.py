@@ -14,6 +14,7 @@ from typing import Annotated, Any, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
+from fastapi.responses import Response
 from pydantic import BaseModel, SecretStr
 from sqlalchemy import case, func
 from sqlmodel import distinct, select
@@ -453,17 +454,22 @@ async def export_nas_xlsx(
         ) from e
 
 
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Added response_class=Response to template endpoint decorator.
+# REASON  : Defense-in-depth against StandardJSONResponse wrapping binary XLSX content as JSON,
+#           which causes corrupt files on client download. response_class=Response is explicit and certain.
+# IMPACT  : NAS import template endpoint binary response integrity.
+# REF     : none
 @router.get(
     "/nas/import/template",
     summary="Download NAS Import Template",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+    response_class=Response,
 )
 async def get_nas_import_template(
     format: Literal["csv", "xlsx"] = "xlsx",
 ) -> Any:
     """Get sample template for bulk NAS import (CSV or XLSX)."""
-    from fastapi.responses import Response
-
     from app.domains.radius.services.nas_import_service import (
         nas_import_service,
     )
@@ -1235,7 +1241,7 @@ async def delete_radius_user(
 
 @router.post(
     "/users/import",
-    summary="Bulk Import Users (CSV)",
+    summary="Bulk Import Users (CSV/XLSX)",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
 )
 async def import_users_csv(
@@ -1249,38 +1255,26 @@ async def import_users_csv(
         Query(description="Skip existing users instead of error"),
     ] = True,
 ) -> ImportResult:
-    """Bulk import RADIUS users from CSV file.
+    """Bulk import RADIUS users from CSV or XLSX file.
 
-    CSV Format:
-    ```
+    [CSV Format]:
     username,password,groups,comment
     john.doe,Pass1234,mahasiswa,Angkatan 2024
-    jane.doe,Pass5678,"mahasiswa,premium",Beasiswa
-    ```
 
-    - **username**: Required, 3-64 chars, alphanumeric + . _ - @
-    - **password**: Required, min 8 chars, must have letter + digit
-    - **groups**: Optional, comma-separated (quote if multiple)
-    - **comment**: Optional, max 200 chars
+    [XLSX Format]:
+    Same columns as CSV in the first sheet.
     """
     from app.domains.radius.services.import_service import import_service
 
-    # Validate file type
-    if not file.filename or not file.filename.endswith(".csv"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File must be a CSV file (.csv extension)",
-        )
+    filename = file.filename or ""
+    is_xlsx = filename.endswith(".xlsx")
+    is_csv = filename.endswith(".csv")
 
-    # Read file content
-    try:
-        content = await file.read()
-        csv_content = content.decode("utf-8")
-    except UnicodeDecodeError as e:
+    if not is_xlsx and not is_csv:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File must be UTF-8 encoded",
-        ) from e
+            detail="File must be a CSV (.csv) or XLSX (.xlsx) file",
+        )
 
     # Audit logging BEFORE import
     await audit_service.log_action(
@@ -1291,40 +1285,66 @@ async def import_users_csv(
         entity_type="RadiusUser",
         entity_id="bulk",
         ip_address=request_context.get("client_ip"),
-        details={"filename": file.filename, "skip_duplicates": skip_duplicates},
+        details={"filename": filename, "skip_duplicates": skip_duplicates},
     )
 
     # Perform import
-    return await import_service.import_users_from_csv(
-        session,
-        csv_content=csv_content,
-        skip_duplicates=skip_duplicates,
-        created_by=current_user.username,
-    )
+    if is_xlsx:
+        content = await file.read()
+        return await import_service.import_users_from_xlsx(
+            session,
+            file_content=content,
+            skip_duplicates=skip_duplicates,
+            created_by=current_user.username,
+        )
+    else:
+        try:
+            content = await file.read()
+            csv_content = content.decode("utf-8")
+        except UnicodeDecodeError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="CSV file must be UTF-8 encoded",
+            ) from e
+
+        return await import_service.import_users_from_csv(
+            session,
+            csv_content=csv_content,
+            skip_duplicates=skip_duplicates,
+            created_by=current_user.username,
+        )
 
 
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Added response_class=Response to user template endpoint decorator.
+# REASON  : Defense-in-depth against StandardJSONResponse wrapping binary XLSX content as JSON.
+# IMPACT  : User import template endpoint binary response integrity.
+# REF     : none
 @router.get(
     "/users/import/template",
-    summary="Download Import Template",
+    summary="Download Import Template (CSV/XLSX)",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+    response_class=Response,
 )
-async def get_import_template() -> Any:
-    """Get sample CSV template for bulk user import.
-
-    Returns a CSV file with headers and example rows.
-    """
-    from fastapi.responses import Response
-
+async def get_import_template(
+    format: Literal["csv", "xlsx"] = "xlsx",
+) -> Any:
+    """Get sample template for bulk user import (CSV or XLSX)."""
     from app.domains.radius.services.import_service import import_service
 
-    csv_content = import_service.generate_sample_csv()
+    if format == "xlsx":
+        content = import_service.generate_sample_xlsx()
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        filename = "user_import_template.xlsx"
+    else:
+        content = import_service.generate_sample_csv()
+        media_type = "text/csv"
+        filename = "user_import_template.csv"
 
     return Response(
-        content=csv_content,
-        media_type="text/csv",
-        headers={
-            "Content-Disposition": "attachment; filename=user_import_template.csv",
-        },
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

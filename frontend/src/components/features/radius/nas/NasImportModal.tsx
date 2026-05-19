@@ -1,4 +1,10 @@
 // [2026-05-18] engineer@sistem.id
+// CHANGE  : Polished borders to border-zinc-800/80 globally, brightened template buttons with hover:border-zinc-500, improved guidelines readability to text-[9.5px], and standardized action button fonts to text-[11px] for premium high-fidelity finish.
+// REASON  : Satisfies user request to polish the import component to make it look even neater and highly refined.
+// IMPACT  : NAS bulk asset import modal, template actions, and layout behavior.
+// REF     : NAS-IMPORT-MODAL-POLISH
+
+// [2026-05-18] engineer@sistem.id
 // CHANGE  : Combined Bulk Import and Import Templates tabs into a highly compact, side-by-side 2-column layout in a single tab. Harmonized top tab header design to folder-tab geometry for total visual consistency. Brightened the dashed dropzone border colors.
 // REASON  : Satisfies user requests for UI/UX consistency, tab consolidation, layout compactness, and brighter dashed borders.
 // IMPACT  : NAS bulk asset import modal, template actions, and layout behavior.
@@ -147,7 +153,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-lg shadow-black/60 rounded-none sm:rounded [&>button]:hidden sm:my-8 max-h-screen sm:max-h-[90vh] duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2">
+            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-lg shadow-black/60 rounded-none sm:rounded [&>button]:hidden sm:my-8 max-h-screen sm:max-h-[90vh] duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2">
                 <DialogTitle className="sr-only">Infrastructure Orchestration</DialogTitle>
                 
                 {/* WinBox Title Bar */}
@@ -230,7 +236,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                         }
                                                     }}
                                                     className={cn(
-                                                        "relative group cursor-pointer border border-dashed transition-all p-5 flex flex-col items-center gap-3 rounded",
+                                                        "relative group cursor-pointer border border-dashed transition-all p-5 flex flex-col items-center gap-3 rounded outline-none focus-within:ring-1 focus-within:ring-zinc-500/50",
                                                         file ? "border-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10" : 
                                                         isDragging ? "border-sky-400 bg-sky-500/5" :
                                                         "border-zinc-500 bg-black/20 hover:bg-black/40 hover:border-zinc-300"
@@ -264,7 +270,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                     </div>
                                                 </div>
 
-                                                <div className="p-3 bg-black/40 border border-zinc-900 flex items-center gap-3 rounded">
+                                                <div className="p-3 bg-black/40 border border-zinc-800/50 flex items-center gap-3 rounded">
                                                     {/* [2026-05-18] engineer@sistem.id
                                                         CHANGE  : Upgraded Checkbox component to size='sm' with custom boxClassName and checkClassName overrides.
                                                         REASON  : Fix default loud blue styling and outer layout squishing by letting the custom component handle size, using a premium zinc-300 fill on check with dark check icon.
@@ -288,7 +294,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                             </div>
 
                                             {/* Right Panel: Templates & Guidelines (col-span-2) */}
-                                            <div className="col-span-2 space-y-4 border-l border-zinc-900 pl-5">
+                                            <div className="col-span-2 space-y-4 border-l border-zinc-900/80 pl-5">
                                                 <div className="space-y-1">
                                                     <h3 className="text-[12px] font-bold text-zinc-100 tracking-tight">Import Templates</h3>
                                                     <p className="text-[11px] text-zinc-500 font-medium">Download standardized schemas.</p>
@@ -298,7 +304,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                     <button 
                                                         type="button"
                                                         onClick={() => handleDownloadTemplate('xlsx')}
-                                                        className="p-2.5 bg-black/40 border border-zinc-950 hover:border-zinc-800 hover:bg-black/60 transition-all flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
+                                                        className="p-2.5 bg-black/40 border border-zinc-800 hover:border-zinc-500 hover:bg-zinc-900/50 transition-all flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
                                                     >
                                                         <div className="w-8 h-8 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 group-hover:text-emerald-500 group-hover:border-emerald-500/20 transition-all rounded shrink-0">
                                                             <List size={16} />
@@ -312,7 +318,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                     <button 
                                                         type="button"
                                                         onClick={() => handleDownloadTemplate('csv')}
-                                                        className="p-2.5 bg-black/40 border border-zinc-950 hover:border-zinc-800 hover:bg-black/60 transition-all flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
+                                                        className="p-2.5 bg-black/40 border border-zinc-800 hover:border-zinc-500 hover:bg-zinc-900/50 transition-all flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
                                                     >
                                                         <div className="w-8 h-8 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 group-hover:text-sky-500 group-hover:border-sky-500/20 transition-all rounded shrink-0">
                                                             <List size={16} />
@@ -324,13 +330,13 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                     </button>
                                                 </div>
 
-                                                <div className="p-3 bg-sky-500/5 border border-sky-500/10 flex gap-2 rounded">
-                                                     <div className="p-1 bg-sky-500/10 h-fit rounded text-sky-500 shrink-0">
+                                                <div className="p-3 bg-amber-500/5 border border-amber-500/10 flex gap-2 rounded">
+                                                     <div className="p-1 bg-amber-500/10 h-fit rounded text-amber-500 shrink-0">
                                                          <Idea size={12} />
                                                      </div>
                                                      <div className="space-y-0.5 text-left">
-                                                         <h5 className="text-[9px] font-black text-sky-500 uppercase tracking-wider block">Guidance</h5>
-                                                         <p className="text-[9px] text-zinc-400 font-bold leading-normal">
+                                                         <h5 className="text-[9px] font-black text-amber-500 uppercase tracking-wider block">Guidance</h5>
+                                                         <p className="text-[9.5px] text-zinc-400 font-medium leading-normal">
                                                              The registry enforces unique constraints on NAS IP addresses to prevent routing conflicts.
                                                          </p>
                                                      </div>
@@ -400,7 +406,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         <p className="text-[11px] text-zinc-500 font-medium">Extract the current state of the infrastructure registry for offline analysis or backup.</p>
                                     </div>
 
-                                    <div className="p-8 bg-black/40 border border-zinc-900 flex flex-col items-center gap-4 rounded">
+                                    <div className="p-8 bg-black/40 border border-zinc-800 flex flex-col items-center gap-4 rounded">
                                         <div className="w-10 h-10 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 rounded">
                                             <Export size={18} />
                                         </div>
@@ -412,21 +418,21 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         </div>
                                         <Button 
                                             onClick={handleExport}
-                                            className="h-8 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[10px] px-6 rounded shadow-md border border-zinc-300/25 transition-all active:scale-[0.98]"
+                                            className="h-8 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-6 rounded shadow-md border border-zinc-300/25 transition-all active:scale-[0.98]"
                                         >
                                             Generate XLSX Manifest
                                         </Button>
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-3">
-                                         <div className="p-3 bg-black/40 border border-zinc-900 flex items-center gap-3 rounded">
+                                         <div className="p-3 bg-black/40 border border-zinc-800/50 flex items-center gap-3 rounded">
                                              <Checkmark size={14} className="text-emerald-500 shrink-0" />
                                              <div className="space-y-0.5 text-left">
                                                  <span className="text-[9.5px] font-black text-zinc-300 leading-none block uppercase tracking-wider">Telemetry Included</span>
                                                  <span className="text-[9px] text-zinc-500 font-bold leading-normal">Node health, active sessions & latency parameters</span>
                                              </div>
                                          </div>
-                                         <div className="p-3 bg-black/40 border border-zinc-900 flex items-center gap-3 rounded">
+                                         <div className="p-3 bg-black/40 border border-zinc-800/50 flex items-center gap-3 rounded">
                                              <Warning size={14} className="text-rose-500 shrink-0" />
                                              <div className="space-y-0.5 text-left">
                                                  <span className="text-[9.5px] font-black text-zinc-300 leading-none block uppercase tracking-wider">Security Masking</span>

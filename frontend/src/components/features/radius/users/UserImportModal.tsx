@@ -1,6 +1,6 @@
 // [2026-05-18] engineer@sistem.id
-// CHANGE  : Re-architected UserImportModal to use a flat top tab bar (folder tab style), Carbon icons, Level 2 roundings (4px), and sentence-casing.
-// REASON  : Complete parity with NAS inventory import modal layout, high density, and styling standards.
+// CHANGE  : Refactored UserImportModal to use folder-tab geometry, max-w-2xl dialog content, skipDuplicates checkbox, and server-side importUsersBulk CSV API.
+// REASON  : Achieves absolute layout and parity consistency with NasImportModal, moving identity validation and duplicate protection logic completely server-side.
 // IMPACT  : RADIUS bulk provisioning, templates, and export operations modal.
 // REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN, BORDER-RADIUS-HARMONIZATION-2
 
@@ -14,17 +14,19 @@ import {
     DialogTitle,
 } from "@/components/ui/Dialog";
 import { Button } from '@/components/ui/Button';
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Label } from "@/components/ui/Label";
 import {
     Checkmark,
-    Catalog,
+    DocumentImport as Import,
+    DocumentExport as Export,
+    UserAccess,
     List,
     Idea,
     Close,
-    Download,
-    Warning,
-    UserAccess
+    Warning
 } from '@carbon/icons-react';
-import { bulkCreateRadiusUsers, getRadiusUsers, type RadiusUserCreatePayload } from '@/services/radius-api';
+import { importUsersBulk, getUserImportTemplate, getRadiusUsers } from '@/services/radius-api';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
 
@@ -35,57 +37,51 @@ interface UserImportModalProps {
 }
 
 interface ImportResult {
-    created: string[];
-    failed: { username: string; reason: string }[];
-    total_processed: number;
+    total_rows: number;
+    created: number;
+    skipped: number;
+    failed: number;
+    errors: Array<{ row: number; username: string; error: string }>;
 }
 
 export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalProps) {
     const [file, setFile] = useState<File | null>(null);
     const [isUploading, setIsUploading] = useState(false);
+    const [skipDuplicates, setSkipDuplicates] = useState(true);
     const [result, setResult] = useState<ImportResult | null>(null);
-    const [activeTab, setActiveTab] = useState<'import' | 'export' | 'templates'>('import');
     const [isDragging, setIsDragging] = useState(false);
+    const [activeTab, setActiveTab] = useState<'import' | 'export'>('import');
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const { showSuccess, showError } = useToast();
+    const { showSuccess, showError, showInfo } = useToast();
+
+    // Reset when modal opens or closes
+    if (isOpen && !prevIsOpen) {
+        setPrevIsOpen(true);
+        setFile(null);
+        setResult(null);
+        setIsDragging(false);
+        setActiveTab('import');
+    } else if (!isOpen && prevIsOpen) {
+        setPrevIsOpen(false);
+        setFile(null);
+        setResult(null);
+        setIsDragging(false);
+        setActiveTab('import');
+    }
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];
         if (!selectedFile) return;
 
         const isCSV = selectedFile.name.endsWith('.csv');
-        if (isCSV) {
+        const isXLSX = selectedFile.name.endsWith('.xlsx');
+        if (isCSV || isXLSX) {
             setFile(selectedFile);
             setResult(null);
         } else {
-            showError('Invalid Format', 'Please upload a valid CSV manifest for identities.');
+            showError('Invalid Format', 'Please upload a valid CSV or XLSX manifest for identities.');
         }
-    };
-
-    const parseCSV = async (file: File): Promise<RadiusUserCreatePayload[]> => {
-        const text = await file.text();
-        const lines = text.split(/\r?\n/);
-        const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
-        
-        const users: RadiusUserCreatePayload[] = [];
-        for (let i = 1; i < lines.length; i++) {
-            if (!lines[i].trim()) continue;
-            const values = lines[i].split(",").map(v => v.trim());
-            const user: Record<string, string> = {};
-            headers.forEach((header, index) => {
-                user[header] = values[index];
-            });
-            
-            if (user.username && user.password) {
-                users.push({
-                    username: user.username,
-                    password: user.password,
-                    comment: user.comment || "",
-                    groups: user.groups ? user.groups.split(";").map((g: string) => g.trim()) : []
-                });
-            }
-        }
-        return users;
     };
 
     const handleUpload = async () => {
@@ -93,21 +89,16 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
 
         setIsUploading(true);
         try {
-            const users = await parseCSV(file);
-            if (users.length === 0) {
-                showError('Empty Manifest', 'No valid identity records found in CSV.');
-                setIsUploading(false);
-                return;
-            }
-
-            const response = await bulkCreateRadiusUsers({ users });
+            const response = await importUsersBulk(file, skipDuplicates);
             setResult(response);
             
-            if (response.created.length > 0) {
-                showSuccess('Provisioning Successful', `Established ${response.created.length} identities in vault.`);
+            if (response.created > 0) {
+                showSuccess('Provisioning Successful', `Successfully provisioned ${response.created} identities.`);
                 onSuccess();
-            } else if (response.failed.length > 0) {
+            } else if (response.errors.length > 0) {
                 showError('Provisioning Exceptions', 'Bulk ingestion completed with critical exceptions.');
+            } else if (response.skipped > 0) {
+                showInfo('Manifest Processed', `Processed file. ${response.skipped} items were skipped (duplicates).`);
             }
         } catch (err) {
             showError('Operation Failed', (err as Error).message || 'Failed to process identity manifest.');
@@ -116,23 +107,8 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
         }
     };
 
-    const handleDownloadTemplate = () => {
-        const headers = ["username", "password", "groups", "comment"];
-        const examples = [
-            ["john.doe", "Pass1234", "standard", "NOC Admin"],
-            ["jane.smith", "SecurePass789", "premium;staff", "Technical Lead"]
-        ];
-        
-        const csvContent = [headers, ...examples].map(row => row.join(",")).join("\n");
-        const blob = new Blob([csvContent], { type: 'text/csv' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'user_import_template.csv';
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
+    const handleDownloadTemplate = (format: 'csv' | 'xlsx') => {
+        getUserImportTemplate(format).catch(() => showError('Template Error', 'Failed to retrieve template manifest.'));
     };
 
     const handleExport = async () => {
@@ -156,8 +132,12 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
             a.download = `identity_vault_export_${timestamp}.csv`;
             document.body.appendChild(a);
             a.click();
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
+            
+            // Delay revocation to prevent corruption in some browsers
+            setTimeout(() => {
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            }, 100);
             
             showSuccess('Export Successful', 'Identity registry extracted to CSV.');
         } catch {
@@ -166,56 +146,55 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
     };
 
     const navTabs = [
-        { id: 'import', label: 'Batch provisioning', icon: <Catalog size={14} /> },
-        { id: 'templates', label: 'Identity schemas', icon: <List size={14} /> },
-        { id: 'export', label: 'Vault export', icon: <Download size={14} /> }
+        { id: 'import', label: 'Bulk Import', icon: <Import size={14} /> },
+        { id: 'export', label: 'Registry Export', icon: <Export size={14} /> }
     ];
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-4xl bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
+            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-lg shadow-black/60 rounded-none sm:rounded [&>button]:hidden sm:my-8 max-h-screen sm:max-h-[90vh] duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2">
                 <DialogTitle className="sr-only">Identity Orchestration</DialogTitle>
                 
                 {/* WinBox Title Bar */}
                 <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
-                        <div className="w-5 h-5 bg-zinc-800 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner">
-                            <UserAccess size={12} />
+                        <div className="w-5 h-5 bg-zinc-900 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-800 shadow-inner">
+                            <UserAccess size={12} className="stroke-[2.5px]" />
                         </div>
                         <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
-                            Identity orchestration: Registry maintenance
+                            Identity Registry Maintenance: Bulk Import
                         </span>
                     </div>
                     <div className="flex items-center gap-1">
-                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded cursor-pointer">
+                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group">
                             <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
                         </DialogClose>
                     </div>
                 </div>
 
-                <div className="flex flex-col h-[540px] max-h-[calc(90vh-40px)]">
-                    {/* Top Tab Bar - Perfectly consistent with NasImportModal */}
-                    <div className="bg-[#0c0c0e] border-b border-zinc-900 px-4 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
+                <div className="flex flex-col h-screen sm:h-[410px] max-h-screen sm:max-h-[calc(90vh-40px)]">
+                    {/* Top Tab Bar - Premium Folder Tab Geometry (consistent with NasRegistrationModal) */}
+                    <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
                         {navTabs.map(tab => (
                             <button
                                 key={tab.id}
                                 type="button"
                                 onClick={() => {
-                                    setActiveTab(tab.id as 'import' | 'export' | 'templates');
+                                    setActiveTab(tab.id as 'import' | 'export');
                                     if (tab.id !== 'import') {
                                         setResult(null);
-                                        setFile(null); // reset file when leaving import tab
+                                        setFile(null);
                                     }
                                 }}
                                 className={cn(
-                                    "flex items-center gap-2.5 px-3.5 py-1.5 text-[11.5px] font-semibold tracking-tight transition-all rounded-md shrink-0 active:scale-[0.98] cursor-pointer",
+                                    "flex items-center gap-2.5 px-4 text-[11px] font-bold tracking-wide transition-colors rounded-t shrink-0 relative outline-none select-none",
                                     activeTab === tab.id
-                                        ? "bg-zinc-800/80 border border-zinc-700/50 text-zinc-100"
-                                        : "border border-transparent text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/50"
+                                        ? "bg-[#0c0c0e] border border-zinc-800 border-b-transparent text-zinc-100 h-[32px] z-20 -mb-[1px]"
+                                        : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20 h-[32px] -mb-[1px]"
                                 )}
                             >
-                                <span className={cn("transition-colors", activeTab === tab.id ? "text-sky-500" : "text-zinc-600")}>
-                                    {React.cloneElement(tab.icon as React.ReactElement<{ size?: number }>, { size: 12 })}
+                                <span className={cn("transition-colors", activeTab === tab.id ? "text-zinc-100" : "text-zinc-600")}>
+                                    {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; stroke?: number }>, { size: 12 })}
                                 </span>
                                 {tab.label}
                             </button>
@@ -224,119 +203,183 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
 
                     {/* Content Area */}
                     <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden relative">
-                        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+                        <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
                             {activeTab === 'import' && (
-                                <div className="space-y-6">
+                                <div className="space-y-4">
                                     {!result ? (
-                                        <>
-                                            <div className="space-y-1">
-                                                <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Batch provisioning protocol</h3>
-                                                <p className="text-[11px] text-zinc-500 font-medium">Upload identity manifests in CSV format for automated RADIUS provisioning.</p>
-                                            </div>
-
-                                            <div
-                                                onClick={() => fileInputRef.current?.click()}
-                                                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                                                onDragEnter={(e) => { e.preventDefault(); setIsDragging(true); }}
-                                                onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }}
-                                                onDrop={(e) => {
-                                                    e.preventDefault();
-                                                    setIsDragging(false);
-                                                    const droppedFile = e.dataTransfer.files?.[0];
-                                                    if (!droppedFile) return;
-                                                    const isCSV = droppedFile.name.endsWith('.csv');
-                                                    if (isCSV) {
-                                                        setFile(droppedFile);
-                                                        setResult(null);
-                                                    } else {
-                                                        showError('Invalid Format', 'Please upload a valid CSV manifest for identities.');
-                                                    }
-                                                }}
-                                                className={cn(
-                                                    "relative group cursor-pointer border-2 border-dashed transition-all p-12 flex flex-col items-center gap-4 rounded",
-                                                    file ? "border-emerald-500/30 bg-emerald-500/5" : 
-                                                    isDragging ? "border-blue-500/50 bg-blue-500/5" :
-                                                    "border-zinc-800 bg-zinc-900/20 hover:bg-zinc-900/40 hover:border-zinc-700"
-                                                )}
-                                            >
-                                                <input
-                                                    type="file"
-                                                    ref={fileInputRef}
-                                                    onChange={handleFileChange}
-                                                    accept=".csv"
-                                                    className="hidden"
-                                                />
-                                                
-                                                <div className={cn(
-                                                    "w-16 h-16 rounded flex items-center justify-center transition-transform group-hover:scale-110",
-                                                    file ? "bg-emerald-500/20 text-emerald-500" : "bg-zinc-900 text-zinc-500"
-                                                )}>
-                                                    {file ? <Checkmark className="w-8 h-8" /> : <Catalog className="w-8 h-8" />}
-                                                </div>
-
-                                                <div className="flex flex-col items-center text-center gap-1">
-                                                    <span className="text-[12px] font-bold text-zinc-100">
-                                                        {file ? file.name : "Select identity manifest"}
-                                                    </span>
-                                                    <span className="text-[10px] text-zinc-500 font-medium max-w-[240px]">
-                                                        {file 
-                                                            ? `Ready for ingestion (${(file.size / 1024).toFixed(1)} KB)`
-                                                            : "Drag and drop or browse for CSV identity file"
-                                                        }
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div className="p-5 bg-zinc-900/50 border border-zinc-800 flex gap-4 rounded">
-                                                <div className="p-2 bg-zinc-800 h-fit rounded">
-                                                    <Idea className="w-4 h-4 text-amber-500" />
-                                                </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-5 gap-5">
+                                            {/* Left Panel: Dropzone & settings (col-span-3) */}
+                                            <div className="col-span-3 space-y-4">
                                                 <div className="space-y-1">
-                                                    <span className="text-[11px] font-bold text-zinc-100">Manifest Standard</span>
-                                                    <p className="text-[10px] text-zinc-500 leading-relaxed font-medium">
-                                                        Required headers: <code className="text-emerald-400 font-mono">username, password, groups, comment</code>. 
-                                                        Multiple groups should be semicolon-separated (e.g. &quot;vip;staff&quot;).
-                                                    </p>
+                                                    <h3 className="text-[12px] font-bold text-zinc-100 tracking-tight">Bulk Asset Ingestion</h3>
+                                                    <p className="text-[11px] text-zinc-500 font-medium">Upload identity manifests in CSV or XLSX format.</p>
+                                                </div>
+
+                                                <div
+                                                    onClick={() => fileInputRef.current?.click()}
+                                                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                                                    onDragEnter={(e) => { e.preventDefault(); setIsDragging(true); }}
+                                                    onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }}
+                                                    onDrop={(e) => {
+                                                        e.preventDefault();
+                                                        setIsDragging(false);
+                                                        const droppedFile = e.dataTransfer.files?.[0];
+                                                        if (!droppedFile) return;
+                                                        const isCSV = droppedFile.name.endsWith('.csv');
+                                                        const isXLSX = droppedFile.name.endsWith('.xlsx');
+                                                        if (isCSV || isXLSX) {
+                                                            setFile(droppedFile);
+                                                            setResult(null);
+                                                        } else {
+                                                            showError('Invalid Format', 'Please upload a valid CSV or XLSX manifest.');
+                                                        }
+                                                    }}
+                                                    className={cn(
+                                                        "relative group cursor-pointer border border-dashed transition-all p-5 flex flex-col items-center gap-3 rounded outline-none focus-within:ring-1 focus-within:ring-zinc-500/50",
+                                                        file ? "border-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10" : 
+                                                        isDragging ? "border-sky-400 bg-sky-500/5" :
+                                                        "border-zinc-500 bg-black/20 hover:bg-black/40 hover:border-zinc-300"
+                                                    )}
+                                                >
+                                                    <input
+                                                        type="file"
+                                                        ref={fileInputRef}
+                                                        onChange={handleFileChange}
+                                                        accept=".csv,.xlsx"
+                                                        className="hidden"
+                                                    />
+                                                    
+                                                    <div className={cn(
+                                                        "w-10 h-10 rounded flex items-center justify-center transition-transform group-hover:scale-110",
+                                                        file ? "bg-emerald-500/20 text-emerald-500" : "bg-zinc-900 border border-zinc-800/50 text-zinc-400"
+                                                    )}>
+                                                         {file ? <Checkmark size={18} /> : <Import size={18} />}
+                                                     </div>
+
+                                                     <div className="flex flex-col items-center text-center gap-0.5">
+                                                         <span className="text-[11px] font-bold text-zinc-200 truncate max-w-[200px]">
+                                                             {file ? file.name : "Select identity manifest"}
+                                                         </span>
+                                                         <span className="text-[9.5px] text-zinc-500 font-medium">
+                                                             {file 
+                                                                 ? `Ready for ingestion (${(file.size / 1024).toFixed(1)} KB)`
+                                                                 : "Drag & drop or browse for CSV/XLSX assets"
+                                                             }
+                                                         </span>
+                                                     </div>
+                                                </div>
+
+                                                <div className="p-3 bg-black/40 border border-zinc-800/50 flex items-center gap-3 rounded">
+                                                    <Checkbox
+                                                        id="skip-duplicates"
+                                                        size="sm"
+                                                        checked={skipDuplicates}
+                                                        onCheckedChange={(val) => setSkipDuplicates(!!val)}
+                                                        boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
+                                                        checkClassName="text-zinc-950 stroke-[3]"
+                                                    />
+                                                    <div className="flex flex-col">
+                                                        <Label htmlFor="skip-duplicates" className="text-[10px] font-bold text-zinc-200 cursor-pointer">
+                                                            Integrity protection policy
+                                                        </Label>
+                                                        <span className="text-[9px] text-zinc-500 font-medium leading-none mt-1">Skip existing identity records</span>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </>
+
+                                            {/* Right Panel: Templates & Guidelines (col-span-2) */}
+                                            <div className="col-span-2 space-y-4 border-l border-zinc-900/80 pl-5">
+                                                <div className="space-y-1">
+                                                    <h3 className="text-[12px] font-bold text-zinc-100 tracking-tight">Import Templates</h3>
+                                                    <p className="text-[11px] text-zinc-500 font-medium">Download standardized schemas.</p>
+                                                </div>
+
+                                                <div className="grid grid-cols-1 gap-2">
+                                                    <button 
+                                                        type="button"
+                                                        onClick={() => handleDownloadTemplate('xlsx')}
+                                                        className="p-2.5 bg-black/40 border border-zinc-800 hover:border-zinc-500 hover:bg-zinc-900/50 transition-all flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
+                                                    >
+                                                        <div className="w-8 h-8 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 group-hover:text-emerald-500 group-hover:border-emerald-500/20 transition-all rounded shrink-0">
+                                                            <List size={16} />
+                                                        </div>
+                                                        <div className="flex flex-col min-w-0">
+                                                            <span className="text-[10.5px] font-bold text-zinc-200 transition-colors group-hover:text-emerald-500 truncate">Excel Template (.xlsx)</span>
+                                                            <span className="text-[9px] text-zinc-500 font-medium truncate">Rich sheet with sample records</span>
+                                                        </div>
+                                                    </button>
+
+                                                    <button 
+                                                        type="button"
+                                                        onClick={() => handleDownloadTemplate('csv')}
+                                                        className="p-2.5 bg-black/40 border border-zinc-800 hover:border-zinc-500 hover:bg-zinc-900/50 transition-all flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
+                                                    >
+                                                        <div className="w-8 h-8 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 group-hover:text-emerald-500 group-hover:border-emerald-500/20 transition-all rounded shrink-0">
+                                                            <List size={16} />
+                                                        </div>
+                                                        <div className="flex flex-col min-w-0">
+                                                            <span className="text-[10.5px] font-bold text-zinc-200 transition-colors group-hover:text-emerald-500 truncate">CSV Template (.csv)</span>
+                                                            <span className="text-[9px] text-zinc-500 font-medium truncate">Required headers & examples</span>
+                                                        </div>
+                                                    </button>
+                                                </div>
+
+                                                <div className="p-3 bg-amber-500/5 border border-amber-500/10 flex gap-2 rounded">
+                                                     <div className="p-1 bg-amber-500/10 h-fit rounded text-amber-500 shrink-0">
+                                                         <Idea size={12} />
+                                                     </div>
+                                                     <div className="space-y-0.5 text-left">
+                                                         <h5 className="text-[9px] font-black text-amber-500 uppercase tracking-wider block">Guidance</h5>
+                                                         <p className="text-[9.5px] text-zinc-400 font-medium leading-normal font-sans">
+                                                             Required headers: <code className="text-amber-400 font-mono">username, password</code>. Supported overrides: <code className="text-amber-400 font-mono">full_name, groups, comment, is_active, bandwidth_limit_kbps, upload_limit_kbps, data_quota_mb, time_quota_hours</code>.
+                                                         </p>
+                                                     </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     ) : (
                                         <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                                             <div className="border border-zinc-800 bg-zinc-900/20 overflow-hidden shadow-2xl rounded">
                                                 <div className="px-6 py-4 border-b border-zinc-800 bg-zinc-900/50 flex items-center justify-between">
-                                                    <span className="text-[11px] font-bold text-zinc-100">Provisioning report</span>
-                                                    <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Vault-v1.0</span>
+                                                    <span className="text-[11px] font-bold text-zinc-100">Provisioning Report</span>
+                                                    <span className="text-[10px] font-bold text-zinc-500 tracking-tight">v1.0-stable</span>
                                                 </div>
-                                                <div className="grid grid-cols-3 divide-x divide-zinc-800">
-                                                    <div className="p-6 flex flex-col items-center gap-2">
-                                                        <span className="text-[10px] font-bold text-zinc-500">Total processed</span>
-                                                        <span className="text-xl font-mono font-bold text-zinc-100">{result.total_processed}</span>
+                                                <div className="grid grid-cols-4 divide-x divide-zinc-800">
+                                                    <div className="p-4 flex flex-col items-center gap-1.5">
+                                                        <span className="text-[10px] font-bold text-zinc-500">Total</span>
+                                                        <span className="text-xl font-mono font-bold text-zinc-100">{result.total_rows}</span>
                                                     </div>
-                                                    <div className="p-6 flex flex-col items-center gap-2">
-                                                        <span className="text-[10px] font-bold text-emerald-500">Established</span>
-                                                        <span className="text-xl font-mono font-bold text-emerald-500">{result.created.length}</span>
+                                                    <div className="p-4 flex flex-col items-center gap-1.5">
+                                                        <span className="text-[10px] font-bold text-emerald-500">Active</span>
+                                                        <span className="text-xl font-mono font-bold text-emerald-500">{result.created}</span>
                                                     </div>
-                                                    <div className="p-6 flex flex-col items-center gap-2">
-                                                        <span className="text-[10px] font-bold text-rose-500">Exceptions</span>
-                                                        <span className="text-xl font-mono font-bold text-rose-500">{result.failed.length}</span>
+                                                    <div className="p-4 flex flex-col items-center gap-1.5">
+                                                        <span className="text-[10px] font-bold text-zinc-500">Skipped</span>
+                                                        <span className="text-xl font-mono font-bold text-zinc-300">{result.skipped}</span>
+                                                    </div>
+                                                    <div className="p-4 flex flex-col items-center gap-1.5">
+                                                        <span className="text-[10px] font-bold text-rose-500">Failed</span>
+                                                        <span className="text-xl font-mono font-bold text-rose-500">{result.failed}</span>
                                                     </div>
                                                 </div>
 
-                                                {result.failed.length > 0 && (
+                                                {result.errors.length > 0 && (
                                                     <div className="border-t border-zinc-800">
-                                                        <div className="max-h-[200px] overflow-y-auto custom-scrollbar">
+                                                        <div className="max-h-[140px] overflow-y-auto custom-scrollbar">
                                                             <table className="w-full text-left">
                                                                 <thead className="bg-zinc-900/50 border-b border-zinc-800 sticky top-0 z-10">
                                                                     <tr>
-                                                                        <th className="px-6 py-2 text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Identifier</th>
-                                                                        <th className="px-6 py-2 text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Exception detail</th>
+                                                                        <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Row</th>
+                                                                        <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Identifier</th>
+                                                                        <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Exception detail</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody className="divide-y divide-zinc-800/50">
-                                                                    {result.failed.map((err, i) => (
+                                                                    {result.errors.map((err, i) => (
                                                                         <tr key={i} className="hover:bg-rose-500/5 transition-colors">
-                                                                            <td className="px-6 py-2.5 text-[10px] font-bold text-rose-200">{err.username}</td>
-                                                                            <td className="px-6 py-2.5 text-[10px] text-rose-500 font-medium">{err.reason}</td>
+                                                                            <td className="px-6 py-2 text-[10px] font-mono text-zinc-500">#{err.row}</td>
+                                                                            <td className="px-6 py-2 text-[10px] font-bold text-rose-200">{err.username}</td>
+                                                                            <td className="px-6 py-2 text-[10px] text-rose-500 font-medium">{err.error}</td>
                                                                         </tr>
                                                                     ))}
                                                                 </tbody>
@@ -350,94 +393,59 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
                                 </div>
                             )}
 
-                            {activeTab === 'templates' && (
-                                <div className="space-y-6">
-                                    <div className="space-y-1">
-                                        <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Provisioning Templates</h3>
-                                        <p className="text-[11px] text-zinc-500 font-medium">Download standardized schemas to ensure error-free identity ingestion.</p>
-                                    </div>
-
-                                    <div className="p-12 border border-zinc-800 bg-zinc-900/20 flex flex-col items-center gap-6 rounded">
-                                        <div className="w-20 h-20 bg-zinc-800/50 flex items-center justify-center text-zinc-500 rounded">
-                                            <List size={40} />
-                                        </div>
-                                        <div className="text-center space-y-1">
-                                            <span className="text-[12px] font-bold text-zinc-100">Standard CSV Template</span>
-                                            <p className="text-[10px] text-zinc-500 font-medium">Includes sample records for users, groups, and operational comments.</p>
-                                        </div>
-                                        <Button 
-                                            onClick={handleDownloadTemplate}
-                                            className="h-10 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-8 rounded shadow-xl active:scale-[0.98] cursor-pointer"
-                                        >
-                                            Download CSV template
-                                        </Button>
-                                    </div>
-
-                                    <div className="p-5 bg-blue-500/5 border border-blue-500/10 flex gap-4 rounded">
-                                        <div className="p-2 bg-blue-500/10 h-fit rounded">
-                                            <Idea className="w-4 h-4 text-blue-400" />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <span className="text-[11px] font-bold text-blue-100">Operational Guidance</span>
-                                            <p className="text-[10px] text-blue-400/80 leading-relaxed">
-                                                Identifiers must be unique across the vault. Passwords should adhere to established security policies (min 8 characters, alphanumeric).
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
                             {activeTab === 'export' && (
-                                <div className="space-y-6">
+                                <div className="space-y-4 pb-4">
                                     <div className="space-y-1">
-                                        <h3 className="text-[14px] font-bold text-zinc-100 tracking-tight">Registry Export</h3>
+                                        <h3 className="text-[12px] font-bold text-zinc-100 tracking-tight">Registry Export</h3>
                                         <p className="text-[11px] text-zinc-500 font-medium">Extract the current state of the identity registry for offline analysis or backup.</p>
                                     </div>
 
-                                    <div className="p-12 border border-zinc-800 bg-zinc-900/20 flex flex-col items-center gap-6 rounded">
-                                        <div className="w-20 h-20 bg-zinc-800/50 flex items-center justify-center text-zinc-500 rounded">
-                                            <Download size={40} />
+                                    <div className="p-8 bg-black/40 border border-zinc-800 flex flex-col items-center gap-4 rounded">
+                                        <div className="w-10 h-10 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 rounded">
+                                            <Export size={18} />
                                         </div>
-                                        <div className="text-center space-y-1">
-                                            <span className="text-[12px] font-bold text-zinc-100">Master Identity Export</span>
-                                            <p className="text-[10px] text-zinc-500 font-medium">Generates a CSV manifest containing all established identities, assigned policies, and metadata.</p>
+                                        <div className="text-center space-y-0.5">
+                                            <span className="text-[11px] font-bold text-zinc-100">Master registry export</span>
+                                            <p className="text-[10px] text-zinc-500 font-medium max-w-[340px]">
+                                                Generates a high-fidelity CSV manifest containing all registered identities, assigned policies, and metadata.
+                                            </p>
                                         </div>
                                         <Button 
                                             onClick={handleExport}
-                                            className="h-10 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-8 rounded shadow-xl active:scale-[0.98] cursor-pointer"
+                                            className="h-8 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-6 rounded shadow-md border border-zinc-300/25 transition-all active:scale-[0.98]"
                                         >
-                                            Generate CSV manifest
+                                            Generate CSV Manifest
                                         </Button>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="p-4 bg-zinc-900/40 border border-zinc-800 flex items-center gap-3 rounded">
-                                            <Checkmark size={18} className="text-emerald-500" />
-                                            <div className="flex flex-col">
-                                                <span className="text-[10px] font-bold text-zinc-300 leading-none">Complete Registry</span>
-                                                <span className="text-[9px] text-zinc-600 font-medium mt-1">Full identity data</span>
-                                            </div>
-                                        </div>
-                                        <div className="p-4 bg-zinc-900/40 border border-zinc-800 flex items-center gap-3 rounded">
-                                            <Warning size={18} className="text-amber-500" />
-                                            <div className="flex flex-col">
-                                                <span className="text-[10px] font-bold text-zinc-300 leading-none">Credential Security</span>
-                                                <span className="text-[9px] text-zinc-600 font-medium mt-1">Passphrases are excluded</span>
-                                            </div>
-                                        </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                         <div className="p-3 bg-black/40 border border-zinc-800/50 flex items-center gap-3 rounded">
+                                             <Checkmark size={14} className="text-emerald-500 shrink-0" />
+                                             <div className="space-y-0.5 text-left">
+                                                 <span className="text-[9.5px] font-black text-zinc-300 leading-none block uppercase tracking-wider">Policies Included</span>
+                                                 <span className="text-[9px] text-zinc-500 font-bold leading-normal">Assigned groups, comments & active state parameters</span>
+                                             </div>
+                                         </div>
+                                         <div className="p-3 bg-black/40 border border-zinc-800/50 flex items-center gap-3 rounded">
+                                             <Warning size={14} className="text-rose-500 shrink-0" />
+                                             <div className="space-y-0.5 text-left">
+                                                 <span className="text-[9.5px] font-black text-zinc-300 leading-none block uppercase tracking-wider">Security Masking</span>
+                                                 <span className="text-[9px] text-zinc-500 font-bold leading-normal">Authentication passwords are excluded from exports</span>
+                                             </div>
+                                         </div>
                                     </div>
                                 </div>
                             )}
                         </div>
 
-                        {/* WinBox Style Action Buttons */}
-                        <div className="h-[52px] bg-zinc-900 border-t border-zinc-900/80 px-6 flex items-center justify-end gap-2 shrink-0">
+                        {/* WinBox Style Action Footer */}
+                        <div className="h-[52px] bg-[#111113] border-t border-zinc-800 px-5 flex items-center justify-end gap-3 shrink-0">
                             {activeTab === 'import' && !result && (
                                 <>
                                     <Button
                                         onClick={onClose}
                                         disabled={isUploading}
-                                        className="h-8 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all cursor-pointer"
+                                        className="h-8 px-4 bg-transparent hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded font-bold text-[11px] transition-all"
                                     >
                                         Cancel
                                     </Button>
@@ -445,9 +453,9 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
                                         onClick={handleUpload}
                                         disabled={!file || isUploading}
                                         isLoading={isUploading}
-                                        className="h-8 px-6 bg-zinc-300 hover:bg-white text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] cursor-pointer"
+                                        className="h-8 px-5 bg-zinc-200 hover:bg-white text-zinc-950 rounded font-bold text-[11px] shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-all active:scale-95"
                                     >
-                                        Start Ingestion
+                                        Execute Import
                                     </Button>
                                 </>
                             )}
@@ -460,7 +468,7 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
                                         }
                                         onClose();
                                     }}
-                                    className="h-8 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] cursor-pointer"
+                                    className="h-8 px-5 bg-zinc-200 hover:bg-white text-zinc-950 rounded font-bold text-[11px] shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-all active:scale-95"
                                 >
                                     Finish Operations
                                 </Button>

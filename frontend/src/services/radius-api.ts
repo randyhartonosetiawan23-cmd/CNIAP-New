@@ -641,25 +641,44 @@ export async function getUserSessionHistory(username: string, limit = 20) {
     return apiFetch<{ items: AccountingRecord[]; total: number }>(`/radius/accounting?${sp}`);
 }
 
-/**
- * Download sample template for NAS import
- */
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Rewrote getNasImportTemplate to use raw fetch with explicit Blob reconstruction.
+// REASON  : apiFetch responseType='blob' path can lose MIME type through proxy/response-wrapper,
+//           causing corrupt XLSX files that cannot be opened. Using ArrayBuffer + explicit
+//           new Blob([buffer], { type: XLSX_MIME }) ensures binary integrity.
+// IMPACT  : NAS import template download in NasImportModal.tsx
+// REF     : none
 export async function getNasImportTemplate(format: 'csv' | 'xlsx' = 'xlsx') {
-    const response = await apiFetch<Blob>(`/radius/nas/import/template?format=${format}`, {
+    const { apiFetch } = await import('@/lib/api-client');
+    
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Use apiFetch with 'blob' responseType, then manually set MIME.
+    // REASON  : Direct fetch using APP_BASE_PATH conflicts with Next.js trailingSlash:true rewrite rules, causing a 308 redirect loop or 401 Unauthorized because headers are dropped. apiFetch handles proxy routing correctly.
+    // IMPACT  : NAS template download binary integrity.
+    // REF     : none
+    const rawBlob = await apiFetch<Blob>(`/radius/nas/import/template?format=${format}`, {
         responseType: 'blob'
     });
-    const url = window.URL.createObjectURL(response);
+
+    // Use ArrayBuffer for maximum binary fidelity — avoids MIME stripping
+    const buffer = await rawBlob.arrayBuffer();
+    const mimeType = format === 'xlsx'
+        ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        : 'text/csv;charset=utf-8';
+    const blob = new Blob([buffer], { type: mimeType });
+
+    const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `nas_import_template.${format}`;
     document.body.appendChild(a);
     a.click();
-    
+
     // [FIX] Delay revocation to prevent corruption in some browsers
     setTimeout(() => {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
-    }, 100);
+    }, 150);
 }
 
 /**
@@ -731,8 +750,67 @@ export async function updateBandwidthProfile(id: number, data: BandwidthProfileU
     });
 }
 
+
 export async function deleteBandwidthProfile(id: number) {
     return apiFetch<{ status: string; message: string }>(`/radius/bandwidth-profiles/${id}`, {
         method: "DELETE",
     });
 }
+
+
+// [2026-05-18] engineer@sistem.id
+// CHANGE  : Rewrote getUserImportTemplate to use raw fetch with explicit Blob reconstruction.
+// REASON  : Same binary integrity issue as getNasImportTemplate — apiFetch Blob path loses MIME type,
+//           resulting in XLSX files that cannot be opened by Excel/LibreOffice.
+//           ArrayBuffer + explicit Blob construction preserves all bytes with correct MIME.
+// IMPACT  : User import template download in UserImportModal.tsx
+// REF     : none
+export async function getUserImportTemplate(format: 'csv' | 'xlsx' = 'xlsx') {
+    const { apiFetch } = await import('@/lib/api-client');
+
+    // [2026-05-18] engineer@sistem.id
+    // CHANGE  : Use apiFetch with 'blob' responseType, then manually set MIME.
+    // REASON  : Direct fetch using APP_BASE_PATH conflicts with Next.js trailingSlash:true rewrite rules, causing a 308 redirect loop or 401 Unauthorized because headers are dropped. apiFetch handles proxy routing correctly.
+    // IMPACT  : User template download binary integrity.
+    // REF     : none
+    const rawBlob = await apiFetch<Blob>(`/radius/users/import/template?format=${format}`, {
+        responseType: 'blob'
+    });
+
+    // Use ArrayBuffer for maximum binary fidelity — avoids MIME stripping
+    const buffer = await rawBlob.arrayBuffer();
+    const mimeType = format === 'xlsx'
+        ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        : 'text/csv;charset=utf-8';
+    const blob = new Blob([buffer], { type: mimeType });
+
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `user_import_template.${format}`;
+    document.body.appendChild(a);
+    a.click();
+
+    // [FIX] Delay revocation to prevent corruption in some browsers
+    setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    }, 150);
+}
+
+export async function importUsersBulk(file: File, skipDuplicates = true) {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    return apiFetch<{
+        total_rows: number;
+        created: number;
+        skipped: number;
+        failed: number;
+        errors: Array<{ row: number; username: string; error: string }>;
+    }>(`/radius/users/import?skip_duplicates=${skipDuplicates}`, {
+        method: 'POST',
+        body: formData,
+    });
+}
+

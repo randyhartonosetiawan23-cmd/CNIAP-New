@@ -140,29 +140,30 @@ function SidebarItemTrigger({
                     )}
                 />
 
-                {/* Label + Chevron — only visible when expanded */}
-                {!collapsed && (
-                    <span className="flex items-center gap-2 min-w-0 flex-1">
-                        <span className={cn(
-                            "truncate tracking-tight transition-colors duration-150 text-[12px]",
-                            isActive
-                                ? "text-foreground font-semibold"
-                                : "text-muted-foreground group-hover:text-foreground",
-                        )}>
-                            {item.name}
-                        </span>
-                        {hasChildren && (
-                            <NavIcon
-                                icon={ChevronDown}
-                                size={11}
-                                className={cn(
-                                    "ml-auto shrink-0 transition-transform duration-200 text-muted-foreground/50",
-                                    isOpen && "rotate-180 text-primary",
-                                )}
-                            />
-                        )}
+                {/* Label + Chevron — smoothly transitions width & opacity to prevent content popping */}
+                <span className={cn(
+                    "flex items-center gap-2 min-w-0 flex-1 transition-all duration-300 ease-in-out whitespace-nowrap",
+                    collapsed ? "opacity-0 max-w-0 overflow-hidden pointer-events-none" : "opacity-100 max-w-[150px]"
+                )}>
+                    <span className={cn(
+                        "truncate tracking-tight transition-colors duration-150 text-[12px]",
+                        isActive
+                            ? "text-foreground font-semibold"
+                            : "text-muted-foreground group-hover:text-foreground",
+                    )}>
+                        {item.name}
                     </span>
-                )}
+                    {hasChildren && (
+                        <NavIcon
+                            icon={ChevronDown}
+                            size={11}
+                            className={cn(
+                                "ml-auto shrink-0 transition-transform duration-200 text-muted-foreground/50",
+                                isOpen && "rotate-180 text-primary",
+                            )}
+                        />
+                    )}
+                </span>
             </Link>
         </motion.div>
     );

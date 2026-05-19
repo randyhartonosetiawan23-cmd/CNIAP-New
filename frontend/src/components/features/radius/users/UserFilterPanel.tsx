@@ -114,12 +114,12 @@ export function UserFilterPanel({ isOpen, onClose, filters, onFiltersChange, ava
                                     className={cn(
                                         "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-all active:scale-[0.98] font-mono rounded",
                                         filters.groups.includes(group)
-                                            ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                            ? "bg-amber-500/10 border-amber-500/20 text-amber-500"
                                             : "bg-transparent border-transparent text-zinc-500 hover:bg-zinc-900/50"
                                     )}
                                 >
                                     {group}
-                                    {filters.groups.includes(group) && <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.5)]" />}
+                                    {filters.groups.includes(group) && <div className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(245,158,11,0.5)]" />}
                                 </button>
                             ))
                         )}

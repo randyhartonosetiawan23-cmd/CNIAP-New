@@ -63,24 +63,27 @@ export default function Sidebar() {
         )}
       >
         {/* === HEADER / LOGO === */}
-        <div className={cn(
-          "h-16 flex items-center pt-4 shrink-0 transition-all duration-300 border-b border-border/20",
-          isSidebarCollapsed && !isMobile ? "justify-center px-0" : "justify-between px-4"
-        )}>
-          <div className="flex items-center gap-3 overflow-hidden">
+        <div className="h-16 flex items-center shrink-0 border-b border-border/20 relative w-full select-none">
+          <div className="absolute left-[18px] top-1/2 -translate-y-1/2">
             <AppLogo
-              variant={isSidebarCollapsed && !isMobile ? "symbol" : "lockup"}
-              size="sm"
-              animate={true}
+              variant="symbol"
+              size={36}
+              animate={false}
             />
           </div>
+          <span className={cn(
+            "absolute left-[66px] top-1/2 -translate-y-1/2 font-black text-[17px] text-foreground tracking-tight whitespace-nowrap",
+            isSidebarCollapsed && !isMobile ? "opacity-0 pointer-events-none" : "opacity-100"
+          )}>
+            CNIAP
+          </span>
 
           {isMobile && (
             <Button
               variant="ghost"
               size="icon"
               onClick={toggleSidebar}
-              className="text-muted-foreground hover:text-foreground"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <NavIcon icon={Close} size={20} />
             </Button>
@@ -96,14 +99,17 @@ export default function Sidebar() {
 
                   {/* Section Separator & Title Container */}
                   {section.title && (
-                    <div className="mx-3 mt-[3px] mb-1 h-2 flex items-center first:mt-0">
-                      {isSidebarCollapsed && !isMobile ? (
-                        <div className="w-full h-[1px] bg-border/15" />
-                      ) : (
-                        <h3 className="pl-1 text-[11px] font-black tracking-[0.05em] text-zinc-500/70 select-none whitespace-nowrap truncate">
-                          {section.title}
-                        </h3>
-                      )}
+                    <div className="mx-3 mt-[3px] mb-1 h-2 flex items-center first:mt-0 relative overflow-hidden">
+                      <div className={cn(
+                        "absolute inset-x-0 h-[1px] bg-border/15 transition-all duration-300 ease-in-out",
+                        isSidebarCollapsed && !isMobile ? "opacity-100" : "opacity-0"
+                      )} />
+                      <h3 className={cn(
+                        "pl-1 text-[11px] font-black tracking-[0.05em] text-zinc-500/70 select-none whitespace-nowrap truncate transition-all duration-300 ease-in-out",
+                        isSidebarCollapsed && !isMobile ? "opacity-0 max-w-0" : "opacity-100 max-w-[200px]"
+                      )}>
+                        {section.title}
+                      </h3>
                     </div>
                   )}
 
@@ -167,28 +173,30 @@ export default function Sidebar() {
             </div>
 
             {/* Content info */}
-            {(!isSidebarCollapsed || isMobile) && (
-              <div className="flex-1 overflow-hidden min-w-0">
-                <p className="text-[12px] font-bold truncate text-foreground leading-tight">
-                  {user?.username || "Operator"}
-                </p>
-                <p className="text-[10px] text-muted-foreground truncate mt-0.5 leading-none font-medium">
-                  {user?.role || "System Admin"}
-                </p>
-              </div>
-            )}
+            <div className={cn(
+              "flex-1 overflow-hidden min-w-0 transition-all duration-300 ease-in-out whitespace-nowrap",
+              isSidebarCollapsed && !isMobile ? "opacity-0 max-w-0 pointer-events-none" : "opacity-100 max-w-[120px]"
+            )}>
+              <p className="text-[12px] font-bold truncate text-foreground leading-tight">
+                {user?.username || "Operator"}
+              </p>
+              <p className="text-[10px] text-muted-foreground truncate mt-0.5 leading-none font-medium">
+                {user?.role || "System Admin"}
+              </p>
+            </div>
 
             {/* Logout Action */}
-            {(!isSidebarCollapsed || isMobile) && (
-              <button
-                type="button"
-                onClick={() => { logout(); }}
-                className="ml-auto h-8 w-8 flex items-center justify-center border border-transparent hover:border-destructive/20 hover:bg-destructive/5 text-muted-foreground hover:text-destructive transition-all z-30"
-                title="Sign Out"
-              >
-                <NavIcon icon={Logout} size={16} />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => { logout(); }}
+              className={cn(
+                "ml-auto h-8 w-8 flex items-center justify-center border border-transparent hover:border-destructive/20 hover:bg-destructive/5 text-muted-foreground hover:text-destructive z-30 transition-all duration-300 ease-in-out",
+                isSidebarCollapsed && !isMobile ? "opacity-0 max-w-0 pointer-events-none overflow-hidden" : "opacity-100 max-w-[32px]"
+              )}
+              title="Sign Out"
+            >
+              <NavIcon icon={Logout} size={16} />
+            </button>
           </div>
         </div>
       </aside>

@@ -87,6 +87,7 @@ def mock_nas_import_service():
     ) as mock_srv:
         mock_srv.import_nas_from_csv = AsyncMock()
         mock_srv.generate_sample_csv = MagicMock(return_value="sample,csv")
+        mock_srv.generate_sample_xlsx = MagicMock(return_value=b"mockxlsxbytes")
         yield mock_srv
 
 
@@ -95,6 +96,7 @@ def mock_import_service():
     with patch("app.domains.radius.services.import_service.import_service") as mock_srv:
         mock_srv.import_users_from_csv = AsyncMock()
         mock_srv.generate_sample_csv = MagicMock(return_value="user,csv")
+        mock_srv.generate_sample_xlsx = MagicMock(return_value=b"mockxlsxbytes")
         yield mock_srv
 
 
@@ -383,18 +385,42 @@ async def test_get_radius_stats(
         assert data["total_users"] == 10
 
 
-# Imports
+# Imports — template download: verify binary XLSX integrity and correct Content-Type
+# [2026-05-18] engineer@sistem.id
+# CHANGE  : Strengthened template download tests to assert binary XLSX content and correct MIME type.
+# REASON  : Reported bug of corrupt XLSX — tests now catch if StandardJSONResponse wraps binary content
+#           as JSON or if Content-Type is wrong, causing file corruption on client download.
+# IMPACT  : radius.router template endpoints, import_service, nas_import_service
+# REF     : none
 async def test_get_nas_import_template(
     auth_async_client: AsyncClient,
     mock_nas_import_service,
 ):
-    resp = await auth_async_client.get("/api/v1/radius/nas/import/template")
+    # Default format = xlsx
+    mock_nas_import_service.generate_sample_xlsx.return_value = b"PK\x03\x04fakeXLSX"
+    resp = await auth_async_client.get("/api/v1/radius/nas/import/template?format=xlsx")
     assert resp.status_code == 200
+    assert "spreadsheetml" in resp.headers.get("content-type", "")
+    assert resp.content[:2] == b"PK"  # OOXML ZIP magic bytes must be present
+
+    # CSV format
+    resp_csv = await auth_async_client.get("/api/v1/radius/nas/import/template?format=csv")
+    assert resp_csv.status_code == 200
+    assert "text/csv" in resp_csv.headers.get("content-type", "")
 
 
 async def test_get_import_template(auth_async_client: AsyncClient, mock_import_service):
-    resp = await auth_async_client.get("/api/v1/radius/users/import/template")
+    # Default format = xlsx
+    mock_import_service.generate_sample_xlsx.return_value = b"PK\x03\x04fakeXLSX"
+    resp = await auth_async_client.get("/api/v1/radius/users/import/template?format=xlsx")
     assert resp.status_code == 200
+    assert "spreadsheetml" in resp.headers.get("content-type", "")
+    assert resp.content[:2] == b"PK"  # OOXML ZIP magic bytes must be present
+
+    # CSV format
+    resp_csv = await auth_async_client.get("/api/v1/radius/users/import/template?format=csv")
+    assert resp_csv.status_code == 200
+    assert "text/csv" in resp_csv.headers.get("content-type", "")
 
 
 async def test_import_nas_csv(

@@ -470,7 +470,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
     return (
         <Dialog open={!!liveNas} onOpenChange={onClose}>
-            <DialogContent aria-describedby={undefined} className="w-full max-w-2xl sm:max-w-2xl mx-auto bg-[#0c0c0e] border-zinc-900 p-0 overflow-hidden shadow-lg shadow-black/60 rounded-none sm:rounded [&>button]:hidden sm:my-8 max-h-screen sm:max-h-[90vh]">
+            <DialogContent aria-describedby={undefined} className="w-full max-w-2xl sm:max-w-2xl mx-auto bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-lg shadow-black/60 rounded-none sm:rounded [&>button]:hidden sm:my-8 max-h-screen sm:max-h-[90vh]">
                 <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
                 <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
                     <div className="flex items-center gap-2">
