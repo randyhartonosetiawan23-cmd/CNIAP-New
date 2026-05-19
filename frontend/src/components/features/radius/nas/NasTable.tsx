@@ -175,43 +175,41 @@ export function NasTable({
             accessorKey: 'is_online',
             sortable: true,
             align: 'center',
-            size: 110,
+            size: 120,
             cell: (n) => {
                 const status = deriveStandardStatus(n);
 
                 const config: Record<NasInventoryStatus, { color: string; bg: string; label: string }> = {
-                    operational: { color: 'text-emerald-400', bg: 'bg-emerald-500/10', label: 'Active' },
-                    warning: { color: 'text-amber-400', bg: 'bg-amber-500/10', label: 'Degraded' },
-                    critical: { color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'Critical' },
-                    offline: { color: 'text-rose-400', bg: 'bg-rose-500/10', label: 'Offline' },
-                    maintenance: { color: 'text-purple-400', bg: 'bg-purple-500/10', label: 'Maintenance' },
-                    unmanaged: { color: 'text-zinc-500', bg: 'bg-zinc-900', label: 'Disabled' }
+                    operational: { color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', label: 'Active' },
+                    warning: { color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20', label: 'Degraded' },
+                    critical: { color: 'text-rose-400', bg: 'bg-rose-500/10 border-rose-500/20', label: 'Critical' },
+                    offline: { color: 'text-rose-400', bg: 'bg-rose-500/10 border-rose-500/20', label: 'Offline' },
+                    maintenance: { color: 'text-purple-400', bg: 'bg-purple-500/10 border-purple-500/20', label: 'Maintenance' },
+                    unmanaged: { color: 'text-zinc-500', bg: 'bg-zinc-900 border-zinc-800/50', label: 'Disabled' }
                 };
 
                 const { color, bg, label } = config[status] || config.operational;
                 const isUnreachable = n.is_enabled && !n.is_online;
                 const displayLabel = isUnreachable ? 'Ping Failed' : label;
-                const displayBg = isUnreachable ? 'bg-rose-500/20 border-rose-500/40 animate-pulse' : bg;
-                const displayColor = isUnreachable ? 'text-rose-400 font-bold' : color;
+                const displayBg = isUnreachable ? 'bg-rose-500/10 border-rose-500/20' : bg;
+                const displayColor = isUnreachable ? 'text-rose-400' : color;
+                const animateDot = isUnreachable || status === 'critical' || status === 'offline';
 
                 // [2026-05-19] engineer@sistem.id
-                // CHANGE  : Replaced inline-ping status dot with non-shrinking relative dual-element ping component
-                // REASON  : Pinging indicator dot was squished and distorted on long text labels ("Ping Failed") due to lack of flex-shrink-0 (shrink-0) and single-element scale distortion.
-                // IMPACT  : NAS table status badge UI rendering and visibility
+                // CHANGE  : Standardized status badge spacing, text wrapping, and animation attributes.
+                // REASON  : Prevents text wrap layout shifts on "Ping Failed" and disables high-frequency outer background pulsing per UI/UX guidelines.
+                // IMPACT  : NAS table status badge UI rendering.
                 // REF     : none
                 return (
                     <div className={cn(
-                        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border border-zinc-800/50",
+                        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap border",
                         displayBg, displayColor
                     )}>
-                        {isUnreachable ? (
-                            <div className="relative flex h-1.5 w-1.5 shrink-0">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
-                            </div>
-                        ) : (
-                            <div className={cn("w-1.5 h-1.5 rounded-full shrink-0", color.replace('text-', 'bg-'))} />
-                        )}
+                        <div className={cn(
+                            "w-1.5 h-1.5 rounded-full shrink-0",
+                            isUnreachable ? "bg-rose-400" : color.replace('text-', 'bg-'),
+                            animateDot && "animate-pulse"
+                        )} />
                         {displayLabel}
                     </div>
                 );
