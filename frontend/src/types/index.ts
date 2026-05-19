@@ -44,6 +44,7 @@ export interface RadiusUser {
     id: number;
     username: string;
     full_name: string | null;
+    department: string | null;
     comment: string | null;
     is_active: boolean;
     groups: string[];
@@ -64,6 +65,7 @@ export interface RadiusUserCreate {
     username: string;
     password: string;
     full_name?: string | null;
+    department?: string | null;
     comment?: string | null;
     groups: string[];
     custom_attributes: RadiusAttribute[];
@@ -76,6 +78,7 @@ export interface RadiusUserCreate {
 export interface RadiusUserUpdate {
     password?: string;
     full_name?: string | null;
+    department?: string | null;
     comment?: string | null;
     groups?: string[];
     is_active?: boolean;

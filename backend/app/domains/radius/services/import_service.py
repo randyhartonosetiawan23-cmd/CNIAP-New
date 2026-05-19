@@ -136,6 +136,7 @@ class ImportService:
                 groups_str = str(row.get("groups", "")).strip()
                 comment = str(row.get("comment", "")).strip()
                 full_name = str(row.get("full_name", "")).strip()
+                department = str(row.get("department", "")).strip()
                 is_active_str = str(row.get("is_active", "")).strip().lower()
                 is_active = is_active_str not in ("false", "0", "no", "disabled", "inactive") if is_active_str else True
 
@@ -157,6 +158,7 @@ class ImportService:
                     username=username,
                     password=SecretStr(password),
                     full_name=full_name if full_name else None,
+                    department=department if department else None,
                     is_active=is_active,
                     groups=self._parse_groups(groups_str),
                     comment=comment if comment else None,
@@ -356,22 +358,22 @@ class ImportService:
 
         # Header
         writer.writerow([
-            "username", "password", "full_name", "groups", "comment",
+            "username", "password", "full_name", "department", "groups", "comment",
             "is_active", "bandwidth_limit_kbps", "upload_limit_kbps",
             "data_quota_mb", "time_quota_hours",
         ])
 
         # Example rows
         writer.writerow([
-            "john.doe", "Password123", "John Doe", "mahasiswa", "Angkatan 2024",
+            "john.doe", "Password123", "John Doe", "Teknologi Informasi", "mahasiswa", "Angkatan 2024",
             "true", "10240", "5120", "50000", "720",
         ])
         writer.writerow([
-            "jane.doe", "SecurePass456", "Jane Doe", "mahasiswa,premium", "Beasiswa",
+            "jane.doe", "SecurePass456", "Jane Doe", "Akuntansi", "mahasiswa,premium", "Beasiswa",
             "true", "", "", "", "",
         ])
         writer.writerow([
-            "guest01", "Guest1234", "Guest Account", "guest", "Tamu seminar",
+            "guest01", "Guest1234", "Guest Account", "Humas", "guest", "Tamu seminar",
             "false", "", "", "", "",
         ])
 
@@ -387,7 +389,7 @@ class ImportService:
         ws.title = "User Provisioning Template"
 
         headers = [
-            "username", "password", "full_name", "groups", "comment",
+            "username", "password", "full_name", "department", "groups", "comment",
             "is_active", "bandwidth_limit_kbps", "upload_limit_kbps",
             "data_quota_mb", "time_quota_hours",
         ]
@@ -401,15 +403,15 @@ class ImportService:
 
         # Example rows
         ws.append([
-            "john.doe", "Password123", "John Doe", "mahasiswa", "Angkatan 2024",
+            "john.doe", "Password123", "John Doe", "Teknologi Informasi", "mahasiswa", "Angkatan 2024",
             "true", "10240", "5120", "50000", "720",
         ])
         ws.append([
-            "jane.doe", "SecurePass456", "Jane Doe", "mahasiswa,premium", "Beasiswa",
+            "jane.doe", "SecurePass456", "Jane Doe", "Akuntansi", "mahasiswa,premium", "Beasiswa",
             "true", "", "", "", "",
         ])
         ws.append([
-            "guest01", "Guest1234", "Guest Account", "guest", "Tamu seminar",
+            "guest01", "Guest1234", "Guest Account", "Humas", "guest", "Tamu seminar",
             "false", "", "", "", "",
         ])
 

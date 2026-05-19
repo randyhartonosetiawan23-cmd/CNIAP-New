@@ -131,6 +131,12 @@ export interface RadiusUserCreatePayload {
     username: string;
     password: string;
     full_name?: string;
+    // [2026-05-19] engineer@sistem.id
+    // CHANGE  : Added department field to payload interfaces
+    // REASON  : Aligns frontend API contracts with backend RadiusUserMetadata table
+    // IMPACT  : RADIUS provisioning and updates
+    // REF     : none
+    department?: string;
     comment?: string;
     groups?: string[];
     custom_attributes?: RadiusAttribute[];
@@ -160,6 +166,7 @@ export async function createRadiusUser(data: RadiusUserCreatePayload) {
 export interface RadiusUserUpdatePayload {
     password?: string;
     full_name?: string;
+    department?: string;
     comment?: string;
     groups?: string[];
     is_active?: boolean;
@@ -688,6 +695,11 @@ export async function importNasBulk(file: File, skipDuplicates = true) {
     const formData = new FormData();
     formData.append('file', file);
     
+    // [2026-05-19] engineer@sistem.id
+    // CHANGE  : Increased apiFetch timeout to 300,000ms (5 minutes) for bulk NAS imports.
+    // REASON  : Prevent client-side gateway timeouts during large-scale imports.
+    // IMPACT  : NAS Bulk Import action
+    // REF     : none
     return apiFetch<{
         total_rows: number;
         created: number;
@@ -698,7 +710,7 @@ export async function importNasBulk(file: File, skipDuplicates = true) {
         method: 'POST',
         body: formData,
         // apiFetch handles FormData correctly if we don't set Content-Type
-    });
+    }, 300000);
 }
 
 /**
@@ -802,6 +814,11 @@ export async function importUsersBulk(file: File, skipDuplicates = true) {
     const formData = new FormData();
     formData.append('file', file);
     
+    // [2026-05-19] engineer@sistem.id
+    // CHANGE  : Increased apiFetch timeout to 300,000ms (5 minutes) for bulk user imports.
+    // REASON  : Prevent client-side gateway timeouts during large-scale imports of 1000+ users.
+    // IMPACT  : User Bulk Import action
+    // REF     : none
     return apiFetch<{
         total_rows: number;
         created: number;
@@ -811,6 +828,6 @@ export async function importUsersBulk(file: File, skipDuplicates = true) {
     }>(`/radius/users/import?skip_duplicates=${skipDuplicates}`, {
         method: 'POST',
         body: formData,
-    });
+    }, 300000);
 }
 

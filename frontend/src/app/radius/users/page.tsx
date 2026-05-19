@@ -212,8 +212,14 @@ export default function RadiusUsersPage() {
         setIsSubmitting(true);
         try {
             if (editingUser) {
+                // [2026-05-19] engineer@sistem.id
+                // CHANGE  : Added department field to payload
+                // REASON  : Ensures department changes are propagated to backend update API
+                // IMPACT  : RADIUS User update flow
+                // REF     : none
                 const payload: RadiusUserUpdate = {
                     full_name: modalData.full_name || undefined,
+                    department: modalData.department || undefined,
                     comment: modalData.comment || undefined,
                     groups: modalData.groups,
                     password: modalData.password || undefined,

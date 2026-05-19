@@ -120,6 +120,7 @@ function UserConfigModalContent({
         username: editingUser?.username || '',
         password: '',
         full_name: editingUser?.full_name || '',
+        department: editingUser?.department || '',
         comment: editingUser?.comment || '',
         groups: editingUser?.groups || [],
         custom_attributes: editingUser?.custom_attributes || [],
@@ -330,17 +331,30 @@ function UserConfigModalContent({
                                 </IndustrialField>
                             </div>
 
-                            <IndustrialField 
-                                label="Full operational name"
-                                tooltip="The full human name or logical group associated with this credential."
-                            >
-                                <Input
-                                    placeholder="Individual name / Service role"
-                                    value={formData.full_name}
-                                    onChange={(e) => handleChange('full_name', e.target.value)}
-                                    className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
-                                />
-                            </IndustrialField>
+                            <div className="grid grid-cols-2 gap-6">
+                                <IndustrialField 
+                                    label="Full operational name"
+                                    tooltip="The full human name or logical group associated with this credential."
+                                >
+                                    <Input
+                                        placeholder="Individual name / Service role"
+                                        value={formData.full_name}
+                                        onChange={(e) => handleChange('full_name', e.target.value)}
+                                        className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+                                    />
+                                </IndustrialField>
+                                <IndustrialField 
+                                    label="Operational department"
+                                    tooltip="The department, division, or organizational unit this credential belongs to."
+                                >
+                                    <Input
+                                        placeholder="e.g. Teknologi Informasi"
+                                        value={formData.department}
+                                        onChange={(e) => handleChange('department', e.target.value)}
+                                        className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+                                    />
+                                </IndustrialField>
+                            </div>
 
                             <IndustrialField 
                                 label="Audit comment"

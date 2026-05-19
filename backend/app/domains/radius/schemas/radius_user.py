@@ -57,6 +57,13 @@ class RadiusUserBase(BaseModel):
         examples=["John Doe"],
     )
 
+    department: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Departemen atau divisi pengguna (mis. 'Teknologi Informasi', 'Humas').",
+        examples=["Teknologi Informasi"],
+    )
+
     comment: str | None = Field(
         default=None,
         max_length=200,
@@ -182,6 +189,12 @@ class RadiusUserUpdate(BaseModel):
         default=None,
         max_length=100,
         description="Update nama lengkap.",
+    )
+
+    department: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Update departemen/divisi.",
     )
 
     comment: str | None = Field(

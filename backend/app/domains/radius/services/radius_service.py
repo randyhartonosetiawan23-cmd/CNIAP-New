@@ -218,19 +218,30 @@ class RadiusService:
                     )
                     session.add(db_reply)
 
-            # 4. Save Metadata (Display Name, etc)
-            # [2026-05-18] engineer@sistem.id
-            # CHANGE  : Explicitly save is_active to metadata
-            # REASON  : Ensure the set active/disabled state is persisted
+            # 4. Save Metadata (Display Name, etc) - Resilient Upsert
+            # [2026-05-19] engineer@sistem.id
+            # CHANGE  : Use upsert pattern for RadiusUserMetadata instead of blind INSERT
+            # REASON  : Prevent uq_radius_user_metadata_username unique constraint violations
+            #           when historical metadata records exist but radcheck has been truncated.
             # IMPACT  : RadiusUserMetadata persistence
             # REF     : none
-            db_meta = RadiusUserMetadata(
-                username=user_in.username,
-                full_name=user_in.full_name,
-                is_active=user_in.is_active,
-                created_by=created_by,
-            )
-            session.add(db_meta)
+            from sqlalchemy import select
+            meta_stmt = select(RadiusUserMetadata).where(RadiusUserMetadata.username == user_in.username)
+            meta_res = await session.execute(meta_stmt)
+            db_meta = meta_res.scalars().first()
+
+            if db_meta:
+                db_meta.full_name = user_in.full_name
+                db_meta.is_active = user_in.is_active
+                db_meta.department = user_in.department
+            else:
+                db_meta = RadiusUserMetadata(
+                    username=user_in.username,
+                    full_name=user_in.full_name,
+                    is_active=user_in.is_active,
+                    department=user_in.department,
+                )
+                session.add(db_meta)
 
             # Commit ONCE for all operations (Atomic)
             await session.commit()
@@ -507,6 +518,7 @@ class RadiusService:
             id=primary.id or 0,
             username=primary.username,
             full_name=meta.full_name if meta else None,
+            department=meta.department if meta else None,
             is_active=meta.is_active if meta else True,
             comment=primary.comment,
             groups=group_names,
@@ -590,7 +602,7 @@ class RadiusService:
         # REASON  : Ensure list endpoint populates the correct active/disabled status
         # IMPACT  : RADIUS bulk user listing
         # REF     : none
-        meta_map = {m.username: {"full_name": m.full_name, "is_active": m.is_active} for m in all_meta}
+        meta_map = {m.username: {"full_name": m.full_name, "department": m.department, "is_active": m.is_active} for m in all_meta}
 
         # Grouping by username
         checks_map: dict[str, list[RadCheck]] = {u: [] for u in usernames}
@@ -679,6 +691,7 @@ class RadiusService:
                     id=primary.id or 0,
                     username=username,
                     full_name=meta_info["full_name"] if meta_info else None,
+                    department=meta_info["department"] if meta_info else None,
                     is_active=meta_info["is_active"] if meta_info else True,
                     comment=primary.comment,
                     groups=groups_map.get(username, []),
@@ -828,11 +841,11 @@ class RadiusService:
                     )
 
             # 5. [2026-05-18] engineer@sistem.id
-            # CHANGE  : Also update is_active in RadiusUserMetadata when provided in user_in
-            # REASON  : Ensure user status (active/disabled) is persistent
+            # CHANGE  : Also update is_active and department in RadiusUserMetadata when provided in user_in
+            # REASON  : Ensure user status (active/disabled) and department are persistent
             # IMPACT  : RadiusUserMetadata persistence
             # REF     : none
-            if user_in.full_name is not None or user_in.is_active is not None:
+            if user_in.full_name is not None or user_in.is_active is not None or user_in.department is not None:
                 stmt_meta = select(RadiusUserMetadata).where(
                     RadiusUserMetadata.username == username,
                 )
@@ -844,6 +857,8 @@ class RadiusService:
                         db_meta.full_name = user_in.full_name
                     if user_in.is_active is not None:
                         db_meta.is_active = user_in.is_active
+                    if user_in.department is not None:
+                        db_meta.department = user_in.department
                     session.add(db_meta)
                 else:
                     # Create if missing (for legacy users)
@@ -851,6 +866,7 @@ class RadiusService:
                         username=username,
                         full_name=user_in.full_name,
                         is_active=user_in.is_active if user_in.is_active is not None else True,
+                        department=user_in.department,
                         created_by=updated_by,
                     )
                     session.add(db_meta)
@@ -918,7 +934,7 @@ class RadiusService:
         session: AsyncSession,
         username: str,
         new_password: str,
-        encryption: str = "nt-hash",
+        encryption: str = "cleartext",
     ) -> bool:
         """Update user password specifically for Portal / Self-service.
         Supports: 'cleartext', 'nt-hash'

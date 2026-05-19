@@ -52,27 +52,41 @@ export function UserTable({
             accessorKey: 'username',
             sortable: true,
             className: 'w-full',
+            // [2026-05-19] engineer@sistem.id
+            // CHANGE  : Reorganized identity sub-text to display full_name and moved comment to a dedicated column.
+            // REASON  : User request to place entityname under identity and make entityname column show comments.
+            // IMPACT  : UserTable Column Layout
+            // REF     : none
             cell: (user: RadiusUser) => (
                 <div className="flex flex-col gap-0.5 py-1">
                     <span className="text-[11px] font-black text-zinc-100 tracking-tight font-mono">
                         {user.username}
                     </span>
-                    {user.comment && (
-                        <span className="text-[9px] text-zinc-500 font-bold tracking-tighter truncate max-w-[150px]">
-                            {user.comment}
-                        </span>
-                    )}
+                    <span className="text-[9px] text-zinc-500 font-bold tracking-tighter truncate max-w-[150px]">
+                        {user.full_name || 'Anonymous Entity'}
+                    </span>
                 </div>
             )
         },
         {
-            header: 'Entity Name',
-            id: 'full_name',
-            accessorKey: 'full_name',
+            header: 'Comment',
+            id: 'comment',
+            accessorKey: 'comment',
             sortable: true,
             cell: (user: RadiusUser) => (
                 <span className="text-[10px] font-bold text-zinc-400 tracking-tight whitespace-nowrap">
-                    {user.full_name || 'Anonymous Entity'}
+                    {user.comment || '—'}
+                </span>
+            )
+        },
+        {
+            header: 'Department',
+            id: 'department',
+            accessorKey: 'department',
+            sortable: true,
+            cell: (user: RadiusUser) => (
+                <span className="text-[10px] font-black text-zinc-400 tracking-tight whitespace-nowrap font-mono">
+                    {user.department || '—'}
                 </span>
             )
         },

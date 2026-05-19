@@ -684,11 +684,16 @@ async def password_reset_confirm(
 
     # 3. Update Password
     try:
+        # [2026-05-19] engineer@sistem.id
+        # CHANGE  : Changed encryption type from nt-hash to cleartext.
+        # REASON  : Ensure compatibility with MikroTik CHAP authentication by avoiding NT-Hash.
+        # IMPACT  : Portal password reset confirm flow
+        # REF     : none
         await radius_service.update_user_password(
             session,
             username=token_obj.username,
             new_password=data.new_password,
-            encryption="nt-hash",  # Standard for Radius
+            encryption="cleartext",  # Standard for cleartext
         )
 
         # 4. Invalidate Token
@@ -793,17 +798,18 @@ async def portal_password_change(
                     message="Password lama tidak sesuai.",
                 )
 
-            # 3. Update Password
-            # [SECURITY] Standardize to NT-Hash for compatibility with modern MS-CHAPv2 / EAP (WPA2-Enterprise).
-            # Mikrotik Hotspot is configured to use HTTPS + PAP, allowing FreeRADIUS to safely
-            # receive the cleartext over an encrypted tunnel and compare it against this NT-Hash.
+            # [2026-05-19] engineer@sistem.id
+            # CHANGE  : Changed encryption type from nt-hash to cleartext.
+            # REASON  : Ensure compatibility with MikroTik CHAP authentication by avoiding NT-Hash.
+            # IMPACT  : Portal password change flow
+            # REF     : none
             await radius_service.update_user_password(
                 session,
                 # [FIX] Force username to lowercase to prevent creating duplicate RadCheck entries
                 # if user typed Ujicoba instead of ujicoba
                 username=radcheck.username,
                 new_password=data.new_password,
-                encryption="nt-hash",
+                encryption="cleartext",
             )
 
             # 4. Log event
