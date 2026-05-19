@@ -159,8 +159,15 @@ export interface Nas {
     // IMPACT  : All NAS detail components, NasRow type consumers
     // REF     : GAP-4, backend/app/domains/radius/schemas/nas.py:NasRead
 
-    // [TELEMETRY] Operational Data
+    // [2026-05-19] engineer@sistem.id
+    // CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen to Nas interface.
+    // REASON  : Supporting Solusi B (Model Status Ganda - NOC Grade) to define the new status fields in frontend types.
+    // IMPACT  : Nas frontend type, nas components
+    // REF     : none
     is_online: boolean;
+    is_snmp_active: boolean;
+    is_radius_active: boolean;
+    last_radius_seen: string | null;
     mac_address: string | null;
     cpu_percent: number | null;
     cpu_temperature: number | null;      // CPU thermal state in Celsius
@@ -203,6 +210,11 @@ export interface Nas {
     created_by: string | null;
 }
 
+// [2026-05-19] engineer@sistem.id
+// CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen to NasCreate Omit list.
+// REASON  : Ensures the newly added status fields are correctly excluded from NasCreate payload validation to satisfy strict TypeScript builds.
+// IMPACT  : NasCreate frontend type, page forms
+// REF     : none
 export interface NasCreate extends Omit<Nas, 
     'id' | 'created_at' | 'created_by' | 'secret' |
     'is_online' | 'cpu_percent' | 'memory_percent' | 'storage_percent' | 'uptime_seconds' | 'uptime_human' |
@@ -210,7 +222,8 @@ export interface NasCreate extends Omit<Nas,
     'latency_ms' | 'packet_loss' | 'availability_pct' |
     'vendor' | 'model' | 'firmware_version' | 'management_mac' | 'interface_info' |
     'mac_address' | 'site_name' | 'rack_name' | 'has_secret' |
-    'cpu_temperature' | 'storage_size_bytes' | 'zabbix_status' | 'interfaces'
+    'cpu_temperature' | 'storage_size_bytes' | 'zabbix_status' | 'interfaces' |
+    'is_snmp_active' | 'is_radius_active' | 'last_radius_seen'
 > {
     secret: string;
 }

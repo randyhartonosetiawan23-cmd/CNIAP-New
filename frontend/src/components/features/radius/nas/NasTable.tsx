@@ -30,7 +30,7 @@
 
 "use client";
 
-import React, { useMemo, useEffect, useRef } from 'react';
+import React, { useMemo, useEffect, useRef, useState } from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
     Edit,
@@ -39,21 +39,23 @@ import {
     ChevronLeft,
     ChevronRight,
     Filter,
-    BareMetalServer
+    BareMetalServer,
+    Activity
 } from '@carbon/icons-react';
 import { cn } from '@/lib/utils';
+import { apiPost } from '@/lib/api-client';
+import { useToast } from '@/context/ToastContext';
 import type { NasRow, NasInventoryStatus } from '../nas-inventory.types';
 import {
     deriveStandardStatus,
     formatUptime
 } from './nas-inventory.utils';
 
-// [2026-05-17] engineer@sistem.id
-// CHANGE  : Imported formatUptime and added a dedicated 'Uptime' column to the main NAS inventory table.
-// REASON  : Closes the telemetry display gap so network administrators can see live SNMP device uptime directly from the main workspace.
-// IMPACT  : NasTable.tsx
+// [2026-05-19] engineer@sistem.id
+// CHANGE  : Added onRefresh to NasTableProps and integrated useToast/apiPost for active loopback testing.
+// REASON  : Satisfy user requirements for an dynamic, interactive NOC status view with on-demand zero-user active link validation.
+// IMPACT  : NAS operational view.
 // REF     : none
-
 interface NasTableProps {
     data: NasRow[];
     sites: { id: number; name: string; code: string }[];
@@ -68,6 +70,7 @@ interface NasTableProps {
     onAddNas?: () => void;
     hasActiveFilters?: boolean;
     onClearFilters?: () => void;
+    onRefresh?: () => void;
 }
 
 export function NasTable({
@@ -83,10 +86,34 @@ export function NasTable({
     footer: _footer,
     onAddNas,
     hasActiveFilters,
-    onClearFilters
+    onClearFilters,
+    onRefresh
 }: NasTableProps): React.ReactElement {
 
 
+
+    const { showSuccess, showError } = useToast();
+    const [probingNasId, setProbingNasId] = useState<number | null>(null);
+
+    const handleProbeRadius = async (n: NasRow) => {
+        if (probingNasId !== null) return;
+        setProbingNasId(n.id);
+        try {
+            const res = await apiPost<{ is_active: boolean; message: string }>(`/radius/nas/${n.id}/probe-radius`, {});
+            if (res.is_active) {
+                showSuccess(res.message);
+                if (onRefresh) {
+                    onRefresh();
+                }
+            } else {
+                showError(res.message);
+            }
+        } catch (err: any) {
+            showError(err.message || 'Failed to trigger active RADIUS probe.');
+        } finally {
+            setProbingNasId(null);
+        }
+    };
 
     const clearBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -175,42 +202,64 @@ export function NasTable({
             accessorKey: 'is_online',
             sortable: true,
             align: 'center',
-            size: 120,
+            size: 130,
             cell: (n) => {
-                const status = deriveStandardStatus(n);
-
-                const config: Record<NasInventoryStatus, { color: string; bg: string; label: string }> = {
-                    operational: { color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', label: 'Active' },
-                    warning: { color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20', label: 'Degraded' },
-                    critical: { color: 'text-rose-400', bg: 'bg-rose-500/10 border-rose-500/20', label: 'Critical' },
-                    offline: { color: 'text-rose-400', bg: 'bg-rose-500/10 border-rose-500/20', label: 'Offline' },
-                    maintenance: { color: 'text-purple-400', bg: 'bg-purple-500/10 border-purple-500/20', label: 'Maintenance' },
-                    unmanaged: { color: 'text-zinc-500', bg: 'bg-zinc-900 border-zinc-800/50', label: 'Disabled' }
-                };
-
-                const { color, bg, label } = config[status] || config.operational;
-                const isUnreachable = n.is_enabled && !n.is_online;
-                const displayLabel = isUnreachable ? 'Ping Failed' : label;
-                const displayBg = isUnreachable ? 'bg-rose-500/10 border-rose-500/20' : bg;
-                const displayColor = isUnreachable ? 'text-rose-400' : color;
-                const animateDot = isUnreachable || status === 'critical' || status === 'offline';
-
                 // [2026-05-19] engineer@sistem.id
-                // CHANGE  : Standardized status badge spacing, text wrapping, and animation attributes.
-                // REASON  : Prevents text wrap layout shifts on "Ping Failed" and disables high-frequency outer background pulsing per UI/UX guidelines.
-                // IMPACT  : NAS table status badge UI rendering.
+                // CHANGE  : Replaced dual-status badges with a single dynamic NOC-grade status badge.
+                // REASON  : Satisfy user requirements ("satu status yang bisa kita bilang dynamic gitu") to display a single, prioritized indicator.
+                // IMPACT  : NAS table status presentation.
                 // REF     : none
+                let label = 'Online';
+                let bg = 'bg-emerald-500/10 border-emerald-500/20';
+                let color = 'text-emerald-400';
+                let dotColor = 'bg-emerald-400';
+                let tooltip = 'All links are healthy: ICMP Ping, SNMP Telemetry, and RADIUS authentication are fully operational.';
+                let animateDot = false;
+
+                if (!n.is_enabled) {
+                    label = 'Disabled';
+                    bg = 'bg-zinc-900 border-zinc-800';
+                    color = 'text-zinc-500';
+                    dotColor = 'bg-zinc-600';
+                    tooltip = 'NAS is administratively disabled. No monitoring or RADIUS packets will be processed.';
+                } else if (!n.is_online) {
+                    label = 'Offline';
+                    bg = 'bg-rose-500/10 border-rose-500/20';
+                    color = 'text-rose-400';
+                    dotColor = 'bg-rose-400';
+                    tooltip = 'Host Unreachable: ICMP ping failed. Device is physically offline or link is down.';
+                    animateDot = true;
+                } else if (!n.is_snmp_active) {
+                    label = 'SNMP Timeout';
+                    bg = 'bg-amber-500/10 border-amber-500/20';
+                    color = 'text-amber-400';
+                    dotColor = 'bg-amber-400';
+                    tooltip = 'SNMP Timeout: Device is reachable via Ping, but SNMP queries timed out. Data may be stale.';
+                    animateDot = true;
+                } else if (!n.is_radius_active) {
+                    label = 'RADIUS Silent';
+                    bg = 'bg-orange-500/10 border-orange-500/20';
+                    color = 'text-orange-400';
+                    dotColor = 'bg-orange-400';
+                    tooltip = n.last_radius_seen
+                        ? `RADIUS Silent: No authentication or accounting traffic in the last 2 hours. Last active session: ${new Date(n.last_radius_seen).toLocaleString()}`
+                        : 'RADIUS Silent: No authentication or accounting traffic received yet.';
+                    animateDot = true;
+                }
+
                 return (
-                    <div className={cn(
-                        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap border",
-                        displayBg, displayColor
-                    )}>
+                    <div className="flex flex-col items-center justify-center py-1">
                         <div className={cn(
-                            "w-1.5 h-1.5 rounded-full shrink-0",
-                            isUnreachable ? "bg-rose-400" : color.replace('text-', 'bg-'),
-                            animateDot && "animate-pulse"
-                        )} />
-                        {displayLabel}
+                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border cursor-help whitespace-nowrap",
+                            bg, color
+                        )} title={tooltip}>
+                            <div className={cn(
+                                "w-1.5 h-1.5 rounded-full shrink-0",
+                                dotColor,
+                                animateDot && "animate-pulse"
+                            )} />
+                            {label}
+                        </div>
                     </div>
                 );
             }
@@ -369,20 +418,31 @@ export function NasTable({
                 actions={(n: NasRow) => (
                     <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
                         <button
+                            onClick={() => handleProbeRadius(n)}
+                            disabled={probingNasId === n.id}
+                            title="Active Bidirectional RADIUS Probe (UDP 3799 Loopback)"
+                            className={cn(
+                                "p-1.5 text-zinc-500 hover:text-amber-400 hover:bg-zinc-800 transition-all rounded",
+                                probingNasId === n.id && "animate-spin text-amber-500"
+                            )}
+                        >
+                            <Activity size={14} />
+                        </button>
+                        <button
                             onClick={() => onEdit(n)}
-                            className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
+                            className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all rounded"
                         >
                             <Edit size={14} />
                         </button>
                         <button
                             onClick={() => onAnalytics(n)}
-                            className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-zinc-800 transition-all"
+                            className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-zinc-800 transition-all rounded"
                         >
                             <ExternalLink size={14} />
                         </button>
                         <button
                             onClick={() => onDelete(n)}
-                            className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all"
+                            className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all rounded"
                         >
                             <Trash size={14} />
                         </button>

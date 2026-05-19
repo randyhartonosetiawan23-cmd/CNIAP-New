@@ -327,17 +327,17 @@ async def lookup_nas_client(
     """[2026-05-19] Secure internal lookup for dynamic RADIUS clients."""
     from app.core.config import settings
     expected_token = settings.RADIUS_SECRET.get_secret_value()
-    
+
     # Constant-time comparison to prevent timing attacks
     import secrets
     if not secrets.compare_digest(token, expected_token):
-        logger.warn("nas.client_lookup.unauthorized", ip=ip)
+        logger.warning("nas.client_lookup.unauthorized", ip=ip)
         return Response("Forbidden", status_code=403, media_type="text/plain")
 
     nas = await nas_service.get_by_ip(session, ip=ip)
     if not nas or not nas.is_enabled or getattr(nas, "is_deleted", False):
         return Response("Client not found", status_code=404, media_type="text/plain")
-        
+
     secret_value = (
         nas.secret.get_secret_value()
         if hasattr(nas.secret, "get_secret_value")
@@ -640,6 +640,140 @@ async def check_nas_health(
 
     result = await nas_health_service.check_nas(nas)
     return StandardJSONResponse(content=result.model_dump())
+
+
+# [2026-05-19] engineer@sistem.id
+# CHANGE  : Added probe_nas_radius_link endpoint.
+# REASON  : Implements active synthetic Disconnect-Request probe to test bidirectional NAS/RADIUS secret validation and UDP routing.
+# IMPACT  : RADIUS router, NAS diagnostics
+# REF     : none
+@router.post(
+    "/nas/{nas_id}/probe-radius",
+    summary="Active Bidirectional RADIUS Probe",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+@router.post(
+    "/nas/{nas_id}/probe-radius/",
+    include_in_schema=False,
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def probe_nas_radius_link(
+    *,
+    session: deps.SessionDep,
+    nas_id: int,
+) -> StandardJSONResponse:
+    """Active Bidirectional RADIUS Probe using standard Disconnect-Request signatures."""
+    import asyncio
+    import hashlib
+    import socket
+    import struct
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from app.domains.observability.models.monitoring_model import DeviceStatus
+
+    nas = await nas_service.get(session, id=nas_id)
+    if not nas:
+        raise HTTPException(status_code=404, detail="NAS not found")
+
+    if not nas.secret:
+        return StandardJSONResponse(
+            status_code=400,
+            content={
+                "status": "error",
+                "message": "NAS has no shared secret configured.",
+            },
+        )
+
+    port = 3799
+    nas_ip = nas.nasname
+
+    # Construct standard RFC 3576 Disconnect-Request
+    code = 40
+    identifier = 1
+
+    # Dummy user attribute: User-Name (Type 1)
+    username_val = b"cniap-probe"
+    username_attr = (
+        b"\x01" + struct.pack("!B", 2 + len(username_val)) + username_val
+    )
+
+    length = 20 + len(username_attr)
+    header = struct.pack("!BBH", code, identifier, length)
+    zero_authenticator = b"\x00" * 16
+
+    # MD5 hash calculations: MD5(Code + ID + Length + 16 Zeros + Attributes + Secret)
+    data_to_hash = (
+        header
+        + zero_authenticator
+        + username_attr
+        + nas.secret.encode("utf-8")
+    )
+    authenticator = hashlib.md5(data_to_hash).digest()  # noqa: S324
+
+    packet = header + authenticator + username_attr
+
+    success = False
+    message = ""
+
+    loop = asyncio.get_running_loop()
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setblocking(False)
+
+    try:
+        await loop.sock_sendto(sock, packet, (nas_ip, port))
+        response_data = await asyncio.wait_for(
+            loop.sock_recv(sock, 1024),
+            timeout=2.0,
+        )
+        if len(response_data) >= 20:
+            resp_code, _resp_id, _resp_len = struct.unpack(
+                "!BBH",
+                response_data[:4],
+            )
+            if resp_code in (41, 42):
+                success = True
+                message = "Active loopback successful. NAS successfully authenticated the Disconnect-Request."
+            else:
+                message = f"Received invalid response code: {resp_code}"
+        else:
+            message = "Received invalid packet size from NAS."
+    except (TimeoutError, asyncio.TimeoutError):
+        message = "UDP Port 3799 response timeout. Verify NAS has CoA enabled, firewall is open, and secret is correct."
+    except ConnectionRefusedError:
+        message = "Connection refused (ICMP Port Unreachable). NAS is not listening on UDP Port 3799 (CoA disabled)."
+    except Exception as e:
+        message = f"Probe execution failed: {e.__class__.__name__} - {e!s}"
+    finally:
+        sock.close()
+
+    # Update database DeviceStatus
+    stmt = select(DeviceStatus).where(DeviceStatus.nas_id == nas_id)
+    db_res = await session.execute(stmt)
+    status_row = db_res.scalars().first()
+
+    if not status_row:
+        status_row = DeviceStatus(nas_id=nas_id)
+
+    status_row.is_radius_active = success
+    if success:
+        status_row.last_radius_seen = datetime.now(UTC)
+    session.add(status_row)
+    await session.commit()
+
+    return StandardJSONResponse(
+        content={
+            "status": "success",
+            "is_active": success,
+            "message": message,
+            "last_radius_seen": (
+                status_row.last_radius_seen.isoformat()
+                if status_row.last_radius_seen
+                else None
+            ),
+        },
+    )
 
 
 @router.get(

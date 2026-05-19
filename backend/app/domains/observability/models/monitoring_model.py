@@ -204,9 +204,14 @@ class MonitoringAlert(SQLModel, table=True):
 
 
 class DeviceStatus(SQLModel, table=True):
+    # [2026-05-19] engineer@sistem.id
+    # CHANGE  : Corrected outdated class docstring stating telemetry updates are from Go Engine to Rust Engine
+    # REASON  : SNMP metric polling was migrated to Rust Engine (Supreme Telemetry Core) on 2026-05-16
+    # IMPACT  : observability models, developer documentation
+    # REF     : none
     """Cached device status from Zabbix/SNMP.
 
-    Updated periodically by Go Engine.
+    Updated periodically by Rust Engine (Supreme Telemetry Core).
     """
 
     __tablename__ = "device_status"
@@ -221,7 +226,18 @@ class DeviceStatus(SQLModel, table=True):
     )
 
     # Status
+    # [2026-05-19] engineer@sistem.id
+    # CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen fields to DeviceStatus model.
+    # REASON  : Implementing NOC-Grade Dual-Status Model (Solusi B) to separate L3 Physical Ping, L7 SNMP, and RADIUS authentication telemetry.
+    # IMPACT  : device_status database schema, backend observability schemas, NAS table UI
+    # REF     : none
     is_online: bool = Field(default=False)
+    is_snmp_active: bool = Field(default=False)
+    is_radius_active: bool = Field(default=False)
+    last_radius_seen: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
+    )
     last_seen: datetime | None = Field(
         default=None,
         sa_column=Column(DateTime(timezone=True)),

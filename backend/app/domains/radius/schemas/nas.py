@@ -562,7 +562,15 @@ class NasRead(NasBase):
     )
 
     # [TELEMETRY] Real-time operational data (cached from DeviceStatus)
+    # [2026-05-19] engineer@sistem.id
+    # CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen fields to NasRead schema.
+    # REASON  : Supporting Solusi B (Model Status Ganda) to serialize new NOC-grade telemetry status fields to API clients.
+    # IMPACT  : NasRead API response schema, nas list endpoints
+    # REF     : none
     is_online: bool = Field(default=False, description="Current operational status.")
+    is_snmp_active: bool = Field(default=False, description="Whether SNMP polling is actively responding.")
+    is_radius_active: bool = Field(default=False, description="Whether the device is successfully communicating with the RADIUS server.")
+    last_radius_seen: datetime | None = Field(default=None, description="Last accounting/auth activity from this device in RADIUS.")
     mac_address: str | None = Field(default=None, description="Hardware MAC Address.")
     serial_number: str | None = Field(
         default=None, description="Hardware Serial Number.",

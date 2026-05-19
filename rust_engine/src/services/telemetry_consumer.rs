@@ -184,11 +184,17 @@ impl TelemetryConsumer {
         let nas_id_int: Option<i32> = update.nas_id.as_deref()
             .and_then(|s| s.parse::<i32>().ok());
 
+        // [2026-05-19] engineer@sistem.id
+        // CHANGE  : Added is_snmp_active update in telemetry_consumer query.
+        // REASON  : Supporting Solusi B (Model Status Ganda) where SNMP telemetry updates dynamically flag is_snmp_active = true.
+        // IMPACT  : device_status telemetry writes, Rust telemetry consumer
+        // REF     : none
         let res = sqlx::query(
             r#"
             UPDATE device_status 
             SET 
                 is_online = $1,
+                is_snmp_active = $1,
                 cpu_percent = $2,
                 cpu_temperature = $3,
                 memory_percent = $4,

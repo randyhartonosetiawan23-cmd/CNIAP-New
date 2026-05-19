@@ -57,10 +57,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # REASON  : updated_at returns stale creation time; last_seen holds the actual telemetry sync time
         # IMPACT  : nas_service, backend-frontend telemetry sync visibility
         # REF     : none
+        # [2026-05-19] engineer@sistem.id
+        # CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen select statements in get_by_id.
+        # REASON  : Supporting Solusi B (Model Status Ganda) to retrieve new status fields from the database.
+        # IMPACT  : get_by_id NAS service, API details endpoint
+        # REF     : none
         stmt = (
             select(
                 Nas,
                 DeviceStatus.is_online,
+                DeviceStatus.is_snmp_active,
+                DeviceStatus.is_radius_active,
+                DeviceStatus.last_radius_seen,
                 DeviceStatus.cpu_percent,
                 DeviceStatus.memory_percent,
                 DeviceStatus.uptime_seconds,
@@ -108,10 +116,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # IMPACT  : nas_service, backend-frontend telemetry sync visibility
         # REF     : none
         # 2. Query Items with Join
+        # [2026-05-19] engineer@sistem.id
+        # CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen select statements in get_multi_with_total.
+        # REASON  : Supporting Solusi B (Model Status Ganda) to retrieve new status fields from the database.
+        # IMPACT  : get_multi_with_total NAS service, API list endpoint
+        # REF     : none
         stmt = (
             select(
                 Nas,
                 DeviceStatus.is_online,
+                DeviceStatus.is_snmp_active,
+                DeviceStatus.is_radius_active,
+                DeviceStatus.last_radius_seen,
                 DeviceStatus.cpu_percent,
                 DeviceStatus.memory_percent,
                 DeviceStatus.uptime_seconds,
@@ -229,7 +245,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     # Merge DB1 fallbacks back into the main list
                     merged_vals = list(vals_db2)
                     for fallback_idx, val in zip(
-                        db1_fallback_indices, vals_db1, strict=True
+                        db1_fallback_indices, vals_db1, strict=True,
                     ):
                         merged_vals[fallback_idx] = val
 
@@ -261,7 +277,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                             sessions += int(
                                 tel.get("active_sessions")
                                 or tel.get("active_clients")
-                                or 0
+                                or 0,
                             )
                             traffic_in += int(tel.get("traffic_in_bps") or 0)
                             traffic_out += int(tel.get("traffic_out_bps") or 0)
@@ -324,8 +340,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             raw_tel = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname) or {}
 
         # 1. Start with Database Fallbacks (from DeviceStatus join)
+        # [2026-05-19] engineer@sistem.id
+        # CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen mapping in _overlay_telemetry.
+        # REASON  : Supporting Solusi B (Model Status Ganda) to map new status fields to the returned Nas object.
+        # IMPACT  : _overlay_telemetry NAS service, API responses
+        # REF     : none
         tel_data = {
             "is_online": row["is_online"] if row["is_online"] is not None else False,
+            "is_snmp_active": row["is_snmp_active"] if row["is_snmp_active"] is not None else False,
+            "is_radius_active": row["is_radius_active"] if row["is_radius_active"] is not None else False,
+            "last_radius_seen": row["last_radius_seen"],
             "cpu_percent": row["cpu_percent"] or 0.0,
             "memory_percent": row["memory_percent"] or 0.0,
             "storage_percent": 0.0,
@@ -436,9 +460,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             if zbx_data:
                 tel_data.update(zbx_data)
 
-        # [TRUTH & CONSISTENCY] If device is disabled, enforce offline/cleared state
+        # [2026-05-19] engineer@sistem.id
+        # CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen cleanup for disabled devices.
+        # REASON  : Ensuring consistent offline state representations when a NAS is administratively disabled.
+        # IMPACT  : _overlay_telemetry NAS service, API responses
+        # REF     : none
         if not nas_obj.is_enabled:
             tel_data["is_online"] = False
+            tel_data["is_snmp_active"] = False
+            tel_data["is_radius_active"] = False
+            tel_data["last_radius_seen"] = None
             tel_data["latency_ms"] = None
             tel_data["cpu_percent"] = None
             tel_data["memory_percent"] = None
@@ -873,7 +904,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             # [POLLER SYNC] Cleanup metadata (DB 1)
             await cache.delete(f"nas:meta:{obj.id}", db_index=settings.REDIS_DB_GO)
             await cache.delete(
-                f"nas:lookup:ip:{obj.nasname}", db_index=settings.REDIS_DB_GO
+                f"nas:lookup:ip:{obj.nasname}", db_index=settings.REDIS_DB_GO,
             )
             await cache.delete(
                 f"telemetry:nas:{obj.id}:state",
@@ -1022,22 +1053,22 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 {
                     "snmp_security_name": nas.snmp_security_name or "",
                     "snmp_auth_protocol": auth_proto_map.get(
-                        str(nas.snmp_auth_protocol), 1
+                        str(nas.snmp_auth_protocol), 1,
                     ),
                     "snmp_auth_password": field_encryption.decrypt(
-                        nas.snmp_auth_password
+                        nas.snmp_auth_password,
                     )
                     if nas.snmp_auth_password
                     else "",
                     "snmp_priv_protocol": priv_proto_map.get(
-                        str(nas.snmp_priv_protocol), 1
+                        str(nas.snmp_priv_protocol), 1,
                     ),
                     "snmp_priv_password": field_encryption.decrypt(
-                        nas.snmp_priv_password
+                        nas.snmp_priv_password,
                     )
                     if nas.snmp_priv_password
                     else "",
-                }
+                },
             )
 
         await cache.hset(
@@ -1076,17 +1107,17 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                         "snmp_security_name": nas.snmp_security_name or "",
                         "snmp_auth_protocol": nas.snmp_auth_protocol or 1,
                         "snmp_auth_password": field_encryption.decrypt(
-                            nas.snmp_auth_password
+                            nas.snmp_auth_password,
                         )
                         if nas.snmp_auth_password
                         else "",
                         "snmp_priv_protocol": nas.snmp_priv_protocol or 1,
                         "snmp_priv_password": field_encryption.decrypt(
-                            nas.snmp_priv_password
+                            nas.snmp_priv_password,
                         )
                         if nas.snmp_priv_password
                         else "",
-                    }
+                    },
                 )
             await zabbix_rpc_service.sync_hosts([host_spec])
 
@@ -1117,7 +1148,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             host = await zabbix_service.client.get_host_by_ip(nas.nasname)
             if not host:
                 logger.warning(
-                    "nas.sync_zabbix_template.host_not_found", nasname=nas.nasname
+                    "nas.sync_zabbix_template.host_not_found", nasname=nas.nasname,
                 )
                 return False
 
@@ -1125,7 +1156,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             items = await zabbix_service.client.get_items(host["hostid"])
             if not items:
                 logger.warning(
-                    "nas.sync_zabbix_template.no_items_found", hostid=host["hostid"]
+                    "nas.sync_zabbix_template.no_items_found", hostid=host["hostid"],
                 )
                 return False
 
@@ -1141,7 +1172,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                             "key": item["key_"],
                             "oid": oid.strip(),
                             "units": item.get("units", ""),
-                        }
+                        },
                     )
 
             if snmp_schema:
@@ -1170,7 +1201,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         except Exception as e:
             logger.exception(
-                "nas.sync_zabbix_template.failed", nas_id=nas.id, error=str(e)
+                "nas.sync_zabbix_template.failed", nas_id=nas.id, error=str(e),
             )
         return False
 

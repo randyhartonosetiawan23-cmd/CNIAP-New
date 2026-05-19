@@ -667,6 +667,7 @@ export default function NasPage() {
                                     onSelectionChange={setSelectedNas}
                                     hidePagination={true}
                                     onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
+                                    onRefresh={() => fetchNas({ silent: true })}
                                     hasActiveFilters={
                                         inventoryFilters.statuses.length > 0 ||
                                         inventoryFilters.vendors.length > 0 ||

@@ -365,7 +365,7 @@
 | # | Task | Status | Catatan |
 |---|------|--------|---------|
 | 6.1.1 | MikroTik API client library (`mikrotik_api.py`, 209 lines) | ✅ Ada | Perlu pengujian dengan perangkat real |
-| 6.1.2 | SNMP polling MikroTik (via Go Engine) | ✅ Handler ada | Perlu konfigurasi SNMP community |
+| 6.1.2 | SNMP polling MikroTik (via Rust Engine) | ✅ Handler ada | Perlu konfigurasi SNMP community |
 | 6.1.3 | Enable SNMP di MikroTik (script `enable_mikrotik_snmp.py`) | ⬜ Belum dijalankan | Script ready 108 lines |
 | 6.1.4 | RADIUS authentication via MikroTik NAS | ⬜ Belum | Perlu config di MikroTik + NAS entry |
 | 6.1.5 | CoA (Change of Authorization) ke MikroTik | 🔶 Parsial | Go Engine handler ada, perlu test real |
@@ -379,7 +379,7 @@
 | # | Task | Status | Catatan |
 |---|------|--------|---------|
 | 6.2.1 | Cisco integration module | ⬜ Kosong | `integrations/cisco/__init__.py` empty |
-| 6.2.2 | SNMP polling Cisco IOS/IOS-XE | ⬜ Belum | Go Engine SNMP handler ready |
+| 6.2.2 | SNMP polling Cisco IOS/IOS-XE | ⬜ Belum | Rust Engine SNMP handler ready |
 | 6.2.3 | Cisco ISE RADIUS integration | ⬜ Belum | |
 | 6.2.4 | Policy template Cisco IOS | ✅ Ada | `vendor_templates/cisco_ios.py` |
 | 6.2.5 | SSH config push via Netmiko/Napalm | ⬜ Belum | |
@@ -388,7 +388,7 @@
 | # | Task | Status | Catatan |
 |---|------|--------|---------|
 | 6.3.1 | Ruijie integration module | ⬜ Kosong | `integrations/ruijie/__init__.py` empty |
-| 6.3.2 | Ruijie SNMP support | ⬜ Belum | Standard MIB via Go Engine |
+| 6.3.2 | Ruijie SNMP support | ⬜ Belum | Standard MIB via Rust Engine |
 | 6.3.3 | Ruijie RADIUS NAS | ⬜ Belum | |
 
 ### 6.4 UniFi Integration
@@ -497,7 +497,7 @@
 | # | Task | Status | Catatan |
 |---|------|--------|---------|
 | 9.1.1 | NetFlow data collection aktif (Rust Engine) | ✅ Berjalan | UDP 2055 listener aktif |
-| 9.1.2 | SNMP metrics collection (Go Engine) | ✅ Berjalan | Polling setiap 60s |
+| 9.1.2 | SNMP metrics collection (Rust Engine) | ✅ Berjalan | Polling setiap 30s |
 | 9.1.3 | RADIUS accounting data (session logs) | 🔶 Parsial | Perlu real user sessions |
 | 9.1.4 | Zabbix alert history sync | ✅ Berjalan | Zabbix sync task aktif |
 | 9.1.5 | DNS query logs (Syslog → Rust Engine) | ✅ Berjalan | UDP 5514 listener aktif |

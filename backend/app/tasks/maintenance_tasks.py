@@ -333,6 +333,11 @@ async def enforce_quotas_task() -> dict[str, Any]:
     schedule=[{"cron": "*/2 * * * *"}],  # Every 2 mins
 )
 async def nas_health_check_task() -> dict[str, Any]:
+    # [2026-05-19] engineer@sistem.id
+    # CHANGE  : Refactored nas_health_check_task to use nas_health_service and update DeviceStatus model.
+    # REASON  : Legacy logic was calling ping via subprocess directly, writing to a non-existent column, and failing to update the status table.
+    # IMPACT  : background health check, observability dashboard, latency telemetry
+    # REF     : none
     """Check health of all NAS devices via ping."""
     async with cache.distributed_lock(
         "maintenance:nas_health",
@@ -342,53 +347,108 @@ async def nas_health_check_task() -> dict[str, Any]:
         if not acquired:
             return {"status": "skipped", "reason": "lock_not_acquired"}
 
+        # [2026-05-19] engineer@sistem.id
+        # CHANGE  : Updated nas_health_check_task to compute is_snmp_active and is_radius_active via RadAcct queries.
+        # REASON  : Supporting Solusi B (Model Status Ganda - NOC Grade) where L3 Ping, L7 SNMP, and RADIUS status are decoupled.
+        # IMPACT  : background health check, device_status database writes, API responses
+        # REF     : none
         logger.info("maintenance.nas_health.started")
         try:
-            import asyncio
-            import subprocess  # nosec B404 - Used for controlled ping health checks, no untrusted input
+            from datetime import UTC, datetime
 
-            from sqlalchemy import select
+            from sqlalchemy import func, select
 
-            from app.domains.radius.models import Nas
+            from app.domains.observability.models.monitoring_model import DeviceStatus
+            from app.domains.radius.models import Nas, RadAcct
+            from app.domains.radius.services.nas_health_service import (
+                NasHealthStatus,
+                nas_health_service,
+            )
 
             async with get_async_session() as session:
-                # [FIX] Nas has no is_active field. Use is_monitored and not is_deleted.
-                stmt = select(Nas).where(Nas.is_monitored, Nas.is_deleted.is_(False))
-                result = await session.execute(stmt)
-                nas_list = result.scalars().all()
+                # 1. Fetch active, monitored NAS devices to resolve IPs and aliases
+                stmt_nas = select(Nas).where(Nas.is_monitored, Nas.is_deleted.is_(False))
+                nas_res = await session.execute(stmt_nas)
+                nas_list = nas_res.scalars().all()
+                nas_map = {n.id: n for n in nas_list}
 
-                online = 0
-                offline = 0
+                summary = await nas_health_service.check_all_nas(session, concurrent_limit=15)
 
-                for nas in nas_list:
-                    try:
-                        proc = await asyncio.create_subprocess_exec(
-                            "ping",
-                            "-c",
-                            "1",
-                            "-W",
-                            "2",
-                            nas.nasname,
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL,
-                        )
-                        returncode = await proc.wait()
-                        if returncode == 0:
-                            nas.last_seen_at = datetime.now(UTC)
-                            online += 1
+                for result in summary.results:
+                    nas_obj = nas_map.get(result.nas_id)
+                    if not nas_obj:
+                        continue
+
+                    # Query existing DeviceStatus or create new
+                    stmt = select(DeviceStatus).where(DeviceStatus.nas_id == result.nas_id)
+                    db_res = await session.execute(stmt)
+                    status_row = db_res.scalars().first()
+
+                    if not status_row:
+                        status_row = DeviceStatus(nas_id=result.nas_id)
+
+                    is_online = (result.status == NasHealthStatus.ONLINE)
+                    status_row.is_online = is_online
+                    status_row.latency_ms = result.latency_ms
+
+                    # Determine SNMP Protocol Status
+                    if not is_online:
+                        status_row.is_snmp_active = False
+                    else:
+                        # If physical ping is up, check if Rust Engine SNMP updated recently
+                        if status_row.last_seen:
+                            last_seen_tz = status_row.last_seen
+                            if last_seen_tz.tzinfo is None:
+                                last_seen_tz = last_seen_tz.replace(tzinfo=UTC)
+
+                            # If SNMP reported in the last 5 minutes, mark SNMP active
+                            time_diff = (datetime.now(UTC) - last_seen_tz).total_seconds()
+                            status_row.is_snmp_active = (time_diff < 300)
                         else:
-                            offline += 1
-                    except Exception:
-                        offline += 1
+                            # Fallback if no telemetry has ever been recorded
+                            status_row.is_snmp_active = False
+
+                    # Determine RADIUS Protocol Status
+                    nas_ips = [nas_obj.nasname]
+                    if getattr(nas_obj, "aliases", None):
+                        if isinstance(nas_obj.aliases, list):
+                            nas_ips.extend(nas_obj.aliases)
+                        elif isinstance(nas_obj.aliases, str):
+                            nas_ips.append(nas_obj.aliases)
+
+                    # Query the last accounting packet for this NAS IP
+                    stmt_acct = select(func.max(RadAcct.acctstarttime)).where(RadAcct.nasipaddress.in_(nas_ips))
+                    acct_res = await session.execute(stmt_acct)
+                    last_act = acct_res.scalar()
+
+                    is_radius_active = False
+                    if last_act:
+                        if last_act.tzinfo is None:
+                            last_act = last_act.replace(tzinfo=UTC)
+                        # Mark active if there was a RADIUS packet in the last 2 hours
+                        time_diff_radius = (datetime.now(UTC) - last_act).total_seconds()
+                        is_radius_active = (time_diff_radius < 7200)
+                        status_row.last_radius_seen = last_act
+
+                    status_row.is_radius_active = is_radius_active
+                    status_row.last_seen = datetime.now(UTC)
+
+                    if not is_online and result.error:
+                        # Store offline reason in metrics
+                        current_metrics = dict(status_row.metrics) if status_row.metrics else {}
+                        current_metrics["ping_error"] = result.error
+                        status_row.metrics = current_metrics
+
+                    session.add(status_row)
 
                 await session.commit()
 
             logger.info(
                 "maintenance.nas_health.success",
-                online=online,
-                offline=offline,
+                online=summary.online,
+                offline=summary.offline,
             )
-            return {"status": "success", "online": online, "offline": offline}
+            return {"status": "success", "online": summary.online, "offline": summary.offline}
         except Exception as e:
             logger.exception("maintenance.nas_health.failed", error=str(e))
             return {"status": "failed", "error": str(e)}
