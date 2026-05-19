@@ -1,12 +1,12 @@
-// [2026-05-18] engineer@sistem.id
-// CHANGE  : Consolidated redundant Hotspot Access Vouchers and Hotspot plans/templates.
-// REASON  : Eliminate structural layout redundancy and align navigation ergonomics with NOC standards.
-// IMPACT  : Hotspot Vouchers Hub dashboard and sub-features
+// [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+// CHANGE  : Cleaned up unused React hooks and Carbon icons, defined PortalConfig interface.
+// REASON  : User requirement to ensure zero linter errors and implement proper types for portalConfig state.
+// IMPACT  : Vouchers Hub page layout and linter checks.
 // REF     : none
 
 'use client';
 
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from "@/components/ui/Card";
@@ -17,34 +17,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DataTable } from "@/components/ui/DataTable";
 import type { Column } from "@/components/ui/DataTable";
 import { useToast } from "@/context/ToastContext";
-import { apiFetch, apiPost } from "@/lib/api-client";
+import { apiFetch, apiPost, apiPut } from "@/lib/api-client";
+import { Switch } from "@/components/ui/Switch";
 import { getRadiusProfiles } from "@/services/radius-api";
 import type { RadiusProfile } from "@/services/radius-api";
 import { Modal } from "@/components/ui/Modal";
 import { formatDistanceToNow } from "date-fns";
 import { 
     Renew, 
-    Search, 
-    Download, 
-    Activity, 
     Time, 
-    User, 
-    CheckmarkFilled, 
-    ErrorFilled, 
-    ArrowDown, 
-    ArrowUp, 
-    Timer, 
     Ticket,
     Catalog,
     SettingsAdjust,
-    TrashCan,
     Calendar,
     Layers,
     Printer,
     ChevronRight,
-    Help,
-    Chip,
-    Locked,
     Add,
     Tag
 } from '@carbon/icons-react';
@@ -73,6 +61,31 @@ interface VoucherTemplate {
     };
 }
 
+interface PortalConfig {
+    campus_name: string;
+    welcome_message: string;
+    logo_url: string;
+    background_url: string;
+    primary_color: string;
+    terms_title: string;
+    terms_content: string;
+    terms_version: string;
+    enable_voucher: boolean;
+    enable_google_oauth: boolean;
+    google_oauth_domain: string;
+    enable_self_register: boolean;
+    session_timeout_hours: number;
+    enable_guest_access: boolean;
+    guest_profile_group: string;
+    guest_password: string;
+    guest_bandwidth_limit_kbps: number | null;
+    guest_upload_limit_kbps: number | null;
+    guest_data_quota_mb: number | null;
+    guest_time_quota_hours: number | null;
+    enable_guest_cleanup: boolean;
+    guest_retention_days: number;
+}
+
 export default function VouchersHubPage() {
     const { showSuccess, showError } = useToast();
     const [activeTab, setActiveTab] = useState<HubTab>('vouchers');
@@ -84,6 +97,8 @@ export default function VouchersHubPage() {
     const [selectedTemplate, setSelectedTemplate] = useState<string>("");
     const [count, setCount] = useState<number>(10);
     const [isGenerating, setIsGenerating] = useState(false);
+    const [portalConfig, setPortalConfig] = useState<PortalConfig | null>(null);
+    const [isUpdatingConfig, setIsUpdatingConfig] = useState(false);
 
     // Templates State
     const [profiles, setProfiles] = useState<RadiusProfile[]>([]);
@@ -103,21 +118,40 @@ export default function VouchersHubPage() {
     const fetchData = useCallback(async () => {
         setIsLoading(true);
         try {
-            const [batchRes, tplRes, profRes] = await Promise.all([
+            const [batchRes, tplRes, profRes, portalConfigRes] = await Promise.all([
                 apiFetch<VoucherBatch[]>('/hotspot/vouchers/batches'),
                 apiFetch<VoucherTemplate[]>('/hotspot/templates'),
-                getRadiusProfiles().catch(() => [])
+                getRadiusProfiles().catch(() => []),
+                apiFetch<PortalConfig>('/hotspot/portal/config').catch(() => null)
             ]);
             const batchesWithId = (batchRes || []).map(b => ({ ...b, id: b.batch_id }));
             setBatches(batchesWithId);
             setTemplates(tplRes);
             setProfiles(profRes);
-        } catch (_err) {
+            if (portalConfigRes) {
+                setPortalConfig(portalConfigRes);
+            }
+        } catch {
             showError("Sync Failed", "Could not synchronize voucher metadata with hotspot engine.");
         } finally {
             setIsLoading(false);
         }
     }, [showError]);
+
+    const handleToggleVoucherAuth = async (enabled: boolean) => {
+        if (!portalConfig) return;
+        setIsUpdatingConfig(true);
+        try {
+            const updated = { ...portalConfig, enable_voucher: enabled };
+            await apiPut('/hotspot/portal/config', updated);
+            setPortalConfig(updated);
+            showSuccess("Settings Synchronized", `Voucher authentication is now ${enabled ? 'enabled' : 'disabled'} globally.`);
+        } catch {
+            showError("Update Failed", "Could not sync voucher status changes with core engine.");
+        } finally {
+            setIsUpdatingConfig(false);
+        }
+    };
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -303,6 +337,20 @@ export default function VouchersHubPage() {
                                     </h3>
                                     <p className="text-[11px] text-zinc-500 mt-1 leading-relaxed">Issue new random access tickets based on predefined billing rules.</p>
                                 </div>
+
+                                {portalConfig && (
+                                    <div className="py-3 border-t border-b border-zinc-800/60 flex items-center justify-between">
+                                        <div>
+                                            <Label className="text-xs font-bold text-zinc-300">Voucher Portal Auth</Label>
+                                            <p className="text-[9px] text-zinc-500">Allow login using voucher codes</p>
+                                        </div>
+                                        <Switch
+                                            checked={portalConfig.enable_voucher}
+                                            onCheckedChange={handleToggleVoucherAuth}
+                                            disabled={isUpdatingConfig}
+                                        />
+                                    </div>
+                                )}
 
                                 <div className="space-y-4">
                                     <div className="space-y-2">

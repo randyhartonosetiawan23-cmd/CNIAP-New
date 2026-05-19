@@ -1043,9 +1043,15 @@ async def reconcile_routeros_users(session: SessionDep) -> dict[str, Any]:
 _PORTAL_CONFIG_KEY = "hotspot:portal:config"
 
 
+# [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Added all frontend fields, guest access configuration, global guest QoS parameters, and guest auto-cleanup options to PortalConfigResponse.
+# REASON  : Ensure full data integrity, support dynamic guest bandwidth/quota defaults, and prevent database clutter via auto-purge policy.
+# IMPACT  : PortalConfigResponse schema, captive portal config.
+# REF     : none
 class PortalConfigResponse(BaseModel):
     """Captive portal configuration for the hotspot."""
 
+    # Backend / Public Portal fields
     portal_title: str = "CNIAP Guest Portal"
     portal_subtitle: str = "Connect to our network"
     logo_url: str | None = None
@@ -1060,6 +1066,33 @@ class PortalConfigResponse(BaseModel):
     idle_timeout_minutes: int = 30
     bandwidth_limit_mbps: float | None = None
     redirect_url: str | None = None
+
+    # Frontend settings page fields
+    campus_name: str = "Campus Network"
+    welcome_message: str = "Connect to the internet"
+    terms_title: str = "Terms & Conditions"
+    terms_content: str = "By using this service, you agree to the acceptable use policy..."
+    terms_version: str = "1.0"
+    enable_voucher: bool = True
+    enable_google_oauth: bool = False
+    google_oauth_domain: str = ""
+    enable_self_register: bool = True
+    session_timeout_hours: int = 24
+
+    # Guest access configuration
+    enable_guest_access: bool = True
+    guest_profile_group: str = "Guest-VIP"
+    guest_password: str = "guest_politala_2026"  # noqa: S105
+
+    # Global Guest QoS and Quota Defaults
+    guest_bandwidth_limit_kbps: int | None = None
+    guest_upload_limit_kbps: int | None = None
+    guest_data_quota_mb: int | None = None
+    guest_time_quota_hours: int | None = None
+
+    # Guest Auto-Cleanup / Retention Policy
+    enable_guest_cleanup: bool = True
+    guest_retention_days: int = 7
 
 
 async def _load_portal_config() -> PortalConfigResponse:
@@ -1089,6 +1122,7 @@ async def get_portal_config(
 
 
 @router.patch("/portal/config", summary="Update Portal Configuration")
+@router.put("/portal/config", summary="Update Portal Configuration")
 async def update_portal_config(
     current_user: CurrentUserDep,
     data: dict[str, Any],

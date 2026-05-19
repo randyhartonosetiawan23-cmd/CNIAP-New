@@ -1,8 +1,8 @@
-// [2026-05-18] engineer@sistem.id
-// CHANGE  : Renamed "Authentication" to "RADIUS Management" and re-ordered "Asset Inventory" to be the top item under the "Network & Automation" section
-// REASON  : User operational preference for streamlined workflow prioritization and clearer nomenclature
-// IMPACT  : Global Sidebar Navigation config order and section labels
-// REF     : NOC-SIDEBAR-ADJUSTMENT
+// [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+// CHANGE  : Removed the deprecated Portal menu from the sidebar under System Settings.
+// REASON  : User requirement to permanently delete the redundant portal editor page.
+// IMPACT  : Admin sidebar navigation.
+// REF     : none
 
 import {
     Dashboard,
@@ -13,10 +13,7 @@ import {
     Activity,
     DocumentView,
     Time,
-    Analytics,
-    Wifi,
     SettingsAdjust,
-    Tag,
     Ticket,
     ChartLine,
     Mobile,
@@ -33,12 +30,10 @@ import {
     ReportData,
     UserAvatar,
     Identification,
-    Certificate,
     Key,
     Education,
     Terminal,
     Settings,
-    Globe,
     Layers,
     Unlocked,
     Notification,
@@ -94,6 +89,12 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 name: "User Directory",
                 icon: UserMultiple,
                 path: "/radius/users",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Guest Accounts",
+                icon: Mobile,
+                path: "/radius/guests",
                 allowedRoles: ["admin", "engineer"],
             },
             {
@@ -386,12 +387,7 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                         path: "/settings/system",
                         allowedRoles: ["admin"],
                     },
-                    {
-                        name: "Portal",
-                        icon: Globe,
-                        path: "/settings/portal",
-                        allowedRoles: ["admin"],
-                    },
+
                     {
                         name: "Features",
                         icon: Layers,

@@ -84,3 +84,103 @@ async def cleanup_ghost_sessions_task() -> dict[str, int]:
 
     logger.info("radius.cleanup.completed", **stats)
     return stats
+
+
+# [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Implemented cleanup_expired_guests_task scheduled Taskiq background worker.
+# REASON  : User requirement to automatically purge expired auto-created guest accounts.
+# IMPACT  : RADIUS guest database cleanup scheduler.
+# REF     : none
+@broker.task(
+    task_name="radius.cleanup_expired_guests",
+    schedule=[
+        {
+            "cron": "0 2 * * *",  # Everyday at 02:00 AM
+            "labels": {"description": "Cleanup Expired Guest Accounts"},
+        },
+    ],
+)
+async def cleanup_expired_guests_task() -> dict[str, int]:
+    """[MAINTENANCE] Automatically purge expired guest accounts.
+
+    Checks the portal config for guest retention settings, finding and deleting
+    guest accounts older than the retention threshold with no active sessions.
+    """
+    logger.info("radius.guest_cleanup.start")
+    stats = {"deleted_guests": 0}
+
+    try:
+        from app.domains.hotspot.router import _load_portal_config
+        portal_config = await _load_portal_config()
+    except Exception as ce:
+        logger.warning("radius.guest_cleanup.load_config_failed", error=str(ce))
+        return stats
+
+    if not portal_config.enable_guest_cleanup:
+        logger.info("radius.guest_cleanup.disabled")
+        return stats
+
+    retention_days = portal_config.guest_retention_days
+    cutoff = datetime.now(UTC) - timedelta(days=retention_days)
+
+    from sqlalchemy import func
+
+    from app.domains.radius.models.radius_models import RadAcct, RadCheck
+    from app.domains.radius.services.radius_service import RadiusService
+
+    radius_service = RadiusService()
+
+    async with get_async_session() as session:
+        # Active sessions check (usernames currently online)
+        active_users_stmt = select(RadAcct.username).where(RadAcct.acctstoptime.is_(None))
+        active_users = (await session.execute(active_users_stmt)).scalars().all()
+        active_users_set = set(active_users)
+
+        # Subquery for latest session stop time per guest username
+        latest_session_stmt = (
+            select(RadAcct.username, func.max(RadAcct.acctstoptime).label("last_seen"))
+            .where(RadAcct.username.like("guest_%"))
+            .group_by(RadAcct.username)
+        )
+        latest_sessions = (await session.execute(latest_session_stmt)).all()
+        last_seen_map = {row.username: row.last_seen for row in latest_sessions}
+
+        # Query all guest usernames from RadCheck
+        guest_checks_stmt = select(RadCheck.username, RadCheck.created_at).where(
+            RadCheck.username.like("guest_%"),
+        )
+        guest_checks = (await session.execute(guest_checks_stmt)).all()
+
+        to_delete = []
+        for username, created_at in guest_checks:
+            if username in active_users_set:
+                continue
+
+            last_seen = last_seen_map.get(username)
+            if last_seen is not None:
+                # Has session logs, check if last session is older than cutoff
+                last_seen_dt = last_seen
+                if last_seen_dt.tzinfo is None:
+                    last_seen_dt = last_seen_dt.replace(tzinfo=UTC)
+                if last_seen_dt < cutoff:
+                    to_delete.append(username)
+            else:
+                # No session logs, check creation date
+                created_at_dt = created_at
+                if created_at_dt.tzinfo is None:
+                    created_at_dt = created_at_dt.replace(tzinfo=UTC)
+                if created_at_dt < cutoff:
+                    to_delete.append(username)
+
+        # Purge candidate guests
+        for username in to_delete:
+            try:
+                await radius_service.delete_user(session, username)
+                stats["deleted_guests"] += 1
+            except Exception:
+                logger.exception("radius.guest_cleanup.delete_failed", username=username)
+
+        await session.commit()
+
+    logger.info("radius.guest_cleanup.completed", **stats)
+    return stats

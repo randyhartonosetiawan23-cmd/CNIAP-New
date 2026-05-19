@@ -22,6 +22,12 @@ REF     : none
          IMPACT  : hotspot templates network connectivity
          REF     : none -->
     <link rel="preconnect" href="https://acc.politala.ac.id" />
+    <!-- [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+         CHANGE  : Added dns-prefetch for acc.politala.ac.id
+         REASON  : Further optimize connection setup time on older client browsers
+         IMPACT  : hotspot templates network connectivity
+         REF     : none -->
+    <link rel="dns-prefetch" href="https://acc.politala.ac.id" />
     <link rel="stylesheet" href="css/shared.css" />
     <!-- [HARDENED] No external font dependencies - uses system font stack -->
 </head>
@@ -596,20 +602,59 @@ REF     : none
                 const cleanMac = mac.replace(/[:\.-]/g, '').toUpperCase();
                 const guestUser = 'guest_' + cleanMac;
 
-                DOMElements.usernameField.value = guestUser;
-                // Generate a consistent password from MAC for auto-auth if NAS supports it,
-                // otherwise use a static 'guest' password.
-                DOMElements.passwordField.value = 'guest_politala_2026';
-
                 setButtonProcessingState(DOMElements.guestLoginBtn, true, 'processing');
 
                 // Show a small notice before submitting
                 const guestBox = document.querySelector('.guest-info-box');
-                if (guestBox) guestBox.innerHTML = '<strong>Menghubungkan...</strong> Perangkat Anda sedang didaftarkan sebagai Tamu.';
+                if (guestBox) guestBox.innerHTML = '<strong>Menghubungkan...</strong> Mendaftarkan perangkat Anda sebagai Tamu.';
 
-                setTimeout(() => {
-                    DOMElements.manualLoginForm.submit();
-                }, 800);
+                // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+                // CHANGE  : Added API integration for auto guest MAC registration
+                // REASON  : Prevent login failures by pre-registering the guest MAC on the backend before submit
+                // IMPACT  : hotspot templates guest access login flow
+                // REF     : none
+                fetch('https://acc.politala.ac.id/api/public/portal/guest/register-mac', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        mac: mac,
+                        ip: '$(ip)' || '',
+                        nas_id: '$(identity)' || ''
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Server returned HTTP status ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(res => {
+                    const data = res.data || res;
+                    if (data.status === 'success') {
+                        DOMElements.usernameField.value = data.username || guestUser;
+                        DOMElements.passwordField.value = 'guest_politala_2026';
+                        if (guestBox) {
+                            guestBox.innerHTML = '<strong>Berhasil!</strong> Mengarahkan koneksi hotspot...';
+                        }
+                        DOMElements.manualLoginForm.submit();
+                    } else {
+                        throw new Error(data.message || 'Pendaftaran tamu gagal.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Guest registration failed:', error);
+                    // Fallback: Attempt manual submit anyway as a last resort
+                    DOMElements.usernameField.value = guestUser;
+                    DOMElements.passwordField.value = 'guest_politala_2026';
+                    if (guestBox) {
+                        guestBox.innerHTML = '<strong style="color:var(--danger-color)">Peringatan:</strong> Gagal mendaftar ke server, mencoba masuk langsung...';
+                    }
+                    setTimeout(() => {
+                        DOMElements.manualLoginForm.submit();
+                    }, 1500);
+                });
             },
 
             validateManual: function () {

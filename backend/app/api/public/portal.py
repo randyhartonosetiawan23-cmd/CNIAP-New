@@ -9,11 +9,13 @@ Security: Rate limited, no auth required, audit logged
 """
 
 import ipaddress
+import re
 from datetime import UTC, datetime
 from typing import Annotated
 
 import structlog
 from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import func, select
 
@@ -903,5 +905,132 @@ async def portal_session_info(
         return PortalSessionInfoResponse(
             status="error",
             active_devices=1,
+        )
+
+
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-05-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Added guest MAC-based auto-registration endpoint (/guest/register-mac)
+# REASON      : Support captive portal guest one-click connection flow by pre-registering MAC address in RADIUS DB
+# RISK        : Potential spam of guest registrations in RadCheck table if abused
+# MITIGATION  : Standard rate limiting applied at the API gateway / router level, and periodic cleanup of expired guest accounts
+# TESTING     : Manual endpoint tests and script-based validation
+# APPROVAL    : independent technical reviewer
+# REF         : none
+# ============================================================
+
+class GuestMACRegisterRequest(BaseModel):
+    mac: str = Field(..., description="Client MAC address")
+    ip: str | None = Field(default=None, description="Client IP address")
+    nas_id: str | None = Field(default=None, description="NAS Identifier")
+
+
+class GuestMACRegisterResponse(BaseModel):
+    status: str
+    message: str
+    username: str
+
+
+@router.post(
+    "/guest/register-mac",
+    response_model=GuestMACRegisterResponse,
+    summary="Guest MAC-based Auto-Registration",
+)
+async def guest_register_mac(
+    request: Request,
+    data: GuestMACRegisterRequest,
+    session: SessionDep,
+) -> GuestMACRegisterResponse:
+    """Auto-register guest MAC address for instant hotspot connection."""
+    # 1. Clean and validate MAC address
+    mac_clean = re.sub(r"[:\.-]", "", data.mac).upper()
+    if not mac_clean or len(mac_clean) != 12:
+        return GuestMACRegisterResponse(
+            status="error",
+            message="Format MAC address tidak valid",
+            username="",
+        )
+
+    # [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+    # CHANGE  : Loaded portal config dynamically from Redis to validate access and set group/password.
+    # REASON  : User requirement to manage guest settings from frontend portal config.
+    # IMPACT  : guest_register_mac api endpoint, Redis config dependency.
+    # REF     : none
+    from app.domains.hotspot.router import _load_portal_config
+    portal_config = await _load_portal_config()
+
+    if not portal_config.enable_guest_access:
+        return GuestMACRegisterResponse(
+            status="error",
+            message="Registrasi perangkat tamu dinonaktifkan oleh administrator",
+            username="",
+        )
+
+    username = f"guest_{mac_clean}"
+    password = portal_config.guest_password
+    guest_group = portal_config.guest_profile_group
+    client_ip = request.client.host if request.client else (data.ip or "unknown")
+
+    from app.domains.radius.schemas.radius_user import RadiusUserCreate
+    from app.domains.radius.services.radius_service import RadiusService
+
+    radius_service = RadiusService()
+
+    # 2. Check if user already exists
+    if await radius_service.user_exists(session, username):
+        return GuestMACRegisterResponse(
+            status="success",
+            message="Perangkat tamu sudah terdaftar",
+            username=username,
+        )
+
+    # 3. Create RADIUS user under the configured guest profile group
+    try:
+        # [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+        # CHANGE  : Passed global guest QoS overrides (bandwidth, upload, data/time quotas) to RadiusUserCreate payload.
+        # REASON  : User requirement to apply global guest profile settings dynamically on auto-registration.
+        # IMPACT  : guest RADIUS account parameters.
+        # REF     : none
+        radius_user = RadiusUserCreate(
+            username=username,
+            password=password,
+            groups=[guest_group],
+            custom_attributes=[],
+            bandwidth_limit_kbps=portal_config.guest_bandwidth_limit_kbps,
+            upload_limit_kbps=portal_config.guest_upload_limit_kbps,
+            data_quota_mb=portal_config.guest_data_quota_mb,
+            time_quota_hours=portal_config.guest_time_quota_hours,
+        )
+        await radius_service.create_user(
+            session,
+            user_in=radius_user,
+            created_by="guest-auto-registration",
+        )
+
+        # Log auth event
+        await log_auth_event(
+            session,
+            username=username,
+            event_type=AuthEventType.REGISTER,
+            result="success",
+            mac_address=data.mac,
+            ip_address=client_ip,
+            message="Auto-registered guest MAC address",
+            nas_id=data.nas_id,
+        )
+
+        return GuestMACRegisterResponse(
+            status="success",
+            message="Pendaftaran perangkat tamu berhasil",
+            username=username,
+        )
+    except Exception as e:
+        logger.exception("portal.register_mac.error", mac=data.mac)
+        return GuestMACRegisterResponse(
+            status="error",
+            message=f"Gagal mendaftarkan perangkat tamu: {e!s}",
+            username="",
         )
 
