@@ -739,7 +739,7 @@ async def probe_nas_radius_link(
                 message = f"Received invalid response code: {resp_code}"
         else:
             message = "Received invalid packet size from NAS."
-    except (TimeoutError, asyncio.TimeoutError):
+    except TimeoutError:
         message = "UDP Port 3799 response timeout. Verify NAS has CoA enabled, firewall is open, and secret is correct."
     except ConnectionRefusedError:
         message = "Connection refused (ICMP Port Unreachable). NAS is not listening on UDP Port 3799 (CoA disabled)."
