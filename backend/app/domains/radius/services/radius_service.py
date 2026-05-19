@@ -40,7 +40,7 @@ logger = get_logger("service.radius")
 
 # Constants to avoid typos & facilitate schema changes
 # NOTE: This is a RADIUS attribute name, not a secret password -> safe.
-RADCHECK_PASSWORD_ATTR = "NT-Password"  # [SECURITY] Use hashed password
+RADCHECK_PASSWORD_ATTR = "Cleartext-Password"  # [SECURITY] Use cleartext for MikroTik Hotspot CHAP compatibility
 UsageGranularity = Literal["hour", "day", "week", "month", "year"]
 
 
@@ -122,13 +122,11 @@ class RadiusService:
                 raise ValueError(msg)
 
             # 1. Primary Entry: Password (RadCheck)
-            from app.security.manager import get_radius_nt_hash
-
             db_user = RadCheck(
                 username=user_in.username,
                 attribute=RADCHECK_PASSWORD_ATTR,
                 op=":=",
-                value=get_radius_nt_hash(user_in.password.get_secret_value()),
+                value=user_in.password.get_secret_value(),
                 comment=user_in.comment,
                 created_by=created_by,
             )
@@ -272,9 +270,6 @@ class RadiusService:
             "total_processed": 0,
         }
 
-        # Use NT-Hash for better security
-        from app.security.manager import get_radius_nt_hash
-
         for user_in in bulk_in.users:
             results["total_processed"] += 1
             try:
@@ -288,13 +283,12 @@ class RadiusService:
 
                 # 2. Add RadCheck (Password)
                 password_value = user_in.password.get_secret_value()
-                nt_hash = get_radius_nt_hash(password_value)
 
                 db_user = RadCheck(
                     username=user_in.username,
-                    attribute="NT-Password",
+                    attribute=RADCHECK_PASSWORD_ATTR,
                     op=":=",
-                    value=nt_hash,
+                    value=password_value,
                     comment=user_in.comment,
                     created_by=created_by,
                 )
@@ -740,10 +734,8 @@ class RadiusService:
         try:
             # 2. Update Password if provided
             if user_in.password and primary:
-                from app.security.manager import get_radius_nt_hash
-
                 primary.attribute = RADCHECK_PASSWORD_ATTR # Automatically upgrade to preferred format
-                primary.value = get_radius_nt_hash(user_in.password.get_secret_value())
+                primary.value = user_in.password.get_secret_value()
                 primary.op = ":="  # Ensure op is set
                 session.add(primary)
 

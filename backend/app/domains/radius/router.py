@@ -717,16 +717,17 @@ async def probe_nas_radius_link(
     success = False
     message = ""
 
-    loop = asyncio.get_running_loop()
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.setblocking(False)
+    def _sync_udp_probe() -> bytes:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(2.0)
+        try:
+            s.sendto(packet, (nas_ip, port))
+            return s.recv(1024)
+        finally:
+            s.close()
 
     try:
-        await loop.sock_sendto(sock, packet, (nas_ip, port))
-        response_data = await asyncio.wait_for(
-            loop.sock_recv(sock, 1024),
-            timeout=2.0,
-        )
+        response_data = await asyncio.to_thread(_sync_udp_probe)
         if len(response_data) >= 20:
             resp_code, _resp_id, _resp_len = struct.unpack(
                 "!BBH",
@@ -745,8 +746,6 @@ async def probe_nas_radius_link(
         message = "Connection refused (ICMP Port Unreachable). NAS is not listening on UDP Port 3799 (CoA disabled)."
     except Exception as e:
         message = f"Probe execution failed: {e.__class__.__name__} - {e!s}"
-    finally:
-        sock.close()
 
     # Update database DeviceStatus
     stmt = select(DeviceStatus).where(DeviceStatus.nas_id == nas_id)

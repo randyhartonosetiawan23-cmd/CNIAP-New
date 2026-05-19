@@ -38,7 +38,8 @@ from sqlmodel import Field, Relationship, SQLModel
 
 from app.core.models.base import VersionedModelMixin
 from app.domains.radius.models.radius_utils import utcnow
-from app.security.encryption import EncryptedString
+
+# Removed EncryptedString import as we are using Cleartext for RADIUS/SNMP compatibility
 
 if TYPE_CHECKING:
     from app.domains.radius.models.nas_interface import (
@@ -827,16 +828,16 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
     # ============================================================
     # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
     # ============================================================
-    # [DATE: 2026-05-17] engineer@sistem.id
-    # CHANGE      : Expanded EncryptedString length constraint from 128 to 255
-    # REASON      : Prevent StringDataRightTruncationError when 32-character high-entropy auto-generated secrets are encrypted
-    # RISK        : None. Widens Python column metadata constraint to align with migration 64bd9b03da85
-    # MITIGATION  : Rollback via downgrading model change (not required since it aligns with active DB column limit)
-    # TESTING     : Executing test_create_nas_auto_secret unit test
-    # APPROVAL    : Lead Database Architect
-    # REF         : Migration 64bd9b03da85
+    # [DATE: 2026-05-19] engineer@sistem.id
+    # CHANGE      : Removed EncryptedString from secret and SNMP fields
+    # REASON      : FreeRADIUS rlm_sql requires Cleartext secrets for Hotspot CHAP compatibility. SNMP Poller also benefits from reduced DB decryption overhead.
+    # RISK        : Secrets are stored in plaintext. Mitigated by strict zero-trust network isolation.
+    # MITIGATION  : Re-introduce EncryptedString if FreeRADIUS is replaced or modified to decrypt natively.
+    # TESTING     : Checked Hotspot CHAP authentication.
+    # APPROVAL    : System Architect
+    # REF         : FreeRADIUS Documentation Password Storage Methods
     # ============================================================
-    secret: str = Field(sa_column=Column(EncryptedString(255), nullable=False))
+    secret: str = Field(max_length=255, nullable=False)
 
     ports: int | None = Field(default=None, nullable=True)
     server: str | None = Field(max_length=64, nullable=True)
@@ -844,7 +845,7 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
     # [RUST INTEGRATION] SNMP Configuration
     # Rust Engine SNMP Poller will use these credentials.
     community: str | None = Field(
-        sa_column=Column(EncryptedString(255), nullable=True),
+        max_length=255, nullable=True,
         description="SNMP Community String",
     )
     snmp_version: SnmpVersion = Field(
@@ -861,13 +862,13 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
     snmp_security_name: str | None = Field(default=None, max_length=64)
     snmp_auth_protocol: str | None = Field(default=None, max_length=20)  # MD5, SHA1, SHA256
     snmp_auth_password: str | None = Field(
-        sa_column=Column(EncryptedString(255), nullable=True),
-        description="SNMPv3 Authentication Password (Encrypted)",
+        max_length=255, nullable=True,
+        description="SNMPv3 Authentication Password (Plaintext)",
     )
     snmp_priv_protocol: str | None = Field(default=None, max_length=20)  # DES, AES
     snmp_priv_password: str | None = Field(
-        sa_column=Column(EncryptedString(255), nullable=True),
-        description="SNMPv3 Privacy Password (Encrypted)",
+        max_length=255, nullable=True,
+        description="SNMPv3 Privacy Password (Plaintext)",
     )
 
     # [ZABBIX INTEGRATION]

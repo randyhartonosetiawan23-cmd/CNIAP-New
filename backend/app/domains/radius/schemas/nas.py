@@ -95,9 +95,15 @@ class NasBase(BaseModel):
         max_length=64,
         description="Nama server virtual RADIUS (opsional, biasanya kosong).",
     )
+    # [2026-05-19] engineer@sistem.id
+    # CHANGE  : Increased max_length from 50 to 255 for community field
+    # REASON  : Old encrypted values (enc:gAAAAA...) exceed 50 chars, causing Pydantic ValidationError
+    #           after EncryptedString migration to Cleartext. DB column is VARCHAR(255).
+    # IMPACT  : NasBase, NasRead, NasUpdate schema validation
+    # REF     : none
     community: str | None = Field(
         default=None,
-        max_length=50,
+        max_length=255,
         description="SNMP community (jangan isi kalau pakai SNMPv3).",
     )
     snmp_security_name: str | None = Field(
@@ -439,7 +445,7 @@ class NasUpdate(BaseModel):
 
     ports: int | None = Field(default=None, ge=1, le=65535)
     server: str | None = Field(default=None, max_length=64)
-    community: str | None = Field(default=None, max_length=50)
+    community: str | None = Field(default=None, max_length=255)
 
     snmp_version: SnmpVersion | None = None
     snmp_port: int | None = Field(default=None, ge=1, le=65535)

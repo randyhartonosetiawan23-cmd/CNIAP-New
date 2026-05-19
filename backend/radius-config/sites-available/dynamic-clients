@@ -60,15 +60,16 @@ server dynamic_clients {
 			update control {
 				&FreeRADIUS-Client-IP-Address = "%{Packet-Src-IP-Address}"
 				&FreeRADIUS-Client-Shortname = "%{sql: SELECT shortname FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}"
-				
+
 				# [2026-05-19] engineer@sistem.id
-				# CHANGE  : Retrieve decrypted secret via secure internal backend REST API (rest_nas)
-				# REASON  : Database stores secrets using Fernet encryption. FreeRADIUS cannot decrypt them in SQL.
-				#           Using our REST endpoint returns the transparently decrypted plaintext secret.
+				# CHANGE  : Read secret directly from SQL instead of via REST API
+				# REASON  : Secrets are now stored as Plaintext (EncryptedString removed for FreeRADIUS CHAP compatibility).
+				#           The previous REST API workaround was required only for Fernet-encrypted secrets.
+				#           Direct SQL is simpler, faster, and eliminates URL encoding issues (e.g. '#' in secrets).
 				# IMPACT  : Dynamic client discovery, router authentication
-				# REF     : none
-				&FreeRADIUS-Client-Secret = "%{rest_nas:GET /api/v1/radius/nas-lookup?ip=%{Packet-Src-IP-Address}&token=$ENV{RADIUS_SECRET}}"
-				
+				# REF     : FreeRADIUS Documentation Password Storage Methods
+				&FreeRADIUS-Client-Secret = "%{sql: SELECT secret FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}"
+
 				&FreeRADIUS-Client-NAS-Type = "%{sql: SELECT type FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}"
 				&FreeRADIUS-Client-Virtual-Server = "default"
 			}
