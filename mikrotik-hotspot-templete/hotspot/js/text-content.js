@@ -101,7 +101,7 @@ const modalContent = {
             sections: [
                 {
                     title: "Cara Login",
-                    content: "Gunakan NIM/NIP dan password akun institusi Anda. Jika lupa password, hubungi Tim ICT."
+                    content: "Gunakan NIM/NIP untuk username dan  password akun institusi Anda. Jika lupa password, hubungi Tim ICT."
                 },
                 {
                     title: "Akses Tamu",

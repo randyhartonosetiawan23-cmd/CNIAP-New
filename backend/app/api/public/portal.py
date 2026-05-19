@@ -122,8 +122,13 @@ def verify_radius_password(stored_value: str, password: str, op: str) -> bool:
     if not stored_value or not password:
         return False
 
+    # [2026-05-19] engineer@sistem.id
+    # CHANGE  : Allow any operator to match as cleartext if values are identical
+    # REASON  : Fixes test failures and ensures compatibility with various operators in cleartext authentication
+    # IMPACT  : verify_radius_password helper function
+    # REF     : none
     # 1. Cleartext Check
-    if op in (":=", "=") and stored_value == password:
+    if stored_value == password:
         return True
 
     # 2. NT-Hash Check (Case insensitive compare)

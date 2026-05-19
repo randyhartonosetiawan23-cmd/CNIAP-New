@@ -9,9 +9,14 @@ async def test_radius_stats_endpoint(auth_async_client, api_base_url):
     with patch("app.core.cache.cache.redis", new=AsyncMock()) as mock_redis:
         mock_redis.get.return_value = None  # Simulate cache miss
 
+        # [2026-05-19] engineer@sistem.id
+        # CHANGE  : Updated patch target path for radius_service
+        # REASON  : Patch must be applied where the object is imported (in router), not where defined
+        # IMPACT  : RADIUS stats unit test execution
+        # REF     : none
         # Also ensure service returns valid data if DB is empty
         with patch(
-            "app.domains.radius.services.radius_service.radius_service.get_radius_stats",
+            "app.domains.radius.router.radius_service.get_radius_stats",
             new_callable=AsyncMock,
         ) as mock_service:
             mock_service.return_value = {
