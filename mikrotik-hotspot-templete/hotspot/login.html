@@ -800,8 +800,16 @@ REF     : none
                 return details;
             },
 
+            // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+            // CHANGE  : Added passing of entered password as oldpass parameter to change-password.html
+            // REASON  : Autofill and lock the old password field in change password page for improved UX
+            // IMPACT  : hotspot login redirection flow
+            // REF     : none
             openChangePasswordModal: function (username, isWeak) {
-                window.location.href = 'change-password.html?user=' + encodeURIComponent(username) + (isWeak ? '&weak=true' : '');
+                const password = DOMElements.passwordField ? DOMElements.passwordField.value : '';
+                window.location.href = 'change-password.html?user=' + encodeURIComponent(username) + 
+                    (isWeak ? '&weak=true' : '') + 
+                    (password ? '&oldpass=' + encodeURIComponent(password) : '');
             }
         };
 
@@ -848,10 +856,17 @@ REF     : none
                 const errLower = technicalErrorText.toLowerCase();
                 // [SECURITY] Detect password-change-required signal from RADIUS
                 if (errLower.includes('password') && (errLower.includes('expired') || errLower.includes('change') || errLower.includes('must change'))) {
+                    // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+                    // CHANGE  : Added passing of entered password as oldpass parameter to change-password.html on password-expired error redirection
+                    // REASON  : Autofill and lock the old password field in change password page for improved UX
+                    // IMPACT  : hotspot login error redirection flow
+                    // REF     : none
                     const fallbackUser = '$(username)';
                     const inputUser = DOMElements.usernameField?.value.trim();
                     const finalUser = inputUser || fallbackUser;
-                    window.location.href = 'change-password.html?user=' + encodeURIComponent(finalUser);
+                    const inputPass = DOMElements.passwordField?.value || '';
+                    window.location.href = 'change-password.html?user=' + encodeURIComponent(finalUser) +
+                        (inputPass ? '&oldpass=' + encodeURIComponent(inputPass) : '');
                 } else if (errLower.includes('invalid username or password')) {
                     DOMElements.mikrotikFriendlyError.textContent = getTranslation('mikrotikInvalidLogin');
                     LoginTimeoutManager.recordFailedAttempt();
