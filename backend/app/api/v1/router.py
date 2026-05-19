@@ -148,6 +148,17 @@ api_router.include_router(
     tags=["Radius"],
     dependencies=_scope_guard + get_rate_limit_dependencies("write"),
 )
+# [2026-05-19] engineer@sistem.id
+# CHANGE  : Included unprotected_router for RADIUS to bypass global JWT scope guard
+# REASON  : Allows internal docker-bridge network clients (FreeRADIUS) to perform client lookups via RADIUS_SECRET
+# IMPACT  : API routing, FreeRADIUS integration
+# REF     : none
+api_router.include_router(
+    radius_domain_router.unprotected_router,
+    prefix="/radius",
+    tags=["Radius Client Lookup"],
+)
+
 # [PERF 2026-05-13] Port-level monitoring endpoints
 api_router.include_router(
     nas_interface_api.router,

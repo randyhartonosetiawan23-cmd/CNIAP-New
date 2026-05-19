@@ -194,12 +194,24 @@ export function NasTable({
                 const displayBg = isUnreachable ? 'bg-rose-500/20 border-rose-500/40 animate-pulse' : bg;
                 const displayColor = isUnreachable ? 'text-rose-400 font-bold' : color;
 
+                // [2026-05-19] engineer@sistem.id
+                // CHANGE  : Replaced inline-ping status dot with non-shrinking relative dual-element ping component
+                // REASON  : Pinging indicator dot was squished and distorted on long text labels ("Ping Failed") due to lack of flex-shrink-0 (shrink-0) and single-element scale distortion.
+                // IMPACT  : NAS table status badge UI rendering and visibility
+                // REF     : none
                 return (
                     <div className={cn(
                         "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border border-zinc-800/50",
                         displayBg, displayColor
                     )}>
-                        <div className={cn("w-1 h-1 rounded-full", isUnreachable ? "bg-rose-400 animate-ping" : color.replace('text-', 'bg-'))} />
+                        {isUnreachable ? (
+                            <div className="relative flex h-1.5 w-1.5 shrink-0">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
+                            </div>
+                        ) : (
+                            <div className={cn("w-1.5 h-1.5 rounded-full shrink-0", color.replace('text-', 'bg-'))} />
+                        )}
                         {displayLabel}
                     </div>
                 );

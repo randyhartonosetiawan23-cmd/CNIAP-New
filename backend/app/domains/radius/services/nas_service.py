@@ -140,12 +140,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # Redis calls are fine, but anything that might touch the DB must be guarded
         # or simplified. Since we removed session usage from _overlay_telemetry,
         # gather() is now safe for Redis/Zabbix RPC calls.
-        tasks = [self._overlay_telemetry(row["Nas"], row, session=session) for row in rows]
+        tasks = [
+            self._overlay_telemetry(row["Nas"], row, session=session) for row in rows
+        ]
         items = list(await asyncio.gather(*tasks))
 
         # [DIAGNOSTIC] Check first item type
         if items:
-            logger.info("nas.get_multi.type_check", type=str(type(items[0])), first_id=getattr(items[0], "id", None))
+            logger.info(
+                "nas.get_multi.type_check",
+                type=str(type(items[0])),
+                first_id=getattr(items[0], "id", None),
+            )
 
         return items, total
 
@@ -222,7 +228,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     # REF     : none
                     # Merge DB1 fallbacks back into the main list
                     merged_vals = list(vals_db2)
-                    for fallback_idx, val in zip(db1_fallback_indices, vals_db1, strict=True):
+                    for fallback_idx, val in zip(
+                        db1_fallback_indices, vals_db1, strict=True
+                    ):
                         merged_vals[fallback_idx] = val
 
                     # Process telemetry dicts
@@ -250,7 +258,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                                 if latency > 100:
                                     degraded += 1
 
-                            sessions += int(tel.get("active_sessions") or tel.get("active_clients") or 0)
+                            sessions += int(
+                                tel.get("active_sessions")
+                                or tel.get("active_clients")
+                                or 0
+                            )
                             traffic_in += int(tel.get("traffic_in_bps") or 0)
                             traffic_out += int(tel.get("traffic_out_bps") or 0)
                         except Exception:
@@ -267,7 +279,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 pass
 
         # 3. Calculate Availability SLA
-        availability = (online / monitored_count * 100) if monitored_count > 0 else 100.0
+        availability = (
+            (online / monitored_count * 100) if monitored_count > 0 else 100.0
+        )
         avg_latency = (total_latency / latency_count) if latency_count > 0 else 0.0
 
         # Calculate offline if Redis had issues
@@ -286,7 +300,6 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "availability_pct": round(availability, 2),
             "failed_auth": 0,
         }
-
 
     async def _overlay_telemetry(
         self,
@@ -324,7 +337,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "packet_loss": row["packet_loss"] or 0.0,
             "availability_pct": row["availability_pct"] or 100.0,
             "last_seen": row["last_seen"],
-            "mac_address": row["mac_address"] or getattr(nas_obj, "management_mac", None),
+            "mac_address": row["mac_address"]
+            or getattr(nas_obj, "management_mac", None),
             "site_name": row.get("site_name"),
             "rack_name": row.get("rack_name"),
             "vendor": getattr(nas_obj, "vendor", None),
@@ -343,7 +357,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 "storage_size_bytes": ("storage_size_bytes", int),
                 "uptime_seconds": ("uptime_seconds", int),
                 "active_sessions": ("active_sessions", int),
-                "active_clients": ("active_sessions", int), # Support both naming conventions
+                "active_clients": (
+                    "active_sessions",
+                    int,
+                ),  # Support both naming conventions
                 "traffic_in_bps": ("traffic_in_bps", int),
                 "traffic_out_bps": ("traffic_out_bps", int),
                 "latency_ms": ("latency_ms", float),
@@ -360,8 +377,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     try:
                         val = raw_tel[source_key]
                         if val is not None:
-                            tel_data[target_key] = type_cast(val)
-                    except (ValueError, TypeError):
+                            # [2026-05-19] engineer@sistem.id
+                            # CHANGE  : Convert empty string 'last_seen' from Redis to None.
+                            # REASON  : Prevents Pydantic validation error in NasRead schema when a newly created NAS has not been polled yet.
+                            # IMPACT  : nas_service, backend-frontend API communication
+                            # REF     : none
+                            if target_key == "last_seen" and val == "":
+                                tel_data[target_key] = None
+                            else:
+                                tel_data[target_key] = type_cast(val)
+                    except ValueError, TypeError:
                         pass
 
         # 2.5 [REALTIME ENRICHMENT] Fetch high-fidelity data from Zabbix
@@ -374,14 +399,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         # Check if assets need update
         last_asset_sync_str = nas_obj.extra_data.get("last_asset_sync")
-        last_asset_sync = datetime.fromisoformat(last_asset_sync_str) if last_asset_sync_str else None
+        last_asset_sync = (
+            datetime.fromisoformat(last_asset_sync_str) if last_asset_sync_str else None
+        )
 
         needs_assets = (
-            force_assets or
-            not last_asset_sync or
-            (now - last_asset_sync).days >= 7 or
-            not nas_obj.management_mac or
-            "11:22:33" in (nas_obj.management_mac or "")
+            force_assets
+            or not last_asset_sync
+            or (now - last_asset_sync).days >= 7
+            or not nas_obj.management_mac
+            or "11:22:33" in (nas_obj.management_mac or "")
         )
 
         # 1. Enrichment from DeviceStatus Join (Already in 'row')
@@ -389,11 +416,15 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # CHANGE  : Removed redundant session.execute() on the same AsyncSession.
         # REASON  : AsyncSession is not concurrent-safe; gather() was causing IllegalStateError.
         # IMPACT  : Fixed 'Failed to synchronize infrastructure registry' error in UI.
-        pass # All data from db_status is already in tel_data from 'row' mapping.
+        pass  # All data from db_status is already in tel_data from 'row' mapping.
 
         # 2. Fallback / Enrichment from Zabbix (Slow Path)
         # If DB data is missing, stale, or incomplete, we call Zabbix
-        if not tel_data.get("mac_address") or not tel_data.get("last_seen") or needs_assets:
+        if (
+            not tel_data.get("mac_address")
+            or not tel_data.get("last_seen")
+            or needs_assets
+        ):
             # Trigger immediate poll if data is missing or assets are requested
             await zabbix_rpc_service.trigger_poll(nas_obj.nasname)
 
@@ -415,6 +446,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             tel_data["traffic_out_bps"] = None
             tel_data["active_sessions"] = None
             tel_data.pop("interfaces", None)
+
+        # [2026-05-19] engineer@sistem.id
+        # CHANGE  : Enforce None for empty string last_seen after all merges.
+        # REASON  : Prevents fallback paths from overwriting normalized None values with empty string.
+        # IMPACT  : _overlay_telemetry serialization safety
+        # REF     : none
+        if tel_data.get("last_seen") == "":
+            tel_data["last_seen"] = None
 
         # 3. Final Mapping to Nas Object (Safe Injection for Pydantic Serialization)
         # We use __dict__ update to bypass SQLModel's strict column validation
@@ -486,7 +525,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     "traffic_in_bps": 0,
                     "traffic_out_bps": 0,
                 },
-                ttl=600, # 10 minutes expiry matches Go Engine
+                ttl=600,  # 10 minutes expiry matches Go Engine
                 db_index=settings.REDIS_DB_GO,
             )
             count += 1
@@ -561,7 +600,6 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
     # ------------------------------------------------------------------
     # ENRICHED READ (JOIN DeviceStatus)
     # ------------------------------------------------------------------
-
 
     # ------------------------------------------------------------------
     # Override CREATE dengan guard tambahan
@@ -679,13 +717,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         await self._sync_to_external_engines(nas)
 
         # Initial telemetry state so Poller discovers it via Keys("telemetry:nas:*:state")
-        # [2026-05-11] engineer@sistem.id
-        # CHANGE  : Use set() instead of hset() to match Go Engine JSON pattern.
+        # [2026-05-19] engineer@sistem.id
+        # CHANGE  : Set initial 'last_seen' to None instead of empty string.
+        # REASON  : Prevent Pydantic ValidationError on empty string datetime parsing for new NAS.
+        # IMPACT  : nas_service.create, Redis initialization
+        # REF     : none
         await cache.set(
             f"telemetry:nas:{nas.id}:state",
             value={
                 "status": "offline",
-                "last_seen": "",
+                "last_seen": None,
                 "active_sessions": 0,
                 "traffic_in_bps": 0,
                 "traffic_out_bps": 0,
@@ -822,7 +863,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
             # [REDIS SYNC] Cleanup secret from Redis (Go Engine DB)
             await cache.delete(
-                f"nas:secret:{obj.nasname}", db_index=settings.REDIS_DB_GO,
+                f"nas:secret:{obj.nasname}",
+                db_index=settings.REDIS_DB_GO,
             )
 
             # [PERF] Invalidate inventory list cache
@@ -830,13 +872,17 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
             # [POLLER SYNC] Cleanup metadata (DB 1)
             await cache.delete(f"nas:meta:{obj.id}", db_index=settings.REDIS_DB_GO)
-            await cache.delete(f"nas:lookup:ip:{obj.nasname}", db_index=settings.REDIS_DB_GO)
             await cache.delete(
-                f"telemetry:nas:{obj.id}:state", db_index=settings.REDIS_DB_GO,
+                f"nas:lookup:ip:{obj.nasname}", db_index=settings.REDIS_DB_GO
+            )
+            await cache.delete(
+                f"telemetry:nas:{obj.id}:state",
+                db_index=settings.REDIS_DB_GO,
             )
             # Also cleanup IP-based state used by Go
             await cache.delete(
-                f"telemetry:nas:{obj.nasname}:state", db_index=settings.REDIS_DB_GO,
+                f"telemetry:nas:{obj.nasname}:state",
+                db_index=settings.REDIS_DB_GO,
             )
 
         return await super().remove(session, id=id, hard_delete=hard_delete)
@@ -893,7 +939,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         try:
             infra_res = await session.execute(
-                infra_query, {"nas_id": nas_id, "cutoff": cutoff},
+                infra_query,
+                {"nas_id": nas_id, "cutoff": cutoff},
             )
             infra_data = [
                 {"timestamp": row[0].isoformat(), "bps": int(row[1])}
@@ -954,7 +1001,15 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # Protocol mappings for Go Engine / Zabbix compatibility
         # Auth: 0=MD5, 1=SHA1, 2=SHA224, 3=SHA256, 4=SHA384, 5=SHA512
         # Priv: 0=DES, 1=AES128, 2=AES192, 3=AES256
-        auth_proto_map = {"MD5": 0, "SHA": 1, "SHA1": 1, "SHA224": 2, "SHA256": 3, "SHA384": 4, "SHA512": 5}
+        auth_proto_map = {
+            "MD5": 0,
+            "SHA": 1,
+            "SHA1": 1,
+            "SHA224": 2,
+            "SHA256": 3,
+            "SHA384": 4,
+            "SHA512": 5,
+        }
         priv_proto_map = {"DES": 0, "AES": 1, "AES128": 1, "AES192": 2, "AES256": 3}
 
         meta_mapping = {
@@ -963,13 +1018,27 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "snmp_version": snmp_ver,
         }
         if snmp_ver == "v3":
-            meta_mapping.update({
-                "snmp_security_name": nas.snmp_security_name or "",
-                "snmp_auth_protocol": auth_proto_map.get(str(nas.snmp_auth_protocol), 1),
-                "snmp_auth_password": field_encryption.decrypt(nas.snmp_auth_password) if nas.snmp_auth_password else "",
-                "snmp_priv_protocol": priv_proto_map.get(str(nas.snmp_priv_protocol), 1),
-                "snmp_priv_password": field_encryption.decrypt(nas.snmp_priv_password) if nas.snmp_priv_password else "",
-            })
+            meta_mapping.update(
+                {
+                    "snmp_security_name": nas.snmp_security_name or "",
+                    "snmp_auth_protocol": auth_proto_map.get(
+                        str(nas.snmp_auth_protocol), 1
+                    ),
+                    "snmp_auth_password": field_encryption.decrypt(
+                        nas.snmp_auth_password
+                    )
+                    if nas.snmp_auth_password
+                    else "",
+                    "snmp_priv_protocol": priv_proto_map.get(
+                        str(nas.snmp_priv_protocol), 1
+                    ),
+                    "snmp_priv_password": field_encryption.decrypt(
+                        nas.snmp_priv_password
+                    )
+                    if nas.snmp_priv_password
+                    else "",
+                }
+            )
 
         await cache.hset(
             f"nas:meta:{nas.id}",
@@ -1002,13 +1071,23 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 "templates": ["Template Net Network Generic Device SNMP"],
             }
             if snmp_ver == "v3":
-                host_spec.update({
-                    "snmp_security_name": nas.snmp_security_name or "",
-                    "snmp_auth_protocol": nas.snmp_auth_protocol or 1,
-                    "snmp_auth_password": field_encryption.decrypt(nas.snmp_auth_password) if nas.snmp_auth_password else "",
-                    "snmp_priv_protocol": nas.snmp_priv_protocol or 1,
-                    "snmp_priv_password": field_encryption.decrypt(nas.snmp_priv_password) if nas.snmp_priv_password else "",
-                })
+                host_spec.update(
+                    {
+                        "snmp_security_name": nas.snmp_security_name or "",
+                        "snmp_auth_protocol": nas.snmp_auth_protocol or 1,
+                        "snmp_auth_password": field_encryption.decrypt(
+                            nas.snmp_auth_password
+                        )
+                        if nas.snmp_auth_password
+                        else "",
+                        "snmp_priv_protocol": nas.snmp_priv_protocol or 1,
+                        "snmp_priv_password": field_encryption.decrypt(
+                            nas.snmp_priv_password
+                        )
+                        if nas.snmp_priv_password
+                        else "",
+                    }
+                )
             await zabbix_rpc_service.sync_hosts([host_spec])
 
             # [2026-05-17] engineer@sistem.id
@@ -1028,6 +1107,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         REF     : none
         """
         from app.domains.observability.services.zabbix_service import zabbix_service
+
         try:
             # [2026-05-18] engineer@sistem.id
             # CHANGE  : Corrected typo calling get_host_by_ip from zabbix_service to zabbix_service.client.
@@ -1036,13 +1116,17 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             # REF     : none
             host = await zabbix_service.client.get_host_by_ip(nas.nasname)
             if not host:
-                logger.warning("nas.sync_zabbix_template.host_not_found", nasname=nas.nasname)
+                logger.warning(
+                    "nas.sync_zabbix_template.host_not_found", nasname=nas.nasname
+                )
                 return False
 
             # 2. Retrieve all active items for the host
             items = await zabbix_service.client.get_items(host["hostid"])
             if not items:
-                logger.warning("nas.sync_zabbix_template.no_items_found", hostid=host["hostid"])
+                logger.warning(
+                    "nas.sync_zabbix_template.no_items_found", hostid=host["hostid"]
+                )
                 return False
 
             # 3. Filter for SNMP-capable items having OIDs
@@ -1050,13 +1134,15 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             for item in items:
                 oid = item.get("snmp_oid")
                 if oid and oid.strip():
-                    snmp_schema.append({
-                        "itemid": item["itemid"],
-                        "name": item["name"],
-                        "key": item["key_"],
-                        "oid": oid.strip(),
-                        "units": item.get("units", ""),
-                    })
+                    snmp_schema.append(
+                        {
+                            "itemid": item["itemid"],
+                            "name": item["name"],
+                            "key": item["key_"],
+                            "oid": oid.strip(),
+                            "units": item.get("units", ""),
+                        }
+                    )
 
             if snmp_schema:
                 # [2026-05-18] engineer@sistem.id
@@ -1083,7 +1169,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 return True
 
         except Exception as e:
-            logger.exception("nas.sync_zabbix_template.failed", nas_id=nas.id, error=str(e))
+            logger.exception(
+                "nas.sync_zabbix_template.failed", nas_id=nas.id, error=str(e)
+            )
         return False
+
 
 nas_service = NasService(Nas)

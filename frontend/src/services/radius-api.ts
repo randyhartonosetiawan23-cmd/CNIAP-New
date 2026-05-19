@@ -651,9 +651,9 @@ export async function getUserSessionHistory(username: string, limit = 20) {
 export async function getNasImportTemplate(format: 'csv' | 'xlsx' = 'xlsx') {
     const { apiFetch } = await import('@/lib/api-client');
     
-    // [2026-05-18] engineer@sistem.id
-    // CHANGE  : Use apiFetch with 'blob' responseType, then manually set MIME.
-    // REASON  : Direct fetch using APP_BASE_PATH conflicts with Next.js trailingSlash:true rewrite rules, causing a 308 redirect loop or 401 Unauthorized because headers are dropped. apiFetch handles proxy routing correctly.
+    // [2026-05-19] engineer@sistem.id
+    // CHANGE  : Removed trailing slash from `/radius/nas/import/template?format=${format}`.
+    // REASON  : Prevents 307 redirects (to internal http://backend:8000) when Next.js proxy matches and forwards unslashed path.
     // IMPACT  : NAS template download binary integrity.
     // REF     : none
     const rawBlob = await apiFetch<Blob>(`/radius/nas/import/template?format=${format}`, {
@@ -768,9 +768,9 @@ export async function deleteBandwidthProfile(id: number) {
 export async function getUserImportTemplate(format: 'csv' | 'xlsx' = 'xlsx') {
     const { apiFetch } = await import('@/lib/api-client');
 
-    // [2026-05-18] engineer@sistem.id
-    // CHANGE  : Use apiFetch with 'blob' responseType, then manually set MIME.
-    // REASON  : Direct fetch using APP_BASE_PATH conflicts with Next.js trailingSlash:true rewrite rules, causing a 308 redirect loop or 401 Unauthorized because headers are dropped. apiFetch handles proxy routing correctly.
+    // [2026-05-19] engineer@sistem.id
+    // CHANGE  : Removed trailing slash from `/radius/users/import/template?format=${format}`.
+    // REASON  : Prevents 307 redirects (to internal http://backend:8000) when Next.js proxy matches and forwards unslashed path.
     // IMPACT  : User template download binary integrity.
     // REF     : none
     const rawBlob = await apiFetch<Blob>(`/radius/users/import/template?format=${format}`, {

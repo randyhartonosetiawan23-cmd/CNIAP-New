@@ -267,6 +267,7 @@ export function UserTable({
                                                 {[10, 20, 50, 100].map((size) => (
                                                     <button
                                                         key={size}
+                                                        type="button"
                                                         onClick={() => table.setPageSize(size)}
                                                         className={cn(
                                                             "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums cursor-pointer",
@@ -283,7 +284,42 @@ export function UserTable({
 
                                         {table.getPageCount() > 1 && (
                                             <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
+                                                {/* [2026-05-19] engineer@sistem.id
+                                                    CHANGE  : Integrated a high-fidelity uncontrolled numeric page jump input.
+                                                    --
+                                                    REASON  : Enable immediate navigation across large datasets (e.g., 1,773 users, 89 pages) without tapping the next arrow 80 times.
+                                                    --
+                                                    IMPACT  : RADIUS User list table navigation user experience.
+                                                    --
+                                                    REF     : none */}
+                                                <div className="flex items-center gap-2 mr-3">
+                                                    <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Page</span>
+                                                    <input
+                                                        key={table.getState().pagination.pageIndex}
+                                                        type="number"
+                                                        min={1}
+                                                        max={table.getPageCount()}
+                                                        defaultValue={table.getState().pagination.pageIndex + 1}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter') {
+                                                                const val = Number((e.target as HTMLInputElement).value);
+                                                                if (val >= 1 && val <= table.getPageCount()) {
+                                                                    table.setPageIndex(val - 1);
+                                                                }
+                                                            }
+                                                        }}
+                                                        onBlur={(e) => {
+                                                            const val = Number(e.target.value);
+                                                            if (val >= 1 && val <= table.getPageCount()) {
+                                                                table.setPageIndex(val - 1);
+                                                            }
+                                                        }}
+                                                        className="w-10 h-6 px-1 bg-zinc-950 border border-zinc-800 rounded text-center text-zinc-100 font-mono text-[10px] focus:outline-none focus:border-zinc-600 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                    />
+                                                    <span className="text-[10px] font-bold text-zinc-600">/ {table.getPageCount()}</span>
+                                                </div>
                                                 <button
+                                                    type="button"
                                                     onClick={() => table.previousPage()}
                                                     disabled={!table.getCanPreviousPage()}
                                                     className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded cursor-pointer"
@@ -291,6 +327,7 @@ export function UserTable({
                                                     <ChevronLeft size={14} />
                                                 </button>
                                                 <button
+                                                    type="button"
                                                     onClick={() => table.nextPage()}
                                                     disabled={!table.getCanNextPage()}
                                                     className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded cursor-pointer"

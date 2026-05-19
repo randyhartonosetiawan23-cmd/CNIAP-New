@@ -312,7 +312,12 @@ export function DataTable<T extends { id: number | string }>({
         getFilteredRowModel: getFilteredRowModel(),
         getPaginationRowModel: isClientSide ? getPaginationRowModel() : undefined,
         manualPagination: !isClientSide,
-        pageCount: !isClientSide && totalCount ? Math.ceil(totalCount / pageSize) : -1,
+        // [2026-05-19] engineer@sistem.id
+        // CHANGE  : Changed pageCount default override fallback from -1 to undefined for client-side mode.
+        // REASON  : Passing -1 explicitly overrides TanStack's internally calculated pageCount, causing table.getPageCount() to return -1 and hiding all page navigation controls that rely on pageCount > 1.
+        // IMPACT  : All DataTables utilizing client-side pagination (like RADIUS User/NAS tables).
+        // REF     : none
+        pageCount: !isClientSide && totalCount ? Math.ceil(totalCount / pageSize) : undefined,
         enableRowSelection: enableRowSelection,
     });
 

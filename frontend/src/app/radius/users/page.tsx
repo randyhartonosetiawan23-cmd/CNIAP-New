@@ -93,7 +93,7 @@ export default function RadiusUsersPage() {
 
         try {
             const [usersSettled, profilesSettled, sessionsSettled, _statsSettled, failedSettled] = await Promise.allSettled([
-                getRadiusUsers(),
+                getRadiusUsers({ limit: 10000 }),
                 getRadiusProfiles(),
                 getActiveSessions({ limit: 1000 }),
                 getRadiusStats(),
@@ -456,7 +456,6 @@ export default function RadiusUsersPage() {
                                     onDisconnect={handleQuickDisconnect}
                                     selectedUsers={selectedUsers}
                                     onSelectionChange={setSelectedUsers}
-                                    hidePagination={true}
                                 />
                             </div>
                         </div>

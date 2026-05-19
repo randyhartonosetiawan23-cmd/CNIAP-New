@@ -1,0 +1,25 @@
+# [2026-05-19] engineer@sistem.id
+# CHANGE  : Created rest_nas module for decrypted client secret lookup from FastAPI backend
+# REASON  : FreeRADIUS cannot decrypt Fernet-encrypted secrets stored in the database.
+#           Querying FastAPI backend transparently decrypts and returns plaintext secrets.
+# IMPACT  : FreeRADIUS dynamic client resolution, rest_nas module
+# REF     : none
+
+rest rest_nas {
+    # Connect directly to the internal backend container
+    connect_uri = "http://backend:8000"
+
+    # [2026-05-19] Force HTTP/1.1 to avoid HTTP/2 upgrade issues with libcurl
+    http_negotiation = '1.1'
+
+    pool {
+        start = 0
+        min = 0
+        max = 10
+        spare = 2
+        uses = 0
+        retry_delay = 30
+        lifetime = 0
+        idle_timeout = 60
+    }
+}

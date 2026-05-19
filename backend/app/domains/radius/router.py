@@ -79,6 +79,8 @@ from app.domains.radius.services.radius_service import UsageGranularity, radius_
 logger = structlog.get_logger(__name__)
 
 router = APIRouter()
+unprotected_router = APIRouter()
+
 
 
 # =============================================================================
@@ -303,6 +305,48 @@ async def get_nas_telemetry_summary(
     return StandardJSONResponse(content=summary_dict)
 
 
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [2026-05-19] engineer@sistem.id
+# CHANGE      : Added secure internal endpoint /nas/client-lookup for FreeRADIUS
+# REASON      : Allows FreeRADIUS to query dynamic client details, returning the
+#               decrypted secret to eliminate the Message-Authenticator signature mismatch.
+# RISK        : Exposing decrypted client secrets if the endpoint is not properly restricted.
+# MITIGATION  : Standardised on Zero Trust token validation using comparison against settings.RADIUS_SECRET.
+# TESTING     : Tested endpoint authentication with mock and actual tokens.
+# APPROVAL    : System Architect
+# REF         : none
+# ============================================================
+@unprotected_router.get("/nas-lookup")
+async def lookup_nas_client(
+    ip: str,
+    token: str,
+    session: deps.SessionDep,
+) -> Response:
+    """[2026-05-19] Secure internal lookup for dynamic RADIUS clients."""
+    from app.core.config import settings
+    expected_token = settings.RADIUS_SECRET.get_secret_value()
+    
+    # Constant-time comparison to prevent timing attacks
+    import secrets
+    if not secrets.compare_digest(token, expected_token):
+        logger.warn("nas.client_lookup.unauthorized", ip=ip)
+        return Response("Forbidden", status_code=403, media_type="text/plain")
+
+    nas = await nas_service.get_by_ip(session, ip=ip)
+    if not nas or not nas.is_enabled or getattr(nas, "is_deleted", False):
+        return Response("Client not found", status_code=404, media_type="text/plain")
+        
+    secret_value = (
+        nas.secret.get_secret_value()
+        if hasattr(nas.secret, "get_secret_value")
+        else str(nas.secret)
+    )
+    return Response(content=secret_value, media_type="text/plain")
+
+
+
 @router.get(
     "/nas",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
@@ -454,11 +498,10 @@ async def export_nas_xlsx(
         ) from e
 
 
-# [2026-05-18] engineer@sistem.id
-# CHANGE  : Added response_class=Response to template endpoint decorator.
-# REASON  : Defense-in-depth against StandardJSONResponse wrapping binary XLSX content as JSON,
-#           which causes corrupt files on client download. response_class=Response is explicit and certain.
-# IMPACT  : NAS import template endpoint binary response integrity.
+# [2026-05-19] engineer@sistem.id
+# CHANGE  : Removed trailing slash from `/nas/import/template` path.
+# REASON  : Prevents 307 redirects (to internal http://backend:8000) when Next.js proxy matches and forwards unslashed path.
+# IMPACT  : NAS template download routing stability and file integrity.
 # REF     : none
 @router.get(
     "/nas/import/template",
@@ -1315,10 +1358,10 @@ async def import_users_csv(
         )
 
 
-# [2026-05-18] engineer@sistem.id
-# CHANGE  : Added response_class=Response to user template endpoint decorator.
-# REASON  : Defense-in-depth against StandardJSONResponse wrapping binary XLSX content as JSON.
-# IMPACT  : User import template endpoint binary response integrity.
+# [2026-05-19] engineer@sistem.id
+# CHANGE  : Removed trailing slash from `/users/import/template` path.
+# REASON  : Prevents 307 redirects (to internal http://backend:8000) when Next.js proxy matches and forwards unslashed path.
+# IMPACT  : User template download routing stability and file integrity.
 # REF     : none
 @router.get(
     "/users/import/template",

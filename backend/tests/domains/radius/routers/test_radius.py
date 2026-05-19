@@ -38,7 +38,7 @@ def mock_nas_service():
 def mock_radius_service():
     with patch("app.domains.radius.router.radius_service") as mock_srv:
         mock_srv.get_users_details_bulk = AsyncMock(return_value=[])
-        mock_srv.get_user_details = AsyncMock(return_value={"username": "test"})
+        mock_srv.get_user_details = AsyncMock(return_value=MagicMock(username="test", full_name="Test User"))
         mock_srv.create_user = AsyncMock()
         mock_srv.update_user = AsyncMock(return_value=True)
         mock_srv.delete_user = AsyncMock()
