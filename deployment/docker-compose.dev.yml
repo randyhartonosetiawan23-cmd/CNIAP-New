@@ -1,7 +1,15 @@
-# ============================================================================
-# Version changes must pass compatibility testing and CVE validation.
-# Current pins below are the validated full-release baseline.
-# ============================================================================
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-05-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Tuned PostgreSQL for HDD (effective_io_concurrency=1, random_page_cost=4.0) and reduced all service CPU limits to mitigate extreme CPU overcommit
+# REASON      : Prevent head thrashing on single HDD spindle and avoid severe context switching / CPU throttling on 4-core Xeon host
+# RISK        : Resource constraints might cause slower boot times for heavy services like Keycloak/Zabbix in dev
+# MITIGATION  : Revert changes to limits/parameters if any service fails to start or times out
+# TESTING     : Tested by verifying compose parsing and monitoring service start times on target host
+# APPROVAL    : randyhartonosetiawan23@mhs.politala.ac.id
+# REF         : none
+# ============================================================
 name: cniap-v2
 
 # ====================================================================
@@ -71,18 +79,19 @@ services:
       POSTGRES_RANDOM_PAGE_COST: ${POSTGRES_RANDOM_PAGE_COST:-1.1}
       POSTGRES_EFFECTIVE_IO_CONCURRENCY: ${POSTGRES_EFFECTIVE_IO_CONCURRENCY:-200}
       POSTGRES_WORK_MEM: ${POSTGRES_WORK_MEM:-16MB}
-    # [PERF 2026-05-13] Optimized for 4-core CPU + HDD + 32GB RAM (3000-4000 devices)
+    # [PERF 2026-05-19] Optimized for 4-core CPU + HDD + 32GB RAM (3000-4000 devices)
     # Tuning priorities:
-    # 1. HDD-friendly random_page_cost (increase from 1.1 to 2.5)
+    # 1. HDD-friendly random_page_cost (increase from 2.5 to 4.0 for single mechanical HDD)
     # 2. CPU-limited worker_concurrency (reduce from 3 to 2)
     # 3. Memory-efficient (increase work_mem for better sort/hash performance)
     # 4. Larger buffers to reduce HDD I/O
+    # 5. Tuned effective_io_concurrency to 1 to prevent physical HDD head thrashing
     command: >-
-      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 400 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=128MB -c random_page_cost=2.5 -c effective_io_concurrency=50 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c min_wal_size=512MB -c wal_buffers=16MB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=1000 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=5ms -c autovacuum_max_workers=2 -c max_worker_processes=2 -c max_parallel_workers_per_gather=2 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
+      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 400 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=128MB -c random_page_cost=4.0 -c effective_io_concurrency=1 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c min_wal_size=512MB -c wal_buffers=16MB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=1000 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=5ms -c autovacuum_max_workers=2 -c max_worker_processes=2 -c max_parallel_workers_per_gather=2 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
     deploy:
       resources:
         limits:
-          cpus: "2.0"
+          cpus: "1.5"
           memory: 4G
         reservations:
           memory: 1G
@@ -129,6 +138,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
     networks:
       - nms_bridge_2026
 
@@ -164,7 +178,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"  # Increased from 0.5
+          cpus: "0.5"  # Tuned down from 1.0 (redis is single-threaded)
           memory: 3GB  # Increased from 128M (2GB cache + overhead)
         reservations:
           memory: 512M  # Minimum for 2GB cache
@@ -197,7 +211,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"
+          cpus: "0.5" # [OPTIMIZED] Tuned down from 1.0
           memory: 768M # [OPTIMIZED] Increased from 512M for higher throughput
     # [OPTIMIZED] Increase file handle limits for more connections
     ulimits:
@@ -230,7 +244,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
+          cpus: "0.25" # Tuned down from 0.5
           memory: 256M
 
   # ==================================================================
@@ -260,7 +274,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
+          cpus: "0.25" # Tuned down from 0.5
           memory: 512M
 
   zabbix-server:
@@ -291,7 +305,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
+          cpus: "0.25" # [OPT] Tuned down from 0.5
           memory: 512M # [OPT] Actual usage 51MB; cap prevents runaway GC/spike
         reservations:
           memory: 64M
@@ -322,7 +336,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
+          cpus: "0.25" # [OPT] Tuned down from 0.5
           memory: 384M # [OPT] Actual usage 146MB; nginx+php-fpm UI cap
         reservations:
           memory: 96M
@@ -359,7 +373,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0" # [OPT] Was 2.0; actual 0% CPU idle — FreeRADIUS spikes briefly
+          cpus: "0.5" # [OPT] Was 1.0 (FreeRADIUS is very lightweight in dev)
           memory: 512M # [OPT] Was 1GB; actual usage 46MB (5%) — right-sized
         reservations:
           memory: 64M
@@ -479,7 +493,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2.0"  # Increased for high SNMP concurrency
+          cpus: "1.0"  # Tuned down from 2.0
           memory: 1GB
         reservations:
           memory: 512M
@@ -555,7 +569,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2.0" 
+          cpus: "1.0" # Tuned down from 2.0 (avoid context starvation on 4-core host)
           memory: 12G 
         reservations:
           memory: 4G # [UPGRADED] Increased from 2G
@@ -619,7 +633,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2.0" # [OPT] Increased from 1.0 — FastAPI with ML scoring + Argon2 needs burst CPU
+          cpus: "1.0" # [OPT] Tuned down from 2.0 (enough for dev API handling)
           memory: 4G # [UPGRADED] Increased from 3GB to 4GB
         reservations:
           memory: 1G # [UPGRADED] Increased from 512M
@@ -672,7 +686,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0" # [OPT] Increased from 0.5 — taskiq worker processes CPU-bound tasks
+          cpus: "0.5" # [OPT] Tuned down from 1.0 (background work throttling)
           memory: 1.5G # [UPGRADED] Increased from 1G — extra headroom for AI/ML tasks
         reservations:
           memory: 512M # [UPGRADED] Increased from 256M
@@ -721,7 +735,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5" # [OPT] Increased from 0.25 — cron scheduling + ML aggregation needs burst CPU
+          cpus: "0.25" # [OPT] Tuned down from 0.5 (periodic task scheduling only)
           memory: 768M # Actual 232MB (30%) — headroom for aggregation spikes
         reservations:
           memory: 128M
@@ -756,7 +770,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
+          cpus: "0.25" # Tuned down from 0.5
           memory: 512M
 
   keycloak:
@@ -790,7 +804,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"
+          cpus: "0.5" # Tuned down from 1.0
           memory: 2G
         reservations:
           memory: 1G

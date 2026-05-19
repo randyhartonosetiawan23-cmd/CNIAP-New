@@ -1,17 +1,17 @@
-"""Public Portal Schemas - CNIAP
-Purpose: Request/Response schemas for Captive Portal and OAuth
-Security: Input validation, no sensitive data exposure
-"""
+# [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Moved datetime import to top-level from TYPE_CHECKING
+# REASON  : Fixes Pydantic runtime error: PortalStatusResponse is not fully defined
+# IMPACT  : public api schemas
+# REF     : none
+
 
 from __future__ import annotations
 
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field, field_validator
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 
 class AuthStatus(StrEnum):
@@ -139,124 +139,6 @@ class PortalStatusResponse(BaseModel):
     expires_at: datetime | None = None
     message: str | None = None
 
-
-# =============================================================================
-# GUEST REGISTRATION SCHEMAS
-# =============================================================================
-
-
-class GuestRegisterRequest(BaseModel):
-    """Guest self-registration request.
-
-    Security:
-    - Email validated for allowed domains
-    - Password must be strong
-    - Rate limited to prevent abuse
-    """
-
-    email: str = Field(
-        ...,
-        min_length=5,
-        max_length=255,
-        description="Email address (will be used as username)",
-    )
-    password: str = Field(
-        ...,
-        min_length=8,
-        max_length=128,
-        description="Password (min 8 chars)",
-    )
-    full_name: str = Field(
-        ...,
-        min_length=2,
-        max_length=100,
-        description="Full name for display",
-    )
-    phone: str | None = Field(
-        default=None,
-        max_length=20,
-        description="Optional phone number",
-    )
-    accept_terms: bool = Field(
-        ...,
-        description="Must accept terms and conditions",
-    )
-
-    @field_validator("email")
-    @classmethod
-    def validate_email_format(cls, v: str) -> str:
-        """Basic email format validation."""
-        v = v.lower().strip()
-        if "@" not in v or "." not in v.split("@")[-1]:
-            msg = "Invalid email format"
-            raise ValueError(msg)
-        return v
-
-    @field_validator("accept_terms")
-    @classmethod
-    def must_accept_terms(cls, v: bool) -> bool:
-        if not v:
-            msg = "You must accept the terms and conditions"
-            raise ValueError(msg)
-        return v
-
-
-class GuestRegisterResponse(BaseModel):
-    """Response after guest registration."""
-
-    status: AuthStatus
-    message: str
-    username: str | None = None
-    expires_at: datetime | None = None
-
-
-# =============================================================================
-# OAUTH SSO SCHEMAS
-# =============================================================================
-
-
-class OAuthInitResponse(BaseModel):
-    """Response when starting OAuth flow."""
-
-    redirect_url: str = Field(..., description="URL to redirect user to OAuth provider")
-    state: str = Field(..., description="CSRF protection state token")
-
-
-class OAuthCompleteRequest(BaseModel):
-    """Query parameters from OAuth callback.
-
-    Note: This is parsed from URL query params, not POST body.
-    """
-
-    code: str = Field(..., description="Authorization code from OAuth provider")
-    state: str = Field(..., description="State token for CSRF validation")
-    error: str | None = Field(default=None, description="Error code if auth failed")
-    error_description: str | None = Field(default=None)
-
-
-class OAuthUserInfo(BaseModel):
-    """User info extracted from OAuth ID token."""
-
-    provider: str  # google, microsoft, etc.
-    provider_user_id: str  # sub claim
-    email: str
-    email_verified: bool = False
-    name: str | None = None
-    picture: str | None = None
-    locale: str | None = None
-
-
-class OAuthCompleteResponse(BaseModel):
-    """Response after successful OAuth authentication."""
-
-    status: AuthStatus
-    message: str | None = None
-    redirect_url: str | None = None
-    user: OAuthUserInfo | None = None
-    session_token: str | None = Field(
-        default=None,
-        description="Session token for subsequent requests",
-    )
 
 
 # =============================================================================

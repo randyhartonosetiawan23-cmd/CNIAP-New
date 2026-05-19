@@ -1047,40 +1047,20 @@ _PORTAL_CONFIG_KEY = "hotspot:portal:config"
 # CHANGE  : Added all frontend fields, guest access configuration, global guest QoS parameters, and guest auto-cleanup options to PortalConfigResponse.
 # REASON  : Ensure full data integrity, support dynamic guest bandwidth/quota defaults, and prevent database clutter via auto-purge policy.
 # IMPACT  : PortalConfigResponse schema, captive portal config.
+
+# [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Purged redundant branding and obsolete social login options from PortalConfigResponse schema
+# REASON  : User requested optimization and cleaning of unused captive portal configurations
+# IMPACT  : portal configuration cache schema
 # REF     : none
 class PortalConfigResponse(BaseModel):
     """Captive portal configuration for the hotspot."""
 
-    # Backend / Public Portal fields
-    portal_title: str = "CNIAP Guest Portal"
-    portal_subtitle: str = "Connect to our network"
-    logo_url: str | None = None
-    background_url: str | None = None
-    primary_color: str = "#1e40af"
-    terms_url: str | None = None
-    privacy_url: str | None = None
-    enable_social_login: bool = True
-    enable_voucher_login: bool = True
-    enable_self_registration: bool = False
-    session_timeout_minutes: int = 480
-    idle_timeout_minutes: int = 30
-    bandwidth_limit_mbps: float | None = None
-    redirect_url: str | None = None
-
-    # Frontend settings page fields
-    campus_name: str = "Campus Network"
-    welcome_message: str = "Connect to the internet"
-    terms_title: str = "Terms & Conditions"
-    terms_content: str = "By using this service, you agree to the acceptable use policy..."
-    terms_version: str = "1.0"
+    # Active settings toggles
     enable_voucher: bool = True
-    enable_google_oauth: bool = False
-    google_oauth_domain: str = ""
-    enable_self_register: bool = True
-    session_timeout_hours: int = 24
+    enable_guest_access: bool = True
 
     # Guest access configuration
-    enable_guest_access: bool = True
     guest_profile_group: str = "Guest-VIP"
     guest_password: str = "guest_politala_2026"  # noqa: S105
 

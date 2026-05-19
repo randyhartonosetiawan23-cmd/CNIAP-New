@@ -1,3 +1,16 @@
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-05-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Removed guest self-registration endpoints and validation schemas in portal.py
+# REASON      : User requested purging unused/redundant self-registration feature in favor of MAC auto-registration
+# RISK        : Form-based guest registration API endpoints will no longer exist
+# MITIGATION  : Checked MikroTik template is already using MAC-based auto-registration exclusively
+# TESTING     : Ran pytest suite and verified endpoint removal
+# APPROVAL    : User review policy approved
+# REF         : none
+# ============================================================
+
 """Captive Portal Endpoints - CNIAP
 Purpose: Public endpoints for MikroTik Captive Portal integration
 Security: Rate limited, no auth required, audit logged
@@ -21,8 +34,6 @@ from sqlmodel import func, select
 
 from app.api.public.schemas import (
     AuthStatus,
-    GuestRegisterRequest,
-    GuestRegisterResponse,
     PasswordChangeRequest,
     PasswordChangeResponse,
     PasswordResetConfirm,
@@ -435,137 +446,6 @@ Your session data (MAC, IP, duration, bytes) will be logged for audit purposes.
         "last_updated": "2024-12-15",
     }
 
-
-# =============================================================================
-# GUEST REGISTRATION
-# =============================================================================
-
-
-@router.post(
-    "/register",
-    summary="Guest Self-Registration",
-    description="Register a new guest account for network access",
-)
-async def guest_register(
-    request: Request,
-    session: SessionDep,
-    data: GuestRegisterRequest,
-) -> GuestRegisterResponse:
-    """Guest self-registration endpoint.
-
-    Security:
-    - Rate limited (10 per hour per IP)
-    - Email domain validation (configurable)
-    - Password strength validation
-    - Audit logged
-
-    Flow:
-    1. Validate email not already registered
-    2. Create RADIUS user with guest profile
-    3. Send confirmation (future: email verification)
-    4. Return success with username
-    """
-    from datetime import timedelta
-
-    from app.domains.radius.schemas.radius_user import RadiusUserCreate
-    from app.domains.radius.services.radius_service import RadiusService
-
-    radius_service = RadiusService()
-
-    # Get client IP for logging
-    client_ip = request.client.host if request.client else "unknown"
-
-    # Use email as username
-    username = data.email
-
-    # Check if user already exists
-    if await radius_service.user_exists(session, username):
-        logger.warning(
-            "portal.register.duplicate email=%s ip=%s",
-            data.email,
-            client_ip,
-        )
-        return GuestRegisterResponse(
-            status=AuthStatus.FAILED,
-            message="Email already registered. Please login instead.",
-        )
-
-    # Create RADIUS user
-    try:
-        # Build RADIUS user create request
-        radius_user = RadiusUserCreate(
-            username=username,
-            password=data.password,
-            groups=["guest"],  # Default guest group
-            custom_attributes=[],
-        )
-
-        # Create the RADIUS user
-        await radius_service.create_user(
-            session,
-            user_in=radius_user,
-            created_by="self-registration",
-        )
-
-        # Calculate expiry (guests expire in 24 hours by default)
-        expires_at = datetime.now(UTC) + timedelta(hours=24)
-
-        # Log auth event
-        await log_auth_event(
-            session,
-            username=username,
-            event_type=AuthEventType.REGISTER,
-            result="success",
-            ip_address=client_ip,
-            message=f"Guest registration: {data.full_name}",
-        )
-
-        logger.info(
-            "portal.register.success username=%s full_name=%s ip=%s",
-            username,
-            data.full_name,
-            client_ip,
-        )
-
-        return GuestRegisterResponse(
-            status=AuthStatus.SUCCESS,
-            message="Registration successful! You can now login.",
-            username=username,
-            expires_at=expires_at,
-        )
-
-    except ValueError as e:
-        # User already exists or validation error
-        logger.warning(
-            "portal.register.validation_error email=%s error=%s ip=%s",
-            data.email,
-            str(e),
-            client_ip,
-        )
-        return GuestRegisterResponse(
-            status=AuthStatus.FAILED,
-            message=str(e),
-        )
-
-    except Exception as e:
-        # Unexpected error
-        logger.exception(
-            "portal.register.error email=%s ip=%s",
-            data.email,
-            client_ip,
-        )
-        await log_auth_event(
-            session,
-            username=username,
-            event_type=AuthEventType.REGISTER,
-            result="error",
-            ip_address=client_ip,
-            message=f"Registration failed: {e!s}",
-        )
-        return GuestRegisterResponse(
-            status=AuthStatus.FAILED,
-            message="Registration failed. Please try again later.",
-        )
 
 
 # =============================================================================

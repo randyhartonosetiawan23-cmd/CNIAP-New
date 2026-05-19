@@ -1,3 +1,16 @@
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-05-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Removed Google OAuth SSO endpoints and public routing registration
+# REASON      : User requested purging unused/redundant social login features from captive portal
+# RISK        : Users attempting to authenticate via Google OAuth endpoints will receive 404
+# MITIGATION  : Client login page has already been updated to only offer NIM/NIP and Guest login methods
+# TESTING     : Verified clean server boot and health status
+# APPROVAL    : User review policy approved
+# REF         : none
+# ============================================================
+
 """CNIAP Backend - The Symbolic Brain
 ----------------------------------
 ARCHITECTURE ROLE: "THE SYMBOLIC BRAIN" & "ORCHESTRATOR"
@@ -45,7 +58,6 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from starlette.exceptions import HTTPException
 
 from app.api.public import portal as public_portal
-from app.api.public import sso as public_sso
 from app.api.v1.router import api_router
 from app.core._sentry import setup_sentry
 from app.core.config import settings
@@ -415,11 +427,6 @@ app.include_router(
     public_portal.router,
     prefix="/api/public/portal",
     tags=["Captive Portal"],
-)
-app.include_router(
-    public_sso.router,
-    prefix="/api/public/portal/sso",
-    tags=["OAuth SSO"],
 )
 
 

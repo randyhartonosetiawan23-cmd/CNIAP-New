@@ -61,20 +61,13 @@ interface VoucherTemplate {
     };
 }
 
+// [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+// CHANGE  : Cleaned PortalConfig interface to match purged backend response fields
+// REASON  : Keep API contract consistency after deleting unused branding/OAuth portal config fields
+// IMPACT  : vouchers page portalConfig state types
+// REF     : none
 interface PortalConfig {
-    campus_name: string;
-    welcome_message: string;
-    logo_url: string;
-    background_url: string;
-    primary_color: string;
-    terms_title: string;
-    terms_content: string;
-    terms_version: string;
     enable_voucher: boolean;
-    enable_google_oauth: boolean;
-    google_oauth_domain: string;
-    enable_self_register: boolean;
-    session_timeout_hours: number;
     enable_guest_access: boolean;
     guest_profile_group: string;
     guest_password: string;
@@ -85,6 +78,7 @@ interface PortalConfig {
     enable_guest_cleanup: boolean;
     guest_retention_days: number;
 }
+
 
 export default function VouchersHubPage() {
     const { showSuccess, showError } = useToast();

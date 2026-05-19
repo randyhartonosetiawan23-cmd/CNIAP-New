@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from app.api.public.portal import verify_radius_password
 from app.domains.radius.models import RadCheck
+from app.domains.radius.services.radius_service import RadiusService
 
 USERNAME = "comp_user"
 PASSWORD = "comp_password"
@@ -28,7 +29,7 @@ async def test_portal_login_failure_logging(async_client):
     mock_session = AsyncMock()
     mock_result = MagicMock()
 
-    from app.api.deps import get_session
+    from app.db.session import get_session
     from app.main import app
 
     app.dependency_overrides[get_session] = lambda: mock_session
@@ -71,7 +72,7 @@ async def test_portal_login_failure_logging(async_client):
 async def test_portal_logout_full(async_client):
     """Test portal_logout with full payload."""
     mock_session = AsyncMock()
-    from app.api.deps import get_session
+    from app.db.session import get_session
     from app.main import app
 
     app.dependency_overrides[get_session] = lambda: mock_session
@@ -94,33 +95,7 @@ async def test_portal_logout_full(async_client):
         app.dependency_overrides = {}
 
 
-@pytest.mark.asyncio
-async def test_guest_register_success_path_logging(async_client):
-    """Test logging in successful guest registration."""
-    from app.api.deps import get_session
-    from app.domains.radius.services.radius_service import RadiusService
-    from app.main import app
 
-    mock_session = AsyncMock()
-    app.dependency_overrides[get_session] = lambda: mock_session
-
-    with patch.object(RadiusService, "user_exists", AsyncMock(return_value=False)):
-        with patch.object(RadiusService, "create_user", AsyncMock()):
-            try:
-                payload = {
-                    "full_name": "New Guest",
-                    "email": "new@guest.com",
-                    "password": "Pass123!",
-                    "accept_terms": True,
-                }
-                resp = await async_client.post(
-                    "/api/public/portal/register",
-                    json=payload,
-                )
-                assert resp.status_code == 200
-                assert resp.json()["status"] == "success"
-            finally:
-                app.dependency_overrides = {}
 
 
 @pytest.mark.asyncio
@@ -129,7 +104,7 @@ async def test_portal_login_exception_handling(async_client):
     mock_session = AsyncMock()
     mock_session.execute.side_effect = Exception("DB error")
 
-    from app.api.deps import get_session
+    from app.db.session import get_session
     from app.main import app
 
     app.dependency_overrides[get_session] = lambda: mock_session
@@ -142,7 +117,7 @@ async def test_portal_login_exception_handling(async_client):
         }
         resp = await async_client.post("/api/public/portal/login", json=payload)
         assert resp.status_code == 200
-        data = resp.json()
+        data = resp.json()["data"]
         assert data["status"] == "failed"
         assert "temporarily unavailable" in data["message"]
     finally:
@@ -162,7 +137,7 @@ async def test_portal_login_different_redirects(async_client):
     )
     mock_session.execute.return_value = mock_result
 
-    from app.api.deps import get_session
+    from app.db.session import get_session
     from app.main import app
 
     app.dependency_overrides[get_session] = lambda: mock_session
@@ -177,7 +152,7 @@ async def test_portal_login_different_redirects(async_client):
             "link_orig": "https://target.com",
         }
         resp = await async_client.post("/api/public/portal/login", json=payload)
-        assert resp.json()["redirect_url"] == "https://target.com"
+        assert resp.json()["data"]["redirect_url"] == "https://target.com"
     finally:
         app.dependency_overrides = {}
 
@@ -188,7 +163,7 @@ async def test_portal_status_exception_handling(async_client):
     mock_session = AsyncMock()
     mock_session.execute.side_effect = Exception("Query error")
 
-    from app.api.deps import get_session
+    from app.db.session import get_session
     from app.main import app
 
     app.dependency_overrides[get_session] = lambda: mock_session
@@ -196,8 +171,8 @@ async def test_portal_status_exception_handling(async_client):
     try:
         resp = await async_client.get(f"/api/public/portal/status?mac={MAC}")
         assert resp.status_code == 200
-        assert resp.json()["authorized"] is False
-        assert "Service temporarily unavailable" in resp.json()["message"]
+        assert resp.json()["data"]["authorized"] is False
+        assert "Service temporarily unavailable" in resp.json()["data"]["message"]
     finally:
         app.dependency_overrides = {}
 
@@ -210,7 +185,7 @@ async def test_portal_status_normalization(async_client):
     mock_result.scalars.return_value.first.return_value = None
     mock_session.execute.return_value = mock_result
 
-    from app.api.deps import get_session
+    from app.db.session import get_session
     from app.main import app
 
     app.dependency_overrides[get_session] = lambda: mock_session
@@ -228,80 +203,16 @@ async def test_portal_status_normalization(async_client):
         app.dependency_overrides = {}
 
 
-@pytest.mark.asyncio
-async def test_guest_register_value_error(async_client):
-    """Test guest registration with ValueError."""
-    from app.api.deps import get_session
-    from app.domains.radius.services.radius_service import RadiusService
-    from app.main import app
 
-    mock_session = AsyncMock()
-    app.dependency_overrides[get_session] = lambda: mock_session
-
-    with patch.object(RadiusService, "user_exists", AsyncMock(return_value=False)):
-        with patch.object(
-            RadiusService,
-            "create_user",
-            AsyncMock(side_effect=ValueError("Invalid profile")),
-        ):
-            try:
-                payload = {
-                    "full_name": "Guest",
-                    "email": "guest@err.com",
-                    "password": "Pass123!",
-                    "accept_terms": True,
-                }
-                resp = await async_client.post(
-                    "/api/public/portal/register",
-                    json=payload,
-                )
-                assert resp.json()["status"] == "failed"
-                assert "Invalid profile" in resp.json()["message"]
-            finally:
-                app.dependency_overrides = {}
-
-
-@pytest.mark.asyncio
-async def test_guest_register_generic_exception(async_client):
-    """Test guest registration with generic Exception."""
-    from app.api.deps import get_session
-    from app.domains.radius.services.radius_service import RadiusService
-    from app.main import app
-
-    mock_session = AsyncMock()
-    app.dependency_overrides[get_session] = lambda: mock_session
-
-    with patch.object(RadiusService, "user_exists", AsyncMock(return_value=False)):
-        with patch.object(
-            RadiusService,
-            "create_user",
-            AsyncMock(side_effect=Exception("System crash")),
-        ):
-            try:
-                payload = {
-                    "full_name": "Guest",
-                    "email": "guest@crash.com",
-                    "password": "Pass123!",
-                    "accept_terms": True,
-                }
-                resp = await async_client.post(
-                    "/api/public/portal/register",
-                    json=payload,
-                )
-                assert resp.json()["status"] == "failed"
-                assert "Registration failed" in resp.json()["message"]
-            finally:
-                app.dependency_overrides = {}
 
 
 @pytest.mark.asyncio
 async def test_password_reset_request_not_found(async_client):
     """Test password reset for non-existent user (should return success)."""
-    from app.api.deps import get_session
-    from app.domains.radius.services.radius_service import RadiusService
+    mock_session = AsyncMock()
+    from app.db.session import get_session
     from app.main import app
 
-    mock_session = AsyncMock()
     app.dependency_overrides[get_session] = lambda: mock_session
 
     with patch.object(RadiusService, "user_exists", AsyncMock(return_value=False)):
@@ -310,7 +221,7 @@ async def test_password_reset_request_not_found(async_client):
                 "/api/public/portal/password-reset/request",
                 json={"email": "none@e.com"},
             )
-            assert resp.json()["status"] == "success"
+            assert resp.json()["data"]["status"] == "success"
         finally:
             app.dependency_overrides = {}
 
@@ -318,11 +229,10 @@ async def test_password_reset_request_not_found(async_client):
 @pytest.mark.asyncio
 async def test_password_reset_request_exception(async_client):
     """Test password reset with exception (should return success)."""
-    from app.api.deps import get_session
-    from app.domains.radius.services.radius_service import RadiusService
+    mock_session = AsyncMock()
+    from app.db.session import get_session
     from app.main import app
 
-    mock_session = AsyncMock()
     app.dependency_overrides[get_session] = lambda: mock_session
 
     with patch.object(
@@ -335,7 +245,7 @@ async def test_password_reset_request_exception(async_client):
                 "/api/public/portal/password-reset/request",
                 json={"email": "crash@e.com"},
             )
-            assert resp.json()["status"] == "success"
+            assert resp.json()["data"]["status"] == "success"
         finally:
             app.dependency_overrides = {}
 
@@ -354,7 +264,7 @@ async def test_password_reset_confirm_invalid_token(async_client):
     mock_result.scalars.return_value.first.return_value = mock_token
     mock_session.execute.return_value = mock_result
 
-    from app.api.deps import get_session
+    from app.db.session import get_session
     from app.main import app
 
     app.dependency_overrides[get_session] = lambda: mock_session
@@ -368,8 +278,8 @@ async def test_password_reset_confirm_invalid_token(async_client):
                 "confirm_password": "Pass123!",
             },
         )
-        assert resp.json()["status"] == "failed"
-        assert "Invalid or expired" in resp.json()["message"]
+        assert resp.json()["data"]["status"] == "failed"
+        assert "Invalid or expired" in resp.json()["data"]["message"]
     finally:
         app.dependency_overrides = {}
 
@@ -390,8 +300,7 @@ async def test_password_reset_confirm_exception(async_client):
     mock_result.scalars.return_value.first.return_value = mock_token
     mock_session.execute.return_value = mock_result
 
-    from app.api.deps import get_session
-    from app.domains.radius.services.radius_service import RadiusService
+    from app.db.session import get_session
     from app.main import app
 
     app.dependency_overrides[get_session] = lambda: mock_session
@@ -411,7 +320,7 @@ async def test_password_reset_confirm_exception(async_client):
                 },
             )
             assert resp.status_code == 200
-            data = resp.json()
+            data = resp.json()["data"]
             assert "status" in data
             assert data["status"] == "failed"
             assert "Failed to reset" in data["message"]
@@ -434,8 +343,7 @@ async def test_password_reset_confirm_success(async_client):
     mock_result.scalars.return_value.first.return_value = mock_token
     mock_session.execute.return_value = mock_result
 
-    from app.api.deps import get_session
-    from app.domains.radius.services.radius_service import RadiusService
+    from app.db.session import get_session
     from app.main import app
 
     app.dependency_overrides[get_session] = lambda: mock_session
@@ -451,7 +359,7 @@ async def test_password_reset_confirm_success(async_client):
                 },
             )
             assert resp.status_code == 200
-            assert resp.json()["status"] == "success"
+            assert resp.json()["data"]["status"] == "success"
             mock_session.commit.assert_awaited()
         finally:
             app.dependency_overrides = {}
@@ -460,11 +368,10 @@ async def test_password_reset_confirm_success(async_client):
 @pytest.mark.asyncio
 async def test_password_reset_request_success(async_client):
     """Test password reset request success path."""
-    from app.api.deps import get_session
-    from app.domains.radius.services.radius_service import RadiusService
+    mock_session = AsyncMock()
+    from app.db.session import get_session
     from app.main import app
 
-    mock_session = AsyncMock()
     app.dependency_overrides[get_session] = lambda: mock_session
 
     with patch.object(RadiusService, "user_exists", AsyncMock(return_value=True)):
@@ -474,7 +381,7 @@ async def test_password_reset_request_success(async_client):
                 json={"email": "user@e.com"},
             )
             assert resp.status_code == 200
-            assert resp.json()["status"] == "success"
+            assert resp.json()["data"]["status"] == "success"
             mock_session.commit.assert_awaited()
         finally:
             app.dependency_overrides = {}
