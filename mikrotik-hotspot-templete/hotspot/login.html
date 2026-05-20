@@ -16,18 +16,6 @@ REF     : none
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title data-translate="pageTitle">Portal Login Hotspot Politala</title>
     <link rel="icon" href="logo.png" />
-    <!-- [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-         CHANGE  : Removed preconnect to local IP
-         REASON  : Routing API solely through domain acc.politala.ac.id
-         IMPACT  : hotspot templates network connectivity
-         REF     : none -->
-    <link rel="preconnect" href="https://acc.politala.ac.id" />
-    <!-- [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-         CHANGE  : Added dns-prefetch for acc.politala.ac.id
-         REASON  : Further optimize connection setup time on older client browsers
-         IMPACT  : hotspot templates network connectivity
-         REF     : none -->
-    <link rel="dns-prefetch" href="https://acc.politala.ac.id" />
     <link rel="stylesheet" href="css/shared.css" />
     <!-- [HARDENED] No external font dependencies - uses system font stack -->
 </head>
@@ -629,45 +617,45 @@ REF     : none
                         nas_id: '$(identity)' || ''
                     })
                 })
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Server returned HTTP status ' + response.status);
-                    }
-                    return response.json();
-                })
-                .then(res => {
-                    const data = res.data || res;
-                    if (data.status === 'success') {
-                        // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
-                        // CHANGE  : Replaced hardcoded password with dynamic data.password from API response.
-                        // REASON  : Ensure guest authentication matches backend config when default password is changed.
-                        // IMPACT  : hotspot guest login form submission.
-                        // REF     : none
-                        DOMElements.usernameField.value = data.username || guestUser;
-                        DOMElements.passwordField.value = data.password || 'guest_politala_2026';
-                        if (guestBox) {
-                            guestBox.innerHTML = '<strong>Berhasil!</strong> Mengarahkan koneksi hotspot...';
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Server returned HTTP status ' + response.status);
                         }
-                        DOMElements.manualLoginForm.submit();
-                    } else {
-                        // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
-                        // CHANGE  : Removed the automatic fallback login form submission on API failure.
-                        // REASON  : Prevent guest logins from bypassing the administrator's "Allow guest access: False" policy block.
-                        // IMPACT  : hotspot guest login flow.
-                        // REF     : none
+                        return response.json();
+                    })
+                    .then(res => {
+                        const data = res.data || res;
+                        if (data.status === 'success') {
+                            // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+                            // CHANGE  : Replaced hardcoded password with dynamic data.password from API response.
+                            // REASON  : Ensure guest authentication matches backend config when default password is changed.
+                            // IMPACT  : hotspot guest login form submission.
+                            // REF     : none
+                            DOMElements.usernameField.value = data.username || guestUser;
+                            DOMElements.passwordField.value = data.password || 'guest_politala_2026';
+                            if (guestBox) {
+                                guestBox.innerHTML = '<strong>Berhasil!</strong> Mengarahkan koneksi hotspot...';
+                            }
+                            DOMElements.manualLoginForm.submit();
+                        } else {
+                            // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+                            // CHANGE  : Removed the automatic fallback login form submission on API failure.
+                            // REASON  : Prevent guest logins from bypassing the administrator's "Allow guest access: False" policy block.
+                            // IMPACT  : hotspot guest login flow.
+                            // REF     : none
+                            setButtonProcessingState(DOMElements.guestLoginBtn, false);
+                            if (guestBox) {
+                                guestBox.innerHTML = `<strong style="color:var(--danger-color)">Gagal:</strong> ${data.message || 'Pendaftaran tamu gagal.'}`;
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Guest registration failed:', error);
                         setButtonProcessingState(DOMElements.guestLoginBtn, false);
                         if (guestBox) {
-                            guestBox.innerHTML = `<strong style="color:var(--danger-color)">Gagal:</strong> ${data.message || 'Pendaftaran tamu gagal.'}`;
+                            guestBox.innerHTML = '<strong style="color:var(--danger-color)">Error:</strong> Tidak dapat mendaftar. Koneksi ke server gagal.';
                         }
-                    }
-                })
-                .catch(error => {
-                    console.error('Guest registration failed:', error);
-                    setButtonProcessingState(DOMElements.guestLoginBtn, false);
-                    if (guestBox) {
-                        guestBox.innerHTML = '<strong style="color:var(--danger-color)">Error:</strong> Tidak dapat mendaftar. Koneksi ke server gagal.';
-                    }
-                });
+                    });
             },
 
             validateManual: function () {
@@ -712,11 +700,12 @@ REF     : none
                     fallbackCalled = true;
                     console.warn(`Proceeding with standard login (Source: ${source})`);
 
-                    // Always enforce weak credentials check as a last resort fallback!
-                    if (username.toLowerCase() === password.toLowerCase()) {
-                        ModalManager.openChangePasswordModal(username, true);
-                        setButtonProcessingState(DOMElements.manualLoginBtn, false);
-                    } else if (useChap) {
+                    // [DATE: 2026-05-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+                    // CHANGE  : Removed weak credentials redirect in runFallback
+                    // REASON  : Prevent redirecting to change password page when API fails (e.g. Walled Garden block) for non-existent users
+                    // IMPACT  : hotspot login page fallback logic
+                    // REF     : none
+                    if (useChap) {
                         this.submitChap();
                     } else {
                         DOMElements.manualLoginForm.submit();
@@ -864,8 +853,8 @@ REF     : none
             // REF     : none
             openChangePasswordModal: function (username, isWeak) {
                 const password = DOMElements.passwordField ? DOMElements.passwordField.value : '';
-                window.location.href = 'change-password.html?user=' + encodeURIComponent(username) + 
-                    (isWeak ? '&weak=true' : '') + 
+                window.location.href = 'change-password.html?user=' + encodeURIComponent(username) +
+                    (isWeak ? '&weak=true' : '') +
                     (password ? '&oldpass=' + encodeURIComponent(password) : '');
             }
         };

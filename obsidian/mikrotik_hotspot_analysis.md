@@ -8,6 +8,37 @@
 # REASON  : Menyelesaikan masalah iPhone dengan profil DoH ketat dan redirection WebFig setelah login
 # IMPACT  : NOC firewall, service HTML directories, and Walled Garden guidelines
 # REF     : none
+# [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Menambahkan dokumentasi mitigasi kegagalan registrasi tamu via API untuk client Private DNS
+# REASON  : User melaporkan bahwa registrasi guest gagal terhubung ke API akibat interseptasi firewall/NAT
+# IMPACT  : NOC firewall, Hairpin NAT, dan dokumentasi guest login
+# REF     : none
+# [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Menambahkan dokumentasi pembatasan akses hotspot lokal & noop fallback
+# REASON  : User meminta proxy hanya untuk client lokal, dan mengarahkan client eksternal ke noop (418)
+# IMPACT  : Traefik dynamic configurations, client filtering, security posture
+# REF     : none
+# [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Merevisi target IP backend hotspot-service dari 10.200.0.1 menjadi 20.10.10.6
+# REASON  : 10.200.0.1:80 menolak koneksi langsung dari Traefik (502 Bad Gateway), servlet hotspot aktif di 20.10.10.6:80
+# IMPACT  : Traefik dynamic configurations, hotspot gateway service reachability
+# REF     : none
+# [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Merevisi target IP backend hotspot-service ke 20.10.10.6:64873 dan membuka firewall servlet
+# REASON  : Port 80 langsung di 20.10.10.6 mengarah ke WebFig (Mikrotik Core). Servlet hotspot harus diakses via port 64873 dengan menambahkan input accept rule di firewall Mikrotik.
+# IMPACT  : MikroTik input firewall rules, Traefik hotspot-service port configuration
+# REF     : none
+# [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Mengubah alur routing lokal dari Proxy transparan menjadi HTTP Redirect 307 ke 20.10.10.6
+# REASON  : Mencegah error "unknown host" pada servlet MikroTik akibat hilangnya IP asli client saat di-proxy oleh Traefik.
+# IMPACT  : Traefik redirectRegex middleware, hotspot-https-local router configuration
+# REF     : none
+# [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Memutus seluruh routing domain hotspot di Traefik (diarahkan ke noop / 418)
+# REASON  : User memutuskan untuk menangani resolusi domain hotspot secara lokal sepenuhnya melalui interseptasi NAT/DNS MikroTik untuk mencegah loop dan error SSL.
+# IMPACT  : Traefik routers configuration (hotspot-https-local set to noop@internal)
+# REF     : none
+
 
 # Laporan Audit & Analisis Komprehensif: MikroTik Captive Portal Template
 ## Politala NOC Series 2026 — Enterprise Industrial Stealth UI/UX & API Integration
@@ -263,6 +294,46 @@ add chain=dstnat protocol=tcp dst-address=36.67.117.67 dst-port=443 hotspot=from
 
 *Catatan:* Pengaturan ini hanya memengaruhi perangkat yang terhubung ke jaringan Hotspot. Akses WebFig admin dari luar jaringan hotspot (internet publik/NOC) tetap berjalan normal.
 
+### 8. Penanganan Kegagalan Registrasi Tamu (Guest Auto-Registration API)
+
+**Masalah:**
+Perangkat klien yang menggunakan DNS khusus (seperti Google Private DNS atau DNS over HTTPS) menyelesaikan domain API `acc.politala.ac.id` ke IP publik `36.67.117.67`. Saat mencoba melakukan registrasi tamu via API (`https://acc.politala.ac.id/api/public/portal/guest/register-mac`), trafik port 443 mereka diinterseptasi oleh aturan firewall MikroTik sebelum diteruskan ke server CNIAP, sehingga koneksi terputus dan registrasi gagal.
+
+**Solusi:**
+1. **Urutan NAT Baru (Hairpin NAT Utama):** Pindahkan aturan Hairpin NAT HTTPS (port 443) ke baris paling atas (sebelum jump hotspot) sehingga tujuan IP langsung diubah ke IP lokal server CNIAP (`10.200.0.254`).
+2. **Filter Firewall Bypass:** Tambahkan pengecualian `dst-address=!10.200.0.254` pada aturan pemblokiran unauthenticated HTTPS (`F2B: Reject unauthenticated TCP HTTPS/DoH/DoT instantly`) agar query API dari klien belum login diperbolehkan lewat ke server CNIAP.
+
+**Verifikasi via Client (Curl):**
+Klien dapat memverifikasi konektivitas API dengan menjalankan perintah `curl` sebelum login:
+```bash
+curl -k -X POST https://acc.politala.ac.id/api/public/portal/guest/register-mac \
+  -H "Content-Type: application/json" \
+  -d '{"mac": "11:22:33:44:55:66", "ip": "10.20.19.99", "nas_id": "test"}'
+```
+Respon sukses: `{"status":"success","message":"Pendaftaran perangkat tamu berhasil","username":"guest_112233445566","password":"..."}`
+
+### 9. Pembatasan Akses Klien Lokal & Pengalihan (Local Client Filtering & Fallback)
+
+**Masalah:**
+Domain `hotspot.politala.ac.id` tidak boleh diakses oleh pihak luar secara publik. Akses ke servlet hotspot harus dibatasi hanya untuk klien yang berada di dalam jaringan internal (LAN, Wi-Fi lokal, VPN). Jika diakses dari luar, sistem harus mengembalikan status HTTP 418 "I'm a teapot" via `noop@internal`. Jika Traefik mem-proxy ke port default 80 atau 443 pada router, koneksi akan diarahkan ke WebFig (Mikrotik Core) karena Traefik tidak terdeteksi sebagai klien hotspot.
+
+**Solusi:**
+1. **Pemisahan Router Traefik:** Membuat dua router `hotspot-https-local` dan `hotspot-https-remote`.
+2. **Kriteria ClientIP:** Router `hotspot-https-local` menggunakan matcher `ClientIP(...)` dengan list CIDR internal (seperti `10.0.0.0/8`, `172.16.0.0/12`, dll) dan memiliki prioritas lebih tinggi (`priority: 1000`).
+3. **Fallback Default:** Router `hotspot-https-remote` bertindak sebagai fallback (`priority: 500`) yang menangkap semua request lainnya dan mengarahkannya ke `noop@internal`.
+4. **Deaktivasi Routing Hotspot di Traefik (Fallback to noop):** Domain `hotspot.politala.ac.id` pada sisi Traefik dialihkan seluruhnya ke `noop@internal` (mengembalikan 418 I'm a teapot). Ini memastikan bahwa tidak ada traffic hotspot luar atau client terotentikasi yang mem-bypass DNS lokal yang diproses oleh Traefik (mencegah error "unknown host" dan loop routing).
+5. **DNS & NAT Interception MikroTik:**
+   - **Client Belum Login (Unauthenticated):** Traffic HTTPS (port 443) ke `hotspot.politala.ac.id` akan otomatis diinterseptasi oleh aturan firewall redirect MikroTik (`chain=hs-unauth action=redirect to-ports=64875`) sehingga browser diarahkan langsung ke servlet lokal dengan TLS aktif (tanpa error SSL dan IP client terbaca asli).
+   - **Client Sudah Login (Authenticated):** Traffic tidak lagi diinterseptasi dan akan diarahkan ke Traefik (mengembalikan 418 / noop), yang mana aman karena client sudah terhubung ke internet dan tidak memerlukan servlet login kembali.
+
+---
+### 10. Solusi Definitif: HTTPS Redirection Loop & CORS Guest Registration (2026-05-20)
+
+Untuk menyelesaikan masalah loop port 443 (WebFig 404) dan error CORS (Status null) saat registrasi tamu, konfigurasi berikut telah diterapkan di MikroTik:
+- **Local Loopback IP**: Memasang IP publik `36.67.117.67/32` di interface `bridge1` router dan menetapkannya sebagai `hotspot-address` pada profil hotspot. Ini membuat proxy hotspot (`wproxy`) mengenali IP tersebut sebagai tujuan lokal dan langsung menyajikan servlet captive portal lokal secara langsung tanpa men-tunnel ke WebFig.
+- **Layer 7 DNS Interception**: Memperbarui regex `hotspot_dns` menjadi `(hotspot\.politala\.ac\.id|acc\.politala\.ac\.id)` dan mengalihkan DNS UDP/TCP port 53 ke port proxy DNS hotspot `64872`. Klien yang menggunakan DoH/Private DNS akan terpaksa fallback (karena pemblokiran DoH di forward chain) dan meresolusi `acc.politala.ac.id` ke IP lokal CNIAP server `10.200.0.254` secara paksa.
+- **Walled Garden IP Bypass (Direct TCP/SSL)**: Menambahkan IP lokal CNIAP server `10.200.0.254` ke address list `Hotspot_Server_Bypass` untuk mengaktifkan aturan bypass NAT (`action=return` di `hs-unauth`). Koneksi ke `acc.politala.ac.id` (10.200.0.254) akan langsung terhubung secara direct TCP/SSL ke Traefik, menghindari kegagalan jabat tangan SSL/CORS.
+
 ---
 *Laporan Analisis ini disimpan secara resmi di dalam Obsidian Vault & Brain CNIAP.*
-*Penyusun: Antigravity AI Coding Assistant (2026-05-20)*
+*Penyusun: randyhartonosetiawan23@mhs.politala.ac.id (2026-05-20)*
