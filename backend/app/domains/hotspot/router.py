@@ -1102,7 +1102,28 @@ async def get_portal_config(
 
 
 @router.patch("/portal/config", summary="Update Portal Configuration")
+async def update_portal_config_patch(
+    current_user: CurrentUserDep,
+    data: dict[str, Any],
+) -> dict[str, Any]:
+    """Update captive portal configuration via PATCH."""
+    return await update_portal_config(current_user, data)
+
+
 @router.put("/portal/config", summary="Update Portal Configuration")
+async def update_portal_config_put(
+    current_user: CurrentUserDep,
+    data: dict[str, Any],
+) -> dict[str, Any]:
+    """Update captive portal configuration via PUT."""
+    return await update_portal_config(current_user, data)
+
+
+# [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Separated stacked PATCH and PUT decorators into separate route handlers.
+# REASON  : Stacked decorators on the same function name in FastAPI/Starlette can cause route matching conflicts and trigger 405 Method Not Allowed on PUT requests.
+# IMPACT  : captive portal config update endpoints.
+# REF     : none
 async def update_portal_config(
     current_user: CurrentUserDep,
     data: dict[str, Any],

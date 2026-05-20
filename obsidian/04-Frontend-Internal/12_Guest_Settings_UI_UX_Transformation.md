@@ -11,6 +11,7 @@ In order to achieve strict operational consistency across the CNIAP NOC-grade in
 4. **Checkbox Standardization**: Swapped out iOS-style toggle switches for clean, flat `Checkbox` controls with semantic zinc hover states and dark-checked fills, reinforcing the technical look and feel.
 5. **WinBox Actions Layout**: Standardized modal actions into a uniform `Cancel`, `Apply`, and `OK` layout with custom click-handling, dirty-state checks, and async propagation.
 6. **Dynamic Hotspot-API Integration**: Solved the dynamic password credential mismatch by returning the dynamically configured guest password from the backend `/guest/register-mac` endpoint inside the `GuestMACRegisterResponse` and updating `login.html` to consume it.
+7. **Bypass Fallback Elimination**: Removed the automatic login form submission fallback inside `login.html`'s error handling path. Rejections from the backend (such as when `enable_guest_access` is disabled) are now strictly displayed as failures, blocking unauthorized login propagation.
 
 ---
 
@@ -36,6 +37,16 @@ In order to achieve strict operational consistency across the CNIAP NOC-grade in
 
 ### 6. Scalability Layer
 - **Parity**: Zero typecheck warnings and fully optimized browser performance.
+
+---
+
+### 7. API Routing Conflict Resolution
+- **Issue**: Stacked decorators (`@router.patch` and `@router.put`) on the same FastAPI handler function resulted in Starlette routing mismatch conflicts, leading to `405 Method Not Allowed` errors when updating guest settings.
+- **Resolution**: Separated stacked decorators in `backend/app/domains/hotspot/router.py` into distinct endpoints (`update_portal_config_patch` and `update_portal_config_put`) that call the shared handler.
+
+### 8. Checkbox Controlled State Normalization
+- **Issue**: Async config load caused the checkbox `checked` prop to transition from `undefined` to boolean values, triggering React console warnings regarding uncontrolled-to-controlled state changes.
+- **Resolution**: Normalized the `checked` prop internally within `src/components/ui/Checkbox.tsx` using `checked ?? false`.
 
 ---
 

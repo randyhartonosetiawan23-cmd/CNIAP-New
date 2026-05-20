@@ -650,20 +650,23 @@ REF     : none
                         }
                         DOMElements.manualLoginForm.submit();
                     } else {
-                        throw new Error(data.message || 'Pendaftaran tamu gagal.');
+                        // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+                        // CHANGE  : Removed the automatic fallback login form submission on API failure.
+                        // REASON  : Prevent guest logins from bypassing the administrator's "Allow guest access: False" policy block.
+                        // IMPACT  : hotspot guest login flow.
+                        // REF     : none
+                        setButtonProcessingState(DOMElements.guestLoginBtn, false);
+                        if (guestBox) {
+                            guestBox.innerHTML = `<strong style="color:var(--danger-color)">Gagal:</strong> ${data.message || 'Pendaftaran tamu gagal.'}`;
+                        }
                     }
                 })
                 .catch(error => {
                     console.error('Guest registration failed:', error);
-                    // Fallback: Attempt manual submit anyway as a last resort
-                    DOMElements.usernameField.value = guestUser;
-                    DOMElements.passwordField.value = 'guest_politala_2026';
+                    setButtonProcessingState(DOMElements.guestLoginBtn, false);
                     if (guestBox) {
-                        guestBox.innerHTML = '<strong style="color:var(--danger-color)">Peringatan:</strong> Gagal mendaftar ke server, mencoba masuk langsung...';
+                        guestBox.innerHTML = '<strong style="color:var(--danger-color)">Error:</strong> Tidak dapat mendaftar. Koneksi ke server gagal.';
                     }
-                    setTimeout(() => {
-                        DOMElements.manualLoginForm.submit();
-                    }, 1500);
                 });
             },
 

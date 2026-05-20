@@ -28,12 +28,18 @@ const SIZE_CONFIG = {
     lg: { box: "w-6 h-6", icon: "w-4 h-4", text: "text-lg", gap: "gap-3" },
 }
 
+// [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+// CHANGE  : Normalized checked prop using checked ?? false to guarantee controlled input state.
+// REASON  : Prevent React "component changing an uncontrolled input to be controlled" warnings when state is loaded asynchronously.
+// IMPACT  : Checkbox UI component stability.
+// REF     : none
 const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     (
         { label, description, size = "md", className, disabled, checked, onChange, onCheckedChange, boxClassName, checkClassName, ...props },
         ref
     ) => {
         const config = SIZE_CONFIG[size]
+        const isChecked = checked ?? false
 
         const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
             onChange?.(e)
@@ -54,7 +60,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                         ref={ref}
                         type="checkbox"
                         className="sr-only peer"
-                        checked={checked}
+                        checked={isChecked}
                         onChange={handleChange}
                         disabled={disabled}
                         {...props}
@@ -74,8 +80,8 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                         <motion.div
                             initial={false}
                             animate={{
-                                scale: checked ? 1 : 0,
-                                opacity: checked ? 1 : 0,
+                                scale: isChecked ? 1 : 0,
+                                opacity: isChecked ? 1 : 0,
                             }}
                             transition={{ duration: 0.15, ease: "easeOut" }}
                         >
