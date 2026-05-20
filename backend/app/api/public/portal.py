@@ -791,12 +791,12 @@ async def portal_session_info(
 # ============================================================
 # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
 # ============================================================
-# [DATE: 2026-05-19] [randyhartonosetiawan23@mhs.politala.ac.id]
-# CHANGE      : Added guest MAC-based auto-registration endpoint (/guest/register-mac)
-# REASON      : Support captive portal guest one-click connection flow by pre-registering MAC address in RADIUS DB
-# RISK        : Potential spam of guest registrations in RadCheck table if abused
-# MITIGATION  : Standard rate limiting applied at the API gateway / router level, and periodic cleanup of expired guest accounts
-# TESTING     : Manual endpoint tests and script-based validation
+# [DATE: 2026-05-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Added guest password to GuestMACRegisterResponse payload and updated login.html to consume it dynamically.
+# REASON      : Ensure guest registration login credentials match the dynamic backend guest password settings.
+# RISK        : Exposing guest cleartext password in response, which is low-risk as guest access uses a shared public credential.
+# MITIGATION  : Standard security logs audit, and default fallback value to guest_politala_2026 in case of API failure.
+# TESTING     : End-to-end testing of dynamic registration and login flow.
 # APPROVAL    : independent technical reviewer
 # REF         : none
 # ============================================================
@@ -811,6 +811,7 @@ class GuestMACRegisterResponse(BaseModel):
     status: str
     message: str
     username: str
+    password: str = Field(default="", description="The configured guest password")
 
 
 @router.post(
@@ -831,6 +832,7 @@ async def guest_register_mac(
             status="error",
             message="Format MAC address tidak valid",
             username="",
+            password="",
         )
 
     # [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
@@ -846,6 +848,7 @@ async def guest_register_mac(
             status="error",
             message="Registrasi perangkat tamu dinonaktifkan oleh administrator",
             username="",
+            password="",
         )
 
     username = f"guest_{mac_clean}"
@@ -864,6 +867,7 @@ async def guest_register_mac(
             status="success",
             message="Perangkat tamu sudah terdaftar",
             username=username,
+            password=password,
         )
 
     # 3. Create RADIUS user under the configured guest profile group
@@ -905,6 +909,7 @@ async def guest_register_mac(
             status="success",
             message="Pendaftaran perangkat tamu berhasil",
             username=username,
+            password=password,
         )
     except Exception as e:
         logger.exception("portal.register_mac.error", mac=data.mac)
@@ -912,5 +917,6 @@ async def guest_register_mac(
             status="error",
             message=f"Gagal mendaftarkan perangkat tamu: {e!s}",
             username="",
+            password="",
         )
 

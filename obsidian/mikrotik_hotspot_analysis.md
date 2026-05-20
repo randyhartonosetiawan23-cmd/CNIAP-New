@@ -3,6 +3,11 @@
 # REASON  : User requested UX/UI consistency review and API integration audit
 # IMPACT  : captive portal integration, public api layer, NOC documentation
 # REF     : none
+# [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Menambahkan dokumentasi mitigasi DoH ketat (strict DoH) dan bypass WebFig untuk user login
+# REASON  : Menyelesaikan masalah iPhone dengan profil DoH ketat dan redirection WebFig setelah login
+# IMPACT  : NOC firewall, service HTML directories, and Walled Garden guidelines
+# REF     : none
 
 # Laporan Audit & Analisis Komprehensif: MikroTik Captive Portal Template
 ## Politala NOC Series 2026 — Enterprise Industrial Stealth UI/UX & API Integration
@@ -172,5 +177,92 @@ Secara keseluruhan, **MikroTik Hotspot Template** ini telah memenuhi standar vis
 2. **Penyimpanan Riwayat Bahasa**: Karena template menggunakan vanilla JS, pastikan naskah `localStorage.getItem('preferredLanguage')` diinisialisasi dengan aman di bagian atas `head` untuk mencegah kilatan layout tanpa terjemahan (*untranslated content flash*) saat halaman dimuat lambat.
 
 ---
+
+## 7. Penanganan DNS over HTTPS (DoH) & Mekanisme Redirection Captive Portal
+
+### Masalah Fundamental DoH pada Captive Portal
+Pada perangkat modern, DNS over HTTPS (DoH) menggunakan enkripsi HTTPS (port 443 TCP/UDP) untuk menghubungi server DNS publik (misal: `8.8.8.8`, `1.1.1.1`).
+1. Sebelum pengguna melakukan autentikasi, firewall hotspot MikroTik memblokir (dengan status *Drop*) semua akses internet termasuk port 443.
+2. Saat HP mencoba mendeteksi captive portal, HP melakukan resolusi DNS DoH terlebih dahulu. Karena paket ke port 443 di-*drop*, query DNS tersebut menggantung (*timeout*).
+3. Ini mengakibatkan HP tidak bisa memicu deteksi captive portal otomatis (notifikasi "Sign in to Wi-Fi" tidak muncul) dan memicu *loading* tanpa batas ketika browser dibuka.
+
+### Solusi: Memaksa Fallback DNS via Firewall Reject (TCP RST & ICMP Port Unreachable)
+Agar browser/HP segera menyerah menggunakan DoH dan langsung jatuh (*fallback*) ke DNS UDP Port 53 lokal router, kita harus menolak koneksi port 443 & 853 untuk user belum login secara instan (menggunakan `tcp-reset` untuk TCP dan `icmp-port-unreachable` untuk UDP), bukan mendiamkannya (*drop*).
+
+### Konfigurasi Firewall MikroTik RouterOS
+Jalankan perintah berikut di MikroTik untuk memasang aturan penolakan instan di baris paling atas (`place-before=0`):
+
+```routeros
+# 1. Reject TCP HTTPS (443) & DoT (853) untuk user belum login dengan TCP RST
+/ip firewall filter
+add chain=forward action=reject reject-with=tcp-reset protocol=tcp dst-port=443,853 hotspot=from-client,!auth place-before=0 comment="F2B: Reject unauthenticated TCP HTTPS/DoH/DoT instantly to force DNS fallback"
+
+# 2. Reject UDP HTTPS/QUIC (443) & DoT (853) untuk user belum login dengan ICMP Port Unreachable
+/ip firewall filter
+add chain=forward action=reject reject-with=icmp-port-unreachable protocol=udp dst-port=443,853 hotspot=from-client,!auth place-before=0 comment="F2B: Reject unauthenticated UDP HTTPS/QUIC/DoH/DoT instantly"
+```
+
+*Dampak:*
+* Koneksi DoH akan gagal seketika (milidetik).
+* HP mendeteksi DoH mati dan langsung menggunakan DNS lokal MikroTik (UDP 53) untuk melakukan pengecekan HTTP (port 80).
+* MikroTik mendeteksi HTTP port 80 dan mengalihkan secara sukses ke `http://hotspot.politala.ac.id/login`.
+
+### Penanganan WhatsApp Helpdesk di Walled Garden
+Agar pengguna yang belum login (atau yang mengalami error login) dapat menggunakan tombol **"Bantuan ICT"** untuk mengirim pesan ke nomor WhatsApp UPA TIK (`wa.me/6285250512228`), domain-domain WhatsApp harus di-whitelist dari blokir firewall hotspot.
+
+Jalankan perintah berikut di terminal MikroTik untuk mengizinkan akses ke WhatsApp:
+
+```routeros
+# 1. Whitelist domain WhatsApp pada Walled Garden (HTTP)
+/ip hotspot walled-garden
+add dst-host=wa.me action=allow
+add dst-host=*.whatsapp.com action=allow
+add dst-host=*.whatsapp.net action=allow
+
+# 2. Whitelist domain WhatsApp pada Walled Garden IP (HTTPS)
+/ip hotspot walled-garden ip
+add dst-host=wa.me action=accept
+add dst-host=*.whatsapp.com action=accept
+add dst-host=*.whatsapp.net action=accept
+```
+
+*Catatan:* Aturan ini mengizinkan inisiasi chat via tautan web `wa.me` dan API WhatsApp. Hindari membuka seluruh IP Meta/Facebook agar tidak disalahgunakan untuk *bypass* kuota internet gratis sebelum login.
+
+### Mitigasi Khusus Perangkat iOS / Strict DoH Profiles
+Pada perangkat iPhone/iOS yang menggunakan konfigurasi profil secure DNS dengan opsi "Strict/Required Mode", iOS memblokir seluruh koneksi internet jika server DoH tidak dapat dihubungi. Ini berarti menolak DoH (TCP RST) justru akan menyebabkan iPhone kehilangan koneksi DNS sepenuhnya dan gagal memicu captive portal.
+
+**Solusi:** Kita harus mengizinkan IP address server DoH publik utama dalam Walled Garden IP agar resolusi DNS tetap berjalan lewat enkripsi HTTPS DoH, namun akses web reguler tetap terblokir.
+
+Jalankan perintah ini di MikroTik:
+```routeros
+/ip hotspot walled-garden ip
+add dst-address=1.1.1.1 action=accept comment="Allow Cloudflare DNS/DoH"
+add dst-address=1.0.0.1 action=accept comment="Allow Cloudflare DNS/DoH"
+add dst-address=8.8.8.8 action=accept comment="Allow Google DNS/DoH"
+add dst-address=8.8.4.4 action=accept comment="Allow Google DNS/DoH"
+add dst-address=9.9.9.9 action=accept comment="Allow Quad9 DNS/DoH"
+add dst-address=149.112.112.112 action=accept comment="Allow Quad9 DNS/DoH"
+```
+
+### Bypass WebFig Redirect ke Status Page Setelah Login
+Ketika pengguna hotspot yang sudah terautentikasi (*logged in*) mengakses root domain `hotspot.politala.ac.id` (yang mengarah ke IP publik `36.67.117.67` atau IP lokal `20.10.10.6`), paket HTTPS (port 443) mereka memotong servlet hotspot dan langsung menghubungi port manajemen web router (`www-ssl` pada MikroTik). Karena RouterOS v7 tidak lagi mendukung opsi `html-directory` pada `/ip service`, pengguna secara default akan melihat halaman login WebFig admin MikroTik.
+
+**Solusi:** Kita harus mengalihkan kueri HTTP/HTTPS dari klien hotspot (`hotspot=from-client`) yang mengarah ke IP publik/lokal router secara paksa ke port servlet hotspot (`64872` untuk HTTP dan `64875` untuk HTTPS). Dengan begitu, request akan diproses oleh servlet hotspot yang menyajikan status koneksi / pengalihan ke `/status` secara mulus.
+
+Jalankan perintah ini di terminal MikroTik (posisikan di paling atas `place-before=0`):
+
+```routeros
+# 1. Belokkan HTTP port 80 ke servlet hotspot HTTP (64872)
+/ip firewall nat
+add chain=dstnat protocol=tcp dst-address=36.67.117.67 dst-port=80 hotspot=from-client action=redirect to-ports=64872 place-before=0 comment="F2B: Redirect public IP HTTP to hotspot HTTP servlet"
+
+# 2. Belokkan HTTPS port 443 ke servlet hotspot HTTPS (64875)
+/ip firewall nat
+add chain=dstnat protocol=tcp dst-address=36.67.117.67 dst-port=443 hotspot=from-client action=redirect to-ports=64875 place-before=0 comment="F2B: Redirect public IP HTTPS to hotspot HTTPS servlet"
+```
+
+*Catatan:* Pengaturan ini hanya memengaruhi perangkat yang terhubung ke jaringan Hotspot. Akses WebFig admin dari luar jaringan hotspot (internet publik/NOC) tetap berjalan normal.
+
+---
 *Laporan Analisis ini disimpan secara resmi di dalam Obsidian Vault & Brain CNIAP.*
-*Penyusun: Antigravity AI Coding Assistant (2026-05-17)*
+*Penyusun: Antigravity AI Coding Assistant (2026-05-20)*

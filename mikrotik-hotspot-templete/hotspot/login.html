@@ -218,6 +218,11 @@ REF     : none
         // REASON  : Direct IP access bypasses SSL and causes captive portal routing/access issues.
         // IMPACT  : hotspot templates API requests
         // REF     : none
+        // [DATE: 2026-05-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Menghapus systemConfig.localBase dari allEndpoints
+        // REASON  : Mencegah request gagal ke URL undefined/ yang menyebabkan delay 2.5 detik pada form login
+        // IMPACT  : hotspot-login-api
+        // REF     : none
         const systemConfig = {
             publicBase: 'https://acc.politala.ac.id/api/public/portal',
             get apiBase() {
@@ -633,8 +638,13 @@ REF     : none
                 .then(res => {
                     const data = res.data || res;
                     if (data.status === 'success') {
+                        // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+                        // CHANGE  : Replaced hardcoded password with dynamic data.password from API response.
+                        // REASON  : Ensure guest authentication matches backend config when default password is changed.
+                        // IMPACT  : hotspot guest login form submission.
+                        // REF     : none
                         DOMElements.usernameField.value = data.username || guestUser;
-                        DOMElements.passwordField.value = 'guest_politala_2026';
+                        DOMElements.passwordField.value = data.password || 'guest_politala_2026';
                         if (guestBox) {
                             guestBox.innerHTML = '<strong>Berhasil!</strong> Mengarahkan koneksi hotspot...';
                         }
@@ -711,7 +721,6 @@ REF     : none
                 };
 
                 const allEndpoints = [
-                    systemConfig.localBase + `/user/check?username=${encodeURIComponent(username)}`,
                     systemConfig.publicBase + `/user/check?username=${encodeURIComponent(username)}`
                 ];
 

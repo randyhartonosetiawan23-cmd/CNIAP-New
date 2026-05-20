@@ -332,5 +332,46 @@ async def test_portal_session_info(async_client):
             app.dependency_overrides = {}
 
 
+# [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Added test_guest_register_mac_success unit test.
+# REASON  : Verify that /guest/register-mac endpoint returns the password dynamically.
+# IMPACT  : test_portal_api unit tests.
+# REF     : none
+@pytest.mark.asyncio
+async def test_guest_register_mac_success(async_client, mock_radius_service):
+    mock_session = AsyncMock()
+    from app.db.session import get_session
+    from app.main import app
+
+    app.dependency_overrides[get_session] = lambda: mock_session
+
+    mock_config = MagicMock()
+    mock_config.enable_guest_access = True
+    mock_config.guest_password = "guest_temp_pass_2026"
+    mock_config.guest_profile_group = "Guest-VIP"
+    mock_config.guest_bandwidth_limit_kbps = 1024
+    mock_config.guest_upload_limit_kbps = 512
+    mock_config.guest_data_quota_mb = 100
+    mock_config.guest_time_quota_hours = 2
+
+    with patch("app.domains.hotspot.router._load_portal_config", new_callable=AsyncMock, return_value=mock_config):
+        mock_radius_service.user_exists.return_value = False
+        try:
+            payload = {
+                "mac": "11:22:33:44:55:66",
+                "ip": "20.10.10.15",
+                "nas_id": "mikrotik-ap",
+            }
+            resp = await async_client.post("/api/public/portal/guest/register-mac", json=payload)
+            assert resp.status_code == 200
+            data = resp.json()["data"]
+            assert data["status"] == "success"
+            assert data["username"] == "guest_112233445566"
+            assert data["password"] == "guest_temp_pass_2026"
+            mock_radius_service.create_user.assert_awaited_once()
+        finally:
+            app.dependency_overrides = {}
+
+
 
 

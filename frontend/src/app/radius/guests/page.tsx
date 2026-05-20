@@ -52,9 +52,21 @@ import {
     Renew as Refresh, 
     DocumentExport as Export,
     Mobile as IconMobile,
-    SettingsAdjust
+    SettingsAdjust,
+    Close,
+    Information,
+    MeterAlt,
+    Settings,
+    Warning
 } from '@carbon/icons-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import { Checkbox } from "@/components/ui/Checkbox";
+import {
+    Dialog,
+    DialogContent,
+    DialogTitle,
+} from "@/components/ui/Dialog";
+import { InfoTooltip } from '@/components/ui/Tooltip';
 
 const FILTER_STORAGE_KEY = 'guest-inventory-filters-v3';
 
@@ -176,17 +188,16 @@ function GuestControlHeader({
     );
 }
 
-import { Switch } from '@/components/ui/Switch';
+// [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+// CHANGE  : Refactored Guest Settings Modal to use Dialog, Checkboxes, and IndustrialField, and updated buttons to WinBox layout.
+// REASON  : User request to align the Guest settings UI/UX with CNIAP's established WinBox-style design system and eliminate visual inconsistencies.
+// IMPACT  : Guest settings modal UI in /radius/guests page
+// REF     : none
+
 import { Label } from '@/components/ui/Label';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Modal } from '@/components/ui/Modal';
 
-// [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-// CHANGE  : Cleaned PortalConfig interface to match purged backend response fields
-// REASON  : Keep API contract consistency after deleting unused branding/OAuth portal config fields
-// IMPACT  : guest page portalConfig state types
-// REF     : none
 interface PortalConfig {
     enable_voucher: boolean;
     enable_guest_access: boolean;
@@ -200,6 +211,314 @@ interface PortalConfig {
     guest_retention_days: number;
 }
 
+interface IndustrialFieldProps {
+    label: string;
+    error?: string;
+    children: React.ReactNode;
+    className?: string;
+    tooltip?: string;
+}
+
+const IndustrialField = ({ label, error, children, className, tooltip }: IndustrialFieldProps) => {
+    return (
+        <div className={cn("flex flex-col gap-0.5", className)}>
+            <div className="flex items-center justify-between px-1 mb-0.5">
+                <div className="flex items-center gap-1.5">
+                    <label className="text-[10px] font-bold text-zinc-400 tracking-wide">
+                        {label}
+                    </label>
+                    {tooltip && (
+                        <InfoTooltip content={tooltip}>
+                            <span className="text-zinc-500 hover:text-zinc-300 cursor-help transition-colors select-none">
+                                <Information size={12} />
+                            </span>
+                        </InfoTooltip>
+                    )}
+                </div>
+                {error && (
+                    <span className="text-[9px] font-bold text-rose-500 tracking-wide">
+                        Error
+                    </span>
+                )}
+            </div>
+            <div className="relative group/field">
+                {children}
+            </div>
+        </div>
+    );
+};
+
+interface GuestConfigModalContentProps {
+    portalConfig: PortalConfig;
+    profiles: RadiusProfile[];
+    onClose: () => void;
+    onSave: (config: PortalConfig) => Promise<void>;
+    isSaving: boolean;
+}
+
+function GuestConfigModalContent({
+    portalConfig: initialConfig,
+    profiles,
+    onClose,
+    onSave,
+    isSaving
+}: GuestConfigModalContentProps) {
+    const [config, setConfig] = useState<PortalConfig>(initialConfig);
+    const [isDirty, setIsDirty] = useState(false);
+
+    const handleChange = <K extends keyof PortalConfig>(key: K, value: PortalConfig[K]) => {
+        setConfig(prev => ({ ...prev, [key]: value }));
+        setIsDirty(true);
+    };
+
+    const handleClose = () => {
+        if (isDirty) {
+            if (window.confirm('Discard unsaved changes?')) {
+                onClose();
+            }
+        } else {
+            onClose();
+        }
+    };
+
+    const handleAction = async (applyOnly = false) => {
+        await onSave(config);
+        setIsDirty(false);
+        if (!applyOnly) onClose();
+    };
+
+    return (
+        <div className="flex flex-col w-full h-[400px]">
+            <DialogTitle className="sr-only">
+                Guest Auto-Registration Settings
+            </DialogTitle>
+            
+            {/* WinBox Title Bar */}
+            <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-800/50 select-none shrink-0">
+                <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 bg-zinc-900 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner">
+                        <SettingsAdjust size={12} />
+                    </div>
+                    <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
+                        Guest Auto-Registration Settings
+                    </span>
+                </div>
+                <div className="flex items-center gap-1">
+                    <button onClick={handleClose} className="hover:bg-rose-500/20 p-1 transition-colors group rounded cursor-pointer">
+                        <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
+                    </button>
+                </div>
+            </div>
+
+            {/* Content Area */}
+            <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
+                <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+                    {/* General Settings Section */}
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-3">
+                            <Settings size={14} className="text-amber-500" />
+                            <span className="text-[10px] font-black tracking-wider text-amber-500">General settings</span>
+                        </div>
+
+                        <div className="flex items-center gap-3 py-1">
+                            <Checkbox
+                                id="enable_guest_access"
+                                size="sm"
+                                checked={config.enable_guest_access}
+                                onCheckedChange={(val) => handleChange('enable_guest_access', !!val)}
+                                boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
+                                checkClassName="text-zinc-950 stroke-[3]"
+                            />
+                            <div className="flex flex-col gap-0.5 select-none">
+                                <Label htmlFor="enable_guest_access" className="text-[11px] font-bold text-zinc-400 cursor-pointer select-none">
+                                    Allow guest access
+                                </Label>
+                                <span className="text-[9px] text-zinc-500">
+                                    Allow instant MAC-based guest login button on captive portal page
+                                </span>
+                            </div>
+                        </div>
+
+                        {config.enable_guest_access && (
+                            <div className="grid grid-cols-2 gap-6 pt-2">
+                                <IndustrialField 
+                                    label="Default profile group"
+                                    tooltip="Select from established RADIUS profiles to apply to guests automatically."
+                                >
+                                    <select
+                                        value={config.guest_profile_group}
+                                        onChange={e => handleChange('guest_profile_group', e.target.value)}
+                                        className="flex h-9 w-full rounded border border-zinc-800 bg-zinc-900 px-3 py-1 text-[11px] font-bold text-zinc-200 shadow-sm focus:ring-1 focus:ring-zinc-700 outline-none"
+                                    >
+                                        <option value="" disabled>-- Select profile group --</option>
+                                        {profiles.map(p => (
+                                            <option key={p.id} value={p.name}>{p.name}</option>
+                                        ))}
+                                    </select>
+                                </IndustrialField>
+
+                                <IndustrialField 
+                                    label="Default password"
+                                    tooltip="Default password shared by auto-registered guest accounts."
+                                >
+                                    <Input
+                                        type="text"
+                                        placeholder="e.g. guest_pass"
+                                        value={config.guest_password}
+                                        onChange={(e) => handleChange('guest_password', e.target.value)}
+                                        className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+                                        autoComplete="off"
+                                    />
+                                </IndustrialField>
+                            </div>
+                        )}
+                    </div>
+
+                    {config.enable_guest_access && (
+                        <>
+                            {/* Bandwidth & Limits Section */}
+                            <div className="pt-6 border-t border-zinc-900 space-y-4">
+                                <div className="flex items-center gap-3">
+                                    <MeterAlt size={14} className="text-emerald-500" />
+                                    <span className="text-[10px] font-black tracking-wider text-emerald-300">Bandwidth & limits</span>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-6">
+                                    <IndustrialField 
+                                        label="Download limit (Kbps)"
+                                        tooltip="Maximum download speed limit in Kilobits per second. Leave empty for unlimited."
+                                    >
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            placeholder="Unlimited"
+                                            value={config.guest_bandwidth_limit_kbps ?? ''}
+                                            onChange={e => handleChange('guest_bandwidth_limit_kbps', e.target.value ? parseInt(e.target.value) : null)}
+                                            className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+                                        />
+                                    </IndustrialField>
+
+                                    <IndustrialField 
+                                        label="Upload limit (Kbps)"
+                                        tooltip="Maximum upload speed limit in Kilobits per second. Leave empty for unlimited."
+                                    >
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            placeholder="Unlimited"
+                                            value={config.guest_upload_limit_kbps ?? ''}
+                                            onChange={e => handleChange('guest_upload_limit_kbps', e.target.value ? parseInt(e.target.value) : null)}
+                                            className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+                                        />
+                                    </IndustrialField>
+
+                                    <IndustrialField 
+                                        label="Data quota (MB)"
+                                        tooltip="Maximum allowed data transfer in Megabytes. Leave empty for unlimited."
+                                    >
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            placeholder="Unlimited"
+                                            value={config.guest_data_quota_mb ?? ''}
+                                            onChange={e => handleChange('guest_data_quota_mb', e.target.value ? parseInt(e.target.value) : null)}
+                                            className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+                                        />
+                                    </IndustrialField>
+
+                                    <IndustrialField 
+                                        label="Time quota (Hours)"
+                                        tooltip="Maximum allowed connection time duration in Hours. Leave empty for unlimited."
+                                    >
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            placeholder="Unlimited"
+                                            value={config.guest_time_quota_hours ?? ''}
+                                            onChange={e => handleChange('guest_time_quota_hours', e.target.value ? parseInt(e.target.value) : null)}
+                                            className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+                                        />
+                                    </IndustrialField>
+                                </div>
+                            </div>
+
+                            {/* Maintenance & Purge Section */}
+                            <div className="pt-6 border-t border-zinc-900 space-y-4">
+                                <div className="flex items-center gap-3">
+                                    <Warning size={14} className="text-rose-500" />
+                                    <span className="text-[10px] font-black tracking-wider text-rose-500">Maintenance & purge</span>
+                                </div>
+
+                                <div className="flex items-center gap-3 py-1">
+                                    <Checkbox
+                                        id="enable_guest_cleanup"
+                                        size="sm"
+                                        checked={config.enable_guest_cleanup}
+                                        onCheckedChange={(val) => handleChange('enable_guest_cleanup', !!val)}
+                                        boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
+                                        checkClassName="text-zinc-950 stroke-[3]"
+                                    />
+                                    <div className="flex flex-col gap-0.5 select-none">
+                                        <Label htmlFor="enable_guest_cleanup" className="text-[11px] font-bold text-zinc-300 cursor-pointer select-none">
+                                            Auto-purge expired guests
+                                        </Label>
+                                        <span className="text-[9px] text-zinc-500">
+                                            Automatically clean up guest MAC accounts that have been inactive
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {config.enable_guest_cleanup && (
+                                    <div className="grid grid-cols-2 gap-6 pt-2">
+                                        <IndustrialField 
+                                            label="Guest retention period (Days)"
+                                            tooltip="Number of days to keep inactive guest accounts before they are permanently deleted."
+                                        >
+                                            <Input
+                                                type="number"
+                                                min={1}
+                                                max={365}
+                                                value={config.guest_retention_days}
+                                                onChange={e => handleChange('guest_retention_days', parseInt(e.target.value) || 7)}
+                                                className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+                                                required
+                                            />
+                                        </IndustrialField>
+                                    </div>
+                                )}
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                {/* WinBox Style Action Buttons */}
+                <div className="h-[48px] bg-zinc-900 border-t border-zinc-800/50 px-6 flex items-center justify-end gap-2 shrink-0">
+                    <Button
+                        onClick={handleClose}
+                        disabled={isSaving}
+                        className="h-7 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        onClick={() => handleAction(true)}
+                        isLoading={isSaving}
+                        className="h-7 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
+                    >
+                        Apply
+                    </Button>
+                    <Button
+                        onClick={() => handleAction(false)}
+                        disabled={isSaving}
+                        className="h-7 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] active:scale-95 cursor-pointer"
+                    >
+                        OK
+                    </Button>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 // ─── Main Guest Page Component ──────────────────────────────────────────────
 export default function RadiusGuestsPage() {
@@ -465,9 +784,9 @@ export default function RadiusGuestsPage() {
             await apiPut('/hotspot/portal/config', updatedConfig);
             setPortalConfig(updatedConfig);
             showSuccess("Config Saved", "Guest auto-registration configurations updated successfully.");
-            setIsSettingsOpen(false);
-        } catch {
+        } catch (err: unknown) {
             showError("Save Failed", "Could not save guest settings.");
+            throw err;
         } finally {
             setIsSavingConfig(false);
         }
@@ -656,174 +975,19 @@ export default function RadiusGuestsPage() {
             />
 
             {/* Guest Auto-Registration Settings Modal */}
-            <Modal
-                open={isSettingsOpen}
-                onOpenChange={setIsSettingsOpen}
-                title="Guest Auto-Registration Settings"
-                size="md"
-            >
-                {portalConfig && (
-                    <div className="space-y-5 pt-2 text-zinc-300">
-                        {/* 1. Global Enable Toggle */}
-                        <div className="flex items-center justify-between p-3.5 rounded bg-zinc-900/60 border border-zinc-800/40">
-                            <div>
-                                <Label className="text-xs font-bold text-zinc-200">Allow Guest Access</Label>
-                                <p className="text-[10px] text-zinc-500">Allow instant MAC-based guest login button on captive portal</p>
-                            </div>
-                            <Switch
-                                checked={portalConfig.enable_guest_access}
-                                onCheckedChange={(val) => setPortalConfig({ ...portalConfig, enable_guest_access: val })}
-                            />
-                        </div>
-
-                        {portalConfig.enable_guest_access && (
-                            <>
-                                {/* 2. Profile Group & Password */}
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-wider text-zinc-500">Default Profile Group</Label>
-                                        <Select
-                                            value={portalConfig.guest_profile_group}
-                                            onValueChange={(val) => setPortalConfig({ ...portalConfig, guest_profile_group: val })}
-                                        >
-                                            <SelectTrigger className="bg-zinc-900 border-zinc-800 rounded text-zinc-200 h-9">
-                                                <SelectValue placeholder="Select group..." />
-                                            </SelectTrigger>
-                                            <SelectContent className="bg-[#111113] border-zinc-800 rounded shadow-2xl">
-                                                {profiles.map(p => (
-                                                    <SelectItem key={p.id} value={p.name} className="text-zinc-300 focus:bg-zinc-800 text-xs">{p.name}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-wider text-zinc-500">Default Password</Label>
-                                        <Input
-                                            type="text"
-                                            value={portalConfig.guest_password}
-                                            className="bg-zinc-900 border-zinc-800 rounded text-zinc-200 h-9"
-                                            onChange={(e) => setPortalConfig({ ...portalConfig, guest_password: e.target.value })}
-                                            required
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* 3. Bandwidth / QoS Limits */}
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-wider text-zinc-500">Download Limit (Kbps)</Label>
-                                        <Input
-                                            type="number"
-                                            placeholder="Unlimited"
-                                            value={portalConfig.guest_bandwidth_limit_kbps ?? ''}
-                                            className="bg-zinc-900 border-zinc-800 rounded font-mono text-zinc-200 h-9"
-                                            onChange={(e) => setPortalConfig({ 
-                                                ...portalConfig, 
-                                                guest_bandwidth_limit_kbps: e.target.value ? parseInt(e.target.value) : null 
-                                            })}
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-wider text-zinc-500">Upload Limit (Kbps)</Label>
-                                        <Input
-                                            type="number"
-                                            placeholder="Unlimited"
-                                            value={portalConfig.guest_upload_limit_kbps ?? ''}
-                                            className="bg-zinc-900 border-zinc-800 rounded font-mono text-zinc-200 h-9"
-                                            onChange={(e) => setPortalConfig({ 
-                                                ...portalConfig, 
-                                                guest_upload_limit_kbps: e.target.value ? parseInt(e.target.value) : null 
-                                            })}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* 4. Quotas */}
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-wider text-zinc-500">Data Quota (MB)</Label>
-                                        <Input
-                                            type="number"
-                                            placeholder="Unlimited"
-                                            value={portalConfig.guest_data_quota_mb ?? ''}
-                                            className="bg-zinc-900 border-zinc-800 rounded font-mono text-zinc-200 h-9"
-                                            onChange={(e) => setPortalConfig({ 
-                                                ...portalConfig, 
-                                                guest_data_quota_mb: e.target.value ? parseInt(e.target.value) : null 
-                                            })}
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-wider text-zinc-500">Time Quota (Hours)</Label>
-                                        <Input
-                                            type="number"
-                                            placeholder="Unlimited"
-                                            value={portalConfig.guest_time_quota_hours ?? ''}
-                                            className="bg-zinc-900 border-zinc-800 rounded font-mono text-zinc-200 h-9"
-                                            onChange={(e) => setPortalConfig({ 
-                                                ...portalConfig, 
-                                                guest_time_quota_hours: e.target.value ? parseInt(e.target.value) : null 
-                                            })}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* 5. Auto Cleanup / Purge */}
-                                <div className="space-y-4 pt-2 border-t border-zinc-800/60">
-                                    <div className="flex items-center justify-between p-3 rounded bg-zinc-900/60 border border-zinc-800/40">
-                                        <div>
-                                            <Label className="text-xs font-bold text-zinc-200">Auto-Purge Expired Guests</Label>
-                                            <p className="text-[10px] text-zinc-500">Clean up guest MAC accounts that haven&apos;t been active</p>
-                                        </div>
-                                        <Switch
-                                            checked={portalConfig.enable_guest_cleanup}
-                                            onCheckedChange={(val) => setPortalConfig({ ...portalConfig, enable_guest_cleanup: val })}
-                                        />
-                                    </div>
-
-                                    {portalConfig.enable_guest_cleanup && (
-                                        <div className="space-y-2 pl-2">
-                                            <Label className="text-[10px] font-black uppercase tracking-wider text-zinc-500">Guest Retention Period (Days)</Label>
-                                            <Input
-                                                type="number"
-                                                min={1}
-                                                max={365}
-                                                value={portalConfig.guest_retention_days}
-                                                className="bg-zinc-900 border-zinc-800 rounded font-mono text-zinc-200 h-9 max-w-[150px]"
-                                                onChange={(e) => setPortalConfig({ 
-                                                    ...portalConfig, 
-                                                    guest_retention_days: parseInt(e.target.value) || 7 
-                                                })}
-                                                required
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-                            </>
-                        )}
-
-                        {/* Save Actions */}
-                        <div className="flex gap-3 pt-4 border-t border-zinc-800/60">
-                            <Button 
-                                type="button" 
-                                variant="ghost" 
-                                className="flex-1 rounded h-10 text-xs font-bold" 
-                                onClick={() => setIsSettingsOpen(false)}
-                            >
-                                Cancel
-                            </Button>
-                            <Button 
-                                type="button"
-                                className="flex-1 rounded h-10 text-xs font-bold shadow-lg shadow-cyan-500/10" 
-                                onClick={() => handleSaveConfig(portalConfig)}
-                                isLoading={isSavingConfig}
-                            >
-                                Save Settings
-                            </Button>
-                        </div>
-                    </div>
-                )}
-            </Modal>
+            <Dialog open={isSettingsOpen} onOpenChange={(open) => !open && setIsSettingsOpen(false)}>
+                <DialogContent className="max-w-xl bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
+                    {portalConfig && (
+                        <GuestConfigModalContent 
+                            portalConfig={portalConfig}
+                            profiles={profiles}
+                            onClose={() => setIsSettingsOpen(false)}
+                            onSave={handleSaveConfig}
+                            isSaving={isSavingConfig}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
