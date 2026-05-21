@@ -178,8 +178,6 @@ func main() {
 	consumer.RegisterHandler("go.coa.mass", coaHandler.HandleMassDisconnect)
 	consumer.RegisterHandler("go.coa.generic", coaHandler.HandleCoAGeneric)
 
-
-
 	// Zabbix handler - Host synchronization
 	zabbixCfg := &zabbix.Config{
 		URL:      cfg.ZabbixURL,
@@ -233,16 +231,14 @@ func main() {
 	// ==================================================================
 	// [2026-05-16] SNMP-based discovery migrated to Rust Engine.
 	/*
-	discoveryService := discovery.NewService(1 * time.Hour) // Default 1 hour scan
-	discoveryService.SetPublisher(publisher)
-	go func() {
-		if err := discoveryService.Start(ctx); err != nil {
-			slog.Error("Discovery Service error", "error", err)
-		}
-	}()
+		discoveryService := discovery.NewService(1 * time.Hour) // Default 1 hour scan
+		discoveryService.SetPublisher(publisher)
+		go func() {
+			if err := discoveryService.Start(ctx); err != nil {
+				slog.Error("Discovery Service error", "error", err)
+			}
+		}()
 	*/
-
-
 
 	// ==================================================================
 	// START ZTP SERVICE (DHCP Layer)

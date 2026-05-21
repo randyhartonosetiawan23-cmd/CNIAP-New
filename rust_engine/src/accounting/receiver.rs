@@ -1,4 +1,4 @@
-use actix_web::{post, web, HttpResponse, Responder};
+use actix_web::{HttpResponse, Responder, post, web};
 use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -68,12 +68,14 @@ pub async fn accounting_api(
             return HttpResponse::BadRequest()
                 .content_type("application/json")
                 .body(format!("{{\"error\": \"Invalid JSON: {}\"}}", e));
-        }
+        },
     };
 
     // Insert/Update into the lock-free buffer
     // The batch_writer will drain this periodically
-    state.buffer.insert(payload.session_id.clone(), payload.clone());
+    state
+        .buffer
+        .insert(payload.session_id.clone(), payload.clone());
 
     // [REAL-TIME TELEMETRY] Update active sessions in Redis
     if let Some(ref cache) = state.cache_client {
@@ -87,7 +89,7 @@ pub async fn accounting_api(
             match cache_clone.get::<String>(&lookup_key).await {
                 Ok(Some(nas_id_str)) => {
                     let state_key = format!("telemetry:nas:{}:state", nas_id_str);
-                    
+
                     // 2. Adjust counter based on status
                     let delta = match status_type.to_lowercase().as_str() {
                         "start" => 1,
@@ -96,9 +98,11 @@ pub async fn accounting_api(
                     };
 
                     if delta != 0 {
-                        let _ = cache_clone.hincrby(&state_key, "active_sessions", delta).await;
+                        let _ = cache_clone
+                            .hincrby(&state_key, "active_sessions", delta)
+                            .await;
                         // Ensure we don't go below 0 due to out-of-order packets or restarts
-                        // (Optional: can add a check or just let it be, 
+                        // (Optional: can add a check or just let it be,
                         // the poller will eventually sync from DB/SNMP)
                     }
 
@@ -108,7 +112,7 @@ pub async fn accounting_api(
                 },
                 _ => {
                     log::debug!("[accounting] No NAS ID found for IP: {}", nas_ip);
-                }
+                },
             }
         });
     }

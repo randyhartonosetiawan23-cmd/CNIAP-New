@@ -74,7 +74,7 @@ export function NasHealthWidget() {
                                     {nas.latency_ms !== null && (
                                         <div className="flex items-center gap-1 text-[9px] text-zinc-500">
                                             <Activity size={8} />
-                                            {nas.latency_ms}ms
+                                            {typeof nas.latency_ms === 'number' ? nas.latency_ms.toFixed(3) : nas.latency_ms}ms
                                         </div>
                                     )}
                                 </div>

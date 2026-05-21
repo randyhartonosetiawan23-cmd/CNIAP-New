@@ -589,7 +589,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
                                     <div className="grid grid-cols-2 gap-x-12 pt-4 border-t border-zinc-900">
                                         <TechnicalRow label="Active Sessions" value={String(liveNas.active_sessions || 0)} />
-                                        <TechnicalRow label="Network Latency" value={typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)}ms` : '---'} />
+                                        <TechnicalRow label="Network Latency" value={typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'} />
                                         {typeof liveNas.packet_loss === 'number' && (
                                             <TechnicalRow
                                                 label="Packet Loss"
@@ -931,7 +931,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                             <div className="flex items-center gap-3">
                                 <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Sessions: <span className="text-zinc-300 font-black">{liveNas.active_sessions || 0}</span></span>
                                 <span className="text-zinc-800">|</span>
-                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">RTT: <span className="text-zinc-300 font-black">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)}ms` : '---'}</span></span>
+                                <span className="text-[10px] font-bold text-zinc-500 tracking-tight">RTT: <span className="text-zinc-300 font-black">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'}</span></span>
                                 <span className="text-zinc-800">|</span>
                                 <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↓ <span className="text-emerald-400 font-black">{formatThroughput(activeRxBps)}</span></span>
                                 <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↑ <span className="text-blue-400 font-black">{formatThroughput(activeTxBps)}</span></span>

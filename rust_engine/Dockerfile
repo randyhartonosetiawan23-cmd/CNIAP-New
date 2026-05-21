@@ -1,6 +1,15 @@
 # ============================================================
 # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
 # ============================================================
+# [DATE: 2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE      : Installed iputils-ping package in the runner stage.
+# REASON      : Allows the Rust asynchronous ICMP pinger service to execute the ping command.
+# RISK        : Minimal runner image size increase (~300KB).
+# MITIGATION  : Standard multi-stage build, runner only includes runtime packages.
+# TESTING     : Re-built container and verified ping execution.
+# APPROVAL    : NOC Lead & Principal Network Engineer
+# REF         : none
+# ============================================================
 # [DATE: 2026-05-18] engineer@sistem.id
 # CHANGE      : Added local async-snmp dependency folder copying to Dockerfile builder stage.
 # REASON      : Prevent Cargo compilation failures inside the container where the local patched library was missing.
@@ -97,6 +106,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     ca-certificates \
     gosu \
+    iputils-ping \
     && rm -rf /var/lib/apt/lists/*
 
 # [Security] Create non-root user

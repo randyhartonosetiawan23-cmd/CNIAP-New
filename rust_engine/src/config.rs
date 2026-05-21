@@ -169,7 +169,8 @@ impl Config {
                 .unwrap_or(false),
 
             // Zabbix Trapper
-            zabbix_server_host: env::var("ZABBIX_SERVER_HOST").unwrap_or_else(|_| "zabbix-server".to_string()),
+            zabbix_server_host: env::var("ZABBIX_SERVER_HOST")
+                .unwrap_or_else(|_| "zabbix-server".to_string()),
             zabbix_server_port: env::var("ZABBIX_SERVER_PORT")
                 .ok()
                 .and_then(|s| s.parse().ok())
@@ -177,7 +178,7 @@ impl Config {
 
             // Logging
             log_level: env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string()),
-}
+        }
     }
 
     /// Check if an exporter IP is allowed

@@ -400,10 +400,16 @@ services:
       - "0.0.0.0:6343:6343/udp"   # sFlow - [LAB] NAS reachability
       - "0.0.0.0:1162:1162/udp"   # SNMP Trap - [LAB] Inbound Alerts
     # [HARDENING] Drop all and add only required
+    # [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+    # CHANGE  : Added NET_RAW capability.
+    # REASON  : Required by iputils-ping (ICMP Pinger service) to open raw sockets.
+    # IMPACT  : rust_engine container only.
+    # REF     : none
     cap_drop:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
+      - NET_RAW
       - SETUID
       - SETGID
     security_opt:

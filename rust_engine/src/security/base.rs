@@ -471,7 +471,9 @@ impl PolicyMatcher {
     /// Check if a flow matches a rule (Recursive entry point)
     fn matches_rule(&self, flow: &FlowRecord, rule: &PolicyRule) -> bool {
         // Flattened conditions are implicitly ANDed
-        rule.conditions.iter().all(|c| self.evaluate_recursive(flow, c))
+        rule.conditions
+            .iter()
+            .all(|c| self.evaluate_recursive(flow, c))
     }
 
     /// Recursively evaluate condition tree
@@ -497,9 +499,9 @@ impl PolicyMatcher {
                         // Skip unknown fields (User-Name, etc. handled by Python)
                         // In NetFlow context, we only care about L3/L4 attributes
                         false
-                    }
+                    },
                 }
-            }
+            },
         }
     }
 

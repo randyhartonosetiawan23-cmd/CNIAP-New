@@ -10,7 +10,7 @@ use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
 use tracing::{debug, error, info};
 
-use crate::services::syslog::models::{DNSLog, DHCPLog};
+use crate::services::syslog::models::{DHCPLog, DNSLog};
 
 /// Syslog Receiver Service
 /// Binds to UDP port and parses incoming DNS logs from MikroTik
@@ -112,7 +112,7 @@ impl SyslogService {
                                 }
                             }
                         }
-                        
+
                         // ─── DHCP Telemetry (Device Naming) ───────────────────
                         if log_line.contains("dhcp") {
                             if let Some(captures) = dhcp_regex.captures(log_line) {

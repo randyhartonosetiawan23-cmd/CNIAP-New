@@ -54,16 +54,16 @@ use actix_web::{App, HttpResponse, HttpServer, Responder, get, web};
 use chrono::Timelike;
 use serde_json::json;
 use tokio::sync::mpsc;
-use tracing::{info, error}; // Integrated tracing
+use tracing::{error, info}; // Integrated tracing
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 // Module declarations
+mod accounting;
 mod aggregator;
 mod analytics;
 mod anomaly;
-mod accounting;
 mod cache;
 mod utils;
 // ╔══════════════════════════════════════════════════════════════════════════════╗
@@ -74,6 +74,7 @@ mod utils;
 
 mod config;
 mod db;
+mod grpc;
 mod ipfix;
 mod metrics;
 mod models;
@@ -85,7 +86,6 @@ mod services;
 mod sflow;
 mod snmp; // [2026-05-12] Native ultra-optimized zero-copy SNMP subsystem
 mod websocket;
-mod grpc;
 
 // Re-exports
 use crate::anomaly::FlowAnomalyDetector;
@@ -518,7 +518,8 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     // INITIALIZE NATS CLIENT (Jetstream)
     // ==================================================================
-    let mut nats_client = queue::NatsClient::new(config.nats_url.clone(), config.nats_token.clone());
+    let mut nats_client =
+        queue::NatsClient::new(config.nats_url.clone(), config.nats_token.clone());
     if let Err(e) = nats_client.connect().await {
         log::error!("Failed to connect to NATS: {}", e);
         log::warn!("Continuing without NATS integration (Telemetry might be degraded)");
@@ -562,7 +563,10 @@ async fn main() -> std::io::Result<()> {
         }
     };
 
-    tracing::debug!("[main] Initializing CacheClient with URL: {}", redis_url_with_db);
+    tracing::debug!(
+        "[main] Initializing CacheClient with URL: {}",
+        redis_url_with_db
+    );
     let cache_client = match cache::CacheClient::new(&redis_url_with_db) {
         Ok(client) => {
             let shared = Arc::new(client);
@@ -652,7 +656,7 @@ async fn main() -> std::io::Result<()> {
     // REASON  : Implement deep minimal-footprint SNMP support for resource-constrained edge networks. Enforces relaxed Asset Heartbeat intervals directly inside high-performance memory cache layers.
     // IMPACT  : snmp::mod, global telemetry collectors.
     let snmp_engine_state = crate::snmp::SnmpEngineState::new();
-    
+
     // Spawn Trap Receiver
     let snmp_trap_engine = crate::snmp::SnmpTrapReceiverEngine::new(
         config.snmp_trap_port,
@@ -666,7 +670,8 @@ async fn main() -> std::io::Result<()> {
     });
 
     // Initialize Shared Credential Manager for secure field decryption
-    let credential_manager = Arc::new(crate::security::credential_manager::CredentialManager::new());
+    let credential_manager =
+        Arc::new(crate::security::credential_manager::CredentialManager::new());
 
     // Spawn Asset Heartbeat Poller with Dynamic SQLx Target Discovery
     let snmp_poller_engine = crate::snmp::SnmpPollerEngine::new(
@@ -692,6 +697,25 @@ async fn main() -> std::io::Result<()> {
     let websocket_hub = Arc::new(WebSocketHub::new());
     info!("WebSocket hub initialized for real-time push notifications");
 
+    // ==================================================================
+    // START NATIVE ASYNC ICMP PINGER SERVICE
+    // ==================================================================
+    // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+    // CHANGE  : Spawned ICMP Pinger Service to continuously monitor NAS latency.
+    // REASON  : Centralize real-time latency ping telemetry inside Rust Engine, keeping DB, Redis and UI in sync.
+    // IMPACT  : main.rs, services/pinger.rs
+    // REF     : none
+    let ping_interval = std::env::var("PING_INTERVAL_SECS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(2u64);
+    services::pinger::spawn_icmp_pinger(
+        netflow_db_pool.clone(),
+        cache_client.clone(),
+        websocket_hub.clone(),
+        ping_interval,
+    );
+
     // [2026-05-09] Antigravity
     // CHANGE  : Start TelemetryConsumer after DB pool is ready
     // REASON  : Prevent "undeclared variable" compilation error
@@ -702,7 +726,9 @@ async fn main() -> std::io::Result<()> {
             Arc::clone(&config_arc),
             Some(websocket_hub.clone()),
         );
-        info!("[telemetry] Telemetry Consumer initialized (listening for updates on go.telemetry.nas.update)");
+        info!(
+            "[telemetry] Telemetry Consumer initialized (listening for updates on go.telemetry.nas.update)"
+        );
     }
 
     // [2026-05-18] engineer@sistem.id
@@ -755,7 +781,7 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     let grpc_addr = "0.0.0.0:50051".parse().unwrap();
     let grpc_service = crate::grpc::server::EngineServiceImpl::new(Arc::clone(&policy_matcher));
-    
+
     info!("🚀 gRPC Control Plane starting on {}", grpc_addr);
     tokio::spawn(async move {
         use crate::grpc::engine::engine_service_server::EngineServiceServer;
@@ -764,7 +790,7 @@ async fn main() -> std::io::Result<()> {
         if let Err(e) = Server::builder()
             .add_service(EngineServiceServer::new(grpc_service))
             .serve(grpc_addr)
-            .await 
+            .await
         {
             error!("[grpc] Server error: {}", e);
         }
@@ -839,7 +865,6 @@ async fn main() -> std::io::Result<()> {
         },
     };
 
-
     let app_state = web::Data::new(AppState {
         flow_reader,
         anomaly_detector: anomaly_detector_for_api,
@@ -856,15 +881,16 @@ async fn main() -> std::io::Result<()> {
         Arc::new(accounting::AccountingState::new())
     };
     let accounting_data = web::Data::new(accounting_state.clone());
-    
+
     let db_url_for_accounting = config.database_url.clone();
     tokio::spawn(async move {
         if let Ok(pool) = sqlx::PgPool::connect(&db_url_for_accounting).await {
             accounting::batch_writer::start_batch_writer(
                 accounting_state,
                 pool,
-                5 // 5 seconds interval
-            ).await;
+                5, // 5 seconds interval
+            )
+            .await;
         } else {
             log::warn!("Could not connect to DB for Accounting Batch Writer!");
         }

@@ -94,7 +94,7 @@ pub enum WebSocketEvent {
         nas_id: i32,
         nas_ip: String,
         nas_name: String,
-        status: String,        // "online" | "offline" | "degraded"
+        status: String, // "online" | "offline" | "degraded"
         traffic_in_bps: i64,
         traffic_out_bps: i64,
         cpu_percent: f64,

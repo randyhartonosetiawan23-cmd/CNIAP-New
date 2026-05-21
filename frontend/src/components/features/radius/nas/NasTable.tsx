@@ -204,54 +204,126 @@ export function NasTable({
             align: 'center',
             size: 130,
             cell: (n) => {
-                // [2026-05-19] engineer@sistem.id
-                // CHANGE  : Replaced dual-status badges with a single dynamic NOC-grade status badge.
-                // REASON  : Satisfy user requirements ("satu status yang bisa kita bilang dynamic gitu") to display a single, prioritized indicator.
-                // IMPACT  : NAS table status presentation.
+                // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
+                // CHANGE  : Implemented layered dual-color status. Inner dot/text shows current logical status (e.g. RADIUS Idle is Gray), while outer border indicates network infrastructure health (Red = Ping/Loss/Latency issue, Yellow = SNMP timeout, Green = healthy).
+                // REASON  : User wanted a clear view of physical connection health (Ping/SNMP) even if the logical status is in a gray/idle state.
+                // IMPACT  : NAS table status column presentation.
                 // REF     : none
+
                 let label = 'Online';
-                let bg = 'bg-emerald-500/10 border-emerald-500/20';
+                let bg = 'bg-emerald-500/10';
                 let color = 'text-emerald-400';
                 let dotColor = 'bg-emerald-400';
-                let tooltip = 'All links are healthy: ICMP Ping, SNMP Telemetry, and RADIUS authentication are fully operational.';
+                let tooltip = `Fully Operational: ICMP ping, SNMP telemetry, and RADIUS traffic are all active for ${n.shortname || n.nasname}.`;
                 let animateDot = false;
 
+                const latencyStr = typeof n.latency_ms === 'number' ? `${n.latency_ms.toFixed(3)}ms` : 'N/A';
+                const vendorStr = n.vendor || n.type || 'device';
+
                 if (!n.is_enabled) {
+                    // ── DISABLED ───────────────────────────────────────────────────
                     label = 'Disabled';
-                    bg = 'bg-zinc-900 border-zinc-800';
+                    bg = 'bg-zinc-900';
                     color = 'text-zinc-500';
                     dotColor = 'bg-zinc-600';
-                    tooltip = 'NAS is administratively disabled. No monitoring or RADIUS packets will be processed.';
+                    tooltip = 'Disabled: This NAS is administratively disabled. No monitoring (ping/SNMP) or RADIUS packet processing is active.';
+
                 } else if (!n.is_online) {
+                    // ── OFFLINE (ICMP Failed) ───────────────────────────────────────
                     label = 'Offline';
-                    bg = 'bg-rose-500/10 border-rose-500/20';
+                    bg = 'bg-rose-500/10';
                     color = 'text-rose-400';
                     dotColor = 'bg-rose-400';
-                    tooltip = 'Host Unreachable: ICMP ping failed. Device is physically offline or link is down.';
                     animateDot = true;
+                    const secretNote = !n.has_secret ? ' Shared RADIUS secret is also missing.' : '';
+                    tooltip = `Host Unreachable: ICMP ping to ${n.nasname} failed (no response). Diagnosis: (1) Device is powered off or network cables are unplugged; (2) Upstream switch/router port is down; (3) Firewall/ACL is blocking ICMP; (4) Device IP configuration is incorrect.${secretNote}`;
+
                 } else if (!n.is_snmp_active) {
+                    // ── SNMP TIMEOUT (Ping works, SNMP fails) ──────────────────────
                     label = 'SNMP Timeout';
-                    bg = 'bg-amber-500/10 border-amber-500/20';
+                    bg = 'bg-amber-500/10';
                     color = 'text-amber-400';
                     dotColor = 'bg-amber-400';
-                    tooltip = 'SNMP Timeout: Device is reachable via Ping, but SNMP queries timed out. Data may be stale.';
                     animateDot = true;
+                    const snmpVer = n.snmp_version?.toUpperCase() || 'v2c';
+                    const snmpPort = n.snmp_port || 161;
+                    if (n.snmp_version === 'v3') {
+                        const secName = n.snmp_security_name || '(none)';
+                        tooltip = `SNMP ${snmpVer} Timeout: Ping is successful (Latency: ${latencyStr}), but SNMP requests timed out. Diagnosis: (1) Security name "${secName}" or auth/privacy keys are wrong; (2) SNMP service is disabled on the device; (3) UDP port ${snmpPort} is blocked by a firewall.`;
+                    } else {
+                        const community = n.community ? 'configured' : 'empty';
+                        tooltip = `SNMP ${snmpVer} Timeout: Ping is successful (Latency: ${latencyStr}), but SNMP requests on UDP ${snmpPort} timed out. Diagnosis: (1) Community string (${community}) mismatch; (2) SNMP service is disabled or server IP is not in the allowed managers list; (3) UDP port ${snmpPort} is blocked.`;
+                    }
+
                 } else if (!n.is_radius_active) {
-                    label = 'RADIUS Silent';
-                    bg = 'bg-orange-500/10 border-orange-500/20';
-                    color = 'text-orange-400';
-                    dotColor = 'bg-orange-400';
-                    tooltip = n.last_radius_seen
-                        ? `RADIUS Silent: No authentication or accounting traffic in the last 2 hours. Last active session: ${new Date(n.last_radius_seen).toLocaleString()}`
-                        : 'RADIUS Silent: No authentication or accounting traffic received yet.';
-                    animateDot = true;
+                    // ── RADIUS STATES (3-tier) ────────────────────────────────────
+                    const sessions = n.active_sessions ?? 0;
+                    const hasSeen = !!n.last_radius_seen;
+                    const hasSecret = n.has_secret;
+                    const lastSeenStr = hasSeen
+                        ? new Date(n.last_radius_seen!).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })
+                        : null;
+
+                    if (sessions > 0) {
+                        // Genuine anomaly: active sessions exist on device but RADIUS traffic is dead
+                        label = 'RADIUS Silent';
+                        bg = 'bg-orange-500/10';
+                        color = 'text-orange-400';
+                        dotColor = 'bg-orange-400';
+                        animateDot = true;
+                        if (!hasSecret) {
+                            tooltip = `RADIUS Secret Missing: Ping & SNMP are healthy (Latency: ${latencyStr}), and ${sessions} user sessions are active, but no RADIUS accounting packets are received because the shared secret is missing in database. FreeRADIUS is rejecting all traffic. Add the shared secret.`;
+                        } else {
+                            tooltip = `RADIUS Silent: Ping & SNMP are healthy (Latency: ${latencyStr}), and ${sessions} user sessions are active, but no RADIUS accounting packets are received. Diagnosis: (1) Shared secret mismatch between NAS and FreeRADIUS; (2) UDP ports 1812/1813 are blocked by firewall; (3) Wrong RADIUS server IP on the NAS. Check /var/log/freeradius/radius.log for Message-Authenticator errors.`;
+                        }
+                    } else if (hasSeen) {
+                        // Normal behavior: off-hours, zero sessions, but has had traffic before
+                        label = 'RADIUS Idle';
+                        bg = 'bg-zinc-900';
+                        color = 'text-zinc-400';
+                        dotColor = 'bg-zinc-500';
+                        animateDot = false;
+                        tooltip = `RADIUS Idle (Normal): Ping & SNMP telemetry are fully healthy (Latency: ${latencyStr}). There are currently 0 active user sessions. Last RADIUS activity: ${lastSeenStr}. This is normal and expected off-hours behavior. Status will return to Online once users connect.`;
+                    } else {
+                        // Never seen RADIUS traffic
+                        label = 'Not Seen';
+                        bg = 'bg-zinc-900';
+                        color = 'text-zinc-500';
+                        dotColor = 'bg-zinc-600';
+                        animateDot = false;
+                        if (!hasSecret) {
+                            tooltip = `RADIUS Not Seen: Ping & SNMP telemetry are fully healthy (Latency: ${latencyStr}). However, no RADIUS traffic has ever been received and the shared secret is missing in database. Configure the shared secret on the device and edit it here.`;
+                        } else {
+                            tooltip = `RADIUS Not Seen: Ping & SNMP telemetry are fully healthy (Latency: ${latencyStr}). No RADIUS traffic has ever been received from this device. Diagnosis: (1) RADIUS configuration (IP/ports) has not been set up on the NAS device; (2) Shared secret mismatch; (3) Mode of operation (hotspot/PPPoE) is not sending RADIUS packets.`;
+                        }
+                    }
+                }
+
+                // ── LAYERED BORDER STATUS (Ping/SNMP Infrastructure Health) ───
+                let borderColor = 'border-emerald-500/30';
+                if (!n.is_enabled) {
+                    borderColor = 'border-zinc-800';
+                } else {
+                    const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
+                    const isLossHigh = typeof n.packet_loss === 'number' && n.packet_loss > 10;
+                    const isPingFailed = !n.is_online;
+
+                    if (isPingFailed || isPingHigh || isLossHigh) {
+                        borderColor = 'border-rose-500/80 border-2';
+                        tooltip = `Infrastructure Issue: ${tooltip}`;
+                    } else if (!n.is_snmp_active) {
+                        borderColor = 'border-amber-500/80 border-2';
+                        tooltip = `Telemetry Issue: ${tooltip}`;
+                    } else {
+                        tooltip = `Healthy Infrastructure: ${tooltip}`;
+                    }
                 }
 
                 return (
                     <div className="flex flex-col items-center justify-center py-1">
                         <div className={cn(
-                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border cursor-help whitespace-nowrap",
-                            bg, color
+                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-semibold border cursor-help whitespace-nowrap",
+                            bg, color, borderColor
                         )} title={tooltip}>
                             <div className={cn(
                                 "w-1.5 h-1.5 rounded-full shrink-0",
@@ -358,7 +430,7 @@ export function NasTable({
                         "font-black tabular-nums text-[12px] whitespace-nowrap",
                         !n.is_enabled ? 'text-zinc-500' : lat > 100 ? 'text-rose-400' : lat > 50 ? 'text-amber-400' : 'text-emerald-400'
                     )}>
-                        {hasLat ? `${lat.toFixed(1)} ms` : '--'}
+                        {hasLat ? `${lat.toFixed(3)} ms` : '--'}
                     </span>
                 );
             }
@@ -390,21 +462,6 @@ export function NasTable({
                     </div>
                 );
             }
-        },
-        {
-            header: 'State',
-            accessorKey: 'is_enabled',
-            sortable: true,
-            align: 'center',
-            size: 85,
-            cell: (n) => (
-                <div className={cn(
-                    "px-2 py-0.5 rounded text-[10px] font-semibold w-fit mx-auto",
-                    n.is_enabled ? "text-emerald-500 bg-emerald-500/5" : "text-rose-500 bg-rose-500/5"
-                )}>
-                    {n.is_enabled ? 'Live' : 'Locked'}
-                </div>
-            )
         }
     ], [sites, onAnalytics]);
 

@@ -1,12 +1,11 @@
 use std::sync::Arc;
-use tonic::{Request, Response, Status};
-use tracing::{info, error};
 use tokio::sync::RwLock;
+use tonic::{Request, Response, Status};
+use tracing::{error, info};
 
 use crate::grpc::engine::{
+    AnomalyEvent, AnomalyStreamRequest, PolicyUpdateRequest, PolicyUpdateResponse,
     engine_service_server::EngineService,
-    PolicyUpdateRequest, PolicyUpdateResponse,
-    AnomalyStreamRequest, AnomalyEvent
 };
 use crate::security::PolicyMatcher;
 
@@ -36,7 +35,7 @@ impl EngineService for EngineServiceImpl {
         info!("[grpc] Received policy update request: {}", req.request_id);
 
         // TODO: Implement actual policy parsing and update in Phase 2
-        
+
         Ok(Response::new(PolicyUpdateResponse {
             success: true,
             message: "Policy received and queued for application".into(),
@@ -45,7 +44,8 @@ impl EngineService for EngineServiceImpl {
     }
 
     // [DATA] Stream real-time anomaly events to the backend
-    type StreamAnomaliesStream = tokio_stream::wrappers::ReceiverStream<Result<AnomalyEvent, Status>>;
+    type StreamAnomaliesStream =
+        tokio_stream::wrappers::ReceiverStream<Result<AnomalyEvent, Status>>;
 
     // [2026-05-16] engineer@sistem.id
     // CHANGE  : Replaced Self::StreamAnomaliesStream with fully qualified concrete type.
@@ -55,7 +55,10 @@ impl EngineService for EngineServiceImpl {
     async fn stream_anomalies(
         &self,
         _request: Request<AnomalyStreamRequest>,
-    ) -> Result<Response<tokio_stream::wrappers::ReceiverStream<Result<AnomalyEvent, Status>>>, Status> {
+    ) -> Result<
+        Response<tokio_stream::wrappers::ReceiverStream<Result<AnomalyEvent, Status>>>,
+        Status,
+    > {
         error!("[grpc] stream_anomalies not yet implemented");
         Err(Status::unimplemented("Coming soon in Phase 2"))
     }

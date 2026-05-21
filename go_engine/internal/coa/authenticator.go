@@ -30,7 +30,7 @@ func (c *Client) AddMessageAuthenticator(packet *radius.Packet, secret []byte) e
 	// 2. For CoA/Disconnect Requests (RFC 5176 Section 2.2), the Message-Authenticator
 	// MUST be calculated using a Request Authenticator value of 16 zero octets.
 	packet.Authenticator = [16]byte{}
-	
+
 	// We MUST use MarshalBinary() here instead of Encode().
 	// Encode() would automatically calculate the final MD5 Response/Request Authenticator
 	// based on the zeroed MAC, violating the protocol. MarshalBinary keeps it zero.
@@ -55,7 +55,7 @@ func (c *Client) FinalizeAndEncode(packet *radius.Packet, secret []byte) ([]byte
 	if err := c.AddMessageAuthenticator(packet, secret); err != nil {
 		return nil, err
 	}
-	
+
 	// 2. Finally, Encode() automatically hashes the packet and injects
 	// the final RFC 5176 Request Authenticator into offset [4:20],
 	// inherently utilizing the finalized Message-Authenticator within the attributes.

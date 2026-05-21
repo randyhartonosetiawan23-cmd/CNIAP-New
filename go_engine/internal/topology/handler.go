@@ -51,8 +51,8 @@ func (h *Handler) Handle(ctx context.Context, body []byte) error {
 	}
 
 	duration := time.Since(start)
-	slog.Info("[topology] Discovery completed", 
-		"nodes_found", len(nodes), 
+	slog.Info("[topology] Discovery completed",
+		"nodes_found", len(nodes),
 		"duration_ms", duration.Milliseconds())
 
 	// 1. Report to RabbitMQ (Control Plane)

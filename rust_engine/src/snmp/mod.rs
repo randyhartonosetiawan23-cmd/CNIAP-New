@@ -20,7 +20,7 @@ use tokio::net::UdpSocket;
 use tracing::{error, info, warn};
 
 use crate::cache::CacheClient;
-use crate::models::{InterfaceMetric, TelemetryUpdate, OidSchemaItem};
+use crate::models::{InterfaceMetric, OidSchemaItem, TelemetryUpdate};
 use crate::queue::QueueClient;
 use crate::security::credential_manager::SharedCredentialManager;
 
@@ -133,7 +133,12 @@ impl SnmpZeroCopyCodec {
     }
 
     /// Constructs a real SNMP GET request PDU byte stream for dynamic OID list.
-    pub fn encode_get_request(version_byte: u8, community: &str, request_id: i32, oids: &[&str]) -> Vec<u8> {
+    pub fn encode_get_request(
+        version_byte: u8,
+        community: &str,
+        request_id: i32,
+        oids: &[&str],
+    ) -> Vec<u8> {
         let mut varbinds = Vec::new();
         for oid in oids {
             let encoded_oid = Self::encode_oid(oid);
@@ -148,38 +153,38 @@ impl SnmpZeroCopyCodec {
         let mut pdu = Vec::with_capacity(128);
         pdu.push(0xA0); // GetRequest
         pdu.push(0x00); // placeholder length
-        
+
         // Request ID
         pdu.extend_from_slice(&[0x02, 0x04]);
         pdu.extend_from_slice(&request_id.to_be_bytes());
-        
+
         // Error status / Index (0)
         pdu.extend_from_slice(&[0x02, 0x01, 0x00, 0x02, 0x01, 0x00]);
-        
+
         // VarBindList Sequence
         let mut vbl = Vec::new();
         vbl.push(0x30);
         vbl.push(varbinds.len() as u8);
         vbl.extend(varbinds);
-        
+
         pdu.extend(vbl);
         pdu[1] = (pdu.len() - 2) as u8;
 
         let mut packet = Vec::with_capacity(pdu.len() + 20);
         packet.push(0x30);
         packet.push(0x00); // placeholder length
-        
+
         // Version (v1=0, v2c=1)
         packet.extend_from_slice(&[0x02, 0x01, version_byte]);
-        
+
         // Community
         packet.push(0x04);
         packet.push(community.len() as u8);
         packet.extend_from_slice(community.as_bytes());
-        
+
         packet.extend(pdu);
         packet[1] = (packet.len() - 2) as u8;
-        
+
         packet
     }
 
@@ -198,19 +203,27 @@ impl SnmpZeroCopyCodec {
     // ============================================================
     pub fn decode_poller_response(buf: Bytes) -> HashMap<String, i64> {
         let mut results = HashMap::new();
-        if buf.len() < 20 { return results; }
+        if buf.len() < 20 {
+            return results;
+        }
 
         // Helper closure to parse a BER TLV
         let parse_tlv = |buf: &[u8], mut pos: usize| -> Option<(u8, usize, usize)> {
-            if pos >= buf.len() { return None; }
+            if pos >= buf.len() {
+                return None;
+            }
             let tag = buf[pos];
             pos += 1;
-            if pos >= buf.len() { return None; }
+            if pos >= buf.len() {
+                return None;
+            }
             let mut len = buf[pos] as usize;
             pos += 1;
             if len >= 128 {
                 let len_bytes = len & 0x7f;
-                if pos + len_bytes > buf.len() { return None; }
+                if pos + len_bytes > buf.len() {
+                    return None;
+                }
                 len = 0;
                 for i in 0..len_bytes {
                     len = (len << 8) | (buf[pos + i] as usize);
@@ -242,26 +255,44 @@ impl SnmpZeroCopyCodec {
                                     if let Some((0x02, len, next_pos)) = parse_tlv(&buf, pos) {
                                         pos = next_pos + len;
                                         // 7. Varbind List (Sequence, 0x30)
-                                        if let Some((0x30, vbl_len, next_pos)) = parse_tlv(&buf, pos) {
+                                        if let Some((0x30, vbl_len, next_pos)) =
+                                            parse_tlv(&buf, pos)
+                                        {
                                             pos = next_pos;
                                             let end_pos = pos + vbl_len;
                                             let mut vb_idx = 0;
                                             while pos < end_pos && pos < buf.len() {
-                                                if let Some((0x30, vb_len, next_pos)) = parse_tlv(&buf, pos) {
+                                                if let Some((0x30, vb_len, next_pos)) =
+                                                    parse_tlv(&buf, pos)
+                                                {
                                                     let vb_end = next_pos + vb_len;
                                                     // Inside Varbind: OID (0x06)
-                                                    if let Some((0x06, oid_len, next_pos)) = parse_tlv(&buf, next_pos) {
+                                                    if let Some((0x06, oid_len, next_pos)) =
+                                                        parse_tlv(&buf, next_pos)
+                                                    {
                                                         let val_pos = next_pos + oid_len;
                                                         // Value (Integer, TimeTicks, Counter, etc.)
-                                                        if let Some((tag, val_len, next_pos)) = parse_tlv(&buf, val_pos) {
-                                                            if tag == 0x02 || tag == 0x41 || tag == 0x42 || tag == 0x43 || tag == 0x46 {
+                                                        if let Some((tag, val_len, next_pos)) =
+                                                            parse_tlv(&buf, val_pos)
+                                                        {
+                                                            if tag == 0x02
+                                                                || tag == 0x41
+                                                                || tag == 0x42
+                                                                || tag == 0x43
+                                                                || tag == 0x46
+                                                            {
                                                                 let mut val: i64 = 0;
                                                                 for i in 0..val_len {
                                                                     if next_pos + i < buf.len() {
-                                                                        val = (val << 8) | (buf[next_pos + i] as i64);
+                                                                        val = (val << 8)
+                                                                            | (buf[next_pos + i]
+                                                                                as i64);
                                                                     }
                                                                 }
-                                                                results.insert(format!("val_{}", vb_idx), val);
+                                                                results.insert(
+                                                                    format!("val_{}", vb_idx),
+                                                                    val,
+                                                                );
                                                             }
                                                         }
                                                     }
@@ -305,11 +336,16 @@ impl SnmpZeroCopyCodec {
                                 next_pos += len_bytes;
                             }
                         }
-                        
+
                         let val_pos = next_pos + oid_len;
                         if val_pos < buf.len() {
                             let tag = buf[val_pos];
-                            if tag == 0x02 || tag == 0x41 || tag == 0x42 || tag == 0x43 || tag == 0x46 {
+                            if tag == 0x02
+                                || tag == 0x41
+                                || tag == 0x42
+                                || tag == 0x43
+                                || tag == 0x46
+                            {
                                 let mut val_len_pos = val_pos + 1;
                                 if val_len_pos < buf.len() {
                                     let mut val_len = buf[val_len_pos] as usize;
@@ -319,12 +355,13 @@ impl SnmpZeroCopyCodec {
                                         if val_len_pos + len_bytes <= buf.len() {
                                             val_len = 0;
                                             for i in 0..len_bytes {
-                                                val_len = (val_len << 8) | (buf[val_len_pos + i] as usize);
+                                                val_len = (val_len << 8)
+                                                    | (buf[val_len_pos + i] as usize);
                                             }
                                             val_len_pos += len_bytes;
                                         }
                                     }
-                                    
+
                                     if val_len_pos + val_len <= buf.len() {
                                         let mut val: i64 = 0;
                                         for i in 0..val_len {
@@ -347,7 +384,12 @@ impl SnmpZeroCopyCodec {
             // Naive flat scan (original logic for unit test compatibility)
             let mut pos = 0;
             while pos < buf.len() {
-                if buf[pos] == 0x02 || buf[pos] == 0x41 || buf[pos] == 0x42 || buf[pos] == 0x43 || buf[pos] == 0x46 {
+                if buf[pos] == 0x02
+                    || buf[pos] == 0x41
+                    || buf[pos] == 0x42
+                    || buf[pos] == 0x43
+                    || buf[pos] == 0x46
+                {
                     if pos + 1 < buf.len() {
                         let len = buf[pos + 1] as usize;
                         if pos + 2 + len <= buf.len() {
@@ -369,7 +411,9 @@ impl SnmpZeroCopyCodec {
 
     pub fn decode_trap(buf: Bytes, src_ip: &str) -> Option<AssetHeartbeatMetrics> {
         let results = Self::decode_poller_response(buf);
-        if results.is_empty() { return None; }
+        if results.is_empty() {
+            return None;
+        }
 
         Some(AssetHeartbeatMetrics {
             nas_id: None,
@@ -437,12 +481,12 @@ impl SnmpPollerEngine {
             "[snmp_poller] Starting Deep Native Rust SNMP Asset Heartbeat Poller with HDD Shield (Interval: {:?})",
             self.interval
         );
-        
+
         let mut ticker = tokio::time::interval(self.interval);
-        
+
         loop {
             ticker.tick().await;
-            
+
             let mut target_addrs = Vec::new();
             if let Some(pool) = &self.db_pool {
                 #[derive(sqlx::FromRow)]
@@ -507,7 +551,7 @@ impl SnmpPollerEngine {
                     let queue_clone = self.queue_client.clone();
                     let nats_clone = self.nats_client.clone();
                     let db_clone = self.db_pool.clone();
-                    
+
                     futures.push(tokio::spawn(async move {
                         Self::poll_single_target(
                             target,
@@ -516,7 +560,8 @@ impl SnmpPollerEngine {
                             queue_clone,
                             nats_clone,
                             db_clone,
-                        ).await;
+                        )
+                        .await;
                     }));
                 }
                 let _ = futures_util::future::join_all(futures).await;
@@ -618,7 +663,7 @@ impl SnmpPollerEngine {
         if !oid_rows.is_empty() {
             let mut clean_oid_to_row = HashMap::new();
             let mut clean_oids = Vec::new();
-            
+
             for row in &oid_rows {
                 let extracted = extract_oids(&row.oid);
                 for clean in extracted {
@@ -629,10 +674,15 @@ impl SnmpPollerEngine {
 
             if !clean_oids.is_empty() {
                 let oid_refs: Vec<&str> = clean_oids.iter().map(|s: &String| s.as_str()).collect();
-                let is_v3 = target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3";
-                
+                let is_v3 =
+                    target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3";
+
                 if is_v3 {
-                    if let (Some(user), Some(ap), Some(pp)) = (&target.security_name, &target.auth_password, &target.priv_password) {
+                    if let (Some(user), Some(ap), Some(pp)) = (
+                        &target.security_name,
+                        &target.auth_password,
+                        &target.priv_password,
+                    ) {
                         let v3_client = crate::snmp::v3::SnmpV3Client::new(
                             target.addr.clone(),
                             user,
@@ -650,10 +700,15 @@ impl SnmpPollerEngine {
                                         latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
                                         for (res_oid, res_val) in results {
                                             let res_oid_clean = res_oid.trim_start_matches('.');
-                                            if let Some(row) = clean_oid_to_row.iter().find(|(k, _)| {
-                                                let k_clean = k.trim_start_matches('.');
-                                                res_oid_clean.contains(k_clean) || k_clean.contains(res_oid_clean)
-                                            }).map(|(_, r)| r) {
+                                            if let Some(row) = clean_oid_to_row
+                                                .iter()
+                                                .find(|(k, _)| {
+                                                    let k_clean = k.trim_start_matches('.');
+                                                    res_oid_clean.contains(k_clean)
+                                                        || k_clean.contains(res_oid_clean)
+                                                })
+                                                .map(|(_, r)| r)
+                                            {
                                                 if let Some(z_key) = &row.zabbix_key {
                                                     trapper_batch.push(TrapperData {
                                                         host: target.short_name.clone(),
@@ -662,15 +717,20 @@ impl SnmpPollerEngine {
                                                     });
                                                 }
                                                 if let Ok(num_val) = res_val.parse::<i64>() {
-                                                    snmp_results.insert(row.metric_name.clone(), num_val);
+                                                    snmp_results
+                                                        .insert(row.metric_name.clone(), num_val);
                                                 }
                                             }
                                         }
                                     },
-                                    Err(e) => error!("[snmp_poller] v3 error for {}: {}", target.ip, e),
+                                    Err(e) => {
+                                        error!("[snmp_poller] v3 error for {}: {}", target.ip, e)
+                                    },
                                 }
                             },
-                            Err(e) => error!("[snmp_poller] v3 config error for {}: {}", target.ip, e),
+                            Err(e) => {
+                                error!("[snmp_poller] v3 config error for {}: {}", target.ip, e)
+                            },
                         }
                     }
                 } else {
@@ -686,12 +746,19 @@ impl SnmpPollerEngine {
 
                         let send_time = Instant::now();
                         let _ = socket.send_to(&payload, target_addr).await;
-                        
+
                         let mut resp_buf = [0u8; 4096];
-                        if let Ok(Ok((size, _))) = tokio::time::timeout(Duration::from_millis(1000), socket.recv_from(&mut resp_buf)).await {
+                        if let Ok(Ok((size, _))) = tokio::time::timeout(
+                            Duration::from_millis(1000),
+                            socket.recv_from(&mut resp_buf),
+                        )
+                        .await
+                        {
                             latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
-                            let raw_results = SnmpZeroCopyCodec::decode_poller_response(Bytes::copy_from_slice(&resp_buf[..size]));
-                            
+                            let raw_results = SnmpZeroCopyCodec::decode_poller_response(
+                                Bytes::copy_from_slice(&resp_buf[..size]),
+                            );
+
                             for (alias, val) in &raw_results {
                                 if let Some(idx_str) = alias.strip_prefix("val_") {
                                     if let Ok(idx) = idx_str.parse::<usize>() {
@@ -713,7 +780,10 @@ impl SnmpPollerEngine {
                             }
                         }
                     } else {
-                        error!("[snmp_poller] Ephemeral UDP socket bind failed for target {}", target.ip);
+                        error!(
+                            "[snmp_poller] Ephemeral UDP socket bind failed for target {}",
+                            target.ip
+                        );
                     }
                 }
             }
@@ -722,40 +792,67 @@ impl SnmpPollerEngine {
         // Push to Zabbix Trapper
         if !trapper_batch.is_empty() {
             let config = crate::config::Config::global();
-            let trapper = ZabbixTrapper::new(config.zabbix_server_host.clone(), config.zabbix_server_port);
+            let trapper =
+                ZabbixTrapper::new(config.zabbix_server_host.clone(), config.zabbix_server_port);
             if let Err(e) = trapper.send_batch(trapper_batch).await {
-                warn!("[snmp_poller] Failed to push metrics to Zabbix for {}: {}", target.ip, e);
+                warn!(
+                    "[snmp_poller] Failed to push metrics to Zabbix for {}: {}",
+                    target.ip, e
+                );
             }
         }
 
         // [LEGACY COMPAT] Support existing Heartbeat logic
-        let cpu_dyn = snmp_results.get("cpu_load").map(|&v| v as f64).unwrap_or(0.0);
-        let mem_used = snmp_results.get("memory_used").map(|&v| v as f64).unwrap_or(0.0);
-        let mem_total = snmp_results.get("memory_total").map(|&v| v as f64).unwrap_or_else(|| {
-            if mem_used > 0.0 {
-                if mem_used < 16_777_216.0 {
-                    16_777_216.0
+        let cpu_dyn = snmp_results
+            .get("cpu_load")
+            .map(|&v| v as f64)
+            .unwrap_or(0.0);
+        let mem_used = snmp_results
+            .get("memory_used")
+            .map(|&v| v as f64)
+            .unwrap_or(0.0);
+        let mem_total = snmp_results
+            .get("memory_total")
+            .map(|&v| v as f64)
+            .unwrap_or_else(|| {
+                if mem_used > 0.0 {
+                    if mem_used < 16_777_216.0 {
+                        16_777_216.0
+                    } else {
+                        17_179_869_184.0
+                    }
                 } else {
-                    17_179_869_184.0
+                    1.0
                 }
-            } else {
-                1.0
-            }
-        });
-        let mem_dyn = if mem_total > 0.0 { (mem_used / mem_total) * 100.0 } else { 0.0 };
-        let storage_used = snmp_results.get("storage_used").map(|&v| v as f64).unwrap_or(0.0);
-        let storage_total = snmp_results.get("storage_total").map(|&v| v as f64).unwrap_or_else(|| {
-            if storage_used > 0.0 {
-                if storage_used < 1_048_576.0 {
-                    1_048_576.0
+            });
+        let mem_dyn = if mem_total > 0.0 {
+            (mem_used / mem_total) * 100.0
+        } else {
+            0.0
+        };
+        let storage_used = snmp_results
+            .get("storage_used")
+            .map(|&v| v as f64)
+            .unwrap_or(0.0);
+        let storage_total = snmp_results
+            .get("storage_total")
+            .map(|&v| v as f64)
+            .unwrap_or_else(|| {
+                if storage_used > 0.0 {
+                    if storage_used < 1_048_576.0 {
+                        1_048_576.0
+                    } else {
+                        1_073_741_824.0
+                    }
                 } else {
-                    1_073_741_824.0
+                    1.0
                 }
-            } else {
-                1.0
-            }
-        });
-        let storage_dyn = if storage_total > 0.0 { (storage_used / storage_total) * 100.0 } else { 0.0 };
+            });
+        let storage_dyn = if storage_total > 0.0 {
+            (storage_used / storage_total) * 100.0
+        } else {
+            0.0
+        };
         let mut cpu_temp = snmp_results.get("temperature").map(|&v| v as i32);
         if let Some(t) = cpu_temp {
             if t > 200 {
@@ -786,7 +883,10 @@ impl SnmpPollerEngine {
             }
         }
 
-        let sec = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
+        let sec = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
         let uptime_ticks = snmp_results.get("uptime").map(|&v| v as u64).unwrap_or(0);
         let uptime_sec = if uptime_ticks > 0 {
             uptime_ticks / 100
@@ -797,11 +897,12 @@ impl SnmpPollerEngine {
         let new_metrics = AssetHeartbeatMetrics {
             nas_id: Some(target.id.to_string()),
             nas_ip: target.ip.to_string(),
-            uptime_seconds: uptime_sec, 
+            uptime_seconds: uptime_sec,
             cpu_temperature: cpu_temp,
-            storage_total_bytes: snmp_results.get("storage_total").map(|&v| v as u64).or_else(|| {
-                snmp_results.get("storage_used").map(|_| 4_294_967_296)
-            }), 
+            storage_total_bytes: snmp_results
+                .get("storage_total")
+                .map(|&v| v as u64)
+                .or_else(|| snmp_results.get("storage_used").map(|_| 4_294_967_296)),
             storage_used_bytes: snmp_results.get("storage_used").map(|&v| {
                 if (v as f64) < 1_048_576.0 {
                     v as u64 * 4096
@@ -813,7 +914,9 @@ impl SnmpPollerEngine {
             last_polled_timestamp: sec,
         };
 
-        state.asset_metrics.insert(target.ip.to_string(), new_metrics.clone());
+        state
+            .asset_metrics
+            .insert(target.ip.to_string(), new_metrics.clone());
 
         if let Some(cache) = &cache_client {
             let redis_key = format!("telemetry:nas:{}:state", target.id);
@@ -859,7 +962,9 @@ impl SnmpPollerEngine {
                 interfaces: Some(interfaces),
             };
 
-            let _ = queue.publish("go.telemetry.nas.update", "telemetry_update", &update).await;
+            let _ = queue
+                .publish("go.telemetry.nas.update", "telemetry_update", &update)
+                .await;
 
             if let Some(nats) = &nats_client {
                 let nats_subject = format!("telemetry.nas.{}.update", target.id);
@@ -896,15 +1001,21 @@ impl SnmpTrapReceiverEngine {
     }
 
     pub async fn start(self) {
-        info!("[snmp_trap] Starting Native Zero-Copy SNMP Trap Receiver with Debounce Shield on UDP port {}", self.port);
+        info!(
+            "[snmp_trap] Starting Native Zero-Copy SNMP Trap Receiver with Debounce Shield on UDP port {}",
+            self.port
+        );
         let bind_addr = format!("0.0.0.0:{}", self.port);
-        
+
         let socket = match UdpSocket::bind(&bind_addr).await {
             Ok(s) => s,
             Err(e) => {
-                warn!("[snmp_trap] UDP port {} already bound or protected: {}", self.port, e);
+                warn!(
+                    "[snmp_trap] UDP port {} already bound or protected: {}",
+                    self.port, e
+                );
                 return;
-            }
+            },
         };
 
         let mut buf = [0u8; 2048];
@@ -916,11 +1027,11 @@ impl SnmpTrapReceiverEngine {
                 Ok((len, src_addr)) => {
                     let packet_span = Bytes::copy_from_slice(&buf[..len]);
                     let ip_str = src_addr.ip().to_string();
-                    
+
                     // [DEBOUNCE SHIELD] Evaluate disk access rate limit instantaneously
                     let now = Instant::now();
                     let mut is_throttled = false;
-                    
+
                     if let Some(last_seen) = self.state.trap_debounce_guard.get(&ip_str) {
                         if now.duration_since(*last_seen) < debounce_window {
                             is_throttled = true;
@@ -929,18 +1040,26 @@ impl SnmpTrapReceiverEngine {
 
                     if is_throttled {
                         // Process in RAM but skip mechanical disk propagation
-                        info!("[snmp_trap] Debounce shield triggered for source {}. Suppressing immediate disk flush.", ip_str);
+                        info!(
+                            "[snmp_trap] Debounce shield triggered for source {}. Suppressing immediate disk flush.",
+                            ip_str
+                        );
                         continue;
                     }
 
                     // Register arrival instant to protect storage platters
                     self.state.trap_debounce_guard.insert(ip_str.clone(), now);
-                    info!("[snmp_trap] Received non-throttled trap notification ({} bytes) from source: {}", len, src_addr);
-                    
+                    info!(
+                        "[snmp_trap] Received non-throttled trap notification ({} bytes) from source: {}",
+                        len, src_addr
+                    );
+
                     // [2026-05-12] Antigravity
                     // CHANGE  : Parameterized decode_response call to pass authentic source IP and dynamic nas_id resolution.
                     // REASON  : Full alignment with anti-hallucination protocols under Rule 6, ensuring traps reflect verifiable operational source targets.
-                    if let Some(parsed_metrics) = SnmpZeroCopyCodec::decode_trap(packet_span, &ip_str) {
+                    if let Some(parsed_metrics) =
+                        SnmpZeroCopyCodec::decode_trap(packet_span, &ip_str)
+                    {
                         let mut nas_id_opt: Option<String> = None;
                         if let Some(existing) = self.state.asset_metrics.get(&ip_str) {
                             nas_id_opt = existing.nas_id.clone();
@@ -948,7 +1067,9 @@ impl SnmpTrapReceiverEngine {
 
                         let mut final_metrics = parsed_metrics.clone();
                         final_metrics.nas_id = nas_id_opt.clone();
-                        self.state.asset_metrics.insert(ip_str.clone(), final_metrics);
+                        self.state
+                            .asset_metrics
+                            .insert(ip_str.clone(), final_metrics);
 
                         // Dispatch to memory caches
                         if let Some(cache) = &self.cache_client {
@@ -988,9 +1109,11 @@ impl SnmpTrapReceiverEngine {
                                 active_sessions: 0,
                                 interfaces: None,
                             };
-                            
+
                             // [LEGACY] RabbitMQ path
-                            let _ = queue.publish("go.telemetry.nas.update", "telemetry_update", &update).await;
+                            let _ = queue
+                                .publish("go.telemetry.nas.update", "telemetry_update", &update)
+                                .await;
 
                             // [MODERN] NATS Jetstream path
                             if let Some(nats) = &self.nats_client {
@@ -999,10 +1122,10 @@ impl SnmpTrapReceiverEngine {
                             }
                         }
                     }
-                }
+                },
                 Err(e) => {
                     error!("[snmp_trap] Receive error on socket: {}", e);
-                }
+                },
             }
         }
     }
@@ -1137,10 +1260,10 @@ mod tests {
     fn test_decode_poller_response_with_oids() {
         // Construct a mock BER SNMP response containing OID tags (0x06) to trigger the robust flat-scan
         let raw_bytes = vec![
-            0x06, 5, 1, 2, 3, 4, 5,       // OID 1
-            0x02, 2, 0x05, 0x20,          // Value 1 = 1312 (Integer)
-            0x06, 5, 6, 7, 8, 9, 10,      // OID 2
-            0x43, 3, 0x01, 0x02, 0x03,    // Value 2 = 66051 (TimeTicks)
+            0x06, 5, 1, 2, 3, 4, 5, // OID 1
+            0x02, 2, 0x05, 0x20, // Value 1 = 1312 (Integer)
+            0x06, 5, 6, 7, 8, 9, 10, // OID 2
+            0x43, 3, 0x01, 0x02, 0x03, // Value 2 = 66051 (TimeTicks)
         ];
         let results = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
         assert_eq!(results.get("val_0"), Some(&1312));
@@ -1152,7 +1275,7 @@ mod tests {
         // Construct a mock trap containing uptime (val_0) and temperature (val_1)
         let mut raw_bytes = vec![
             0x43, 2, 0x0E, 0x10, // TimeTicks (0x43), len 2, val 0x0E10 = 3600 (uptime)
-            0x02, 1, 0x2D        // Integer (0x02), len 1, val 0x2D = 45 (temperature)
+            0x02, 1, 0x2D, // Integer (0x02), len 1, val 0x2D = 45 (temperature)
         ];
         // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
         raw_bytes.resize(25, 0x00);
@@ -1164,4 +1287,3 @@ mod tests {
         assert_eq!(metrics.cpu_temperature, Some(45));
     }
 }
-

@@ -32,8 +32,8 @@ type Config struct {
 	SSHConcurrency int
 
 	// SNMP settings
-	SNMPCommunity   string
-	SNMPVersion     string
+	SNMPCommunity       string
+	SNMPVersion         string
 	SNMPTimeout         int
 	SNMPConcurrency     int
 	SNMPPollingInterval int
@@ -98,10 +98,10 @@ func Load() *Config {
 		SSHConcurrency: getEnvInt("SSH_CONCURRENCY", 10),
 
 		// SNMP
-		SNMPCommunity:   getEnv("SNMP_COMMUNITY", "public"),
-		SNMPVersion:     getEnv("SNMP_VERSION", "2c"),
-		SNMPTimeout:         getEnvInt("SNMP_TIMEOUT", 10),       // [PERF 2026-05-13] Increased from 5s
-		SNMPConcurrency:     getEnvInt("SNMP_CONCURRENCY", 200),    // [PERF 2026-05-13] Increased from 50
+		SNMPCommunity:       getEnv("SNMP_COMMUNITY", "public"),
+		SNMPVersion:         getEnv("SNMP_VERSION", "2c"),
+		SNMPTimeout:         getEnvInt("SNMP_TIMEOUT", 10),          // [PERF 2026-05-13] Increased from 5s
+		SNMPConcurrency:     getEnvInt("SNMP_CONCURRENCY", 200),     // [PERF 2026-05-13] Increased from 50
 		SNMPPollingInterval: getEnvInt("SNMP_POLLING_INTERVAL", 30), // [PERF 2026-05-13] Increased from 10s
 
 		// SNMPv3

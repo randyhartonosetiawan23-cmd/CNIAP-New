@@ -8,6 +8,7 @@
 //  3. Create/update hosts as needed
 //  4. Create missing host groups
 //  5. Report results to Redis
+
 package zabbix
 
 import (
@@ -15,7 +16,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"strings"
 	"time"
 )
 
@@ -71,19 +71,19 @@ type SyncRequest struct {
 // HostSpec specifies a host to sync with Zabbix monitoring.
 // Each host represents a network device (NAS, switch, AP) to be monitored.
 type HostSpec struct {
-	Host          string   `json:"host"` // Unique ID (e.g. nasname)
-	Name          string   `json:"name"` // Visible Name
-	IP            string   `json:"ip"`
-	Port          uint16   `json:"port"`
-	Community     string   `json:"community"`
-	Version       string   `json:"snmp_version"`       // [2026-05-16] added v3 support
-	SecurityName  string   `json:"snmp_security_name"` // v3
-	AuthProtocol  int      `json:"snmp_auth_protocol"` // v3
-	AuthPassword  string   `json:"snmp_auth_password"` // v3
-	PrivProtocol  int      `json:"snmp_priv_protocol"` // v3
-	PrivPassword  string   `json:"snmp_priv_password"` // v3
-	Groups        []string `json:"groups"`
-	Templates     []string `json:"templates"`
+	Host         string   `json:"host"` // Unique ID (e.g. nasname)
+	Name         string   `json:"name"` // Visible Name
+	IP           string   `json:"ip"`
+	Port         uint16   `json:"port"`
+	Community    string   `json:"community"`
+	Version      string   `json:"snmp_version"`       // [2026-05-16] added v3 support
+	SecurityName string   `json:"snmp_security_name"` // v3
+	AuthProtocol int      `json:"snmp_auth_protocol"` // v3
+	AuthPassword string   `json:"snmp_auth_password"` // v3
+	PrivProtocol int      `json:"snmp_priv_protocol"` // v3
+	PrivPassword string   `json:"snmp_priv_password"` // v3
+	Groups       []string `json:"groups"`
+	Templates    []string `json:"templates"`
 }
 
 // SyncResponse contains sync results
@@ -140,9 +140,8 @@ func (h *Handler) Handle(ctx context.Context, body []byte) ([]byte, error) {
 	case "get_host_by_ip":
 		resp, err = h.getHostByIP(ctx, &req)
 	case "poll_now":
-		// Immediate poll for specific IPs or all
-		go h.RunMetricPoll(ctx)
-		resp = SyncResponse{Status: "polling_started"}
+		// Decommissioned: SNMP polling is now handled natively by Rust Engine
+		resp = SyncResponse{Status: "polling_decommissioned_handled_by_rust"}
 	default:
 		return nil, fmt.Errorf("unknown action: %s", req.Action)
 	}
@@ -456,343 +455,4 @@ func (h *Handler) StartAlertPolling(ctx context.Context) {
 			}
 		}
 	}
-}
-
-// StartMetricPolling starts the periodic metric polling (every 30s)
-func (h *Handler) StartMetricPolling(ctx context.Context) {
-	if h.client == nil {
-		log.Println("[zabbix] Client not configured, metric polling disabled")
-		return
-	}
-
-	log.Println("[zabbix] Starting NAS metric polling")
-	ticker := time.NewTicker(30 * time.Second)
-	defer ticker.Stop()
-
-	// [2026-05-16] Antigravity
-	// DECOMMISSIONED: SNMP Polling is now handled natively by Rust Engine via nas_oid_catalog.
-	// This prevents duplicate API calls and ensures single source of truth for telemetry.
-	/*
-	// Initial run
-	go h.RunMetricPoll(ctx)
-
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			h.RunMetricPoll(ctx)
-		}
-	}
-	*/
-	<-ctx.Done()
-}
-
-// RunMetricPoll performs a full metric sync for all Zabbix hosts
-func (h *Handler) RunMetricPoll(ctx context.Context) {
-	hosts, err := h.client.GetHosts(nil)
-	if err != nil {
-		log.Printf("[zabbix] Metric poll failed (get hosts): %v", err)
-		return
-	}
-	for _, host := range hosts {
-		// Only poll hosts with an IP (interfaces[0])
-		if len(host.Interfaces) == 0 || host.Interfaces[0].IP == "" {
-			continue
-		}
-
-		// [2026-05-16] Antigravity
-		// STRATEGY: Version-Aware Polling Delegation
-		// - v3: Handled by Zabbix (Go Engine Proxy)
-		// - v1/v2c: Handled by Rust Engine directly
-		isV3 := false
-		if ver, ok := host.Interfaces[0].Details["version"]; ok {
-			// Zabbix API might return version as string or float64 from JSON
-			if fmt.Sprintf("%v", ver) == "3" {
-				isV3 = true
-			}
-		}
-
-		if !isV3 {
-			// Skip legacy hosts - they are now handled by the ultra-optimized Rust Engine poller.
-			continue
-		}
-
-		ip := host.Interfaces[0].IP
-		items, err := h.client.GetItems(host.HostID)
-		if err != nil {
-			log.Printf("[zabbix] Failed to get items for %s: %v", ip, err)
-			continue
-		}
-
-		telemetry := h.processItems(items)
-		telemetry["zabbix_host_id"] = host.HostID
-		telemetry["last_seen"] = time.Now().UTC().Format(time.RFC3339)
-		telemetry["is_online"] = true // If we got items, it's online
-
-		// [2026-05-10] engineer@sistem.id
-		// CHANGE  : Unified telemetry key to use ID instead of IP.
-		// REASON  : Consistency with SNMP poller and single source of truth in backend.
-		lookupKey := fmt.Sprintf("nas:lookup:ip:%s", ip)
-		nasID, err := h.cacheClient.GetCacheString(lookupKey)
-		if err == nil && nasID != "" {
-			// [2026-05-13] Antigravity
-			// CHANGE  : Passed 'telemetry' map directly to SetCache instead of pre-marshaled string(data).
-			// REASON  : SetCache internally invokes json.Marshal(). Passing a pre-marshaled JSON string causes double-escaping, storing a string literal in Redis. Python backend's json.loads() then returned a string instead of a dict, triggering silent TypeErrors and preventing UI metric overlays.
-			// IMPACT  : zabbix_handler, redis_telemetry_state
-			key := fmt.Sprintf("telemetry:nas:%s:state", nasID)
-			_ = h.cacheClient.SetCache(key, telemetry, 10*time.Minute)
-
-			// Attach ID for RabbitMQ payload
-			telemetry["nas_id"] = nasID
-			telemetry["nas_ip"] = ip
-		} else {
-			// Fallback to IP if ID lookup fails (legacy or unmapped device)
-			key := fmt.Sprintf("telemetry:nas:%s:state", ip)
-			_ = h.cacheClient.SetCache(key, telemetry, 10*time.Minute)
-			telemetry["nas_ip"] = ip
-		}
-
-		// [2026-05-09] Antigravity
-		// CHANGE  : Added RabbitMQ publishing for TelemetryUpdate
-		// REASON  : Decoupling polling (Go) from persistence (Rust/Timescale)
-		// IMPACT  : rust_engine, timescale_db, nas_dashboard
-		if h.publisher != nil {
-			_ = h.publisher.Publish(ctx, "go.telemetry.nas.update", "TelemetryUpdate", telemetry, "")
-		}
-	}
-}
-
-// [2026-05-13] Antigravity
-// CHANGE  : Refactored latency scanning and per-port interface mapping to iterate directly over Item array to examine key substrings and extract real visible interface names.
-// REASON  : Resolves missing latency metrics caused by exact string key mismatches on parameterized ping items, and fixes empty dashboard charts by normalizing visible names instead of raw SNMP string indices.
-// IMPACT  : zabbix_handler, redis_telemetry, frontend_nas_dashboard
-func (h *Handler) processItems(items []Item) map[string]any {
-	data := make(map[string]any)
-	itemMap := make(map[string]string)
-	for _, it := range items {
-		itemMap[it.Key] = it.LastValue
-	}
-
-	// 1. CPU Load
-	var cpuTotal float64
-	var cpuCount int
-	for k, v := range itemMap {
-		if (contains(k, "hrProcessorLoad") || contains(k, "cpu.load") || contains(k, "cpu.util")) && v != "" {
-			var val float64
-			fmt.Sscanf(v, "%f", &val)
-			cpuTotal += val
-			cpuCount++
-		}
-	}
-	if cpuCount > 0 {
-		data["cpu_percent"] = cpuTotal / float64(cpuCount)
-	}
-
-	// 2. Aggregate Traffic (Fallback/Total)
-	// [2026-05-13] Antigravity
-	// CHANGE  : Removed redundant * 8 multiplier from raw Zabbix interface traffic streams.
-	// REASON  : Zabbix templates natively apply a Preprocessing step (Custom multiplier: 8) to convert interface octets into bits per second (bps) prior to database persistence. Applying a secondary multiplication factor inside the stream handler caused dashboard metrics to render exactly 8 times higher than actual Winbox link monitors.
-	var inTraffic, outTraffic int64
-	for k, v := range itemMap {
-		if (contains(k, "ifInOctets") || contains(k, "traffic_in")) && v != "" {
-			var val int64
-			fmt.Sscanf(v, "%d", &val)
-			inTraffic += val
-		}
-		if (contains(k, "ifOutOctets") || contains(k, "traffic_out")) && v != "" {
-			var val int64
-			fmt.Sscanf(v, "%d", &val)
-			outTraffic += val
-		}
-	}
-	if inTraffic > 0 {
-		data["traffic_in_bps"] = inTraffic
-	}
-	if outTraffic > 0 {
-		data["traffic_out_bps"] = outTraffic
-	}
-
-	// 3. Memory & Latency
-	// [2026-05-13] Antigravity
-	// CHANGE  : Prioritized 'icmppingsec' explicitly for latency calculations over 'icmpping'.
-	// REASON  : 'icmpping' is a Simple Check that returns a boolean status (1 for Up, 0 for Down). Matching 'icmpping' first caused the round-trip latency to be hardcoded to exactly 1.0ms. Isolating 'icmppingsec' extracts genuine sub-millisecond RTT responses perfectly.
-	// IMPACT  : zabbix_handler.processItems, redis_telemetry_latency
-	for _, it := range items {
-		lowerKey := strings.ToLower(it.Key)
-		if strings.Contains(lowerKey, "icmppingsec") && it.LastValue != "" {
-			var val float64
-			fmt.Sscanf(it.LastValue, "%f", &val)
-			if val < 10 {
-				data["latency_ms"] = val * 1000
-			} else {
-				data["latency_ms"] = val
-			}
-			break
-		}
-	}
-	// Fallback if icmppingsec is missing but alternative ping response time item exists
-	if _, hasLat := data["latency_ms"]; !hasLat {
-		for _, it := range items {
-			lowerKey := strings.ToLower(it.Key)
-			if (strings.Contains(lowerKey, "ping.time") || strings.Contains(lowerKey, "rtt")) && it.LastValue != "" {
-				var val float64
-				fmt.Sscanf(it.LastValue, "%f", &val)
-				data["latency_ms"] = val
-				break
-			}
-		}
-	}
-
-	var totalMem, usedMem float64
-	for k, v := range itemMap {
-		if contains(k, "vm.memory.total") && v != "" {
-			fmt.Sscanf(v, "%f", &totalMem)
-		}
-		if contains(k, "vm.memory.used") && v != "" {
-			fmt.Sscanf(v, "%f", &usedMem)
-		}
-	}
-	if totalMem > 0 {
-		data["memory_percent"] = (usedMem / totalMem) * 100
-	}
-
-	// 3.1. CPU Temperature
-	for k, v := range itemMap {
-		lowerK := strings.ToLower(k)
-		if (strings.Contains(lowerK, "temp") || strings.Contains(lowerK, "sensor.cpu") || strings.Contains(lowerK, "temperature")) && v != "" {
-			var val float64
-			if _, err := fmt.Sscanf(v, "%f", &val); err == nil {
-				data["cpu_temperature"] = val
-				break
-			}
-		}
-	}
-
-	// 4. Asset Discovery (Model/Firmware/MAC/Vendor/Uptime)
-	// [2026-05-13] Antigravity
-	// CHANGE  : Made item mapping case-insensitive and upgraded Uptime parsing to utilize float64 scanning.
-	// REASON  : SNMP Uptime items frequently utilize mixed casing (e.g. sysUpTime, hrSystemUptime) and return float/TimeTicks representations. Strict lowercase integer scanning failed silently, resulting in perpetual 0s Uptime strings.
-	// IMPACT  : zabbix_handler.processItems, backend_asset_enrichment
-	for k, v := range itemMap {
-		lowerK := strings.ToLower(k)
-		if (strings.Contains(lowerK, "uptime") || strings.Contains(lowerK, "sysuptime")) && v != "" {
-			var valF float64
-			fmt.Sscanf(v, "%f", &valF)
-			data["uptime_seconds"] = int64(valF)
-		}
-		// [2026-05-13] Antigravity
-		// CHANGE  : Added structural validation to SNMP chassis.mac streams to distinguish genuine MAC addresses from serial numbers.
-		// REASON  : MikroTik Zabbix templates frequently map the unit serial number to the 'chassis.mac' key. Validating for colon strings prevents serial strings from rendering as Interface MAC properties.
-		if strings.Contains(lowerK, "chassis.mac") && v != "" {
-			if strings.Contains(v, ":") {
-				data["mac_address"] = v
-			} else {
-				data["serial_number"] = v
-			}
-		}
-		if strings.Contains(lowerK, "serialnumber") && v != "" {
-			data["serial_number"] = v
-		}
-		// Fallback extraction for genuine MAC from interface key sets
-		if strings.Contains(lowerK, "mac") && strings.Contains(v, ":") {
-			if _, hasMac := data["mac_address"]; !hasMac {
-				data["mac_address"] = v
-			}
-		}
-		if (strings.Contains(lowerK, "system.hw.model") || strings.Contains(lowerK, "model")) && v != "" {
-			data["model"] = v
-		}
-		if (strings.Contains(lowerK, "system.sw.os") || strings.Contains(lowerK, "firmware")) && v != "" {
-			data["firmware_version"] = v
-		}
-		if strings.Contains(lowerK, "system.descr") && v != "" {
-			lowerDesc := strings.ToLower(v)
-			if strings.Contains(lowerDesc, "mikrotik") || strings.Contains(lowerDesc, "routeros") {
-				data["vendor"] = "MikroTik"
-				// Fallback extraction if explicit model item isn't mapped
-				if _, hasModel := data["model"]; !hasModel {
-					parts := strings.Fields(v)
-					if len(parts) > 1 {
-						data["model"] = parts[0]
-					}
-				}
-			} else if strings.Contains(lowerDesc, "cisco") {
-				data["vendor"] = "Cisco"
-			} else if strings.Contains(lowerDesc, "ubiquiti") || strings.Contains(lowerDesc, "unifi") {
-				data["vendor"] = "Ubiquiti"
-			} else if strings.Contains(lowerDesc, "huawei") {
-				data["vendor"] = "Huawei"
-			} else if strings.Contains(lowerDesc, "ruijie") {
-				data["vendor"] = "Ruijie"
-			} else if strings.Contains(lowerDesc, "juniper") {
-				data["vendor"] = "Juniper"
-			}
-		}
-	}
-
-	// 5. PER-PORT INTERFACE METRICS
-	interfaceMap := make(map[string]map[string]any)
-	for _, it := range items {
-		if it.LastValue == "" {
-			continue
-		}
-		if strings.HasPrefix(it.Key, "net.if.") {
-			parts := strings.SplitN(it.Key, "[", 2)
-			if len(parts) < 2 {
-				continue
-			}
-			metricName := parts[0]
-
-			ifName := it.Name
-			if strings.HasPrefix(ifName, "Interface ") {
-				ifName = strings.TrimPrefix(ifName, "Interface ")
-				ifName = strings.SplitN(ifName, ":", 2)[0]
-				ifName = strings.ReplaceAll(ifName, "()", "")
-				ifName = strings.TrimSpace(ifName)
-			} else if ifName != "" && strings.Contains(ifName, ":") {
-				ifName = strings.SplitN(ifName, ":", 2)[0]
-				ifName = strings.ReplaceAll(ifName, "()", "")
-				ifName = strings.TrimSpace(ifName)
-			} else {
-				ifName = strings.TrimSuffix(parts[1], "]")
-			}
-
-			if _, ok := interfaceMap[ifName]; !ok {
-				interfaceMap[ifName] = make(map[string]any)
-				interfaceMap[ifName]["name"] = ifName
-			}
-			var val float64
-			fmt.Sscanf(it.LastValue, "%f", &val)
-			switch metricName {
-			case "net.if.in":
-				interfaceMap[ifName]["traffic_in_bps"] = int64(val)
-			case "net.if.out":
-				interfaceMap[ifName]["traffic_out_bps"] = int64(val)
-			case "net.if.speed":
-				interfaceMap[ifName]["speed_bps"] = int64(val)
-			case "net.if.status":
-				statusStr := "unknown"
-				if val == 1 {
-					statusStr = "up"
-				} else if val == 2 {
-					statusStr = "down"
-				}
-				interfaceMap[ifName]["status"] = statusStr
-			}
-		}
-	}
-	if len(interfaceMap) > 0 {
-		interfaces := make([]any, 0, len(interfaceMap))
-		for _, ifData := range interfaceMap {
-			interfaces = append(interfaces, ifData)
-		}
-		data["interfaces"] = interfaces
-	}
-
-	return data
-}
-
-func contains(s, substr string) bool {
-	return strings.Contains(s, substr)
 }

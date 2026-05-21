@@ -141,10 +141,10 @@ func (c *Crawler) discoverNode(ip string) (*Node, []Neighbor, error) {
 		// OID format: .1.0.8802.1.1.2.1.4.1.1.9.TimeMark.LocalPortNum.Index
 		oidParts := pdu.Name
 		name := string(pdu.Value.([]byte))
-		
+
 		// Extract index part for mapping
 		idx := oidParts[len(".1.0.8802.1.1.2.1.4.1.1.9"):]
-		
+
 		neighbors[idx] = &Neighbor{
 			RemoteName: name,
 		}

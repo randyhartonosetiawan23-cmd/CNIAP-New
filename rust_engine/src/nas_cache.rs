@@ -20,13 +20,14 @@
 //!
 //! ## Usage
 //!
-//! ```rust
+//! ```ignore
 //! let nas_cache = NasIpCache::new(cache_client.clone());
 //! nas_cache.start_refresh_task(); // Spawn background 60s refresh
 //!
 //! // In hot path — zero network, nanosecond lookup:
 //! let nas_id = nas_cache.lookup("10.10.10.1");
 //! ```
+
 
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -97,14 +98,16 @@ impl NasIpCache {
             // REASON  : Replaces per-flow Redis GET. Scales to any number of NAS devices.
             // IMPACT  : Reduces Redis calls from O(flows) to O(1) per interval.
             // REF     : none
-            info!("[nas_cache] Background refresh task started (interval={}s)", cache_ref.refresh_interval_secs);
+            info!(
+                "[nas_cache] Background refresh task started (interval={}s)",
+                cache_ref.refresh_interval_secs
+            );
 
             // Do an immediate first refresh so the cache is warm before first flow arrives
             cache_ref.refresh_from_redis().await;
 
-            let mut interval = tokio::time::interval(
-                Duration::from_secs(cache_ref.refresh_interval_secs)
-            );
+            let mut interval =
+                tokio::time::interval(Duration::from_secs(cache_ref.refresh_interval_secs));
             interval.tick().await; // consume the first immediate tick (already refreshed above)
 
             loop {
@@ -122,7 +125,7 @@ impl NasIpCache {
             Err(e) => {
                 warn!("[nas_cache] Redis connection failed during refresh: {}", e);
                 return;
-            }
+            },
             Ok(mut conn) => {
                 // SCAN for all nas:lookup:ip:* keys
                 let pattern = "nas:lookup:ip:*";
@@ -144,25 +147,24 @@ impl NasIpCache {
                         Err(e) => {
                             warn!("[nas_cache] SCAN error: {}", e);
                             break;
-                        }
+                        },
                     };
 
                     for key in &keys {
                         // key format: "nas:lookup:ip:10.10.10.1"
                         let ip = key.trim_start_matches("nas:lookup:ip:");
 
-                        let id_str: Option<String> = match redis::cmd("GET")
-                            .arg(key)
-                            .query_async(&mut conn)
-                            .await
-                        {
-                            Ok(v) => v,
-                            Err(_) => continue,
-                        };
+                        let id_str: Option<String> =
+                            match redis::cmd("GET").arg(key).query_async(&mut conn).await {
+                                Ok(v) => v,
+                                Err(_) => continue,
+                            };
 
                         if let Some(s) = id_str {
                             // Value may be a plain integer or JSON-wrapped integer
-                            let nas_id: Option<i32> = s.parse::<i32>().ok()
+                            let nas_id: Option<i32> = s
+                                .parse::<i32>()
+                                .ok()
                                 .or_else(|| serde_json::from_str::<i32>(&s).ok());
 
                             if let Some(id) = nas_id {
@@ -180,7 +182,8 @@ impl NasIpCache {
 
                 // Atomic replacement: update DashMap entries
                 // Remove stale entries (NAS removed from DB)
-                self.map.retain(|k, _| new_map.iter().any(|(ip, _)| ip == k));
+                self.map
+                    .retain(|k, _| new_map.iter().any(|(ip, _)| ip == k));
                 // Insert/update new entries
                 for (ip, id) in new_map {
                     self.map.insert(ip, id);
@@ -191,7 +194,7 @@ impl NasIpCache {
                 } else {
                     debug!("[nas_cache] Refresh complete: no NAS IP mappings found in Redis");
                 }
-            }
+            },
         }
     }
 }

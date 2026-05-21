@@ -7,7 +7,6 @@ use serde::Serialize;
 // REF     : none
 use tracing::info;
 
-
 // [2026-05-16] CNIAP Enterprise - NATS Jetstream Client
 // Purpose: High-performance telemetry messaging for NetFlow and SNMP.
 // This replaces RabbitMQ for high-throughput data paths.
@@ -39,7 +38,7 @@ impl NatsClient {
 
         let client = options.connect(&self.url).await?;
         let js = jetstream::new(client);
-        
+
         self.context = Some(js);
         info!("[nats] Connected to NATS Jetstream");
         Ok(())
@@ -47,12 +46,15 @@ impl NatsClient {
 
     /// Publish a message to a NATS subject (Jetstream enabled)
     pub async fn publish<T: Serialize>(&self, subject: &str, payload: &T) -> anyhow::Result<()> {
-        let js = self.context.as_ref().ok_or_else(|| anyhow::anyhow!("NATS context not initialized"))?;
-        
+        let js = self
+            .context
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("NATS context not initialized"))?;
+
         let body = serde_json::to_vec(payload)?;
-        
+
         js.publish(subject.to_string(), body.into()).await?;
-        
+
         Ok(())
     }
 }

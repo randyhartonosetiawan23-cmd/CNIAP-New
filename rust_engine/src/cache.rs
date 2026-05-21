@@ -97,10 +97,12 @@ impl CacheClient {
             url.to_string()
         };
 
-        let client = Client::open(final_url.as_str())
-            .context("Failed to open Redis client")?;
+        let client = Client::open(final_url.as_str()).context("Failed to open Redis client")?;
 
-        info!("[cache] Connected to Redis (TLS Insecure: {})", url.starts_with("rediss://"));
+        info!(
+            "[cache] Connected to Redis (TLS Insecure: {})",
+            url.starts_with("rediss://")
+        );
         Ok(Self { client })
     }
 
@@ -240,7 +242,10 @@ impl CacheClient {
     // REASON  : Minimize TCP round-trip latency and CPU context switches for high-frequency real-time updates.
     // IMPACT  : cache.rs, CacheClient::hset_pipeline
     // REF     : none
-    pub async fn hset_pipeline(&self, updates: Vec<(String, String, String)>) -> anyhow::Result<()> {
+    pub async fn hset_pipeline(
+        &self,
+        updates: Vec<(String, String, String)>,
+    ) -> anyhow::Result<()> {
         if updates.is_empty() {
             return Ok(());
         }

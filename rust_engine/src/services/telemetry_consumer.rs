@@ -11,9 +11,7 @@ use async_rs::Runtime;
 use futures_util::StreamExt;
 use lapin::{
     Connection, ConnectionProperties,
-    options::{
-        BasicAckOptions, BasicConsumeOptions, QueueBindOptions, QueueDeclareOptions,
-    },
+    options::{BasicAckOptions, BasicConsumeOptions, QueueBindOptions, QueueDeclareOptions},
     types::FieldTable,
 };
 use sqlx::{PgPool, Row};
@@ -31,7 +29,11 @@ pub struct TelemetryConsumer {
 
 impl TelemetryConsumer {
     pub fn new(pool: PgPool, config: Arc<Config>) -> Self {
-        TelemetryConsumer { pool, config, ws_hub: None }
+        TelemetryConsumer {
+            pool,
+            config,
+            ws_hub: None,
+        }
     }
 
     /// Attach a WebSocket hub so the consumer can push NasStatusChange events
@@ -48,7 +50,10 @@ impl TelemetryConsumer {
             self.config.rabbitmq_url.clone()
         };
 
-        info!("[telemetry_consumer] Connecting to RabbitMQ: {}", rabbitmq_url);
+        info!(
+            "[telemetry_consumer] Connecting to RabbitMQ: {}",
+            rabbitmq_url
+        );
 
         // Connect with retry logic following policy_consumer pattern
         let conn = self.connect_with_retry(&rabbitmq_url, 5).await?;
@@ -78,7 +83,10 @@ impl TelemetryConsumer {
             )
             .await?;
 
-        info!("[telemetry_consumer] Subscribed and bound to queue: {}", queue_name);
+        info!(
+            "[telemetry_consumer] Subscribed and bound to queue: {}",
+            queue_name
+        );
 
         let mut consumer = channel
             .basic_consume(
@@ -93,19 +101,29 @@ impl TelemetryConsumer {
             match delivery {
                 Ok(delivery) => {
                     // Go Engine wraps messages in an envelope
-                    if let Ok(envelope) = serde_json::from_slice::<serde_json::Value>(&delivery.data) {
+                    if let Ok(envelope) =
+                        serde_json::from_slice::<serde_json::Value>(&delivery.data)
+                    {
                         if let Some(payload) = envelope.get("payload") {
                             match serde_json::from_value::<TelemetryUpdate>(payload.clone()) {
                                 Ok(update) => {
-                                    info!("[telemetry_consumer] Received update for host {} (NAS ID: {:?})", 
-                                        update.zabbix_host_id, update.nas_id);
+                                    info!(
+                                        "[telemetry_consumer] Received update for host {} (NAS ID: {:?})",
+                                        update.zabbix_host_id, update.nas_id
+                                    );
                                     if let Err(e) = self.process_update(update).await {
-                                        error!("[telemetry_consumer] Failed to process update: {}", e);
+                                        error!(
+                                            "[telemetry_consumer] Failed to process update: {}",
+                                            e
+                                        );
                                     }
                                 },
                                 Err(e) => {
-                                    error!("[telemetry_consumer] Failed to deserialize payload: {}. Raw: {}", e, payload);
-                                }
+                                    error!(
+                                        "[telemetry_consumer] Failed to deserialize payload: {}. Raw: {}",
+                                        e, payload
+                                    );
+                                },
                             }
                         }
                     }
@@ -138,7 +156,10 @@ impl TelemetryConsumer {
                     if retries >= max_retries {
                         return Err(e);
                     }
-                    warn!("[telemetry_consumer] Connection failed (attempt {}/{}): {}. Retrying...", retries, max_retries, e);
+                    warn!(
+                        "[telemetry_consumer] Connection failed (attempt {}/{}): {}. Retrying...",
+                        retries, max_retries, e
+                    );
                     tokio::time::sleep(Duration::from_secs(2u64.pow(retries))).await;
                 },
             }
@@ -161,16 +182,25 @@ impl TelemetryConsumer {
                 }),
                 cert_chain: Some(ca_pem),
             };
-            match Connection::connect_with_config(url, props, config, Runtime::tokio_current()).await {
+            match Connection::connect_with_config(url, props, config, Runtime::tokio_current())
+                .await
+            {
                 Ok(conn) => return Ok(conn),
                 Err(e) => {
                     if std::env::var("ENVIRONMENT").unwrap_or_default() == "development" {
-                        let fallback = url.replace("amqps://", "amqp://").replace(":5671/", ":5672/");
-                        warn!("[telemetry_consumer] mTLS failed, falling back to plain AMQP: {}", e);
-                        return Ok(Connection::connect(&fallback, ConnectionProperties::default()).await?);
+                        let fallback = url
+                            .replace("amqps://", "amqp://")
+                            .replace(":5671/", ":5672/");
+                        warn!(
+                            "[telemetry_consumer] mTLS failed, falling back to plain AMQP: {}",
+                            e
+                        );
+                        return Ok(
+                            Connection::connect(&fallback, ConnectionProperties::default()).await?,
+                        );
                     }
                     return Err(Box::new(e));
-                }
+                },
             }
         }
         Ok(Connection::connect(url, props).await?)
@@ -181,8 +211,7 @@ impl TelemetryConsumer {
         // [2026-05-10] engineer@sistem.id
         // CHANGE  : Support lookup by nas_id OR zabbix_host_id
         // REASON  : SNMP poller only knows nas_id; Zabbix poller knows zabbix_host_id.
-        let nas_id_int: Option<i32> = update.nas_id.as_deref()
-            .and_then(|s| s.parse::<i32>().ok());
+        let nas_id_int: Option<i32> = update.nas_id.as_deref().and_then(|s| s.parse::<i32>().ok());
 
         // [2026-05-19] engineer@sistem.id
         // CHANGE  : Added is_snmp_active update in telemetry_consumer query.
@@ -286,7 +315,11 @@ impl TelemetryConsumer {
             // so the frontend NasPage can update optimistically without waiting
             // for the next 5-second polling cycle.
             if let Some(hub) = &self.ws_hub {
-                let status = if update.is_online { "online" } else { "offline" };
+                let status = if update.is_online {
+                    "online"
+                } else {
+                    "offline"
+                };
                 // [2026-05-17] engineer@sistem.id
                 // CHANGE  : Passed update.uptime_seconds to broadcast_nas_status_change
                 // REASON  : Transmits real-time device uptime data polled by SNMP to WebSocket clients
@@ -304,10 +337,16 @@ impl TelemetryConsumer {
                     update.memory_percent,
                     update.active_sessions as i32,
                     update.latency_ms,
-                    update.interfaces.as_ref().map(|ifaces| serde_json::json!(ifaces)),
+                    update
+                        .interfaces
+                        .as_ref()
+                        .map(|ifaces| serde_json::json!(ifaces)),
                     update.uptime_seconds,
                 );
-                info!("[telemetry_consumer] Broadcast NasStatusChange for nas_id={} status={} uptime_seconds={}", nas_id, status, update.uptime_seconds);
+                info!(
+                    "[telemetry_consumer] Broadcast NasStatusChange for nas_id={} status={} uptime_seconds={}",
+                    nas_id, status, update.uptime_seconds
+                );
             }
         }
 
@@ -318,11 +357,7 @@ impl TelemetryConsumer {
 /// Spawn telemetry consumer tasks (e.g. for RabbitMQ).
 /// Currently not attached to the main runtime, reserved for future data plane ingestion.
 #[allow(dead_code)]
-pub fn spawn_telemetry_consumer(
-
-    pool: PgPool,
-    config: Arc<Config>,
-) -> tokio::task::JoinHandle<()> {
+pub fn spawn_telemetry_consumer(pool: PgPool, config: Arc<Config>) -> tokio::task::JoinHandle<()> {
     spawn_telemetry_consumer_with_hub(pool, config, None)
 }
 
@@ -340,7 +375,10 @@ pub fn spawn_telemetry_consumer_with_hub(
         };
         loop {
             if let Err(e) = consumer.start().await {
-                error!("[telemetry_consumer] Consumer crashed: {}. Restarting in 5s...", e);
+                error!(
+                    "[telemetry_consumer] Consumer crashed: {}. Restarting in 5s...",
+                    e
+                );
                 tokio::time::sleep(Duration::from_secs(5)).await;
             }
         }

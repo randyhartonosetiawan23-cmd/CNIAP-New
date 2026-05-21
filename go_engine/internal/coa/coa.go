@@ -27,15 +27,15 @@ import (
 
 // DisconnectRequest represents a request to disconnect a user session.
 type DisconnectRequest struct {
-	TaskID        string `json:"task_id"`
-	SessionID     int64  `json:"session_id"`
-	Username      string `json:"username"`
-	AcctSessionID string `json:"acct_session_id"`
-	NASIP         string `json:"nas_ip"`
-	NASPort       int    `json:"nas_port,omitempty"` // Default: 3799
-	Secret            string `json:"secret"`
-	FramedIP          string `json:"framed_ip,omitempty"`
-	CallingStationID  string `json:"calling_station_id,omitempty"`
+	TaskID           string `json:"task_id"`
+	SessionID        int64  `json:"session_id"`
+	Username         string `json:"username"`
+	AcctSessionID    string `json:"acct_session_id"`
+	NASIP            string `json:"nas_ip"`
+	NASPort          int    `json:"nas_port,omitempty"` // Default: 3799
+	Secret           string `json:"secret"`
+	FramedIP         string `json:"framed_ip,omitempty"`
+	CallingStationID string `json:"calling_station_id,omitempty"`
 }
 
 // RawAttribute represents a distinct RADIUS attribute or VSA (Vendor Specific Attribute).
@@ -332,7 +332,7 @@ func (c *Client) sendPacket(ctx context.Context, packet *radius.Packet, nasIP st
 	if err != nil {
 		return nil, fmt.Errorf("failed to finalize packet: %w", err)
 	}
-	
+
 	fmt.Printf("[DEBUG] SENDING PACKET HEX: %x\n", encoded)
 
 	_, err = conn.Write(encoded)

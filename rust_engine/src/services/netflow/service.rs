@@ -17,7 +17,7 @@ use crate::aggregator::{AggregationResult, FlowAggregator};
 use crate::anomaly::{DetectedAnomaly, FlowAnomalyDetector};
 use crate::models::ParsedFlow;
 use crate::nas_cache::NasIpCache;
-use crate::queue::{QueueClient, NatsClient};
+use crate::queue::{NatsClient, QueueClient};
 use crate::services::netflow::models::NetFlowLog;
 use chrono::Utc;
 use netflow_parser::variable_versions::field_value::{DataNumber, FieldValue};
@@ -110,7 +110,10 @@ impl NetflowService {
             },
         };
 
-        tracing::info!("✅ NetFlow Service (v5/v7/v9/IPFIX) listening on UDP {}", addr);
+        tracing::info!(
+            "✅ NetFlow Service (v5/v7/v9/IPFIX) listening on UDP {}",
+            addr
+        );
 
         let parser = match NetflowParser::builder()
             .with_cache_size(TEMPLATE_CACHE_SIZE)
@@ -134,8 +137,12 @@ impl NetflowService {
         let long_window_secs = short_window_secs.saturating_mul(5).min(900);
         let cache_clone = self.cache_client.clone();
         tokio::spawn(async move {
-            let mut aggregator =
-                FlowAggregator::with_windows(aggregator_tx, short_window_secs, long_window_secs, cache_clone);
+            let mut aggregator = FlowAggregator::with_windows(
+                aggregator_tx,
+                short_window_secs,
+                long_window_secs,
+                cache_clone,
+            );
             aggregator.run(flow_rx).await;
         });
 
@@ -176,9 +183,13 @@ impl NetflowService {
                         match redis.get::<i32>(&key).await {
                             Ok(v) => v,
                             Err(e) => {
-                                tracing::warn!("[netflow] Redis fallback error for {}: {:?}", source.ip(), e);
+                                tracing::warn!(
+                                    "[netflow] Redis fallback error for {}: {:?}",
+                                    source.ip(),
+                                    e
+                                );
                                 None
-                            }
+                            },
                         }
                     } else {
                         None
@@ -216,7 +227,11 @@ impl NetflowService {
     }
 
     /// Convert NetFlowLog to ParsedFlow for anomaly detection
-    fn netflow_log_to_parsed_flow(log: &NetFlowLog, source: SocketAddr, nas_id: Option<i32>) -> ParsedFlow {
+    fn netflow_log_to_parsed_flow(
+        log: &NetFlowLog,
+        source: SocketAddr,
+        nas_id: Option<i32>,
+    ) -> ParsedFlow {
         ParsedFlow {
             src_ip: match log.src_ip {
                 std::net::IpAddr::V4(ip) => ip,
@@ -273,7 +288,10 @@ impl NetflowService {
 
             // [PATH 2] NATS Jetstream (High-Performance/Telemetry Plane)
             if let Some(nc) = &nats_client {
-                let subject = format!("telemetry.anomaly.detected.{}", anomaly.src_ip.replace('.', "_"));
+                let subject = format!(
+                    "telemetry.anomaly.detected.{}",
+                    anomaly.src_ip.replace('.', "_")
+                );
                 if let Err(e) = nc.publish(&subject, &payload).await {
                     eprintln!("[nats] Failed to publish anomaly to NATS: {}", e);
                 }

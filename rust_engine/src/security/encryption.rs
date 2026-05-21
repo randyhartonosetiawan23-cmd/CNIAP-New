@@ -10,12 +10,12 @@
 // IMPACT  : snmp/mod.rs, credential management.
 
 use aes::Aes128;
+use base64::Engine as _;
 use cbc::cipher::{BlockDecryptMut, KeyIvInit};
 use hmac::{Hmac, Mac};
 use pbkdf2::pbkdf2;
 use sha2::Sha256;
 use std::env;
-use base64::Engine as _;
 use tracing::{error, info};
 
 type Aes128CbcDec = cbc::Decryptor<Aes128>;
@@ -29,7 +29,9 @@ pub struct FieldDecryption {
 impl FieldDecryption {
     pub fn new() -> Self {
         let secret_key = env::var("SECRET_KEY").unwrap_or_else(|_| {
-            error!("[security] SECRET_KEY not found in environment. Decryption will be unavailable.");
+            error!(
+                "[security] SECRET_KEY not found in environment. Decryption will be unavailable."
+            );
             String::new()
         });
 
@@ -46,12 +48,9 @@ impl FieldDecryption {
         let mut derived_key = [0u8; 32];
 
         // [H01-FIX] PBKDF2-HMAC-SHA256: 100,000 iterations to match backend
-        if let Err(e) = pbkdf2::<Hmac<Sha256>>(
-            secret_key.as_bytes(),
-            salt,
-            100_000,
-            &mut derived_key,
-        ) {
+        if let Err(e) =
+            pbkdf2::<Hmac<Sha256>>(secret_key.as_bytes(), salt, 100_000, &mut derived_key)
+        {
             error!("[security] Failed to derive encryption key: {:?}", e);
             return Self {
                 signing_key: [0u8; 16],
@@ -91,15 +90,17 @@ impl FieldDecryption {
             Err(e) => {
                 error!("[security] Failed to decode base64: {}", e);
                 return ciphertext.to_string();
-            }
+            },
         };
 
-        if data.len() < 57 { // Min length: 1 + 8 + 16 + 0 + 32
+        if data.len() < 57 {
+            // Min length: 1 + 8 + 16 + 0 + 32
             error!("[security] Token too short");
             return ciphertext.to_string();
         }
 
-        if data[0] != 0x80 { // Fernet version 0x80
+        if data[0] != 0x80 {
+            // Fernet version 0x80
             error!("[security] Unsupported Fernet version: 0x{:02x}", data[0]);
             return ciphertext.to_string();
         }
@@ -122,20 +123,21 @@ impl FieldDecryption {
 
         let mut buffer = ciphertext_raw.to_vec();
         let pt = match Aes128CbcDec::new(&self.encryption_key.into(), iv.into())
-            .decrypt_padded_mut::<cbc::cipher::block_padding::Pkcs7>(&mut buffer) {
-                Ok(pt) => pt,
-                Err(e) => {
-                    error!("[security] AES decryption failed: {:?}", e);
-                    return ciphertext.to_string();
-                }
-            };
+            .decrypt_padded_mut::<cbc::cipher::block_padding::Pkcs7>(&mut buffer)
+        {
+            Ok(pt) => pt,
+            Err(e) => {
+                error!("[security] AES decryption failed: {:?}", e);
+                return ciphertext.to_string();
+            },
+        };
 
         match String::from_utf8(pt.to_vec()) {
             Ok(s) => s,
             Err(e) => {
                 error!("[security] Decrypted data is not valid UTF-8: {}", e);
                 ciphertext.to_string()
-            }
+            },
         }
     }
 }

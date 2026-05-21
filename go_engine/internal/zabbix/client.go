@@ -183,12 +183,12 @@ type Group struct {
 type Interface struct {
 	InterfaceID string         `json:"interfaceid,omitempty"`
 	Type        int            `json:"type"` // 1=agent, 2=SNMP, 3=IPMI, 4=JMX
-	Main    int            `json:"main"`
-	UseIP   int            `json:"useip"`
-	IP      string         `json:"ip"`
-	DNS     string         `json:"dns"`
-	Port    string         `json:"port"`
-	Details map[string]any `json:"details,omitempty"` // [2026-05-16] Added for SNMPv3
+	Main        int            `json:"main"`
+	UseIP       int            `json:"useip"`
+	IP          string         `json:"ip"`
+	DNS         string         `json:"dns"`
+	Port        string         `json:"port"`
+	Details     map[string]any `json:"details,omitempty"` // [2026-05-16] Added for SNMPv3
 }
 
 // Item represents a Zabbix item

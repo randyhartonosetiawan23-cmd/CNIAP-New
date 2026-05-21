@@ -1,5 +1,5 @@
 pub mod base;
-pub mod encryption;
 pub mod credential_manager;
+pub mod encryption;
 
 pub use base::*;

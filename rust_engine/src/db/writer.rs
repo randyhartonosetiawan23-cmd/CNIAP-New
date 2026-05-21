@@ -113,8 +113,7 @@ impl FlowWriter {
             return Ok(0);
         }
 
-        let valid_flows: Vec<&AggregatedFlow> =
-            flows.iter().filter(|f| f.key.is_some()).collect();
+        let valid_flows: Vec<&AggregatedFlow> = flows.iter().filter(|f| f.key.is_some()).collect();
 
         if valid_flows.is_empty() {
             return Ok(0);
@@ -130,14 +129,14 @@ impl FlowWriter {
         query_builder.push_values(valid_flows.iter(), |mut b, flow| {
             let key = flow.key.as_ref().unwrap();
             b.push("NOW()")
-             .push_bind(key.src_ip.to_string())
-             .push_bind(key.dst_ip.to_string())
-             .push_bind(key.src_port as i32)
-             .push_bind(key.dst_port as i32)
-             .push_bind(key.protocol as i16)
-             .push_bind(flow.bytes as i64)
-             .push_bind(flow.packets as i64)
-             .push_bind(flow.nas_id.unwrap_or(0));
+                .push_bind(key.src_ip.to_string())
+                .push_bind(key.dst_ip.to_string())
+                .push_bind(key.src_port as i32)
+                .push_bind(key.dst_port as i32)
+                .push_bind(key.protocol as i16)
+                .push_bind(flow.bytes as i64)
+                .push_bind(flow.packets as i64)
+                .push_bind(flow.nas_id.unwrap_or(0));
         });
 
         query_builder.push(" ON CONFLICT DO NOTHING");
@@ -150,7 +149,6 @@ impl FlowWriter {
 
         Ok(valid_flows.len())
     }
-
 
     /// Ensure tables exist
     pub async fn ensure_tables(&self) -> Result<(), sqlx::Error> {

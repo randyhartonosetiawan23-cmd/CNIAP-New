@@ -12,7 +12,6 @@ import (
 	"log/slog"
 	"net"
 	"time"
-
 )
 
 // Publisher interface for reporting threats to NATS/Dashboard
@@ -54,7 +53,6 @@ func (s *Sentinel) StartDhcpGuard(ctx context.Context, authorizedServers []strin
 	}
 	defer conn.Close()
 
-
 	// Set up authorized map for fast lookup
 	authMap := make(map[string]bool)
 	for _, ip := range authorizedServers {
@@ -74,14 +72,14 @@ func (s *Sentinel) StartDhcpGuard(ctx context.Context, authorizedServers []strin
 			}
 
 			srcIP := src.(*net.UDPAddr).IP.String()
-			
+
 			// If source is not in authorized list, it might be a rogue DHCP server
 			if !authMap[srcIP] {
 				// Parse minimal DHCP info to confirm it's a server response (OFFER/ACK)
 				// DHCP OpCode: 2 (Boot Reply)
 				if n > 0 && buf[0] == 2 {
 					s.logger.Warn("Sentinel: Rogue DHCP Server detected!", "ip", srcIP)
-					
+
 					// Report to NATS
 					payload := map[string]any{
 						"type":      "ROGUE_DHCP",
@@ -90,7 +88,7 @@ func (s *Sentinel) StartDhcpGuard(ctx context.Context, authorizedServers []strin
 						"timestamp": time.Now().UTC().Format(time.RFC3339),
 						"severity":  "CRITICAL",
 					}
-					
+
 					if err := s.publisher.Publish(ctx, "telemetry.sentinel.threat", "SecurityThreat", payload, ""); err != nil {
 						s.logger.Error("Sentinel: Failed to publish threat", "error", err)
 					}

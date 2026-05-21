@@ -163,14 +163,14 @@ impl FlowAggregator {
                         self.bucket_5min.add_flow(flow);
 
                         // [REAL-TIME] Simple per-exporter aggregation
-                        // Since NetFlow v5/v9 doesn't explicitly flag IN/OUT relative to the NAS 
-                        // in a generic way (it depends on interface direction), 
+                        // Since NetFlow v5/v9 doesn't explicitly flag IN/OUT relative to the NAS
+                        // in a generic way (it depends on interface direction),
                         // we treat all bytes seen as "Processed Traffic".
                         // For more precision, we'd need interface mapping.
                         let entry = self.bucket_realtime.entry(flow.exporter).or_insert((0, 0));
-                        // Heuristic: If dst_ip is in a local subnet, it's IN. 
+                        // Heuristic: If dst_ip is in a local subnet, it's IN.
                         // For now, we sum all as a baseline 'throughput'.
-                        entry.0 += flow.bytes as u64; 
+                        entry.0 += flow.bytes as u64;
                     }
                     debug!("Processed {} flows in aggregator", flows.len());
                 }
@@ -240,7 +240,9 @@ impl FlowAggregator {
     // REF     : none
     async fn flush_realtime_telemetry(&mut self) {
         let elapsed = self.realtime_start.elapsed().as_secs_f64();
-        if elapsed < 0.1 { return; }
+        if elapsed < 0.1 {
+            return;
+        }
 
         let cache: Arc<crate::cache::CacheClient> = match &self.cache_client {
             Some(c) => c.clone(),
@@ -248,7 +250,7 @@ impl FlowAggregator {
                 self.bucket_realtime.clear();
                 self.realtime_start = std::time::Instant::now();
                 return;
-            }
+            },
         };
 
         // 1. Gather all realtime metrics and build lookup keys
@@ -260,7 +262,7 @@ impl FlowAggregator {
             let exporter_ip = exporter.to_string();
             let lookup_key = format!("nas:lookup:ip:{}", exporter_ip);
             let cache_clone = cache.clone();
-            
+
             // Build concurrent lookup future
             lookup_futures.push(async move {
                 match cache_clone.get::<String>(&lookup_key).await {
@@ -457,5 +459,4 @@ mod tests {
         let key2 = key.clone();
         assert_eq!(key, key2);
     }
-
 }

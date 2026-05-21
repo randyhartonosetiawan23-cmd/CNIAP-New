@@ -4,8 +4,8 @@
 // ║  Secure SDLC • Credential Manager • Rust Engine                             ║
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
-use std::sync::Arc;
 use crate::security::encryption::FieldDecryption;
+use std::sync::Arc;
 
 /// Centralized manager for handling sensitive credentials across the engine.
 /// Provides safe decryption boundaries and unified access to hardware secrets.

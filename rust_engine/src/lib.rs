@@ -11,6 +11,7 @@ pub mod anomaly;
 pub mod cache;
 pub mod config;
 pub mod db;
+pub mod grpc;
 pub mod ipfix;
 pub mod metrics;
 pub mod models;
@@ -23,4 +24,3 @@ pub mod sflow;
 pub mod snmp; // [2026-05-12] Added ultra-optimized zero-copy native SNMP subsystem
 pub mod utils;
 pub mod websocket;
-pub mod grpc;

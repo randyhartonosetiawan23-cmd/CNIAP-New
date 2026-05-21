@@ -1,5 +1,5 @@
-pub mod rabbitmq;
 pub mod nats;
+pub mod rabbitmq;
 
-pub use rabbitmq::QueueClient;
 pub use nats::NatsClient;
+pub use rabbitmq::QueueClient;

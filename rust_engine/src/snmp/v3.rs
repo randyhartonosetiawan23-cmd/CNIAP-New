@@ -1,4 +1,7 @@
-use async_snmp::{Client, Auth, v3::{AuthProtocol, PrivProtocol}};
+use async_snmp::{
+    Auth, Client,
+    v3::{AuthProtocol, PrivProtocol},
+};
 
 // [2026-05-16] CNIAP Enterprise - SNMP v3 Client implementation
 // Purpose: High-performance async SNMPv3 polling using async-snmp (Tokio-native)
@@ -84,7 +87,9 @@ impl SnmpV3Client {
         // REF     : none
         let mut parsed_oids = Vec::new();
         for oid_str in oids {
-            let parsed_oid = oid_str.parse().map_err(|e| format!("Invalid OID {}: {}", oid_str, e))?;
+            let parsed_oid = oid_str
+                .parse()
+                .map_err(|e| format!("Invalid OID {}: {}", oid_str, e))?;
             parsed_oids.push(parsed_oid);
         }
 
@@ -106,20 +111,32 @@ impl SnmpV3Client {
         //           was causing mutex-locked syscalls per OID — pure CPU waste.
         // IMPACT  : SNMP polling CPU overhead reduced to near-zero at RUST_LOG=info.
         // REF     : none
-        tracing::debug!("[snmp-v3] Requesting {} OIDs from {}", oids.len(), self.agent_addr);
-        let responses = client.get_many(&parsed_oids).await
+        tracing::debug!(
+            "[snmp-v3] Requesting {} OIDs from {}",
+            oids.len(),
+            self.agent_addr
+        );
+        let responses = client
+            .get_many(&parsed_oids)
+            .await
             .map_err(|e| format!("Failed to get many OIDs from {}: {}", self.agent_addr, e))?;
-        tracing::debug!("[snmp-v3] Received {} responses from {}", responses.len(), self.agent_addr);
+        tracing::debug!(
+            "[snmp-v3] Received {} responses from {}",
+            responses.len(),
+            self.agent_addr
+        );
 
         let mut results = Vec::new();
         for response in responses {
             let res_oid = response.oid.to_string();
             let res_oid_clean = res_oid.trim_start_matches('.');
             tracing::debug!("[snmp-v3] OID: {} = {:?}", res_oid_clean, response.value);
-            
+
             if let Some(&matched_oid) = oids.iter().find(|&&o| {
                 let o_clean = o.trim_start_matches('.');
-                res_oid_clean == o_clean || res_oid_clean.contains(o_clean) || o_clean.contains(res_oid_clean)
+                res_oid_clean == o_clean
+                    || res_oid_clean.contains(o_clean)
+                    || o_clean.contains(res_oid_clean)
             }) {
                 let val_str = match &response.value {
                     async_snmp::value::Value::Integer(v) => v.to_string(),
@@ -133,13 +150,11 @@ impl SnmpV3Client {
                         } else {
                             format!("{:?}", bytes)
                         }
-                    }
+                    },
                     async_snmp::value::Value::IpAddress(ip) => {
                         format!("{}.{}.{}.{}", ip[0], ip[1], ip[2], ip[3])
-                    }
-                    async_snmp::value::Value::ObjectIdentifier(oid) => {
-                        oid.to_string()
-                    }
+                    },
+                    async_snmp::value::Value::ObjectIdentifier(oid) => oid.to_string(),
                     async_snmp::value::Value::Null => "0".to_string(),
                     _ => format!("{:?}", response.value),
                 };
