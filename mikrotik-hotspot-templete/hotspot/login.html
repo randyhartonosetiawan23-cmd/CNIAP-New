@@ -1,11 +1,5 @@
 <!DOCTYPE html>
-<!--
-[DATE: 2026-05-18] engineer@sistem.id
-CHANGE  : Removed Google login reference from captive portal user guide and input validation messages
-REASON  : User requested making login instructions and validations strictly about official account, removing Google login method details
-IMPACT  : login help guide and validation translations
-REF     : none
--->
+
 <html lang="id">
 
 <head>
@@ -21,14 +15,7 @@ REF     : none
 </head>
 
 <body>
-    <!-- 
-      MIKROTIK WALLED GARDEN CONFIGURATION (IMPORTANT!):
-      For login and external services to work correctly BEFORE login, add the 
-      following domains to your Hotspot's "Walled Garden" list:
-      - acc.politala.ac.id      (Required for API & Password Change)
-      - accounts.google.com    (If using Google SSO)
-      - ssl.gstatic.com        (If using Google SSO)
-    -->
+
     <noscript>
         <div
             style="background-color: #ffcdd2; border: 1px solid #f44336; padding: 1rem; text-align: center; color: #c62828; font-weight: 500; position: sticky; top: 0; z-index: 2000;">
@@ -47,7 +34,7 @@ REF     : none
     <div class="container">
         <main class="card" role="main" aria-labelledby="login-tagline">
             <header class="brand">
-                <!-- Status badge removed per user request -->
+    
                 <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut" />
                 <h1 class="tagline" id="login-tagline">
                     <span data-translate="politeknikName">Politeknik Negeri Tanah Laut</span>
@@ -257,6 +244,7 @@ REF     : none
                 usernameInvalidChar: "Username Akun Resmi tidak boleh berisi '@'. Gunakan NIM/NIP Anda.",
                 mikrotikInvalidLogin: "Nama pengguna atau sandi salah. Mohon periksa kembali kredensial Anda.",
                 mikrotikGenericError: "Maaf, terjadi gangguan pada sistem. Silakan coba beberapa saat lagi.",
+                radiusUnavailable: "Sistem autentikasi sedang tidak merespons. Coba lagi beberapa menit lagi atau hubungi Tim ICT.",
                 technicalDetails: "Lihat Detail Teknis",
                 lockedOutMessage: "Terlalu banyak percobaan gagal. Anda diblokir sementara.",
                 tryAgainIn: "Coba lagi dalam {seconds} detik...",
@@ -334,6 +322,7 @@ REF     : none
                 usernameInvalidChar: "Official Account Username must not contain '@'. Use your Student/Employee ID.",
                 mikrotikInvalidLogin: "Invalid username or password. Please check your credentials.",
                 mikrotikGenericError: "Sorry, a system error occurred. Please try again in a few moments.",
+                radiusUnavailable: "The authentication service is not responding. Please try again in a few minutes or contact ICT support.",
                 technicalDetails: "View Technical Details",
                 lockedOutMessage: "Too many failed attempts. You are temporarily locked out.",
                 tryAgainIn: "Try again in {seconds} seconds...",
@@ -463,6 +452,10 @@ REF     : none
                 }
             });
 
+            if (DOMElements.mikrotikFriendlyError?.dataset.errorKey) {
+                DOMElements.mikrotikFriendlyError.textContent = getTranslation(DOMElements.mikrotikFriendlyError.dataset.errorKey);
+            }
+
             const isPasswordVisible = DOMElements.passwordField.type === 'text';
             const passToggleKey = isPasswordVisible ? 'hidePassword' : 'showPassword';
             DOMElements.passwordToggleBtn.setAttribute('aria-label', getTranslation(passToggleKey));
@@ -527,6 +520,38 @@ REF     : none
                 errorElement.classList.remove('visible');
                 delete errorElement.dataset.errorKey;
             }
+        }
+
+        function classifyMikrotikError(rawText) {
+            const normalized = (rawText || '').trim().toLowerCase();
+            if (!normalized || /^\$\(if error\)\$\(error\)\$\(endif\)$/i.test(rawText || '')) {
+                return 'none';
+            }
+
+            if (normalized.includes('password') && (normalized.includes('expired') || normalized.includes('change') || normalized.includes('must change'))) {
+                return 'password_change';
+            }
+
+            const radiusSignals = [
+                'radius server is not responding',
+                'radius timeout',
+                'server timeout',
+                'timeout code=access-request',
+                'no response from radius',
+                'radius server unreachable',
+                'unable to reach radius',
+                'radius is not responding'
+            ];
+
+            if ((normalized.includes('radius') && normalized.includes('timeout')) || radiusSignals.some(signal => normalized.includes(signal))) {
+                return 'radius_unavailable';
+            }
+
+            if (normalized.includes('invalid username or password') || normalized.includes('authentication failed')) {
+                return 'invalid_login';
+            }
+
+            return 'generic';
         }
 
         function consumePendingLogin() {
@@ -774,8 +799,11 @@ REF     : none
                             ModalManager.openChangePasswordModal(username, false);
                             setButtonProcessingState(DOMElements.manualLoginBtn, false);
                         } else if (username.toLowerCase() === password.toLowerCase()) {
-
-                            ModalManager.openChangePasswordModal(username, true);
+                            DOMElements.mikrotikFriendlyError.textContent = getTranslation('mikrotikInvalidLogin');
+                            DOMElements.mikrotikFriendlyError.dataset.errorKey = 'mikrotikInvalidLogin';
+                            DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message visible';
+                            DOMElements.mikrotikErrorContainer.classList.add('visible');
+                            LoginTimeoutManager.recordFailedAttempt();
                             setButtonProcessingState(DOMElements.manualLoginBtn, false);
                         } else {
                             runFallback(`api_success_${index}`);
@@ -921,11 +949,12 @@ REF     : none
             const errorContainer = DOMElements.mikrotikErrorContainer;
             const technicalErrorText = DOMElements.mikrotikTechnicalError?.textContent.trim();
             const placeholderPattern = /^\$\(if error\)\$\(error\)\$\(endif\)$/i;
+            const mikrotikErrorType = classifyMikrotikError(technicalErrorText);
 
             if (technicalErrorText && !placeholderPattern.test(technicalErrorText)) {
                 const errLower = technicalErrorText.toLowerCase();
                 // [SECURITY] Detect password-change-required signal from RADIUS
-                if (errLower.includes('password') && (errLower.includes('expired') || errLower.includes('change') || errLower.includes('must change'))) {
+                if (mikrotikErrorType === 'password_change') {
                     // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
                     // CHANGE  : Added passing of entered password as oldpass parameter to change-password.html on password-expired error redirection
                     // REASON  : Autofill and lock the old password field in change password page for improved UX
@@ -937,11 +966,20 @@ REF     : none
                     const inputPass = DOMElements.passwordField?.value || '';
                     window.location.href = 'change-password.html?user=' + encodeURIComponent(finalUser) +
                         (inputPass ? '&oldpass=' + encodeURIComponent(inputPass) : '');
-                } else if (errLower.includes('invalid username or password')) {
+                } else if (mikrotikErrorType === 'invalid_login' || errLower.includes('invalid username or password')) {
                     DOMElements.mikrotikFriendlyError.textContent = getTranslation('mikrotikInvalidLogin');
+                    DOMElements.mikrotikFriendlyError.dataset.errorKey = 'mikrotikInvalidLogin';
+                    errorContainer.className = 'mikrotik-error-message visible';
                     LoginTimeoutManager.recordFailedAttempt();
+                } else if (mikrotikErrorType === 'radius_unavailable') {
+                    LoginTimeoutManager.clearAttempts();
+                    DOMElements.mikrotikFriendlyError.textContent = getTranslation('radiusUnavailable');
+                    DOMElements.mikrotikFriendlyError.dataset.errorKey = 'radiusUnavailable';
+                    errorContainer.className = 'mikrotik-error-message warning visible';
                 } else {
                     DOMElements.mikrotikFriendlyError.textContent = getTranslation('mikrotikGenericError');
+                    DOMElements.mikrotikFriendlyError.dataset.errorKey = 'mikrotikGenericError';
+                    errorContainer.className = 'mikrotik-error-message visible';
                 }
                 errorContainer.classList.add('visible');
             } else {
