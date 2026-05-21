@@ -218,6 +218,20 @@ async def seed_system_settings(session: AsyncSession) -> dict[str, int]:
             "type": "int",
             "description": "Account lockout duration (minutes)",
         },
+        # [2026-05-21] randyhartonosetiawan23@mhs.politala.ac.id
+        # CHANGE  : Added portal_allowed_networks seed setting under security group.
+        # REASON  : Expose ALLOWED_LOCAL_NETWORKS config via UI so admins can manage
+        #           IP whitelisting for sensitive Captive Portal operations without
+        #           touching .env or restarting containers.
+        # IMPACT  : init_seed_data.py, settings_api.py, portal.py
+        # REF     : none
+        {
+            "key": "portal_allowed_networks",
+            "value": "0.0.0.0/0",
+            "group": "security",
+            "type": "string",
+            "description": "Allowed networks for sensitive portal operations (CIDR). Use 0.0.0.0/0 to allow all.",
+        },
         # Billing & Renewal
         {
             "key": "auto_renewal_enabled",

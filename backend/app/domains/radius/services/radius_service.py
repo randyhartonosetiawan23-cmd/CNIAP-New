@@ -41,6 +41,10 @@ logger = get_logger("service.radius")
 # Constants to avoid typos & facilitate schema changes
 # NOTE: This is a RADIUS attribute name, not a secret password -> safe.
 RADCHECK_PASSWORD_ATTR = "Cleartext-Password"  # [SECURITY] Use cleartext for MikroTik Hotspot CHAP compatibility
+PASSWORD_ATTRIBUTE_PRIORITY = {
+    "Cleartext-Password": 0,
+    "User-Password": 1,
+}
 UsageGranularity = Literal["hour", "day", "week", "month", "year"]
 
 
@@ -66,7 +70,14 @@ class RadiusService:
         """
         stmt = select(RadCheck).where(RadCheck.username == username)
         res = await session.execute(stmt)
-        return list(res.scalars().all())
+        checks = list(res.scalars().all())
+        return sorted(
+            checks,
+            key=lambda check: (
+                PASSWORD_ATTRIBUTE_PRIORITY.get(check.attribute, 99),
+                -(check.id or 0),
+            ),
+        )
 
     async def user_exists(self, session: AsyncSession, username: str) -> bool:
         """Quick check if RADIUS user exists (based on Cleartext-Password)."""
@@ -740,7 +751,7 @@ class RadiusService:
             return None
 
         primary = next(
-            (c for c in checks if c.attribute in ["Cleartext-Password", "NT-Password", "User-Password"]),
+            (c for c in checks if c.attribute in ["Cleartext-Password", "User-Password"]),
             checks[0],
         )
 
@@ -937,9 +948,8 @@ class RadiusService:
         encryption: str = "cleartext",
     ) -> bool:
         """Update user password specifically for Portal / Self-service.
-        Supports: 'cleartext', 'nt-hash'
+        Supports cleartext only.
         """
-        from app.security.manager import get_radius_nt_hash
 
         logger.info(
             "radius.update_password.start",
@@ -947,19 +957,15 @@ class RadiusService:
             encryption=encryption,
         )
 
-        # 1. Determine attribute and value based on encryption
-        if encryption == "nt-hash":
-            target_attr = "NT-Password"
-            target_value = get_radius_nt_hash(new_password)
-        else:
-            target_attr = "Cleartext-Password"
-            target_value = new_password
+        # 1. Normalize portal password storage to cleartext
+        target_attr = "Cleartext-Password"
+        target_value = new_password
 
         # 2. Get existing password entries
         stmt = select(RadCheck).where(
             RadCheck.username == username,
             RadCheck.attribute.in_(
-                ["Cleartext-Password", "NT-Password", "User-Password"],
+                ["Cleartext-Password", "User-Password"],
             ),
         )
         res = await session.execute(stmt)
@@ -981,6 +987,13 @@ class RadiusService:
                 # Update all existing password entries to the new format
                 # We usually only want ONE password attribute, so we'll update the first
                 # and delete the others to prevent conflicts.
+                password_entries = sorted(
+                    password_entries,
+                    key=lambda entry: (
+                        PASSWORD_ATTRIBUTE_PRIORITY.get(entry.attribute, 99),
+                        -(entry.id or 0),
+                    ),
+                )
                 primary = password_entries[0]
                 primary.attribute = target_attr
                 primary.value = target_value

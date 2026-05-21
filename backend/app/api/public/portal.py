@@ -61,6 +61,10 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 router = APIRouter()
 logger = structlog.get_logger()
+PASSWORD_ATTRIBUTE_PRIORITY = {
+    "Cleartext-Password": 0,
+    "User-Password": 1,
+}
 
 
 # =============================================================================
@@ -73,12 +77,6 @@ def get_real_client_ip(request: Request) -> str:
 
     Priority: X-Real-IP > X-Forwarded-For (first entry) > request.client.host
 
-    [2026-05-11] AI-ASSISTANT
-    CHANGE  : Added X-Forwarded-For / X-Real-IP extraction
-    REASON  : Requests proxied via Traefik use Docker bridge IP as client.host,
-              which is NOT in ALLOWED_LOCAL_NETWORKS, causing false 403 blocks.
-    IMPACT  : portal_password_change, portal_login, guest_register
-    REF     : none
     """
     # 1. X-Real-IP (preferred — single trusted IP set by Traefik)
     real_ip = request.headers.get("X-Real-IP")
@@ -93,17 +91,16 @@ def get_real_client_ip(request: Request) -> str:
     # 3. Fallback: direct connection
     return request.client.host if request.client else "127.0.0.1"
 
+async def is_ip_in_allowed_ranges(client_ip: str) -> bool:
+    """Async: verify if client IP is in the configured allowed network ranges.
 
-def is_ip_in_allowed_ranges(client_ip: str) -> bool:
-    """Verify if client IP belongs to management or hotspot networks.
+    Priority:
+    1. DB setting ``portal_allowed_networks`` (comma-separated CIDRs, managed via UI)
+    2. Fallback: settings.ALLOWED_LOCAL_NETWORKS from .env
 
-    [SECURITY] Restricts sensitive operations (password change) to known internal blocks.
-    Also permits Docker bridge network (172.16.0.0/12) for internal service calls.
+    Always permits Docker bridge (172.16.0.0/12) and loopback (127.0.0.0/8).
     """
-    if not settings.ALLOWED_LOCAL_NETWORKS:
-        return True  # Fallback to unrestricted if not configured
-
-    # Always allow Docker bridge / loopback / specific hotspot ranges
+    # Always allow Docker bridge / loopback / hotspot gateway range
     _always_allow = [
         ipaddress.ip_network("127.0.0.0/8"),
         ipaddress.ip_network("172.16.0.0/12"),  # Docker default bridge range
@@ -115,38 +112,66 @@ def is_ip_in_allowed_ranges(client_ip: str) -> bool:
         for net in _always_allow:
             if client_obj in net:
                 return True
-        for network_str in settings.ALLOWED_LOCAL_NETWORKS:
-            if client_obj in ipaddress.ip_network(network_str):
+    except ValueError:
+        return False
+
+    # --- Resolve allowed networks: DB first, .env fallback ---
+    allowed_networks: list[str] = []
+
+    try:
+        from app.domains.system.services.setting_service import settings_service
+
+        async with AsyncSessionLocal() as _db_session:
+            db_value: str | None = await settings_service.get_value(
+                _db_session, "portal_allowed_networks", default=None
+            )
+        if db_value:
+            # 0.0.0.0/0 means unrestricted — short-circuit
+            if db_value.strip() == "0.0.0.0/0":
+                return True
+            allowed_networks = [n.strip() for n in db_value.split(",") if n.strip()]
+    except Exception:
+        logger.warning("portal.whitelist.db_lookup_failed — falling back to .env")
+
+    # Fallback to .env if DB returned nothing
+    if not allowed_networks:
+        if not settings.ALLOWED_LOCAL_NETWORKS:
+            return True  # No restriction configured at all -> open
+        allowed_networks = list(settings.ALLOWED_LOCAL_NETWORKS)
+
+    try:
+        for network_str in allowed_networks:
+            if client_obj in ipaddress.ip_network(network_str, strict=False):
                 return True
     except ValueError:
         return False
+
     return False
 
 
 def verify_radius_password(stored_value: str, password: str, op: str) -> bool:
     """Verify password against RadCheck stored value.
 
-    Supports:
-    - Cleartext-Password (op: ':=', '=')
-    - NT-Password (NT-Hash / MD4)
+    Supports cleartext password values only.
     """
-    from app.security.manager import get_radius_nt_hash
-
     if not stored_value or not password:
         return False
 
-    # [2026-05-19] engineer@sistem.id
-    # CHANGE  : Allow any operator to match as cleartext if values are identical
-    # REASON  : Fixes test failures and ensures compatibility with various operators in cleartext authentication
-    # IMPACT  : verify_radius_password helper function
-    # REF     : none
-    # 1. Cleartext Check
-    if stored_value == password:
-        return True
+    return stored_value == password
 
-    # 2. NT-Hash Check (Case insensitive compare)
-    nt_hash = get_radius_nt_hash(password)
-    return stored_value.upper() == nt_hash.upper()
+
+def select_preferred_password_entry(entries: list[RadCheck]) -> RadCheck | None:
+    """Pick the most reliable password record when historical duplicates exist."""
+    if not entries:
+        return None
+
+    return min(
+        entries,
+        key=lambda entry: (
+            PASSWORD_ATTRIBUTE_PRIORITY.get(entry.attribute, 99),
+            -(entry.id or 0),
+        ),
+    )
 
 
 async def log_auth_event(
@@ -211,13 +236,13 @@ async def portal_login(
     try:
         # Step 1: Find user in RadCheck
         stmt = select(RadCheck).where(
-            RadCheck.username == data.username,
+            func.lower(RadCheck.username) == func.lower(data.username),
             RadCheck.attribute.in_(  # type: ignore[attr-defined]
-                ["Cleartext-Password", "NT-Password", "User-Password"],
+                ["Cleartext-Password", "User-Password"],
             ),
         )
         result = await session.execute(stmt)
-        radcheck = result.scalars().first()
+        radcheck = select_preferred_password_entry(list(result.scalars().all()))
 
         if not radcheck:
             # User not found
@@ -572,8 +597,8 @@ async def password_reset_confirm(
     # 3. Update Password
     try:
         # [2026-05-19] engineer@sistem.id
-        # CHANGE  : Changed encryption type from nt-hash to cleartext.
-        # REASON  : Ensure compatibility with MikroTik CHAP authentication by avoiding NT-Hash.
+        # CHANGE  : Standardized portal password reset to cleartext-only storage.
+        # REASON  : Keep password handling consistent with the simplified login flow.
         # IMPACT  : Portal password reset confirm flow
         # REF     : none
         await radius_service.update_user_password(
@@ -631,7 +656,7 @@ async def portal_password_change(
         # 0. [ZERO TRUST] IP Range Validation
         # Use X-Forwarded-For from Traefik to get real client IP
         client_ip = get_real_client_ip(request)
-        if not is_ip_in_allowed_ranges(client_ip):
+        if not await is_ip_in_allowed_ranges(client_ip):
             logger.warning(
                 "portal.password_change.unauthorized_network",
                 client_ip=client_ip,
@@ -659,11 +684,11 @@ async def portal_password_change(
             stmt = select(RadCheck).where(
                 func.lower(RadCheck.username) == func.lower(data.username),
                 RadCheck.attribute.in_(
-                    ["Cleartext-Password", "NT-Password", "User-Password"],
+                    ["Cleartext-Password", "User-Password"],
                 ),
             )
             result = await session.execute(stmt)
-            radcheck = result.scalars().first()
+            radcheck = select_preferred_password_entry(list(result.scalars().all()))
 
             if not radcheck:
                 logger.warning("portal.change.not_found username=%s", data.username)
@@ -686,8 +711,8 @@ async def portal_password_change(
                 )
 
             # [2026-05-19] engineer@sistem.id
-            # CHANGE  : Changed encryption type from nt-hash to cleartext.
-            # REASON  : Ensure compatibility with MikroTik CHAP authentication by avoiding NT-Hash.
+            # CHANGE  : Standardized portal password updates to cleartext only.
+            # REASON  : Keep hotspot credential storage aligned with the login flow.
             # IMPACT  : Portal password change flow
             # REF     : none
             await radius_service.update_user_password(

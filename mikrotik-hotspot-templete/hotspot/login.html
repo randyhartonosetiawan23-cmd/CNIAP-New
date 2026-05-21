@@ -56,6 +56,18 @@ REF     : none
                     (NIM/NIP) atau lanjutkan sebagai Tamu.</p>
             </header>
 
+            <div id="autoLoginNotice" class="mikrotik-error-message success" role="status" aria-live="polite"
+                style="display:none; margin-bottom: 1rem;">
+                <svg class="error-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd"
+                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11.5a1 1 0 10-2 0v3a1 1 0 00.293.707l2 2a1 1 0 001.414-1.414L11 9.086V6.5z"
+                        clip-rule="evenodd" />
+                </svg>
+                <div class="error-content">
+                    <p class="friendly-error" data-translate="passwordAutoLoginNotice">Password berhasil diganti. Menyiapkan login ulang otomatis...</p>
+                </div>
+            </div>
+
             <div id="mikrotikErrorMessage" class="mikrotik-error-message" role="alert" aria-live="assertive">
                 <svg class="error-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd"
@@ -200,17 +212,6 @@ REF     : none
     $(endif)
     <script>
         'use strict';
-
-        // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-        // CHANGE  : Removed local IP fallback in apiBase and pointed all requests to acc.politala.ac.id
-        // REASON  : Direct IP access bypasses SSL and causes captive portal routing/access issues.
-        // IMPACT  : hotspot templates API requests
-        // REF     : none
-        // [DATE: 2026-05-20] [randyhartonosetiawan23@mhs.politala.ac.id]
-        // CHANGE  : Menghapus systemConfig.localBase dari allEndpoints
-        // REASON  : Mencegah request gagal ke URL undefined/ yang menyebabkan delay 2.5 detik pada form login
-        // IMPACT  : hotspot-login-api
-        // REF     : none
         const systemConfig = {
             publicBase: 'https://acc.politala.ac.id/api/public/portal',
             get apiBase() {
@@ -237,6 +238,7 @@ REF     : none
                 processing: "Memproses...",
                 usernamePlaceholder: "Username (NIM/NIP)",
                 passwordPlaceholder: "Password",
+                passwordAutoLoginNotice: "Password berhasil diganti. Menyiapkan login ulang otomatis...",
                 agreementText1: "Dengan melanjutkan, Anda menyetujui ",
                 termsAndConditions: "Syarat & Ketentuan",
                 agreementText2: " dan ",
@@ -313,6 +315,7 @@ REF     : none
                 processing: "Processing...",
                 usernamePlaceholder: "Username (Student/Employee ID)",
                 passwordPlaceholder: "Password",
+                passwordAutoLoginNotice: "Password changed. Preparing automatic sign-in...",
                 agreementText1: "By continuing, you agree to the ",
                 termsAndConditions: "Terms & Conditions",
                 agreementText2: " and ",
@@ -392,6 +395,7 @@ REF     : none
             passwordError: document.getElementById('passwordError'),
             passwordToggleBtn: document.getElementById('passwordToggleBtn'),
             mikrotikErrorContainer: document.getElementById('mikrotikErrorMessage'),
+            autoLoginNotice: document.getElementById('autoLoginNotice'),
             mikrotikFriendlyError: document.querySelector('.friendly-error'),
             mikrotikTechnicalError: document.querySelector('.technical-error'),
             langIdButton: document.getElementById('lang-id'),
@@ -525,6 +529,50 @@ REF     : none
             }
         }
 
+        function consumePendingLogin() {
+            const pendingUser = sessionStorage.getItem('captive_auto_login_user') || '';
+            const pendingPass = sessionStorage.getItem('captive_auto_login_pass') || '';
+
+            if (!pendingUser || !pendingPass) {
+                return false;
+            }
+
+            sessionStorage.removeItem('captive_auto_login_user');
+            sessionStorage.removeItem('captive_auto_login_pass');
+            sessionStorage.removeItem('captive_auto_login_source');
+
+            LoginTimeoutManager.clearAttempts();
+            if (DOMElements.mikrotikErrorContainer) {
+                DOMElements.mikrotikErrorContainer.style.display = 'none';
+                DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message';
+            }
+            if (DOMElements.mikrotikFriendlyError) DOMElements.mikrotikFriendlyError.textContent = '';
+            if (DOMElements.mikrotikTechnicalError) DOMElements.mikrotikTechnicalError.textContent = '';
+            if (DOMElements.autoLoginNotice) {
+                DOMElements.autoLoginNotice.style.display = 'flex';
+                DOMElements.autoLoginNotice.className = 'mikrotik-error-message success visible';
+                const noticeText = DOMElements.autoLoginNotice.querySelector('.friendly-error');
+                if (noticeText) noticeText.textContent = getTranslation('passwordAutoLoginNotice');
+            }
+            setButtonProcessingState(DOMElements.manualLoginBtn, true, 'processing');
+
+            if (DOMElements.usernameField) DOMElements.usernameField.value = pendingUser;
+            if (DOMElements.passwordField) DOMElements.passwordField.value = pendingPass;
+            clearClientValidationError(DOMElements.usernameField, DOMElements.usernameError);
+            clearClientValidationError(DOMElements.passwordField, DOMElements.passwordError);
+
+            setTimeout(() => {
+                if (LoginTimeoutManager.isLockedOut()) return;
+                if (useChap) {
+                    LoginFormHandler.submitChap();
+                } else {
+                    DOMElements.manualLoginForm.submit();
+                }
+            }, 250);
+
+            return true;
+        }
+
         // --- 4. CORE LOGIC MODULES ---
 
         const LoginTimeoutManager = {
@@ -601,11 +649,6 @@ REF     : none
                 const guestBox = document.querySelector('.guest-info-box');
                 if (guestBox) guestBox.innerHTML = '<strong>Menghubungkan...</strong> Mendaftarkan perangkat Anda sebagai Tamu.';
 
-                // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-                // CHANGE  : Added API integration for auto guest MAC registration
-                // REASON  : Prevent login failures by pre-registering the guest MAC on the backend before submit
-                // IMPACT  : hotspot templates guest access login flow
-                // REF     : none
                 fetch('https://acc.politala.ac.id/api/public/portal/guest/register-mac', {
                     method: 'POST',
                     headers: {
@@ -626,11 +669,7 @@ REF     : none
                     .then(res => {
                         const data = res.data || res;
                         if (data.status === 'success') {
-                            // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
-                            // CHANGE  : Replaced hardcoded password with dynamic data.password from API response.
-                            // REASON  : Ensure guest authentication matches backend config when default password is changed.
-                            // IMPACT  : hotspot guest login form submission.
-                            // REF     : none
+    
                             DOMElements.usernameField.value = data.username || guestUser;
                             DOMElements.passwordField.value = data.password || 'guest_politala_2026';
                             if (guestBox) {
@@ -638,11 +677,7 @@ REF     : none
                             }
                             DOMElements.manualLoginForm.submit();
                         } else {
-                            // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
-                            // CHANGE  : Removed the automatic fallback login form submission on API failure.
-                            // REASON  : Prevent guest logins from bypassing the administrator's "Allow guest access: False" policy block.
-                            // IMPACT  : hotspot guest login flow.
-                            // REF     : none
+  
                             setButtonProcessingState(DOMElements.guestLoginBtn, false);
                             if (guestBox) {
                                 guestBox.innerHTML = `<strong style="color:var(--danger-color)">Gagal:</strong> ${data.message || 'Pendaftaran tamu gagal.'}`;
@@ -700,11 +735,6 @@ REF     : none
                     fallbackCalled = true;
                     console.warn(`Proceeding with standard login (Source: ${source})`);
 
-                    // [DATE: 2026-05-20] [randyhartonosetiawan23@mhs.politala.ac.id]
-                    // CHANGE  : Removed weak credentials redirect in runFallback
-                    // REASON  : Prevent redirecting to change password page when API fails (e.g. Walled Garden block) for non-existent users
-                    // IMPACT  : hotspot login page fallback logic
-                    // REF     : none
                     if (useChap) {
                         this.submitChap();
                     } else {
@@ -845,12 +875,6 @@ REF     : none
                 details.appendChild(contentDiv);
                 return details;
             },
-
-            // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-            // CHANGE  : Added passing of entered password as oldpass parameter to change-password.html
-            // REASON  : Autofill and lock the old password field in change password page for improved UX
-            // IMPACT  : hotspot login redirection flow
-            // REF     : none
             openChangePasswordModal: function (username, isWeak) {
                 const password = DOMElements.passwordField ? DOMElements.passwordField.value : '';
                 window.location.href = 'change-password.html?user=' + encodeURIComponent(username) +
@@ -875,7 +899,7 @@ REF     : none
 
                 // Trigger login automatically
                 setTimeout(() => {
-                    LoginAction.submitChap ? LoginAction.submitChap() : DOMElements.manualLoginForm.submit();
+                    LoginFormHandler.submitChap ? LoginFormHandler.submitChap() : DOMElements.manualLoginForm.submit();
                 }, 800);
             } else if (event.data === 'password_changed_success') {
                 // Fallback for older string message
@@ -924,6 +948,8 @@ REF     : none
                 LoginTimeoutManager.clearAttempts();
             }
             LoginTimeoutManager.updateUI();
+
+            consumePendingLogin();
 
             // Language Switcher Events
             DOMElements.langIdButton.addEventListener('click', () => setLanguage('id'));

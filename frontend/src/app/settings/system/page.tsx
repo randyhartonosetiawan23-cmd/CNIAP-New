@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/Label";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPut } from "@/lib/api-client";
-import { Loader2, Save, Server, Mail, Cpu, Activity, CreditCard } from "lucide-react";
+import { Loader2, Save, Server, Mail, Cpu, Activity, CreditCard, ShieldCheck } from "lucide-react";
+import { NetworkTagInput } from "@/components/ui/NetworkTagInput";
 
 interface SystemSetting {
     key: string;
@@ -57,6 +58,9 @@ export default function SystemConfigPage() {
                     <TabsTrigger value="billing" className="flex items-center gap-2">
                         <CreditCard className="w-4 h-4" /> Billing & Renewal
                     </TabsTrigger>
+                    <TabsTrigger value="security" className="flex items-center gap-2">
+                        <ShieldCheck className="w-4 h-4" /> Security
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="smtp">
@@ -78,8 +82,130 @@ export default function SystemConfigPage() {
                 <TabsContent value="billing">
                     <ConfigForm group="billing" title="Billing & Auto-Renewal" description="Configure automated voucher renewal, grace periods, and financial defaults." />
                 </TabsContent>
+
+                <TabsContent value="security">
+                    <SecurityConfigForm />
+                </TabsContent>
             </Tabs>
         </PageContainer>
+    );
+}
+
+// ─── Security Config Form ────────────────────────────────────────────────────
+// [2026-05-21] randyhartonosetiawan23@mhs.politala.ac.id
+// CHANGE  : Added SecurityConfigForm component in system settings page.
+// REASON  : Allow admins to configure portal IP whitelisting (ALLOWED_LOCAL_NETWORKS)
+//           via UI without editing .env or restarting containers.
+// IMPACT  : frontend system settings page only.
+// REF     : none
+function SecurityConfigForm() {
+    const { showSuccess, showError } = useToast();
+    const [settings, setSettings] = useState<SystemSetting[]>([]);
+    const [formData, setFormData] = useState<Record<string, string | boolean | number>>({});
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        const fetchSettings = async () => {
+            try {
+                const res = await apiFetch<SystemSetting[]>('/system/settings/security');
+                setSettings(res);
+                const initialData: Record<string, string | boolean | number> = {};
+                res.forEach(s => initialData[s.key] = s.value);
+                setFormData(initialData);
+            } catch (err) {
+                console.error(err);
+                showError("Error", "Failed to load security settings");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchSettings();
+    }, [showError]);
+
+    const handleChange = (key: string, value: string | boolean | number) => {
+        setFormData(prev => ({ ...prev, [key]: value }));
+    };
+
+    const handleSave = async () => {
+        setIsSaving(true);
+        try {
+            await apiPut('/system/settings/security', { settings: formData });
+            showSuccess("Saved", "Security settings updated successfully.");
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : "Could not save settings";
+            showError("Save Failed", message);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    if (isLoading) return <div className="h-40 animate-pulse bg-muted/10 rounded-xl" />;
+
+    const networkSetting = settings.find(s => s.key === 'portal_allowed_networks');
+    const otherSettings = settings.filter(s => s.key !== 'portal_allowed_networks');
+
+    return (
+        <Card className="p-6 space-y-6">
+            <div>
+                <h3 className="text-lg font-semibold">Security Configuration</h3>
+                <p className="text-sm text-muted-foreground">
+                    Control session limits, lockout policies, and network access restrictions for the Captive Portal.
+                </p>
+            </div>
+
+            {/* Network Whitelist — dedicated section */}
+            {networkSetting && (
+                <div className="space-y-3 rounded-lg border border-border bg-muted/5 p-4">
+                    <div className="flex items-start gap-3">
+                        <ShieldCheck className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" />
+                        <div>
+                            <Label htmlFor="portal_allowed_networks" className="text-sm font-medium">
+                                Portal Allowed Networks
+                            </Label>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                                Networks that may perform sensitive operations on the Captive Portal (e.g. password change).
+                                Use <code className="bg-muted px-1 rounded text-xs">0.0.0.0/0</code> to allow all.
+                                Press <kbd className="bg-muted px-1 rounded text-xs">Enter</kbd> or
+                                <kbd className="bg-muted px-1 rounded text-xs ml-1">,</kbd> to add each network.
+                            </p>
+                        </div>
+                    </div>
+                    <NetworkTagInput
+                        id="portal_allowed_networks"
+                        value={formData['portal_allowed_networks']?.toString() ?? '0.0.0.0/0'}
+                        onChange={(v) => handleChange('portal_allowed_networks', v)}
+                    />
+                </div>
+            )}
+
+            {/* Other security numeric settings */}
+            {otherSettings.length > 0 && (
+                <div className="space-y-4">
+                    {otherSettings.map((setting) => (
+                        <div key={setting.key} className="space-y-2">
+                            <Label htmlFor={setting.key}>{setting.description || setting.key}</Label>
+                            <Input
+                                id={setting.key}
+                                type={setting.type === 'int' ? 'number' : 'text'}
+                                value={formData[setting.key]?.toString() || ''}
+                                onChange={(e) => handleChange(setting.key, e.target.value)}
+                            />
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            <div className="pt-4 flex justify-end">
+                <Button onClick={handleSave} disabled={isSaving}>
+                    {isSaving ? (
+                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...</>
+                    ) : (
+                        <><Save className="w-4 h-4 mr-2" /> Save Changes</>
+                    )}
+                </Button>
+            </div>
+        </Card>
     );
 }
 
