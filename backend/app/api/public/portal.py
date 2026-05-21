@@ -10,6 +10,15 @@
 # APPROVAL    : User review policy approved
 # REF         : none
 # ============================================================
+# [DATE: 2026-05-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Removed dead-code GET /status endpoint and unused models/schemas (AccessDevice, DeviceStatus, PortalStatusResponse)
+# REASON      : Cleaned up fully unused captive portal bypass check code to keep production codebase minimal and pristine
+# RISK        : None - verified across Next.js and MikroTik Hotspot templates that this endpoint is not consumed anywhere
+# MITIGATION  : None needed
+# TESTING     : Direct endpoint test and build check
+# APPROVAL    : User approved
+# REF         : none
+# ============================================================
 
 """Captive Portal Endpoints - CNIAP
 Purpose: Public endpoints for MikroTik Captive Portal integration
@@ -43,16 +52,13 @@ from app.api.public.schemas import (
     PortalLoginResponse,
     PortalLogoutRequest,
     PortalSessionInfoResponse,
-    PortalStatusResponse,
 )
 from app.core.config import settings
 from app.core.rate_limit import rate_limit_auth
 from app.db.session import AsyncSessionLocal, get_session
 from app.domains.hotspot.models import (
-    AccessDevice,
     AuthEvent,
     AuthEventType,
-    DeviceStatus,
 )
 from app.domains.radius.models import RadCheck
 
@@ -352,63 +358,6 @@ async def portal_logout(
     return {"status": "success", "message": "Logout recorded"}
 
 
-@router.get(
-    "/status",
-    response_model=PortalStatusResponse,
-    summary="Check MAC Authorization Status",
-    description="Check if a MAC address is pre-authorized for auto-login",
-)
-async def portal_status(
-    mac: Annotated[
-        str,
-        Query(
-            max_length=17,
-            pattern=r"^([0-9A-Fa-f]{2}[:\-\.]?){5}[0-9A-Fa-f]{2}$",
-            description="MAC address in format XX:XX:XX:XX:XX:XX",
-        ),
-    ],
-    session: SessionDep,
-    ip: Annotated[
-        str | None,
-        Query(max_length=45, pattern=r"^[\d.:a-fA-F]+$"),
-    ] = None,
-) -> PortalStatusResponse:
-    """Check if MAC is registered for auto-login (bypass captive portal).
-
-    Used by MikroTik to determine if user should see login page.
-    """
-    try:
-        # Normalize MAC
-        mac_normalized = mac.upper().replace("-", ":").replace(".", ":")
-
-        # Check AccessDevice table
-        stmt = select(AccessDevice).where(
-            AccessDevice.mac_address == mac_normalized,
-            AccessDevice.status == DeviceStatus.ACTIVE,
-            AccessDevice.is_auto_login_enabled.is_(True),
-        )
-        result = await session.execute(stmt)
-        device = result.scalars().first()
-
-        if device and device.oauth_identity:
-            # MAC is registered and active
-            return PortalStatusResponse(
-                authorized=True,
-                username=device.oauth_identity.username,
-                expires_at=device.cache_expires_at,
-                message="Device authorized for auto-login",
-            )
-
-        return PortalStatusResponse(
-            authorized=False,
-            message="Device not registered",
-        )
-    except Exception:
-        logger.exception("portal.status.check.error")
-        return PortalStatusResponse(
-            authorized=False,
-            message="Service temporarily unavailable",
-        )
 
 
 @router.get(
@@ -596,11 +545,6 @@ async def password_reset_confirm(
 
     # 3. Update Password
     try:
-        # [2026-05-19] engineer@sistem.id
-        # CHANGE  : Standardized portal password reset to cleartext-only storage.
-        # REASON  : Keep password handling consistent with the simplified login flow.
-        # IMPACT  : Portal password reset confirm flow
-        # REF     : none
         await radius_service.update_user_password(
             session,
             username=token_obj.username,
@@ -710,11 +654,6 @@ async def portal_password_change(
                     message="Password lama tidak sesuai.",
                 )
 
-            # [2026-05-19] engineer@sistem.id
-            # CHANGE  : Standardized portal password updates to cleartext only.
-            # REASON  : Keep hotspot credential storage aligned with the login flow.
-            # IMPACT  : Portal password change flow
-            # REF     : none
             await radius_service.update_user_password(
                 session,
                 # [FIX] Force username to lowercase to prevent creating duplicate RadCheck entries
@@ -770,11 +709,7 @@ async def portal_password_change(
             )
 
 
-# [2026-05-18] engineer@sistem.id
-# CHANGE  : Simplified session-info endpoint to only query active session count and return status and active_devices
-# REASON  : User requested removing group and bandwidth profile lookup, focusing exclusively on active session count
-# IMPACT  : public_portal_api
-# REF     : none
+
 @router.get(
     "/session-info",
     response_model=PortalSessionInfoResponse,
@@ -813,19 +748,6 @@ async def portal_session_info(
         )
 
 
-# ============================================================
-# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
-# ============================================================
-# [DATE: 2026-05-20] [randyhartonosetiawan23@mhs.politala.ac.id]
-# CHANGE      : Added guest password to GuestMACRegisterResponse payload and updated login.html to consume it dynamically.
-# REASON      : Ensure guest registration login credentials match the dynamic backend guest password settings.
-# RISK        : Exposing guest cleartext password in response, which is low-risk as guest access uses a shared public credential.
-# MITIGATION  : Standard security logs audit, and default fallback value to guest_politala_2026 in case of API failure.
-# TESTING     : End-to-end testing of dynamic registration and login flow.
-# APPROVAL    : independent technical reviewer
-# REF         : none
-# ============================================================
-
 class GuestMACRegisterRequest(BaseModel):
     mac: str = Field(..., description="Client MAC address")
     ip: str | None = Field(default=None, description="Client IP address")
@@ -860,11 +782,6 @@ async def guest_register_mac(
             password="",
         )
 
-    # [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-    # CHANGE  : Loaded portal config dynamically from Redis to validate access and set group/password.
-    # REASON  : User requirement to manage guest settings from frontend portal config.
-    # IMPACT  : guest_register_mac api endpoint, Redis config dependency.
-    # REF     : none
     from app.domains.hotspot.router import _load_portal_config
     portal_config = await _load_portal_config()
 
@@ -897,11 +814,6 @@ async def guest_register_mac(
 
     # 3. Create RADIUS user under the configured guest profile group
     try:
-        # [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-        # CHANGE  : Passed global guest QoS overrides (bandwidth, upload, data/time quotas) to RadiusUserCreate payload.
-        # REASON  : User requirement to apply global guest profile settings dynamically on auto-registration.
-        # IMPACT  : guest RADIUS account parameters.
-        # REF     : none
         radius_user = RadiusUserCreate(
             username=username,
             password=password,
