@@ -41,7 +41,7 @@ keywords = [
 authors = [
     { name = "Randy Hartono Setiawan", email = "randyhartonosetiawan23@mhs.politala.ac.id" }
 ]
-requires-python = ">=3.14.4,<3.15"
+requires-python = ">=3.14.5,<3.15"
 
 # ============================================================================
 # RUNTIME DEPENDENCIES (Control Plane - Must be stable)

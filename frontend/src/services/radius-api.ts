@@ -24,7 +24,9 @@ import type {
     RadiusProfileUpdate,
     BandwidthProfile,
     BandwidthProfileCreate,
-    BandwidthProfileUpdate
+    BandwidthProfileUpdate,
+    NasFlowSummary,
+    NasInterfaceDiscoveryResult
 } from "@/types";
 import type { NasTelemetrySummary } from "@/components/features/radius/nas-inventory.types";
 
@@ -364,6 +366,21 @@ export interface DetailedNasAnalytics {
 
 export async function getNasAnalytics(nasId: number) {
     return apiFetch<DetailedNasAnalytics>(`/radius/nas/${nasId}/analytics`);
+}
+
+// [2026-05-21] Codex
+// CHANGE  : Add NAS flow summary and Rust interface discovery API clients.
+// REASON  : Frontend drilldowns call typed backend contracts, not Rust directly.
+// IMPACT  : NAS detail analytics and interface discovery actions.
+// REF     : NAS-RUST-FRONTEND-API
+export async function getNasFlowSummary(nasId: number, hours: number = 24) {
+    return apiFetch<NasFlowSummary>(`/radius/nas/${nasId}/flow-summary?hours=${hours}`);
+}
+
+export async function discoverNasInterfaces(nasId: number) {
+    return apiFetch<NasInterfaceDiscoveryResult>(`/radius/nas/${nasId}/interfaces/discover`, {
+        method: 'POST',
+    });
 }
 
 /**

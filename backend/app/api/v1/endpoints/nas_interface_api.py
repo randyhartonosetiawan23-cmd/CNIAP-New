@@ -12,7 +12,10 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import and_, select
 
 from app.api.deps import SessionDep
+from app.api.v1.endpoints.rust_proxy import proxy_request
 from app.domains.radius.models.nas_interface import (
+    DiscoveredNasInterface,
+    NasInterfaceDiscoveryResult,
     NasInterfaceMonitoring,
     NasInterfaceMonitoringCreate,
     NasInterfaceMonitoringRead,
@@ -276,35 +279,68 @@ async def get_nas_port_stats(
     )
 
 
-@router.post("/{nas_id}/interfaces/discover")
+# [2026-05-21] Codex
+# CHANGE  : Replace discovery placeholder with Rust SNMP discovery persistence.
+# REASON  : NAS interface monitoring config must be created from live Rust discovery
+#           without mutating existing interface configuration on probe failure.
+# IMPACT  : NAS interface API, Rust SNMP discovery endpoint, NAS detail UI.
+# REF     : NAS-RUST-INTERFACE-DISCOVERY
+@router.post("/{nas_id}/interfaces/discover", response_model=NasInterfaceDiscoveryResult)
 async def discover_nas_interfaces(
     nas_id: int,
     session: SessionDep,
-) -> Any:
-    """Discover all interfaces on a NAS device via SNMP.
-
-    This endpoint will:
-    1. Query the NAS device via SNMP for all interfaces
-    2. Create monitoring configurations for discovered interfaces
-    3. Return the list of discovered interfaces
-
-    Note: This requires SNMP access to the NAS device.
-    Implementation will integrate with Rust SNMP poller in Phase 2.
-    """
-    # Verify NAS exists
+) -> NasInterfaceDiscoveryResult:
+    """Discover NAS interfaces through Rust and persist newly discovered monitors."""
     nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
     nas = nas_result.scalar_one_or_none()
     if not nas:
         raise HTTPException(status_code=404, detail="NAS not found")
 
-    # Placeholder - Will integrate with Rust SNMP poller
-    # For now, return a message indicating this feature is in development
-    return {
-        "message": "Interface discovery via SNMP is under development. Will integrate with Rust SNMP poller in Phase 2.",
-        "nas_id": nas_id,
-        "nas_name": nas.nasname,
-        "nas_ip": nas.nasname,
-    }
+    rust_result = await proxy_request(
+        "POST",
+        f"/api/v1/snmp/nas/{nas_id}/interfaces/discover",
+    )
+    discovered = [
+        DiscoveredNasInterface.model_validate(item)
+        for item in rust_result.get("interfaces", [])
+        if isinstance(item, dict)
+    ]
+
+    existing_result = await session.execute(
+        select(NasInterfaceMonitoring).where(NasInterfaceMonitoring.nas_id == nas_id),
+    )
+    existing_indices = {item.interface_index for item in existing_result.scalars().all()}
+    created_count = 0
+    skipped_count = 0
+
+    for interface in discovered:
+        if interface.interface_index in existing_indices:
+            skipped_count += 1
+            continue
+        session.add(
+            NasInterfaceMonitoring(
+                nas_id=nas_id,
+                interface_index=interface.interface_index,
+                interface_name=interface.interface_name,
+                interface_alias=interface.interface_alias,
+                if_speed_bps=interface.if_speed_bps,
+            ),
+        )
+        existing_indices.add(interface.interface_index)
+        created_count += 1
+
+    if created_count:
+        await session.commit()
+
+    return NasInterfaceDiscoveryResult(
+        nas_id=nas_id,
+        nas_name=nas.nasname,
+        discovered=discovered,
+        created_count=created_count,
+        skipped_count=skipped_count,
+        timestamp=datetime.now(UTC),
+        error=rust_result.get("error"),
+    )
 
 
 @router.get("/{nas_id}/ports/{interface_index}/analytics", response_model=PortAnalyticsResponse)

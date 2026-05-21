@@ -56,6 +56,31 @@ import {
 // REASON  : Satisfy user requirements for an dynamic, interactive NOC status view with on-demand zero-user active link validation.
 // IMPACT  : NAS operational view.
 // REF     : none
+// [2026-05-21] Codex
+// CHANGE  : Add compact protocol health badges for NAS telemetry channels.
+// REASON  : Operators need SNMP/flow/DNS/RADIUS state without per-row drilldowns.
+// IMPACT  : NAS table density and telemetry scanability.
+// REF     : NAS-RUST-TELEMETRY-CONTRACT
+type NasTelemetryBadgeState = 'healthy' | 'degraded' | 'stale' | 'inactive' | 'unknown';
+
+function NasTelemetryBadge({ label, state, title }: { label: string; state: NasTelemetryBadgeState; title: string }) {
+    return (
+        <span
+            title={title}
+            className={cn(
+                'px-1.5 py-0.5 text-[8px] font-black tracking-tight border rounded-[2px] whitespace-nowrap',
+                state === 'healthy' && 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
+                state === 'degraded' && 'text-amber-400 border-amber-500/30 bg-amber-500/10',
+                state === 'stale' && 'text-sky-400 border-sky-500/25 bg-sky-500/10',
+                state === 'inactive' && 'text-zinc-500 border-zinc-700/40 bg-zinc-800/30',
+                state === 'unknown' && 'text-rose-400 border-rose-500/25 bg-rose-500/10',
+            )}
+        >
+            {label}
+        </span>
+    );
+}
+
 interface NasTableProps {
     data: NasRow[];
     sites: { id: number; name: string; code: string }[];
@@ -196,6 +221,34 @@ export function NasTable({
                     </span>
                 </div>
             )
+        },
+        {
+            header: 'Telemetry',
+            accessorKey: 'last_seen',
+            sortable: false,
+            size: 210,
+            cell: (n) => {
+                const channels = n.telemetry_channels;
+                const rows = [
+                    ['SNMP', channels?.snmp],
+                    ['FLOW', channels?.flow],
+                    ['DNS', channels?.dns],
+                    ['RAD', channels?.radius],
+                ] as const;
+
+                return (
+                    <div className="flex flex-wrap gap-1 max-w-[190px]">
+                        {rows.map(([label, channel]) => (
+                            <NasTelemetryBadge
+                                key={label}
+                                label={label}
+                                state={channel?.state || 'unknown'}
+                                title={`${channel?.source || 'unknown'}: ${channel?.reason || channel?.state || 'unknown'}${channel?.last_seen ? ` | last seen ${channel.last_seen}` : ''}`}
+                            />
+                        ))}
+                    </div>
+                );
+            }
         },
         {
             header: 'Status',

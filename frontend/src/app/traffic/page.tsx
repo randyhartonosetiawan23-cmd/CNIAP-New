@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -27,6 +28,13 @@ import { useToast } from "@/context/ToastContext";
 import { FilterBar } from "@/components/features/monitoring/FilterBar";
 
 export default function TrafficPage() {
+    // [2026-05-21] Codex
+    // CHANGE  : Preserve NAS drilldown context sent from NAS detail analytics.
+    // REASON  : Traffic analytics stays a shared page while operators retain the
+    //           selected NAS context without issuing per-row NAS flow queries.
+    // IMPACT  : NAS detail -> traffic drilldown path.
+    // REF     : NAS-RUST-FLOW-DRILLDOWN
+    const searchParams = useSearchParams();
     const { showError } = useToast();
     const [collectorStatus, setCollectorStatus] = useState<CollectorStatus | null>(null);
     const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
@@ -34,6 +42,7 @@ export default function TrafficPage() {
     const [topTalkers, setTopTalkers] = useState<TopTalker[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [period, setPeriod] = useState<'1h' | '6h' | '24h' | '7d'>('24h');
+    const nasFilter = searchParams.get("nas");
 
     // Load data
     const loadData = useCallback(async () => {
@@ -111,7 +120,10 @@ export default function TrafficPage() {
 
             <FilterBar
                 className="mb-6"
-                chips={[{ id: "period", label: `Window: ${period}`, onRemove: () => setPeriod("24h") }]}
+                chips={[
+                    { id: "period", label: `Window: ${period}`, onRemove: () => setPeriod("24h") },
+                    ...(nasFilter ? [{ id: "nas", label: `NAS: ${nasFilter}` }] : []),
+                ]}
                 onClearAll={() => setPeriod("24h")}
                 trailing={
                     <span className="text-xs text-muted-foreground">

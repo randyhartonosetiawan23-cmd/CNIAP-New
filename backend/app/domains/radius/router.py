@@ -41,6 +41,7 @@ from app.domains.radius.models import (
 from app.domains.radius.schemas.admin_accounting import AdminAccountingRequest
 from app.domains.radius.schemas.nas import (
     NasCreate,
+    NasFlowSummary,
     NasRead,
     NasUpdate,
 )
@@ -773,6 +774,28 @@ async def probe_nas_radius_link(
             ),
         },
     )
+
+
+# [2026-05-21] Codex
+# CHANGE  : Expose a typed NAS flow summary read endpoint.
+# REASON  : NAS analytics drilldown reads Rust aggregates through FastAPI RBAC.
+# IMPACT  : NAS router and frontend flow summary query.
+# REF     : NAS-RUST-FLOW-SUMMARY
+@router.get(
+    "/nas/{nas_id}/flow-summary",
+    summary="Get NAS Rust Flow Summary",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_nas_flow_summary(
+    session: deps.SessionDep,
+    nas_id: int,
+    hours: Annotated[int, Query(ge=1, le=168)] = 24,
+) -> NasFlowSummary:
+    """Read the Rust aggregate flow model for one NAS."""
+    summary = await nas_service.get_flow_summary(session, nas_id=nas_id, hours=hours)
+    if not summary:
+        raise HTTPException(status_code=404, detail="NAS not found")
+    return summary
 
 
 @router.get(

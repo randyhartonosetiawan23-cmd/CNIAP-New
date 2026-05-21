@@ -44,6 +44,12 @@ class DNSQueryLog(SQLModel, table=True):
         description="Waktu query dicatat (dari syslog/server time)",
     )
 
+    nas_ip: str | None = Field(
+        default=None,
+        sa_column=Column(String(45), nullable=True),
+        description="NAS/exporter IP that emitted the DNS telemetry.",
+    )
+
     client_ip: str = Field(
         sa_column=Column(String(45), nullable=False),
         description="IP Address Client yang melakukan query",

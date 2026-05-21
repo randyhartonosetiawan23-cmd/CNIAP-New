@@ -1,11 +1,11 @@
 import asyncio
 import secrets
 import string
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from ipaddress import AddressValueError, ip_address
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import func, or_, text
+from sqlalchemy import bindparam, func, or_, text
 from sqlalchemy.exc import SQLAlchemyError as SAError
 from sqlmodel import select
 from structlog import get_logger
@@ -15,7 +15,12 @@ from app.core.config import settings
 from app.domains.observability.models.monitoring_model import DeviceStatus
 from app.domains.observability.services.zabbix_rpc_service import zabbix_rpc_service
 from app.domains.radius.models.radius_models import Nas
-from app.domains.radius.schemas.nas import NasCreate, NasUpdate
+from app.domains.radius.schemas.nas import (
+    NasCreate,
+    NasFlowPeer,
+    NasFlowSummary,
+    NasUpdate,
+)
 from app.domains.topology.models.topology import Rack, Site
 from app.security.encryption import field_encryption
 from app.services.base import CRUDBase
@@ -94,7 +99,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         if not row:
             return None
 
-        return await self._overlay_telemetry(row["Nas"], row, session=session)
+        nas = await self._overlay_telemetry(row["Nas"], row, session=session)
+        await self._apply_telemetry_channels(session, [nas])
+        return nas
 
     async def get_multi_with_total(
         self,
@@ -160,6 +167,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             self._overlay_telemetry(row["Nas"], row, session=session) for row in rows
         ]
         items = list(await asyncio.gather(*tasks))
+        await self._apply_telemetry_channels(session, items)
 
         # [DIAGNOSTIC] Check first item type
         if items:
@@ -181,6 +189,19 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         """Retrieve multiple records with telemetry overlay."""
         items, _ = await self.get_multi_with_total(session, skip=skip, limit=limit)
         return items
+
+    @staticmethod
+    def _snmp_telemetry_db_index() -> int:
+        """Select Rust SNMP telemetry by default with an explicit staging rollback."""
+        if settings.NAS_SNMP_TELEMETRY_SOURCE == "go_legacy":
+            return settings.REDIS_DB_GO
+        return settings.REDIS_DB_RUST
+
+    @staticmethod
+    def _snmp_telemetry_source() -> str:
+        if settings.NAS_SNMP_TELEMETRY_SOURCE == "go_legacy":
+            return "go_legacy_snmp"
+        return "rust_snmp"
 
     async def get_nas_telemetry_summary(self, session: AsyncSession) -> dict[str, Any]:
         """Aggregate telemetry data for all monitored devices from Redis/DB.
@@ -210,47 +231,25 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         latency_count = 0
 
         if monitored_ids and cache.redis:
-            # 2. Query telemetry cache from DB2 (Rust Engine primary) in bulk using Redis Pipeline
+            # [2026-05-21] Codex
+            # CHANGE  : Read telemetry summary from Rust Redis state only.
+            # REASON  : Rust is the target SNMP telemetry source of truth; Go cache fallback
+            #           would keep cutover status dependent on the retired runtime path.
+            # IMPACT  : NAS telemetry summary, SNMP source selection.
+            # REF     : NAS-RUST-TELEMETRY-CUTOVER
+            # 2. Query telemetry cache from DB2 (Rust Engine) in bulk.
             try:
                 # Get a dedicated target client for DB 2
-                target_redis_db2 = await cache._get_target_redis(settings.REDIS_DB_RUST)
-                target_redis_db1 = await cache._get_target_redis(settings.REDIS_DB_GO)
+                target_redis_db2 = await cache._get_target_redis(self._snmp_telemetry_db_index())
 
                 if target_redis_db2:
                     keys = [f"telemetry:nas:{nid}:state" for nid in monitored_ids]
-                    # We can use Pipeline or simple MGET
                     import json
 
-                    # Fetch from Rust DB (DB 2) first
                     vals_db2 = await target_redis_db2.mget(keys)
 
-                    # Fetch from Go DB (DB 1) for those missing in DB 2
-                    db1_fallback_keys = []
-                    db1_fallback_indices = []
-
-                    for idx, val in enumerate(vals_db2):
-                        if not val:
-                            db1_fallback_keys.append(keys[idx])
-                            db1_fallback_indices.append(idx)
-
-                    vals_db1 = []
-                    if db1_fallback_keys and target_redis_db1:
-                        vals_db1 = await target_redis_db1.mget(db1_fallback_keys)
-
-                    # [2026-05-18] engineer@sistem.id
-                    # CHANGE  : Added strict=True to zip() call
-                    # REASON  : Comply with ruff B905 lint check to prevent potential mismatch in telemetry fallback merges
-                    # IMPACT  : Redis telemetry aggregation fallback phase
-                    # REF     : none
-                    # Merge DB1 fallbacks back into the main list
-                    merged_vals = list(vals_db2)
-                    for fallback_idx, val in zip(
-                        db1_fallback_indices, vals_db1, strict=True,
-                    ):
-                        merged_vals[fallback_idx] = val
-
                     # Process telemetry dicts
-                    for val_str in merged_vals:
+                    for val_str in vals_db2:
                         if not val_str:
                             offline += 1
                             continue
@@ -287,8 +286,6 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 # Close temp connections if created
                 if target_redis_db2 is not cache.redis and target_redis_db2 is not None:
                     await target_redis_db2.close()
-                if target_redis_db1 is not cache.redis and target_redis_db1 is not None:
-                    await target_redis_db1.close()
             except Exception as e:
                 logger.exception("nas.telemetry_summary.redis_failed", error=str(e))
                 # Fallback to DB stats
@@ -317,6 +314,255 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "failed_auth": 0,
         }
 
+    async def get_flow_summary(
+        self,
+        session: AsyncSession,
+        nas_id: int,
+        hours: int = 24,
+    ) -> NasFlowSummary | None:
+        """Return aggregate Rust flow telemetry for one NAS."""
+        nas_result = await session.execute(select(Nas.id, Nas.nasname).where(Nas.id == nas_id))
+        nas_row = nas_result.first()
+        if not nas_row:
+            return None
+
+        cutoff = datetime.now(UTC) - timedelta(hours=hours)
+        summary = NasFlowSummary(
+            nas_id=nas_id,
+            exporter=str(nas_row.nasname),
+            window_hours=hours,
+            state="inactive",
+            reason="no_flow_sample",
+        )
+        totals_query = text("""
+            SELECT
+                MAX(time) AS latest_seen,
+                COALESCE(SUM(bytes), 0)::bigint AS bytes,
+                COALESCE(SUM(packets), 0)::bigint AS packets,
+                COALESCE(SUM(flow_count), 0)::bigint AS flows
+            FROM flow_stats_1min
+            WHERE device_id = :nas_id AND time >= :cutoff
+        """)
+        peer_query = """
+            SELECT {peer_column}::text AS ip,
+                   COALESCE(SUM(bytes), 0)::bigint AS bytes,
+                   COALESCE(SUM(packets), 0)::bigint AS packets,
+                   COALESCE(SUM(flow_count), 0)::bigint AS flows
+            FROM flow_stats_1min
+            WHERE device_id = :nas_id AND time >= :cutoff
+            GROUP BY {peer_column}
+            ORDER BY bytes DESC
+            LIMIT 5
+        """
+
+        try:
+            totals = (
+                await session.execute(totals_query, {"nas_id": nas_id, "cutoff": cutoff})
+            ).mappings().first()
+            if totals:
+                summary.latest_seen = totals["latest_seen"]
+                summary.bytes = int(totals["bytes"] or 0)
+                summary.packets = int(totals["packets"] or 0)
+                summary.flows = int(totals["flows"] or 0)
+            if summary.latest_seen:
+                channel = self._sample_channel(
+                    summary.latest_seen,
+                    source="rust_flow_aggregate",
+                    stale_after=timedelta(minutes=5),
+                    missing_reason="no_flow_sample",
+                )
+                summary.state = channel["state"]
+                summary.reason = channel["reason"]
+
+            for column, target in (("src_ip", "top_sources"), ("dst_ip", "top_destinations")):
+                rows = (
+                    await session.execute(
+                        text(peer_query.format(peer_column=column)),
+                        {"nas_id": nas_id, "cutoff": cutoff},
+                    )
+                ).mappings().all()
+                setattr(
+                    summary,
+                    target,
+                    [
+                        NasFlowPeer(
+                            ip=str(row["ip"]),
+                            bytes=int(row["bytes"] or 0),
+                            packets=int(row["packets"] or 0),
+                            flows=int(row["flows"] or 0),
+                        )
+                        for row in rows
+                    ],
+                )
+            return summary
+        except SAError as e:
+            logger.warning("nas.flow_summary.query_failed", nas_id=nas_id, error=str(e))
+            summary.state = "unknown"
+            summary.reason = "flow_summary_unavailable"
+            return summary
+
+    async def _apply_telemetry_channels(
+        self,
+        session: AsyncSession,
+        nas_items: list[Nas],
+    ) -> None:
+        """Attach batch-loaded protocol states to NAS objects for API serialization."""
+        if not nas_items:
+            return
+
+        nas_ids = tuple(int(nas.id) for nas in nas_items if nas.id is not None)
+        nas_names = tuple(nas.nasname for nas in nas_items)
+        flow_seen: dict[int, datetime] = {}
+        dns_seen: dict[str, datetime] = {}
+
+        if not nas_ids:
+            return
+
+        try:
+            flow_rows = (
+                await asyncio.wait_for(
+                    session.execute(
+                        text("""
+                            SELECT device_id, MAX(time) AS last_seen
+                            FROM flow_stats_1min
+                            WHERE device_id IN :nas_ids
+                            GROUP BY device_id
+                        """).bindparams(bindparam("nas_ids", expanding=True)),
+                        {"nas_ids": nas_ids},
+                    ),
+                    timeout=2.5,
+                )
+            ).mappings().all()
+            flow_seen = {int(row["device_id"]): row["last_seen"] for row in flow_rows}
+        except (SAError, TimeoutError) as e:
+            logger.warning(
+                "nas.telemetry_channels.flow_query_failed",
+                error=str(e),
+                error_type=type(e).__name__,
+            )
+
+        try:
+            dns_rows = (
+                await asyncio.wait_for(
+                    session.execute(
+                        text("""
+                            SELECT nas_ip::text AS nas_ip, MAX(timestamp) AS last_seen
+                            FROM traffic_dns_logs
+                            WHERE nas_ip::text IN :nas_names
+                            GROUP BY nas_ip::text
+                        """).bindparams(bindparam("nas_names", expanding=True)),
+                        {"nas_names": nas_names},
+                    ),
+                    timeout=2.5,
+                )
+            ).mappings().all()
+            dns_seen = {str(row["nas_ip"]): row["last_seen"] for row in dns_rows}
+        except (SAError, TimeoutError) as e:
+            logger.warning(
+                "nas.telemetry_channels.dns_query_failed",
+                error=str(e),
+                error_type=type(e).__name__,
+            )
+
+        for nas in nas_items:
+            disabled = not bool(nas.is_enabled)
+            snmp_last_seen = getattr(nas, "last_seen", None)
+            radius_last_seen = getattr(nas, "last_radius_seen", None)
+            channels = {
+                "snmp": self._activity_channel(
+                    bool(getattr(nas, "is_snmp_active", False)),
+                    snmp_last_seen,
+                    source=self._snmp_telemetry_source(),
+                    stale_after=timedelta(minutes=5),
+                    missing_reason="no_snmp_sample",
+                    inactive_reason="snmp_poll_inactive",
+                    disabled=disabled,
+                ),
+                "flow": self._sample_channel(
+                    flow_seen.get(int(nas.id)) if nas.id is not None else None,
+                    source="rust_flow_aggregate",
+                    stale_after=timedelta(minutes=5),
+                    missing_reason="no_flow_sample",
+                    disabled=disabled,
+                ),
+                "dns": self._sample_channel(
+                    dns_seen.get(nas.nasname),
+                    source="rust_dns_syslog",
+                    stale_after=timedelta(minutes=15),
+                    missing_reason="no_dns_sample",
+                    disabled=disabled,
+                ),
+                "radius": self._activity_channel(
+                    bool(getattr(nas, "is_radius_active", False)),
+                    radius_last_seen,
+                    source="freeradius",
+                    stale_after=timedelta(minutes=10),
+                    missing_reason="no_radius_sample",
+                    inactive_reason="radius_inactive",
+                    disabled=disabled,
+                ),
+            }
+            nas.__dict__["telemetry_channels"] = channels
+
+    @staticmethod
+    def _sample_channel(
+        last_seen: datetime | str | None,
+        *,
+        source: str,
+        stale_after: timedelta,
+        missing_reason: str,
+        disabled: bool = False,
+    ) -> dict[str, Any]:
+        if disabled:
+            return {"state": "inactive", "last_seen": None, "reason": "nas_disabled", "source": source}
+        if not last_seen:
+            return {"state": "inactive", "last_seen": None, "reason": missing_reason, "source": source}
+        if isinstance(last_seen, str):
+            try:
+                normalized = last_seen.replace("Z", "+00:00")
+                last_seen = datetime.fromisoformat(normalized)
+            except ValueError:
+                return {
+                    "state": "inactive",
+                    "last_seen": None,
+                    "reason": "invalid_timestamp",
+                    "source": source,
+                }
+        seen = last_seen if last_seen.tzinfo else last_seen.replace(tzinfo=UTC)
+        stale = datetime.now(UTC) - seen > stale_after
+        return {
+            "state": "stale" if stale else "healthy",
+            "last_seen": seen,
+            "reason": "stale_sample" if stale else None,
+            "source": source,
+        }
+
+    @classmethod
+    def _activity_channel(
+        cls,
+        active: bool,
+        last_seen: datetime | None,
+        *,
+        source: str,
+        stale_after: timedelta,
+        missing_reason: str,
+        inactive_reason: str,
+        disabled: bool = False,
+    ) -> dict[str, Any]:
+        sampled = cls._sample_channel(
+            last_seen,
+            source=source,
+            stale_after=stale_after,
+            missing_reason=missing_reason,
+            disabled=disabled,
+        )
+        if disabled or active:
+            return sampled
+        if sampled["state"] == "healthy":
+            sampled["state"] = "degraded"
+        sampled["reason"] = inactive_reason
+        return sampled
+
     async def _overlay_telemetry(
         self,
         nas_obj: Nas,
@@ -330,14 +576,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         CHANGE  : Added session support and asset persistence logic.
         REASON  : User requested permanent storage of discovered MAC/Firmware.
         """
-        # [TELEMETRY] Overlay real-time data from Go Engine (via RPC service)
-        # [2026-05-10] engineer@sistem.id
-        # CHANGE  : Use nas_id instead of nasname for telemetry lookup
-        # REASON  : Consistency with Go SNMP poller and unified Redis schema
-        raw_tel = await zabbix_rpc_service.get_nas_telemetry(nas_obj.id)
-        if not raw_tel:
-            # Fallback to nasname (IP) for transitional support
-            raw_tel = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname) or {}
+        # [2026-05-21] Codex
+        # CHANGE  : Prefer Rust-owned telemetry state for NAS overlays.
+        # REASON  : SNMP runtime status is now owned by the Rust data plane; NAS reads
+        #           must not trigger Go/Zabbix polling fallbacks during Rust cutover.
+        # IMPACT  : NAS list/detail telemetry source and SNMP frontend state.
+        # REF     : NAS-RUST-TELEMETRY-CUTOVER
+        raw_tel = await cache.get(
+            f"telemetry:nas:{nas_obj.id}:state",
+            db_index=self._snmp_telemetry_db_index(),
+        )
+        if not isinstance(raw_tel, dict):
+            raw_tel = {}
 
         # 1. Start with Database Fallbacks (from DeviceStatus join)
         # [2026-05-19] engineer@sistem.id
@@ -410,55 +660,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                                 tel_data[target_key] = None
                             else:
                                 tel_data[target_key] = type_cast(val)
-                    except ValueError, TypeError:
+                    except (ValueError, TypeError):
                         pass
 
-        # 2.5 [REALTIME ENRICHMENT] Fetch high-fidelity data from Zabbix
-        # Frequency Control:
-        # - Metrics (CPU/RAM): Every 60 seconds
-        # - Assets (MAC/Firmware): Every 7 days OR if missing OR if force_assets=True
-
-        tel_data.get("last_seen")
-        now = datetime.now(UTC)
-
-        # Check if assets need update
-        last_asset_sync_str = nas_obj.extra_data.get("last_asset_sync")
-        last_asset_sync = (
-            datetime.fromisoformat(last_asset_sync_str) if last_asset_sync_str else None
-        )
-
-        needs_assets = (
-            force_assets
-            or not last_asset_sync
-            or (now - last_asset_sync).days >= 7
-            or not nas_obj.management_mac
-            or "11:22:33" in (nas_obj.management_mac or "")
-        )
-
-        # 1. Enrichment from DeviceStatus Join (Already in 'row')
-        # [2026-05-11] engineer@sistem.id
-        # CHANGE  : Removed redundant session.execute() on the same AsyncSession.
-        # REASON  : AsyncSession is not concurrent-safe; gather() was causing IllegalStateError.
-        # IMPACT  : Fixed 'Failed to synchronize infrastructure registry' error in UI.
-        pass  # All data from db_status is already in tel_data from 'row' mapping.
-
-        # 2. Fallback / Enrichment from Zabbix (Slow Path)
-        # If DB data is missing, stale, or incomplete, we call Zabbix
-        if (
-            not tel_data.get("mac_address")
-            or not tel_data.get("last_seen")
-            or needs_assets
-        ):
-            # Trigger immediate poll if data is missing or assets are requested
-            await zabbix_rpc_service.trigger_poll(nas_obj.nasname)
-
-            # Try reading from Redis (populated by Go Engine periodic polling)
-            zbx_data = await zabbix_rpc_service.get_nas_telemetry(nas_obj.id)
-            if not zbx_data:
-                zbx_data = await zabbix_rpc_service.get_nas_telemetry(nas_obj.nasname)
-
-            if zbx_data:
-                tel_data.update(zbx_data)
+        # Rust is the live SNMP source. Persistent asset refresh and optional
+        # Zabbix exports stay on explicit sync paths instead of NAS read paths.
 
         # [2026-05-19] engineer@sistem.id
         # CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen cleanup for disabled devices.

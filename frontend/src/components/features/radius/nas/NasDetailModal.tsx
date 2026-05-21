@@ -38,6 +38,8 @@ import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { NasDnsForensics } from './NasDnsForensics';
 import { type NasRow } from '../nas-inventory.types';
+import { discoverNasInterfaces } from '@/services/radius-api';
+import type { NasTelemetryChannel } from '@/types';
 import { NasOperationalEvents } from './NasOperationalEvents';
 import {
     Tooltip,
@@ -51,7 +53,7 @@ import {
 } from './nas-inventory.utils';
 import { formatTime } from '@/lib/formatters';
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
-import { useNasAnalytics, useCoAMetrics, useAdvancedBandwidthAnalytics } from '@/hooks/useRadiusData';
+import { useNasAnalytics, useNasFlowSummary, useCoAMetrics, useAdvancedBandwidthAnalytics } from '@/hooks/useRadiusData';
 import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
 import { type AdvancedBandwidthReport, type AdvancedBandwidthSeries } from '@/services/zabbix-api';
 
@@ -88,6 +90,31 @@ function TechnicalRow({ label, value, status, tooltip }: { label: string; value:
             >
                 {value}
             </span>
+        </div>
+    );
+}
+
+function TelemetryChannelPlate({ label, channel }: { label: string; channel?: NasTelemetryChannel }) {
+    const state = channel?.state || 'unknown';
+    return (
+        <div className="p-2.5 border border-zinc-900 bg-black/30 rounded min-h-[66px]">
+            <div className="flex items-center justify-between gap-2">
+                <span className="text-[9px] font-black tracking-tight text-zinc-500">{label}</span>
+                <span className={cn(
+                    'px-1.5 py-0.5 text-[8px] font-black border rounded-[2px]',
+                    state === 'healthy' && 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10',
+                    state === 'degraded' && 'text-amber-400 border-amber-500/25 bg-amber-500/10',
+                    state === 'stale' && 'text-sky-400 border-sky-500/25 bg-sky-500/10',
+                    state === 'inactive' && 'text-zinc-500 border-zinc-700/40 bg-zinc-800/30',
+                    state === 'unknown' && 'text-rose-400 border-rose-500/25 bg-rose-500/10',
+                )}>
+                    {state}
+                </span>
+            </div>
+            <div className="mt-2 text-[9px] font-bold text-zinc-400 truncate" title={channel?.reason || channel?.source || 'unknown'}>
+                {channel?.last_seen ? formatTime(channel.last_seen) : channel?.reason || 'No sample'}
+            </div>
+            <div className="text-[8px] font-medium text-zinc-600 truncate">{channel?.source || 'unknown source'}</div>
         </div>
     );
 }
@@ -210,7 +237,26 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     }, [liveNas]);
 
     const { data: analytics } = useNasAnalytics(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0);
+    const { data: flowSummary } = useNasFlowSummary(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 24);
     const { data: coaMetrics } = useCoAMetrics(24);
+    const [isDiscoveringInterfaces, setIsDiscoveringInterfaces] = React.useState(false);
+    const [interfaceDiscoveryMessage, setInterfaceDiscoveryMessage] = React.useState<string | null>(null);
+
+    const handleDiscoverInterfaces = React.useCallback(async () => {
+        if (!liveNas?.id || isDiscoveringInterfaces) return;
+        setIsDiscoveringInterfaces(true);
+        setInterfaceDiscoveryMessage(null);
+        try {
+            const result = await discoverNasInterfaces(liveNas.id);
+            setInterfaceDiscoveryMessage(
+                `Rust discovered ${result.discovered.length} interfaces. ${result.created_count} new monitors created, ${result.skipped_count} already tracked.`,
+            );
+        } catch (error) {
+            setInterfaceDiscoveryMessage(error instanceof Error ? error.message : 'Rust interface discovery failed.');
+        } finally {
+            setIsDiscoveringInterfaces(false);
+        }
+    }, [isDiscoveringInterfaces, liveNas?.id]);
 
     const sortedInterfaces = React.useMemo(() => {
         const list = [...(liveNas?.interfaces || [])];
@@ -541,7 +587,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             <div className="space-y-1">
                                                 <h5 className="text-[10px] font-black text-emerald-500 uppercase tracking-wider">SNMPv3 Secure USM Mode</h5>
                                                 <p className="text-[10px] font-bold text-zinc-400 leading-normal tracking-tight">
-                                                    Telemetry is being ingested via <span className="text-zinc-200">Zabbix Hardened Pipeline</span>. 
+                                                    Telemetry is being ingested via the <span className="text-zinc-200">Rust SNMP data plane</span>.
                                                     Authentication and Privacy protocols (AuthPriv) are active for this target.
                                                 </p>
                                             </div>
@@ -559,6 +605,16 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         <TechnicalRow label="Telemetry Sync" value={liveNas.last_seen ? formatTime(liveNas.last_seen) : '---'} />
                                         <TechnicalRow label="Identity IP" value={liveNas.nasname} />
                                         <TechnicalRow label="Infrastructure Vendor" value={liveNas.vendor || 'Generic'} />
+                                    </div>
+
+                                    <div className="space-y-2 pt-4 border-t border-zinc-900">
+                                        <span className="text-[11px] font-bold text-zinc-400">Telemetry Channels</span>
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                            <TelemetryChannelPlate label="SNMP" channel={liveNas.telemetry_channels?.snmp} />
+                                            <TelemetryChannelPlate label="Flow" channel={liveNas.telemetry_channels?.flow} />
+                                            <TelemetryChannelPlate label="DNS" channel={liveNas.telemetry_channels?.dns} />
+                                            <TelemetryChannelPlate label="RADIUS" channel={liveNas.telemetry_channels?.radius} />
+                                        </div>
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-x-12 gap-y-2 pt-4 border-t border-zinc-900">
@@ -606,7 +662,12 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         )}
                                     </div>
 
-                                    {/* [2026-05-16] Antigravity — GAP-2: SNMP Configuration & Zabbix Status block */}
+                                    {/* [2026-05-21] Codex
+                                        CHANGE  : Present Rust as the NAS SNMP polling source of truth.
+                                        REASON  : Zabbix may remain an observability sink, but the NAS drilldown
+                                                  must not imply it owns SNMP runtime telemetry after cutover.
+                                        IMPACT  : NAS detail SNMP status copy and rollback clarity.
+                                        REF     : NAS-RUST-TELEMETRY-CUTOVER */}
                                     <div className="space-y-2 pt-4 border-t border-zinc-900">
                                         <div className="flex items-center justify-between mb-1">
                                             <span className="text-[11px] font-bold text-zinc-400">SNMP Configuration</span>
@@ -623,8 +684,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             <TechnicalRow label="SNMP Port" value={String(liveNas.snmp_port || 161)} />
                                             <TechnicalRow
                                                 label="Polling Engine"
-                                                value={liveNas.snmp_version === 'v3' ? 'Zabbix (USM)' : 'Rust Engine'}
-                                                status={liveNas.snmp_version === 'v3' ? 'success' : undefined}
+                                                value="Rust Engine"
+                                                status="success"
                                             />
                                             <TechnicalRow
                                                 label="Polling Interval"
@@ -651,10 +712,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                         status={liveNas.snmp_priv_protocol ? 'success' : 'danger'}
                                                     />
                                                     <TechnicalRow
-                                                        label="Zabbix Host ID"
-                                                        value={liveNas.zabbix_host_id || '⚠ Not Registered'}
+                                                        label="Zabbix Sink Host ID"
+                                                        value={liveNas.zabbix_host_id || 'Not Registered'}
                                                         status={liveNas.zabbix_host_id ? 'success' : 'warning'}
-                                                        tooltip="Zabbix host registration ID — present means Zabbix pipeline is active"
+                                                        tooltip="Optional Zabbix observability sink registration; Rust owns NAS SNMP telemetry."
                                                     />
                                                 </>
                                             )}
@@ -717,7 +778,20 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             <div className="flex items-center gap-2">
                                                 <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Active Interfaces</h4>
                                             </div>
+                                            <button
+                                                type="button"
+                                                onClick={handleDiscoverInterfaces}
+                                                disabled={isDiscoveringInterfaces}
+                                                className="px-2 py-1 text-[9px] font-black text-sky-400 border border-sky-500/25 bg-sky-500/10 rounded-[2px] hover:bg-sky-500/20 disabled:opacity-50"
+                                            >
+                                                {isDiscoveringInterfaces ? 'Discovering...' : 'Discover via Rust'}
+                                            </button>
                                         </div>
+                                        {interfaceDiscoveryMessage && (
+                                            <div className="text-[9px] font-bold text-zinc-400 border border-zinc-900 bg-black/30 px-2 py-1.5 rounded">
+                                                {interfaceDiscoveryMessage}
+                                            </div>
+                                        )}
                                         <div className="bg-[#0c0c0e] border border-zinc-900 overflow-hidden rounded">
                                             <DataTable
                                                 data={sortedInterfaces}
@@ -819,6 +893,44 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between px-1">
+                                            <h4 className="text-[11.5px] font-bold text-zinc-400">Rust Flow Summary</h4>
+                                            <a
+                                                href={`/traffic?nas=${encodeURIComponent(liveNas.nasname)}`}
+                                                className="text-[9px] font-black text-sky-400 hover:text-sky-300"
+                                            >
+                                                Traffic drilldown
+                                            </a>
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <div className="p-3 border border-zinc-900 bg-black/30 rounded">
+                                                <span className="block text-[8px] font-black text-zinc-600">Window bytes</span>
+                                                <span className="text-sm font-black text-zinc-100 tabular-nums">{flowSummary ? formatBytes(flowSummary.bytes) : '---'}</span>
+                                            </div>
+                                            <div className="p-3 border border-zinc-900 bg-black/30 rounded">
+                                                <span className="block text-[8px] font-black text-zinc-600">Aggregated flows</span>
+                                                <span className="text-sm font-black text-zinc-100 tabular-nums">{flowSummary?.flows.toLocaleString() || '---'}</span>
+                                            </div>
+                                            <div className="p-3 border border-zinc-900 bg-black/30 rounded">
+                                                <span className="block text-[8px] font-black text-zinc-600">Latest flow</span>
+                                                <span className="text-[10px] font-black text-zinc-300">{flowSummary?.latest_seen ? formatTime(flowSummary.latest_seen) : flowSummary?.reason || 'No sample'}</span>
+                                            </div>
+                                        </div>
+                                        <div className="border border-zinc-900 bg-black/30 rounded p-3">
+                                            <span className="block text-[8px] font-black text-zinc-600 mb-2">Top destinations</span>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {(flowSummary?.top_destinations || []).length === 0 ? (
+                                                    <span className="text-[9px] font-bold text-zinc-500">No flow aggregate for this NAS window.</span>
+                                                ) : flowSummary?.top_destinations.map(peer => (
+                                                    <span key={peer.ip} className="px-2 py-1 text-[9px] font-bold text-zinc-300 bg-zinc-900/60 border border-zinc-800 rounded-[2px]">
+                                                        {peer.ip} / {formatBytes(peer.bytes)}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                        <div className="flex items-center justify-between px-1">
                                             <h4 className="text-[11.5px] font-bold text-zinc-400">Throughput & SLA Analytics</h4>
                                             <div className="flex items-center gap-2 px-2 py-0.5 bg-emerald-500/5 border border-emerald-500/10 rounded-[2px]">
                                                 <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
@@ -885,7 +997,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             />
                                             <TechnicalRow
                                                 label="Monitoring"
-                                                value={liveNas.is_monitored ? 'Zabbix Active' : 'Not Monitored'}
+                                                value={liveNas.is_monitored ? 'Rust Telemetry Enabled' : 'Not Monitored'}
                                                 status={liveNas.is_monitored ? 'success' : 'warning'}
                                             />
                                             <TechnicalRow

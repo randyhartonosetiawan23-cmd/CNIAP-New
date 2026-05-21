@@ -111,6 +111,7 @@ impl IpfixCollector {
 
                     // Parse IPFIX header (16 bytes minimum)
                     if size < 16 {
+                        crate::metrics::inc_ipfix_invalid_packets();
                         warn!("IPFIX packet too small from {}: {} bytes", peer, size);
                         continue;
                     }
@@ -124,6 +125,7 @@ impl IpfixCollector {
                     let version = u16::from_be_bytes([data[0], data[1]]);
 
                     if version != 10 {
+                        crate::metrics::inc_ipfix_invalid_packets();
                         warn!("Unsupported IPFIX version {} from {}", version, peer);
                         continue;
                     }
@@ -334,6 +336,7 @@ impl IpfixCollector {
                                         );
                                     }
                                 } else {
+                                    crate::metrics::inc_ipfix_template_misses();
                                     debug!(
                                         target: "ipfix",
                                         "No template {} cached for data set",

@@ -38,7 +38,7 @@ permissions:
   checks: write
 
 env:
-  PYTHON_VERSION: "3.14.4"
+  PYTHON_VERSION: "3.14.5"
   POETRY_VERSION: "1.8.3"
   NODE_VERSION: "22"
   PNPM_VERSION: "9"

@@ -174,6 +174,32 @@ class NasPortStatsResponse(SQLModel):
     timestamp: datetime
 
 
+# [2026-05-21] Codex
+# CHANGE  : Add typed Rust interface discovery result models.
+# REASON  : Backend persists only validated live discovery results for NAS UI.
+# IMPACT  : NAS interface API and discovery frontend feedback.
+# REF     : NAS-RUST-INTERFACE-DISCOVERY
+class DiscoveredNasInterface(SQLModel):
+    """SNMP discovery result emitted by the Rust data plane."""
+
+    interface_index: int
+    interface_name: str
+    interface_alias: str | None = None
+    if_speed_bps: int | None = None
+
+
+class NasInterfaceDiscoveryResult(SQLModel):
+    """Persisted discovery outcome returned to the NAS frontend."""
+
+    nas_id: int
+    nas_name: str
+    discovered: list[DiscoveredNasInterface]
+    created_count: int
+    skipped_count: int
+    timestamp: datetime
+    error: str | None = None
+
+
 class PortAnalyticsDataPoint(SQLModel):
     """Historical aggregated data point for interface analytics."""
     timestamp: datetime

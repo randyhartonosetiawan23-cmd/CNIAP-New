@@ -108,8 +108,12 @@ impl SyslogService {
                                         syslog_severity: None,
                                     };
 
-                                    let _ = tx.send(log).await;
+                                    if tx.send(log).await.is_err() {
+                                        crate::metrics::inc_dns_queue_drops();
+                                    }
                                 }
+                            } else {
+                                crate::metrics::inc_dns_parse_errors();
                             }
                         }
 
@@ -151,6 +155,7 @@ impl SyslogService {
                     batch.push(log);
                     if batch.len() >= batch_size {
                         if let Err(e) = Self::flush_batch(&pool, &mut batch).await {
+                            crate::metrics::inc_dns_write_errors();
                             error!("Failed to flush DNS logs: {}", e);
                         }
                     }
@@ -158,6 +163,7 @@ impl SyslogService {
                 _ = interval.tick() => {
                     if !batch.is_empty() {
                         if let Err(e) = Self::flush_batch(&pool, &mut batch).await {
+                            crate::metrics::inc_dns_write_errors();
                             error!("Failed to flush DNS logs (interval): {}", e);
                         }
                     }

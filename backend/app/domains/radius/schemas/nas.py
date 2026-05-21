@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from pydantic import (
     BaseModel,
@@ -536,6 +536,78 @@ class NasUpdate(BaseModel):
 # ============================================================================
 
 
+# [2026-05-21] Codex
+# CHANGE  : Add normalized NAS telemetry channel and flow summary contracts.
+# REASON  : NAS list/detail must consume one backend-owned shape for Rust SNMP,
+#           flow, DNS, and RADIUS state instead of ad hoc optional fields.
+# IMPACT  : NAS API schema and frontend telemetry contracts.
+# REF     : NAS-RUST-TELEMETRY-CONTRACT
+TelemetryChannelState = Literal["healthy", "degraded", "stale", "inactive", "unknown"]
+
+
+class NasTelemetryChannel(BaseModel):
+    """Normalized health view for one NAS telemetry source."""
+
+    state: TelemetryChannelState = "unknown"
+    last_seen: datetime | None = None
+    reason: str | None = None
+    source: str
+
+
+class NasTelemetryChannels(BaseModel):
+    """Protocol-level telemetry view consumed by NAS inventory and detail UIs."""
+
+    snmp: NasTelemetryChannel = Field(
+        default_factory=lambda: NasTelemetryChannel(
+            source="rust_snmp",
+            reason="no_snmp_sample",
+        ),
+    )
+    flow: NasTelemetryChannel = Field(
+        default_factory=lambda: NasTelemetryChannel(
+            source="rust_flow_aggregate",
+            reason="no_flow_sample",
+        ),
+    )
+    dns: NasTelemetryChannel = Field(
+        default_factory=lambda: NasTelemetryChannel(
+            source="rust_dns_syslog",
+            reason="no_dns_sample",
+        ),
+    )
+    radius: NasTelemetryChannel = Field(
+        default_factory=lambda: NasTelemetryChannel(
+            source="freeradius",
+            reason="no_radius_sample",
+        ),
+    )
+
+
+class NasFlowPeer(BaseModel):
+    """Flow aggregate entry for a NAS-side peer drilldown."""
+
+    ip: str
+    bytes: int = 0
+    packets: int = 0
+    flows: int = 0
+
+
+class NasFlowSummary(BaseModel):
+    """Aggregated flow read model for the NAS analytics drilldown."""
+
+    nas_id: int
+    exporter: str
+    window_hours: int
+    state: TelemetryChannelState = "unknown"
+    latest_seen: datetime | None = None
+    bytes: int = 0
+    packets: int = 0
+    flows: int = 0
+    top_sources: list[NasFlowPeer] = Field(default_factory=list)
+    top_destinations: list[NasFlowPeer] = Field(default_factory=list)
+    reason: str | None = None
+
+
 class NasRead(NasBase):
     """Representasi NAS untuk response API.
 
@@ -614,6 +686,10 @@ class NasRead(NasBase):
     # IMPACT  : radius_nas_schema, frontend_interface_registry
     interfaces: list[dict[str, Any]] | None = Field(
         default=None, description="Granular real-time per-port interfaces telemetry.",
+    )
+    telemetry_channels: NasTelemetryChannels = Field(
+        default_factory=NasTelemetryChannels,
+        description="Normalized SNMP, flow, DNS, and RADIUS telemetry source states.",
     )
 
     # Connectivity

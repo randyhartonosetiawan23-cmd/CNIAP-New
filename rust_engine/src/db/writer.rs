@@ -120,7 +120,7 @@ impl FlowWriter {
         }
 
         let insert_prefix = format!(
-            "INSERT INTO {} (time, src_ip, dst_ip, src_port, dst_port, protocol, bytes, packets, device_id) ",
+            "INSERT INTO {} (time, src_ip, dst_ip, src_port, dst_port, protocol, bytes, packets, flow_count, device_id) ",
             table
         );
         let mut query_builder: sqlx::QueryBuilder<sqlx::Postgres> =
@@ -136,6 +136,7 @@ impl FlowWriter {
                 .push_bind(key.protocol as i16)
                 .push_bind(flow.bytes as i64)
                 .push_bind(flow.packets as i64)
+                .push_bind(flow.flow_count as i32)
                 .push_bind(flow.nas_id.unwrap_or(0));
         });
 
@@ -164,7 +165,8 @@ impl FlowWriter {
                 protocol SMALLINT NOT NULL,
                 packets BIGINT NOT NULL,
                 bytes BIGINT NOT NULL,
-                flow_count INTEGER NOT NULL DEFAULT 1
+                flow_count INTEGER NOT NULL DEFAULT 1,
+                device_id INTEGER NOT NULL DEFAULT 0
             );
         "#,
         )
@@ -183,12 +185,20 @@ impl FlowWriter {
                 protocol SMALLINT NOT NULL,
                 packets BIGINT NOT NULL,
                 bytes BIGINT NOT NULL,
-                flow_count INTEGER NOT NULL DEFAULT 1
+                flow_count INTEGER NOT NULL DEFAULT 1,
+                device_id INTEGER NOT NULL DEFAULT 0
             );
         "#,
         )
         .execute(&self.pool)
         .await?;
+
+        sqlx::query("ALTER TABLE flow_stats_1min ADD COLUMN IF NOT EXISTS device_id INTEGER NOT NULL DEFAULT 0")
+            .execute(&self.pool)
+            .await?;
+        sqlx::query("ALTER TABLE flow_stats_5min ADD COLUMN IF NOT EXISTS device_id INTEGER NOT NULL DEFAULT 0")
+            .execute(&self.pool)
+            .await?;
 
         // [NEW] Create raw NetFlow logs table (required by NetflowService)
         sqlx::query(
@@ -258,6 +268,7 @@ impl FlowWriter {
             r#"
             CREATE TABLE IF NOT EXISTS traffic_dns_logs (
                 timestamp TIMESTAMPTZ NOT NULL,
+                nas_ip INET,
                 client_ip INET NOT NULL,
                 domain TEXT NOT NULL,
                 query_type VARCHAR(10),
@@ -268,6 +279,10 @@ impl FlowWriter {
         )
         .execute(&self.pool)
         .await?;
+
+        sqlx::query("ALTER TABLE traffic_dns_logs ADD COLUMN IF NOT EXISTS nas_ip INET")
+            .execute(&self.pool)
+            .await?;
 
         // Convert DNS logs to Hypertable
         let _ = sqlx::query(
@@ -290,12 +305,13 @@ impl FlowWriter {
             CREATE MATERIALIZED VIEW IF NOT EXISTS traffic_dns_client_hourly
             WITH (timescaledb.continuous) AS
             SELECT time_bucket('1 hour', timestamp) AS hour,
+                   nas_ip,
                    client_ip,
                    domain,
                    COUNT(*) as hits,
                    MAX(timestamp) as last_access
             FROM traffic_dns_logs
-            GROUP BY hour, client_ip, domain
+            GROUP BY hour, nas_ip, client_ip, domain
             WITH NO DATA;
             "#,
         )

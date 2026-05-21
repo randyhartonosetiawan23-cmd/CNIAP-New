@@ -12,7 +12,7 @@
 use bytes::Bytes;
 use dashmap::DashMap;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -71,6 +71,246 @@ pub struct NasTarget {
     pub auth_password: Option<String>,
     pub priv_protocol: Option<String>,
     pub priv_password: Option<String>,
+}
+
+// [2026-05-21] Codex
+// CHANGE  : Add Rust-owned IF-MIB discovery read model for NAS interface onboarding.
+// REASON  : Backend discovery now persists live Rust discovery results instead of
+//           returning a placeholder or relying on Go/Zabbix poller state.
+// IMPACT  : Rust SNMP API, NAS interface monitoring config, NAS detail UI.
+// REF     : NAS-RUST-INTERFACE-DISCOVERY
+#[derive(Debug, Clone, Serialize)]
+pub struct DiscoveredInterface {
+    pub interface_index: i32,
+    pub interface_name: String,
+    pub interface_alias: Option<String>,
+    pub if_speed_bps: Option<i64>,
+}
+
+#[derive(sqlx::FromRow)]
+struct DiscoveryTarget {
+    nasname: String,
+    snmp_port: Option<i32>,
+    community: Option<String>,
+    snmp_version: Option<String>,
+    snmp_security_name: Option<String>,
+    snmp_auth_protocol: Option<String>,
+    snmp_auth_password: Option<String>,
+    snmp_priv_protocol: Option<String>,
+    snmp_priv_password: Option<String>,
+}
+
+pub async fn discover_interfaces(
+    pool: &sqlx::PgPool,
+    nas_id: i32,
+) -> Result<Vec<DiscoveredInterface>, String> {
+    use async_snmp::{Client, oid};
+
+    let target = sqlx::query_as::<_, DiscoveryTarget>(
+        r#"
+        SELECT nasname, snmp_port, community, snmp_version,
+               snmp_security_name, snmp_auth_protocol, snmp_auth_password,
+               snmp_priv_protocol, snmp_priv_password
+        FROM nas
+        WHERE id = $1 AND is_deleted = false AND is_enabled = true
+        "#,
+    )
+    .bind(nas_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| format!("failed to load NAS discovery target: {}", e))?
+    .ok_or_else(|| "NAS discovery target is unavailable".to_string())?;
+
+    let auth = discovery_auth(&target)?;
+    let target_addr = format!("{}:{}", target.nasname, target.snmp_port.unwrap_or(161));
+    let client = Client::builder(target_addr, auth)
+        .timeout(Duration::from_secs(3))
+        .connect()
+        .await
+        .map_err(|e| format!("failed to connect to SNMP target: {}", e))?;
+
+    let descriptions = client
+        .walk(oid!(1, 3, 6, 1, 2, 1, 2, 2, 1, 2))
+        .map_err(|e| format!("failed to start ifDescr walk: {}", e))?
+        .collect()
+        .await
+        .map_err(|e| format!("failed to walk ifDescr: {}", e))?;
+    let aliases = client
+        .walk(oid!(1, 3, 6, 1, 2, 1, 31, 1, 1, 1, 18))
+        .map_err(|e| format!("failed to start ifAlias walk: {}", e))?
+        .collect()
+        .await
+        .map_err(|e| format!("failed to walk ifAlias: {}", e))?;
+    let high_speeds = client
+        .walk(oid!(1, 3, 6, 1, 2, 1, 31, 1, 1, 1, 15))
+        .map_err(|e| format!("failed to start ifHighSpeed walk: {}", e))?
+        .collect()
+        .await
+        .map_err(|e| format!("failed to walk ifHighSpeed: {}", e))?;
+    let speeds = client
+        .walk(oid!(1, 3, 6, 1, 2, 1, 2, 2, 1, 5))
+        .map_err(|e| format!("failed to start ifSpeed walk: {}", e))?
+        .collect()
+        .await
+        .map_err(|e| format!("failed to walk ifSpeed: {}", e))?;
+
+    let mut interfaces = BTreeMap::<i32, DiscoveredInterface>::new();
+    for varbind in descriptions {
+        if let Some(index) = discovery_oid_index(&varbind.oid.to_string(), "1.3.6.1.2.1.2.2.1.2") {
+            let name = discovery_value_string(&varbind.value);
+            if !name.is_empty() {
+                interfaces.insert(
+                    index,
+                    DiscoveredInterface {
+                        interface_index: index,
+                        interface_name: name,
+                        interface_alias: None,
+                        if_speed_bps: None,
+                    },
+                );
+            }
+        }
+    }
+
+    for varbind in aliases {
+        if let Some(index) =
+            discovery_oid_index(&varbind.oid.to_string(), "1.3.6.1.2.1.31.1.1.1.18")
+        {
+            if let Some(interface) = interfaces.get_mut(&index) {
+                let alias = discovery_value_string(&varbind.value);
+                if !alias.is_empty() {
+                    interface.interface_alias = Some(alias);
+                }
+            }
+        }
+    }
+
+    for varbind in high_speeds {
+        if let Some(index) =
+            discovery_oid_index(&varbind.oid.to_string(), "1.3.6.1.2.1.31.1.1.1.15")
+        {
+            if let Some(interface) = interfaces.get_mut(&index) {
+                interface.if_speed_bps = discovery_value_u64(&varbind.value)
+                    .filter(|speed| *speed > 0)
+                    .map(|speed| speed.saturating_mul(1_000_000) as i64);
+            }
+        }
+    }
+
+    for varbind in speeds {
+        if let Some(index) = discovery_oid_index(&varbind.oid.to_string(), "1.3.6.1.2.1.2.2.1.5") {
+            if let Some(interface) = interfaces.get_mut(&index) {
+                if interface.if_speed_bps.is_none() {
+                    interface.if_speed_bps = discovery_value_u64(&varbind.value)
+                        .filter(|speed| *speed > 0)
+                        .map(|speed| speed as i64);
+                }
+            }
+        }
+    }
+
+    Ok(interfaces.into_values().collect())
+}
+
+fn discovery_auth(target: &DiscoveryTarget) -> Result<async_snmp::Auth, String> {
+    use async_snmp::{Auth, AuthProtocol, PrivProtocol};
+
+    match target
+        .snmp_version
+        .as_deref()
+        .unwrap_or("v2c")
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "v1" | "1" => Ok(Auth::v1(
+            target
+                .community
+                .clone()
+                .unwrap_or_else(|| "public".to_string()),
+        )),
+        "v3" | "3" => {
+            let user = target
+                .snmp_security_name
+                .as_deref()
+                .ok_or_else(|| "SNMPv3 security name is missing".to_string())?;
+            let auth_password = target
+                .snmp_auth_password
+                .as_deref()
+                .ok_or_else(|| "SNMPv3 authentication password is missing".to_string())?;
+            let priv_password = target
+                .snmp_priv_password
+                .as_deref()
+                .ok_or_else(|| "SNMPv3 privacy password is missing".to_string())?;
+            let auth_protocol = match target
+                .snmp_auth_protocol
+                .as_deref()
+                .unwrap_or("sha256")
+                .to_ascii_lowercase()
+                .as_str()
+            {
+                "md5" => AuthProtocol::Md5,
+                "sha" | "sha1" | "sha-1" => AuthProtocol::Sha1,
+                "sha224" => AuthProtocol::Sha224,
+                "sha384" => AuthProtocol::Sha384,
+                "sha512" => AuthProtocol::Sha512,
+                _ => AuthProtocol::Sha256,
+            };
+            let priv_protocol = match target
+                .snmp_priv_protocol
+                .as_deref()
+                .unwrap_or("aes128")
+                .to_ascii_lowercase()
+                .as_str()
+            {
+                "des" => PrivProtocol::Des,
+                "3des" | "des3" => PrivProtocol::Des3,
+                "aes192" | "aes-192" => PrivProtocol::Aes192,
+                "aes256" | "aes-256" => PrivProtocol::Aes256,
+                _ => PrivProtocol::Aes128,
+            };
+            Ok(Auth::usm(user)
+                .auth(auth_protocol, auth_password)
+                .privacy(priv_protocol, priv_password)
+                .into())
+        },
+        _ => Ok(Auth::v2c(
+            target
+                .community
+                .clone()
+                .unwrap_or_else(|| "public".to_string()),
+        )),
+    }
+}
+
+fn discovery_oid_index(oid: &str, prefix: &str) -> Option<i32> {
+    oid.trim_start_matches('.')
+        .strip_prefix(prefix)?
+        .trim_start_matches('.')
+        .split('.')
+        .next()?
+        .parse()
+        .ok()
+}
+
+fn discovery_value_string(value: &async_snmp::Value) -> String {
+    value
+        .as_str()
+        .map(ToString::to_string)
+        .unwrap_or_else(|| match value {
+            async_snmp::Value::OctetString(bytes) => {
+                String::from_utf8_lossy(bytes.as_ref()).to_string()
+            },
+            _ => format!("{:?}", value),
+        })
+}
+
+fn discovery_value_u64(value: &async_snmp::Value) -> Option<u64> {
+    match value {
+        async_snmp::Value::Integer(v) => (*v).try_into().ok(),
+        async_snmp::Value::Counter32(v) | async_snmp::Value::Gauge32(v) => Some((*v).into()),
+        async_snmp::Value::Counter64(v) => Some(*v),
+        _ => None,
+    }
 }
 
 impl SnmpEngineState {
@@ -724,11 +964,13 @@ impl SnmpPollerEngine {
                                         }
                                     },
                                     Err(e) => {
+                                        crate::metrics::inc_snmp_poll_errors();
                                         error!("[snmp_poller] v3 error for {}: {}", target.ip, e)
                                     },
                                 }
                             },
                             Err(e) => {
+                                crate::metrics::inc_snmp_poll_errors();
                                 error!("[snmp_poller] v3 config error for {}: {}", target.ip, e)
                             },
                         }
@@ -780,6 +1022,7 @@ impl SnmpPollerEngine {
                             }
                         }
                     } else {
+                        crate::metrics::inc_snmp_poll_errors();
                         error!(
                             "[snmp_poller] Ephemeral UDP socket bind failed for target {}",
                             target.ip

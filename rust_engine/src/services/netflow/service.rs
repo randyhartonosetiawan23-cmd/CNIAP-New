@@ -195,6 +195,10 @@ impl NetflowService {
                         None
                     };
 
+                    if nas_id.is_none() {
+                        crate::metrics::inc_unknown_flow_exporters();
+                    }
+
                     let mut parsed_flows = Vec::with_capacity(logs.len());
 
                     for log in logs {
@@ -215,8 +219,8 @@ impl NetflowService {
                     }
 
                     // Send to aggregator
-                    if !parsed_flows.is_empty() {
-                        let _ = flow_tx.try_send(parsed_flows);
+                    if !parsed_flows.is_empty() && flow_tx.try_send(parsed_flows).is_err() {
+                        crate::metrics::inc_flow_channel_drops();
                     }
                 },
                 Err(e) => {

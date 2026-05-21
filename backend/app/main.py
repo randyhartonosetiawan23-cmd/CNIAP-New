@@ -80,7 +80,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
 try:
-    # For Python 3.12+, use new_event_loop_policy() instead of install()
+    # For Python 3.14+, use new_event_loop_policy() instead of install()
     import asyncio
 
     import uvloop

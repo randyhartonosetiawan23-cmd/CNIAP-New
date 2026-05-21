@@ -116,6 +116,65 @@ export type RadiusProfileCreate = Omit<RadiusProfile, 'id' | 'created_at' | 'upd
 export type RadiusProfileUpdate = Partial<RadiusProfileCreate>;
 
 // NAS Types
+// [2026-05-21] Codex
+// CHANGE  : Add normalized NAS telemetry, flow summary, and discovery types.
+// REASON  : NAS table/detail consume the backend-owned Rust telemetry contract.
+// IMPACT  : Frontend NAS inventory, detail modal, and traffic drilldown queries.
+// REF     : NAS-RUST-TELEMETRY-CONTRACT
+export type NasTelemetryChannelState = 'healthy' | 'degraded' | 'stale' | 'inactive' | 'unknown';
+
+export interface NasTelemetryChannel {
+    state: NasTelemetryChannelState;
+    last_seen: string | null;
+    reason: string | null;
+    source: string;
+}
+
+export interface NasTelemetryChannels {
+    snmp: NasTelemetryChannel;
+    flow: NasTelemetryChannel;
+    dns: NasTelemetryChannel;
+    radius: NasTelemetryChannel;
+}
+
+export interface NasFlowPeer {
+    ip: string;
+    bytes: number;
+    packets: number;
+    flows: number;
+}
+
+export interface NasFlowSummary {
+    nas_id: number;
+    exporter: string;
+    window_hours: number;
+    state: NasTelemetryChannelState;
+    latest_seen: string | null;
+    bytes: number;
+    packets: number;
+    flows: number;
+    top_sources: NasFlowPeer[];
+    top_destinations: NasFlowPeer[];
+    reason: string | null;
+}
+
+export interface DiscoveredNasInterface {
+    interface_index: number;
+    interface_name: string;
+    interface_alias: string | null;
+    if_speed_bps: number | null;
+}
+
+export interface NasInterfaceDiscoveryResult {
+    nas_id: number;
+    nas_name: string;
+    discovered: DiscoveredNasInterface[];
+    created_count: number;
+    skipped_count: number;
+    timestamp: string;
+    error: string | null;
+}
+
 export interface Nas {
     id: number;
     nasname: string;
@@ -182,6 +241,7 @@ export interface Nas {
     active_sessions: number | null;
     traffic_in_bps: number | null;
     traffic_out_bps: number | null;
+    telemetry_channels?: NasTelemetryChannels;
 
     // [TELEMETRY] Per-port interface granular metrics (from SNMP polling)
     interfaces: Array<{

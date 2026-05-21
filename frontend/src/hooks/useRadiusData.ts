@@ -13,6 +13,7 @@ import {
     getCoAMetrics,
     getTopConsumers,
     getNasAnalytics,
+    getNasFlowSummary,
     getProfileAnalytics
 } from '@/services/radius-api';
 
@@ -90,6 +91,20 @@ export function useNasAnalytics(nasId: number) {
     return useQuery({
         queryKey: ['radius', 'nas-analytics', nasId],
         queryFn: () => getNasAnalytics(nasId),
+        enabled: !!nasId,
+        refetchInterval: 60000,
+    });
+}
+
+// [2026-05-21] Codex
+// CHANGE  : Add cached NAS flow summary hook for analytics drilldown.
+// REASON  : NAS detail should fetch aggregate flow intelligence on demand.
+// IMPACT  : NAS detail query cadence and backend flow summary load.
+// REF     : NAS-RUST-FLOW-SUMMARY
+export function useNasFlowSummary(nasId: number, hours: number = 24) {
+    return useQuery({
+        queryKey: ['radius', 'nas-flow-summary', nasId, hours],
+        queryFn: () => getNasFlowSummary(nasId, hours),
         enabled: !!nasId,
         refetchInterval: 60000,
     });

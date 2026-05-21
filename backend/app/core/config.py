@@ -239,6 +239,13 @@ class Settings(BaseSettings):
     REDIS_DB: int = 0
     REDIS_DB_GO: int = 1
     REDIS_DB_RUST: int = 2
+    # [2026-05-21] Codex
+    # CHANGE  : Add rollback-safe NAS SNMP telemetry source selection.
+    # REASON  : Rust is the target source of truth, but staging cutover must be
+    #           reversible without code edits while legacy telemetry still exists.
+    # IMPACT  : NAS list/detail/summary Redis telemetry reads.
+    # REF     : NAS-RUST-TELEMETRY-CUTOVER
+    NAS_SNMP_TELEMETRY_SOURCE: Literal["rust", "go_legacy"] = "rust"
     REDIS_PASSWORD: SecretStr | None = None
     REDIS_SSL: bool = False
     REDIS_CERT_DIR: str = "/app/certs/redis"

@@ -50,7 +50,7 @@
 //! - **Output**: TimescaleDB (flows), Redis (cache), RabbitMQ (events)
 //! - **Query**: REST API for FastAPI to query real-time data
 
-use actix_web::{App, HttpResponse, HttpServer, Responder, get, web};
+use actix_web::{App, HttpResponse, HttpServer, Responder, get, post, web};
 use chrono::Timelike;
 use serde_json::json;
 use tokio::sync::mpsc;
@@ -110,6 +110,7 @@ struct AppState {
     anomaly_detector: Option<Arc<FlowAnomalyDetector>>,
     websocket_hub: Arc<WebSocketHub>,
     cache_client: Option<Arc<crate::cache::CacheClient>>,
+    db_pool: Option<sqlx::PgPool>,
 }
 
 /// Health check endpoint for Docker/Kubernetes probes
@@ -184,6 +185,43 @@ async fn cache_stats(_guard: ApiKeyGuard) -> impl Responder {
             "running": collector_running
         }
     }))
+}
+
+// [2026-05-21] Codex
+// CHANGE  : Expose internal Rust IF-MIB discovery for NAS interface onboarding.
+// REASON  : FastAPI owns persistence/RBAC while Rust owns live SNMP probing.
+// IMPACT  : NAS interface API, Rust SNMP subsystem.
+// REF     : NAS-RUST-INTERFACE-DISCOVERY
+#[post("/api/v1/snmp/nas/{nas_id}/interfaces/discover")]
+async fn discover_snmp_interfaces(
+    path: web::Path<i32>,
+    data: web::Data<AppState>,
+    _guard: ApiKeyGuard,
+) -> impl Responder {
+    let nas_id = path.into_inner();
+    let Some(pool) = &data.db_pool else {
+        return HttpResponse::ServiceUnavailable().json(json!({
+            "nas_id": nas_id,
+            "interfaces": [],
+            "error": "database_unavailable"
+        }));
+    };
+
+    match crate::snmp::discover_interfaces(pool, nas_id).await {
+        Ok(interfaces) => HttpResponse::Ok().json(json!({
+            "nas_id": nas_id,
+            "interfaces": interfaces,
+            "error": null
+        })),
+        Err(error) => {
+            crate::metrics::inc_snmp_poll_errors();
+            HttpResponse::BadGateway().json(json!({
+                "nas_id": nas_id,
+                "interfaces": [],
+                "error": error
+            }))
+        },
+    }
 }
 
 /// API endpoint for querying recent flows
@@ -749,10 +787,10 @@ async fn main() -> std::io::Result<()> {
     };
 
     // Store anomaly detector for API access
-    let anomaly_detector_for_api = if let Some(pool) = netflow_db_pool {
+    let anomaly_detector_for_api = if let Some(ref pool) = netflow_db_pool {
         let netflow_service = std::sync::Arc::new(
             crate::services::netflow::service::NetflowService::with_queue(
-                pool,
+                pool.clone(),
                 netflow_port,
                 Arc::new(queue_client.clone()),
                 Some(nats_client.clone()),
@@ -870,6 +908,7 @@ async fn main() -> std::io::Result<()> {
         anomaly_detector: anomaly_detector_for_api,
         websocket_hub: websocket_hub.clone(),
         cache_client: cache_client.clone(),
+        db_pool: netflow_db_pool.clone(),
     });
 
     // ==================================================================
@@ -985,6 +1024,7 @@ async fn main() -> std::io::Result<()> {
             .service(prometheus_metrics)
             .service(collectors_status)
             .service(cache_stats)
+            .service(discover_snmp_interfaces)
             .service(flow_query)
             .service(recent_anomalies)
             .service(traffic_predictions)
