@@ -1,0 +1,339 @@
+# Inter-Service Contracts
+
+<!--
+DATE   : 2026-05-22
+CHANGE : Added a canonical inter-service contract reference covering HTTP, WebSocket, RabbitMQ, NATS, Redis, DB, and external bridges.
+REASON : The project now runs parallel active paths across Rust, Go, Backend, RabbitMQ, and NATS, while older documents still describe superseded boundaries.
+IMPACT : Architecture documentation, debugging, integration reviews, and future implementation work.
+REF    : README.md, backend/app/common/schemas/messages_schema.py, backend/app/core/messaging.py, backend/app/core/websocket.py, backend/app/core/background_services.py, rust_engine/src/queue/rabbitmq.rs, rust_engine/src/queue/nats.rs, go_engine/cmd/main.go
+-->
+
+## Purpose
+
+This document is the canonical runtime reference for service-to-service contracts in CNIAP. It describes who owns each boundary, which transports are active, how messages are authenticated, and which contracts are active, legacy, or planned.
+
+### Current runtime precedence
+
+1. Runtime wiring in `deployment/docker-compose*.yml`, engine entrypoints, and background service startup.
+2. Typed schemas and envelopes in Python, Rust, and Go.
+3. This document.
+4. Historical architecture notes and superseded blueprints for context only.
+
+### Status labels
+
+| Label | Meaning |
+| --- | --- |
+| `active` | Wired in current runtime and should be treated as a supported contract. |
+| `legacy` | Still present in code or schema, but no longer the preferred or complete runtime path. |
+| `planned` | Declared or partially scaffolded, but not fully wired end-to-end in current runtime. |
+
+## Role Allocation
+
+| Component | Primary role | Owns | Must not own | Main contract surfaces |
+| --- | --- | --- | --- | --- |
+| Frontend | Operator surface | UI state, user interactions, room subscriptions, NAS drilldown views | Direct engine access, queue access, DB access | Backend REST, backend WebSocket |
+| Backend | Control plane and gateway | Auth, RBAC, typed read models, policy orchestration, queue publishing, consumer startup | High-rate telemetry collection, direct device control loops | REST, WebSocket, RabbitMQ, NATS subscription, Rust/Go internal HTTP |
+| Rust Engine | Telemetry data plane | SNMP polling and traps, NetFlow/IPFIX/sFlow ingestion, DNS telemetry, telemetry fan-out, telemetry persistence, telemetry health counters | User auth, RBAC, UI ownership, session control decisions | UDP collectors, internal HTTP, RabbitMQ publish/consume, NATS publish, TimescaleDB, Redis |
+| Go Engine | Execution and control plane | CoA/POD, XDP actions, topology crawl, Zabbix observer integration, selected NATS publishing | Primary telemetry storage, frontend read models | RabbitMQ consume/publish, NATS publish, internal HTTP health, device protocols |
+| TaskIQ Worker and Scheduler | Background execution | Python async jobs, periodic maintenance, reporting, sync jobs | Telemetry hot path, device control loops | RabbitMQ broker, Redis result backend |
+| RabbitMQ | Command and event broker | Durable cross-service commands and selected events | Frontend fan-out, long-term storage | `cniap.direct`, service queues |
+| NATS | High-rate telemetry and security event fan-out | Lightweight telemetry/security/topology subjects | Auth, persistence, user-facing API contracts | Subjects under `telemetry.*` and selected `go.*` |
+| Redis | Cache and short-lived state | API cache, rate limit state, task result lookup, selected engine state | Canonical long-term analytics storage | DB0/DB1 and engine-specific logical DB usage |
+| TimescaleDB / Postgres | Canonical persistence | RADIUS accounting, flow aggregates, telemetry history, read-path joins | Device control loops, raw UDP collection | SQL, ORM, engine writers |
+| FreeRADIUS | AAA boundary | Authentication, authorization, accounting emission, NAS lookup bridge consumption | Application UI, telemetry analytics, WebSocket fan-out | UDP RADIUS, internal REST bridges |
+| Zabbix | Observer and alert compatibility layer | Host observer state, problem polling, alert bridge | Primary telemetry ownership | JSON-RPC, trapper push |
+| DNS resolver | Upstream DNS service | Client resolution path and resolver behavior | Telemetry analytics and NAS state ownership | DNS transport, not application messaging |
+
+## Runtime Contract Map
+
+| Source | Target | Transport | Purpose | Status |
+| --- | --- | --- | --- | --- |
+| Frontend | Backend | HTTPS REST | Operator API, typed NAS and analytics reads | `active` |
+| Frontend | Backend | WebSocket | Real-time dashboard, monitoring, alerts, topology | `active` |
+| Backend | Rust Engine | Internal HTTP with `X-API-Key` | Telemetry proxy, cache stats, collector status, interface discovery | `active` |
+| Backend | Go Engine | Internal HTTP with `X-API-Key` | Health and infrastructure visibility | `active` |
+| Backend | Go Engine | RabbitMQ | CoA/POD, XDP, Zabbix sync, topology crawl | `active` |
+| Backend | Rust Engine | RabbitMQ | Flow control, policy update | `active` |
+| Rust Engine | Backend | RabbitMQ | Flow stats, telemetry updates, anomaly events | `active` |
+| Rust Engine | Backend | NATS | NAS telemetry, security, selected telemetry fan-out | `active` |
+| Go Engine | Backend | NATS | Threat and topology fan-out, selected metrics | `active` |
+| FreeRADIUS | Rust Engine | Internal HTTP | RADIUS accounting relay | `active` |
+| FreeRADIUS | Backend | Internal HTTP | NAS secret lookup and admin accounting bridge | `active` |
+| Backend | Zabbix | HTTPS JSON-RPC | Observer sync and problem queries | `active` |
+| Rust Engine | Zabbix | Zabbix Trapper | Metric push during SNMP polling | `active` |
+
+## HTTP and WebSocket Contracts
+
+### Active HTTP contracts
+
+| Source | Target | Auth | Contract | Notes |
+| --- | --- | --- | --- | --- |
+| Frontend | Backend | JWT / session | `/api/v1/*` | Backend is the only browser-facing API surface. |
+| Frontend | Backend | JWT token query param | `/ws?token=<jwt>&rooms=...` | Room-based fan-out for `dashboard`, `monitoring`, `alerts`, `topology`, and `global`. |
+| Backend | Rust Engine | `X-API-Key` | `GET /health`, `GET /api/v1/collectors/status`, `GET /api/v1/cache/stats`, `GET /api/v1/flows`, `GET /api/v1/predictions`, `GET /api/v1/anomalies/recent`, `POST /api/v1/snmp/nas/{nas_id}/interfaces/discover` | Access is mediated by the backend proxy layer, not the browser. |
+| Backend | Go Engine | `X-API-Key` | `GET /health` and infrastructure checks | Current synchronous use is operational visibility, not the primary command plane. |
+| FreeRADIUS | Rust Engine | Internal network boundary | `POST /api/v1/radius/accounting` | Accepts raw JSON bytes because `rlm_rest` does not reliably send a strict content type. |
+| FreeRADIUS | Backend | `token=<RADIUS_SECRET>` | `GET /api/v1/radius/nas-lookup` | Returns the NAS shared secret as plain text for internal NAS lookup only. |
+| FreeRADIUS | Backend | Internal trusted call | `POST /api/v1/radius/admin-accounting` | Inserts or updates admin-device accounting into `radacct`. |
+| Backend | Zabbix | Zabbix credentials or token | JSON-RPC over HTTP(S) | Observer path only. |
+
+### Backend WebSocket envelope
+
+All backend-originated WebSocket messages use the same envelope:
+
+```json
+{
+  "event": "metric.update",
+  "data": {
+    "nas_id": "12",
+    "traffic_in_bps": 1024
+  },
+  "timestamp": "2026-05-22T08:00:00+00:00"
+}
+```
+
+Rules:
+- `event` identifies the frontend event type.
+- `data` is event-specific payload.
+- `timestamp` is generated server-side if omitted.
+- Unauthorized WebSocket connections are closed with policy violation `1008`.
+
+### Backend to Rust proxy behavior
+
+The backend `rust_proxy` contract does more than simple forwarding:
+
+- Injects `X-API-Key` from backend settings.
+- Propagates `X-Request-ID` and `traceparent` when available.
+- Converts Rust `5xx` responses into backend `502 Rust Engine Unavailable`.
+- Converts request errors and open-circuit conditions into backend `503`.
+- Passes Rust `4xx` responses through to the caller after logging.
+
+## RabbitMQ Contracts
+
+### Common RabbitMQ envelope
+
+Python and Rust both standardize on a JSON envelope for cross-engine messages:
+
+```json
+{
+  "message_id": "uuid",
+  "source": "fastapi",
+  "destination": "go_engine",
+  "message_type": "CoARequest",
+  "timestamp": "2026-05-22T08:00:00+00:00",
+  "payload": {},
+  "correlation_id": "optional-uuid"
+}
+```
+
+Notes:
+- Python publishes through the direct exchange `cniap.direct`.
+- Rust also publishes to `cniap.direct`.
+- Several backend consumers still declare older exchange names in comments; runtime wiring is the source of truth.
+
+### Active command and control queues
+
+| Queue / Routing key | Producer | Consumer | Contract purpose | Status |
+| --- | --- | --- | --- | --- |
+| `go.coa.requests` | Backend | Go Engine | Standard disconnect / reauth requests | `active` |
+| `go.pod.requests` | Backend | Go Engine | Packet of Disconnect requests | `active` |
+| `go.coa.mass` | Backend | Go Engine | Mass disconnect orchestration | `active` |
+| `go.coa.generic` | Backend | Go Engine | Generic CoA attribute push | `active` |
+| `go.coa.results` | Go Engine | Backend | CoA result delivery, later read through Redis task result lookup | `active` |
+| `go.xdp.block_ip` | Backend | Go Engine | Kernel-level block request | `active` |
+| `go.xdp.unblock_ip` | Backend | Go Engine | Kernel-level unblock request | `active` |
+| `go.zabbix.sync` | Backend | Go Engine | Observer synchronization trigger | `active` |
+| `go.topology.crawl` | Backend | Go Engine | Trigger topology crawl / LLDP discovery | `active` |
+| `rust.flow.control` | Backend | Rust Engine | Start / stop / restart flow collectors | `active` |
+| `rust.policy.update` | Backend | Rust Engine | Push policy rule set updates | `active` |
+
+### Active event queues
+
+| Queue / Routing key | Producer | Consumer | Runtime payload | Status |
+| --- | --- | --- | --- | --- |
+| `go.telemetry.nas.update` | Rust Engine | Rust telemetry consumer and backend telemetry consumer | Telemetry update envelope carrying NAS telemetry payload | `active` |
+| `go.zabbix.alerts` | Go Engine | Backend Zabbix alert consumer | Observer alert envelope | `active` |
+| `rust.flow.stats` | Rust Engine | Backend flow stats consumer | Rust envelope with aggregate payload | `active` |
+| `rust.anomaly.detected` | Rust Engine | Backend anomaly consumer | Rust envelope with anomaly payload | `active` |
+
+### Legacy or planned RabbitMQ contracts
+
+| Queue / Routing key | Reason | Status |
+| --- | --- | --- |
+| `go.snmp.requests` | Backend discovery code still publishes here, but current `go_engine/cmd/main.go` does not register a matching SNMP request handler. | `legacy` |
+| `go.snmp.results` | Schema still exists, but no current end-to-end request / response path is wired. | `legacy` |
+| `rust.toptalkers` | Schema and cache consumer logic exist, but runtime publication is not confirmed in the current Rust entrypoint. | `planned` |
+| `go.topology.results` | Go topology handler publishes it, but a backend consumer path is not currently canonicalized in the same way as telemetry or CoA. | `planned` |
+
+### Critical payloads
+
+#### `go.coa.requests`
+
+Payload model: `CoARequest`
+
+```json
+{
+  "task_id": "uuid",
+  "action": "disconnect",
+  "session_id": 123,
+  "nas_ip": "192.0.2.10",
+  "username": "user@example.com",
+  "acct_session_id": "acct-123",
+  "secret": "radius-shared-secret",
+  "nas_port": 3799,
+  "framed_ip": "198.51.100.10",
+  "calling_station_id": "AA-BB-CC-DD-EE-FF"
+}
+```
+
+#### `go.coa.generic`
+
+Payload model: `CoAGenericRequest`
+
+```json
+{
+  "task_id": "uuid",
+  "nas_ip": "192.0.2.10",
+  "secret": "radius-shared-secret",
+  "nas_port": 3799,
+  "attributes": {
+    "Mikrotik-Rate-Limit": "10M/10M"
+  }
+}
+```
+
+#### `go.coa.results`
+
+Payload model: `CoAResponse`
+
+```json
+{
+  "task_id": "uuid",
+  "success": true,
+  "latency_ms": 12.4,
+  "error": null,
+  "timestamp": "2026-05-22T08:00:00+00:00"
+}
+```
+
+Result handling notes:
+- Backend waits for completion by polling `taskiq:result:{task_id}` in Redis DB `1`.
+- The queue name identifies the logical result channel, but the actual synchronous wait path is Redis-backed.
+
+#### `go.telemetry.nas.update`
+
+Runtime payload model: Rust `TelemetryUpdate`
+
+Representative payload fields:
+
+```json
+{
+  "nas_id": "12",
+  "nas_ip": "192.0.2.10",
+  "zabbix_host_id": "10234",
+  "last_seen": "2026-05-22T08:00:00+00:00",
+  "is_online": true,
+  "cpu_percent": 12.5,
+  "memory_percent": 48.1,
+  "cpu_temperature": 52.0,
+  "traffic_in_bps": 1000000,
+  "traffic_out_bps": 2000000,
+  "latency_ms": 1.8,
+  "uptime_seconds": 86400,
+  "mac_address": "AA:BB:CC:DD:EE:FF",
+  "model": "CCR2004",
+  "firmware_version": "7.16",
+  "vendor": "MikroTik",
+  "packets_in": 1000,
+  "packets_out": 1200,
+  "speed_in": 1000000000,
+  "speed_out": 1000000000,
+  "active_sessions": 42,
+  "interfaces": []
+}
+```
+
+Consumers:
+- Rust telemetry consumer persists and rebroadcasts it.
+- Backend telemetry consumer rebroadcasts it into WebSocket rooms `monitoring` and `dashboard`.
+
+#### `rust.flow.stats`
+
+Declared backend schema expects:
+
+```json
+{
+  "timestamp": "2026-05-22T08:00:00+00:00",
+  "flows_per_second": 1234,
+  "bytes_per_second": 5678,
+  "active_exporters": 3,
+  "dropped_packets": 0
+}
+```
+
+Current Rust runtime publish path emits a different aggregate payload:
+
+```json
+{
+  "window": "OneMinute",
+  "unique_flows": 1234,
+  "total_bytes": 5678,
+  "total_packets": 90
+}
+```
+
+This is an active contract with runtime drift. Consumers and comments around `rust.flow.stats` should be read against the actual Rust publisher, not the older schema comments.
+
+## NATS Contracts
+
+### Active subjects
+
+| Subject or pattern | Publisher | Subscriber | Purpose | Status |
+| --- | --- | --- | --- | --- |
+| `telemetry.nas.{nas_id}.update` | Rust Engine | Backend `nats_telemetry_consumer` via `telemetry.nas.>` | Realtime NAS telemetry update fan-out | `active` |
+| `telemetry.nas.{ip}.trap` | Rust Engine | Backend `nats_telemetry_consumer` wildcard subscription | SNMP trap fan-out subject exists; backend does not yet map it to a dedicated event branch | `active` |
+| `telemetry.topology.update` | Go Engine | Backend `nats_telemetry_consumer` | Realtime topology updates | `active` |
+| `telemetry.sentinel.threat` | Go Engine | Backend `nats_telemetry_consumer` | Security threat fan-out | `active` |
+| `go.xdp.metrics` | Go Engine | Backend `nats_telemetry_consumer` | Realtime XDP metric fan-out | `active` |
+
+### NATS behavior notes
+
+- Go publishes through JetStream using an envelope compatible with RabbitMQ-style metadata.
+- Rust publishes through JetStream for telemetry and anomaly fan-out.
+- Backend currently subscribes using Core NATS wildcard subscriptions for low-latency push-to-WebSocket behavior.
+- NATS is an active parallel path, not a future-only placeholder.
+- RabbitMQ remains active for command/control and selected event delivery.
+
+## State Ownership and Persistence Boundaries
+
+| Store | Primary owner | Current use |
+| --- | --- | --- |
+| Redis DB `0` | Backend | General API cache, rate limiting, default short-lived cache operations |
+| Redis DB `1` | Backend and TaskIQ result path | `taskiq:result:{task_id}` lookups, selected telemetry scratch keys and sync helpers |
+| Redis DB `2` | Engine-side telemetry convention | Rust is designed to use an engine-specific Redis DB, and deployment manifests pin `/2` for the Rust chart |
+| TimescaleDB / Postgres | Backend and Rust | Backend owns read models and relational workflows; Rust writes telemetry and flow aggregates |
+| Zabbix DB | Zabbix | Observer-only state, separate from CNIAP business data |
+
+Rules:
+- Backend is the browser-facing read-model owner.
+- Rust owns telemetry hot-path writes and collector-local state.
+- Go owns control actions and selected operational signals, not the primary telemetry store.
+- Frontend never reads Redis, RabbitMQ, NATS, Go, or Rust directly.
+
+## Known Drift and Historical Notes
+
+These are deliberate warnings, not implementation instructions:
+
+- Several older documents still describe Go SNMP as the main telemetry source. Current runtime wiring places Rust in the telemetry ownership role.
+- RabbitMQ and NATS both exist in current runtime. RabbitMQ is still active; NATS is not just planned.
+- `rust.flow.stats` has a schema-vs-runtime mismatch between backend expectations and the current Rust publisher payload.
+- Some backend consumer comments still mention exchanges such as `campus.events`, while Rust queue publishing uses the direct exchange `cniap.direct`.
+- `go.snmp.requests` still appears in schemas and discovery code, but the current Go entrypoint no longer registers a matching runtime handler.
+- `rust.toptalkers` exists in schemas and cache logic, but a confirmed runtime publisher path is not yet canonical in the current entrypoint.
+
+## Practical Defaults
+
+- For browser and operator flows, assume `Frontend -> Backend -> internal service`.
+- For control actions, assume `Backend -> RabbitMQ -> Go`.
+- For telemetry ingestion and NAS drilldown state, assume `Device/FreeRADIUS -> Rust`, then `Rust -> RabbitMQ/NATS/DB`, then `Backend -> Frontend`.
+- When code comments conflict with runtime wiring, trust the runtime wiring first.

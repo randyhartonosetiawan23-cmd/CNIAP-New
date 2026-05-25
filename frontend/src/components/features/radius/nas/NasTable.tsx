@@ -1,3 +1,9 @@
+// [2026-05-24] Antigravity
+// CHANGE  : Merged Telemetry and Status columns into a single "Status & Telemetry" column, separated tooltips per badge, and fixed layout wrapping.
+// REASON  : User wanted individual tooltips on each sub-badge, and preventing telemetry badges wrapping to ensure a neat NOC table grid.
+// IMPACT  : NAS table column width, layout wrap prevention, and badge-specific tooltips.
+// REF     : none
+
 // [2026-05-17] engineer@sistem.id
 // CHANGE  : Configured accessorKey and enabled sortable: true across all main workspace columns.
 // REASON  : Satisfy user request ("pada tabel tbmaah asc/desc") to restore ASC/DESC network sorting capability.
@@ -42,7 +48,7 @@ import {
     BareMetalServer,
     Activity
 } from '@carbon/icons-react';
-import { cn } from '@/lib/utils';
+import { cn, formatMacAddress } from '@/lib/utils';
 import { apiPost } from '@/lib/api-client';
 import { useToast } from '@/context/ToastContext';
 import type { NasRow, NasInventoryStatus } from '../nas-inventory.types';
@@ -185,7 +191,7 @@ export function NasTable({
                         {n.vendor || n.type || 'Generic'} {n.model ? `/ ${n.model}` : ''}
                     </span>
                     <span className="text-[10px] text-zinc-400 font-medium tabular-nums whitespace-nowrap">
-                        MAC: {n.management_mac || '---'}
+                        MAC: {formatMacAddress(n.management_mac)}
                     </span>
                 </div>
             )
@@ -212,55 +218,28 @@ export function NasTable({
             sortable: true,
             size: 130,
             cell: (n) => (
-                <div className="flex flex-col">
+                <div className="flex flex-col justify-center min-h-[32px]">
+                    {/* [2026-05-24] Antigravity
+                        CHANGE  : Simplified uptime cell to hide raw seconds and display human-readable format or 'no telemetry'
+                        REASON  : Clean up table UI and remove redundant raw seconds sub-label per user request.
+                        IMPACT  : NasTable.tsx column definitions
+                        REF     : none */}
                     <span className="text-zinc-100 font-semibold tabular-nums text-[11px] whitespace-nowrap">
-                        {formatUptime(n.uptime_seconds)}
-                    </span>
-                    <span className="text-[10px] text-zinc-500 font-medium whitespace-nowrap">
-                        {n.uptime_seconds ? `${n.uptime_seconds.toLocaleString()}s` : 'no telemetry'}
+                        {n.uptime_seconds ? formatUptime(n.uptime_seconds) : 'no telemetry'}
                     </span>
                 </div>
             )
         },
         {
-            header: 'Telemetry',
-            accessorKey: 'last_seen',
-            sortable: false,
-            size: 210,
-            cell: (n) => {
-                const channels = n.telemetry_channels;
-                const rows = [
-                    ['SNMP', channels?.snmp],
-                    ['FLOW', channels?.flow],
-                    ['DNS', channels?.dns],
-                    ['RAD', channels?.radius],
-                ] as const;
-
-                return (
-                    <div className="flex flex-wrap gap-1 max-w-[190px]">
-                        {rows.map(([label, channel]) => (
-                            <NasTelemetryBadge
-                                key={label}
-                                label={label}
-                                state={channel?.state || 'unknown'}
-                                title={`${channel?.source || 'unknown'}: ${channel?.reason || channel?.state || 'unknown'}${channel?.last_seen ? ` | last seen ${channel.last_seen}` : ''}`}
-                            />
-                        ))}
-                    </div>
-                );
-            }
-        },
-        {
-            header: 'Status',
+            header: 'Status & Telemetry',
             accessorKey: 'is_online',
             sortable: true,
-            align: 'center',
-            size: 130,
+            size: 220,
             cell: (n) => {
-                // [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
-                // CHANGE  : Implemented layered dual-color status. Inner dot/text shows current logical status (e.g. RADIUS Idle is Gray), while outer border indicates network infrastructure health (Red = Ping/Loss/Latency issue, Yellow = SNMP timeout, Green = healthy).
-                // REASON  : User wanted a clear view of physical connection health (Ping/SNMP) even if the logical status is in a gray/idle state.
-                // IMPACT  : NAS table status column presentation.
+                // [2026-05-24] Antigravity
+                // CHANGE  : Merged Telemetry and Status columns to remove information redundancy and optimize NOC workspace density.
+                // REASON  : Stacking the logical Status badge on top and the individual Telemetry channel badges (SNMP/FLOW/DNS/RAD) directly below provides a clear, cohesive hierarchical relationship while saving significant screen real-estate.
+                // IMPACT  : NAS table layout column optimization.
                 // REF     : none
 
                 let label = 'Online';
@@ -271,10 +250,8 @@ export function NasTable({
                 let animateDot = false;
 
                 const latencyStr = typeof n.latency_ms === 'number' ? `${n.latency_ms.toFixed(3)}ms` : 'N/A';
-                const vendorStr = n.vendor || n.type || 'device';
 
                 if (!n.is_enabled) {
-                    // ── DISABLED ───────────────────────────────────────────────────
                     label = 'Disabled';
                     bg = 'bg-zinc-900';
                     color = 'text-zinc-500';
@@ -282,7 +259,6 @@ export function NasTable({
                     tooltip = 'Disabled: This NAS is administratively disabled. No monitoring (ping/SNMP) or RADIUS packet processing is active.';
 
                 } else if (!n.is_online) {
-                    // ── OFFLINE (ICMP Failed) ───────────────────────────────────────
                     label = 'Offline';
                     bg = 'bg-rose-500/10';
                     color = 'text-rose-400';
@@ -292,7 +268,6 @@ export function NasTable({
                     tooltip = `Host Unreachable: ICMP ping to ${n.nasname} failed (no response). Diagnosis: (1) Device is powered off or network cables are unplugged; (2) Upstream switch/router port is down; (3) Firewall/ACL is blocking ICMP; (4) Device IP configuration is incorrect.${secretNote}`;
 
                 } else if (!n.is_snmp_active) {
-                    // ── SNMP TIMEOUT (Ping works, SNMP fails) ──────────────────────
                     label = 'SNMP Timeout';
                     bg = 'bg-amber-500/10';
                     color = 'text-amber-400';
@@ -309,7 +284,6 @@ export function NasTable({
                     }
 
                 } else if (!n.is_radius_active) {
-                    // ── RADIUS STATES (3-tier) ────────────────────────────────────
                     const sessions = n.active_sessions ?? 0;
                     const hasSeen = !!n.last_radius_seen;
                     const hasSecret = n.has_secret;
@@ -318,7 +292,6 @@ export function NasTable({
                         : null;
 
                     if (sessions > 0) {
-                        // Genuine anomaly: active sessions exist on device but RADIUS traffic is dead
                         label = 'RADIUS Silent';
                         bg = 'bg-orange-500/10';
                         color = 'text-orange-400';
@@ -330,7 +303,6 @@ export function NasTable({
                             tooltip = `RADIUS Silent: Ping & SNMP are healthy (Latency: ${latencyStr}), and ${sessions} user sessions are active, but no RADIUS accounting packets are received. Diagnosis: (1) Shared secret mismatch between NAS and FreeRADIUS; (2) UDP ports 1812/1813 are blocked by firewall; (3) Wrong RADIUS server IP on the NAS. Check /var/log/freeradius/radius.log for Message-Authenticator errors.`;
                         }
                     } else if (hasSeen) {
-                        // Normal behavior: off-hours, zero sessions, but has had traffic before
                         label = 'RADIUS Idle';
                         bg = 'bg-zinc-900';
                         color = 'text-zinc-400';
@@ -338,7 +310,6 @@ export function NasTable({
                         animateDot = false;
                         tooltip = `RADIUS Idle (Normal): Ping & SNMP telemetry are fully healthy (Latency: ${latencyStr}). There are currently 0 active user sessions. Last RADIUS activity: ${lastSeenStr}. This is normal and expected off-hours behavior. Status will return to Online once users connect.`;
                     } else {
-                        // Never seen RADIUS traffic
                         label = 'Not Seen';
                         bg = 'bg-zinc-900';
                         color = 'text-zinc-500';
@@ -372,18 +343,71 @@ export function NasTable({
                     }
                 }
 
+                const channels = n.telemetry_channels;
+                
+                // Determine ICMP Reachability state
+                const isPingFailed = !n.is_online;
+                const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
+                let icmpState: 'healthy' | 'degraded' | 'inactive' | 'unknown' = 'healthy';
+                if (!n.is_enabled) icmpState = 'inactive';
+                else if (isPingFailed) icmpState = 'unknown';
+                else if (isPingHigh) icmpState = 'degraded';
+
+                const pingLatencyStr = typeof n.latency_ms === 'number' ? `${n.latency_ms.toFixed(3)} ms` : 'N/A';
+                const packetLossStr = typeof n.packet_loss === 'number' ? `${n.packet_loss}%` : '0%';
+
+                const rows = [
+                    [
+                        'ICMP',
+                        icmpState,
+                        `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}`
+                    ],
+                    [
+                        'SNMP',
+                        channels?.snmp?.state || (n.is_snmp_active ? 'healthy' : 'inactive'),
+                        `SNMP Query Poller: ${channels?.snmp?.state ? channels.snmp.state.toUpperCase() : (n.is_snmp_active ? 'HEALTHY' : 'TIMEOUT')} | Fetching system metrics and interface states.${channels?.snmp?.last_seen ? ` | Last Seen: ${channels.snmp.last_seen}` : ''}`
+                    ],
+                    [
+                        'FLOW',
+                        channels?.flow?.state || 'inactive',
+                        `NetFlow Traffic Engine: ${channels?.flow?.state ? channels.flow.state.toUpperCase() : 'INACTIVE'} | Capturing IP flow metrics (Ingress/Egress bandwidth).${channels?.flow?.last_seen ? ` | Last Seen: ${channels.flow.last_seen}` : ''}`
+                    ],
+                    [
+                        'DNS',
+                        channels?.dns?.state || 'inactive',
+                        `DNS Traffic Telemetry: ${channels?.dns?.state ? channels.dns.state.toUpperCase() : 'INACTIVE'} | Processing client DNS queries.${channels?.dns?.last_seen ? ` | Last Seen: ${channels.dns.last_seen}` : ''}`
+                    ],
+                    [
+                        'RAD',
+                        channels?.radius?.state || (n.is_radius_active ? 'healthy' : 'inactive'),
+                        `RADIUS AAA Engine: ${channels?.radius?.state ? channels.radius.state.toUpperCase() : (n.is_radius_active ? 'HEALTHY' : 'IDLE')} | Handling user authentication and accounting sessions.${n.last_radius_seen ? ` | Last Active: ${new Date(n.last_radius_seen).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`
+                    ],
+                ] as const;
+
                 return (
-                    <div className="flex flex-col items-center justify-center py-1">
-                        <div className={cn(
-                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-semibold border cursor-help whitespace-nowrap",
-                            bg, color, borderColor
-                        )} title={tooltip}>
+                    <div className="flex flex-col gap-1.5 py-1 select-none">
+                        <div className="flex justify-start">
                             <div className={cn(
-                                "w-1.5 h-1.5 rounded-full shrink-0",
-                                dotColor,
-                                animateDot && "animate-pulse"
-                            )} />
-                            {label}
+                                "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-semibold border cursor-help whitespace-nowrap",
+                                bg, color, borderColor
+                            )} title={tooltip}>
+                                <div className={cn(
+                                    "w-1.5 h-1.5 rounded-full shrink-0",
+                                    dotColor,
+                                    animateDot && "animate-pulse"
+                                )} />
+                                {label}
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                            {rows.map(([lbl, state, badgeTitle]) => (
+                                <NasTelemetryBadge
+                                    key={lbl}
+                                    label={lbl}
+                                    state={state}
+                                    title={badgeTitle}
+                                />
+                            ))}
                         </div>
                     </div>
                 );
@@ -404,7 +428,7 @@ export function NasTable({
                             "font-bold tabular-nums text-[12px] leading-none",
                             !n.is_enabled ? "text-zinc-600 font-medium" : isHigh ? "text-amber-400" : "text-blue-400"
                         )}>
-                            {!n.is_enabled ? '--' : sessions.toLocaleString()}
+                            {!n.is_enabled ? '--' : sessions.toLocaleString('en-US')}
                         </span>
                         <div className="h-1 w-12 bg-zinc-800 rounded-full overflow-hidden">
                             <div

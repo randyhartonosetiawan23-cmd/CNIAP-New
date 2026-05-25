@@ -17,6 +17,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { IndustrialMetricCard } from "@/components/ui/IndustrialMetricCard";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
+import { formatMacAddress } from "@/lib/utils";
 
 // [2026-05-09] Antigravity
 // CHANGE  : Synchronized metric keys with backend schema and integrated uptime_human
@@ -145,7 +146,7 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
                         </div>
                         <div className="flex flex-col gap-1 text-right">
                             <span className="text-[9px] font-bold text-zinc-500 ">Management MAC</span>
-                            <span className="text-xs font-mono font-bold text-blue-400">{nas.management_mac || '---'}</span>
+                            <span className="text-xs font-mono font-bold text-blue-400">{formatMacAddress(nas.management_mac)}</span>
                         </div>
                         <div className="flex flex-col gap-1">
                             <span className="text-[9px] font-bold text-zinc-500 ">Registry ID</span>

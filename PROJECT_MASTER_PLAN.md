@@ -2,7 +2,7 @@
 
 > **Campus Network Intelligence & Automation Platform**
 > Dokumen ini adalah single source of truth untuk semua fase implementasi, dari infrastruktur dasar hingga production-ready deployment.
-> Terakhir diperbarui: 21 April 2026 (Sprint 12 — v0.9 Enterprise Gold Sync & Rust AI Integration)
+> Terakhir diperbarui: 22 Mei 2026 (Sprint 12 — NAS Rust Telemetry Cutover & Runtime Sync)
 
 ---
 
@@ -10,26 +10,36 @@
 
 | Metrik | Nilai |
 |--------|-------|
-| Backend LoC | 94,624 (Python 3.14.4) |
+| Backend LoC | 94,624 (Python 3.14.5) |
 | Frontend LoC | 61,009 (Next.js 16 / React 19) |
 | Go Engine LoC | 9,006 (Go 1.26) |
-| Rust Engine LoC | 6,342 (Rust 1.93) |
+| Rust Engine LoC | 6,342 (Rust 1.92.0) |
 | Domain DDD | 16 bounded contexts |
 | Tabel Database | 114 tabel + alembic_version (model_metrics_history added, 8 hypertables) |
 | Docker Containers | 13 (semua healthy) |
 | Test Suite | 2,379 backend + 250+ frontend tests passed · 0 failed |
 | AI/ML Test Suite | 254 passed · 0 failed (96 AI + 58 ML + 2 pipeline integration) |
-| Observability Tests | 141 passed · 0 failed (includes Zabbix) |
+| Observability Tests | 141 passed · 0 failed (includes Zabbix observer) |
 | ML Models Active | 4 (IsolationForest, LOF, TrafficLSTM, Autoencoder) |
 | ML Stack | PyTorch 2.10.0 CPU, scikit-learn 1.8, ONNX 1.20+ORT 1.24+onnxscript 0.6 |
 | ML E2E Verified | PyTorch → ONNX export → ORT inference ✅ |
-| Zabbix API | v7.4.7 — live auth + host/problem queries verified ✅ |
+| Zabbix API | v7.4.7 — observer auth + host/problem queries verified ✅ |
 | Vendor Integration | MikroTik, Cisco, Ruijie, UniFi, Aruba, Juniper |
 
 ---
 
+## State Saat Ini
+
+- Rust adalah data-plane telemetry source of truth untuk SNMP, NetFlow/IPFIX, DNS telemetry, dan NAS flow summaries.
+- Go tetap berada di control plane untuk CoA/POD, eBPF/XDP, topology discovery, dan push konfigurasi paralel.
+- Zabbix dipertahankan sebagai observer/alerting compatibility layer, bukan backbone telemetry.
+- DNS resolver tetap dedicated upstream cache/validator; Rust hanya menangani telemetry dan forensics.
+- Workspace, Docker, dan CI dipin pada Python 3.14.5.
+
+---
 ## Daftar Isi
 
+- [State Saat Ini](#state-saat-ini)
 - [Fase 0: Stabilisasi Infrastruktur Docker](#fase-0-stabilisasi-infrastruktur-docker)
 - [Fase 1: Database & Model Layer](#fase-1-database--model-layer)
 - [Fase 2: Service Layer & Business Logic](#fase-2-service-layer--business-logic)
@@ -37,7 +47,7 @@
 - [Fase 4: Integrasi Antar-Service (Inter-Service)](#fase-4-integrasi-antar-service-inter-service)
 - [Fase 5: Frontend — UI/UX Completeness](#fase-5-frontend--uiux-completeness)
 - [Fase 6: Integrasi Perangkat Jaringan (MikroTik, Cisco, dll)](#fase-6-integrasi-perangkat-jaringan-mikrotik-cisco-dll)
-- [Fase 7: Konfigurasi & Integrasi Zabbix](#fase-7-konfigurasi--integrasi-zabbix)
+- [Fase 7: Observability Bridge & Zabbix Observer](#fase-7-observability-bridge--zabbix-observer)
 - [Fase 8: RADIUS & Hotspot Production](#fase-8-radius--hotspot-production)
 - [Fase 9: AI/ML — Training & Anomaly Detection](#fase-9-aiml--training--anomaly-detection)
 - [Fase 10: Keamanan & Hardening](#fase-10-keamanan--hardening)
@@ -409,9 +419,9 @@
 
 ---
 
-## Fase 7: Konfigurasi & Integrasi Zabbix
+## Fase 7: Observability Bridge & Zabbix Observer
 
-**Tujuan:** Zabbix sebagai monitoring backbone — host auto-discovery, alerting, dan dashboard terintegrasi.
+**Tujuan:** Zabbix sebagai observer/alerting bridge — host auto-discovery, alerting, dan dashboard kompatibilitas terintegrasi.
 
 ### 7.1 Zabbix Server Setup
 | # | Task | Status | Catatan |
@@ -593,7 +603,7 @@
 ### 11.1 Metrics & Monitoring
 | # | Task | Status | Catatan |
 |---|------|--------|---------|
-| 11.1.1 | Zabbix monitoring semua host | 🔶 Parsial | Server up, perlu host config |
+| 11.1.1 | Zabbix observer monitoring semua host | 🔶 Parsial | Server up, perlu host config |
 | 11.1.2 | Node Exporter (system metrics) | ✅ Berjalan | Container node-exporter |
 | 11.1.3 | Backend health endpoint | ✅ Selesai | `/health` returning v0.9 |
 | 11.1.4 | Custom metrics endpoint | 🔶 Parsial | `/api/v1/metrics` ada |
@@ -692,7 +702,7 @@
 
 ```
 Sprint 11-12: Fase 1 (Seed Data) + Fase 2 (Service gaps)
-Sprint 13-14: Fase 6 (MikroTik real device) + Fase 7 (Zabbix config)
+Sprint 13-14: Fase 6 (MikroTik real device) + Fase 7 (Zabbix observer & alerting)
 Sprint 15-16: Fase 8 (RADIUS + Hotspot production)
 Sprint 17-18: Fase 5 (Frontend completion) + Fase 3 (API polish)
 Sprint 19-20: Fase 9 (AI training setelah ada data 7+ hari)

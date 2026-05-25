@@ -1,6 +1,12 @@
 # ============================================================
 # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
 # ============================================================
+# [DATE: 2026-05-24] [Antigravity]
+# CHANGE      : Tuned effective_io_concurrency to 4 in Postgres command.
+# REASON      : The host operates a 4-drive RAID 10 array rather than a single HDD spindle, allowing 4 concurrent asynchronous I/O seek channels.
+# IMPACT      : Drastically increases database prefetching performance.
+# REF         : none
+# ============================================================
 # [DATE: 2026-05-19] [randyhartonosetiawan23@mhs.politala.ac.id]
 # CHANGE      : Tuned PostgreSQL for HDD (effective_io_concurrency=1, random_page_cost=4.0) and reduced all service CPU limits to mitigate extreme CPU overcommit
 # REASON      : Prevent head thrashing on single HDD spindle and avoid severe context switching / CPU throttling on 4-core Xeon host
@@ -85,9 +91,9 @@ services:
     # 2. CPU-limited worker_concurrency (reduce from 3 to 2)
     # 3. Memory-efficient (increase work_mem for better sort/hash performance)
     # 4. Larger buffers to reduce HDD I/O
-    # 5. Tuned effective_io_concurrency to 1 to prevent physical HDD head thrashing
+    # 5. Tuned effective_io_concurrency to 4 to leverage 4-disk RAID 10 spindles
     command: >-
-      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 400 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=128MB -c random_page_cost=4.0 -c effective_io_concurrency=1 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c min_wal_size=512MB -c wal_buffers=16MB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=1000 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=5ms -c autovacuum_max_workers=2 -c max_worker_processes=2 -c max_parallel_workers_per_gather=2 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
+      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 400 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=128MB -c random_page_cost=4.0 -c effective_io_concurrency=4 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c min_wal_size=512MB -c wal_buffers=16MB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=1000 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=5ms -c autovacuum_max_workers=2 -c max_worker_processes=2 -c max_parallel_workers_per_gather=2 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
     deploy:
       resources:
         limits:

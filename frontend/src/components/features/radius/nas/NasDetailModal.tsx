@@ -13,7 +13,7 @@
 "use client";
 
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { cn, formatMacAddress } from '@/lib/utils';
 import { apiFetch } from '@/lib/api-client';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
@@ -963,7 +963,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             <TechnicalRow label="Hardware Model" value={liveNas.model || 'Not Discovered'} />
                                             <TechnicalRow label="Firmware Version" value={liveNas.firmware_version || 'Not Discovered'} />
                                             <TechnicalRow label="Hardware Serial" value={liveNas.serial_number || 'Not Discovered'} />
-                                            <TechnicalRow label="Interface MAC" value={liveNas.mac_address || 'Not Discovered'} />
+                                            <TechnicalRow label="Interface MAC" value={liveNas.mac_address ? formatMacAddress(liveNas.mac_address) : 'Not Discovered'} />
                                             <TechnicalRow label="Storage Capacity" value={liveNas.storage_size_bytes ? `${(liveNas.storage_size_bytes / (1024**3)).toFixed(1)} GB` : 'Not Discovered'} />
                                             <TechnicalRow label="Vendor" value={liveNas.vendor || 'Not Discovered'} />
                                         </div>

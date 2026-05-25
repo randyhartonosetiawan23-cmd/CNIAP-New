@@ -37,3 +37,31 @@ export function formatBytes(bytes: number, decimals: number = 2) {
 
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 }
+
+// 2026-05-24 / Added formatMacAddress utility / Formats MAC addresses with zero-padded octets (e.g. d4:1 -> d4:01) to ensure standard 2-digit octet presentation / frontend/src/lib/utils.ts / none
+export function formatMacAddress(mac: string | null | undefined): string {
+    if (!mac) return '---';
+    if (mac === '00:00:00:00:00:00' || mac === '000000000000') return '00:00:00:00:00:00';
+
+    const clean = mac.replace(/[^a-fA-F0-9]/g, '');
+    if (clean.length === 12) {
+        const matched = clean.match(/.{1,2}/g);
+        if (matched) {
+            return matched.join(':').toLowerCase();
+        }
+    }
+
+    const parts = mac.split(/[:\-]/);
+    if (parts.length === 6) {
+        return parts
+            .map(part => {
+                const hex = part.trim();
+                return hex.length === 1 ? `0${hex}` : hex;
+            })
+            .join(':')
+            .toLowerCase();
+    }
+
+    return mac;
+}
+

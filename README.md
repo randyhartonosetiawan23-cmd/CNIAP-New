@@ -6,6 +6,24 @@
 # REASON  : Systems Hardening, DB Persistence validation, and explicit repository-wide Single Source of Truth architecture finalized.
 # IMPACT  : README documentation Single Source of Truth
 # REF     : NOC-PARITY-2026, NAS-HARDENING-FINAL
+#
+# [2026-05-22] Codex
+# CHANGE  : Aligned README Python references with the workspace and Docker Python 3.14.5 pins.
+# REASON  : Fresh workspace starts must use the same Python runtime contract as backend Docker and CI.
+# IMPACT  : README runtime badges, architecture references, and local development prerequisites.
+# REF     : backend/.python-version, backend/pyproject.toml, backend/Dockerfile
+
+# [2026-05-22] Codex
+# CHANGE  : Aligned README with the current Rust telemetry cutover, Python 3.14.5 pins, and NAS drilldown surface.
+# REASON  : Fresh starts must match the workspace, Docker, and CI runtime contract plus the updated Rust/Go role split.
+# IMPACT  : README runtime badges, triad architecture, NAS flow descriptions, and changelog.
+# REF     : backend/.python-version, backend/pyproject.toml, backend/Dockerfile, docs/operations/NAS_RUST_TELEMETRY_CUTOVER.md
+#
+# [2026-05-22] Codex
+# CHANGE  : Added the canonical inter-service contract document to the README documentation references.
+# REASON  : The runtime now uses parallel active paths across Backend, Rust, Go, RabbitMQ, and NATS, so engineers need one source of truth for service boundaries.
+# IMPACT  : README documentation discoverability for runtime integration and debugging.
+# REF     : docs/architecture/inter_service_contracts.md
 -->
 
 <div align="center">
@@ -20,11 +38,11 @@
 [![Security](https://img.shields.io/badge/Security-ASVS%20L2%20%7C%20Zero%20Trust-red.svg?style=for-the-badge)](./SECURITY.md)
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](./LICENSE)
 
-[![Python](https://img.shields.io/badge/Python-3.14.4-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.14.5-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Rust](https://img.shields.io/badge/Rust-1.92.0_(2024_Edition)-000000?style=flat-square&logo=rust)](https://www.rust-lang.org/)
 [![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.2.4-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.2.5-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.2.6-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.2.6-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17_%2B_TimescaleDB-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-7.4.2_(Cluster)-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
 
@@ -84,10 +102,10 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif denga
 | Feature | Technology | Metric |
 |---------|------------|--------|
 | **NetFlow Engine** | Rust 2024 Zero-Copy Ingestion | **100,000+ Flows/sec** on commodity hardware |
-| **Mass Automation** | Go 1.25.5 Concurrent Goroutines | Full site polling (1,000+ devices) in **<10 seconds** |
+| **Mass Automation** | Go 1.26 Concurrent Control Plane Automation | Full site polling (1,000+ devices) in **<10 seconds** |
 | **Storage Optimizer** | TimescaleDB Hypertable + Compression | **Up to 94% storage reduction** for long-term telemetry |
 | **Real-time UX** | React 19 + Server-Sent Events (SSE) | Near-instant dashboard updates without browser refreshes |
-| **Async Processing** | Python 3.14 + asyncio | Non-blocking I/O untuk semua operasi |
+| **Async Processing** | Python 3.14.5 + asyncio | Non-blocking I/O untuk semua operasi |
 
 ### 🤖 Total Network Automation (NetDevOps)
 
@@ -125,22 +143,23 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif denga
 
 ### Processing Engines (Triad Architecture L7)
 
-| **Data Plane Core** | Rust | 1.92.0 (2024 Edition) | **Supreme Throughput & Unified Telemetry**: Wire-speed IPFIX (NetFlow v10), sFlow, and Full Dynamic SNMP v3 Poller via **NATS Jetstream**. |
+| **Data Plane Core** | Rust | 1.92.0 (2024 Edition) | **Supreme Throughput & Unified Telemetry**: Wire-speed NetFlow/IPFIX, sFlow, SNMP poll/trap handling, DNS telemetry, NAS flow aggregation, and collector health visibility backed by Redis and TimescaleDB. |
 | **Control Plane Core** | Go | **1.26** (Green Tea GC) | **Execution Guard & Shield**: Instant CoA/POD Disconnects, Dynamic eBPF XDP Maps, Mass Parallel gRPC/SSH Configs, and Automated Topology Discovery. |
-| **Orchestration Core** | Python | 3.14.4 | **API Brain & L7 Orchestrator**: REST API Gateway, WebSocket Consumer (from NATS), RBAC, Identity Forensics, and Domain-Driven UI management. |
+| **Orchestration Core** | Python | 3.14.5 | **API Brain & L7 Orchestrator**: REST API Gateway, normalized telemetry read models, RBAC, Identity Forensics, and NAS drilldown management. |
+| **Frontend Surface** | Next.js / React | 16.2.6 / 19.2.6 | **Operator UI**: NAS table, NAS detail drilldown, traffic views, and realtime dashboard consumption from normalized backend read models. |
 
 ### Frontend
 
 | Component | Technology | Version |
 |-----------|------------|---------|
-| **Framework** | Next.js | **16.1.6** |
-| **UI Library** | React | **19.2.3** |
-| **Styling** | Tailwind CSS | **4.1.18** |
+| **Framework** | Next.js | **16.2.6** |
+| **UI Library** | React | **19.2.6** |
+| **Styling** | Tailwind CSS | **4.3.0** |
 | **Charts** | Apache ECharts | **6.0.0** |
-| **Animation** | Framer Motion | **12.34.3** |
-| **Icons** | Lucide React | **0.575.0** |
-| **State Management** | TanStack Query | **5.90.21** |
-| **Testing** | Playwright | **1.58.2** |
+| **Animation** | Framer Motion | **12.38.0** |
+| **Icons** | Lucide React | **1.16.0** |
+| **State Management** | TanStack Query | **5.100.10** |
+| **Testing** | Playwright | **1.60.0** |
 
 ### DevOps & Monitoring
 
@@ -180,7 +199,7 @@ flowchart TD
 
     subgraph Plane_Mgmt ["🏢 Management Plane"]
         UI["🖥️ Next.js Web Frontend"]
-        ZBX["📊 Zabbix Monitoring"]
+        ZBX["📊 Zabbix Observer"]
     end
 
     subgraph Plane_Control ["🧠 Control Plane (RabbitMQ)"]
@@ -189,10 +208,10 @@ flowchart TD
         Go["🔵 Go Engine (Guard)"]
     end
 
-    subgraph Plane_Data ["⚡ Data Plane (NATS Jetstream)"]
+    subgraph Plane_Data ["⚡ Rust Telemetry Core"]
         direction LR
-        Rust["🦀 Rust Analytics"]
-        NATS{{"🚀 NATS Broker"}}
+        Rust["🦀 Rust Telemetry Core"]
+        State{{"🗄️ Redis / TimescaleDB"}}
         Radius["🛡️ RADIUS Service"]
     end
 
@@ -210,9 +229,9 @@ flowchart TD
     
     GW ===>|"Flows"| Rust
     SW ===>|"SNMP"| Rust
-    Rust ===>|"Telemetry"| NATS
-    NATS ===>|"Real-time"| API
-    
+    Rust ===>|"Normalized state"| State
+    State ===>|"Realtime reads"| API
+
     Radius ===>|"Accounting"| Rust
 ```
 
@@ -221,33 +240,33 @@ flowchart TD
 | Component | Protocol | Port | Usage |
 |-----------|----------|------|-------|
 | **Frontend ↔ Backend** | HTTPS / WSS | 443 | Secure REST API and WebSocket real-time feeds |
-| **Devices → Rust Engine** | UDP (NetFlow) | 2055/4739 | Primary Throughput Telemetry: IPFIX (NetFlow v10) & sFlow |
+| **Devices → Rust Engine** | UDP (NetFlow/IPFIX & sFlow) | 2055/4739/6343 | Primary Throughput Telemetry: IPFIX (NetFlow v10), sFlow, and NAS-first flow aggregation |
 | **Devices → FreeRADIUS** | UDP (RADIUS) | 1813 | RADIUS Accounting (Relayed via HTTP Proxy to Rust) |
 | **FreeRADIUS → Rust** | HTTP (JSON) | 8090 | Enriched Accounting Ingestion (`radacct`) |
 | **Devices ↔ Rust Engine** | UDP (SNMP) | 161/1162 | Native Full Dynamic SNMP Poller & Trap Receiver |
-| **Devices ↔ Go Engine** | TCP/gRPC/SSH| 22/830 | High-concurrency Mass Parallel Configurations |
+| **Devices ↔ Go Engine** | TCP/gRPC/SSH | 22/830 | High-concurrency CoA/POD, topology discovery, and parallel configuration delivery |
 | **Devices ↔ FreeRADIUS** | UDP (RADIUS) | 1812 | Endpoint Authentication & Authorization (AAA) |
-| **Go Engine ↔ Devices** | UDP (CoA/POD)| **3799** | Instant Change of Authorization & Packet of Disconnects |
-| **Backend ↔ Zabbix** | HTTPS/JSON | 443 | Monitoring & Observability synchronization |
-| **Rust Engine → Zabbix** | TCP (Trapper)| 10051 | Dynamic LLD Asset Discovery & Metric Sync (Trapper Push) |
+| **Go Engine ↔ Devices** | UDP (CoA/POD) | **3799** | Instant Change of Authorization & Packet of Disconnects |
+| **Backend ↔ Zabbix** | HTTPS/JSON | 443 | Observer state sync and alert compatibility |
+| **Rust Engine → Zabbix** | TCP (Trapper)| 10051 | Dynamic LLD Asset Discovery & metric observer sync (Trapper Push) |
 | **All ↔ Message Queue** | AMQP (TLS) | 5671 | Internal event bus (RabbitMQ) |
 
 ### Component Roles & Responsibilities
 
 1.  **FastAPI Backend (Orchestrator)**
     *   **Role**: Central Brain & API Gateway.
-    *   **Tech**: Python 3.14, Asyncio, Pydantic v2.
-    *   **Key Tasks**: Identity schemas, RBAC rules, domain-driven logic, AI model serving, and high-level Zabbix policy orchestration.
+    *   **Tech**: Python 3.14.5, Asyncio, Pydantic v2.
+    *   **Key Tasks**: NAS registry, credential boundaries, RBAC rules, typed read models, persistence orchestration, frontend gateway, and explicit error handling.
 
 2.  **Go Engine (The Shield & Execution Guard)**
     *   **Role**: Hardware-Accelerated Control Plane & Mass Automation.
     *   **Tech**: Go **1.26**, **eBPF/XDP**, Cilium/ebpf, raw sockets.
-    *   **Key Tasks**: Sub-millisecond packet drop via dynamic eBPF maps, instant **CoA / POD** disconnect triggers, DHCP Hooks for **ZTP**, **Mass Parallel SSH/gRPC Configs**, and dynamic Zabbix RPC Trapper push.
+    *   **Key Tasks**: Sub-millisecond packet drop via dynamic eBPF maps, instant **CoA / POD** disconnect triggers, DHCP hooks for **ZTP**, **Mass Parallel SSH/gRPC Configs**, and automated topology discovery.
 
 3.  **Rust Engine (The Supreme Telemetry Core & Unified SNMP Poller)**
     *   **Role**: Unified Minimal-Footprint Telemetry Engine for All Infrastructure.
     *   **Tech**: Rust 2024 Edition, Tokio, lock-free caching (`parking_lot`), zero-copy `bytes` slicing.
-    *   **Key Tasks**: Wire-speed Flow ingestion (100k+ FPS NetFlow v10 IPFIX, sFlow), consolidated **RADIUS Accounting Receiver** (`radacct`), and **Full Dynamic SNMP Poller (v1/v2c/v3)** querying hardware parameters (Temperature, Memory/Storage size, Link status) driven by database-managed OID catalogs.
+    *   **Key Tasks**: Wire-speed flow ingestion (NetFlow v5/v9/IPFIX and sFlow), consolidated **RADIUS Accounting Receiver** (`radacct`), **Full Dynamic SNMP Poller (v1/v2c/v3)**, DNS telemetry ingestion, NAS flow summaries, and collector health counters driven by database-managed OID/telemetry catalogs.
 
 4.  **TaskIQ Workers (Ops Background)**
     *   **Role**: Post-Process & Storage Maintenance.
@@ -260,10 +279,11 @@ flowchart TD
 1.  **Telemetry Ingestion (Unified Edge Processing)**:
     *   **Rust Engine** serves as the high-throughput processing hub:
         *   **Dynamic Throughput**: Ingests IPFIX/NetFlow v10 (UDP 2055/4739) and sFlow (UDP 6343) directly from hardware.
+        *   **SNMP Telemetry**: Polls and traps SNMP v1/v2c/v3, normalizes device/interface state, and exposes collector health visibility for NAS drilldown.
+        *   **DNS Telemetry**: Ingests NAS/router DNS syslog telemetry for forensic queries and client attribution.
         *   **Accounting Proxy**: Receives RADIUS Accounting data (UDP 1813) via **FreeRADIUS HTTP Relay** (port 8090). This separation ensures FreeRADIUS handles complex Auth logic while Rust handles high-volume session telemetry.
-        *   **Static Asset Heartbeat**: Runs a natively integrated zero-copy SNMP subsystem querying hardware parameters (Temperature, Memory, Storage) at relaxed intervals, driven by **Dynamic OID Catalogs**.
-        *   **Zabbix OID Discovery**: A standalone scraper (`scripts/zabbix_oid_scraper.py`) automates OID ingestion from Zabbix templates into the CNIAP catalog, ensuring cross-vendor compatibility without manual template management.
-        *   **Trapper Push**: Rust acts as a **Zabbix Trapper** client, pushing normalized telemetry metrics directly to Zabbix port 10051 for instant observability.
+        *   **Interface Discovery**: Runs IF-MIB probe flows for NAS interface discovery and only persists new monitoring entries after a successful probe.
+        *   **Observer Sync**: Publishes normalized telemetry and aggregate state into the backend read path and operator surfaces.
 
 2.  **Command Execution (Control Plane)**:
     *   **Backend** (FastAPI) receives user requests and dispatches jobs to **RabbitMQ**.
@@ -271,7 +291,7 @@ flowchart TD
     *   **TaskIQ Workers** handle background maintenance, TimescaleDB compression, and automated reporting.
 
 3.  **Persistence & Analysis**:
-    *   All time-series data is stored in **TimescaleDB** with automatic retention.
+    *   All time-series data is stored in **TimescaleDB** with automatic retention, while **Redis** holds real-time telemetry state for the NAS surface.
     *   **Redis** provides real-time state caching and WebSocket pub/sub for the frontend.
 
 ---
@@ -458,7 +478,7 @@ docker run --rm -v "${PWD}:/src" semgrep/semgrep \
 ### Prerequisites for Local Development
 
 ```bash
-# Backend (Python 3.14+)
+# Backend (Python 3.14.5, pinned by .python-version)
 curl -LsSf https://astral.sh/uv/install.sh | sh
 cd backend && uv sync --all-extras
 
@@ -546,6 +566,7 @@ cd go_engine && gofmt -w .
 ### Key Documents
 
 - [Dashboard.md](./obsidian/Dashboard.md) - Documentation home
+- [Inter-Service Contracts](./docs/architecture/inter_service_contracts.md) - Canonical runtime contract reference
 - [Master Blueprint](./obsidian/02-Architecture/CNIAP-Master-Blueprint.md)
 - [Deployment Guide](./obsidian/09-Operations-Ops/03_Deployment_Guide.md)
 - [Security Features](./obsidian/07-Security-ZTA/01_Security_Architecture.md)
@@ -576,11 +597,18 @@ cd go_engine && gofmt -w .
 | Phase 5: AI & Analytics | Dec 2025 | Anomaly detection, Forecasting |
 | Phase 6: Production Ready | Jan 2026 | Security hardening, Documentation |
 | v0.9.0 | Feb 2026 | Full dependency update, actix-ws migration |
-| **Current**: v1.0.0-RC1 | May 2026 | Triad Recalibration, Identity DNS Forensics, & Advanced QoS Provisioning |
+| **Current**: v1.0.0-RC1 | May 2026 | NAS Rust Telemetry Cutover, Python 3.14.5 Sync, & Advanced QoS Provisioning |
 
 ---
 
 ## 📝 Changelog
+
+### NAS Rust Telemetry Cutover (May 2026)
+- ✅ Rust now owns SNMP telemetry, NetFlow/IPFIX aggregation, DNS syslog telemetry, and collector health visibility for the NAS-first surface.
+- ✅ Backend NAS list/detail read models now expose normalized channel state (`snmp`, `flow`, `dns`, `radius`) plus a NAS flow summary endpoint.
+- ✅ Interface discovery now probes Rust IF-MIB first and only persists new interfaces after a successful probe, leaving existing config untouched on failure.
+- ✅ DNS remains a dedicated validating caching resolver path for DEV/staging; Rust stays telemetry-only and does not become a recursive resolver.
+- ✅ Workspace, Docker, and CI pins are aligned on Python 3.14.5.
 
 ### v1.0.0-RC1 (May 2026) — Final Functional Parity & Triad Recalibration
 
