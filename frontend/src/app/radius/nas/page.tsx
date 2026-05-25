@@ -23,11 +23,19 @@
 // IMPACT  : NasPage layout, NAS registration modal instantiation lifecycle.
 // REF     : NAS-MODAL-LIFE-CYCLE-JITTER
 
+// [2026-05-25] engineer@sistem.id
+// CHANGE  : Refined NAS workspace controls for enterprise NOC/Admin scanning and reduced repeated filter work.
+// REASON  : Keep NAS inventory aligned with the enterprise sidebar philosophy: restrained visuals, clear controls, and faster route/workspace comprehension.
+// IMPACT  : NAS page toolbar, filter count visibility, trend calculation placement, and client-side filtering performance.
+// REF     : NAS-ENTERPRISE-WORKSPACE-2026-05-25
+
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { Filter as FilterIcon, Search as SearchIcon } from '@carbon/icons-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
 import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
 import { NasRegistrationModal } from '@/components/features/radius/nas/NasRegistrationModal';
@@ -94,6 +102,19 @@ function extractCollection<T>(payload: unknown): T[] {
     }
 
     return [];
+}
+
+
+function calcTrendChange(values: number[]): string {
+    if (values.length < 2) return '0.0';
+
+    const current = values[values.length - 1];
+    if (current === 0) return '0.0';
+
+    const reference = [...values].slice(0, -1).reverse().find((value) => value !== 0) ?? 0;
+    if (reference === 0) return '100.0';
+
+    return (((current - reference) / reference) * 100).toFixed(1);
 }
 
 export default function NasPage() {
@@ -405,15 +426,32 @@ export default function NasPage() {
         return { ...activeNas, ...updated, uptime_human: uptimeHuman || activeNas.uptime_human };
     }, [nasList, activeNas]);
 
+    const siteNameById = useMemo(() => {
+        return new Map(sites.map((site) => [site.id, site.name]));
+    }, [sites]);
+
+    const activeFilterCount = useMemo(() => {
+        return [
+            inventoryFilters.statuses.length > 0,
+            inventoryFilters.vendors.length > 0,
+            inventoryFilters.zones.length > 0,
+        ].filter(Boolean).length;
+    }, [inventoryFilters.statuses.length, inventoryFilters.vendors.length, inventoryFilters.zones.length]);
+
+    const hasActiveFilters = activeFilterCount > 0 || inventoryFilters.query.trim().length > 0;
+
     const filteredNasList = useMemo(() => {
         return nasList.filter(nas => {
-            const site = sites.find(s => s.id === nas.site_id);
+            const siteName = nas.site_id ? siteNameById.get(nas.site_id) ?? null : null;
             const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas));
             const matchesVendor = inventoryFilters.vendors.length === 0 || inventoryFilters.vendors.includes(nas.type || 'other');
             const matchesZone = inventoryFilters.zones.length === 0 || (nas.site_id && inventoryFilters.zones.includes(nas.site_id.toString()));
-            return matchQuery(nas, site?.name || null, inventoryFilters.query) && matchesStatus && matchesVendor && matchesZone;
+            return matchQuery(nas, siteName, inventoryFilters.query) && matchesStatus && matchesVendor && matchesZone;
         });
-    }, [nasList, sites, inventoryFilters]);
+    }, [nasList, siteNameById, inventoryFilters]);
+
+    const trafficChange = useMemo(() => calcTrendChange(telemetryTrend.traffic), [telemetryTrend.traffic]);
+    const sessionsChange = useMemo(() => calcTrendChange(telemetryTrend.sessions), [telemetryTrend.sessions]);
 
     const stats = useMemo(() => {
         // [2026-05-18] engineer@sistem.id
@@ -473,7 +511,7 @@ export default function NasPage() {
                 showSuccess('New asset registered.');
             }
             setIsModalOpen(false);
-            fetchNas();
+            void fetchNas();
         } catch (_err) {
             throw _err;
         } finally {
@@ -486,7 +524,7 @@ export default function NasPage() {
             try {
                 await apiFetch(`/radius/nas/${n.id}`, { method: 'DELETE' });
                 showSuccess('Asset removed.');
-                fetchNas();
+                void fetchNas();
             } catch { showError('Failed to remove asset.'); }
         });
     };
@@ -498,7 +536,7 @@ export default function NasPage() {
                     await Promise.all(selectedNas.map(n => apiFetch(`/radius/nas/${n.id}`, { method: 'DELETE' })));
                     showSuccess('Batch decommission complete.');
                     setSelectedNas([]);
-                    fetchNas();
+                    void fetchNas();
                 } catch { showError('Some operations failed.'); }
             });
             return;
@@ -512,7 +550,7 @@ export default function NasPage() {
             })));
             showSuccess(`Batch ${action} complete.`);
             setSelectedNas([]);
-            fetchNas();
+            void fetchNas();
         } catch { showError('Orchestration failed.'); } finally { setIsRefreshing(false); }
     };
 
@@ -556,45 +594,12 @@ export default function NasPage() {
                     
                     {/* 1. Observability Grid (Minimalist Stats) */}
                     <section className="bg-zinc-950 border-b border-zinc-800/50">
-                        {(() => {
-                            // [2026-05-18] engineer@sistem.id
-                            // CHANGE  : Improved calcChange to handle idle/off-peak state correctly.
-                            // REASON  : When current=0 (no users online), showing -100% falsely implies
-                            //           an outage. In NOC semantics, 0 traffic during off-peak is "idle",
-                            //           not "down". Negative % is only meaningful between two non-zero values
-                            //           (e.g. traffic dropped from 50 Mbps to 30 Mbps = -40%).
-                            // IMPACT  : trafficChange, sessionsChange accuracy in NasObservabilityGrid
-                            // REF     : none
-                            const calcChange = (arr: number[]) => {
-                                if (arr.length < 2) return 0;
-                                const current = arr[arr.length - 1];
-                                
-                                // Current is 0 = idle/off-peak, not an outage → show 0% (stable idle)
-                                if (current === 0) return 0;
-                                
-                                // Find the last non-zero reference point for meaningful comparison
-                                let reference = 0;
-                                for (let i = arr.length - 2; i >= 0; i--) {
-                                    if (arr[i] !== 0) {
-                                        reference = arr[i];
-                                        break;
-                                    }
-                                }
-                                
-                                // No historical reference = new activity emerging
-                                if (reference === 0) return 100;
-                                return ((current - reference) / reference) * 100;
-                            };
-
-                            return (
-                                <NasObservabilityGrid 
-                                    stats={stats} 
-                                    telemetryTrend={telemetryTrend} 
-                                    trafficChange={calcChange(telemetryTrend.traffic).toFixed(1)}
-                                    sessionsChange={calcChange(telemetryTrend.sessions).toFixed(1)}
-                                />
-                            );
-                        })()}
+                        <NasObservabilityGrid 
+                            stats={stats} 
+                            telemetryTrend={telemetryTrend} 
+                            trafficChange={trafficChange}
+                            sessionsChange={sessionsChange}
+                        />
                     </section>
 
                     {/* 2. Main Workspace */}
@@ -610,42 +615,60 @@ export default function NasPage() {
                                 REASON  : Toolbar was invisible against bg-[#111113] background. User reported search area not visible.
                                 IMPACT  : NAS table toolbar aesthetics and usability.
                                 REF     : NAS-TOOLBAR-VISIBILITY */}
-                            <div className="flex items-center gap-2 px-3 py-2 border-b border-zinc-700/60 bg-zinc-950">
-                                {/* Search Input — full width priority */}
+                            <div className="flex flex-col gap-2 px-3 py-2.5 border-b border-zinc-800 bg-zinc-950 sm:flex-row sm:items-center">
+                                <div className="hidden lg:flex flex-col w-40 shrink-0">
+                                    <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-500">Registry controls</span>
+                                    <span className="text-[10px] text-zinc-600 tabular-nums">{filteredNasList.length}/{nasList.length} devices visible</span>
+                                </div>
+
                                 <div className="relative flex-1 min-w-0 group">
-                                    <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-zinc-300 transition-colors" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-zinc-300 transition-colors" size={13} />
                                     <input
                                         id="nas-table-search"
-                                        type="text"
-                                        placeholder="Search by IP, identity, vendor, or site..."
-                                        className="w-full bg-zinc-900 border border-zinc-700 pl-7 pr-3 h-8 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 focus:bg-zinc-800 transition-all rounded"
+                                        type="search"
+                                        placeholder="Search IP, identity, vendor, or site"
+                                        className="w-full bg-zinc-900 border border-zinc-800 pl-7 pr-3 h-9 text-[12px] text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600 focus:bg-zinc-900 transition-colors rounded"
                                         value={inventoryFilters.query}
                                         onChange={(e) => setInventoryFilters({ ...inventoryFilters, query: e.target.value })}
                                     />
                                 </div>
-                                {/* Filter Toggle */}
-                                <button
-                                    onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
-                                    className="h-8 px-3 flex items-center gap-1.5 text-[11px] font-semibold border rounded transition-all shrink-0 relative"
-                                    style={{
-                                        color: isFilterPanelOpen ? 'rgb(228 228 231)' : 'rgb(161 161 170)',
-                                        background: isFilterPanelOpen ? 'rgba(161,161,170,0.12)' : 'rgba(39,39,42,0.6)',
-                                        borderColor: isFilterPanelOpen ? 'rgb(82 82 91)' : 'rgb(63 63 70)'
-                                    }}
-                                    title="Advanced filters"
-                                >
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                                    <span className="hidden sm:inline">Filter</span>
-                                    {((inventoryFilters.statuses.length > 0 ? 1 : 0) + (inventoryFilters.vendors.length > 0 ? 1 : 0) + (inventoryFilters.zones.length > 0 ? 1 : 0)) > 0 && (
-                                        <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
-                                            {(inventoryFilters.statuses.length > 0 ? 1 : 0) + (inventoryFilters.vendors.length > 0 ? 1 : 0) + (inventoryFilters.zones.length > 0 ? 1 : 0)}
-                                        </span>
+
+                                <div className="flex items-center gap-2 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsFilterPanelOpen((open) => !open)}
+                                        className={cn(
+                                            "h-9 px-3 flex items-center gap-1.5 text-[11px] font-semibold border rounded transition-colors shrink-0 relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                                            isFilterPanelOpen
+                                                ? "bg-zinc-800 border-zinc-600 text-zinc-100"
+                                                : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
+                                        )}
+                                        title="Advanced filters"
+                                        aria-expanded={isFilterPanelOpen}
+                                    >
+                                        <FilterIcon size={13} />
+                                        <span>Filter</span>
+                                        {activeFilterCount > 0 && (
+                                            <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
+                                                {activeFilterCount}
+                                            </span>
+                                        )}
+                                    </button>
+
+                                    {hasActiveFilters && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
+                                            className="h-9 px-3 text-[11px] font-semibold text-zinc-500 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-700 bg-zinc-950 transition-colors rounded"
+                                        >
+                                            Reset
+                                        </button>
                                     )}
-                                </button>
-                                {/* Result count chip */}
-                                <span className="hidden sm:inline text-[10px] font-bold text-zinc-500 tabular-nums shrink-0 whitespace-nowrap">
-                                    {filteredNasList.length} device{filteredNasList.length !== 1 ? 's' : ''}
-                                </span>
+
+                                    <span className="hidden sm:inline text-[10px] font-bold text-zinc-500 tabular-nums shrink-0 whitespace-nowrap">
+                                        {filteredNasList.length} device{filteredNasList.length !== 1 ? 's' : ''}
+                                    </span>
+                                </div>
                             </div>
 
 
@@ -668,12 +691,7 @@ export default function NasPage() {
                                     hidePagination={true}
                                     onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
                                     onRefresh={() => fetchNas({ silent: true })}
-                                    hasActiveFilters={
-                                        inventoryFilters.statuses.length > 0 ||
-                                        inventoryFilters.vendors.length > 0 ||
-                                        inventoryFilters.zones.length > 0 ||
-                                        inventoryFilters.query.trim().length > 0
-                                    }
+                                    hasActiveFilters={hasActiveFilters}
                                     onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
                                 />
                             </div>

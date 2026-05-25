@@ -1,3 +1,9 @@
+// [2026-05-25] engineer@sistem.id
+// CHANGE  : Reduced fixed header blur/shadow intensity to align with the enterprise NOC sidebar surface.
+// REASON  : Avoid decorative global effects and reduce repaint cost on persistent layout chrome.
+// IMPACT  : Header visual density and global layout rendering.
+// REF     : SIDEBAR-ENTERPRISE-NOC-2026-05-25
+
 "use client";
 
 import { useLayout } from "@/context/LayoutContext";
@@ -10,14 +16,13 @@ import { Input } from "@/components/ui/Input";
 import { RealtimeStatusDot } from "@/components/ui/RealtimeStatusDot";
 import { cn } from "@/lib/utils";
 
-// Removed unused cn import
 
 export default function Header() {
     const { isMobile, toggleSidebar, isTheaterMode, toggleTheaterMode } = useLayout();
     const [searchQuery, setSearchQuery] = useState("");
 
     return (
-        <header className="sticky top-0 z-40 w-full border-b border-border/40 bg-surface-0/80 backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.2)]">
+        <header className="sticky top-0 z-40 w-full border-b border-border/40 bg-surface-0/95 shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
             <div className="max-w-[1600px] mx-auto flex h-14 items-center px-4 md:px-6 lg:px-8 gap-4">
 
                 {/* Mobile Toggle */}

@@ -1,3 +1,9 @@
+// [2026-05-25] engineer@sistem.id
+// CHANGE  : Aligned app shell spacer transition with the optimized enterprise sidebar width transition.
+// REASON  : Prevent perceived layout lag when NOC/Admin users collapse or expand navigation.
+// IMPACT  : Authenticated app shell layout transition timing.
+// REF     : SIDEBAR-ENTERPRISE-NOC-2026-05-25
+
 "use client";
 
 import { AuthGuard } from "@/components/features/auth/AuthGuard";
@@ -40,7 +46,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
                     <Sidebar />
                     {/* [2026-05-01] Spacer for Fixed Sidebar */}
                     <div className={cn(
-                        "hidden lg:block shrink-0 transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]",
+                        "hidden lg:block shrink-0 transition-all duration-200 ease-out",
                         isSidebarCollapsed ? "w-[72px]" : "w-[219px]"
                     )} />
                 </Suspense>
@@ -78,7 +84,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 <div className="fixed top-4 right-4 z-[100] animate-in fade-in slide-in-from-top-4 duration-700">
                     <button
                         onClick={() => toggleTheaterMode()}
-                        className="h-10 pl-2 pr-4 bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-all duration-500 gap-3 group flex items-center shadow-lg"
+                        className="h-10 pl-2 pr-4 bg-zinc-950/95 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-all duration-500 gap-3 group flex items-center shadow-lg"
                     >
                         <div className="flex items-center justify-center w-6 h-6 bg-zinc-900 group-hover:bg-zinc-800 transition-colors border border-zinc-800">
                              <Minimize className="w-3 h-3 text-zinc-400 group-hover:text-zinc-200 transition-colors" />

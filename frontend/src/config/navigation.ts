@@ -4,6 +4,12 @@
 // IMPACT  : Admin sidebar navigation.
 // REF     : none
 
+// [2026-05-25] engineer@sistem.id
+// CHANGE  : Reorganized sidebar navigation around enterprise NOC/Admin operational workflows and added shared navigation helpers.
+// REASON  : Reduce navigation scanning cost, keep route/RBAC/feature visibility in one source of truth, and support lighter sidebar rendering.
+// IMPACT  : Sidebar grouping, command menu navigation, route active-state calculation.
+// REF     : SIDEBAR-ENTERPRISE-NOC-2026-05-25
+
 import {
     Dashboard,
     Security,
@@ -54,27 +60,171 @@ export interface NavItem {
 }
 
 export interface NavSection {
-    title: string | null; // null for top-level root items
+    title: string | null;
     items: NavItem[];
+}
+
+export interface NavigationCommandItem {
+    item: NavItem;
+    sectionTitle: string | null;
+    keywords: string[];
+}
+
+export interface NavigationSearchParams {
+    get(name: string): string | null;
+}
+
+const ROOT_EXACT_PATHS = new Set([
+    "/radius",
+    "/dashboard",
+    "/billing",
+    "/infrastructure",
+    "/monitoring",
+    "/analytics",
+    "/settings",
+    "/profile",
+]);
+
+export const normalizePath = (path: string) => path.replace(/\/+$/, "") || "/";
+
+export function pathMatchesNav(
+    navPath: string,
+    pathname: string,
+    searchParams: NavigationSearchParams
+): boolean {
+    const [rawBase, query] = navPath.split("?");
+    const base = normalizePath(rawBase);
+    const normalizedPathname = normalizePath(pathname);
+
+    if (ROOT_EXACT_PATHS.has(base)) {
+        if (normalizedPathname !== base) return false;
+    } else if (normalizedPathname !== base && !normalizedPathname.startsWith(`${base}/`)) {
+        return false;
+    }
+
+    if (!query) return true;
+
+    const expected = new URLSearchParams(query);
+    for (const [key, value] of expected.entries()) {
+        if (searchParams.get(key) !== value) return false;
+    }
+
+    return true;
+}
+
+export function navItemIsActive(
+    item: NavItem,
+    pathname: string,
+    searchParams: NavigationSearchParams
+): boolean {
+    return (
+        pathMatchesNav(item.path, pathname, searchParams) ||
+        (item.children?.some((child) => navItemIsActive(child, pathname, searchParams)) ?? false)
+    );
+}
+
+function hasAccess(item: NavItem, userRole: string): boolean {
+    return item.allowedRoles.includes("*") || item.allowedRoles.includes(userRole);
+}
+
+export function filterNavigationSections(
+    sections: NavSection[],
+    userRole: string,
+    isFeatureEnabled: (featureFlag: string) => boolean
+): NavSection[] {
+    const filterItem = (item: NavItem): NavItem | null => {
+        if (!hasAccess(item, userRole)) return null;
+        if (item.featureFlag && !isFeatureEnabled(item.featureFlag)) return null;
+
+        const children = item.children
+            ?.map(filterItem)
+            .filter((child): child is NavItem => child !== null);
+
+        return children ? { ...item, children } : item;
+    };
+
+    return sections
+        .map((section) => ({
+            ...section,
+            items: section.items
+                .map(filterItem)
+                .filter((item): item is NavItem => item !== null),
+        }))
+        .filter((section) => section.items.length > 0);
+}
+
+export function flattenNavigationCommands(sections: NavSection[]): NavigationCommandItem[] {
+    const seenPaths = new Set<string>();
+    const commands: NavigationCommandItem[] = [];
+
+    const collect = (item: NavItem, sectionTitle: string | null) => {
+        if (!seenPaths.has(item.path)) {
+            seenPaths.add(item.path);
+            commands.push({
+                item,
+                sectionTitle,
+                keywords: [
+                    item.name,
+                    item.path,
+                    sectionTitle ?? "",
+                    ...item.name.split(/\s+/),
+                ].filter(Boolean),
+            });
+        }
+
+        item.children?.forEach((child) => collect(child, sectionTitle));
+    };
+
+    sections.forEach((section) => {
+        section.items.forEach((item) => collect(item, section.title));
+    });
+
+    return commands;
 }
 
 export const NAVIGATION_CONFIG: NavSection[] = [
     {
-        title: null,
+        title: "Operations",
         items: [
             {
-                name: "Ops Dashboard",
+                name: "Operations Dashboard",
                 icon: Dashboard,
                 path: "/dashboard",
                 allowedRoles: ["*"],
             },
+            {
+                name: "Live Monitoring",
+                icon: Screen,
+                path: "/monitoring",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "Incidents & Alerts",
+                icon: Notification,
+                path: "/alerts",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "NOC Center",
+                icon: Screen,
+                path: "/noc",
+                allowedRoles: ["admin", "engineer", "operator"],
+                children: [
+                    {
+                        name: "NOC Wallboard",
+                        icon: Screen,
+                        path: "/noc/wallboard",
+                        allowedRoles: ["admin", "engineer", "operator"],
+                    },
+                ],
+            },
         ],
     },
     {
-        title: "RADIUS Management",
+        title: "Access & Identity",
         items: [
             {
-                name: "Auth Dashboard",
+                name: "RADIUS Dashboard",
                 icon: Security,
                 path: "/radius",
                 allowedRoles: ["admin", "engineer", "operator"],
@@ -84,6 +234,12 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 icon: Network_2,
                 path: "/radius/nas",
                 allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Session Center",
+                icon: ConnectionTwoWay,
+                path: "/radius/sessions",
+                allowedRoles: ["admin", "engineer", "operator"],
             },
             {
                 name: "User Directory",
@@ -104,44 +260,15 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Smart Policy Engine",
+                name: "Policy Engine",
                 icon: Idea,
                 path: "/policy",
                 allowedRoles: ["admin", "engineer"],
             },
-            {
-                name: "RADIUS Session Center",
-                icon: ConnectionTwoWay,
-                path: "/radius/sessions",
-                allowedRoles: ["admin", "engineer", "operator"],
-            },
-        ]
+        ],
     },
     {
-        title: "Billing Management",
-        items: [
-            {
-                name: "Billing Dashboard",
-                icon: ReportData,
-                path: "/billing",
-                allowedRoles: ["admin", "finance", "operator"],
-            },
-            {
-                name: "Voucher Hub",
-                icon: Ticket,
-                path: "/billing/vouchers",
-                allowedRoles: ["admin", "finance", "operator"],
-            },
-            {
-                name: "Internet Subscriptions",
-                icon: SettingsAdjust,
-                path: "/billing/plans/internet",
-                allowedRoles: ["admin", "finance"],
-            },
-        ]
-    },
-    {
-        title: "Network & Automation",
+        title: "Network",
         items: [
             {
                 name: "Asset Inventory",
@@ -156,19 +283,25 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Network Topology",
+                name: "Topology",
                 icon: Network_4,
                 path: "/topology",
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Network Discovery",
+                name: "Discovery",
                 icon: Apps,
                 path: "/discovery",
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Provisioning (ZTP)",
+                name: "IP Address Mgmt",
+                icon: Location,
+                path: "/ipam",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Provisioning",
                 icon: InventoryManagement,
                 path: "/automation",
                 allowedRoles: ["admin", "engineer"],
@@ -199,58 +332,16 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                     },
                 ],
             },
-            {
-                name: "IP Address Mgmt",
-                icon: Location,
-                path: "/ipam",
-                allowedRoles: ["admin", "engineer"],
-            },
-        ]
+        ],
     },
     {
-        title: "Monitoring & Security",
+        title: "Telemetry & Analytics",
         items: [
-            {
-                name: "Real-time Monitoring",
-                icon: Screen,
-                path: "/monitoring",
-                allowedRoles: ["admin", "engineer", "operator"],
-            },
             {
                 name: "Zabbix Telemetry",
                 icon: Activity,
                 path: "/infrastructure/zabbix",
                 allowedRoles: ["admin", "engineer", "operator"],
-            },
-            {
-                name: "Incidents & Alerts",
-                icon: Notification,
-                path: "/alerts",
-                allowedRoles: ["admin", "engineer", "operator"],
-            },
-            {
-                name: "Security Ops",
-                icon: Security,
-                path: "/security",
-                allowedRoles: ["admin", "engineer"],
-            },
-        ]
-    },
-    {
-        title: "Intelligence & Analytics",
-        items: [
-            {
-                name: "AI Insights",
-                icon: Idea,
-                path: "/ai",
-                allowedRoles: ["admin", "engineer"],
-                featureFlag: "ai.recommendations",
-            },
-            {
-                name: "Executive Dashboard",
-                icon: Portfolio,
-                path: "/executive",
-                allowedRoles: ["admin", "engineer", "viewer"],
             },
             {
                 name: "Traffic Analysis",
@@ -259,18 +350,13 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Router Analytics",
+                name: "Router Bandwidth",
                 icon: SignalStrength,
                 path: "/monitoring/router-bandwidth",
                 allowedRoles: ["admin", "engineer"],
             },
-            // [2026-05-17] engineer@sistem.id
-            // CHANGE  : Integrated the orphan main /analytics route into the sidebar under the new parent item 'Analytics Overview'.
-            // REASON  : Prevents orphan status of the fully functional main analytics dashboard.
-            // IMPACT  : Navigation hierarchy, Analytics routes usability
-            // REF     : none
             {
-                name: "Analytics Overview",
+                name: "Analytics",
                 icon: ReportData,
                 path: "/analytics",
                 allowedRoles: ["admin", "engineer", "viewer"],
@@ -287,12 +373,54 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                         path: "/analytics/reports",
                         allowedRoles: ["admin", "engineer", "viewer"],
                     },
-                ]
+                ],
+            },
+            {
+                name: "Executive Dashboard",
+                icon: Portfolio,
+                path: "/executive",
+                allowedRoles: ["admin", "engineer", "viewer"],
+            },
+            {
+                name: "AI Insights",
+                icon: Idea,
+                path: "/ai",
+                allowedRoles: ["admin", "engineer"],
+                featureFlag: "ai.recommendations",
             },
         ],
     },
     {
-        title: "Platform Administration",
+        title: "Business",
+        items: [
+            {
+                name: "Billing Dashboard",
+                icon: ReportData,
+                path: "/billing",
+                allowedRoles: ["admin", "finance", "operator"],
+            },
+            {
+                name: "Voucher Hub",
+                icon: Ticket,
+                path: "/billing/vouchers",
+                allowedRoles: ["admin", "finance", "operator"],
+            },
+            {
+                name: "Internet Subscriptions",
+                icon: SettingsAdjust,
+                path: "/billing/plans/internet",
+                allowedRoles: ["admin", "finance"],
+            },
+            {
+                name: "Academic Mgmt",
+                icon: Education,
+                path: "/academic",
+                allowedRoles: ["admin", "engineer"],
+            },
+        ],
+    },
+    {
+        title: "Administration",
         items: [
             {
                 name: "User Management",
@@ -313,29 +441,10 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
-                name: "Academic Mgmt",
-                icon: Education,
-                path: "/academic",
+                name: "Security Ops",
+                icon: Security,
+                path: "/security",
                 allowedRoles: ["admin", "engineer"],
-            },
-            // [2026-05-17] engineer@sistem.id
-            // CHANGE  : Nest the orphan main /noc route as parent of NOC Wallboard and register /infrastructure/status as System Status child under Infrastructure Tools.
-            // REASON  : Resolves orphan navigation status and improves dashboard reachability.
-            // IMPACT  : Sidebar configuration, NOC and Infrastructure pages discovery
-            // REF     : none
-            {
-                name: "NOC Center",
-                icon: Screen,
-                path: "/noc",
-                allowedRoles: ["admin", "engineer", "operator"],
-                children: [
-                    {
-                        name: "NOC Wallboard",
-                        icon: Screen,
-                        path: "/noc/wallboard",
-                        allowedRoles: ["admin", "engineer", "operator"],
-                    },
-                ]
             },
             {
                 name: "Infrastructure Tools",
@@ -353,12 +462,6 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                         name: "System Status",
                         icon: Activity,
                         path: "/infrastructure/status",
-                        allowedRoles: ["admin", "engineer"],
-                    },
-                    {
-                        name: "Infrastructure Zabbix",
-                        icon: Activity,
-                        path: "/infrastructure/zabbix",
                         allowedRoles: ["admin", "engineer"],
                     },
                 ],
@@ -387,7 +490,6 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                         path: "/settings/system",
                         allowedRoles: ["admin"],
                     },
-
                     {
                         name: "Features",
                         icon: Layers,

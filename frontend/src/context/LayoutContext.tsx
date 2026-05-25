@@ -1,6 +1,12 @@
+// [2026-05-25] engineer@sistem.id
+// CHANGE  : Replaced window resize polling behavior with matchMedia-based layout state and immediate localStorage restoration.
+// REASON  : Reduce global layout work, remove delayed sidebar state updates, and preserve desktop collapse preference separately from mobile drawer state.
+// IMPACT  : Sidebar collapse persistence, mobile drawer behavior, theater mode layout state.
+// REF     : SIDEBAR-ENTERPRISE-NOC-2026-05-25
+
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 interface LayoutContextType {
     isSidebarCollapsed: boolean;
@@ -12,12 +18,16 @@ interface LayoutContextType {
     setTheaterMode: (enabled: boolean) => void;
 }
 
+const SIDEBAR_STORAGE_KEY = 'cniap_sidebar_collapsed';
+const THEATER_STORAGE_KEY = 'cniap_theater_mode';
+const DESKTOP_QUERY = '(min-width: 1024px)';
+
 const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
 
 export function LayoutProvider({ children }: { children: React.ReactNode }) {
     const [isSidebarCollapsed, setSidebarCollapsedState] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
-    const [isTheaterMode, setTheaterMode] = useState(false);
+    const [isTheaterMode, setTheaterModeState] = useState(false);
 
     // [2026-05-17] engineer@sistem.id
     // CHANGE  : Removed browser-level HTML5 Fullscreen API integrations and focused purely on CSS/Layout-level theater mode.
@@ -25,85 +35,90 @@ export function LayoutProvider({ children }: { children: React.ReactNode }) {
     // IMPACT  : LayoutContext.tsx core toggle logic
     // REF     : NOC-THEATER-MODE-CORRECTION
     useEffect(() => {
-        const handleResize = () => {
-            const mobile = window.innerWidth < 1024;
+        const mediaQuery = window.matchMedia(DESKTOP_QUERY);
+
+        const readSavedSidebar = () => localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+
+        const syncLayoutState = () => {
+            const mobile = !mediaQuery.matches;
+            const savedTheater = localStorage.getItem(THEATER_STORAGE_KEY) === 'true';
+
             setIsMobile(mobile);
-            if (mobile) {
+            setTheaterModeState(savedTheater);
+
+            if (savedTheater || mobile) {
                 setSidebarCollapsedState(true);
+                return;
             }
+
+            setSidebarCollapsedState(readSavedSidebar());
         };
 
-        // Initialize on mount
-        handleResize();
+        syncLayoutState();
 
-        // Persist and restore sidebar collapse state
-        const savedSidebar = localStorage.getItem('cniap_sidebar_collapsed');
-        if (savedSidebar !== null) {
-            setTimeout(() => setSidebarCollapsedState(savedSidebar === 'true'), 0);
-        } else {
-            const mobile = window.innerWidth < 1024;
-            if (mobile) {
-                setTimeout(() => setSidebarCollapsedState(true), 0);
-            }
-        }
-
-        // Restore theater mode
-        const savedTheater = localStorage.getItem('cniap_theater_mode') === 'true';
-        if (savedTheater) {
-            setTimeout(() => setTheaterMode(true), 0);
-        }
-
-        window.addEventListener('resize', handleResize);
+        mediaQuery.addEventListener('change', syncLayoutState);
 
         return () => {
-            window.removeEventListener('resize', handleResize);
+            mediaQuery.removeEventListener('change', syncLayoutState);
         };
     }, []);
 
-    const toggleSidebar = () => {
+    const toggleSidebar = useCallback(() => {
         setSidebarCollapsedState((prev) => {
             const newValue = !prev;
-            localStorage.setItem('cniap_sidebar_collapsed', String(newValue));
-            return newValue;
-        });
-    };
-
-    const toggleTheaterMode = () => {
-        setTheaterMode((prev) => {
-            const newValue = !prev;
-            localStorage.setItem('cniap_theater_mode', String(newValue));
-            if (newValue) {
-                setSidebarCollapsedState(true);
-                localStorage.setItem('cniap_sidebar_collapsed', 'true');
+            if (!isMobile) {
+                localStorage.setItem(SIDEBAR_STORAGE_KEY, String(newValue));
             }
             return newValue;
         });
-    };
+    }, [isMobile]);
 
-    const setTheaterModePublic = (enabled: boolean) => {
-        setTheaterMode(enabled);
-        localStorage.setItem('cniap_theater_mode', String(enabled));
+    const setTheaterMode = useCallback((enabled: boolean) => {
+        setTheaterModeState(enabled);
+        localStorage.setItem(THEATER_STORAGE_KEY, String(enabled));
         if (enabled) {
             setSidebarCollapsedState(true);
-            localStorage.setItem('cniap_sidebar_collapsed', 'true');
+            localStorage.setItem(SIDEBAR_STORAGE_KEY, 'true');
         }
-    };
+    }, []);
 
-    const setSidebarCollapsed = (collapsed: boolean) => {
+    const toggleTheaterMode = useCallback(() => {
+        setTheaterModeState((prev) => {
+            const newValue = !prev;
+            localStorage.setItem(THEATER_STORAGE_KEY, String(newValue));
+            if (newValue) {
+                setSidebarCollapsedState(true);
+                localStorage.setItem(SIDEBAR_STORAGE_KEY, 'true');
+            }
+            return newValue;
+        });
+    }, []);
+
+    const setSidebarCollapsed = useCallback((collapsed: boolean) => {
         setSidebarCollapsedState(collapsed);
-        localStorage.setItem('cniap_sidebar_collapsed', String(collapsed));
-    };
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed));
+    }, []);
+
+    const value = useMemo(() => ({
+        isSidebarCollapsed,
+        isMobile,
+        isTheaterMode,
+        toggleSidebar,
+        toggleTheaterMode,
+        setSidebarCollapsed,
+        setTheaterMode,
+    }), [
+        isSidebarCollapsed,
+        isMobile,
+        isTheaterMode,
+        toggleSidebar,
+        toggleTheaterMode,
+        setSidebarCollapsed,
+        setTheaterMode,
+    ]);
 
     return (
-        <LayoutContext.Provider value={{
-            isSidebarCollapsed,
-            isMobile,
-            isTheaterMode,
-            toggleSidebar,
-            toggleTheaterMode,
-            setSidebarCollapsed,
-            setTheaterMode: setTheaterModePublic
-        }}>
+        <LayoutContext.Provider value={value}>
             {children}
         </LayoutContext.Provider>
     );

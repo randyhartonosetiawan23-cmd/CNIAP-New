@@ -1,35 +1,40 @@
+// [2026-05-25] engineer@sistem.id
+// CHANGE  : Rewired command navigation to derive visible routes from NAVIGATION_CONFIG instead of a hardcoded route list.
+// REASON  : Keep sidebar and command menu as one navigation source of truth with equivalent RBAC/feature visibility.
+// IMPACT  : Global command menu navigation results and route discoverability.
+// REF     : SIDEBAR-ENTERPRISE-NOC-2026-05-25
+
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Command } from "cmdk";
-import {
-    Search, LayoutDashboard, Settings, Users, Server,
-    Network, Ticket, HardDrive, BarChart3, FileText,
-    Shield, Activity, Map, Zap, LogOut
-} from "lucide-react";
+import { LogOut, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-
-const NAVIGATION_ITEMS = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard", keywords: ["home", "main"] },
-    { icon: Activity, label: "Traffic Monitoring", path: "/monitoring", keywords: ["traffic", "bandwidth"] },
-    { icon: Network, label: "Network Topology", path: "/topology", keywords: ["map", "devices", "network"] },
-    { icon: Users, label: "RADIUS Users", path: "/radius/users", keywords: ["users", "accounts"] },
-    { icon: Shield, label: "Policy Engine", path: "/policy", keywords: ["rules", "access", "firewall"] },
-    { icon: Ticket, label: "Vouchers", path: "/billing/vouchers", keywords: ["hotspot", "billing", "codes"] },
-    { icon: HardDrive, label: "IP Management", path: "/ipam", keywords: ["subnet", "ip", "vlan"] },
-    { icon: BarChart3, label: "Analytics", path: "/analytics", keywords: ["reports", "stats"] },
-    { icon: FileText, label: "Reports", path: "/analytics/reports", keywords: ["pdf", "export"] },
-    { icon: Server, label: "NAS Devices", path: "/radius/nas", keywords: ["router", "switch", "ap"] },
-    { icon: Zap, label: "Automation", path: "/automation", keywords: ["ztp", "config"] },
-    { icon: Map, label: "Network Map", path: "/network-map", keywords: ["geo", "floor"] },
-    { icon: Settings, label: "Settings", path: "/settings", keywords: ["config", "preferences"] },
-];
+import { useFeatures } from "@/context/FeatureContext";
+import {
+    filterNavigationSections,
+    flattenNavigationCommands,
+    NAVIGATION_CONFIG,
+} from "@/config/navigation";
+import { NavIcon } from "@/components/ui/icons";
 
 export function CommandMenu() {
     const [open, setOpen] = useState(false);
     const router = useRouter();
-    const { logout } = useAuth();
+    const { logout, user } = useAuth();
+    const { isEnabled } = useFeatures();
+    const userRole = user?.role || user?.role_name || "admin";
+
+    const navigationItems = useMemo(() => {
+        const visibleSections = filterNavigationSections(
+            NAVIGATION_CONFIG,
+            userRole,
+            (featureFlag) => isEnabled(featureFlag as Parameters<typeof isEnabled>[0])
+        );
+
+        return flattenNavigationCommands(visibleSections);
+    }, [isEnabled, userRole]);
 
     useEffect(() => {
         const down = (e: KeyboardEvent) => {
@@ -54,63 +59,63 @@ export function CommandMenu() {
 
     return (
         <div
-            className="fixed inset-0 z-[100] bg-[rgba(0,0,0,0.8)] backdrop-blur-sm flex items-start justify-center pt-[15vh]"
+            className="fixed inset-0 z-[100] bg-[rgba(0,0,0,0.78)] flex items-start justify-center pt-[15vh]"
             onClick={() => setOpen(false)}
         >
             <div
-                className="w-full max-w-xl bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                className="w-full max-w-xl bg-surface-0 border border-border/50 rounded-sm shadow-panel overflow-hidden animate-in fade-in zoom-in-95 duration-150"
                 onClick={(e) => e.stopPropagation()}
             >
                 <Command label="Global Command Menu" className="bg-transparent">
-                    <div className="flex items-center border-b border-border px-4">
+                    <div className="flex items-center border-b border-border/40 px-4">
                         <Search className="mr-3 h-5 w-5 shrink-0 text-muted-foreground" />
                         <Command.Input
                             autoFocus
-                            placeholder="Search pages, actions..."
+                            placeholder="Search pages and actions..."
                             className="flex h-14 w-full bg-transparent py-3 text-base outline-none placeholder:text-muted-foreground text-foreground"
                         />
-                        <kbd className="hidden sm:inline-flex h-6 items-center gap-1 rounded border border-border bg-muted px-2 font-mono text-[10px] font-medium text-muted-foreground">
+                        <kbd className="hidden sm:inline-flex h-6 items-center gap-1 rounded-sm border border-border/50 bg-surface-1 px-2 font-mono text-[10px] font-medium text-muted-foreground">
                             ESC
                         </kbd>
                     </div>
 
-                    <Command.List className="max-h-100 overflow-y-auto p-2">
+                    <Command.List className="max-h-[25rem] overflow-y-auto p-2">
                         <Command.Empty className="py-8 text-center text-sm text-muted-foreground">
                             No results found.
                         </Command.Empty>
 
                         <Command.Group heading="Navigation" className="text-muted-foreground text-xs font-semibold uppercase tracking-wider px-2 py-2">
-                            {NAVIGATION_ITEMS.map((item) => (
+                            {navigationItems.map(({ item, keywords }) => (
                                 <CommandItem
                                     key={item.path}
                                     icon={item.icon}
                                     onSelect={() => runCommand(() => router.push(item.path))}
-                                    keywords={item.keywords}
+                                    keywords={keywords}
                                 >
-                                    {item.label}
+                                    {item.name}
                                 </CommandItem>
                             ))}
                         </Command.Group>
 
-                        <Command.Group heading="Actions" className="text-muted-foreground text-xs font-semibold uppercase tracking-wider px-2 py-2 mt-2 border-t border-border pt-3">
+                        <Command.Group heading="Actions" className="text-muted-foreground text-xs font-semibold uppercase tracking-wider px-2 py-2 mt-2 border-t border-border/40 pt-3">
                             <CommandItem
                                 icon={LogOut}
                                 onSelect={() => runCommand(() => logout())}
-                                keywords={["signout", "exit"]}
+                                keywords={["signout", "exit", "logout"]}
                             >
                                 Sign Out
                             </CommandItem>
                         </Command.Group>
                     </Command.List>
 
-                    <div className="border-t border-border px-4 py-2 flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="border-t border-border/40 px-4 py-2 flex items-center justify-between text-xs text-muted-foreground">
                         <span>
-                            <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px] mr-1">↑</kbd>
-                            <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px] mr-1">↓</kbd>
+                            <kbd className="px-1.5 py-0.5 bg-surface-1 rounded-sm text-[10px] mr-1">↑</kbd>
+                            <kbd className="px-1.5 py-0.5 bg-surface-1 rounded-sm text-[10px] mr-1">↓</kbd>
                             to navigate
                         </span>
                         <span>
-                            <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px] mr-1">↵</kbd>
+                            <kbd className="px-1.5 py-0.5 bg-surface-1 rounded-sm text-[10px] mr-1">↵</kbd>
                             to select
                         </span>
                     </div>
@@ -120,23 +125,21 @@ export function CommandMenu() {
     );
 }
 
-import type { LucideIcon } from 'lucide-react';
-
 interface CommandItemProps {
     children: React.ReactNode;
-    icon?: LucideIcon;
+    icon?: React.ElementType;
     onSelect: () => void;
     keywords?: string[];
 }
 
-function CommandItem({ children, icon: Icon, onSelect, keywords = [] }: CommandItemProps) {
+function CommandItem({ children, icon, onSelect, keywords = [] }: CommandItemProps) {
     return (
         <Command.Item
             onSelect={onSelect}
             keywords={keywords}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-foreground/80 hover:bg-[rgba(6,182,212,0.1)] hover:text-foreground cursor-pointer aria-selected:bg-[rgba(6,182,212,0.2)] aria-selected:text-foreground transition-colors"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-sm text-sm text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground cursor-pointer aria-selected:bg-primary/10 aria-selected:text-foreground transition-colors focus-visible:outline-none"
         >
-            {Icon && <Icon className="w-4 h-4 text-muted-foreground" />}
+            {icon && <NavIcon icon={icon} size={16} className="shrink-0 text-muted-foreground" />}
             <span>{children}</span>
         </Command.Item>
     );
