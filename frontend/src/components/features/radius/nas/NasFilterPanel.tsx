@@ -10,6 +10,12 @@
 // IMPACT  : NAS filter panel UX and operator filtering speed.
 // REF     : NAS-ENTERPRISE-FILTER-PANEL-2026-05-25
 
+// [2026-05-25] Codex
+// CHANGE  : Rebalanced filter labels, option ordering, and empty states to read more like an operational control panel.
+// REASON  : Make the filter drawer easier to scan and closer to the language NOC/admin users actually use.
+// IMPACT  : NasFilterPanel layout, option copy, and filter summary.
+// REF     : NAS-FILTER-PANEL-POLISH-2026-05-25
+
 "use client";
 
 import React, { useEffect, useMemo } from 'react';
@@ -76,7 +82,12 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
     };
 
     const activeSiteIds = new Set(nasList.map(n => n.site_id).filter(Boolean));
-    const filteredSites = sites.filter(s => activeSiteIds.has(s.id));
+    const filteredSites = useMemo(() => {
+        return sites
+            .filter((s) => activeSiteIds.has(s.id))
+            .slice()
+            .sort((a, b) => a.name.localeCompare(b.name));
+    }, [activeSiteIds, sites]);
 
     const activeFilterCount = useMemo(() => {
         return [
@@ -87,19 +98,33 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
     }, [filters.statuses.length, filters.vendors.length, filters.zones.length]);
 
     const hasActiveFilters = activeFilterCount > 0;
+    const statusLabels: Record<NasInventoryStatus, string> = {
+        operational: 'Operational',
+        warning: 'Warning',
+        critical: 'Critical',
+        offline: 'Offline',
+        maintenance: 'Maintenance',
+        unmanaged: 'Unmanaged',
+    };
+    const vendorLabels: Record<string, string> = {
+        mikrotik: 'MikroTik',
+        cisco: 'Cisco',
+        ubiquiti: 'Ubiquiti',
+        generic: 'Generic',
+    };
 
     return (
         <>
             <div className="fixed inset-0 z-[59] bg-black/40 backdrop-blur-[1px]" onClick={onClose} />
-            <aside className="fixed top-[80px] right-0 w-80 h-[calc(100vh-80px)] bg-zinc-950 border-l border-zinc-800/80 shadow-[0_12px_32px_rgba(0,0,0,0.45)] z-[60] flex flex-col">
+            <aside className="fixed right-0 top-[80px] z-[60] flex h-[calc(100vh-80px)] w-80 flex-col border-l border-zinc-800/80 bg-zinc-950 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
                 <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-zinc-800/60">
                     <div className="min-w-0">
                         <div className="flex items-center gap-2 text-zinc-400">
                             <Filter size={15} />
-                            <h3 className="text-[12px] font-semibold text-zinc-100 tracking-tight">Filter NAS inventory</h3>
+                            <h3 className="text-[12px] font-semibold tracking-tight text-zinc-100">Filter NAS inventory</h3>
                         </div>
                         <p className="mt-1 text-[10px] text-zinc-500 leading-relaxed">
-                            Narrow the registry by operational state, hardware vendor, or site.
+                            Narrow the registry by state, vendor, or deployment site.
                         </p>
                     </div>
                     <button
@@ -120,9 +145,9 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                         <button
                             type="button"
                             onClick={clearFilters}
-                            className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-100 transition-colors"
+                            className="inline-flex items-center gap-1 rounded px-2 py-1 text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-zinc-100"
                         >
-                            <Reset size={12} /> Reset all
+                            <Reset size={12} /> Clear all
                         </button>
                     )}
                 </div>
@@ -149,7 +174,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                                                 : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
                                         )}
                                     >
-                                        <span className="block capitalize">{status}</span>
+                                        <span className="block">{statusLabels[status]}</span>
                                     </button>
                                 );
                             })}
@@ -177,7 +202,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                                                 : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
                                         )}
                                     >
-                                        <span className="block capitalize">{vendor}</span>
+                                        <span className="block">{vendorLabels[vendor]}</span>
                                     </button>
                                 );
                             })}
@@ -192,7 +217,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                         <div className="space-y-1">
                             {filteredSites.length === 0 ? (
                                 <p className="text-[11px] text-zinc-600 italic px-3 py-2 border border-dashed border-zinc-800 rounded">
-                                    No sites with registered NAS
+                                    No sites currently have registered NAS
                                 </p>
                             ) : (
                                 filteredSites.map((site) => {
@@ -220,7 +245,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                     </section>
                 </div>
 
-                <div className="p-5 border-t border-zinc-800/60 bg-zinc-900/20 flex items-center gap-3">
+                <div className="flex items-center gap-3 border-t border-zinc-800/60 bg-zinc-900/20 p-5">
                     <button
                         type="button"
                         onClick={clearFilters}
@@ -232,7 +257,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                         )}
                         disabled={!hasActiveFilters}
                     >
-                        Reset filters
+                        Clear filters
                     </button>
                     <button
                         type="button"

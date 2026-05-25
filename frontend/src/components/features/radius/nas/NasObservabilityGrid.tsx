@@ -1,3 +1,9 @@
+// [2026-05-25] Codex
+// CHANGE  : Tightened observability card geometry and spacing so the summary row reads as one coherent operational surface.
+// REASON  : Make the KPI strip easier to scan without adding visual noise or decorative motion.
+// IMPACT  : NasObservabilityGrid and TrendWidget card presentation.
+// REF     : NAS-OBSERVABILITY-POLISH-2026-05-25
+
 "use client";
 
 import React from 'react';
@@ -50,7 +56,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
     };
 
     return (
-        <div className="bg-zinc-900 border border-zinc-800/40 rounded p-3 flex flex-col gap-8 hover:bg-zinc-800 transition-all">
+        <div className="flex min-h-[118px] flex-col gap-5 rounded border border-zinc-800/60 bg-zinc-900/80 p-3 transition-colors hover:border-zinc-700/80">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <span className={cn(
@@ -59,7 +65,7 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                     )}>
                         {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
                     </span>
-                    <span className="text-[11px] font-black text-zinc-400 tracking-tight">
+                    <span className="text-[10px] font-black uppercase tracking-[0.08em] text-zinc-400">
                         {title}
                     </span>
                 </div>
@@ -73,20 +79,20 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
                 )}
             </div>
 
-            <div className="flex items-end justify-between gap-6">
+            <div className="flex items-end justify-between gap-5">
                 <div className="flex flex-col gap-0.5">
-                    <span className={cn("text-[24px] font-black tabular-nums leading-none tracking-tighter", color === 'neutral' ? 'text-zinc-100' : colors[color])}>
+                    <span className={cn("text-[22px] font-black tabular-nums leading-none tracking-tighter", color === 'neutral' ? 'text-zinc-100' : colors[color])}>
                         {value}
                     </span>
                     {subInfo && (
-                        <span className="text-[10px] text-zinc-500 tabular-nums">
+                        <span className="text-[9px] text-zinc-500 tabular-nums">
                             {subInfo}
                         </span>
                     )}
                 </div>
 
                 {sparklineData && sparklineData.length > 1 && (
-                    <div className="flex-1 h-7 max-w-[80px] relative opacity-40">
+                    <div className="flex-1 h-8 max-w-[88px] relative opacity-45">
                         {(() => {
                             const data = sparklineData!;
                             const maxVal = Math.max(...data) || 1;
@@ -164,7 +170,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
                 !hasNoTraffic ? 'live' : 'neutral';
 
     return (
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 bg-zinc-950 gap-1.5 sm:gap-2 p-1.5 sm:p-0">
+        <div className="grid grid-cols-2 gap-2 bg-zinc-950 p-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 sm:gap-2">
             <TrendWidget
                 title="Total NAS Assets"
                 value={stats.total.toLocaleString()}

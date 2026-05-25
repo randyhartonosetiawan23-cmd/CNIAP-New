@@ -34,6 +34,12 @@
 // IMPACT  : NAS Inventory table
 // REF     : NOC-OPERATIONAL-REDSIGN
 
+// [2026-05-25] Codex
+// CHANGE  : Reduced repeated site lookups, tightened table action affordances, and shortened verbose telemetry copy.
+// REASON  : Improve scan speed and remove incidental render work in the highest-density NAS table.
+// IMPACT  : NasTable rendering, row actions, and empty-state focus behavior.
+// REF     : NAS-TABLE-ENTERPRISE-PASS-2026-05-25
+
 "use client";
 
 import React, { useMemo, useEffect, useRef, useState } from 'react';
@@ -51,9 +57,8 @@ import {
 import { cn, formatMacAddress } from '@/lib/utils';
 import { apiPost } from '@/lib/api-client';
 import { useToast } from '@/context/ToastContext';
-import type { NasRow, NasInventoryStatus } from '../nas-inventory.types';
+import type { NasRow } from '../nas-inventory.types';
 import {
-    deriveStandardStatus,
     formatUptime
 } from './nas-inventory.utils';
 
@@ -125,6 +130,9 @@ export function NasTable({
 
     const { showSuccess, showError } = useToast();
     const [probingNasId, setProbingNasId] = useState<number | null>(null);
+    const siteNameById = useMemo(() => {
+        return new Map(sites.map((site) => [site.id, site.name] as const));
+    }, [sites]);
 
     const handleProbeRadius = async (n: NasRow) => {
         if (probingNasId !== null) return;
@@ -207,7 +215,7 @@ export function NasTable({
                         Port: {n.ports || 1812} / SNMP: {n.snmp_version?.startsWith('v') ? n.snmp_version : `v${n.snmp_version || '2c'}`}
                     </span>
                     <span className="text-[10px] text-zinc-400 font-medium whitespace-nowrap">
-                        {sites.find(s => s.id === n.site_id)?.name || 'Default Site'}
+                        {n.site_id ? siteNameById.get(n.site_id) || 'Default Site' : 'Default Site'}
                     </span>
                 </div>
             )
@@ -246,17 +254,16 @@ export function NasTable({
                 let bg = 'bg-emerald-500/10';
                 let color = 'text-emerald-400';
                 let dotColor = 'bg-emerald-400';
-                let tooltip = `Fully Operational: ICMP ping, SNMP telemetry, and RADIUS traffic are all active for ${n.shortname || n.nasname}.`;
+                let tooltip = 'Operational: ping, SNMP, and RADIUS are healthy.';
                 let animateDot = false;
 
-                const latencyStr = typeof n.latency_ms === 'number' ? `${n.latency_ms.toFixed(3)}ms` : 'N/A';
 
                 if (!n.is_enabled) {
                     label = 'Disabled';
                     bg = 'bg-zinc-900';
                     color = 'text-zinc-500';
                     dotColor = 'bg-zinc-600';
-                    tooltip = 'Disabled: This NAS is administratively disabled. No monitoring (ping/SNMP) or RADIUS packet processing is active.';
+                    tooltip = 'Administratively disabled.';
 
                 } else if (!n.is_online) {
                     label = 'Offline';
@@ -265,7 +272,7 @@ export function NasTable({
                     dotColor = 'bg-rose-400';
                     animateDot = true;
                     const secretNote = !n.has_secret ? ' Shared RADIUS secret is also missing.' : '';
-                    tooltip = `Host Unreachable: ICMP ping to ${n.nasname} failed (no response). Diagnosis: (1) Device is powered off or network cables are unplugged; (2) Upstream switch/router port is down; (3) Firewall/ACL is blocking ICMP; (4) Device IP configuration is incorrect.${secretNote}`;
+                    tooltip = `No ICMP response.${secretNote}`;
 
                 } else if (!n.is_snmp_active) {
                     label = 'SNMP Timeout';
@@ -277,10 +284,10 @@ export function NasTable({
                     const snmpPort = n.snmp_port || 161;
                     if (n.snmp_version === 'v3') {
                         const secName = n.snmp_security_name || '(none)';
-                        tooltip = `SNMP ${snmpVer} Timeout: Ping is successful (Latency: ${latencyStr}), but SNMP requests timed out. Diagnosis: (1) Security name "${secName}" or auth/privacy keys are wrong; (2) SNMP service is disabled on the device; (3) UDP port ${snmpPort} is blocked by a firewall.`;
+                        tooltip = `SNMP ${snmpVer} timeout. Security name ${secName}. Port ${snmpPort}.`;
                     } else {
                         const community = n.community ? 'configured' : 'empty';
-                        tooltip = `SNMP ${snmpVer} Timeout: Ping is successful (Latency: ${latencyStr}), but SNMP requests on UDP ${snmpPort} timed out. Diagnosis: (1) Community string (${community}) mismatch; (2) SNMP service is disabled or server IP is not in the allowed managers list; (3) UDP port ${snmpPort} is blocked.`;
+                        tooltip = `SNMP ${snmpVer} timeout. Community ${community}. Port ${snmpPort}.`;
                     }
 
                 } else if (!n.is_radius_active) {
@@ -298,9 +305,9 @@ export function NasTable({
                         dotColor = 'bg-orange-400';
                         animateDot = true;
                         if (!hasSecret) {
-                            tooltip = `RADIUS Secret Missing: Ping & SNMP are healthy (Latency: ${latencyStr}), and ${sessions} user sessions are active, but no RADIUS accounting packets are received because the shared secret is missing in database. FreeRADIUS is rejecting all traffic. Add the shared secret.`;
+                            tooltip = `RADIUS traffic missing. ${sessions} active session(s). Shared secret not set.`;
                         } else {
-                            tooltip = `RADIUS Silent: Ping & SNMP are healthy (Latency: ${latencyStr}), and ${sessions} user sessions are active, but no RADIUS accounting packets are received. Diagnosis: (1) Shared secret mismatch between NAS and FreeRADIUS; (2) UDP ports 1812/1813 are blocked by firewall; (3) Wrong RADIUS server IP on the NAS. Check /var/log/freeradius/radius.log for Message-Authenticator errors.`;
+                            tooltip = `RADIUS traffic missing. ${sessions} active session(s). Check secret and ports.`;
                         }
                     } else if (hasSeen) {
                         label = 'RADIUS Idle';
@@ -308,7 +315,7 @@ export function NasTable({
                         color = 'text-zinc-400';
                         dotColor = 'bg-zinc-500';
                         animateDot = false;
-                        tooltip = `RADIUS Idle (Normal): Ping & SNMP telemetry are fully healthy (Latency: ${latencyStr}). There are currently 0 active user sessions. Last RADIUS activity: ${lastSeenStr}. This is normal and expected off-hours behavior. Status will return to Online once users connect.`;
+                        tooltip = `Healthy and idle. Last RADIUS activity: ${lastSeenStr}.`;
                     } else {
                         label = 'Not Seen';
                         bg = 'bg-zinc-900';
@@ -316,9 +323,9 @@ export function NasTable({
                         dotColor = 'bg-zinc-600';
                         animateDot = false;
                         if (!hasSecret) {
-                            tooltip = `RADIUS Not Seen: Ping & SNMP telemetry are fully healthy (Latency: ${latencyStr}). However, no RADIUS traffic has ever been received and the shared secret is missing in database. Configure the shared secret on the device and edit it here.`;
+                            tooltip = 'No RADIUS traffic yet. Shared secret not set.';
                         } else {
-                            tooltip = `RADIUS Not Seen: Ping & SNMP telemetry are fully healthy (Latency: ${latencyStr}). No RADIUS traffic has ever been received from this device. Diagnosis: (1) RADIUS configuration (IP/ports) has not been set up on the NAS device; (2) Shared secret mismatch; (3) Mode of operation (hotspot/PPPoE) is not sending RADIUS packets.`;
+                            tooltip = 'No RADIUS traffic yet.';
                         }
                     }
                 }
@@ -540,7 +547,7 @@ export function NasTable({
                 );
             }
         }
-    ], [sites, onAnalytics]);
+    ], [siteNameById, onAnalytics]);
 
     return (
         <div className="relative bg-[#0c0c0e]">
@@ -552,9 +559,11 @@ export function NasTable({
                 actions={(n: NasRow) => (
                     <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
                         <button
+                            type="button"
                             onClick={() => handleProbeRadius(n)}
                             disabled={probingNasId === n.id}
                             title="Active Bidirectional RADIUS Probe (UDP 3799 Loopback)"
+                            aria-label={`Probe RADIUS on ${n.shortname || n.nasname}`}
                             className={cn(
                                 "p-1.5 text-zinc-500 hover:text-amber-400 hover:bg-zinc-800 transition-all rounded",
                                 probingNasId === n.id && "animate-spin text-amber-500"
@@ -563,19 +572,28 @@ export function NasTable({
                             <Activity size={14} />
                         </button>
                         <button
+                            type="button"
                             onClick={() => onEdit(n)}
+                            title={`Edit ${n.shortname || n.nasname}`}
+                            aria-label={`Edit ${n.shortname || n.nasname}`}
                             className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all rounded"
                         >
                             <Edit size={14} />
                         </button>
                         <button
+                            type="button"
                             onClick={() => onAnalytics(n)}
+                            title={`Open analytics for ${n.shortname || n.nasname}`}
+                            aria-label={`Open analytics for ${n.shortname || n.nasname}`}
                             className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-zinc-800 transition-all rounded"
                         >
                             <ExternalLink size={14} />
                         </button>
                         <button
+                            type="button"
                             onClick={() => onDelete(n)}
+                            title={`Delete ${n.shortname || n.nasname}`}
+                            aria-label={`Delete ${n.shortname || n.nasname}`}
                             className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all rounded"
                         >
                             <Trash size={14} />
@@ -594,13 +612,16 @@ export function NasTable({
                 emptyAction={data.length === 0 ? (
                     hasActiveFilters ? (
                         <button
+                            ref={clearBtnRef}
+                            type="button"
                             onClick={onClearFilters}
                             className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
                         >
-                            Clear Filters
+                            Clear filters
                         </button>
                     ) : (
                         <button
+                            type="button"
                             onClick={() => onAddNas?.()}
                             className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
                         >
@@ -633,6 +654,7 @@ export function NasTable({
                                             <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded overflow-hidden">
                                                 {[10, 20, 50, 100].map((size) => (
                                                     <button
+                                                        type="button"
                                                         key={size}
                                                         onClick={() => table.setPageSize(size)}
                                                         className={cn(
@@ -652,15 +674,19 @@ export function NasTable({
                                     {table.getPageCount() > 1 && (
                                         <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
                                             <button
+                                                type="button"
                                                 onClick={() => table.previousPage()}
                                                 disabled={!table.getCanPreviousPage()}
+                                                aria-label="Previous page"
                                                 className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
                                             >
                                                 <ChevronLeft size={14} />
                                             </button>
                                             <button
+                                                type="button"
                                                 onClick={() => table.nextPage()}
                                                 disabled={!table.getCanNextPage()}
+                                                aria-label="Next page"
                                                 className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
                                             >
                                                 <ChevronRight size={14} />

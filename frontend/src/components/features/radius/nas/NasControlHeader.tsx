@@ -41,6 +41,12 @@
 // IMPACT  : NAS Control Header identity, status readability, and action button accessibility.
 // REF     : NAS-ENTERPRISE-WORKSPACE-2026-05-25
 
+// [2026-05-25] Codex
+// CHANGE  : Tightened header spacing, state chips, and action affordances for faster NOC scanning on small and large screens.
+// REASON  : Keep the registry header readable as a single operational control bar instead of a decorative banner.
+// IMPACT  : NasControlHeader identity, sync status, and action controls.
+// REF     : NAS-HEADER-ENTERPRISE-POLISH-2026-05-25
+
 "use client";
 
 import React from 'react';
@@ -78,7 +84,7 @@ export function NasControlHeader({
     onRefreshCadenceChange
 }: NasControlHeaderProps) {
     return (
-        <header className="h-14 bg-zinc-950 border-b border-zinc-800 px-4 md:px-5 flex items-center justify-between sticky top-0 z-50 shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
+        <header className="sticky top-0 z-50 flex h-14 items-center justify-between border-b border-zinc-800/80 bg-zinc-950/95 px-4 shadow-[0_2px_12px_rgba(0,0,0,0.24)] backdrop-blur-sm md:px-5">
             {/* Left: Identity & Status */}
             <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 md:w-9 md:h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded shrink-0">
@@ -88,7 +94,7 @@ export function NasControlHeader({
                     <h1 className="text-[14px] md:text-[15px] font-bold text-zinc-200 tracking-tight leading-tight truncate">
                         NAS Inventory
                     </h1>
-                    <div className="hidden sm:flex items-center gap-2 mt-0.5">
+                    <div className="hidden sm:flex items-center gap-2 mt-0.5 rounded border border-zinc-800/60 bg-zinc-900/40 px-2 py-1">
                         <span className="text-[10px] text-zinc-500 font-medium tracking-tight truncate">
                             RADIUS access nodes and telemetry registry
                         </span>
@@ -116,7 +122,7 @@ export function NasControlHeader({
                 <button 
                     type="button"
                     onClick={onRefresh}
-                    className="h-8 w-8 sm:w-auto sm:px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center justify-center gap-1.5 text-[11px] font-medium rounded"
+                    className="inline-flex h-8 w-8 items-center justify-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 text-[11px] font-medium text-zinc-500 transition-colors hover:border-zinc-600 hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 sm:w-auto sm:px-2.5"
                     title="Refresh NAS registry"
                     aria-label="Refresh NAS registry"
                 >
@@ -146,7 +152,7 @@ export function NasControlHeader({
                 <button 
                     type="button"
                     onClick={onExport}
-                    className="hidden sm:flex h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all items-center gap-1.5 text-[11px] font-medium rounded"
+                    className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-500 transition-colors hover:border-zinc-600 hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
                     title="Export registry"
                     aria-label="Export registry"
                 >
@@ -157,7 +163,7 @@ export function NasControlHeader({
                 <button 
                     type="button"
                     onClick={onBatchImport}
-                    className="hidden sm:flex h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 items-center gap-1.5 transition-all border border-zinc-700/50 rounded text-[11px] font-medium"
+                    className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded border border-zinc-700/50 bg-zinc-800 px-2.5 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
                     title="Batch import NAS"
                     aria-label="Batch import NAS"
                 >
@@ -168,7 +174,7 @@ export function NasControlHeader({
                 <button 
                     type="button"
                     onClick={onAddNas}
-                    className="h-8 px-2.5 md:px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-colors active:scale-95 rounded whitespace-nowrap"
+                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded bg-zinc-200 px-2.5 text-[11px] font-bold text-zinc-950 transition-colors hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 md:px-3"
                 >
                     <Plus size={15} />
                     <span>Add NAS</span>

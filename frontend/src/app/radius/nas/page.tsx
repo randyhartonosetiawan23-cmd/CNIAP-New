@@ -29,6 +29,12 @@
 // IMPACT  : NAS page toolbar, filter count visibility, trend calculation placement, and client-side filtering performance.
 // REF     : NAS-ENTERPRISE-WORKSPACE-2026-05-25
 
+// [2026-05-25] Codex
+// CHANGE  : Tightened the NAS toolbar into a more legible control strip with clearer counts and focus states.
+// REASON  : Improve route-to-data scanning without adding extra chrome to the workspace.
+// IMPACT  : NasPage search, filter, and registry count controls.
+// REF     : NAS-PAGE-TOOLBAR-POLISH-2026-05-25
+
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
@@ -280,6 +286,11 @@ export default function NasPage() {
         void init();
     }, [fetchInfrastructure, fetchNas, fetchTrendData]);
 
+    // [2026-05-25] Codex
+    // CHANGE  : Only accept latency updates from the ICMP-backed NasStatusChange event.
+    // REASON  : Generic metric streams can carry SNMP poll timings, which should not replace the user-facing RTT field.
+    // IMPACT  : NAS live list latency updates and detail modal refreshes.
+    // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
     // [REAL-TIME] WebSocket Integration
     // [2026-05-10] engineer@sistem.id
     // CHANGE  : Added WebSocket listener for NasStatusChange events
@@ -312,6 +323,7 @@ export default function NasPage() {
                     timestamp: string;
                 }
                 const data = event.data as unknown as NasStatusData;
+                const applyLatencyFromEvent = event.type === 'NasStatusChange';
                 setNasList(prev => prev.map(nas => {
                     if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
                         // [2026-05-17] engineer@sistem.id
@@ -328,7 +340,7 @@ export default function NasPage() {
                             cpu_percent: data.cpu_percent ?? nas.cpu_percent,
                             memory_percent: data.memory_percent ?? nas.memory_percent,
                             active_sessions: data.active_sessions ?? nas.active_sessions,
-                            latency_ms: data.latency_ms ?? nas.latency_ms,
+                            latency_ms: applyLatencyFromEvent && typeof data.latency_ms === 'number' ? data.latency_ms : nas.latency_ms,
                             interfaces: data.interfaces ?? nas.interfaces,
                             uptime_seconds: data.uptime_seconds ?? nas.uptime_seconds,
                             uptime_human: data.uptime_seconds ? null : nas.uptime_human, // Trigger dynamic uptime_human recalculation from the new seconds
@@ -615,8 +627,8 @@ export default function NasPage() {
                                 REASON  : Toolbar was invisible against bg-[#111113] background. User reported search area not visible.
                                 IMPACT  : NAS table toolbar aesthetics and usability.
                                 REF     : NAS-TOOLBAR-VISIBILITY */}
-                            <div className="flex flex-col gap-2 px-3 py-2.5 border-b border-zinc-800 bg-zinc-950 sm:flex-row sm:items-center">
-                                <div className="hidden lg:flex flex-col w-40 shrink-0">
+                            <div className="flex flex-col gap-3 border-b border-zinc-800 bg-zinc-950/95 px-3 py-2.5 backdrop-blur-sm sm:flex-row sm:items-center">
+                                <div className="hidden w-44 shrink-0 flex-col lg:flex">
                                     <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-500">Registry controls</span>
                                     <span className="text-[10px] text-zinc-600 tabular-nums">{filteredNasList.length}/{nasList.length} devices visible</span>
                                 </div>
@@ -627,7 +639,7 @@ export default function NasPage() {
                                         id="nas-table-search"
                                         type="search"
                                         placeholder="Search IP, identity, vendor, or site"
-                                        className="w-full bg-zinc-900 border border-zinc-800 pl-7 pr-3 h-9 text-[12px] text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600 focus:bg-zinc-900 transition-colors rounded"
+                                        className="h-9 w-full rounded border border-zinc-800 bg-zinc-900 pl-7 pr-3 text-[12px] text-zinc-200 transition-colors placeholder:text-zinc-600 focus:border-zinc-600 focus:bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                                         value={inventoryFilters.query}
                                         onChange={(e) => setInventoryFilters({ ...inventoryFilters, query: e.target.value })}
                                     />
@@ -638,7 +650,7 @@ export default function NasPage() {
                                         type="button"
                                         onClick={() => setIsFilterPanelOpen((open) => !open)}
                                         className={cn(
-                                            "h-9 px-3 flex items-center gap-1.5 text-[11px] font-semibold border rounded transition-colors shrink-0 relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                                            "relative flex h-9 shrink-0 items-center gap-1.5 rounded border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
                                             isFilterPanelOpen
                                                 ? "bg-zinc-800 border-zinc-600 text-zinc-100"
                                                 : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
@@ -659,13 +671,13 @@ export default function NasPage() {
                                         <button
                                             type="button"
                                             onClick={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
-                                            className="h-9 px-3 text-[11px] font-semibold text-zinc-500 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-700 bg-zinc-950 transition-colors rounded"
+                                            className="h-9 rounded border border-zinc-800 bg-zinc-950 px-3 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-zinc-700 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                                         >
                                             Reset
                                         </button>
                                     )}
 
-                                    <span className="hidden sm:inline text-[10px] font-bold text-zinc-500 tabular-nums shrink-0 whitespace-nowrap">
+                                    <span className="hidden whitespace-nowrap text-[10px] font-bold tabular-nums text-zinc-500 sm:inline">
                                         {filteredNasList.length} device{filteredNasList.length !== 1 ? 's' : ''}
                                     </span>
                                 </div>

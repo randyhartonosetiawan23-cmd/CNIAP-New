@@ -266,7 +266,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                             else:
                                 offline += 1
 
-                            latency = float(tel.get("latency_ms") or 0.0)
+                            # [2026-05-25] Codex
+                            # CHANGE  : Read only ICMP-derived latency from telemetry cache.
+                            # REASON  : SNMP poll duration is diagnostic noise; dashboard latency should remain tied to lightweight ping RTT.
+                            # IMPACT  : NAS telemetry summary aggregation and degraded-state calculations.
+                            # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+                            latency = float(tel.get("icmp_latency_ms") or 0.0)
                             if is_online and latency > 0:
                                 total_latency += latency
                                 latency_count += 1
@@ -622,6 +627,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         # 2. Overlay with Redis/Zabbix High-Frequency Data
         if raw_tel:
+            # [2026-05-25] Codex
+            # CHANGE  : Prefer `icmp_latency_ms` over the legacy shared latency key when overlaying telemetry.
+            # REASON  : Prevent SNMP poll duration from overwriting the UI latency contract.
+            # IMPACT  : NAS detail/list API overlays and frontend table latency cells.
+            # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
             mapping = {
                 "is_online": ("is_online", bool),
                 "cpu_percent": ("cpu_percent", float),
@@ -637,7 +647,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 ),  # Support both naming conventions
                 "traffic_in_bps": ("traffic_in_bps", int),
                 "traffic_out_bps": ("traffic_out_bps", int),
-                "latency_ms": ("latency_ms", float),
+                "latency_ms": ("icmp_latency_ms", float),
                 "last_seen": ("last_seen", str),
                 "mac_address": ("mac_address", str),
                 "serial_number": ("serial_number", str),

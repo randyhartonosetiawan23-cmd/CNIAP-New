@@ -1008,7 +1008,7 @@ impl SnmpPollerEngine {
         };
 
         let mut snmp_results = HashMap::new();
-        let mut latency_ms = 0.0;
+        let mut snmp_poll_latency_ms = 0.0;
         let mut trapper_batch = Vec::new();
 
         #[derive(sqlx::FromRow, Clone)]
@@ -1146,7 +1146,7 @@ impl SnmpPollerEngine {
                                 let send_time = Instant::now();
                                 match client.get_oids(&oid_refs).await {
                                     Ok(results) => {
-                                        latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
+                                        snmp_poll_latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
                                         for (res_oid, res_val) in results {
                                             let res_oid_clean = res_oid.trim_start_matches('.');
                                             if let Some(row) = clean_oid_to_row
@@ -1205,7 +1205,7 @@ impl SnmpPollerEngine {
                         )
                         .await
                         {
-                            latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
+                            snmp_poll_latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
                             let raw_results = SnmpZeroCopyCodec::decode_poller_response(
                                 Bytes::copy_from_slice(&resp_buf[..size]),
                             );
@@ -1379,7 +1379,12 @@ impl SnmpPollerEngine {
             let redis_key = format!("telemetry:nas:{}:state", target.id);
             let status_map = serde_json::json!({
                 "status": "online",
-                "latency_ms": latency_ms,
+                // [2026-05-25] Codex
+                // CHANGE  : Separate SNMP poll timing from the shared latency field.
+                // REASON  : ICMP remains the authoritative UI latency source; SNMP poll duration is diagnostic only.
+                // IMPACT  : Rust SNMP poller Redis state and downstream telemetry consumers.
+                // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+                "snmp_poll_latency_ms": snmp_poll_latency_ms,
                 "cpu_percent": cpu_dyn,
                 "memory_percent": mem_dyn,
                 "storage_percent": storage_dyn,
@@ -1405,7 +1410,12 @@ impl SnmpPollerEngine {
                 cpu_temperature: cpu_temp.unwrap_or(0) as f64,
                 traffic_in_bps: total_rx,
                 traffic_out_bps: total_tx,
-                latency_ms,
+                // [2026-05-25] Codex
+                // CHANGE  : Keep the SNMP telemetry payload latency-neutral.
+                // REASON  : Latency must stay anchored to ICMP RTT; SNMP poll timing is diagnostic only.
+                // IMPACT  : RabbitMQ/NATS telemetry payload contract.
+                // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+                latency_ms: 0.0,
                 uptime_seconds: new_metrics.uptime_seconds as i64,
                 mac_address: mac_val,
                 model: model_val,
@@ -1553,7 +1563,12 @@ impl SnmpTrapReceiverEngine {
                                 cpu_temperature: 0.0,
                                 traffic_in_bps: 0,
                                 traffic_out_bps: 0,
-                                latency_ms: 1.0,
+                                // [2026-05-25] Codex
+                                // CHANGE  : Keep trap-derived telemetry latency-neutral as well.
+                                // REASON  : Traps do not represent ICMP RTT and should not overwrite the shared UI latency field.
+                                // IMPACT  : Trap receiver telemetry payloads.
+                                // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+                                latency_ms: 0.0,
                                 uptime_seconds: parsed_metrics.uptime_seconds as i64,
                                 mac_address: None,
                                 model: None,

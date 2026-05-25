@@ -218,6 +218,11 @@ impl TelemetryConsumer {
         // REASON  : Supporting Solusi B (Model Status Ganda) where SNMP telemetry updates dynamically flag is_snmp_active = true.
         // IMPACT  : device_status telemetry writes, Rust telemetry consumer
         // REF     : none
+        // [2026-05-25] Codex
+        // CHANGE  : Stop writing telemetry consumer latency into device_status.latency_ms.
+        // REASON  : ICMP pinger owns the user-facing latency field; SNMP telemetry should only refresh the other live metrics.
+        // IMPACT  : Rust telemetry consumer SQL update path and WebSocket broadcasts.
+        // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
         let res = sqlx::query(
             r#"
             UPDATE device_status 
@@ -229,13 +234,12 @@ impl TelemetryConsumer {
                 memory_percent = $4,
                 traffic_in_bps = $5,
                 traffic_out_bps = $6,
-                latency_ms = $7,
-                uptime_seconds = $8,
+                uptime_seconds = $7,
                 last_seen = NOW()
             FROM nas 
             WHERE device_status.nas_id = nas.id 
-              AND (nas.id = $9 OR nas.zabbix_host_id = $10)
-            RETURNING nas.id, nas.nasname
+              AND (nas.id = $8 OR nas.zabbix_host_id = $9)
+            RETURNING nas.id, nas.nasname, latency_ms
             "#,
         )
         .bind(update.is_online)
@@ -244,7 +248,6 @@ impl TelemetryConsumer {
         .bind(update.memory_percent as f32)
         .bind(update.traffic_in_bps)
         .bind(update.traffic_out_bps)
-        .bind(update.latency_ms as f32)
         .bind(update.uptime_seconds)
         .bind(nas_id_int)
         .bind(&update.zabbix_host_id)
@@ -255,6 +258,9 @@ impl TelemetryConsumer {
             // [COMPAT] In some CNIAP versions, NAS ID is INT4, not UUID.
             let nas_id: i32 = row.get("id");
             let nasname: String = row.get("nasname");
+            let latency_ms: f64 = row
+                .get::<Option<f32>, _>("latency_ms")
+                .unwrap_or(0.0) as f64;
 
             // Update assets in NAS table if present
             if update.mac_address.is_some() || update.model.is_some() || update.vendor.is_some() {
@@ -325,6 +331,11 @@ impl TelemetryConsumer {
                 // REASON  : Transmits real-time device uptime data polled by SNMP to WebSocket clients
                 // IMPACT  : rust_engine/src/services/telemetry_consumer.rs
                 // REF     : none
+                // [2026-05-25] Codex
+                // CHANGE  : Broadcast the persisted ICMP latency from device_status instead of the incoming SNMP payload.
+                // REASON  : Keeps the UI latency contract anchored to the lighter and more stable ping source.
+                // IMPACT  : WebSocket NasStatusChange payloads and live NAS list updates.
+                // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
                 broadcast_nas_status_change(
                     hub,
                     nas_id,
@@ -336,7 +347,7 @@ impl TelemetryConsumer {
                     update.cpu_percent,
                     update.memory_percent,
                     update.active_sessions as i32,
-                    update.latency_ms,
+                    latency_ms,
                     update
                         .interfaces
                         .as_ref()

@@ -10,6 +10,12 @@
 // IMPACT  : NAS Detail modal tab icons, sync status indicators, visual telemetry consistency.
 // REF     : ICON-UNIQUENESS-STEALTH
 
+// [2026-05-25] Codex
+// CHANGE  : Increased modal hierarchy clarity with calmer surfaces, better spacing, and more legible telemetry plates.
+// REASON  : Make deep-dive investigation readable without forcing the operator to parse dense micro-UI.
+// IMPACT  : NasDetailModal dialog chrome, telemetry cards, and interface tag affordances.
+// REF     : NAS-DETAIL-MODAL-POLISH-2026-05-25
+
 "use client";
 
 import React from 'react';
@@ -64,9 +70,9 @@ interface NasDetailModalProps {
 
 function TechnicalRow({ label, value, status, tooltip }: { label: string; value: string; status?: 'success' | 'warning' | 'danger'; tooltip?: string }) {
     return (
-        <div className="flex items-start justify-between group/row py-3 border-b border-zinc-900/50 last:border-0 min-h-[48px]">
+        <div className="group/row flex min-h-[48px] items-start justify-between rounded border-b border-zinc-900/50 py-3 last:border-0">
             <div className="flex items-center gap-1.5 mt-[2px]">
-                <span className="text-[11px] font-bold text-zinc-500 tracking-tight group-hover/row:text-zinc-400 transition-colors">{label}</span>
+                <span className="text-[11px] font-bold tracking-tight text-zinc-500 transition-colors group-hover/row:text-zinc-400">{label}</span>
                 {tooltip && (
                     <TooltipProvider delayDuration={100}>
                         <Tooltip>
@@ -97,9 +103,9 @@ function TechnicalRow({ label, value, status, tooltip }: { label: string; value:
 function TelemetryChannelPlate({ label, channel }: { label: string; channel?: NasTelemetryChannel }) {
     const state = channel?.state || 'unknown';
     return (
-        <div className="p-2.5 border border-zinc-900 bg-black/30 rounded min-h-[66px]">
+        <div className="min-h-[66px] rounded border border-zinc-900/80 bg-zinc-950/50 p-2.5">
             <div className="flex items-center justify-between gap-2">
-                <span className="text-[9px] font-black tracking-tight text-zinc-500">{label}</span>
+                <span className="text-[9px] font-black uppercase tracking-[0.08em] text-zinc-500">{label}</span>
                 <span className={cn(
                     'px-1.5 py-0.5 text-[8px] font-black border rounded-[2px]',
                     state === 'healthy' && 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10',
@@ -111,10 +117,10 @@ function TelemetryChannelPlate({ label, channel }: { label: string; channel?: Na
                     {state}
                 </span>
             </div>
-            <div className="mt-2 text-[9px] font-bold text-zinc-400 truncate" title={channel?.reason || channel?.source || 'unknown'}>
+            <div className="mt-2 truncate text-[9px] font-bold text-zinc-400" title={channel?.reason || channel?.source || 'unknown'}>
                 {channel?.last_seen ? formatTime(channel.last_seen) : channel?.reason || 'No sample'}
             </div>
-            <div className="text-[8px] font-medium text-zinc-600 truncate">{channel?.source || 'unknown source'}</div>
+            <div className="truncate text-[8px] font-medium text-zinc-600">{channel?.source || 'unknown source'}</div>
         </div>
     );
 }
@@ -278,11 +284,12 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         const availableRoles = ['WAN', 'Local/LAN', 'VLAN', 'SFP', 'Trunk', 'Management'];
 
         return (
-            <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-col items-end gap-2">
                 <div className="flex flex-wrap justify-end gap-1">
                     {tags.map(tag => (
                         <button
                             key={tag}
+                            type="button"
                             onClick={() => handleUpdateInterfaceTags(name, tag)}
                             className={cn(
                                 "px-1.5 py-0.2 rounded-[2px] text-[8px] font-black uppercase tracking-tighter border transition-all hover:brightness-125",
@@ -305,6 +312,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                     {availableRoles.filter(r => !tags.includes(r)).map(role => (
                         <button
                             key={role}
+                            type="button"
                             onClick={() => handleUpdateInterfaceTags(name, role)}
                             className="text-[7px] font-bold text-zinc-500 hover:text-zinc-300 border border-zinc-800 px-1 rounded-[2px] hover:bg-zinc-900 transition-colors"
                         >

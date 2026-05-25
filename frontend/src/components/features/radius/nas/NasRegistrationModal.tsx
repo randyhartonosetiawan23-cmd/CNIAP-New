@@ -28,6 +28,12 @@
 // IMPACT  : NAS registration modal mounting and rendering flow.
 // REF     : NAS-MOUNT-JITTER-RESOLUTION
 
+// [2026-05-25] Codex
+// CHANGE  : Moved modal reset logic out of render and tightened the form chrome for calmer, more predictable editing.
+// REASON  : Eliminate jitter from render-phase state updates and make the registration flow feel more stable.
+// IMPACT  : NasRegistrationModal initialization, footer actions, and dialog surfaces.
+// REF     : NAS-REGISTRATION-MODAL-POLISH-2026-05-25
+
 "use client";
 
 import React, { useState } from 'react';
@@ -142,21 +148,20 @@ export function NasRegistrationModal({
     const [showSnmpPrivPass, setShowSnmpPrivPass] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
     const { activeTab, setActiveTab } = useTabs('core');
-    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
-    // Form data synchronization - reset when modal opens
-    if (isOpen && !prevIsOpen) {
-        setPrevIsOpen(true);
+    React.useEffect(() => {
+        if (!isOpen) return;
         setFormData(initialData);
         setFieldErrors({});
         setFormError('');
         setIsDirty(false);
+        setShowSecret(false);
+        setShowSnmpAuthPass(false);
+        setShowSnmpPrivPass(false);
         const currentType = initialData.type || 'mikrotik';
         setIsCustomType(!STANDARD_VENDORS.includes(currentType));
         setActiveTab('core');
-    } else if (!isOpen && prevIsOpen) {
-        setPrevIsOpen(false);
-    }
+    }, [initialData, isOpen, setActiveTab]);
 
     const handleChange = (key: keyof NasCreate, value: unknown) => {
         if (key === 'type' && value === 'custom') {
@@ -234,12 +239,12 @@ export function NasRegistrationModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-lg shadow-black/60 rounded-none sm:rounded [&>button]:hidden sm:my-8 max-h-screen sm:max-h-[90vh] duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2">
+            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto max-h-screen overflow-hidden rounded-none border border-zinc-800/80 bg-[#0c0c0e] p-0 shadow-lg shadow-black/60 duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2 [&>button]:hidden sm:my-8 sm:max-h-[90vh]">
                 <DialogTitle className="sr-only">
                     {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add New NAS Registry'}
                 </DialogTitle>
                 {/* WinBox Title Bar */}
-                <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
+                <div className="flex items-center justify-between border-b border-zinc-900 bg-[#17171b] px-4 py-2 select-none">
                     <div className="flex items-center gap-2">
                         <div className={cn(
                             "w-5 h-5 bg-zinc-900 flex items-center justify-center rounded-[2px] border shadow-inner",
@@ -258,7 +263,7 @@ export function NasRegistrationModal({
                     </div>
                 </div>
 
-                <div className="flex flex-col h-screen sm:h-[600px] max-h-screen sm:max-h-[calc(90vh-40px)]">
+                <div className="flex h-screen max-h-screen flex-col sm:h-[600px] sm:max-h-[calc(90vh-40px)]">
                     {/* Top Tab Bar - Premium Folder Tab Geometry */}
                     <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
                         {navTabs.map(tab => (
@@ -285,7 +290,7 @@ export function NasRegistrationModal({
                     <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
                         <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
                             {formError && (
-                                <div className="mb-6 p-3 bg-rose-500/5 border border-rose-500/20 flex items-center gap-3">
+                                <div className="mb-6 flex items-center gap-3 rounded border border-rose-500/20 bg-rose-500/5 p-3">
                                     <Warning size={16} className="text-rose-500" />
                                     <span className="text-[10px] font-bold text-rose-500 tracking-tight">{formError}</span>
                                 </div>
@@ -735,20 +740,20 @@ export function NasRegistrationModal({
                         </div>
 
                         {/* Corporate Action Buttons */}
-                        <div className="h-[52px] bg-[#111113] border-t border-zinc-800 px-5 flex items-center justify-end gap-3">
+                        <div className="flex h-[52px] items-center justify-end gap-3 border-t border-zinc-800 bg-[#111113] px-5">
                             <Button
                                 onClick={handleClose}
                                 disabled={isSubmitting}
-                                className="h-8 px-4 bg-transparent hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded font-bold text-[11px] transition-all"
+                                className="h-8 rounded bg-transparent px-4 text-[11px] font-bold text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                             >
                                 Cancel
                             </Button>
                             <Button
                                 onClick={() => handleAction(false)}
                                 isLoading={isSubmitting}
-                                className="h-8 px-5 bg-zinc-200 hover:bg-white text-zinc-950 rounded font-bold text-[11px] shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-all active:scale-95"
+                                className="h-8 rounded bg-zinc-200 px-5 text-[11px] font-bold text-zinc-950 shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-colors hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                             >
-                                {isEditing ? 'Save Changes' : 'Add NAS Registry'}
+                                {isEditing ? 'Save changes' : 'Add NAS registry'}
                             </Button>
                         </div>
                     </div>

@@ -28,6 +28,12 @@
 // IMPACT  : Bulk import/export operations modal layout, template download views, export layouts, and padding.
 // REF     : NAS-MODAL-STANDARDIZATION-EXPORT-REDESIGN
 
+// [2026-05-25] Codex
+// CHANGE  : Moved import modal reset logic into an effect and tightened the import/export result surface.
+// REASON  : Prevent render-phase state updates and make the import workflow easier to follow after upload.
+// IMPACT  : NasImportModal initialization, result reporting, and footer actions.
+// REF     : NAS-IMPORT-MODAL-POLISH-2026-05-25
+
 "use client";
 
 import React, { useState, useRef } from 'react';
@@ -76,24 +82,16 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
     const [result, setResult] = useState<ImportResult | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const { activeTab, setActiveTab } = useTabs('import');
-    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { showSuccess, showError, showInfo } = useToast();
 
-    // Reset when modal opens or closes
-    if (isOpen && !prevIsOpen) {
-        setPrevIsOpen(true);
+    React.useEffect(() => {
+        if (!isOpen) return;
         setFile(null);
         setResult(null);
         setIsDragging(false);
         setActiveTab('import');
-    } else if (!isOpen && prevIsOpen) {
-        setPrevIsOpen(false);
-        setFile(null);
-        setResult(null);
-        setIsDragging(false);
-        setActiveTab('import');
-    }
+    }, [isOpen, setActiveTab]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];
@@ -153,11 +151,11 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-lg shadow-black/60 rounded-none sm:rounded [&>button]:hidden sm:my-8 max-h-screen sm:max-h-[90vh] duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2">
+            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto max-h-screen overflow-hidden rounded-none border border-zinc-800/80 bg-[#0c0c0e] p-0 shadow-lg shadow-black/60 duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2 [&>button]:hidden sm:my-8 sm:max-h-[90vh]">
                 <DialogTitle className="sr-only">Infrastructure Orchestration</DialogTitle>
                 
                 {/* WinBox Title Bar */}
-                <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
+                <div className="flex items-center justify-between border-b border-zinc-900 bg-[#17171b] px-4 py-2 select-none">
                     <div className="flex items-center gap-2">
                         <div className="w-5 h-5 bg-zinc-900 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-800 shadow-inner">
                             <BareMetalServer size={12} className="stroke-[2.5px]" />
@@ -173,7 +171,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                     </div>
                 </div>
 
-                <div className="flex flex-col h-screen sm:h-[410px] max-h-screen sm:max-h-[calc(90vh-40px)]">
+                <div className="flex h-screen max-h-screen flex-col sm:h-[410px] sm:max-h-[calc(90vh-40px)]">
                     {/* Top Tab Bar - Premium Folder Tab Geometry (consistent with NasRegistrationModal) */}
                     <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
                         {navTabs.map(tab => (
@@ -203,7 +201,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                     </div>
 
                     {/* Content Area */}
-                    <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden relative">
+                    <div className="relative flex flex-1 flex-col overflow-hidden bg-zinc-950">
                         <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
                             {activeTab === 'import' && (
                                 <div className="space-y-4">
@@ -212,7 +210,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                             {/* Left Panel: Dropzone & settings (col-span-3) */}
                                             <div className="col-span-3 space-y-4">
                                                 <div className="space-y-1">
-                                                    <h3 className="text-[12px] font-bold text-zinc-100 tracking-tight">Bulk Asset Ingestion</h3>
+                                                    <h3 className="text-[12px] font-bold tracking-tight text-zinc-100">Bulk Asset Ingestion</h3>
                                                     <p className="text-[11px] text-zinc-500 font-medium">Upload infrastructure manifests in CSV or XLSX format.</p>
                                                 </div>
 
@@ -270,7 +268,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                                     </div>
                                                 </div>
 
-                                                <div className="p-3 bg-black/40 border border-zinc-800/50 flex items-center gap-3 rounded">
+                                                <div className="flex items-center gap-3 rounded border border-zinc-800/50 bg-black/40 p-3">
                                                     {/* [2026-05-18] engineer@sistem.id
                                                         CHANGE  : Upgraded Checkbox component to size='sm' with custom boxClassName and checkClassName overrides.
                                                         REASON  : Fix default loud blue styling and outer layout squishing by letting the custom component handle size, using a premium zinc-300 fill on check with dark check icon.
@@ -402,11 +400,11 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                             {activeTab === 'export' && (
                                 <div className="space-y-4 pb-4">
                                     <div className="space-y-1">
-                                        <h3 className="text-[12px] font-bold text-zinc-100 tracking-tight">Registry Export</h3>
+                                        <h3 className="text-[12px] font-bold tracking-tight text-zinc-100">Registry Export</h3>
                                         <p className="text-[11px] text-zinc-500 font-medium">Extract the current state of the infrastructure registry for offline analysis or backup.</p>
                                     </div>
 
-                                    <div className="p-8 bg-black/40 border border-zinc-800 flex flex-col items-center gap-4 rounded">
+                                    <div className="flex flex-col items-center gap-4 rounded border border-zinc-800 bg-black/40 p-8">
                                         <div className="w-10 h-10 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 rounded">
                                             <Export size={18} />
                                         </div>
@@ -418,21 +416,21 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         </div>
                                         <Button 
                                             onClick={handleExport}
-                                            className="h-8 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-6 rounded shadow-md border border-zinc-300/25 transition-all active:scale-[0.98]"
+                                            className="h-8 rounded border border-zinc-300/25 bg-zinc-200 px-6 text-[11px] font-bold text-zinc-950 shadow-md transition-colors hover:bg-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                                         >
                                             Generate XLSX Manifest
                                         </Button>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-3">
-                                         <div className="p-3 bg-black/40 border border-zinc-800/50 flex items-center gap-3 rounded">
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                         <div className="flex items-center gap-3 rounded border border-zinc-800/50 bg-black/40 p-3">
                                              <Checkmark size={14} className="text-emerald-500 shrink-0" />
                                              <div className="space-y-0.5 text-left">
                                                  <span className="text-[9.5px] font-black text-zinc-300 leading-none block uppercase tracking-wider">Telemetry Included</span>
                                                  <span className="text-[9px] text-zinc-500 font-bold leading-normal">Node health, active sessions & latency parameters</span>
                                              </div>
                                          </div>
-                                         <div className="p-3 bg-black/40 border border-zinc-800/50 flex items-center gap-3 rounded">
+                                         <div className="flex items-center gap-3 rounded border border-zinc-800/50 bg-black/40 p-3">
                                              <Warning size={14} className="text-rose-500 shrink-0" />
                                              <div className="space-y-0.5 text-left">
                                                  <span className="text-[9.5px] font-black text-zinc-300 leading-none block uppercase tracking-wider">Security Masking</span>
@@ -445,13 +443,13 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                         </div>
 
                         {/* WinBox Style Action Footer */}
-                        <div className="h-[52px] bg-[#111113] border-t border-zinc-800 px-5 flex items-center justify-end gap-3 shrink-0">
+                        <div className="flex h-[52px] shrink-0 items-center justify-end gap-3 border-t border-zinc-800 bg-[#111113] px-5">
                             {activeTab === 'import' && !result && (
                                 <>
                                     <Button
                                         onClick={onClose}
                                         disabled={isUploading}
-                                        className="h-8 px-4 bg-transparent hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded font-bold text-[11px] transition-all"
+                                        className="h-8 rounded bg-transparent px-4 text-[11px] font-bold text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                                     >
                                         Cancel
                                     </Button>
@@ -459,7 +457,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         onClick={handleUpload}
                                         disabled={!file || isUploading}
                                         isLoading={isUploading}
-                                        className="h-8 px-5 bg-zinc-200 hover:bg-white text-zinc-950 rounded font-bold text-[11px] shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-all active:scale-95"
+                                        className="h-8 rounded bg-zinc-200 px-5 text-[11px] font-bold text-zinc-950 shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-colors hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                                     >
                                         Execute Import
                                     </Button>
@@ -474,9 +472,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                                         }
                                         onClose();
                                     }}
-                                    className="h-8 px-5 bg-zinc-200 hover:bg-white text-zinc-950 rounded font-bold text-[11px] shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-all active:scale-95"
+                                    className="h-8 rounded bg-zinc-200 px-5 text-[11px] font-bold text-zinc-950 shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-colors hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                                 >
-                                    Finish Operations
+                                    Finish operations
                                 </Button>
                             )}
                         </div>

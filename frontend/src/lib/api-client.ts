@@ -36,30 +36,7 @@ function normalizeApiBaseUrl(rawBaseUrl: string): string {
     : `/${trimmedBaseUrl}/api/v1`;
 }
 
-// [2026-05-17] engineer@sistem.id
-// CHANGE  : Added dynamic, client-side proxy-aware API URL resolution.
-// REASON  : Prevents client browsers from leaking API requests to localhost:8000 when accessed via public URL, routing them through the Traefik reverse proxy instead.
-// IMPACT  : Client API requests, proxy stability.
-// REF     : none
-const getDynamicApiUrl = (): string => {
-  if (typeof window !== "undefined") {
-    const isLocalhost =
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1" ||
-      window.location.hostname.startsWith("192.168.") ||
-      window.location.hostname.startsWith("10.") ||
-      window.location.hostname.startsWith("172.");
-
-    if (!isLocalhost) {
-      // Public environment behind a reverse proxy -> MUST use relative path to route through proxy
-      return `${APP_BASE_PATH}/api/v1`;
-    }
-  }
-
-  return normalizeApiBaseUrl(baseUrl);
-};
-
-const API_URL = getDynamicApiUrl();
+const API_URL = normalizeApiBaseUrl(baseUrl);
 const TOKEN_KEY = "campus_nms_token";
 
 // ============================================================================
@@ -161,12 +138,7 @@ export async function apiFetch<T>(
   if (token && isTokenExpired(token)) {
     removeToken();
     if (typeof window !== "undefined") {
-      // [2026-05-17] engineer@sistem.id
-      // CHANGE  : Appended trailing slash to window.location.href redirect path.
-      // REASON  : Comply with Next.js trailingSlash: true configuration to prevent extra redirect cycles.
-      // IMPACT  : Session expiry native redirection path.
-      // REF     : none
-      window.location.href = "/cniap/login/?expired=true";
+      window.location.href = "/cniap/login?expired=true";
     }
     throw new ApiError(401, "Session expired. Please login again.");
   }
@@ -187,7 +159,7 @@ export async function apiFetch<T>(
   try {
     const finalUrl = `${API_URL}${endpoint}`;
     if (endpoint.includes('/nas/health')) {
-      console.info(`[API-DEBUG] Fetching NAS Health: ${finalUrl}`);
+      console.log(`[API-DEBUG] Fetching NAS Health: ${finalUrl}`);
     }
     const response = await fetch(finalUrl, {
       ...options,
@@ -224,12 +196,7 @@ export async function apiFetch<T>(
         // [SECURITY] Redirect to login on unauthorized API calls,
         // EXCEPT when we are already on the login page (prevents wiping error state on failed login).
         if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
-          // [2026-05-17] engineer@sistem.id
-          // CHANGE  : Appended trailing slash to window.location.href redirect path.
-          // REASON  : Comply with Next.js trailingSlash: true configuration to prevent extra redirect cycles.
-          // IMPACT  : Unauthorized native redirection path.
-          // REF     : none
-          window.location.href = "/cniap/login/?unauthorized=true";
+          window.location.href = "/cniap/login?unauthorized=true";
         }
       }
 
@@ -278,30 +245,3 @@ export const apiPatch = <T>(endpoint: string, data: unknown): Promise<T> =>
 
 export const apiDelete = <T>(endpoint: string): Promise<T> =>
   apiFetch<T>(endpoint, { method: "DELETE" });
-
-// ============================================================================
-// Collection Helpers
-// ============================================================================
-
-export type ApiCollectionEnvelope<T> = {
-  items?: T[];
-  data?: T[];
-  results?: T[];
-};
-
-/**
- * Standard utility to extract a list of items from various API envelope formats.
- * Supports: Array, { items: [] }, { data: [] }, { results: [] }
- */
-export function extractCollection<T>(payload: unknown): T[] {
-  if (Array.isArray(payload)) {
-    return payload as T[];
-  }
-
-  if (payload && typeof payload === 'object') {
-    const envelope = payload as ApiCollectionEnvelope<T>;
-    return envelope.items || envelope.data || envelope.results || [];
-  }
-
-  return [];
-}

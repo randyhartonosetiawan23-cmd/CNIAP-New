@@ -16,6 +16,12 @@
 // IMPACT  : NAS bulk selection workflow, destructive action clarity, and mobile responsiveness.
 // REF     : NAS-ENTERPRISE-BULK-ACTIONS-2026-05-25
 
+// [2026-05-25] Codex
+// CHANGE  : Expanded the bulk action bar into a clearer responsive control strip with stronger selection feedback.
+// REASON  : Make mass actions easier to understand on first glance and reduce accidental destructive clicks.
+// IMPACT  : NasBulkActions visual hierarchy, mobile layout, and action copy.
+// REF     : NAS-BULK-ACTIONS-POLISH-2026-05-25
+
 "use client";
 
 import React, { useEffect } from 'react';
@@ -48,9 +54,9 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
     return (
         <>
             {selectedCount > 0 && (
-                <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800/70 bg-zinc-950/96 backdrop-blur-sm shadow-[0_-12px_32px_rgba(0,0,0,0.45)]">
-                    <div className="px-4 sm:px-6 py-3 sm:py-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="flex items-start gap-3 min-w-0">
+                <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800/70 bg-zinc-950/96 shadow-[0_-12px_32px_rgba(0,0,0,0.45)] backdrop-blur-sm">
+                    <div className="flex flex-col gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex items-start gap-3 min-w-0" aria-live="polite">
                             <div className="flex items-center justify-center w-9 h-9 shrink-0 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-400">
                                 {loading ? (
                                     <div className="w-3.5 h-3.5 border-2 border-emerald-400 border-t-transparent animate-spin" />
@@ -68,13 +74,13 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                                     </span>
                                 </div>
                                 <p className="mt-1 text-[10px] text-zinc-500 leading-relaxed">
-                                    Apply a bulk action to the tagged NAS registry items.
+                                    Apply a bulk action to the selected NAS registry items.
                                 </p>
                             </div>
                         </div>
 
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center lg:justify-end">
-                            <div className="grid grid-cols-3 gap-2 rounded border border-zinc-800/60 bg-zinc-900/40 p-1">
+                            <div className="grid grid-cols-1 gap-2 rounded border border-zinc-800/60 bg-zinc-900/40 p-1 sm:grid-cols-3">
                                 <button
                                     type="button"
                                     disabled={loading}
@@ -110,9 +116,9 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
                             <button
                                 type="button"
                                 disabled={loading}
-                                className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-zinc-400 hover:text-zinc-100 border border-zinc-800 hover:border-zinc-700 bg-zinc-950 rounded transition-colors disabled:opacity-40"
+                                className="inline-flex items-center justify-center gap-2 rounded border border-zinc-800 bg-zinc-950 px-3 py-2 text-[10px] font-semibold text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100 disabled:opacity-40"
                                 onClick={onClear}
-                                aria-label="Clear selected devices"
+                                aria-label="Clear selected devices" title="Clear selection"
                             >
                                 <Close size={14} />
                                 <span>Clear selection</span>

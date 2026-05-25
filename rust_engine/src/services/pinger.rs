@@ -175,6 +175,12 @@ async fn ping_single_target(
             "status".to_string(),
             serde_json::Value::String(status_str.to_string()),
         );
+        // [2026-05-25] Codex
+        // CHANGE  : Persist ICMP RTT under a dedicated `icmp_latency_ms` key while keeping the legacy mirror.
+        // REASON  : Prevent SNMP telemetry from becoming the source of truth for UI latency; ICMP remains the stable lightweight source.
+        // IMPACT  : Rust pinger Redis state contract, NAS overlay consumers.
+        // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+        state_map.insert("icmp_latency_ms".to_string(), serde_json::json!(lat_val));
         state_map.insert("latency_ms".to_string(), serde_json::json!(lat_val));
         state_map.insert(
             "last_seen".to_string(),
