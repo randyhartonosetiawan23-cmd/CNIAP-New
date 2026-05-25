@@ -123,15 +123,14 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     const { activeTab, setActiveTab } = useTabs('overview');
     const [refreshMode, setRefreshMode] = React.useState<'30' | '45' | '60'>('30');
     const [selectedLedgerIface, setSelectedLedgerIface] = React.useState<string>('all');
-    
     const [localInterfaceInfo, setLocalInterfaceInfo] = React.useState<Record<string, unknown>>(() => (nas?.interface_info || {}) as Record<string, unknown>);
-    const [prevNasInterfaceInfoStr, setPrevNasInterfaceInfoStr] = React.useState(() => JSON.stringify(nas?.interface_info || {}));
 
-    const currentNasInterfaceInfoStr = JSON.stringify(nas?.interface_info || {});
-    if (currentNasInterfaceInfoStr !== prevNasInterfaceInfoStr) {
-        setPrevNasInterfaceInfoStr(currentNasInterfaceInfoStr);
-        setLocalInterfaceInfo((nas?.interface_info || {}) as Record<string, unknown>);
-    }
+    React.useEffect(() => {
+        if (!nas) return;
+        setLocalInterfaceInfo((nas.interface_info || {}) as Record<string, unknown>);
+        setSelectedLedgerIface('all');
+        setRefreshMode('30');
+    }, [nas?.id]);
 
     const liveNas = React.useMemo(() => {
         if (!nas) return null;
@@ -165,14 +164,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
     const [selectedLedgerYear, setSelectedLedgerYear] = React.useState<string>(availableYears[0] || new Date().getFullYear().toString());
 
-    const [prevAvailableYearsStr, setPrevAvailableYearsStr] = React.useState(() => JSON.stringify(availableYears));
-    const currentAvailableYearsStr = JSON.stringify(availableYears);
-    if (currentAvailableYearsStr !== prevAvailableYearsStr) {
-        setPrevAvailableYearsStr(currentAvailableYearsStr);
-        if (!availableYears.includes(selectedLedgerYear)) {
-            setSelectedLedgerYear(availableYears[0]);
-        }
-    }
+    React.useEffect(() => {
+        const fallbackYear = availableYears[0] || new Date().getFullYear().toString();
+        setSelectedLedgerYear((current) => (availableYears.includes(current) ? current : fallbackYear));
+    }, [availableYears]);
 
     const wanIfaces = React.useMemo(() => {
         // [2026-05-17] engineer@sistem.id

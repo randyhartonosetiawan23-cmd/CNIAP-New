@@ -914,6 +914,12 @@ impl SnmpPollerEngine {
             }
 
             if !target_addrs.is_empty() {
+                // [2026-05-25] Antigravity
+                // CHANGE  : Implemented Semaphore-bounded concurrency for target polling.
+                // REASON  : Prevents ephemeral port exhaustion and database connection pool saturation when polling many targets.
+                // IMPACT  : Safe concurrency bounding up to a maximum of 16 targets polled simultaneously.
+                // REF     : none
+                let semaphore = std::sync::Arc::new(tokio::sync::Semaphore::new(16));
                 let mut futures = Vec::new();
                 for target in target_addrs {
                     let state_clone = self.state.clone();
@@ -921,8 +927,10 @@ impl SnmpPollerEngine {
                     let queue_clone = self.queue_client.clone();
                     let nats_clone = self.nats_client.clone();
                     let db_clone = self.db_pool.clone();
+                    let sem_clone = semaphore.clone();
 
                     futures.push(tokio::spawn(async move {
+                        let _permit = sem_clone.acquire_owned().await;
                         Self::poll_single_target(
                             target,
                             state_clone,

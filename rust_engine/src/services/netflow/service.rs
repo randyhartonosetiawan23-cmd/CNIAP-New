@@ -102,12 +102,62 @@ impl NetflowService {
 
     pub async fn run(self: Arc<Self>) {
         let addr = format!("0.0.0.0:{}", self.port);
-        let socket = match UdpSocket::bind(&addr).await {
-            Ok(s) => s,
+        let addr_parsed: std::net::SocketAddr = match addr.parse() {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("❌ Failed to parse NetFlow bind address {}: {}", addr, e);
+                return;
+            }
+        };
+
+        // [2026-05-25] Antigravity
+        // CHANGE  : Configured NetFlow UDP socket with a large receive buffer (16MB).
+        // REASON  : Prevents kernel-level packet drops during high-volume NetFlow traffic bursts.
+        // IMPACT  : Socket receive buffer size increased to 16MB.
+        // REF     : none
+        let std_socket = match std::net::UdpSocket::bind(addr_parsed) {
+            Ok(s) => {
+                #[cfg(unix)]
+                {
+                    use std::os::unix::io::AsRawFd;
+                    let fd = s.as_raw_fd();
+                    let size = 16 * 1024 * 1024 as std::os::raw::c_int;
+                    unsafe extern "C" {
+                        fn setsockopt(
+                            sockfd: std::os::raw::c_int,
+                            level: std::os::raw::c_int,
+                            optname: std::os::raw::c_int,
+                            optval: *const std::os::raw::c_void,
+                            optlen: std::os::raw::c_uint,
+                        ) -> std::os::raw::c_int;
+                    }
+                    unsafe {
+                        let res = setsockopt(
+                            fd,
+                            1, // SOL_SOCKET
+                            8, // SO_RCVBUF
+                            &size as *const std::os::raw::c_int as *const std::os::raw::c_void,
+                            std::mem::size_of::<std::os::raw::c_int>() as std::os::raw::c_uint,
+                        );
+                        if res < 0 {
+                            tracing::warn!("Failed to set SO_RCVBUF socket option");
+                        }
+                    }
+                }
+                s
+            }
             Err(e) => {
                 eprintln!("❌ Failed to bind NetFlow UDP socket on {}: {}", addr, e);
                 return;
-            },
+            }
+        };
+
+        let socket = match UdpSocket::from_std(std_socket) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!("❌ Failed to convert standard UDP socket to Tokio: {}", e);
+                return;
+            }
         };
 
         tracing::info!(

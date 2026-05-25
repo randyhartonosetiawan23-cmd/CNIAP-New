@@ -10,6 +10,12 @@
 // IMPACT  : NAS operational bulk action footer aesthetics.
 // REF     : none
 
+// [2026-05-25] engineer@sistem.id
+// CHANGE  : Reworked NAS bulk action bar into a cleaner, lower-noise enterprise control strip.
+// REASON  : Make mass actions easier to scan and reduce accidental ambiguity when multiple devices are selected.
+// IMPACT  : NAS bulk selection workflow, destructive action clarity, and mobile responsiveness.
+// REF     : NAS-ENTERPRISE-BULK-ACTIONS-2026-05-25
+
 "use client";
 
 import React, { useEffect } from 'react';
@@ -42,71 +48,76 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
     return (
         <>
             {selectedCount > 0 && (
-                // [2026-05-18] engineer@sistem.id
-                // CHANGE  : Made bulk actions bar responsive — stacks on mobile, horizontal on sm+.
-                // REASON  : On small screens the two flex children collide and overflow.
-                // IMPACT  : NasBulkActions layout.
-                // REF     : NAS-MOBILE-RESPONSIVE
-                <div className="fixed bottom-0 left-0 right-0 bg-[#0f0f11] border-t border-zinc-800/50 px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
-                    <div className="flex items-center gap-5">
-                        <div className="flex items-center justify-center w-8 h-8 bg-emerald-500/5 border border-emerald-500/20 text-emerald-400">
-                            {loading ? (
-                                <div className="w-3.5 h-3.5 border-2 border-emerald-400 border-t-transparent animate-spin" />
-                            ) : (
-                                <CheckCircle size={16} className="stroke-[2.5px]" />
-                            )}
-                        </div>
-                        <div className="flex flex-col -gap-0.5">
-                            <div className="flex items-center gap-2">
-                                <span className="font-mono text-[14px] font-black text-white tabular-nums tracking-tighter">
-                                    {selectedCount.toString().padStart(2, '0')}
-                                </span>
-                                <span className="text-[10px] font-bold text-zinc-400 tracking-wide">
-                                    {selectedCount === 1 ? 'Network entity' : 'Network entities'} tagged
-                                </span>
+                <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800/70 bg-zinc-950/96 backdrop-blur-sm shadow-[0_-12px_32px_rgba(0,0,0,0.45)]">
+                    <div className="px-4 sm:px-6 py-3 sm:py-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex items-start gap-3 min-w-0">
+                            <div className="flex items-center justify-center w-9 h-9 shrink-0 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-400">
+                                {loading ? (
+                                    <div className="w-3.5 h-3.5 border-2 border-emerald-400 border-t-transparent animate-spin" />
+                                ) : (
+                                    <CheckCircle size={16} className="stroke-[2.5px]" />
+                                )}
                             </div>
-                            <span className="text-[9px] font-medium text-zinc-600 tracking-tight leading-none">
-                                Pending orchestration execution
-                            </span>
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-mono text-[14px] font-black text-zinc-100 tabular-nums tracking-tighter">
+                                        {selectedCount.toString().padStart(2, '0')}
+                                    </span>
+                                    <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-400">
+                                        {selectedCount === 1 ? 'Device selected' : 'Devices selected'}
+                                    </span>
+                                </div>
+                                <p className="mt-1 text-[10px] text-zinc-500 leading-relaxed">
+                                    Apply a bulk action to the tagged NAS registry items.
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                    
-                    <div className="flex items-center gap-2">
-                        <div className="flex items-center bg-zinc-900/30 border border-zinc-800/50 p-1 rounded">
-                            <button 
+
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center lg:justify-end">
+                            <div className="grid grid-cols-3 gap-2 rounded border border-zinc-800/60 bg-zinc-900/40 p-1">
+                                <button
+                                    type="button"
+                                    disabled={loading}
+                                    className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 disabled:opacity-30 rounded transition-colors"
+                                    onClick={() => onAction('enable')}
+                                    aria-label="Enable selected devices"
+                                >
+                                    <Power size={14} />
+                                    <span>Enable</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={loading}
+                                    className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 disabled:opacity-30 rounded transition-colors"
+                                    onClick={() => onAction('disable')}
+                                    aria-label="Disable selected devices"
+                                >
+                                    <PowerOff size={14} />
+                                    <span>Disable</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={loading}
+                                    className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-30 rounded transition-colors"
+                                    onClick={() => onAction('delete')}
+                                    aria-label={`Decommission ${selectedCount} selected devices`}
+                                >
+                                    <Trash2 size={14} />
+                                    <span>Decommission</span>
+                                </button>
+                            </div>
+
+                            <button
+                                type="button"
                                 disabled={loading}
-                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400 flex items-center gap-2 disabled:opacity-30" 
-                                onClick={() => onAction('enable')}
+                                className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-zinc-400 hover:text-zinc-100 border border-zinc-800 hover:border-zinc-700 bg-zinc-950 rounded transition-colors disabled:opacity-40"
+                                onClick={onClear}
+                                aria-label="Clear selected devices"
                             >
-                                <Power size={14} /> Enable node
-                            </button>
-                            <div className="w-px h-4 bg-zinc-800/50" />
-                            <button 
-                                disabled={loading} 
-                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-amber-500 hover:bg-amber-500/10 hover:text-amber-400 flex items-center gap-2 disabled:opacity-30" 
-                                onClick={() => onAction('disable')}
-                            >
-                                <PowerOff size={14} /> Disable node
-                            </button>
-                            <div className="w-px h-4 bg-zinc-800/50" />
-                            <button 
-                                disabled={loading}
-                                className="px-3 py-1.5 text-[10px] font-black tracking-tight text-rose-500 hover:bg-rose-500/10 hover:text-rose-400 flex items-center gap-2 disabled:opacity-30" 
-                                onClick={() => onAction('delete')}
-                            >
-                                <Trash2 size={14} /> Decommission {selectedCount} node{selectedCount !== 1 ? 's' : ''}
+                                <Close size={14} />
+                                <span>Clear selection</span>
                             </button>
                         </div>
-                        
-                        <div className="w-px h-6 bg-zinc-800/60 mx-2" />
-                        
-                        <button 
-                            disabled={loading}
-                            className="px-3 py-1.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-200 flex items-center gap-2" 
-                            onClick={onClear}
-                        >
-                            <Close size={14} /> Clear selection
-                        </button>
                     </div>
                 </div>
             )}

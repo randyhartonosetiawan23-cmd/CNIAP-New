@@ -262,6 +262,33 @@ impl FlowWriter {
         .execute(&self.pool)
         .await;
 
+        // [COMPRESSION] Enable TimescaleDB compression on hypertables to save up to 90% disk space
+        // [2026-05-25] Antigravity
+        // CHANGE  : Enable TimescaleDB compression policies on flow_stats and traffic_netflow_logs hypertables.
+        // REASON  : Prevents rapid disk space consumption in high-traffic production environments.
+        // IMPACT  : Up to 90% storage savings for historic time-series flow statistics.
+        // REF     : none
+        let _ = sqlx::query("ALTER TABLE flow_stats_1min SET (timescaledb.compress, timescaledb.compress_segmentby = 'device_id', timescaledb.compress_orderby = 'time DESC')")
+            .execute(&self.pool)
+            .await;
+        let _ = sqlx::query("SELECT add_compression_policy('flow_stats_1min', INTERVAL '2 hours', if_not_exists => TRUE)")
+            .execute(&self.pool)
+            .await;
+
+        let _ = sqlx::query("ALTER TABLE flow_stats_5min SET (timescaledb.compress, timescaledb.compress_segmentby = 'device_id', timescaledb.compress_orderby = 'time DESC')")
+            .execute(&self.pool)
+            .await;
+        let _ = sqlx::query("SELECT add_compression_policy('flow_stats_5min', INTERVAL '4 hours', if_not_exists => TRUE)")
+            .execute(&self.pool)
+            .await;
+
+        let _ = sqlx::query("ALTER TABLE traffic_netflow_logs SET (timescaledb.compress, timescaledb.compress_segmentby = 'src_ip', timescaledb.compress_orderby = 'timestamp DESC')")
+            .execute(&self.pool)
+            .await;
+        let _ = sqlx::query("SELECT add_compression_policy('traffic_netflow_logs', INTERVAL '1 day', if_not_exists => TRUE)")
+            .execute(&self.pool)
+            .await;
+
         // [NEW] Create DNS logs table (Syslog Service)
         // Missing from Alembic, so we initialize it here to prevent crashes
         sqlx::query(
