@@ -671,6 +671,136 @@ impl SnmpZeroCopyCodec {
     }
 }
 
+struct NasMetadata {
+    mac_address: String,
+    vendor: String,
+    model: String,
+    firmware_version: String,
+}
+
+// 2026-05-25 / Implement dynamic SNMP metadata discovery / Resolves static placeholder MAC/vendor/model from device via standard OIDs (sysDescr/ifPhysAddress) / rust_engine/src/snmp/mod.rs / none
+async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String> {
+    use async_snmp::{Client, oid, Auth, AuthProtocol, PrivProtocol};
+    use std::time::Duration;
+
+    let auth = if target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3" {
+        let user = target.security_name.as_deref()
+            .ok_or_else(|| "SNMPv3 security name is missing".to_string())?;
+        let auth_password = target.auth_password.as_deref()
+            .ok_or_else(|| "SNMPv3 authentication password is missing".to_string())?;
+        let priv_password = target.priv_password.as_deref()
+            .ok_or_else(|| "SNMPv3 privacy password is missing".to_string())?;
+
+        let auth_protocol = match target.auth_protocol.as_deref().unwrap_or("sha256").to_ascii_lowercase().as_str() {
+            "md5" => AuthProtocol::Md5,
+            "sha" | "sha1" | "sha-1" => AuthProtocol::Sha1,
+            "sha224" => AuthProtocol::Sha224,
+            "sha384" => AuthProtocol::Sha384,
+            "sha512" => AuthProtocol::Sha512,
+            _ => AuthProtocol::Sha256,
+        };
+        let priv_protocol = match target.priv_protocol.as_deref().unwrap_or("aes128").to_ascii_lowercase().as_str() {
+            "des" => PrivProtocol::Des,
+            "3des" | "des3" => PrivProtocol::Des3,
+            "aes192" | "aes-192" => PrivProtocol::Aes192,
+            "aes256" | "aes-256" => PrivProtocol::Aes256,
+            _ => PrivProtocol::Aes128,
+        };
+        Auth::usm(user)
+            .auth(auth_protocol, auth_password)
+            .privacy(priv_protocol, priv_password)
+            .into()
+    } else if target.snmp_version.to_lowercase() == "v1" || target.snmp_version == "1" {
+        Auth::v1(target.community.clone())
+    } else {
+        Auth::v2c(target.community.clone())
+    };
+
+    let client = Client::builder(&target.addr, auth)
+        .timeout(Duration::from_secs(3))
+        .connect()
+        .await
+        .map_err(|e| format!("failed to connect to SNMP target: {}", e))?;
+
+    // 1. Get System Description
+    let sys_descr_oid = oid!(1, 3, 6, 1, 2, 1, 1, 1, 0);
+    let mut sys_descr = String::new();
+    if let Ok(resp) = client.get(&sys_descr_oid).await {
+        sys_descr = discovery_value_string(&resp.value);
+    }
+
+    // 2. Parse Vendor, Model, and Firmware from sys_descr
+    let mut vendor = "Unknown Vendor".to_string();
+    let mut model = "Unknown Model".to_string();
+    let mut firmware_version = "Unknown Firmware".to_string();
+
+    if !sys_descr.is_empty() {
+        let desc_lower = sys_descr.to_lowercase();
+        if desc_lower.contains("routeros") || desc_lower.contains("mikrotik") {
+            vendor = "MikroTik".to_string();
+            let parts: Vec<&str> = sys_descr.split_whitespace().collect();
+            if parts.len() >= 3 {
+                if let Some(idx) = parts.iter().position(|&s| s.contains("RouterOS") || s.contains("MikroTik")) {
+                    if idx + 1 < parts.len() {
+                        model = parts[idx + 1].to_string();
+                    }
+                    if idx + 2 < parts.len() {
+                        firmware_version = parts[idx + 2].to_string();
+                    }
+                }
+            } else {
+                model = "RouterOS".to_string();
+            }
+        } else if desc_lower.contains("cisco") {
+            vendor = "Cisco".to_string();
+            model = "IOS".to_string();
+        } else if desc_lower.contains("vyatta") {
+            vendor = "Vyatta".to_string();
+            model = "Virtual Router".to_string();
+        } else if desc_lower.contains("ubiquiti") || desc_lower.contains("edgemax") {
+            vendor = "Ubiquiti".to_string();
+            model = "EdgeRouter".to_string();
+        } else if desc_lower.contains("linux") {
+            vendor = "Linux".to_string();
+            model = "Generic Linux".to_string();
+        }
+    }
+
+    // 3. Walk ifPhysAddress to get the first non-zero MAC address
+    let mut mac_address = "00:00:00:00:00:00".to_string();
+    if let Ok(walk_results) = client.walk(oid!(1, 3, 6, 1, 2, 1, 2, 2, 1, 6)) {
+        if let Ok(varbinds) = walk_results.collect().await {
+            for varbind in varbinds {
+                let mac_str = match &varbind.value {
+                    async_snmp::Value::OctetString(bytes) => {
+                        let b = bytes.as_ref();
+                        if b.len() == 6 {
+                            format!(
+                                "{:02x}:{:02x}:{:02x}:{:02x}:{:02x}:{:02x}",
+                                b[0], b[1], b[2], b[3], b[4], b[5]
+                            )
+                        } else {
+                            String::new()
+                        }
+                    }
+                    _ => String::new(),
+                };
+                if !mac_str.is_empty() && mac_str != "00:00:00:00:00:00" {
+                    mac_address = mac_str;
+                    break;
+                }
+            }
+        }
+    }
+
+    Ok(NasMetadata {
+        mac_address,
+        vendor,
+        model,
+        firmware_version,
+    })
+}
+
 /// Asynchronous worker executing relaxed Asset Heartbeat polls incorporating strict HDD state boundaries.
 pub struct SnmpPollerEngine {
     state: SnmpEngineState,
@@ -809,134 +939,7 @@ impl SnmpPollerEngine {
         }
     }
 
-struct NasMetadata {
-    mac_address: String,
-    vendor: String,
-    model: String,
-    firmware_version: String,
-}
 
-// 2026-05-25 / Implement dynamic SNMP metadata discovery / Resolves static placeholder MAC/vendor/model from device via standard OIDs (sysDescr/ifPhysAddress) / rust_engine/src/snmp/mod.rs / none
-async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String> {
-    use async_snmp::{Client, oid, Auth, AuthProtocol, PrivProtocol};
-    use std::time::Duration;
-
-    let auth = if target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3" {
-        let user = target.security_name.as_deref()
-            .ok_or_else(|| "SNMPv3 security name is missing".to_string())?;
-        let auth_password = target.auth_password.as_deref()
-            .ok_or_else(|| "SNMPv3 authentication password is missing".to_string())?;
-        let priv_password = target.priv_password.as_deref()
-            .ok_or_else(|| "SNMPv3 privacy password is missing".to_string())?;
-
-        let auth_protocol = match target.auth_protocol.as_deref().unwrap_or("sha256").to_ascii_lowercase().as_str() {
-            "md5" => AuthProtocol::Md5,
-            "sha" | "sha1" | "sha-1" => AuthProtocol::Sha1,
-            "sha224" => AuthProtocol::Sha224,
-            "sha384" => AuthProtocol::Sha384,
-            "sha512" => AuthProtocol::Sha512,
-            _ => AuthProtocol::Sha256,
-        };
-        let priv_protocol = match target.priv_protocol.as_deref().unwrap_or("aes128").to_ascii_lowercase().as_str() {
-            "des" => PrivProtocol::Des,
-            "3des" | "des3" => PrivProtocol::Des3,
-            "aes192" | "aes-192" => PrivProtocol::Aes192,
-            "aes256" | "aes-256" => PrivProtocol::Aes256,
-            _ => PrivProtocol::Aes128,
-        };
-        Auth::usm(user)
-            .auth(auth_protocol, auth_password)
-            .privacy(priv_protocol, priv_password)
-            .into()
-    } else if target.snmp_version.to_lowercase() == "v1" || target.snmp_version == "1" {
-        Auth::v1(target.community.clone())
-    } else {
-        Auth::v2c(target.community.clone())
-    };
-
-    let client = Client::builder(&target.addr, auth)
-        .timeout(Duration::from_secs(3))
-        .connect()
-        .await
-        .map_err(|e| format!("failed to connect to SNMP target: {}", e))?;
-
-    // 1. Get System Description
-    let sys_descr_oid = oid!(1, 3, 6, 1, 2, 1, 1, 1, 0);
-    let mut sys_descr = String::new();
-    if let Ok(resp) = client.get(sys_descr_oid).await {
-        sys_descr = discovery_value_string(&resp.value);
-    }
-
-    // 2. Parse Vendor, Model, and Firmware from sys_descr
-    let mut vendor = "Unknown Vendor".to_string();
-    let mut model = "Unknown Model".to_string();
-    let mut firmware_version = "Unknown Firmware".to_string();
-
-    if !sys_descr.is_empty() {
-        let desc_lower = sys_descr.to_lowercase();
-        if desc_lower.contains("routeros") || desc_lower.contains("mikrotik") {
-            vendor = "MikroTik".to_string();
-            let parts: Vec<&str> = sys_descr.split_whitespace().collect();
-            if parts.len() >= 3 {
-                if let Some(idx) = parts.iter().position(|&s| s.contains("RouterOS") || s.contains("MikroTik")) {
-                    if idx + 1 < parts.len() {
-                        model = parts[idx + 1].to_string();
-                    }
-                    if idx + 2 < parts.len() {
-                        firmware_version = parts[idx + 2].to_string();
-                    }
-                }
-            } else {
-                model = "RouterOS".to_string();
-            }
-        } else if desc_lower.contains("cisco") {
-            vendor = "Cisco".to_string();
-            model = "IOS".to_string();
-        } else if desc_lower.contains("vyatta") {
-            vendor = "Vyatta".to_string();
-            model = "Virtual Router".to_string();
-        } else if desc_lower.contains("ubiquiti") || desc_lower.contains("edgemax") {
-            vendor = "Ubiquiti".to_string();
-            model = "EdgeRouter".to_string();
-        } else if desc_lower.contains("linux") {
-            vendor = "Linux".to_string();
-            model = "Generic Linux".to_string();
-        }
-    }
-
-    // 3. Walk ifPhysAddress to get the first non-zero MAC address
-    let mut mac_address = "00:00:00:00:00:00".to_string();
-    if let Ok(mut stream) = client.walk(oid!(1, 3, 6, 1, 2, 1, 2, 2, 1, 6)) {
-        use futures_util::StreamExt;
-        while let Some(Ok(varbind)) = stream.next().await {
-            let mac_str = match &varbind.value {
-                async_snmp::Value::OctetString(bytes) => {
-                    let b = bytes.as_ref();
-                    if b.len() == 6 {
-                        format!(
-                            "{:02x}:{:02x}:{:02x}:{:02x}:{:02x}:{:02x}",
-                            b[0], b[1], b[2], b[3], b[4], b[5]
-                        )
-                    } else {
-                        String::new()
-                    }
-                }
-                _ => String::new(),
-            };
-            if !mac_str.is_empty() && mac_str != "00:00:00:00:00:00" {
-                mac_address = mac_str;
-                break;
-            }
-        }
-    }
-
-    Ok(NasMetadata {
-        mac_address,
-        vendor,
-        model,
-        firmware_version,
-    })
-}
 
     /// Optimized highly concurrent worker method to poll a single target NAS device.
     async fn poll_single_target(
@@ -952,14 +955,32 @@ async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String
             Err(_) => return,
         };
 
-        // Query dynamic metadata from device (MAC, Vendor, Model, Firmware)
-        let metadata = discover_nas_metadata(&target).await.ok();
-        if let Some(ref meta) = metadata {
-            log::info!(
-                "[snmp_poller] Dynamically resolved metadata for NAS {}: MAC={}, Vendor={}, Model={}, FW={}",
-                target.ip, meta.mac_address, meta.vendor, meta.model, meta.firmware_version
-            );
-        }
+        // Query dynamic metadata from device (MAC, Vendor, Model, Firmware) only if not already resolved.
+        // This avoids redundant SNMP walks/gets every 30 seconds on already resolved devices.
+        let needs_discovery = target.mac == "00:00:00:00:00:00"
+            || target.mac.is_empty()
+            || target.vendor == "Unknown Vendor"
+            || target.vendor.is_empty()
+            || target.model == "Unknown Model"
+            || target.model.is_empty();
+
+        let metadata = if needs_discovery {
+            match discover_nas_metadata(&target).await {
+                Ok(meta) => {
+                    log::info!(
+                        "[snmp_poller] Dynamically resolved metadata for NAS {}: MAC={}, Vendor={}, Model={}, FW={}",
+                        target.ip, meta.mac_address, meta.vendor, meta.model, meta.firmware_version
+                    );
+                    Some(meta)
+                }
+                Err(e) => {
+                    log::warn!("[snmp_poller] Dynamic metadata discovery failed for NAS {}: {}", target.ip, e);
+                    None
+                }
+            }
+        } else {
+            None
+        };
 
         let (mac_val, model_val, fw_val, vendor_val) = if let Some(ref meta) = metadata {
             (
@@ -969,12 +990,7 @@ async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String
                 Some(meta.vendor.clone()),
             )
         } else {
-            (
-                Some(target.mac.to_string()),
-                Some(target.model.to_string()),
-                Some(target.fw.to_string()),
-                Some(target.vendor.to_string()),
-            )
+            (None, None, None, None)
         };
 
         let version_byte = match target.snmp_version.as_str() {
