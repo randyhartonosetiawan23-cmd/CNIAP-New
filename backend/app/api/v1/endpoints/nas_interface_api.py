@@ -10,6 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import and_, select
+from structlog import get_logger
 
 from app.api.deps import SessionDep
 from app.api.v1.endpoints.rust_proxy import proxy_request
@@ -28,6 +29,7 @@ from app.domains.radius.models.nas_interface import (
 from app.domains.radius.models.radius_models import Nas
 
 router = APIRouter()
+logger = get_logger("api.nas_interface")
 
 
 @router.get("/{nas_id}/interfaces", response_model=list[NasInterfaceMonitoringRead])
@@ -296,6 +298,12 @@ async def discover_nas_interfaces(
     if not nas:
         raise HTTPException(status_code=404, detail="NAS not found")
 
+    # [2026-05-26] Codex
+    # CHANGE  : Add structured logging around Rust SNMP discovery proxy calls.
+    # REASON  : Interface discovery crosses backend/Rust boundaries and needs audit-ready failure context.
+    # IMPACT  : NAS interface discovery observability without exposing SNMP credentials.
+    # REF     : NAS-RUST-SNMP-STABILITY
+    logger.info("nas_interface.discovery.request", nas_id=nas_id, nasname=nas.nasname)
     rust_result = await proxy_request(
         "POST",
         f"/api/v1/snmp/nas/{nas_id}/interfaces/discover",
@@ -331,6 +339,15 @@ async def discover_nas_interfaces(
 
     if created_count:
         await session.commit()
+
+    logger.info(
+        "nas_interface.discovery.complete",
+        nas_id=nas_id,
+        discovered=len(discovered),
+        created_count=created_count,
+        skipped_count=skipped_count,
+        rust_error=rust_result.get("error"),
+    )
 
     return NasInterfaceDiscoveryResult(
         nas_id=nas_id,

@@ -133,6 +133,35 @@ export function NasTable({
     const siteNameById = useMemo(() => {
         return new Map(sites.map((site) => [site.id, site.name] as const));
     }, [sites]);
+    // [2026-05-26] Codex
+    // CHANGE  : Precompute WAN-aware traffic values outside table cell renderers.
+    // REASON  : High-density NAS tables should avoid repeated interface reductions per render/cell.
+    // IMPACT  : NasTable render cost and traffic column consistency.
+    // REF     : NAS-RUST-SNMP-STABILITY
+    const rowTrafficById = useMemo(() => {
+        const values = new Map<number, { ingress: number; egress: number; wanAggregated: boolean }>();
+        data.forEach((n) => {
+            const interfaceInfo = n.interface_info as Record<string, unknown> | undefined;
+            const wanList = Array.isArray(interfaceInfo?.wan_interfaces)
+                ? (interfaceInfo.wan_interfaces as string[])
+                : [];
+            let ingress = n.traffic_in_bps || 0;
+            let egress = n.traffic_out_bps || 0;
+            let wanAggregated = false;
+
+            if (wanList.length > 0 && Array.isArray(n.interfaces)) {
+                const filteredIfaces = n.interfaces.filter((iface) => iface && wanList.includes(iface.name));
+                if (filteredIfaces.length > 0) {
+                    ingress = filteredIfaces.reduce((acc, iface) => acc + (iface.traffic_in_bps || 0), 0);
+                    egress = filteredIfaces.reduce((acc, iface) => acc + (iface.traffic_out_bps || 0), 0);
+                    wanAggregated = true;
+                }
+            }
+
+            values.set(n.id, { ingress, egress, wanAggregated });
+        });
+        return values;
+    }, [data]);
 
     const handleProbeRadius = async (n: NasRow) => {
         if (probingNasId !== null) return;
@@ -256,7 +285,14 @@ export function NasTable({
                 let dotColor = 'bg-emerald-400';
                 let tooltip = 'Operational: ping, SNMP, and RADIUS are healthy.';
                 let animateDot = false;
-
+                // [2026-05-26] Codex
+                // CHANGE  : Use normalized backend SNMP channel before legacy boolean fallback.
+                // REASON  : Rust poller now provides explicit stale/timeout/no-sample states for table badges.
+                // IMPACT  : NAS status label accuracy and SNMP troubleshooting tooltips.
+                // REF     : NAS-RUST-SNMP-STABILITY
+                const channels = n.telemetry_channels;
+                const snmpChannel = channels?.snmp;
+                const snmpState = snmpChannel?.state || (n.is_snmp_active ? 'healthy' : 'inactive');
 
                 if (!n.is_enabled) {
                     label = 'Disabled';
@@ -274,20 +310,22 @@ export function NasTable({
                     const secretNote = !n.has_secret ? ' Shared RADIUS secret is also missing.' : '';
                     tooltip = `No ICMP response.${secretNote}`;
 
-                } else if (!n.is_snmp_active) {
-                    label = 'SNMP Timeout';
+                } else if (snmpState !== 'healthy') {
+                    label = snmpState === 'stale' ? 'SNMP Stale' : snmpState === 'degraded' ? 'SNMP Degraded' : 'SNMP Timeout';
                     bg = 'bg-amber-500/10';
                     color = 'text-amber-400';
                     dotColor = 'bg-amber-400';
                     animateDot = true;
                     const snmpVer = n.snmp_version?.toUpperCase() || 'v2c';
                     const snmpPort = n.snmp_port || 161;
+                    const reason = snmpChannel?.reason || 'snmp_poll_inactive';
+                    const lastSeen = snmpChannel?.last_seen ? ` Last sample: ${snmpChannel.last_seen}.` : '';
                     if (n.snmp_version === 'v3') {
                         const secName = n.snmp_security_name || '(none)';
-                        tooltip = `SNMP ${snmpVer} timeout. Security name ${secName}. Port ${snmpPort}.`;
+                        tooltip = `SNMP ${snmpVer} ${snmpState}. Reason: ${reason}. Security name ${secName}. Port ${snmpPort}.${lastSeen}`;
                     } else {
                         const community = n.community ? 'configured' : 'empty';
-                        tooltip = `SNMP ${snmpVer} timeout. Community ${community}. Port ${snmpPort}.`;
+                        tooltip = `SNMP ${snmpVer} ${snmpState}. Reason: ${reason}. Community ${community}. Port ${snmpPort}.${lastSeen}`;
                     }
 
                 } else if (!n.is_radius_active) {
@@ -350,7 +388,6 @@ export function NasTable({
                     }
                 }
 
-                const channels = n.telemetry_channels;
                 
                 // Determine ICMP Reachability state
                 const isPingFailed = !n.is_online;
@@ -462,22 +499,10 @@ export function NasTable({
                         : `${mbps.toFixed(1)} Mbps`;
                 };
 
-                const wanList = Array.isArray((n.interface_info as Record<string, unknown> | undefined)?.wan_interfaces)
-                    ? ((n.interface_info as Record<string, unknown>).wan_interfaces as string[])
-                    : [];
-
-                let rxBps = n.traffic_in_bps || 0;
-                let txBps = n.traffic_out_bps || 0;
-                let isWanAggregated = false;
-
-                if (wanList.length > 0 && Array.isArray(n.interfaces)) {
-                    const filteredIfaces = n.interfaces.filter(i => i && wanList.includes(i.name));
-                    if (filteredIfaces.length > 0) {
-                        rxBps = filteredIfaces.reduce((acc, i) => acc + (i.traffic_in_bps || 0), 0);
-                        txBps = filteredIfaces.reduce((acc, i) => acc + (i.traffic_out_bps || 0), 0);
-                        isWanAggregated = true;
-                    }
-                }
+                const traffic = rowTrafficById.get(n.id) || { ingress: n.traffic_in_bps || 0, egress: n.traffic_out_bps || 0, wanAggregated: false };
+                const rxBps = traffic.ingress;
+                const txBps = traffic.egress;
+                const isWanAggregated = traffic.wanAggregated;
 
                 return (
                     <div className="flex items-center gap-2 tabular-nums text-[11px] font-black justify-center">
@@ -547,7 +572,7 @@ export function NasTable({
                 );
             }
         }
-    ], [siteNameById, onAnalytics]);
+    ], [siteNameById, onAnalytics, rowTrafficById]);
 
     return (
         <div className="relative bg-[#0c0c0e]">

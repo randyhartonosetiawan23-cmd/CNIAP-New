@@ -230,6 +230,12 @@ export interface Nas {
     is_snmp_active: boolean;
     is_radius_active: boolean;
     last_radius_seen: string | null;
+    // [2026-05-26] Codex
+    // CHANGE  : Add Rust SNMP poll latency diagnostic to NAS type.
+    // REASON  : NAS detail must show SNMP request duration separately from ICMP latency.
+    // IMPACT  : NasDetailModal and NAS telemetry contracts.
+    // REF     : NAS-RUST-SNMP-STABILITY
+    snmp_poll_latency_ms: number | null;
     mac_address: string | null;
     cpu_percent: number | null;
     cpu_temperature: number | null;      // CPU thermal state in Celsius
@@ -286,7 +292,7 @@ export interface NasCreate extends Omit<Nas,
     'vendor' | 'model' | 'firmware_version' | 'management_mac' | 'interface_info' |
     'mac_address' | 'site_name' | 'rack_name' | 'has_secret' |
     'cpu_temperature' | 'storage_size_bytes' | 'zabbix_status' | 'interfaces' |
-    'is_snmp_active' | 'is_radius_active' | 'last_radius_seen'
+    'is_snmp_active' | 'is_radius_active' | 'last_radius_seen' | 'snmp_poll_latency_ms'
 > {
     secret: string;
 }

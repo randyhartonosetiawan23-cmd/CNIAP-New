@@ -1,4 +1,5 @@
 import asyncio
+import json
 import secrets
 import string
 from datetime import UTC, datetime, timedelta
@@ -99,7 +100,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         if not row:
             return None
 
-        nas = await self._overlay_telemetry(row["Nas"], row, session=session)
+        # [2026-05-26] Codex
+        # CHANGE  : Load Rust SNMP state through the same batch helper used by list reads.
+        # REASON  : Single-detail and list responses must share one Redis telemetry contract.
+        # IMPACT  : NAS detail freshness, SNMP reason metadata, and rollback consistency.
+        # REF     : NAS-RUST-SNMP-STABILITY
+        state_by_id = await self._load_snmp_states([int(row["Nas"].id)])
+        nas = await self._overlay_telemetry(
+            row["Nas"],
+            row,
+            session=session,
+            raw_tel=state_by_id.get(int(row["Nas"].id)),
+        )
         await self._apply_telemetry_channels(session, [nas])
         return nas
 
@@ -163,8 +175,20 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # Redis calls are fine, but anything that might touch the DB must be guarded
         # or simplified. Since we removed session usage from _overlay_telemetry,
         # gather() is now safe for Redis/Zabbix RPC calls.
+        # [2026-05-26] Codex
+        # CHANGE  : Batch-load Rust SNMP Redis states before per-row overlay.
+        # REASON  : NAS inventory must avoid one Redis connection/GET per row while keeping Rust telemetry as source of truth.
+        # IMPACT  : NAS list latency, Redis connection pressure, and frontend table freshness.
+        # REF     : NAS-RUST-SNMP-STABILITY
+        state_by_id = await self._load_snmp_states([int(row["Nas"].id) for row in rows])
         tasks = [
-            self._overlay_telemetry(row["Nas"], row, session=session) for row in rows
+            self._overlay_telemetry(
+                row["Nas"],
+                row,
+                session=session,
+                raw_tel=state_by_id.get(int(row["Nas"].id)),
+            )
+            for row in rows
         ]
         items = list(await asyncio.gather(*tasks))
         await self._apply_telemetry_channels(session, items)
@@ -209,6 +233,60 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         if settings.NAS_LATENCY_SOURCE == "legacy":
             return "latency_ms"
         return "icmp_latency_ms"
+
+    async def _load_snmp_states(self, nas_ids: list[int]) -> dict[int, dict[str, Any]]:
+        """Batch-load Rust SNMP telemetry state from Redis for NAS read overlays.
+
+        [2026-05-26] Codex
+        CHANGE  : Add MGET-based Rust SNMP state loader.
+        REASON  : NAS list/detail overlays need one Redis round-trip per page, not N per row.
+        IMPACT  : NAS inventory latency, Redis connection pressure, and SNMP reason metadata.
+        REF     : NAS-RUST-SNMP-STABILITY
+        """
+        unique_ids = [nas_id for nas_id in dict.fromkeys(nas_ids) if nas_id is not None]
+        if not unique_ids or not cache.redis:
+            return {}
+
+        target_redis = None
+        try:
+            target_redis = await cache._get_target_redis(self._snmp_telemetry_db_index())
+            if not target_redis:
+                return {}
+
+            keys = [f"telemetry:nas:{nas_id}:state" for nas_id in unique_ids]
+            values = await target_redis.mget(keys)
+            states: dict[int, dict[str, Any]] = {}
+            for nas_id, value in zip(unique_ids, values):
+                if not value:
+                    continue
+                try:
+                    parsed = json.loads(value)
+                except json.JSONDecodeError:
+                    logger.warning(
+                        "nas.snmp_state.invalid_json",
+                        nas_id=nas_id,
+                        source=self._snmp_telemetry_source(),
+                    )
+                    continue
+                if isinstance(parsed, dict):
+                    states[nas_id] = parsed
+            logger.debug(
+                "nas.snmp_state.batch_loaded",
+                requested=len(unique_ids),
+                loaded=len(states),
+                source=self._snmp_telemetry_source(),
+            )
+            return states
+        except Exception as e:
+            logger.exception(
+                "nas.snmp_state.batch_load_failed",
+                source=self._snmp_telemetry_source(),
+                error=str(e),
+            )
+            return {}
+        finally:
+            if target_redis is not None and target_redis is not cache.redis:
+                await target_redis.close()
 
     async def get_nas_telemetry_summary(self, session: AsyncSession) -> dict[str, Any]:
         """Aggregate telemetry data for all monitored devices from Redis/DB.
@@ -491,16 +569,25 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             disabled = not bool(nas.is_enabled)
             snmp_last_seen = getattr(nas, "last_seen", None)
             radius_last_seen = getattr(nas, "last_radius_seen", None)
+            snmp_error_reason = getattr(nas, "snmp_error_reason", None)
+            snmp_channel = self._activity_channel(
+                bool(getattr(nas, "is_snmp_active", False)),
+                snmp_last_seen,
+                source=self._snmp_telemetry_source(),
+                stale_after=timedelta(minutes=5),
+                missing_reason="no_snmp_sample",
+                inactive_reason="snmp_poll_inactive",
+                disabled=disabled,
+            )
+            # [2026-05-26] Codex
+            # CHANGE  : Prefer Rust poller failure reason when SNMP is not healthy.
+            # REASON  : The UI needs timeout/no-schema/auth diagnostics, not only generic inactive state.
+            # IMPACT  : telemetry_channels.snmp.reason and NAS table/detail troubleshooting.
+            # REF     : NAS-RUST-SNMP-STABILITY
+            if snmp_error_reason and snmp_channel["state"] != "healthy":
+                snmp_channel["reason"] = snmp_error_reason
             channels = {
-                "snmp": self._activity_channel(
-                    bool(getattr(nas, "is_snmp_active", False)),
-                    snmp_last_seen,
-                    source=self._snmp_telemetry_source(),
-                    stale_after=timedelta(minutes=5),
-                    missing_reason="no_snmp_sample",
-                    inactive_reason="snmp_poll_inactive",
-                    disabled=disabled,
-                ),
+                "snmp": snmp_channel,
                 "flow": self._sample_channel(
                     flow_seen.get(int(nas.id)) if nas.id is not None else None,
                     source="rust_flow_aggregate",
@@ -592,6 +679,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         row: Any,
         session: AsyncSession | None = None,
         force_assets: bool = False,
+        raw_tel: dict[str, Any] | None = None,
     ) -> Nas:
         """Helper to overlay Redis and DB telemetry onto a Nas object.
 
@@ -605,10 +693,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         #           must not trigger Go/Zabbix polling fallbacks during Rust cutover.
         # IMPACT  : NAS list/detail telemetry source and SNMP frontend state.
         # REF     : NAS-RUST-TELEMETRY-CUTOVER
-        raw_tel = await cache.get(
-            f"telemetry:nas:{nas_obj.id}:state",
-            db_index=self._snmp_telemetry_db_index(),
-        )
+        if raw_tel is None:
+            raw_tel = await cache.get(
+                f"telemetry:nas:{nas_obj.id}:state",
+                db_index=self._snmp_telemetry_db_index(),
+            )
         if not isinstance(raw_tel, dict):
             raw_tel = {}
 
@@ -623,6 +712,13 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "is_snmp_active": row["is_snmp_active"] if row["is_snmp_active"] is not None else False,
             "is_radius_active": row["is_radius_active"] if row["is_radius_active"] is not None else False,
             "last_radius_seen": row["last_radius_seen"],
+            # [2026-05-26] Codex
+            # CHANGE  : Carry Rust SNMP diagnostic metadata through the NAS overlay.
+            # REASON  : Frontend detail/table need poll latency and failure reason without reading Redis directly.
+            # IMPACT  : NasRead serialization, telemetry channel reason, NAS detail diagnostics.
+            # REF     : NAS-RUST-SNMP-STABILITY
+            "snmp_poll_latency_ms": None,
+            "snmp_error_reason": None,
             "cpu_percent": row["cpu_percent"] or 0.0,
             "memory_percent": row["memory_percent"] or 0.0,
             "storage_percent": 0.0,
@@ -659,6 +755,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             fallback_latency_key = "latency_ms" if latency_key == "icmp_latency_ms" else "icmp_latency_ms"
             mapping = {
                 "is_online": ("is_online", bool),
+                "is_snmp_active": ("is_snmp_active", bool),
+                "snmp_poll_latency_ms": ("snmp_poll_latency_ms", float),
+                "snmp_error_reason": ("reason", str),
+                "last_seen": ("last_seen", str),
                 "cpu_percent": ("cpu_percent", float),
                 "cpu_temperature": ("cpu_temperature", float),
                 "memory_percent": ("memory_percent", float),
@@ -691,6 +791,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                             # REF     : none
                             if target_key == "last_seen" and val == "":
                                 tel_data[target_key] = None
+                            elif target_key == "last_seen" and isinstance(val, str):
+                                tel_data[target_key] = datetime.fromisoformat(val.replace("Z", "+00:00"))
                             else:
                                 tel_data[target_key] = type_cast(val)
                     except (ValueError, TypeError):

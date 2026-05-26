@@ -87,12 +87,17 @@ export function useTopConsumers(params?: {
     });
 }
 
-export function useNasAnalytics(nasId: number) {
+// [2026-05-26] Codex
+// CHANGE  : Allow NAS detail refresh controls to tune analytics query cadence.
+// REASON  : The modal refresh mode must affect real queries instead of only local UI state.
+// IMPACT  : NasDetailModal polling behavior and backend analytics load.
+// REF     : NAS-RUST-SNMP-STABILITY
+export function useNasAnalytics(nasId: number, refetchInterval: number = 60000) {
     return useQuery({
         queryKey: ['radius', 'nas-analytics', nasId],
         queryFn: () => getNasAnalytics(nasId),
         enabled: !!nasId,
-        refetchInterval: 60000,
+        refetchInterval,
     });
 }
 
@@ -101,12 +106,12 @@ export function useNasAnalytics(nasId: number) {
 // REASON  : NAS detail should fetch aggregate flow intelligence on demand.
 // IMPACT  : NAS detail query cadence and backend flow summary load.
 // REF     : NAS-RUST-FLOW-SUMMARY
-export function useNasFlowSummary(nasId: number, hours: number = 24) {
+export function useNasFlowSummary(nasId: number, hours: number = 24, refetchInterval: number = 60000) {
     return useQuery({
         queryKey: ['radius', 'nas-flow-summary', nasId, hours],
         queryFn: () => getNasFlowSummary(nasId, hours),
         enabled: !!nasId,
-        refetchInterval: 60000,
+        refetchInterval,
     });
 }
 
@@ -199,11 +204,11 @@ export function useNasDnsForensics(nasIp: string, granularity = '1d') {
 // [2026-05-12] Antigravity
 // CHANGE  : Added useAdvancedBandwidthAnalytics hook mapping to getZabbixAdvancedBandwidthAnalytics.
 // REASON  : Decouple client-side multiplication logic and ensure historical charts show genuine backend database timeseries.
-export function useAdvancedBandwidthAnalytics(hostId: string, period: "1h" | "24h" | "7d" | "30d" | "365d" = "24h") {
+export function useAdvancedBandwidthAnalytics(hostId: string, period: "1h" | "24h" | "7d" | "30d" | "365d" = "24h", refetchInterval: number = 60000) {
     return useQuery({
         queryKey: ['zabbix', 'advanced-bandwidth', hostId, period],
         queryFn: () => import('@/services/zabbix-api').then(m => m.getZabbixAdvancedBandwidthAnalytics(hostId, period)),
         enabled: !!hostId,
-        refetchInterval: 60000,
+        refetchInterval,
     });
 }

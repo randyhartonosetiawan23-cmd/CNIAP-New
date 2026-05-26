@@ -50,7 +50,7 @@
 //! - **Output**: TimescaleDB (flows), Redis (cache), RabbitMQ (events)
 //! - **Query**: REST API for FastAPI to query real-time data
 
-use actix_web::{App, HttpResponse, HttpServer, Responder, get, post, web};
+use actix_web::{get, post, web, App, HttpResponse, HttpServer, Responder};
 use chrono::Timelike;
 use serde_json::json;
 use tokio::sync::mpsc;
@@ -90,15 +90,15 @@ mod websocket;
 // Re-exports
 use crate::anomaly::FlowAnomalyDetector;
 use crate::prediction::PredictionService;
-use crate::websocket::{WebSocketHub, ws_handler, ws_stats};
+use crate::websocket::{ws_handler, ws_stats, WebSocketHub};
 use aggregator::AggregationResult;
 use db::{DbConfig, FlowReader, FlowWriter};
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
 use services::telemetry_consumer::spawn_telemetry_consumer_with_hub;
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use tokio::sync::RwLock;
 
 const VERSION: &str = "0.9.0";
@@ -722,19 +722,30 @@ async fn main() -> std::io::Result<()> {
     let credential_manager =
         Arc::new(crate::security::credential_manager::CredentialManager::new());
 
-    // Spawn Asset Heartbeat Poller with Dynamic SQLx Target Discovery
-    let snmp_poller_engine = crate::snmp::SnmpPollerEngine::new(
-        snmp_engine_state,
-        config.snmp_poller_interval_secs,
-        cache_client.clone(),
-        Some(queue_client.clone()),
-        Some(nats_client.clone()),
-        netflow_db_pool.clone(),
-        credential_manager.clone(),
-    );
-    tokio::spawn(async move {
-        snmp_poller_engine.start().await;
-    });
+    // [2026-05-26] Codex
+    // CHANGE  : Gate Rust SNMP poller startup behind runtime configuration and pass stability controls.
+    // REASON  : Staging rollback and pressure tuning must not require code changes or production redeploys.
+    // IMPACT  : Rust SNMP poller startup, NAS telemetry rollback path.
+    // REF     : NAS-RUST-SNMP-STABILITY
+    if config.snmp_poller_enabled {
+        let snmp_poller_engine = crate::snmp::SnmpPollerEngine::new(
+            snmp_engine_state,
+            config.snmp_poller_interval_secs,
+            cache_client.clone(),
+            Some(queue_client.clone()),
+            Some(nats_client.clone()),
+            netflow_db_pool.clone(),
+            credential_manager.clone(),
+            config.snmp_max_concurrent_targets,
+            config.snmp_request_timeout_ms,
+            config.snmp_request_retries,
+        );
+        tokio::spawn(async move {
+            snmp_poller_engine.start().await;
+        });
+    } else {
+        log::warn!("[snmp_poller] Rust SNMP poller disabled by SNMP_POLLER_ENABLED=false");
+    }
 
     // [PRODUCTION] NetFlow Service (v5/v7/v9/IPFIX via netflow_parser)
     // With integrated anomaly detection and RabbitMQ publishing

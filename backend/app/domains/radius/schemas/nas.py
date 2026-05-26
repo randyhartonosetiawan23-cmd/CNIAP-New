@@ -649,6 +649,15 @@ class NasRead(NasBase):
     is_snmp_active: bool = Field(default=False, description="Whether SNMP polling is actively responding.")
     is_radius_active: bool = Field(default=False, description="Whether the device is successfully communicating with the RADIUS server.")
     last_radius_seen: datetime | None = Field(default=None, description="Last accounting/auth activity from this device in RADIUS.")
+    # [2026-05-26] Codex
+    # CHANGE  : Expose Rust SNMP poll latency as diagnostic metadata.
+    # REASON  : NAS detail must distinguish ICMP RTT from SNMP request duration.
+    # IMPACT  : NasRead API response and frontend SNMP diagnostics.
+    # REF     : NAS-RUST-SNMP-STABILITY
+    snmp_poll_latency_ms: float | None = Field(
+        default=None,
+        description="Last Rust SNMP poll duration in milliseconds.",
+    )
     mac_address: str | None = Field(default=None, description="Hardware MAC Address.")
     serial_number: str | None = Field(
         default=None, description="Hardware Serial Number.",

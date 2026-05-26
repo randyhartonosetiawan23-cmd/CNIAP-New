@@ -46,6 +46,15 @@ pub struct Config {
     pub syslog_port: u16,
     pub snmp_trap_port: u16, // [2026-05-12] Native SNMP trap listening port
     pub snmp_poller_interval_secs: u64, // [2026-05-12] Relaxed Asset Heartbeat interval
+    // [2026-05-26] Codex
+    // CHANGE  : Add explicit Rust SNMP poller stability controls.
+    // REASON  : Poller concurrency, request timeout, retry, and rollback must be runtime-tunable for staging validation.
+    // IMPACT  : Rust SNMP poll loop stability, production rollback path, and NAS telemetry freshness.
+    // REF     : NAS-RUST-SNMP-STABILITY
+    pub snmp_poller_enabled: bool,
+    pub snmp_max_concurrent_targets: usize,
+    pub snmp_request_timeout_ms: u64,
+    pub snmp_request_retries: u8,
 
     // Performance
     #[allow(dead_code)] // Reserved for future use
@@ -138,6 +147,25 @@ impl Config {
                 .ok()
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(30), // default to 30 seconds to balance with Go Engine v3 pipeline
+            snmp_poller_enabled: env::var("SNMP_POLLER_ENABLED")
+                .ok()
+                .map(|s| s == "true" || s == "1")
+                .unwrap_or(true),
+            snmp_max_concurrent_targets: env::var("SNMP_MAX_CONCURRENT_TARGETS")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .map(|v: usize| v.clamp(1, 64))
+                .unwrap_or(16),
+            snmp_request_timeout_ms: env::var("SNMP_REQUEST_TIMEOUT_MS")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .map(|v: u64| v.clamp(250, 10_000))
+                .unwrap_or(1000),
+            snmp_request_retries: env::var("SNMP_REQUEST_RETRIES")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .map(|v: u8| v.min(5))
+                .unwrap_or(1),
 
             // Performance
             aggregation_window_secs: env::var("AGGREGATION_WINDOW_SECS")

@@ -128,6 +128,12 @@ function TelemetryChannelPlate({ label, channel }: { label: string; channel?: Na
 export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     const { activeTab, setActiveTab } = useTabs('overview');
     const [refreshMode, setRefreshMode] = React.useState<'30' | '45' | '60'>('30');
+    // [2026-05-26] Codex
+    // CHANGE  : Convert the visible refresh selector into a real query interval.
+    // REASON  : NAS detail sync controls must tune backend polling cadence instead of only changing local state.
+    // IMPACT  : NAS detail analytics, flow summary, and bandwidth query refresh behavior.
+    // REF     : NAS-RUST-SNMP-STABILITY
+    const refreshIntervalMs = React.useMemo(() => Number(refreshMode) * 1000, [refreshMode]);
     const [selectedLedgerIface, setSelectedLedgerIface] = React.useState<string>('all');
     const [localInterfaceInfo, setLocalInterfaceInfo] = React.useState<Record<string, unknown>>(() => (nas?.interface_info || {}) as Record<string, unknown>);
 
@@ -146,7 +152,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         };
     }, [nas, localInterfaceInfo]);
 
-    const { data: advancedBwYear } = useAdvancedBandwidthAnalytics(liveNas?.nasname || "", "365d") as { data: AdvancedBandwidthReport | undefined };
+    const { data: advancedBwYear } = useAdvancedBandwidthAnalytics(liveNas?.nasname || "", "365d", refreshIntervalMs) as { data: AdvancedBandwidthReport | undefined };
 
     const availableYears = React.useMemo(() => {
         const years = new Set<string>();
@@ -237,8 +243,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         }, 0);
     }, [liveNas]);
 
-    const { data: analytics } = useNasAnalytics(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0);
-    const { data: flowSummary } = useNasFlowSummary(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 24);
+    const { data: analytics } = useNasAnalytics(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, refreshIntervalMs);
+    const { data: flowSummary } = useNasFlowSummary(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 24, refreshIntervalMs);
     const { data: coaMetrics } = useCoAMetrics(24);
     const [isDiscoveringInterfaces, setIsDiscoveringInterfaces] = React.useState(false);
     const [interfaceDiscoveryMessage, setInterfaceDiscoveryMessage] = React.useState<string | null>(null);
@@ -508,6 +514,18 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         ? sortedInterfaces.filter(i => wanIfaces.includes(i.name)).reduce((acc, i) => acc + (i.traffic_out_bps || 0), 0)
         : liveNas.traffic_out_bps || 0;
 
+    // [2026-05-26] Codex
+    // CHANGE  : Normalize Rust SNMP channel diagnostics for overview rendering.
+    // REASON  : Operators need freshness, poll duration, and failure reason in one stable detail surface.
+    // IMPACT  : NAS detail SNMP configuration and troubleshooting view.
+    // REF     : NAS-RUST-SNMP-STABILITY
+    const snmpChannel = liveNas.telemetry_channels?.snmp;
+    const snmpPollDuration = typeof liveNas.snmp_poll_latency_ms === 'number'
+        ? `${liveNas.snmp_poll_latency_ms.toFixed(1)}ms`
+        : 'No sample';
+    const snmpLastSample = snmpChannel?.last_seen ? formatTime(snmpChannel.last_seen) : 'No sample';
+    const snmpReason = snmpChannel?.reason || (liveNas.is_snmp_active ? 'healthy' : 'snmp_poll_inactive');
+
     const navTabs = [
         { id: 'overview', label: 'Overview', icon: <Information size={14} /> },
         { id: 'network', label: 'Interfaces', icon: <Renew size={14} /> },
@@ -691,10 +709,32 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                 status="success"
                                             />
                                             <TechnicalRow
-                                                label="Polling Interval"
-                                                value="30s"
+                                                label="SNMP Freshness"
+                                                value={snmpChannel?.state || 'unknown'}
+                                                status={snmpChannel?.state === 'healthy' ? 'success' : snmpChannel?.state === 'stale' || snmpChannel?.state === 'degraded' ? 'warning' : 'danger'}
+                                                tooltip="Rust SNMP channel state derived from the latest successful sample and poll reason."
+                                            />
+                                            <TechnicalRow
+                                                label="Last SNMP Sample"
+                                                value={snmpLastSample}
+                                                status={snmpChannel?.last_seen ? 'success' : 'warning'}
+                                            />
+                                            <TechnicalRow
+                                                label="SNMP Poll Duration"
+                                                value={snmpPollDuration}
+                                                status={liveNas.snmp_poll_latency_ms ? 'success' : 'warning'}
+                                                tooltip="Rust SNMP request duration. ICMP latency is shown separately as Network Latency."
+                                            />
+                                            <TechnicalRow
+                                                label="SNMP Reason"
+                                                value={snmpReason}
+                                                status={snmpReason === 'healthy' ? 'success' : 'warning'}
+                                            />
+                                            <TechnicalRow
+                                                label="Detail Refresh"
+                                                value={`${refreshMode}s`}
                                                 status="success"
-                                                tooltip="Frequency of hardware metric updates (CPU, Memory, Temperature)"
+                                                tooltip="Frontend query refresh interval for this modal. Rust poll interval remains controlled by SNMP_POLLER_INTERVAL_SECS."
                                             />
                                             {liveNas.snmp_version === 'v3' && (
                                                 <>

@@ -104,7 +104,7 @@ pub async fn discover_interfaces(
     pool: &sqlx::PgPool,
     nas_id: i32,
 ) -> Result<Vec<DiscoveredInterface>, String> {
-    use async_snmp::{Client, oid};
+    use async_snmp::{oid, Client};
 
     let target = sqlx::query_as::<_, DiscoveryTarget>(
         r#"
@@ -680,18 +680,30 @@ struct NasMetadata {
 
 // 2026-05-25 / Implement dynamic SNMP metadata discovery / Resolves static placeholder MAC/vendor/model from device via standard OIDs (sysDescr/ifPhysAddress) / rust_engine/src/snmp/mod.rs / none
 async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String> {
-    use async_snmp::{Client, oid, Auth, AuthProtocol, PrivProtocol};
+    use async_snmp::{oid, Auth, AuthProtocol, Client, PrivProtocol};
     use std::time::Duration;
 
     let auth = if target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3" {
-        let user = target.security_name.as_deref()
+        let user = target
+            .security_name
+            .as_deref()
             .ok_or_else(|| "SNMPv3 security name is missing".to_string())?;
-        let auth_password = target.auth_password.as_deref()
+        let auth_password = target
+            .auth_password
+            .as_deref()
             .ok_or_else(|| "SNMPv3 authentication password is missing".to_string())?;
-        let priv_password = target.priv_password.as_deref()
+        let priv_password = target
+            .priv_password
+            .as_deref()
             .ok_or_else(|| "SNMPv3 privacy password is missing".to_string())?;
 
-        let auth_protocol = match target.auth_protocol.as_deref().unwrap_or("sha256").to_ascii_lowercase().as_str() {
+        let auth_protocol = match target
+            .auth_protocol
+            .as_deref()
+            .unwrap_or("sha256")
+            .to_ascii_lowercase()
+            .as_str()
+        {
             "md5" => AuthProtocol::Md5,
             "sha" | "sha1" | "sha-1" => AuthProtocol::Sha1,
             "sha224" => AuthProtocol::Sha224,
@@ -699,7 +711,13 @@ async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String
             "sha512" => AuthProtocol::Sha512,
             _ => AuthProtocol::Sha256,
         };
-        let priv_protocol = match target.priv_protocol.as_deref().unwrap_or("aes128").to_ascii_lowercase().as_str() {
+        let priv_protocol = match target
+            .priv_protocol
+            .as_deref()
+            .unwrap_or("aes128")
+            .to_ascii_lowercase()
+            .as_str()
+        {
             "des" => PrivProtocol::Des,
             "3des" | "des3" => PrivProtocol::Des3,
             "aes192" | "aes-192" => PrivProtocol::Aes192,
@@ -740,7 +758,10 @@ async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String
             vendor = "MikroTik".to_string();
             let parts: Vec<&str> = sys_descr.split_whitespace().collect();
             if parts.len() >= 3 {
-                if let Some(idx) = parts.iter().position(|&s| s.contains("RouterOS") || s.contains("MikroTik")) {
+                if let Some(idx) = parts
+                    .iter()
+                    .position(|&s| s.contains("RouterOS") || s.contains("MikroTik"))
+                {
                     if idx + 1 < parts.len() {
                         model = parts[idx + 1].to_string();
                     }
@@ -782,7 +803,7 @@ async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String
                         } else {
                             String::new()
                         }
-                    }
+                    },
                     _ => String::new(),
                 };
                 if !mac_str.is_empty() && mac_str != "00:00:00:00:00:00" {
@@ -810,6 +831,14 @@ pub struct SnmpPollerEngine {
     nats_client: Option<crate::queue::NatsClient>,
     db_pool: Option<sqlx::PgPool>,
     credential_manager: SharedCredentialManager,
+    // [2026-05-26] Codex
+    // CHANGE  : Store poller concurrency, timeout, and retry controls on the engine.
+    // REASON  : SNMP stability controls must be applied consistently in every target polling cycle.
+    // IMPACT  : SNMP target isolation, retry behavior, and staging pressure tuning.
+    // REF     : NAS-RUST-SNMP-STABILITY
+    max_concurrent_targets: usize,
+    request_timeout: Duration,
+    request_retries: u8,
 }
 
 impl SnmpPollerEngine {
@@ -821,6 +850,9 @@ impl SnmpPollerEngine {
         nats_client: Option<crate::queue::NatsClient>,
         db_pool: Option<sqlx::PgPool>,
         credential_manager: SharedCredentialManager,
+        max_concurrent_targets: usize,
+        request_timeout_ms: u64,
+        request_retries: u8,
     ) -> Self {
         Self {
             state,
@@ -830,6 +862,9 @@ impl SnmpPollerEngine {
             nats_client,
             db_pool,
             credential_manager,
+            max_concurrent_targets: max_concurrent_targets.clamp(1, 64),
+            request_timeout: Duration::from_millis(request_timeout_ms.clamp(250, 10_000)),
+            request_retries: request_retries.min(5),
         }
     }
 
@@ -848,8 +883,11 @@ impl SnmpPollerEngine {
     // ============================================================
     pub async fn start(self) {
         info!(
-            "[snmp_poller] Starting Deep Native Rust SNMP Asset Heartbeat Poller with HDD Shield (Interval: {:?})",
-            self.interval
+            "[snmp_poller] Starting Deep Native Rust SNMP Asset Heartbeat Poller with HDD Shield (interval={:?}, concurrency={}, timeout_ms={}, retries={})",
+            self.interval,
+            self.max_concurrent_targets,
+            self.request_timeout.as_millis(),
+            self.request_retries
         );
 
         let mut ticker = tokio::time::interval(self.interval);
@@ -914,12 +952,13 @@ impl SnmpPollerEngine {
             }
 
             if !target_addrs.is_empty() {
-                // [2026-05-25] Antigravity
-                // CHANGE  : Implemented Semaphore-bounded concurrency for target polling.
-                // REASON  : Prevents ephemeral port exhaustion and database connection pool saturation when polling many targets.
-                // IMPACT  : Safe concurrency bounding up to a maximum of 16 targets polled simultaneously.
-                // REF     : none
-                let semaphore = std::sync::Arc::new(tokio::sync::Semaphore::new(16));
+                // [2026-05-26] Codex
+                // CHANGE  : Use runtime-configured semaphore limit for SNMP target polling.
+                // REASON  : Staging pressure and NAS count vary; hard-coded concurrency blocks safe tuning.
+                // IMPACT  : SNMP poller resource isolation and rollback-safe tuning.
+                // REF     : NAS-RUST-SNMP-STABILITY
+                let semaphore =
+                    std::sync::Arc::new(tokio::sync::Semaphore::new(self.max_concurrent_targets));
                 let mut futures = Vec::new();
                 for target in target_addrs {
                     let state_clone = self.state.clone();
@@ -928,6 +967,8 @@ impl SnmpPollerEngine {
                     let nats_clone = self.nats_client.clone();
                     let db_clone = self.db_pool.clone();
                     let sem_clone = semaphore.clone();
+                    let request_timeout = self.request_timeout;
+                    let request_retries = self.request_retries;
 
                     futures.push(tokio::spawn(async move {
                         let _permit = sem_clone.acquire_owned().await;
@@ -938,6 +979,8 @@ impl SnmpPollerEngine {
                             queue_clone,
                             nats_clone,
                             db_clone,
+                            request_timeout,
+                            request_retries,
                         )
                         .await;
                     }));
@@ -947,8 +990,6 @@ impl SnmpPollerEngine {
         }
     }
 
-
-
     /// Optimized highly concurrent worker method to poll a single target NAS device.
     async fn poll_single_target(
         target: NasTarget,
@@ -957,6 +998,8 @@ impl SnmpPollerEngine {
         queue_client: Option<QueueClient>,
         nats_client: Option<crate::queue::NatsClient>,
         db_pool: Option<sqlx::PgPool>,
+        request_timeout: Duration,
+        request_retries: u8,
     ) {
         let target_addr: SocketAddr = match target.addr.parse() {
             Ok(a) => a,
@@ -970,7 +1013,14 @@ impl SnmpPollerEngine {
             || target.vendor == "Unknown Vendor"
             || target.vendor.is_empty()
             || target.model == "Unknown Model"
-            || target.model.is_empty();
+            || target.model.is_empty()
+            // [2026-05-26] Codex
+            // CHANGE  : Include firmware in metadata discovery freshness checks.
+            // REASON  : Firmware is part of the NAS identity contract and reading it avoids dead state in the SNMP target model.
+            // IMPACT  : Rust SNMP metadata discovery and compiler warning cleanup.
+            // REF     : NAS-RUST-SNMP-STABILITY
+            || target.fw == "Unknown Firmware"
+            || target.fw.is_empty();
 
         let metadata = if needs_discovery {
             match discover_nas_metadata(&target).await {
@@ -980,11 +1030,15 @@ impl SnmpPollerEngine {
                         target.ip, meta.mac_address, meta.vendor, meta.model, meta.firmware_version
                     );
                     Some(meta)
-                }
+                },
                 Err(e) => {
-                    log::warn!("[snmp_poller] Dynamic metadata discovery failed for NAS {}: {}", target.ip, e);
+                    log::warn!(
+                        "[snmp_poller] Dynamic metadata discovery failed for NAS {}: {}",
+                        target.ip,
+                        e
+                    );
                     None
-                }
+                },
             }
         } else {
             None
@@ -1010,6 +1064,12 @@ impl SnmpPollerEngine {
         let mut snmp_results = HashMap::new();
         let mut snmp_poll_latency_ms = 0.0;
         let mut trapper_batch = Vec::new();
+        // [2026-05-26] Codex
+        // CHANGE  : Track explicit SNMP poll failure reason for Redis/UI freshness state.
+        // REASON  : Operators need timeout/no-schema/auth failure visibility without fabricated metric values.
+        // IMPACT  : telemetry:nas:{id}:state contract and NAS detail/table status messages.
+        // REF     : NAS-RUST-SNMP-STABILITY
+        let mut snmp_error_reason: Option<String> = None;
 
         #[derive(sqlx::FromRow, Clone)]
         #[allow(dead_code)]
@@ -1143,102 +1203,198 @@ impl SnmpPollerEngine {
 
                         match v3_client {
                             Ok(client) => {
-                                let send_time = Instant::now();
-                                match client.get_oids(&oid_refs).await {
-                                    Ok(results) => {
-                                        snmp_poll_latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
-                                        for (res_oid, res_val) in results {
-                                            let res_oid_clean = res_oid.trim_start_matches('.');
-                                            if let Some(row) = clean_oid_to_row
-                                                .iter()
-                                                .find(|(k, _)| {
-                                                    let k_clean = k.trim_start_matches('.');
-                                                    res_oid_clean.contains(k_clean)
-                                                        || k_clean.contains(res_oid_clean)
-                                                })
-                                                .map(|(_, r)| r)
-                                            {
-                                                if let Some(z_key) = &row.zabbix_key {
-                                                    trapper_batch.push(TrapperData {
-                                                        host: target.short_name.clone(),
-                                                        key: z_key.clone(),
-                                                        value: res_val.clone(),
-                                                    });
-                                                }
-                                                if let Ok(num_val) = res_val.parse::<i64>() {
-                                                    snmp_results
-                                                        .insert(row.metric_name.clone(), num_val);
+                                for attempt in 0..=request_retries {
+                                    let send_time = Instant::now();
+                                    match tokio::time::timeout(
+                                        request_timeout,
+                                        client.get_oids(&oid_refs),
+                                    )
+                                    .await
+                                    {
+                                        Ok(Ok(results)) => {
+                                            snmp_poll_latency_ms =
+                                                send_time.elapsed().as_secs_f64() * 1000.0;
+                                            for (res_oid, res_val) in results {
+                                                let res_oid_clean = res_oid.trim_start_matches('.');
+                                                if let Some(row) = clean_oid_to_row
+                                                    .iter()
+                                                    .find(|(k, _)| {
+                                                        let k_clean = k.trim_start_matches('.');
+                                                        res_oid_clean.contains(k_clean)
+                                                            || k_clean.contains(res_oid_clean)
+                                                    })
+                                                    .map(|(_, r)| r)
+                                                {
+                                                    if let Some(z_key) = &row.zabbix_key {
+                                                        trapper_batch.push(TrapperData {
+                                                            host: target.short_name.clone(),
+                                                            key: z_key.clone(),
+                                                            value: res_val.clone(),
+                                                        });
+                                                    }
+                                                    if let Ok(num_val) = res_val.parse::<i64>() {
+                                                        snmp_results.insert(
+                                                            row.metric_name.clone(),
+                                                            num_val,
+                                                        );
+                                                    }
                                                 }
                                             }
-                                        }
-                                    },
-                                    Err(e) => {
-                                        crate::metrics::inc_snmp_poll_errors();
-                                        error!("[snmp_poller] v3 error for {}: {}", target.ip, e)
-                                    },
+                                            if !snmp_results.is_empty() {
+                                                snmp_error_reason = None;
+                                                break;
+                                            }
+                                            snmp_error_reason =
+                                                Some("snmp_no_numeric_sample".to_string());
+                                        },
+                                        Ok(Err(e)) => {
+                                            snmp_error_reason =
+                                                Some("snmp_v3_poll_failed".to_string());
+                                            if attempt == request_retries {
+                                                crate::metrics::inc_snmp_poll_errors();
+                                                error!(
+                                                    "[snmp_poller] v3 error for {}: {}",
+                                                    target.ip, e
+                                                );
+                                            }
+                                        },
+                                        Err(_) => {
+                                            snmp_error_reason = Some("snmp_timeout".to_string());
+                                            if attempt == request_retries {
+                                                crate::metrics::inc_snmp_poll_errors();
+                                                warn!(
+                                                    "[snmp_poller] v3 timeout for {} after {:?}",
+                                                    target.ip, request_timeout
+                                                );
+                                            }
+                                        },
+                                    }
                                 }
                             },
                             Err(e) => {
+                                snmp_error_reason = Some("snmp_v3_config_error".to_string());
                                 crate::metrics::inc_snmp_poll_errors();
-                                error!("[snmp_poller] v3 config error for {}: {}", target.ip, e)
+                                error!("[snmp_poller] v3 config error for {}: {}", target.ip, e);
                             },
                         }
+                    } else {
+                        snmp_error_reason = Some("snmp_v3_credentials_missing".to_string());
+                        crate::metrics::inc_snmp_poll_errors();
+                        warn!("[snmp_poller] v3 credentials missing for {}", target.ip);
                     }
                 } else {
-                    // [OPTIMIZED] Ephemeral UDP Socket per Poller Thread
-                    // Prevents race conditions and packet response intercept overlapping under high concurrency.
-                    if let Ok(socket) = UdpSocket::bind("0.0.0.0:0").await {
-                        let payload = SnmpZeroCopyCodec::encode_get_request(
-                            version_byte.unwrap_or(1),
-                            &target.community,
-                            1002,
-                            &oid_refs,
-                        );
-
-                        let send_time = Instant::now();
-                        let _ = socket.send_to(&payload, target_addr).await;
-
-                        let mut resp_buf = [0u8; 4096];
-                        if let Ok(Ok((size, _))) = tokio::time::timeout(
-                            Duration::from_millis(1000),
-                            socket.recv_from(&mut resp_buf),
-                        )
-                        .await
-                        {
-                            snmp_poll_latency_ms = send_time.elapsed().as_secs_f64() * 1000.0;
-                            let raw_results = SnmpZeroCopyCodec::decode_poller_response(
-                                Bytes::copy_from_slice(&resp_buf[..size]),
+                    // [2026-05-26] Codex
+                    // CHANGE  : Add bounded retry/timeout handling for v1/v2c UDP polling.
+                    // REASON  : A slow or offline NAS must not block the cycle or write fake healthy telemetry.
+                    // IMPACT  : SNMP timeout behavior, Redis state reason, and poll error metrics.
+                    // REF     : NAS-RUST-SNMP-STABILITY
+                    match UdpSocket::bind("0.0.0.0:0").await {
+                        Ok(socket) => {
+                            let payload = SnmpZeroCopyCodec::encode_get_request(
+                                version_byte.unwrap_or(1),
+                                &target.community,
+                                1002,
+                                &oid_refs,
                             );
 
-                            for (alias, val) in &raw_results {
-                                if let Some(idx_str) = alias.strip_prefix("val_") {
-                                    if let Ok(idx) = idx_str.parse::<usize>() {
-                                        if idx < clean_oids.len() {
-                                            let clean_oid = &clean_oids[idx];
-                                            if let Some(row) = clean_oid_to_row.get(clean_oid) {
-                                                if let Some(z_key) = &row.zabbix_key {
-                                                    trapper_batch.push(TrapperData {
-                                                        host: target.short_name.clone(),
-                                                        key: z_key.clone(),
-                                                        value: val.to_string(),
-                                                    });
+                            for attempt in 0..=request_retries {
+                                let send_time = Instant::now();
+                                if let Err(e) = socket.send_to(&payload, target_addr).await {
+                                    snmp_error_reason = Some("snmp_send_failed".to_string());
+                                    if attempt == request_retries {
+                                        crate::metrics::inc_snmp_poll_errors();
+                                        error!(
+                                            "[snmp_poller] send failed for {}: {}",
+                                            target.ip, e
+                                        );
+                                    }
+                                    continue;
+                                }
+
+                                let mut resp_buf = [0u8; 4096];
+                                match tokio::time::timeout(
+                                    request_timeout,
+                                    socket.recv_from(&mut resp_buf),
+                                )
+                                .await
+                                {
+                                    Ok(Ok((size, _))) => {
+                                        snmp_poll_latency_ms =
+                                            send_time.elapsed().as_secs_f64() * 1000.0;
+                                        let raw_results = SnmpZeroCopyCodec::decode_poller_response(
+                                            Bytes::copy_from_slice(&resp_buf[..size]),
+                                        );
+
+                                        for (alias, val) in &raw_results {
+                                            if let Some(idx_str) = alias.strip_prefix("val_") {
+                                                if let Ok(idx) = idx_str.parse::<usize>() {
+                                                    if idx < clean_oids.len() {
+                                                        let clean_oid = &clean_oids[idx];
+                                                        if let Some(row) =
+                                                            clean_oid_to_row.get(clean_oid)
+                                                        {
+                                                            if let Some(z_key) = &row.zabbix_key {
+                                                                trapper_batch.push(TrapperData {
+                                                                    host: target.short_name.clone(),
+                                                                    key: z_key.clone(),
+                                                                    value: val.to_string(),
+                                                                });
+                                                            }
+                                                            snmp_results.insert(
+                                                                row.metric_name.clone(),
+                                                                *val,
+                                                            );
+                                                        }
+                                                    }
                                                 }
-                                                snmp_results.insert(row.metric_name.clone(), *val);
                                             }
                                         }
-                                    }
+
+                                        if !snmp_results.is_empty() {
+                                            snmp_error_reason = None;
+                                            break;
+                                        }
+                                        snmp_error_reason =
+                                            Some("snmp_no_numeric_sample".to_string());
+                                    },
+                                    Ok(Err(e)) => {
+                                        snmp_error_reason = Some("snmp_recv_failed".to_string());
+                                        if attempt == request_retries {
+                                            crate::metrics::inc_snmp_poll_errors();
+                                            error!(
+                                                "[snmp_poller] recv failed for {}: {}",
+                                                target.ip, e
+                                            );
+                                        }
+                                    },
+                                    Err(_) => {
+                                        snmp_error_reason = Some("snmp_timeout".to_string());
+                                        if attempt == request_retries {
+                                            crate::metrics::inc_snmp_poll_errors();
+                                            warn!(
+                                                "[snmp_poller] timeout for {} after {:?}",
+                                                target.ip, request_timeout
+                                            );
+                                        }
+                                    },
                                 }
                             }
-                        }
-                    } else {
-                        crate::metrics::inc_snmp_poll_errors();
-                        error!(
-                            "[snmp_poller] Ephemeral UDP socket bind failed for target {}",
-                            target.ip
-                        );
+                        },
+                        Err(e) => {
+                            snmp_error_reason = Some("snmp_socket_bind_failed".to_string());
+                            crate::metrics::inc_snmp_poll_errors();
+                            error!(
+                                "[snmp_poller] Ephemeral UDP socket bind failed for target {}: {}",
+                                target.ip, e
+                            );
+                        },
                     }
                 }
+            } else {
+                snmp_error_reason = Some("snmp_oid_extract_empty".to_string());
             }
+        } else {
+            snmp_error_reason = Some("snmp_oid_schema_missing".to_string());
         }
 
         // Push to Zabbix Trapper
@@ -1263,20 +1419,15 @@ impl SnmpPollerEngine {
             .get("memory_used")
             .map(|&v| v as f64)
             .unwrap_or(0.0);
+        // [2026-05-26] Codex
+        // CHANGE  : Stop inventing memory totals when SNMP OID data is missing.
+        // REASON  : Missing OIDs must produce honest no-data/zero utilization instead of plausible fake percentages.
+        // IMPACT  : NAS memory utilization telemetry validity.
+        // REF     : NAS-RUST-SNMP-STABILITY
         let mem_total = snmp_results
             .get("memory_total")
             .map(|&v| v as f64)
-            .unwrap_or_else(|| {
-                if mem_used > 0.0 {
-                    if mem_used < 16_777_216.0 {
-                        16_777_216.0
-                    } else {
-                        17_179_869_184.0
-                    }
-                } else {
-                    1.0
-                }
-            });
+            .unwrap_or(0.0);
         let mem_dyn = if mem_total > 0.0 {
             (mem_used / mem_total) * 100.0
         } else {
@@ -1286,20 +1437,15 @@ impl SnmpPollerEngine {
             .get("storage_used")
             .map(|&v| v as f64)
             .unwrap_or(0.0);
+        // [2026-05-26] Codex
+        // CHANGE  : Stop inventing storage totals when SNMP OID data is missing.
+        // REASON  : Storage utilization must be based on actual SNMP samples only.
+        // IMPACT  : NAS storage utilization telemetry validity.
+        // REF     : NAS-RUST-SNMP-STABILITY
         let storage_total = snmp_results
             .get("storage_total")
             .map(|&v| v as f64)
-            .unwrap_or_else(|| {
-                if storage_used > 0.0 {
-                    if storage_used < 1_048_576.0 {
-                        1_048_576.0
-                    } else {
-                        1_073_741_824.0
-                    }
-                } else {
-                    1.0
-                }
-            });
+            .unwrap_or(0.0);
         let storage_dyn = if storage_total > 0.0 {
             (storage_used / storage_total) * 100.0
         } else {
@@ -1351,15 +1497,25 @@ impl SnmpPollerEngine {
             0
         };
 
+        // [2026-05-26] Codex
+        // CHANGE  : Derive SNMP active state from real decoded samples and avoid fabricated storage totals.
+        // REASON  : Failed or unmapped polls must surface as stale/inactive instead of healthy-looking fake telemetry.
+        // IMPACT  : Rust SNMP Redis contract, queue publish gating, NAS UI freshness display.
+        // REF     : NAS-RUST-SNMP-STABILITY
+        let snmp_active = !snmp_results.is_empty();
+        let snmp_reason = if snmp_active {
+            None
+        } else {
+            Some(snmp_error_reason.unwrap_or_else(|| "snmp_no_sample".to_string()))
+        };
+        let poll_seen_at = chrono::Utc::now().to_rfc3339();
+
         let new_metrics = AssetHeartbeatMetrics {
             nas_id: Some(target.id.to_string()),
             nas_ip: target.ip.to_string(),
             uptime_seconds: uptime_sec,
             cpu_temperature: cpu_temp,
-            storage_total_bytes: snmp_results
-                .get("storage_total")
-                .map(|&v| v as u64)
-                .or_else(|| snmp_results.get("storage_used").map(|_| 4_294_967_296)),
+            storage_total_bytes: snmp_results.get("storage_total").map(|&v| v as u64),
             storage_used_bytes: snmp_results.get("storage_used").map(|&v| {
                 if (v as f64) < 1_048_576.0 {
                     v as u64 * 4096
@@ -1367,7 +1523,7 @@ impl SnmpPollerEngine {
                     v as u64
                 }
             }),
-            link_status_up: true,
+            link_status_up: snmp_active,
             last_polled_timestamp: sec,
         };
 
@@ -1378,7 +1534,11 @@ impl SnmpPollerEngine {
         if let Some(cache) = &cache_client {
             let redis_key = format!("telemetry:nas:{}:state", target.id);
             let status_map = serde_json::json!({
-                "status": "online",
+                "status": if snmp_active { "online" } else { "snmp_unavailable" },
+                "is_online": snmp_active,
+                "is_snmp_active": snmp_active,
+                "telemetry_state": if snmp_active { "healthy" } else { "inactive" },
+                "reason": snmp_reason,
                 // [2026-05-25] Codex
                 // CHANGE  : Separate SNMP poll timing from the shared latency field.
                 // REASON  : ICMP remains the authoritative UI latency source; SNMP poll duration is diagnostic only.
@@ -1388,54 +1548,63 @@ impl SnmpPollerEngine {
                 "cpu_percent": cpu_dyn,
                 "memory_percent": mem_dyn,
                 "storage_percent": storage_dyn,
-                "cpu_temperature": new_metrics.cpu_temperature.unwrap_or(0),
-                "last_seen": chrono::Utc::now().to_rfc3339(),
+                "storage_size_bytes": new_metrics.storage_total_bytes,
+                "cpu_temperature": new_metrics.cpu_temperature,
+                "last_seen": if snmp_active { Some(poll_seen_at.clone()) } else { None },
                 "uptime_seconds": new_metrics.uptime_seconds,
                 "traffic_in_bps": total_rx,
                 "traffic_out_bps": total_tx,
                 "active_sessions": active_sessions,
+                "interfaces": interfaces.clone(),
             });
             let _ = cache.set(&redis_key, &status_map, 900).await;
         }
 
-        if let Some(queue) = &queue_client {
-            let update = TelemetryUpdate {
-                nas_id: Some(target.id.to_string()),
-                nas_ip: Some(target.ip.to_string()),
-                zabbix_host_id: format!("host_{}", target.ip),
-                last_seen: chrono::Utc::now().to_rfc3339(),
-                is_online: true,
-                cpu_percent: cpu_dyn,
-                memory_percent: mem_dyn,
-                cpu_temperature: cpu_temp.unwrap_or(0) as f64,
-                traffic_in_bps: total_rx,
-                traffic_out_bps: total_tx,
-                // [2026-05-25] Codex
-                // CHANGE  : Keep the SNMP telemetry payload latency-neutral.
-                // REASON  : Latency must stay anchored to ICMP RTT; SNMP poll timing is diagnostic only.
-                // IMPACT  : RabbitMQ/NATS telemetry payload contract.
-                // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
-                latency_ms: 0.0,
-                uptime_seconds: new_metrics.uptime_seconds as i64,
-                mac_address: mac_val,
-                model: model_val,
-                firmware_version: fw_val,
-                vendor: vendor_val,
-                packets_in: 0,
-                packets_out: 0,
-                speed_in: 10_000_000_000,
-                speed_out: 10_000_000_000,
-                active_sessions,
-                interfaces: Some(interfaces),
-            };
+        // [2026-05-26] Codex
+        // CHANGE  : Publish SNMP telemetry queue updates only after a real successful sample.
+        // REASON  : Failed polls should update Redis reason state, not refresh DB last_seen with fake metrics.
+        // IMPACT  : device_status freshness, WebSocket NAS status, and stale SNMP UI behavior.
+        // REF     : NAS-RUST-SNMP-STABILITY
+        if snmp_active {
+            if let Some(queue) = &queue_client {
+                let update = TelemetryUpdate {
+                    nas_id: Some(target.id.to_string()),
+                    nas_ip: Some(target.ip.to_string()),
+                    zabbix_host_id: format!("host_{}", target.ip),
+                    last_seen: poll_seen_at.clone(),
+                    is_online: true,
+                    cpu_percent: cpu_dyn,
+                    memory_percent: mem_dyn,
+                    cpu_temperature: cpu_temp.unwrap_or(0) as f64,
+                    traffic_in_bps: total_rx,
+                    traffic_out_bps: total_tx,
+                    // [2026-05-25] Codex
+                    // CHANGE  : Keep the SNMP telemetry payload latency-neutral.
+                    // REASON  : Latency must stay anchored to ICMP RTT; SNMP poll timing is diagnostic only.
+                    // IMPACT  : RabbitMQ/NATS telemetry payload contract.
+                    // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+                    latency_ms: 0.0,
+                    uptime_seconds: new_metrics.uptime_seconds as i64,
+                    mac_address: mac_val,
+                    model: model_val,
+                    firmware_version: fw_val,
+                    vendor: vendor_val,
+                    packets_in: 0,
+                    packets_out: 0,
+                    speed_in: 10_000_000_000,
+                    speed_out: 10_000_000_000,
+                    active_sessions,
+                    interfaces: Some(interfaces),
+                };
 
-            let _ = queue
-                .publish("go.telemetry.nas.update", "telemetry_update", &update)
-                .await;
+                let _ = queue
+                    .publish("go.telemetry.nas.update", "telemetry_update", &update)
+                    .await;
 
-            if let Some(nats) = &nats_client {
-                let nats_subject = format!("telemetry.nas.{}.update", target.id);
-                let _ = nats.publish(&nats_subject, &update).await;
+                if let Some(nats) = &nats_client {
+                    let nats_subject = format!("telemetry.nas.{}.update", target.id);
+                    let _ = nats.publish(&nats_subject, &update).await;
+                }
             }
         }
     }
@@ -1722,7 +1891,7 @@ mod tests {
         // Construct a mock BER buffer containing a Gauge32 value (0x42)
         // Format: [Type, Length, Big-Endian Bytes...]
         let mut raw_bytes = vec![0x42, 2, 0x05, 0x20]; // 0x0520 = 1312
-        // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
+                                                       // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
         raw_bytes.resize(25, 0x00);
         let results = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
         assert_eq!(results.get("val_0"), Some(&1312));
