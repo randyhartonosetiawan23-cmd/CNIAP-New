@@ -605,7 +605,8 @@ async fn main() -> std::io::Result<()> {
         "[main] Initializing CacheClient with URL: {}",
         redis_url_with_db
     );
-    let cache_client = match cache::CacheClient::new(&redis_url_with_db) {
+    // 2026-05-26 / CacheClient new await / Call await on async cache initialization / Support async Redis multiplexed connection / none
+    let cache_client = match cache::CacheClient::new(&redis_url_with_db).await {
         Ok(client) => {
             let shared = Arc::new(client);
             info!("Cache client initialized (Redis DB: {})", config.redis_db);
@@ -678,7 +679,17 @@ async fn main() -> std::io::Result<()> {
     info!("Syslog DNS Receiver started on UDP {}", syslog_port);
 
     // [PRODUCTION] Shared Database Connection Pool
-    let netflow_db_pool = match sqlx::PgPool::connect(&config.database_url).await {
+    // [2026-05-26] Codex
+    // CHANGE  : Use PgPoolOptions to build netflow_db_pool with max_connections limit.
+    // REASON  : Bounded connection pool (max 100) prevents pool exhaustion errors in pinger and SNMP poller.
+    // IMPACT  : Shared database pool reliability.
+    // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    let pool_size = std::cmp::min(config.max_concurrent_connections as u32, 100);
+    let netflow_db_pool = match sqlx::postgres::PgPoolOptions::new()
+        .max_connections(pool_size)
+        .connect(&config.database_url)
+        .await
+    {
         Ok(pool) => Some(pool),
         Err(e) => {
             log::warn!("NetFlow DB connection failed: {}", e);

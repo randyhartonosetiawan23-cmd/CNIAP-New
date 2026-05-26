@@ -246,6 +246,13 @@ class Settings(BaseSettings):
     # IMPACT  : NAS list/detail/summary Redis telemetry reads.
     # REF     : NAS-RUST-TELEMETRY-CUTOVER
     NAS_SNMP_TELEMETRY_SOURCE: Literal["rust", "go_legacy"] = "rust"
+    # [2026-05-26] Codex
+    # CHANGE  : Add explicit ICMP latency source selector and ping interval source of truth.
+    # REASON  : Keeps the latency contract rollback-safe while preserving ICMP as the default source.
+    # IMPACT  : NAS latency overlay, health-check fallback gating, and rollback control.
+    # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+    NAS_LATENCY_SOURCE: Literal["icmp", "legacy"] = "icmp"
+    PING_INTERVAL_SECS: int = 2
     REDIS_PASSWORD: SecretStr | None = None
     REDIS_SSL: bool = False
     REDIS_CERT_DIR: str = "/app/certs/redis"

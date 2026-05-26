@@ -259,8 +259,8 @@ impl TelemetryConsumer {
             let nas_id: i32 = row.get("id");
             let nasname: String = row.get("nasname");
             let latency_ms: f64 = row
-                .get::<Option<f32>, _>("latency_ms")
-                .unwrap_or(0.0) as f64;
+                .get::<Option<f64>, _>("latency_ms")
+                .unwrap_or(0.0);
 
             // Update assets in NAS table if present
             if update.mac_address.is_some() || update.model.is_some() || update.vendor.is_some() {

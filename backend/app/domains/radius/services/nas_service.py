@@ -203,6 +203,13 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             return "go_legacy_snmp"
         return "rust_snmp"
 
+    @staticmethod
+    def _preferred_latency_key() -> str:
+        """Select the active latency key with a controlled rollback path."""
+        if settings.NAS_LATENCY_SOURCE == "legacy":
+            return "latency_ms"
+        return "icmp_latency_ms"
+
     async def get_nas_telemetry_summary(self, session: AsyncSession) -> dict[str, Any]:
         """Aggregate telemetry data for all monitored devices from Redis/DB.
 
@@ -237,7 +244,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             #           would keep cutover status dependent on the retired runtime path.
             # IMPACT  : NAS telemetry summary, SNMP source selection.
             # REF     : NAS-RUST-TELEMETRY-CUTOVER
+            # [2026-05-26] Codex
+            # CHANGE  : Read latency using the configured ICMP source key with a fallback key for rollback safety.
+            # REASON  : Keeps summary logic stable even if the preferred key is not yet present in older caches.
+            # IMPACT  : NAS degraded-state calculation and average latency aggregation.
+            # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
             # 2. Query telemetry cache from DB2 (Rust Engine) in bulk.
+            latency_key = self._preferred_latency_key()
+            fallback_latency_key = "latency_ms" if latency_key == "icmp_latency_ms" else "icmp_latency_ms"
             try:
                 # Get a dedicated target client for DB 2
                 target_redis_db2 = await cache._get_target_redis(self._snmp_telemetry_db_index())
@@ -266,12 +280,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                             else:
                                 offline += 1
 
+                            latency_raw = tel.get(latency_key)
+                            if latency_raw is None:
+                                latency_raw = tel.get(fallback_latency_key)
+
                             # [2026-05-25] Codex
                             # CHANGE  : Read only ICMP-derived latency from telemetry cache.
                             # REASON  : SNMP poll duration is diagnostic noise; dashboard latency should remain tied to lightweight ping RTT.
                             # IMPACT  : NAS telemetry summary aggregation and degraded-state calculations.
                             # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
-                            latency = float(tel.get("icmp_latency_ms") or 0.0)
+                            latency = float(latency_raw or 0.0)
                             if is_online and latency > 0:
                                 total_latency += latency
                                 latency_count += 1
@@ -628,10 +646,17 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # 2. Overlay with Redis/Zabbix High-Frequency Data
         if raw_tel:
             # [2026-05-25] Codex
-            # CHANGE  : Prefer `icmp_latency_ms` over the legacy shared latency key when overlaying telemetry.
-            # REASON  : Prevent SNMP poll duration from overwriting the UI latency contract.
+            # CHANGE  : Prefer the configured latency key with rollback-safe fallback.
+            # REASON  : Prevent SNMP poll duration from overwriting the UI latency contract while keeping legacy data readable.
             # IMPACT  : NAS detail/list API overlays and frontend table latency cells.
             # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+            # [2026-05-26] Codex
+            # CHANGE  : Keep `last_seen` authoritative from the DB row instead of Redis overlay.
+            # REASON  : DB/device_status owns SNMP freshness; Redis state is used for fast metric merges only.
+            # IMPACT  : NAS API overlay consistency and telemetry timestamp stability.
+            # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+            latency_key = self._preferred_latency_key()
+            fallback_latency_key = "latency_ms" if latency_key == "icmp_latency_ms" else "icmp_latency_ms"
             mapping = {
                 "is_online": ("is_online", bool),
                 "cpu_percent": ("cpu_percent", float),
@@ -647,8 +672,6 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 ),  # Support both naming conventions
                 "traffic_in_bps": ("traffic_in_bps", int),
                 "traffic_out_bps": ("traffic_out_bps", int),
-                "latency_ms": ("icmp_latency_ms", float),
-                "last_seen": ("last_seen", str),
                 "mac_address": ("mac_address", str),
                 "serial_number": ("serial_number", str),
                 "vendor": ("vendor", str),
@@ -672,6 +695,15 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                                 tel_data[target_key] = type_cast(val)
                     except (ValueError, TypeError):
                         pass
+
+            latency_raw = raw_tel.get(latency_key)
+            if latency_raw is None:
+                latency_raw = raw_tel.get(fallback_latency_key)
+            if latency_raw is not None:
+                try:
+                    tel_data["latency_ms"] = float(latency_raw)
+                except (ValueError, TypeError):
+                    pass
 
         # Rust is the live SNMP source. Persistent asset refresh and optional
         # Zabbix exports stay on explicit sync paths instead of NAS read paths.

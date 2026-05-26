@@ -123,6 +123,7 @@ generate_client_cert() {
     KEY="$DIR/client.key"
     CSR="$DIR/client.csr"
     CRT="$DIR/client.crt"
+    EXT="$DIR/client.ext"
     
     if [ -f "$CRT" ]; then
         echo "✅ $SERVICE client certificate exists."
@@ -132,12 +133,21 @@ generate_client_cert() {
         openssl genrsa -out "$KEY" 2048
         openssl req -new -key "$KEY" -out "$CSR" -subj "/C=ID/ST=Kalimantan Selatan/L=Tanah Laut/O=Politala/OU=Client/CN=$CN"
         
+        # Extensions (SANs and key usages)
+        cat > "$EXT" <<EOF
+authorityKeyIdentifier=keyid,issuer
+basicConstraints=CA:FALSE
+keyUsage = digitalSignature, keyEncipherment
+extendedKeyUsage = clientAuth
+subjectAltName = DNS:$CN,DNS:localhost,IP:127.0.0.1
+EOF
+
         openssl x509 -req -in "$CSR" -CA "$CA_CRT" -CAkey "$CA_KEY" -CAcreateserial \
-            -out "$CRT" -days 3650 -sha256
+            -out "$CRT" -days 3650 -sha256 -extfile "$EXT"
             
         chmod 644 "$CRT"
         chmod 600 "$KEY"
-        rm "$CSR"
+        rm "$CSR" "$EXT"
     fi
 
     # Distribute CA

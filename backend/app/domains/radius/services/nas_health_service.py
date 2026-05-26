@@ -77,8 +77,12 @@ class NasHealthService:
         """Ping a host and return status and latency or error."""
         try:
             # Use subprocess for ping (platform-independent)
-            # [SECURITY] Input is from internal DB (nasname), but we use exec for safety
-            cmd = ["ping", "-c", str(count), "-W", str(timeout), host]
+            # [2026-05-26] Codex
+            # CHANGE  : Add -n to ping arguments to bypass reverse DNS resolution.
+            # REASON  : Bypasses DNS resolution delays and prevents process/thread scheduling overhead from being reported as network latency.
+            # IMPACT  : Accurate NAS ICMP latency tracking.
+            # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+            cmd = ["ping", "-n", "-c", str(count), "-W", str(timeout), host]
 
             process = await asyncio.create_subprocess_exec(
                 *cmd,

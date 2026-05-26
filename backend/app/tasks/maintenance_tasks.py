@@ -22,6 +22,7 @@ from sqlalchemy import delete, text
 from structlog import get_logger
 
 from app.core.cache import cache
+from app.core.config import settings
 from app.core.db import get_async_session
 from app.core.taskiq_broker import broker
 
@@ -388,25 +389,41 @@ async def nas_health_check_task() -> dict[str, Any]:
                         status_row = DeviceStatus(nas_id=result.nas_id)
 
                     is_online = (result.status == NasHealthStatus.ONLINE)
-                    status_row.is_online = is_online
-                    status_row.latency_ms = result.latency_ms
+                    now_utc = datetime.now(UTC)
+                    ping_interval = max(int(getattr(settings, "PING_INTERVAL_SECS", 2) or 2), 1)
+                    ping_stale_after = timedelta(seconds=max(ping_interval * 5, 30))
 
                     # Determine SNMP Protocol Status
                     if not is_online:
                         status_row.is_snmp_active = False
                     else:
-                        # If physical ping is up, check if Rust Engine SNMP updated recently
+                        # If physical ping is up, check if Rust Engine SNMP updated recently.
+                        # `last_seen` is reserved for SNMP freshness and is not overwritten by ping writes.
                         if status_row.last_seen:
                             last_seen_tz = status_row.last_seen
                             if last_seen_tz.tzinfo is None:
                                 last_seen_tz = last_seen_tz.replace(tzinfo=UTC)
 
-                            # If SNMP reported in the last 5 minutes, mark SNMP active
-                            time_diff = (datetime.now(UTC) - last_seen_tz).total_seconds()
+                            # If SNMP reported in the last 5 minutes, mark SNMP active.
+                            time_diff = (now_utc - last_seen_tz).total_seconds()
                             status_row.is_snmp_active = (time_diff < 300)
                         else:
-                            # Fallback if no telemetry has ever been recorded
+                            # Fallback if no telemetry has ever been recorded.
                             status_row.is_snmp_active = False
+
+                    # Keep ICMP latency owned by the Rust pinger. Only fall back here
+                    # if the primary pinger source is stale, which gives us a safe rollback/failover path.
+                    if status_row.updated_at:
+                        updated_at_tz = status_row.updated_at
+                        if updated_at_tz.tzinfo is None:
+                            updated_at_tz = updated_at_tz.replace(tzinfo=UTC)
+                        ping_age_seconds = (now_utc - updated_at_tz).total_seconds()
+                    else:
+                        ping_age_seconds = None
+
+                    if ping_age_seconds is None or ping_age_seconds > ping_stale_after.total_seconds():
+                        status_row.latency_ms = result.latency_ms
+                        status_row.updated_at = now_utc
 
                     # Determine RADIUS Protocol Status
                     nas_ips = [nas_obj.nasname]
@@ -431,7 +448,6 @@ async def nas_health_check_task() -> dict[str, Any]:
                         status_row.last_radius_seen = last_act
 
                     status_row.is_radius_active = is_radius_active
-                    status_row.last_seen = datetime.now(UTC)
 
                     if not is_online and result.error:
                         # Store offline reason in metrics

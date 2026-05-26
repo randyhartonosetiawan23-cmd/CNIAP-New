@@ -18,13 +18,16 @@ export PYTHONUNBUFFERED=1
 # If you need to add a new dependency, rebuild the image with:
 #   docker compose up -d --build backend
 
+# 2026-05-26 · CHANGE · Wait for the configured DB endpoint instead of hard-coded db:5432 · REASON · Backend connects through PgBouncer in dev, so gating direct Postgres can race migrations · IMPACT · Backend startup becomes deterministic after DB proxy/cert rotation · REF: BACKEND-BOOT-PGBOUNCER-GATE-2026-05-26
 # 1. Wait for Critical Infrastructure (Strict Gate)
 # NOTE: Using 5672 (Plain) for connectivity gate as SSL ports can cause race conditions in raw bash sockets
-echo "[start-dev] ⏳ Waiting for RabbitMQ (${RABBITMQ_HOST:-rabbitmq}:5672) and Postgres (5432)..."
+DB_GATE_HOST="${POSTGRES_SERVER:-pgbouncer}"
+DB_GATE_PORT="${POSTGRES_PORT:-6432}"
+echo "[start-dev] ⏳ Waiting for RabbitMQ (${RABBITMQ_HOST:-rabbitmq}:5672) and database (${DB_GATE_HOST}:${DB_GATE_PORT})..."
 timeout 300 bash -c "until echo > /dev/tcp/${RABBITMQ_HOST:-rabbitmq}/5672; do sleep 1; done"
 echo "[start-dev] ✅ RabbitMQ is UP."
-timeout 300 bash -c 'until echo > /dev/tcp/db/5432; do sleep 1; done'
-echo "[start-dev] ✅ Postgres is UP."
+timeout 300 bash -c "until echo > /dev/tcp/${DB_GATE_HOST}/${DB_GATE_PORT}; do sleep 1; done"
+echo "[start-dev] ✅ Database endpoint is UP."
 
 # 2. Database Migrations (Idempotent & Safe)
 echo "[start-dev] 📦 Running Database Migrations..."

@@ -76,48 +76,75 @@ where
 
 /// Redis cache client
 pub struct CacheClient {
-    client: Client,
+    connection: redis::aio::MultiplexedConnection,
 }
 
 impl CacheClient {
-    /// Create a new cache client
-    ///
-    /// # TLS Note (2026-05-15) AI-ASSISTANT
-    /// CHANGE  : Use ConnectionInfo with insecure=true for self-signed cert dev environments.
-    /// REASON  : redis-rs 0.28.2's inner_build_with_tls (the mTLS API) is pub(crate).
-    ///           The only public way to pass TLS params is via ConnectionAddr::TcpTls with
-    ///           tls_params field, but TlsConnParams fields are also pub(crate).
-    ///           For production: upgrade to redis-rs 0.29+ which adds a public Client::build_with_tls.
-    /// IMPACT  : Redis connections use TLS encryption (transport secure), cert validation skipped.
-    /// REF     : redis-rs 0.28.2 src/tls.rs, src/connection.rs
-    pub fn new(url: &str) -> anyhow::Result<Self> {
-        let final_url = if url.starts_with("rediss://") && !url.contains("#insecure") {
-            format!("{}#insecure", url)
+    // 2026-05-26 / CacheClient initialization async / Establish MultiplexedConnection at startup / Avoid TLS handshake overhead per query / none
+    pub async fn new(url: &str) -> anyhow::Result<Self> {
+        let client = if url.starts_with("rediss://") {
+            let ca_path = "/app/certs/redis/ca.crt";
+            let cert_path = "/app/certs/redis/client.crt";
+            let key_path = "/app/certs/redis/client.key";
+
+            let ca_cert = std::fs::read(ca_path);
+            let client_cert = std::fs::read(cert_path);
+            let client_key = std::fs::read(key_path);
+
+            match (ca_cert, client_cert, client_key) {
+                (Ok(ca), Ok(crt), Ok(key)) => {
+                    info!("[cache] Initializing Redis Client with Mutual TLS (mTLS) + Insecure Peer Verification");
+                    let tls_certs = redis::TlsCertificates {
+                        root_cert: Some(ca),
+                        client_tls: Some(redis::ClientTlsConfig {
+                            client_cert: crt,
+                            client_key: key,
+                        }),
+                    };
+                    let final_url = if !url.contains("#insecure") {
+                        format!("{}#insecure", url)
+                    } else {
+                        url.to_string()
+                    };
+                    Client::build_with_tls(final_url.as_str(), tls_certs).context("Failed to build Redis client with TLS")?
+                }
+                _ => {
+                    info!("[cache] mTLS certificates not found or unreadable. Falling back to Insecure TLS.");
+                    let final_url = if !url.contains("#insecure") {
+                        format!("{}#insecure", url)
+                    } else {
+                        url.to_string()
+                    };
+                    Client::open(final_url.as_str()).context("Failed to open insecure Redis client")?
+                }
+            }
         } else {
-            url.to_string()
+            Client::open(url).context("Failed to open plain Redis client")?
         };
 
-        let client = Client::open(final_url.as_str()).context("Failed to open Redis client")?;
+        info!("[cache] Establishing multiplexed connection...");
+        let connection = client
+            .get_multiplexed_async_connection()
+            .await
+            .context("Failed to get multiplexed connection during CacheClient initialization")?;
 
-        info!(
-            "[cache] Connected to Redis (TLS Insecure: {})",
-            url.starts_with("rediss://")
-        );
-        Ok(Self { client })
+        info!("[cache] Connected to Redis successfully");
+        Ok(Self { connection })
     }
 
     /// Set a value in cache with TTL
+    // [DATE: 2026-05-26] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Use get_conn() helper.
+    // REASON  : Centralize Redis connection acquisition and logging.
+    // IMPACT  : cache.rs, CacheClient::set.
+    // REF     : none
     pub async fn set<T: Serialize>(
         &self,
         key: &str,
         value: &T,
         ttl_secs: usize,
     ) -> anyhow::Result<()> {
-        let mut conn = self
-            .client
-            .get_multiplexed_async_connection()
-            .await
-            .context("Failed to get connection")?;
+        let mut conn = self.get_conn().await?;
 
         let serialized = serde_json::to_string(value).context("Failed to serialize value")?;
 
@@ -133,12 +160,13 @@ impl CacheClient {
     }
 
     /// Get a value from cache
+    // [DATE: 2026-05-26] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Use get_conn() helper.
+    // REASON  : Centralize Redis connection acquisition and logging.
+    // IMPACT  : cache.rs, CacheClient::get.
+    // REF     : none
     pub async fn get<T: for<'de> Deserialize<'de>>(&self, key: &str) -> anyhow::Result<Option<T>> {
-        let mut conn = self
-            .client
-            .get_multiplexed_async_connection()
-            .await
-            .context("Failed to get connection")?;
+        let mut conn = self.get_conn().await?;
 
         let value: Option<String> = redis::cmd("GET")
             .arg(key)
@@ -162,12 +190,13 @@ impl CacheClient {
 
     /// Delete a key from cache (renamed from delete to avoid conflicts)
     #[allow(dead_code)]
+    // [DATE: 2026-05-26] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Use get_conn() helper.
+    // REASON  : Centralize Redis connection acquisition and logging.
+    // IMPACT  : cache.rs, CacheClient::del.
+    // REF     : none
     pub async fn del(&self, key: &str) -> anyhow::Result<()> {
-        let mut conn = self
-            .client
-            .get_multiplexed_async_connection()
-            .await
-            .context("Failed to get connection")?;
+        let mut conn = self.get_conn().await?;
 
         let _: () = redis::cmd("DEL")
             .arg(key)
@@ -261,11 +290,9 @@ impl CacheClient {
         Ok(())
     }
 
+    // 2026-05-26 / CacheClient get_conn clone / Return clone of established multiplexed connection / Prevent creating a new connection per command / none
     /// Get a multiplexed async connection
     pub async fn get_conn(&self) -> anyhow::Result<redis::aio::MultiplexedConnection> {
-        self.client
-            .get_multiplexed_async_connection()
-            .await
-            .context("Failed to get multiplexed connection")
+        Ok(self.connection.clone())
     }
 }

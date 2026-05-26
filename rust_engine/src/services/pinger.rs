@@ -6,10 +6,10 @@
 
 use crate::cache::CacheClient;
 use crate::websocket::{WebSocketHub, broadcast_nas_status_change};
-use log::{debug, error, info, warn};
+use log::{error, info, warn};
 use sqlx::PgPool;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tokio::process::Command;
 use tokio::time::interval;
 
@@ -101,9 +101,13 @@ async fn ping_single_target(
     cache_client: Option<Arc<CacheClient>>,
     websocket_hub: Arc<WebSocketHub>,
 ) {
-    let start_time = Instant::now();
+    // [2026-05-26] Codex
+    // CHANGE  : Add -n to ping args and replace elapsed-time fallback with safe warning fallback.
+    // REASON  : Bypasses DNS lookup delay and prevents process/thread scheduling overhead from being reported as network latency.
+    // IMPACT  : Accurate NAS ICMP latency tracking.
+    // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
     let output = Command::new("ping")
-        .args(&["-c", "1", "-W", "1", &target.ip])
+        .args(&["-n", "-c", "1", "-W", "1", &target.ip])
         .output()
         .await;
 
@@ -130,13 +134,19 @@ async fn ping_single_target(
                 }
             }
             if latency_ms.is_none() {
-                latency_ms = Some(start_time.elapsed().as_secs_f64() * 1000.0);
+                log::warn!("[pinger] Failed to parse latency from ping output: {:?}", stdout);
+                latency_ms = Some(0.0);
             }
         }
     }
 
     let lat_val = latency_ms.unwrap_or(0.0);
-    debug!(
+    // [DATE: 2026-05-26] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Change debug! to info! for pinger.
+    // REASON  : Expose NAS ping updates in standard logs for active monitoring.
+    // IMPACT  : rust_engine service logs.
+    // REF     : none
+    info!(
         "[pinger] NAS target {} ({}): online={}, latency={:.2}ms",
         target.short_name, target.ip, is_online, lat_val
     );
@@ -180,12 +190,13 @@ async fn ping_single_target(
         // REASON  : Prevent SNMP telemetry from becoming the source of truth for UI latency; ICMP remains the stable lightweight source.
         // IMPACT  : Rust pinger Redis state contract, NAS overlay consumers.
         // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
+        // [2026-05-26] Codex
+        // CHANGE  : Stop overwriting the shared telemetry `last_seen` field from the ping path.
+        // REASON  : `last_seen` is reserved for SNMP telemetry freshness; ping timestamps are already available via WebSocket event timestamp.
+        // IMPACT  : Rust pinger Redis state and NAS telemetry overlay stability.
+        // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
         state_map.insert("icmp_latency_ms".to_string(), serde_json::json!(lat_val));
         state_map.insert("latency_ms".to_string(), serde_json::json!(lat_val));
-        state_map.insert(
-            "last_seen".to_string(),
-            serde_json::Value::String(chrono::Utc::now().to_rfc3339()),
-        );
 
         // Ensure other fields are populated to avoid null warnings on the client UI
         if !state_map.contains_key("cpu_percent") {
@@ -213,7 +224,19 @@ async fn ping_single_target(
             state_map.insert("active_sessions".to_string(), serde_json::json!(0));
         }
 
-        let _ = cache.set(&redis_key, &state_map, 900).await;
+        // [DATE: 2026-05-26] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Log Redis SETEX telemetry write result.
+        // REASON  : Uncover why telemetry:nas:{}:state keys are missing in Redis.
+        // IMPACT  : rust_engine logs and Redis telemetry operations.
+        // REF     : none
+        match cache.set(&redis_key, &state_map, 900).await {
+            Ok(_) => {
+                info!("[pinger] Successfully updated telemetry key {} in Redis", redis_key);
+            }
+            Err(e) => {
+                error!("[pinger] Failed to set telemetry key {} in Redis: {:?}", redis_key, e);
+            }
+        }
 
         // Broadcast telemetry changes directly to Next.js clients via WebSocket
         let traffic_in = state_map
@@ -263,12 +286,11 @@ async fn ping_single_target(
     if let Some(pool) = &db_pool {
         let res = sqlx::query(
             r#"
-            INSERT INTO device_status (nas_id, is_online, latency_ms, last_seen, updated_at)
-            VALUES ($1, $2, $3, NOW(), NOW())
+            INSERT INTO device_status (nas_id, is_online, latency_ms, updated_at)
+            VALUES ($1, $2, $3, NOW())
             ON CONFLICT (nas_id) DO UPDATE
             SET is_online = EXCLUDED.is_online,
                 latency_ms = EXCLUDED.latency_ms,
-                last_seen = EXCLUDED.last_seen,
                 updated_at = EXCLUDED.updated_at;
             "#,
         )
