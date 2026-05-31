@@ -346,6 +346,7 @@ class Settings(BaseSettings):
     NATS_CONNECT_TIMEOUT: int = 10
     NATS_RECONNECT_WAIT: int = 2
     NATS_MAX_RECONNECT_ATTEMPTS: int = 60
+    RABBITMQ_TELEMETRY_CONSUMER_ENABLED: bool = False
 
     # ======================================================================
     # 6. FREERADIUS SECURITY CONFIGURATION (MVP FEATURE)

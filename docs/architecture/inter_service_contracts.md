@@ -151,7 +151,7 @@ Notes:
 
 | Queue / Routing key | Producer | Consumer | Runtime payload | Status |
 | --- | --- | --- | --- | --- |
-| `go.telemetry.nas.update` | Rust Engine | Rust telemetry consumer and backend telemetry consumer | Telemetry update envelope carrying NAS telemetry payload | `active` |
+| `go.telemetry.nas.update` | Rust Engine | Legacy backend telemetry consumer, feature-flagged | Telemetry update envelope carrying NAS telemetry payload | `legacy` |
 | `go.zabbix.alerts` | Go Engine | Backend Zabbix alert consumer | Observer alert envelope | `active` |
 | `rust.flow.stats` | Rust Engine | Backend flow stats consumer | Rust envelope with aggregate payload | `active` |
 | `rust.anomaly.detected` | Rust Engine | Backend anomaly consumer | Rust envelope with anomaly payload | `active` |
@@ -291,7 +291,7 @@ This is an active contract with runtime drift. Consumers and comments around `ru
 | Subject or pattern | Publisher | Subscriber | Purpose | Status |
 | --- | --- | --- | --- | --- |
 | `telemetry.nas.{nas_id}.update` | Rust Engine | Backend `nats_telemetry_consumer` via `telemetry.nas.>` | Realtime NAS telemetry update fan-out | `active` |
-| `telemetry.nas.{ip}.trap` | Rust Engine | Backend `nats_telemetry_consumer` wildcard subscription | SNMP trap fan-out subject exists; backend does not yet map it to a dedicated event branch | `active` |
+| `telemetry.nas.{ip}.trap` | Rust Engine | Backend `nats_telemetry_consumer` wildcard subscription | SNMP trap fan-out normalized to `metric.update` in the backend consumer | `active` |
 | `telemetry.topology.update` | Go Engine | Backend `nats_telemetry_consumer` | Realtime topology updates | `active` |
 | `telemetry.sentinel.threat` | Go Engine | Backend `nats_telemetry_consumer` | Security threat fan-out | `active` |
 | `go.xdp.metrics` | Go Engine | Backend `nats_telemetry_consumer` | Realtime XDP metric fan-out | `active` |
@@ -301,23 +301,28 @@ This is an active contract with runtime drift. Consumers and comments around `ru
 - Go publishes through JetStream using an envelope compatible with RabbitMQ-style metadata.
 - Rust publishes through JetStream for telemetry and anomaly fan-out.
 - Backend currently subscribes using Core NATS wildcard subscriptions for low-latency push-to-WebSocket behavior.
-- NATS is an active parallel path, not a future-only placeholder.
+- NATS is the active NAS telemetry fan-out and publishes independently from the optional SNMP RabbitMQ compatibility path.
+- SNMP trap payloads are sparse observed facts; they do not fabricate CPU, memory, speed, latency, or online state.
 - RabbitMQ remains active for command/control and selected event delivery.
 
 ## State Ownership and Persistence Boundaries
 
 | Store | Primary owner | Current use |
 | --- | --- | --- |
-| Redis DB `0` | Backend | General API cache, rate limiting, default short-lived cache operations |
-| Redis DB `1` | Backend and TaskIQ result path | `taskiq:result:{task_id}` lookups, selected telemetry scratch keys and sync helpers |
-| Redis DB `2` | Engine-side telemetry convention | Rust is designed to use an engine-specific Redis DB, and deployment manifests pin `/2` for the Rust chart |
+| Redis DB `0` | Backend and Rust | General API cache plus cluster-ready NAS channel keys; Rust defaults to DB0 because Redis Cluster does not support logical DB isolation |
+| Redis DB `1` | Backend and TaskIQ result path | `taskiq:result:{task_id}` lookups and temporary Go legacy compatibility keys |
+| Redis DB `2` | Temporary Rust compatibility read path | Legacy `telemetry:nas:{id}:state` fallback during DEV/staging cutover only; not the target production contract |
 | TimescaleDB / Postgres | Backend and Rust | Backend owns read models and relational workflows; Rust writes telemetry and flow aggregates |
 | Zabbix DB | Zabbix | Observer-only state, separate from CNIAP business data |
 
 Rules:
 - Backend is the browser-facing read-model owner.
 - Rust owns telemetry hot-path writes and collector-local state.
-- Go owns control actions and selected operational signals, not the primary telemetry store.
+- Canonical DB0 NAS keys are channel-specific: `cniap:nas:{<id>}:snmp`, `:icmp`, `:flow`, and `:radius`; braces are Redis Cluster hash tags.
+- Backend dual-writes `cniap:nas:lookup:ip:<ip>` plus the legacy lookup during cutover and batch-merges channel keys for NAS reads.
+- Development backend startup reconciles only canonical DB0 NAS reverse lookups for existing inventory; it does not rewrite live telemetry, SNMP metadata, or external monitoring state.
+- SNMP traps publish sparse observed facts to `cniap:nas:{<ip>}:snmp:trap`; traps do not assert ICMP online state or synthetic utilization.
+- Go owns control actions and selected operational signals, not the primary telemetry store. Go topology discovery may still use SNMP independently of NAS telemetry polling.
 - Frontend never reads Redis, RabbitMQ, NATS, Go, or Rust directly.
 
 ## Known Drift and Historical Notes
@@ -330,6 +335,9 @@ These are deliberate warnings, not implementation instructions:
 - Some backend consumer comments still mention exchanges such as `campus.events`, while Rust queue publishing uses the direct exchange `cniap.direct`.
 - `go.snmp.requests` still appears in schemas and discovery code, but the current Go entrypoint no longer registers a matching runtime handler.
 - `rust.toptalkers` exists in schemas and cache logic, but a confirmed runtime publisher path is not yet canonical in the current entrypoint.
+- `nas_interface_telemetry` and backend port-stat endpoints exist, but the Rust historical IF-counter writer is still incomplete; interface analytics must not be described as fully active yet.
+- [NEEDS VERIFICATION] DEV Rust env now selects DB0, but PROD Rust env and the Helm Rust deployment still pin DB `/2`; migrate them only during an explicitly approved non-DEV rollout with Redis Cluster staging verification.
+- [NEEDS VERIFICATION] Deployment manifests still contain standalone Redis/version drift; DB0 namespacing is implemented, but production Redis Cluster client wiring still requires staging verification.
 
 ## Practical Defaults
 

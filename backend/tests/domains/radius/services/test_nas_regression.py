@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.radius.models import Nas, NasType
-from app.domains.radius.schemas.nas import NasCreate, NasRead
+from app.domains.radius.schemas.nas import NasCreate, NasRead, NasTelemetryChannels
 from app.domains.radius.services.nas_service import nas_service
 
 
@@ -73,3 +73,20 @@ async def test_nas_last_seen_empty_string_regression(db_session: AsyncSession):
         validated_schema = NasRead.model_validate(fetched_nas)
         assert validated_schema.last_seen is None
         assert validated_schema.nasname == ip
+
+
+# [2026-05-31] Codex
+# CHANGE  : Add regression coverage for DB0 cluster hash-tag keys and normalized ICMP channel defaults.
+# REASON  : NAS readers must preserve the namespaced Redis contract and expose ICMP separately from SNMP.
+# IMPACT  : NAS telemetry read-model compatibility.
+# REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+
+def test_nas_canonical_channel_key_uses_cluster_hash_tag():
+    assert nas_service._canonical_channel_key(42, "snmp") == "cniap:nas:{42}:snmp"
+    assert nas_service._canonical_channel_key(42, "icmp") == "cniap:nas:{42}:icmp"
+
+
+def test_nas_telemetry_channels_include_icmp_default():
+    channels = NasTelemetryChannels()
+    assert channels.icmp.source == "rust_icmp"
+    assert channels.icmp.reason == "no_icmp_sample"

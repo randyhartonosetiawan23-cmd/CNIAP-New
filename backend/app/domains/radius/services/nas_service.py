@@ -234,59 +234,104 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             return "latency_ms"
         return "icmp_latency_ms"
 
-    async def _load_snmp_states(self, nas_ids: list[int]) -> dict[int, dict[str, Any]]:
-        """Batch-load Rust SNMP telemetry state from Redis for NAS read overlays.
+    @staticmethod
+    def _canonical_channel_key(nas_id: int, channel: str) -> str:
+        """Return a Redis Cluster co-located NAS channel key."""
+        return f"cniap:nas:{{{nas_id}}}:{channel}"
 
-        [2026-05-26] Codex
-        CHANGE  : Add MGET-based Rust SNMP state loader.
-        REASON  : NAS list/detail overlays need one Redis round-trip per page, not N per row.
-        IMPACT  : NAS inventory latency, Redis connection pressure, and SNMP reason metadata.
-        REF     : NAS-RUST-SNMP-STABILITY
+    async def _load_snmp_states(self, nas_ids: list[int]) -> dict[int, dict[str, Any]]:
+        """Batch-load namespaced NAS channels with a temporary legacy JSON fallback.
+
+        [2026-05-31] Codex
+        CHANGE  : Merge DB0 namespaced SNMP, ICMP, flow, and RADIUS channels in one loader.
+        REASON  : Channel-specific writers prevent Redis type races while pipelined reads keep NAS
+                  inventory cost bounded during the Redis Cluster-compatible namespace cutover.
+        IMPACT  : NAS list/detail overlays, summary reads, and Redis DB0 migration.
+        REF     : NAS-REDIS-CHANNEL-OWNERSHIP
         """
         unique_ids = [nas_id for nas_id in dict.fromkeys(nas_ids) if nas_id is not None]
         if not unique_ids or not cache.redis:
             return {}
 
-        target_redis = None
-        try:
-            target_redis = await cache._get_target_redis(self._snmp_telemetry_db_index())
-            if not target_redis:
-                return {}
+        states: dict[int, dict[str, Any]] = {}
+        canonical_ids: set[int] = set()
+        clients: list[Any] = []
 
-            keys = [f"telemetry:nas:{nas_id}:state" for nas_id in unique_ids]
-            values = await target_redis.mget(keys)
-            states: dict[int, dict[str, Any]] = {}
-            for nas_id, value in zip(unique_ids, values):
+        def merge_json_values(ids: list[int], values: list[str | None], *, channel: str) -> None:
+            for nas_id, value in zip(ids, values):
                 if not value:
                     continue
                 try:
                     parsed = json.loads(value)
                 except json.JSONDecodeError:
-                    logger.warning(
-                        "nas.snmp_state.invalid_json",
-                        nas_id=nas_id,
-                        source=self._snmp_telemetry_source(),
-                    )
+                    logger.warning("nas.channel_state.invalid_json", nas_id=nas_id, channel=channel)
                     continue
-                if isinstance(parsed, dict):
-                    states[nas_id] = parsed
-            logger.debug(
-                "nas.snmp_state.batch_loaded",
-                requested=len(unique_ids),
-                loaded=len(states),
-                source=self._snmp_telemetry_source(),
-            )
-            return states
+                if not isinstance(parsed, dict):
+                    continue
+                target = states.setdefault(nas_id, {})
+                if channel == "icmp":
+                    canonical_ids.add(nas_id)
+                    target["is_online"] = bool(parsed.get("is_online", False))
+                    target["icmp_latency_ms"] = parsed.get("latency_ms")
+                    target["icmp_last_seen"] = parsed.get("last_seen")
+                    target["icmp_error_reason"] = parsed.get("reason")
+                else:
+                    if channel == "snmp":
+                        canonical_ids.add(nas_id)
+                    target.update(parsed)
+
+        try:
+            canonical_redis = await cache._get_target_redis(settings.REDIS_DB)
+            if canonical_redis:
+                clients.append(canonical_redis)
+                snmp_keys = [self._canonical_channel_key(nas_id, "snmp") for nas_id in unique_ids]
+                icmp_keys = [self._canonical_channel_key(nas_id, "icmp") for nas_id in unique_ids]
+                merge_json_values(unique_ids, await canonical_redis.mget(snmp_keys), channel="snmp")
+                merge_json_values(unique_ids, await canonical_redis.mget(icmp_keys), channel="icmp")
+
+                pipeline = canonical_redis.pipeline(transaction=False)
+                for nas_id in unique_ids:
+                    pipeline.hgetall(self._canonical_channel_key(nas_id, "flow"))
+                    pipeline.hgetall(self._canonical_channel_key(nas_id, "radius"))
+                channel_hashes = await pipeline.execute()
+                for index, nas_id in enumerate(unique_ids):
+                    flow_state = channel_hashes[index * 2] or {}
+                    radius_state = channel_hashes[index * 2 + 1] or {}
+                    target = states.setdefault(nas_id, {})
+                    for field in ("traffic_in_bps", "traffic_out_bps"):
+                        if field in flow_state:
+                            target[field] = flow_state[field]
+                    if flow_state.get("last_seen"):
+                        target["flow_last_seen"] = flow_state["last_seen"]
+                    if radius_state.get("active_sessions") is not None:
+                        target["active_sessions"] = radius_state["active_sessions"]
+                    if radius_state.get("last_seen"):
+                        target["radius_last_seen"] = radius_state["last_seen"]
         except Exception as e:
-            logger.exception(
-                "nas.snmp_state.batch_load_failed",
-                source=self._snmp_telemetry_source(),
-                error=str(e),
-            )
-            return {}
-        finally:
-            if target_redis is not None and target_redis is not cache.redis:
-                await target_redis.close()
+            logger.warning("nas.canonical_state.batch_load_failed", error=str(e))
+
+        missing_ids = [nas_id for nas_id in unique_ids if nas_id not in canonical_ids]
+        if missing_ids:
+            try:
+                legacy_redis = await cache._get_target_redis(self._snmp_telemetry_db_index())
+                if legacy_redis:
+                    clients.append(legacy_redis)
+                    legacy_keys = [f"telemetry:nas:{nas_id}:state" for nas_id in missing_ids]
+                    merge_json_values(missing_ids, await legacy_redis.mget(legacy_keys), channel="legacy")
+            except Exception as e:
+                logger.warning("nas.legacy_state.batch_load_failed", error=str(e))
+
+        for client in clients:
+            if client is not cache.redis:
+                await client.close()
+
+        logger.debug(
+            "nas.channel_state.batch_loaded",
+            requested=len(unique_ids),
+            loaded=len(states),
+            legacy_fallbacks=len(missing_ids),
+        )
+        return states
 
     async def get_nas_telemetry_summary(self, session: AsyncSession) -> dict[str, Any]:
         """Aggregate telemetry data for all monitored devices from Redis/DB.
@@ -316,81 +361,39 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         latency_count = 0
 
         if monitored_ids and cache.redis:
-            # [2026-05-21] Codex
-            # CHANGE  : Read telemetry summary from Rust Redis state only.
-            # REASON  : Rust is the target SNMP telemetry source of truth; Go cache fallback
-            #           would keep cutover status dependent on the retired runtime path.
-            # IMPACT  : NAS telemetry summary, SNMP source selection.
-            # REF     : NAS-RUST-TELEMETRY-CUTOVER
-            # [2026-05-26] Codex
-            # CHANGE  : Read latency using the configured ICMP source key with a fallback key for rollback safety.
-            # REASON  : Keeps summary logic stable even if the preferred key is not yet present in older caches.
-            # IMPACT  : NAS degraded-state calculation and average latency aggregation.
-            # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
-            # 2. Query telemetry cache from DB2 (Rust Engine) in bulk.
+            # [2026-05-31] Codex
+            # CHANGE  : Reuse the pipelined channel loader for summary calculations.
+            # REASON  : Summary and detail views must share ICMP/SNMP semantics without N Redis round-trips.
+            # IMPACT  : NAS telemetry summary accuracy and Redis pressure.
+            # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
             latency_key = self._preferred_latency_key()
             fallback_latency_key = "latency_ms" if latency_key == "icmp_latency_ms" else "icmp_latency_ms"
-            try:
-                # Get a dedicated target client for DB 2
-                target_redis_db2 = await cache._get_target_redis(self._snmp_telemetry_db_index())
-
-                if target_redis_db2:
-                    keys = [f"telemetry:nas:{nid}:state" for nid in monitored_ids]
-                    import json
-
-                    vals_db2 = await target_redis_db2.mget(keys)
-
-                    # Process telemetry dicts
-                    for val_str in vals_db2:
-                        if not val_str:
-                            offline += 1
-                            continue
-
-                        try:
-                            tel = json.loads(val_str)
-                            if not isinstance(tel, dict):
-                                offline += 1
-                                continue
-
-                            is_online = bool(tel.get("is_online", False))
-                            if is_online:
-                                online += 1
-                            else:
-                                offline += 1
-
-                            latency_raw = tel.get(latency_key)
-                            if latency_raw is None:
-                                latency_raw = tel.get(fallback_latency_key)
-
-                            # [2026-05-25] Codex
-                            # CHANGE  : Read only ICMP-derived latency from telemetry cache.
-                            # REASON  : SNMP poll duration is diagnostic noise; dashboard latency should remain tied to lightweight ping RTT.
-                            # IMPACT  : NAS telemetry summary aggregation and degraded-state calculations.
-                            # REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
-                            latency = float(latency_raw or 0.0)
-                            if is_online and latency > 0:
-                                total_latency += latency
-                                latency_count += 1
-                                if latency > 100:
-                                    degraded += 1
-
-                            sessions += int(
-                                tel.get("active_sessions")
-                                or tel.get("active_clients")
-                                or 0,
-                            )
-                            traffic_in += int(tel.get("traffic_in_bps") or 0)
-                            traffic_out += int(tel.get("traffic_out_bps") or 0)
-                        except Exception:
-                            offline += 1
-
-                # Close temp connections if created
-                if target_redis_db2 is not cache.redis and target_redis_db2 is not None:
-                    await target_redis_db2.close()
-            except Exception as e:
-                logger.exception("nas.telemetry_summary.redis_failed", error=str(e))
-                # Fallback to DB stats
-                pass
+            states = await self._load_snmp_states(monitored_ids)
+            for nas_id in monitored_ids:
+                tel = states.get(nas_id)
+                if not tel:
+                    offline += 1
+                    continue
+                try:
+                    is_online = bool(tel.get("is_online", False))
+                    if is_online:
+                        online += 1
+                    else:
+                        offline += 1
+                    latency_raw = tel.get(latency_key)
+                    if latency_raw is None:
+                        latency_raw = tel.get(fallback_latency_key)
+                    latency = float(latency_raw or 0.0)
+                    if is_online and latency > 0:
+                        total_latency += latency
+                        latency_count += 1
+                        if latency > 100:
+                            degraded += 1
+                    sessions += int(tel.get("active_sessions") or tel.get("active_clients") or 0)
+                    traffic_in += int(tel.get("traffic_in_bps") or 0)
+                    traffic_out += int(tel.get("traffic_out_bps") or 0)
+                except (TypeError, ValueError):
+                    offline += 1
 
         # 3. Calculate Availability SLA
         availability = (
@@ -519,23 +522,27 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         if not nas_ids:
             return
 
+        # [2026-05-26] Codex
+        # CHANGE  : Wrap flow/DNS telemetry queries in nested transactions (savepoints) and remove slow ::text cast.
+        # REASON  : Prevent telemetry timeouts/database query failures from polluting/invalidating the main session transaction (fixing PendingRollbackError and subsequent greenlet_spawn error on write operations).
+        # IMPACT  : Accurate NAS write transactions, zero telemetry-induced save/update failures.
+        # REF     : NAS-TELEMETRY-TX-ISOLATION
         try:
-            flow_rows = (
-                await asyncio.wait_for(
-                    session.execute(
+            async with session.begin_nested():
+                flow_rows = (
+                    await session.execute(
                         text("""
                             SELECT device_id, MAX(time) AS last_seen
                             FROM flow_stats_1min
                             WHERE device_id IN :nas_ids
+                              AND time > NOW() - INTERVAL '7 days'
                             GROUP BY device_id
                         """).bindparams(bindparam("nas_ids", expanding=True)),
                         {"nas_ids": nas_ids},
-                    ),
-                    timeout=2.5,
-                )
-            ).mappings().all()
-            flow_seen = {int(row["device_id"]): row["last_seen"] for row in flow_rows}
-        except (SAError, TimeoutError) as e:
+                    )
+                ).mappings().all()
+                flow_seen = {int(row["device_id"]): row["last_seen"] for row in flow_rows}
+        except Exception as e:
             logger.warning(
                 "nas.telemetry_channels.flow_query_failed",
                 error=str(e),
@@ -543,22 +550,21 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             )
 
         try:
-            dns_rows = (
-                await asyncio.wait_for(
-                    session.execute(
+            async with session.begin_nested():
+                dns_rows = (
+                    await session.execute(
                         text("""
-                            SELECT nas_ip::text AS nas_ip, MAX(timestamp) AS last_seen
+                            SELECT nas_ip, MAX(timestamp) AS last_seen
                             FROM traffic_dns_logs
-                            WHERE nas_ip::text IN :nas_names
-                            GROUP BY nas_ip::text
+                            WHERE nas_ip IN :nas_names
+                              AND timestamp > NOW() - INTERVAL '7 days'
+                            GROUP BY nas_ip
                         """).bindparams(bindparam("nas_names", expanding=True)),
                         {"nas_names": nas_names},
-                    ),
-                    timeout=2.5,
-                )
-            ).mappings().all()
-            dns_seen = {str(row["nas_ip"]): row["last_seen"] for row in dns_rows}
-        except (SAError, TimeoutError) as e:
+                    )
+                ).mappings().all()
+                dns_seen = {str(row["nas_ip"]): row["last_seen"] for row in dns_rows}
+        except Exception as e:
             logger.warning(
                 "nas.telemetry_channels.dns_query_failed",
                 error=str(e),
@@ -568,13 +574,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         for nas in nas_items:
             disabled = not bool(nas.is_enabled)
             snmp_last_seen = getattr(nas, "last_seen", None)
+            icmp_last_seen = getattr(nas, "icmp_last_seen", None)
             radius_last_seen = getattr(nas, "last_radius_seen", None)
             snmp_error_reason = getattr(nas, "snmp_error_reason", None)
             snmp_channel = self._activity_channel(
                 bool(getattr(nas, "is_snmp_active", False)),
                 snmp_last_seen,
                 source=self._snmp_telemetry_source(),
-                stale_after=timedelta(minutes=5),
+                stale_after=timedelta(minutes=10),
                 missing_reason="no_snmp_sample",
                 inactive_reason="snmp_poll_inactive",
                 disabled=disabled,
@@ -588,6 +595,15 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 snmp_channel["reason"] = snmp_error_reason
             channels = {
                 "snmp": snmp_channel,
+                "icmp": self._activity_channel(
+                    bool(getattr(nas, "is_online", False)),
+                    icmp_last_seen,
+                    source="rust_icmp",
+                    stale_after=timedelta(minutes=2),
+                    missing_reason="no_icmp_sample",
+                    inactive_reason="icmp_unreachable",
+                    disabled=disabled,
+                ),
                 "flow": self._sample_channel(
                     flow_seen.get(int(nas.id)) if nas.id is not None else None,
                     source="rust_flow_aggregate",
@@ -694,10 +710,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # IMPACT  : NAS list/detail telemetry source and SNMP frontend state.
         # REF     : NAS-RUST-TELEMETRY-CUTOVER
         if raw_tel is None:
-            raw_tel = await cache.get(
-                f"telemetry:nas:{nas_obj.id}:state",
-                db_index=self._snmp_telemetry_db_index(),
-            )
+            raw_tel = (await self._load_snmp_states([int(nas_obj.id)])).get(int(nas_obj.id))
         if not isinstance(raw_tel, dict):
             raw_tel = {}
 
@@ -719,10 +732,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             # REF     : NAS-RUST-SNMP-STABILITY
             "snmp_poll_latency_ms": None,
             "snmp_error_reason": None,
-            "cpu_percent": row["cpu_percent"] or 0.0,
-            "memory_percent": row["memory_percent"] or 0.0,
-            "storage_percent": 0.0,
-            "uptime_seconds": row["uptime_seconds"] or 0,
+            "cpu_percent": row["cpu_percent"],
+            "memory_percent": row["memory_percent"],
+            "storage_percent": None,
+            "uptime_seconds": row["uptime_seconds"],
             "active_sessions": row["active_sessions"] or 0,
             "traffic_in_bps": row["traffic_in_bps"] or 0,
             "traffic_out_bps": row["traffic_out_bps"] or 0,
@@ -756,6 +769,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             mapping = {
                 "is_online": ("is_online", bool),
                 "is_snmp_active": ("is_snmp_active", bool),
+                "icmp_last_seen": ("icmp_last_seen", str),
+                "last_radius_seen": ("radius_last_seen", str),
                 "snmp_poll_latency_ms": ("snmp_poll_latency_ms", float),
                 "snmp_error_reason": ("reason", str),
                 "last_seen": ("last_seen", str),
@@ -863,8 +878,38 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         return nas_obj
 
+    # [2026-05-31] Codex
+    # CHANGE  : Added a lookup-only DB0 reconcile path for existing NAS records.
+    # REASON  : DEV startup needs Rust attribution keys without rewriting metadata, telemetry, or external systems.
+    # IMPACT  : Development startup performs one lightweight DB read and Redis lookup refresh.
+    # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+    async def sync_canonical_lookup_to_redis(
+        self,
+        session: AsyncSession,
+    ) -> dict[str, int]:
+        """[RUST DB0 LOOKUP SYNC] Reconcile canonical NAS reverse lookups only.
+
+        This intentionally avoids metadata, telemetry state, and external RPCs
+        so DEV startup remains lightweight and cannot erase live samples.
+        """
+        stmt = select(Nas).where(Nas.is_deleted.is_(False))
+        result = await session.execute(stmt)
+        nas_items = result.scalars().all()
+
+        count = 0
+        for nas in nas_items:
+            await cache.set(
+                f"cniap:nas:lookup:ip:{nas.nasname}",
+                nas.id,
+                db_index=settings.REDIS_DB,
+            )
+            count += 1
+
+        logger.info("nas.service.sync_canonical_lookup_to_redis.complete", count=count)
+        return {"synced": count}
+
     async def sync_all_to_redis(self, session: AsyncSession) -> dict[str, int]:
-        """[POLLER SYNC] Reconcile all NAS devices to Redis DB 1.
+        """[POLLER SYNC] Reconcile all NAS devices to Redis.
 
         Useful for:
         - Recovery after Redis flush.
@@ -891,24 +936,35 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 nas.id,
                 db_index=settings.REDIS_DB_GO,
             )
-            # 2. State (nx to prevent wiping real-time data if already exists)
+            await cache.set(
+                f"cniap:nas:lookup:ip:{nas.nasname}",
+                nas.id,
+                db_index=settings.REDIS_DB,
+            )
+            # 2. State initialization must not wipe real-time data.
             # [2026-05-11] engineer@sistem.id
             # CHANGE  : Use set() instead of hset() to match Go Engine JSON pattern.
             # REASON  : Consistency across engines and unified cache.get() usage.
-            await cache.set(
-                f"telemetry:nas:{nas.id}:state",
-                value={
-                    "status": "offline",
-                    "cpu_percent": 0.0,
-                    "memory_percent": 0.0,
-                    "uptime_seconds": 0,
-                    "active_sessions": 0,
-                    "traffic_in_bps": 0,
-                    "traffic_out_bps": 0,
-                },
-                ttl=600,  # 10 minutes expiry matches Go Engine
+            # [2026-05-31] Codex
+            # CHANGE  : Initialize the legacy state only when it is absent.
+            # REASON  : Explicit reconciliation previously erased live metrics with synthetic zero values.
+            # IMPACT  : Manual Redis recovery sync preserves active telemetry samples.
+            # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+            state_key = f"telemetry:nas:{nas.id}:state"
+            existing_state = await cache.get(
+                state_key,
                 db_index=settings.REDIS_DB_GO,
             )
+            if not existing_state:
+                await cache.set(
+                    state_key,
+                    value={
+                        "status": "offline",
+                        "last_seen": None,
+                    },
+                    ttl=600,  # 10 minutes expiry matches Go Engine
+                    db_index=settings.REDIS_DB_GO,
+                )
             count += 1
 
         logger.info("nas.service.sync_all_to_redis.complete", count=count)
@@ -1257,6 +1313,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 f"nas:lookup:ip:{obj.nasname}", db_index=settings.REDIS_DB_GO,
             )
             await cache.delete(
+                f"cniap:nas:lookup:ip:{obj.nasname}", db_index=settings.REDIS_DB,
+            )
+            for channel in ("snmp", "icmp", "flow", "radius"):
+                await cache.delete(
+                    self._canonical_channel_key(int(obj.id), channel),
+                    db_index=settings.REDIS_DB,
+                )
+            await cache.delete(
                 f"telemetry:nas:{obj.id}:state",
                 db_index=settings.REDIS_DB_GO,
             )
@@ -1438,6 +1502,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             nas.id,
             db_index=settings.REDIS_DB_GO,
         )
+        # [2026-05-31] Codex
+        # CHANGE  : Dual-write the cluster-ready DB0 reverse lookup during cutover.
+        # REASON  : Rust flow and accounting attribution must work immediately while Go legacy lookup remains readable.
+        # IMPACT  : NAS create/update synchronization and Redis DB0 namespace migration.
+        # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+        await cache.set(
+            f"cniap:nas:lookup:ip:{nas.nasname}",
+            nas.id,
+            db_index=settings.REDIS_DB,
+        )
 
         # 4. Sync to Zabbix (via Go Engine RPC)
         if nas.is_monitored:
@@ -1536,6 +1610,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     schema_key,
                     snmp_schema,  # cache.set automatically handles JSON serialization
                     db_index=settings.REDIS_DB_RUST,
+                )
+                await cache.set(
+                    schema_key,
+                    snmp_schema,
+                    db_index=settings.REDIS_DB,
                 )
                 await cache.set(
                     schema_key,

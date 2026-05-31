@@ -601,10 +601,12 @@ async fn main() -> std::io::Result<()> {
         }
     };
 
-    tracing::debug!(
-        "[main] Initializing CacheClient with URL: {}",
-        redis_url_with_db
-    );
+    // [2026-05-31] Codex
+    // CHANGE  : Do not log the Redis URL.
+    // REASON  : Connection URLs may contain credentials and must not enter debug logs.
+    // IMPACT  : Rust startup logging only.
+    // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+    tracing::debug!("[main] Initializing CacheClient with configured Redis endpoint");
     // 2026-05-26 / CacheClient new await / Call await on async cache initialization / Support async Redis multiplexed connection / none
     let cache_client = match cache::CacheClient::new(&redis_url_with_db).await {
         Ok(client) => {
@@ -705,13 +707,17 @@ async fn main() -> std::io::Result<()> {
     // REASON  : Implement deep minimal-footprint SNMP support for resource-constrained edge networks. Enforces relaxed Asset Heartbeat intervals directly inside high-performance memory cache layers.
     // IMPACT  : snmp::mod, global telemetry collectors.
     let snmp_engine_state = crate::snmp::SnmpEngineState::new();
+    let snmp_rabbitmq_queue_client = if config.snmp_rabbitmq_telemetry_enabled {
+        Some(queue_client.clone())
+    } else {
+        None
+    };
 
     // Spawn Trap Receiver
     let snmp_trap_engine = crate::snmp::SnmpTrapReceiverEngine::new(
         config.snmp_trap_port,
         snmp_engine_state.clone(),
         cache_client.clone(),
-        Some(queue_client.clone()),
         Some(nats_client.clone()),
     );
     tokio::spawn(async move {
@@ -732,7 +738,7 @@ async fn main() -> std::io::Result<()> {
             snmp_engine_state,
             config.snmp_poller_interval_secs,
             cache_client.clone(),
-            Some(queue_client.clone()),
+            snmp_rabbitmq_queue_client.clone(),
             Some(nats_client.clone()),
             netflow_db_pool.clone(),
             credential_manager.clone(),
@@ -765,15 +771,16 @@ async fn main() -> std::io::Result<()> {
     // REASON  : Centralize real-time latency ping telemetry inside Rust Engine, keeping DB, Redis and UI in sync.
     // IMPACT  : main.rs, services/pinger.rs
     // REF     : none
-    let ping_interval = std::env::var("PING_INTERVAL_SECS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(2u64);
+    // [2026-05-31] Codex
+    // CHANGE  : Use centralized bounded ICMP controls.
+    // REASON  : Avoid an unbounded subprocess fan-out and high-frequency DB pressure on limited hosts.
+    // IMPACT  : Rust ICMP scheduler startup.
+    // REF     : NAS-RESOURCE-OPTIMIZATION
     services::pinger::spawn_icmp_pinger(
         netflow_db_pool.clone(),
         cache_client.clone(),
-        websocket_hub.clone(),
-        ping_interval,
+        config.ping_interval_secs,
+        config.ping_max_concurrent_targets,
     );
 
     // [2026-05-09] Antigravity

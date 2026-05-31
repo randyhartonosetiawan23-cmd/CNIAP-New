@@ -55,6 +55,15 @@ pub struct Config {
     pub snmp_max_concurrent_targets: usize,
     pub snmp_request_timeout_ms: u64,
     pub snmp_request_retries: u8,
+    pub snmp_rabbitmq_telemetry_enabled: bool,
+    // [2026-05-31] Codex
+    // CHANGE  : Add bounded ICMP pinger controls and use DB0 as the Redis default.
+    // REASON  : Resource-constrained deployments need predictable process pressure, and
+    //           the NAS cache contract must remain compatible with Redis Cluster DB0.
+    // IMPACT  : Rust ICMP scheduling and Redis key placement.
+    // REF     : NAS-RESOURCE-OPTIMIZATION
+    pub ping_interval_secs: u64,
+    pub ping_max_concurrent_targets: usize,
 
     // Performance
     #[allow(dead_code)] // Reserved for future use
@@ -109,7 +118,7 @@ impl Config {
             redis_db: env::var("REDIS_DB")
                 .ok()
                 .and_then(|s| s.parse().ok())
-                .unwrap_or(2), // DB=2 for Rust
+                .unwrap_or(0), // DB0 is required by the cluster-ready namespaced contract
 
             // Database
             database_url: env::var("DATABASE_URL").unwrap_or_else(|_| {
@@ -146,7 +155,7 @@ impl Config {
             snmp_poller_interval_secs: env::var("SNMP_POLLER_INTERVAL_SECS")
                 .ok()
                 .and_then(|s| s.parse().ok())
-                .unwrap_or(30), // default to 30 seconds to balance with Go Engine v3 pipeline
+                .unwrap_or(300), // relaxed asset heartbeat; flow telemetry remains independent
             snmp_poller_enabled: env::var("SNMP_POLLER_ENABLED")
                 .ok()
                 .map(|s| s == "true" || s == "1")
@@ -166,6 +175,20 @@ impl Config {
                 .and_then(|s| s.parse().ok())
                 .map(|v: u8| v.min(5))
                 .unwrap_or(1),
+            snmp_rabbitmq_telemetry_enabled: env::var("SNMP_RABBITMQ_TELEMETRY_ENABLED")
+                .ok()
+                .map(|s| s == "true" || s == "1")
+                .unwrap_or(false),
+            ping_interval_secs: env::var("PING_INTERVAL_SECS")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .map(|v: u64| v.clamp(1, 300))
+                .unwrap_or(30),
+            ping_max_concurrent_targets: env::var("PING_MAX_CONCURRENT_TARGETS")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .map(|v: usize| v.clamp(1, 128))
+                .unwrap_or(16),
 
             // Performance
             aggregation_window_secs: env::var("AGGREGATION_WINDOW_SECS")

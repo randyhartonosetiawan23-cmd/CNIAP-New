@@ -126,7 +126,12 @@ class Cache:
         """Helper to get a Redis client for a specific DB index."""
         if not self.redis:
             return None
-        if db_index is None:
+        # [2026-05-31] Codex
+        # CHANGE  : Reuse the primary Redis pool when the requested DB is the configured DB0.
+        # REASON  : NAS channel reads target DB0 and must not create an ad-hoc connection pool per request.
+        # IMPACT  : Backend Redis connection pressure on NAS list/detail/summary reads.
+        # REF     : NAS-RESOURCE-OPTIMIZATION
+        if db_index is None or db_index == settings.REDIS_DB:
             return self.redis
 
         # [SECURITY] Re-use SSL params from main connection

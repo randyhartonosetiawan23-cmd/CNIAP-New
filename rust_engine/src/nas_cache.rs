@@ -28,7 +28,7 @@
 //! let nas_id = nas_cache.lookup("10.10.10.1");
 //! ```
 
-
+use std::collections::HashMap;
 use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -127,64 +127,64 @@ impl NasIpCache {
                 return;
             },
             Ok(mut conn) => {
-                // SCAN for all nas:lookup:ip:* keys
-                let pattern = "nas:lookup:ip:*";
-                let mut cursor: u64 = 0;
-                let mut found = 0usize;
-                let mut new_map: Vec<(String, i32)> = Vec::with_capacity(64);
+                // [2026-05-31] Codex
+                // CHANGE  : Load cluster-ready lookups first and retain legacy prefix fallback.
+                // REASON  : DB0 namespace migration must not break exporter attribution during cutover.
+                // IMPACT  : NetFlow NAS attribution cache refresh.
+                // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+                let patterns = ["cniap:nas:lookup:ip:*", "nas:lookup:ip:*"];
+                let mut new_map: HashMap<String, i32> = HashMap::with_capacity(64);
 
-                loop {
-                    let (next_cursor, keys): (u64, Vec<String>) = match redis::cmd("SCAN")
-                        .arg(cursor)
-                        .arg("MATCH")
-                        .arg(pattern)
-                        .arg("COUNT")
-                        .arg(200)
-                        .query_async(&mut conn)
-                        .await
-                    {
-                        Ok(r) => r,
-                        Err(e) => {
-                            warn!("[nas_cache] SCAN error: {}", e);
-                            break;
-                        },
-                    };
+                for pattern in patterns {
+                    let mut cursor: u64 = 0;
+                    loop {
+                        let (next_cursor, keys): (u64, Vec<String>) = match redis::cmd("SCAN")
+                            .arg(cursor)
+                            .arg("MATCH")
+                            .arg(pattern)
+                            .arg("COUNT")
+                            .arg(200)
+                            .query_async(&mut conn)
+                            .await
+                        {
+                            Ok(r) => r,
+                            Err(e) => {
+                                warn!("[nas_cache] SCAN error for pattern {}: {}", pattern, e);
+                                break;
+                            },
+                        };
 
-                    for key in &keys {
-                        // key format: "nas:lookup:ip:10.10.10.1"
-                        let ip = key.trim_start_matches("nas:lookup:ip:");
+                        for key in &keys {
+                            let ip = key
+                                .strip_prefix("cniap:nas:lookup:ip:")
+                                .or_else(|| key.strip_prefix("nas:lookup:ip:"));
+                            let Some(ip) = ip else { continue };
+                            let id_str: Option<String> =
+                                match redis::cmd("GET").arg(key).query_async(&mut conn).await {
+                                    Ok(value) => value,
+                                    Err(_) => continue,
+                                };
 
-                        let id_str: Option<String> =
-                            match redis::cmd("GET").arg(key).query_async(&mut conn).await {
-                                Ok(v) => v,
-                                Err(_) => continue,
-                            };
-
-                        if let Some(s) = id_str {
-                            // Value may be a plain integer or JSON-wrapped integer
-                            let nas_id: Option<i32> = s
-                                .parse::<i32>()
-                                .ok()
-                                .or_else(|| serde_json::from_str::<i32>(&s).ok());
-
-                            if let Some(id) = nas_id {
-                                new_map.push((ip.to_string(), id));
-                                found += 1;
+                            if let Some(value) = id_str {
+                                let nas_id = value
+                                    .parse::<i32>()
+                                    .ok()
+                                    .or_else(|| serde_json::from_str::<i32>(&value).ok());
+                                if let Some(nas_id) = nas_id {
+                                    new_map.entry(ip.to_string()).or_insert(nas_id);
+                                }
                             }
                         }
-                    }
 
-                    cursor = next_cursor;
-                    if cursor == 0 {
-                        break; // SCAN complete
+                        cursor = next_cursor;
+                        if cursor == 0 {
+                            break;
+                        }
                     }
                 }
 
-                // Atomic replacement: update DashMap entries
-                // Remove stale entries (NAS removed from DB)
-                self.map
-                    .retain(|k, _| new_map.iter().any(|(ip, _)| ip == k));
-                // Insert/update new entries
+                let found = new_map.len();
+                self.map.retain(|ip, _| new_map.contains_key(ip));
                 for (ip, id) in new_map {
                     self.map.insert(ip, id);
                 }

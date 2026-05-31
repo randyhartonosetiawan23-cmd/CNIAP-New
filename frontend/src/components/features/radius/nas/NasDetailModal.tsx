@@ -630,8 +630,9 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
                                     <div className="space-y-2 pt-4 border-t border-zinc-900">
                                         <span className="text-[11px] font-bold text-zinc-400">Telemetry Channels</span>
-                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                                             <TelemetryChannelPlate label="SNMP" channel={liveNas.telemetry_channels?.snmp} />
+                                            <TelemetryChannelPlate label="ICMP" channel={liveNas.telemetry_channels?.icmp} />
                                             <TelemetryChannelPlate label="Flow" channel={liveNas.telemetry_channels?.flow} />
                                             <TelemetryChannelPlate label="DNS" channel={liveNas.telemetry_channels?.dns} />
                                             <TelemetryChannelPlate label="RADIUS" channel={liveNas.telemetry_channels?.radius} />
@@ -641,8 +642,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                     <div className="grid grid-cols-2 gap-x-12 gap-y-2 pt-4 border-t border-zinc-900">
                                             <TechnicalRow
                                                 label="CPU Commitment"
-                                                value={`${(liveNas.cpu_percent || 0).toFixed(1)}%`}
-                                                status={(liveNas.cpu_percent || 0) > 80 ? 'danger' : (liveNas.cpu_percent || 0) > 50 ? 'warning' : 'success'}
+                                                value={typeof liveNas.cpu_percent === 'number' ? `${liveNas.cpu_percent.toFixed(1)}%` : 'No Data'}
+                                                status={typeof liveNas.cpu_percent !== 'number' ? undefined : liveNas.cpu_percent > 80 ? 'danger' : liveNas.cpu_percent > 50 ? 'warning' : 'success'}
                                             />
                                             <TechnicalRow
                                                 label="Core Temperature"
@@ -654,13 +655,13 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             />
                                             <TechnicalRow
                                                 label="Memory Commitment"
-                                                value={`${(liveNas.memory_percent || 0).toFixed(1)}%`}
-                                                status={(liveNas.memory_percent || 0) > 90 ? 'danger' : (liveNas.memory_percent || 0) > 70 ? 'warning' : 'success'}
+                                                value={typeof liveNas.memory_percent === 'number' ? `${liveNas.memory_percent.toFixed(1)}%` : 'No Data'}
+                                                status={typeof liveNas.memory_percent !== 'number' ? undefined : liveNas.memory_percent > 90 ? 'danger' : liveNas.memory_percent > 70 ? 'warning' : 'success'}
                                             />
                                             <TechnicalRow
                                                 label="Storage Commitment"
-                                                value={`${(liveNas.storage_percent || 0).toFixed(1)}%`}
-                                                status={(liveNas.storage_percent || 0) > 90 ? 'danger' : (liveNas.storage_percent || 0) > 75 ? 'warning' : 'success'}
+                                                value={typeof liveNas.storage_percent === 'number' ? `${liveNas.storage_percent.toFixed(1)}%` : 'No Data'}
+                                                status={typeof liveNas.storage_percent !== 'number' ? undefined : liveNas.storage_percent > 90 ? 'danger' : liveNas.storage_percent > 75 ? 'warning' : 'success'}
                                             />
                                     </div>
 

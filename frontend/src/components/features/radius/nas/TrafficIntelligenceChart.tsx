@@ -82,7 +82,7 @@ export function TrafficIntelligenceChart({ nasId, className }: Props) {
 
         const lineData: LineChartData[] = [
             {
-                name: 'Layer 1: Infra (SNMP)',
+                name: 'Layer 1: Observed Flow',
                 data: sorted.map(d => d.infra),
                 smooth: true,
                 areaStyle: true,

@@ -1,17 +1,20 @@
 // [DATE: 2026-05-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Created asynchronous ICMP Pinger service inside Rust Engine.
-// REASON  : Centralize NAS/Router latency monitoring natively within Rust using tokio command-based concurrent pinging, writing results directly to Redis and TimescaleDB, and broadcasting updates via WebSocket.
+// REASON  : Centralize NAS/Router latency monitoring natively within Rust using tokio command-based concurrent pinging, writing results directly to Redis and TimescaleDB.
 // IMPACT  : rust_engine/src/services/pinger.rs, rust_engine/src/services/mod.rs, rust_engine/src/main.rs
 // REF     : none
 
 use crate::cache::CacheClient;
-use crate::websocket::{WebSocketHub, broadcast_nas_status_change};
-use log::{error, info, warn};
+use dashmap::DashMap;
+use futures_util::stream::{self, StreamExt};
+use log::{debug, error, info, warn};
 use sqlx::PgPool;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::process::Command;
 use tokio::time::interval;
+
+const DB_STATUS_HEARTBEAT: Duration = Duration::from_secs(300);
 
 #[derive(Clone)]
 struct PingTarget {
@@ -20,25 +23,38 @@ struct PingTarget {
     short_name: String,
 }
 
+#[derive(Clone, Copy)]
+struct PersistedPingState {
+    is_online: bool,
+    persisted_at: Instant,
+}
+
 /// Spawns the async ICMP pinger service.
 pub fn spawn_icmp_pinger(
     db_pool: Option<PgPool>,
     cache_client: Option<Arc<CacheClient>>,
-    websocket_hub: Arc<WebSocketHub>,
     interval_secs: u64,
+    max_concurrent_targets: usize,
 ) {
+    // [2026-05-31] Codex
+    // CHANGE  : Bound concurrent ping subprocesses, isolate Redis ICMP state, and debounce DB writes.
+    // REASON  : A full unbounded ping fan-out and shared telemetry JSON merge caused process bursts,
+    //           avoidable Redis reads, SNMP state races, and one database write per NAS per cycle.
+    // IMPACT  : Rust ICMP resource use, Redis NAS contract, and device_status write volume.
+    // REF     : NAS-RESOURCE-OPTIMIZATION
     info!(
-        "[pinger] Starting Native Rust ICMP Pinger Service (Interval: {}s)",
-        interval_secs
+        "[pinger] Starting bounded Rust ICMP pinger (interval={}s, max_concurrent={})",
+        interval_secs, max_concurrent_targets
     );
 
     tokio::spawn(async move {
         let mut ticker = interval(Duration::from_secs(interval_secs));
+        let persisted_state = Arc::new(DashMap::<i32, PersistedPingState>::new());
+        let icmp_ttl_secs = interval_secs.saturating_mul(3).max(90) as usize;
 
         loop {
             ticker.tick().await;
 
-            // 1. Fetch monitored, active NAS devices from database
             let targets = match &db_pool {
                 Some(pool) => {
                     #[derive(sqlx::FromRow)]
@@ -49,242 +65,132 @@ pub fn spawn_icmp_pinger(
                     }
 
                     match sqlx::query_as::<_, NasPingRow>(
-                        "SELECT id, nasname, shortname FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_enabled = true"
+                        "SELECT id, nasname, shortname FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_enabled = true",
                     )
                     .fetch_all(pool)
                     .await
                     {
-                        Ok(rows) => {
-                            rows.into_iter().map(|r| PingTarget {
-                                id: r.id,
-                                ip: r.nasname,
-                                short_name: r.shortname.unwrap_or_else(|| "Unknown".to_string()),
-                            }).collect::<Vec<PingTarget>>()
-                        }
+                        Ok(rows) => rows
+                            .into_iter()
+                            .map(|row| PingTarget {
+                                id: row.id,
+                                ip: row.nasname,
+                                short_name: row.shortname.unwrap_or_else(|| "Unknown".to_string()),
+                            })
+                            .collect::<Vec<_>>(),
                         Err(e) => {
-                            error!("[pinger] Failed to query NAS targets from database: {}", e);
+                            error!("[pinger] Failed to query NAS targets: {}", e);
                             Vec::new()
-                        }
+                        },
                     }
                 },
                 None => {
-                    warn!("[pinger] Database pool not available, skipping ping cycle");
+                    warn!("[pinger] Database pool unavailable; skipping ping cycle");
                     Vec::new()
                 },
             };
 
-            if targets.is_empty() {
-                continue;
-            }
-
-            // 2. Perform concurrent pings for all targets
-            let mut futures = Vec::new();
-            for target in targets {
-                let db_clone = db_pool.clone();
-                let cache_clone = cache_client.clone();
-                let hub_clone = websocket_hub.clone();
-
-                futures.push(tokio::spawn(async move {
-                    ping_single_target(target, db_clone, cache_clone, hub_clone).await;
-                }));
-            }
-
-            let _ = futures_util::future::join_all(futures).await;
+            stream::iter(targets)
+                .for_each_concurrent(max_concurrent_targets, |target| {
+                    let db_pool = db_pool.clone();
+                    let cache_client = cache_client.clone();
+                    let persisted_state = Arc::clone(&persisted_state);
+                    async move {
+                        ping_single_target(
+                            target,
+                            db_pool,
+                            cache_client,
+                            persisted_state,
+                            icmp_ttl_secs,
+                        )
+                        .await;
+                    }
+                })
+                .await;
         }
     });
 }
 
-/// Pings a single target NAS device asynchronously.
 async fn ping_single_target(
     target: PingTarget,
     db_pool: Option<PgPool>,
     cache_client: Option<Arc<CacheClient>>,
-    websocket_hub: Arc<WebSocketHub>,
+    persisted_state: Arc<DashMap<i32, PersistedPingState>>,
+    icmp_ttl_secs: usize,
 ) {
-    // [2026-05-26] Codex
-    // CHANGE  : Add -n to ping args and replace elapsed-time fallback with safe warning fallback.
-    // REASON  : Bypasses DNS lookup delay and prevents process/thread scheduling overhead from being reported as network latency.
-    // IMPACT  : Accurate NAS ICMP latency tracking.
-    // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
     let output = Command::new("ping")
-        .args(&["-n", "-c", "1", "-W", "1", &target.ip])
+        .args(["-n", "-c", "1", "-W", "1", &target.ip])
         .output()
         .await;
 
-    let mut latency_ms = None;
     let mut is_online = false;
+    let mut latency_ms = None;
+    let mut reason = Some("icmp_unreachable");
 
-    if let Ok(out) = output {
-        if out.status.success() {
+    match output {
+        Ok(out) if out.status.success() => {
             is_online = true;
+            reason = None;
             let stdout = String::from_utf8_lossy(&out.stdout);
-            // Search for "time=" substring in ping output to extract round-trip duration
             for line in stdout.lines() {
-                if line.contains("time=") {
-                    if let Some(pos) = line.find("time=") {
-                        let time_part = &line[pos + 5..];
-                        let val_str: String = time_part
-                            .chars()
-                            .take_while(|c| c.is_ascii_digit() || *c == '.')
-                            .collect();
-                        if let Ok(val) = val_str.parse::<f64>() {
-                            latency_ms = Some(val);
-                        }
+                if let Some(pos) = line.find("time=") {
+                    let value: String = line[pos + 5..]
+                        .chars()
+                        .take_while(|c| c.is_ascii_digit() || *c == '.')
+                        .collect();
+                    if let Ok(parsed) = value.parse::<f64>() {
+                        latency_ms = Some(parsed);
+                        break;
                     }
                 }
             }
             if latency_ms.is_none() {
-                log::warn!("[pinger] Failed to parse latency from ping output: {:?}", stdout);
-                latency_ms = Some(0.0);
+                reason = Some("icmp_latency_unparseable");
+                warn!("[pinger] Unable to parse ping latency for {}", target.ip);
             }
-        }
+        },
+        Ok(_) => {},
+        Err(e) => {
+            reason = Some("icmp_process_failed");
+            warn!("[pinger] ping process failed for {}: {}", target.ip, e);
+        },
     }
 
-    let lat_val = latency_ms.unwrap_or(0.0);
-    // [DATE: 2026-05-26] [randyhartonosetiawan23@mhs.politala.ac.id]
-    // CHANGE  : Change debug! to info! for pinger.
-    // REASON  : Expose NAS ping updates in standard logs for active monitoring.
-    // IMPACT  : rust_engine service logs.
-    // REF     : none
-    info!(
-        "[pinger] NAS target {} ({}): online={}, latency={:.2}ms",
-        target.short_name, target.ip, is_online, lat_val
+    debug!(
+        "[pinger] target={} ip={} online={} latency_ms={:?}",
+        target.short_name, target.ip, is_online, latency_ms
     );
 
-    // 3. Set latency and status values directly to Redis cache
+    let observed_at = chrono::Utc::now().to_rfc3339();
     if let Some(cache) = &cache_client {
-        // Write to nas:status:{shortname}
-        let status_str = if is_online { "online" } else { "offline" };
-        let latency_str = format!("{:.2}", lat_val);
-
-        let _ = cache
-            .hset(
-                &format!("nas:status:{}", target.short_name),
-                "status",
-                status_str,
-            )
-            .await;
-        let _ = cache
-            .hset(
-                &format!("nas:status:{}", target.short_name),
-                "latency",
-                &latency_str,
-            )
-            .await;
-
-        // Write/Update telemetry:nas:{id}:state JSON
-        let redis_key = format!("telemetry:nas:{}:state", target.id);
-        let mut state_map =
-            if let Ok(Some(existing_val)) = cache.get::<serde_json::Value>(&redis_key).await {
-                existing_val.as_object().cloned().unwrap_or_default()
-            } else {
-                serde_json::Map::new()
-            };
-
-        state_map.insert(
-            "status".to_string(),
-            serde_json::Value::String(status_str.to_string()),
-        );
-        // [2026-05-25] Codex
-        // CHANGE  : Persist ICMP RTT under a dedicated `icmp_latency_ms` key while keeping the legacy mirror.
-        // REASON  : Prevent SNMP telemetry from becoming the source of truth for UI latency; ICMP remains the stable lightweight source.
-        // IMPACT  : Rust pinger Redis state contract, NAS overlay consumers.
-        // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
-        // [2026-05-26] Codex
-        // CHANGE  : Stop overwriting the shared telemetry `last_seen` field from the ping path.
-        // REASON  : `last_seen` is reserved for SNMP telemetry freshness; ping timestamps are already available via WebSocket event timestamp.
-        // IMPACT  : Rust pinger Redis state and NAS telemetry overlay stability.
-        // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
-        state_map.insert("icmp_latency_ms".to_string(), serde_json::json!(lat_val));
-        state_map.insert("latency_ms".to_string(), serde_json::json!(lat_val));
-
-        // Ensure other fields are populated to avoid null warnings on the client UI
-        if !state_map.contains_key("cpu_percent") {
-            state_map.insert("cpu_percent".to_string(), serde_json::json!(0.0));
+        let redis_key = format!("cniap:nas:{{{}}}:icmp", target.id);
+        let state = serde_json::json!({
+            "is_online": is_online,
+            "latency_ms": latency_ms,
+            "last_attempt_at": observed_at,
+            "last_seen": if is_online { Some(observed_at.clone()) } else { None::<String> },
+            "reason": reason,
+        });
+        if let Err(e) = cache.set(&redis_key, &state, icmp_ttl_secs).await {
+            error!(
+                "[pinger] Failed to persist Redis ICMP state for nas_id={}: {}",
+                target.id, e
+            );
         }
-        if !state_map.contains_key("memory_percent") {
-            state_map.insert("memory_percent".to_string(), serde_json::json!(0.0));
-        }
-        if !state_map.contains_key("storage_percent") {
-            state_map.insert("storage_percent".to_string(), serde_json::json!(0.0));
-        }
-        if !state_map.contains_key("cpu_temperature") {
-            state_map.insert("cpu_temperature".to_string(), serde_json::json!(0));
-        }
-        if !state_map.contains_key("uptime_seconds") {
-            state_map.insert("uptime_seconds".to_string(), serde_json::json!(0));
-        }
-        if !state_map.contains_key("traffic_in_bps") {
-            state_map.insert("traffic_in_bps".to_string(), serde_json::json!(0));
-        }
-        if !state_map.contains_key("traffic_out_bps") {
-            state_map.insert("traffic_out_bps".to_string(), serde_json::json!(0));
-        }
-        if !state_map.contains_key("active_sessions") {
-            state_map.insert("active_sessions".to_string(), serde_json::json!(0));
-        }
-
-        // [DATE: 2026-05-26] [randyhartonosetiawan23@mhs.politala.ac.id]
-        // CHANGE  : Log Redis SETEX telemetry write result.
-        // REASON  : Uncover why telemetry:nas:{}:state keys are missing in Redis.
-        // IMPACT  : rust_engine logs and Redis telemetry operations.
-        // REF     : none
-        match cache.set(&redis_key, &state_map, 900).await {
-            Ok(_) => {
-                info!("[pinger] Successfully updated telemetry key {} in Redis", redis_key);
-            }
-            Err(e) => {
-                error!("[pinger] Failed to set telemetry key {} in Redis: {:?}", redis_key, e);
-            }
-        }
-
-        // Broadcast telemetry changes directly to Next.js clients via WebSocket
-        let traffic_in = state_map
-            .get("traffic_in_bps")
-            .and_then(|v| v.as_i64())
-            .unwrap_or(0);
-        let traffic_out = state_map
-            .get("traffic_out_bps")
-            .and_then(|v| v.as_i64())
-            .unwrap_or(0);
-        let cpu = state_map
-            .get("cpu_percent")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.0);
-        let mem = state_map
-            .get("memory_percent")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.0);
-        let active_sess = state_map
-            .get("active_sessions")
-            .and_then(|v| v.as_i64())
-            .unwrap_or(0) as i32;
-        let interfaces = state_map.get("interfaces").cloned();
-        let uptime = state_map
-            .get("uptime_seconds")
-            .and_then(|v| v.as_i64())
-            .unwrap_or(0);
-
-        broadcast_nas_status_change(
-            &websocket_hub,
-            target.id,
-            &target.ip,
-            &target.short_name,
-            status_str,
-            traffic_in,
-            traffic_out,
-            cpu,
-            mem,
-            active_sess,
-            lat_val,
-            interfaces,
-            uptime,
-        );
     }
 
-    // 4. Update TimescaleDB device_status table
+    let should_persist = persisted_state
+        .get(&target.id)
+        .map(|state| {
+            state.is_online != is_online || state.persisted_at.elapsed() >= DB_STATUS_HEARTBEAT
+        })
+        .unwrap_or(true);
+    if !should_persist {
+        return;
+    }
+
     if let Some(pool) = &db_pool {
-        let res = sqlx::query(
+        let result = sqlx::query(
             r#"
             INSERT INTO device_status (nas_id, is_online, latency_ms, updated_at)
             VALUES ($1, $2, $3, NOW())
@@ -296,15 +202,24 @@ async fn ping_single_target(
         )
         .bind(target.id)
         .bind(is_online)
-        .bind(lat_val as f32)
+        .bind(latency_ms.map(|value| value as f32))
         .execute(pool)
         .await;
 
-        if let Err(e) = res {
-            error!(
-                "[pinger] Failed to update device_status database table for nas_id {}: {}",
+        match result {
+            Ok(_) => {
+                persisted_state.insert(
+                    target.id,
+                    PersistedPingState {
+                        is_online,
+                        persisted_at: Instant::now(),
+                    },
+                );
+            },
+            Err(e) => error!(
+                "[pinger] Failed to update device_status for nas_id={}: {}",
                 target.id, e
-            );
+            ),
         }
     }
 }

@@ -55,11 +55,16 @@ interface NasMonitoringPanelProps {
 export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
     if (!nas) return null;
 
-    const cpuUsage = nas.cpu_percent || 0;
-    const cpuTemp = nas.cpu_temperature || 0;
-    const memUsage = nas.memory_percent || 0;
-    const storageUsage = nas.storage_percent || 0;
-    const latency = nas.latency_ms || 0;
+    // [2026-05-31] Codex
+    // CHANGE  : Preserve nullable telemetry instead of coercing missing samples to zero.
+    // REASON  : An unavailable SNMP OID or ICMP sample must remain distinguishable from a measured zero.
+    // IMPACT  : NAS monitoring panel accuracy.
+    // REF     : NAS-TELEMETRY-ACCURACY
+    const cpuUsage = nas.cpu_percent;
+    const cpuTemp = nas.cpu_temperature;
+    const memUsage = nas.memory_percent;
+    const storageUsage = nas.storage_percent;
+    const latency = nas.latency_ms;
     const uptime = nas.uptime_human || "N/A";
 
     return (
@@ -78,31 +83,31 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <IndustrialMetricCard
                         title="CPU Compute"
-                        value={`${cpuUsage.toFixed(1)}%`}
-                        subValue={cpuTemp > 0 ? `${cpuTemp.toFixed(1)}°C Core Thermal` : "No Thermal Data"}
+                        value={typeof cpuUsage === 'number' ? `${cpuUsage.toFixed(1)}%` : "No Data"}
+                        subValue={typeof cpuTemp === 'number' ? `${cpuTemp.toFixed(1)}°C Core Thermal` : "No Thermal Data"}
                         icon={<IconActivity size={16} />}
-                        color={cpuUsage > 80 || cpuTemp > 75 ? "danger" : (cpuUsage > 60 || cpuTemp > 65) ? "warning" : "neutral"}
+                        color={(cpuUsage ?? 0) > 80 || (cpuTemp ?? 0) > 75 ? "danger" : (cpuUsage ?? 0) > 60 || (cpuTemp ?? 0) > 65 ? "warning" : "neutral"}
                     />
                     <IndustrialMetricCard
                         title="Memory Heap"
-                        value={`${memUsage.toFixed(1)}%`}
+                        value={typeof memUsage === 'number' ? `${memUsage.toFixed(1)}%` : "No Data"}
                         subValue="RAM Usage"
                         icon={<IconDatabase size={16} />}
-                        color={memUsage > 90 ? "danger" : memUsage > 75 ? "warning" : "info"}
+                        color={(memUsage ?? 0) > 90 ? "danger" : (memUsage ?? 0) > 75 ? "warning" : "info"}
                     />
                     <IndustrialMetricCard
                         title="Storage Disk"
-                        value={`${storageUsage.toFixed(1)}%`}
+                        value={typeof storageUsage === 'number' ? `${storageUsage.toFixed(1)}%` : "No Data"}
                         subValue={nas.storage_size_bytes ? `${(nas.storage_size_bytes / (1024**3)).toFixed(1)} GB Total` : "Disk Usage"}
                         icon={<IconDatabase size={16} />}
-                        color={storageUsage > 90 ? "danger" : storageUsage > 75 ? "warning" : "neutral"}
+                        color={(storageUsage ?? 0) > 90 ? "danger" : (storageUsage ?? 0) > 75 ? "warning" : "neutral"}
                     />
                     <IndustrialMetricCard
                         title="Network Delay"
-                        value={`${latency.toFixed(1)}ms`}
+                        value={typeof latency === 'number' ? `${latency.toFixed(1)}ms` : "No Data"}
                         subValue="MS Latency"
                         icon={<IconBolt size={16} />}
-                        color={latency > 100 ? "warning" : "success"}
+                        color={(latency ?? 0) > 100 ? "warning" : "success"}
                     />
                 </div>
             </div>
@@ -169,7 +174,7 @@ export function NasMonitoringPanel({ nas }: NasMonitoringPanelProps) {
                     </p>
                     <p className="text-[10px] text-zinc-500 mt-2">
                         {nas.has_secret 
-                            ? "Shared secret is configured and encrypted." 
+                            ? "Shared secret is configured."
                             : "Shared secret is missing or insecure."}
                     </p>
                 </Card>

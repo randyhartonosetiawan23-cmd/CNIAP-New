@@ -140,15 +140,26 @@ class CoAResultConsumer:
             ):
                 outcome = "timeout" if "timeout" in error.lower() else "failed"
 
-            async with get_async_session() as session:
-                await radius_coa_service.update_request_outcome(
-                    session=session,
-                    request_id=task_id,
-                    outcome=outcome,
-                    latency_ms=latency_ms,
-                    error_message=error,
-                )
-                await session.commit()
+            # [2026-05-26] Codex
+            # CHANGE  : Introduce retry loop with new session instantiation for updating CoA request outcome.
+            # REASON  : Fix distributed race condition where the background Go engine CoA response arrives and is processed before the HTTP API thread commits the CoAAudit record to the database.
+            # IMPACT  : Eliminate false-positive 'radius.coa.audit_not_found' warnings and prevent audits from getting stuck in 'SENT' status.
+            # REF     : COA-AUDIT-RACE-CONDITION
+            updated = False
+            for attempt in range(3):
+                async with get_async_session() as session:
+                    updated = await radius_coa_service.update_request_outcome(
+                        session=session,
+                        request_id=task_id,
+                        outcome=outcome,
+                        latency_ms=latency_ms,
+                        error_message=error,
+                    )
+                    if updated:
+                        await session.commit()
+                        break
+                if attempt < 2:
+                    await asyncio.sleep(0.1)  # 100ms / 0.1s delay to let HTTP thread commit
 
             logger.info(
                 "coa_result_consumer.processed",

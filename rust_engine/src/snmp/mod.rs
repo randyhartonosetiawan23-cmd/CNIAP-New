@@ -1410,47 +1410,22 @@ impl SnmpPollerEngine {
             }
         }
 
-        // [LEGACY COMPAT] Support existing Heartbeat logic
-        let cpu_dyn = snmp_results
-            .get("cpu_load")
-            .map(|&v| v as f64)
-            .unwrap_or(0.0);
-        let mem_used = snmp_results
+        // [2026-05-31] Codex
+        // CHANGE  : Keep absent SNMP OID samples nullable instead of synthesizing zero utilization.
+        // REASON  : A missing vendor OID is not equivalent to a measured zero and must remain visible to operators.
+        // IMPACT  : Rust SNMP state accuracy and NAS no-data presentation.
+        // REF     : NAS-TELEMETRY-ACCURACY
+        let cpu_dyn = snmp_results.get("cpu_load").map(|&value| value as f64);
+        let mem_dyn = snmp_results
             .get("memory_used")
-            .map(|&v| v as f64)
-            .unwrap_or(0.0);
-        // [2026-05-26] Codex
-        // CHANGE  : Stop inventing memory totals when SNMP OID data is missing.
-        // REASON  : Missing OIDs must produce honest no-data/zero utilization instead of plausible fake percentages.
-        // IMPACT  : NAS memory utilization telemetry validity.
-        // REF     : NAS-RUST-SNMP-STABILITY
-        let mem_total = snmp_results
-            .get("memory_total")
-            .map(|&v| v as f64)
-            .unwrap_or(0.0);
-        let mem_dyn = if mem_total > 0.0 {
-            (mem_used / mem_total) * 100.0
-        } else {
-            0.0
-        };
-        let storage_used = snmp_results
+            .zip(snmp_results.get("memory_total"))
+            .filter(|(_, total)| **total > 0)
+            .map(|(used, total)| (*used as f64 / *total as f64) * 100.0);
+        let storage_dyn = snmp_results
             .get("storage_used")
-            .map(|&v| v as f64)
-            .unwrap_or(0.0);
-        // [2026-05-26] Codex
-        // CHANGE  : Stop inventing storage totals when SNMP OID data is missing.
-        // REASON  : Storage utilization must be based on actual SNMP samples only.
-        // IMPACT  : NAS storage utilization telemetry validity.
-        // REF     : NAS-RUST-SNMP-STABILITY
-        let storage_total = snmp_results
-            .get("storage_total")
-            .map(|&v| v as f64)
-            .unwrap_or(0.0);
-        let storage_dyn = if storage_total > 0.0 {
-            (storage_used / storage_total) * 100.0
-        } else {
-            0.0
-        };
+            .zip(snmp_results.get("storage_total"))
+            .filter(|(_, total)| **total > 0)
+            .map(|(used, total)| (*used as f64 / *total as f64) * 100.0);
         let mut cpu_temp = snmp_results.get("temperature").map(|&v| v as i32);
         if let Some(t) = cpu_temp {
             if t > 200 {
@@ -1464,16 +1439,21 @@ impl SnmpPollerEngine {
         let mut interfaces: Vec<InterfaceMetric> = Vec::new();
 
         if let Some(cache) = &cache_client {
-            let flows_key = format!("telemetry:nas:{}:flows", target.id);
+            let flows_key = format!("cniap:nas:{{{}}}:flow", target.id);
             if let Ok(Some(rx_str)) = cache.hget(&flows_key, "traffic_in_bps").await {
                 total_rx = rx_str.parse().unwrap_or(0);
             }
             if let Ok(Some(tx_str)) = cache.hget(&flows_key, "traffic_out_bps").await {
                 total_tx = tx_str.parse().unwrap_or(0);
             }
-            let sessions_key = format!("telemetry:nas:{}:sessions", target.ip);
-            if let Ok(Some(val)) = cache.get::<i64>(&sessions_key).await {
-                active_sessions = val;
+            let radius_key = format!("cniap:nas:{{{}}}:radius", target.id);
+            if let Ok(Some(value)) = cache.hget(&radius_key, "active_sessions").await {
+                active_sessions = value.parse().unwrap_or(0);
+            } else {
+                let sessions_key = format!("telemetry:nas:{}:sessions", target.ip);
+                if let Ok(Some(value)) = cache.get::<i64>(&sessions_key).await {
+                    active_sessions = value;
+                }
             }
             let ifaces_key = format!("telemetry:nas:{}:interfaces", target.ip);
             if let Ok(Some(val)) = cache.get::<Vec<InterfaceMetric>>(&ifaces_key).await {
@@ -1532,10 +1512,14 @@ impl SnmpPollerEngine {
             .insert(target.ip.to_string(), new_metrics.clone());
 
         if let Some(cache) = &cache_client {
-            let redis_key = format!("telemetry:nas:{}:state", target.id);
+            // [2026-05-31] Codex
+            // CHANGE  : Give the SNMP poller sole ownership of a namespaced channel key.
+            // REASON  : ICMP, SNMP, and accounting writers must not overwrite each other's state.
+            // IMPACT  : Rust SNMP Redis writes and backend compatibility reads.
+            // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+            let redis_key = format!("cniap:nas:{{{}}}:snmp", target.id);
             let status_map = serde_json::json!({
                 "status": if snmp_active { "online" } else { "snmp_unavailable" },
-                "is_online": snmp_active,
                 "is_snmp_active": snmp_active,
                 "telemetry_state": if snmp_active { "healthy" } else { "inactive" },
                 "reason": snmp_reason,
@@ -1557,7 +1541,12 @@ impl SnmpPollerEngine {
                 "active_sessions": active_sessions,
                 "interfaces": interfaces.clone(),
             });
-            let _ = cache.set(&redis_key, &status_map, 900).await;
+            if let Err(e) = cache.set(&redis_key, &status_map, 900).await {
+                warn!(
+                    "[snmp_poller] Failed to persist Redis state for nas_id={}: {}",
+                    target.id, e
+                );
+            }
         }
 
         // [2026-05-26] Codex
@@ -1566,44 +1555,69 @@ impl SnmpPollerEngine {
         // IMPACT  : device_status freshness, WebSocket NAS status, and stale SNMP UI behavior.
         // REF     : NAS-RUST-SNMP-STABILITY
         if snmp_active {
+            let update = TelemetryUpdate {
+                nas_id: Some(target.id.to_string()),
+                nas_ip: Some(target.ip.to_string()),
+                zabbix_host_id: format!("host_{}", target.ip),
+                last_seen: poll_seen_at.clone(),
+                is_online: true,
+                cpu_percent: cpu_dyn.unwrap_or(0.0),
+                memory_percent: mem_dyn.unwrap_or(0.0),
+                cpu_temperature: cpu_temp.unwrap_or(0) as f64,
+                traffic_in_bps: total_rx,
+                traffic_out_bps: total_tx,
+                latency_ms: 0.0,
+                uptime_seconds: new_metrics.uptime_seconds as i64,
+                mac_address: mac_val,
+                model: model_val,
+                firmware_version: fw_val,
+                vendor: vendor_val,
+                packets_in: 0,
+                packets_out: 0,
+                speed_in: 0,
+                speed_out: 0,
+                active_sessions,
+                interfaces: Some(interfaces.clone()),
+            };
+
+            let realtime_update = serde_json::json!({
+                "nas_id": target.id.to_string(),
+                "nas_ip": target.ip,
+                "last_seen": poll_seen_at,
+                "is_snmp_active": true,
+                "cpu_percent": cpu_dyn,
+                "memory_percent": mem_dyn,
+                "cpu_temperature": cpu_temp,
+                "traffic_in_bps": total_rx,
+                "traffic_out_bps": total_tx,
+                "uptime_seconds": new_metrics.uptime_seconds,
+                "active_sessions": active_sessions,
+                "interfaces": interfaces,
+            });
+
+            // [2026-05-31] Codex
+            // CHANGE  : Publish nullable NATS telemetry independently from the optional RabbitMQ compatibility path.
+            // REASON  : Disabling legacy RabbitMQ must not disable realtime fan-out, and missing OIDs must not become zeros in WebSocket data.
+            // IMPACT  : Rust SNMP NATS delivery and RabbitMQ rollback behavior.
+            // REF     : NAS-RUST-TELEMETRY-CUTOVER
             if let Some(queue) = &queue_client {
-                let update = TelemetryUpdate {
-                    nas_id: Some(target.id.to_string()),
-                    nas_ip: Some(target.ip.to_string()),
-                    zabbix_host_id: format!("host_{}", target.ip),
-                    last_seen: poll_seen_at.clone(),
-                    is_online: true,
-                    cpu_percent: cpu_dyn,
-                    memory_percent: mem_dyn,
-                    cpu_temperature: cpu_temp.unwrap_or(0) as f64,
-                    traffic_in_bps: total_rx,
-                    traffic_out_bps: total_tx,
-                    // [2026-05-25] Codex
-                    // CHANGE  : Keep the SNMP telemetry payload latency-neutral.
-                    // REASON  : Latency must stay anchored to ICMP RTT; SNMP poll timing is diagnostic only.
-                    // IMPACT  : RabbitMQ/NATS telemetry payload contract.
-                    // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
-                    latency_ms: 0.0,
-                    uptime_seconds: new_metrics.uptime_seconds as i64,
-                    mac_address: mac_val,
-                    model: model_val,
-                    firmware_version: fw_val,
-                    vendor: vendor_val,
-                    packets_in: 0,
-                    packets_out: 0,
-                    speed_in: 10_000_000_000,
-                    speed_out: 10_000_000_000,
-                    active_sessions,
-                    interfaces: Some(interfaces),
-                };
-
-                let _ = queue
+                if let Err(e) = queue
                     .publish("go.telemetry.nas.update", "telemetry_update", &update)
-                    .await;
-
-                if let Some(nats) = &nats_client {
-                    let nats_subject = format!("telemetry.nas.{}.update", target.id);
-                    let _ = nats.publish(&nats_subject, &update).await;
+                    .await
+                {
+                    warn!(
+                        "[snmp_poller] RabbitMQ compatibility publish failed for nas_id={}: {}",
+                        target.id, e
+                    );
+                }
+            }
+            if let Some(nats) = &nats_client {
+                let nats_subject = format!("telemetry.nas.{}.update", target.id);
+                if let Err(e) = nats.publish(&nats_subject, &realtime_update).await {
+                    warn!(
+                        "[snmp_poller] NATS publish failed for nas_id={}: {}",
+                        target.id, e
+                    );
                 }
             }
         }
@@ -1615,7 +1629,6 @@ pub struct SnmpTrapReceiverEngine {
     port: u16,
     state: SnmpEngineState,
     cache_client: Option<Arc<CacheClient>>,
-    queue_client: Option<QueueClient>,
     nats_client: Option<crate::queue::NatsClient>,
 }
 
@@ -1624,14 +1637,12 @@ impl SnmpTrapReceiverEngine {
         port: u16,
         state: SnmpEngineState,
         cache_client: Option<Arc<CacheClient>>,
-        queue_client: Option<QueueClient>,
         nats_client: Option<crate::queue::NatsClient>,
     ) -> Self {
         Self {
             port,
             state,
             cache_client,
-            queue_client,
             nats_client,
         }
     }
@@ -1707,59 +1718,32 @@ impl SnmpTrapReceiverEngine {
                             .asset_metrics
                             .insert(ip_str.clone(), final_metrics);
 
-                        // Dispatch to memory caches
+                        // [2026-05-31] Codex
+                        // CHANGE  : Persist and publish sparse trap facts only.
+                        // REASON  : Trap packets do not measure CPU, memory, bandwidth, ICMP RTT, or online status.
+                        // IMPACT  : Rust trap Redis state and NATS payload accuracy.
+                        // REF     : NAS-TELEMETRY-ACCURACY
+                        let observed_at = chrono::Utc::now().to_rfc3339();
+                        let trap_event = serde_json::json!({
+                            "nas_id": nas_id_opt,
+                            "nas_ip": ip_str,
+                            "observed_at": observed_at,
+                            "trap_received": true,
+                            "link_status": if parsed_metrics.link_status_up { "up" } else { "down" },
+                        });
                         if let Some(cache) = &self.cache_client {
-                            let redis_key = format!("telemetry:nas:{}:state", ip_str);
-                            let status_map = serde_json::json!({
-                                "status": "online",
-                                "last_seen": chrono::Utc::now().to_rfc3339(),
-                                "trap_received": true,
-                                "link_status": if parsed_metrics.link_status_up { "up" } else { "down" }
-                            });
-                            let _ = cache.set(&redis_key, &status_map, 900).await;
+                            let redis_key = format!("cniap:nas:{{{}}}:snmp:trap", ip_str);
+                            if let Err(e) = cache.set(&redis_key, &trap_event, 900).await {
+                                warn!(
+                                    "[snmp_trap] Failed to persist trap state for {}: {}",
+                                    ip_str, e
+                                );
+                            }
                         }
-
-                        // Dispatch sparse physical database payload updates
-                        if let Some(queue) = &self.queue_client {
-                            let update = TelemetryUpdate {
-                                nas_id: nas_id_opt.clone(),
-                                nas_ip: Some(ip_str.clone()),
-                                zabbix_host_id: format!("host_{}", ip_str),
-                                last_seen: chrono::Utc::now().to_rfc3339(),
-                                is_online: true,
-                                cpu_percent: 20.0,
-                                memory_percent: 30.0,
-                                cpu_temperature: 0.0,
-                                traffic_in_bps: 0,
-                                traffic_out_bps: 0,
-                                // [2026-05-25] Codex
-                                // CHANGE  : Keep trap-derived telemetry latency-neutral as well.
-                                // REASON  : Traps do not represent ICMP RTT and should not overwrite the shared UI latency field.
-                                // IMPACT  : Trap receiver telemetry payloads.
-                                // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
-                                latency_ms: 0.0,
-                                uptime_seconds: parsed_metrics.uptime_seconds as i64,
-                                mac_address: None,
-                                model: None,
-                                firmware_version: None,
-                                vendor: None,
-                                packets_in: 0,
-                                packets_out: 0,
-                                speed_in: 1_000_000_000,
-                                speed_out: 1_000_000_000,
-                                active_sessions: 0,
-                                interfaces: None,
-                            };
-
-                            // [LEGACY] RabbitMQ path
-                            let _ = queue
-                                .publish("go.telemetry.nas.update", "telemetry_update", &update)
-                                .await;
-
-                            // [MODERN] NATS Jetstream path
-                            if let Some(nats) = &self.nats_client {
-                                let nats_subject = format!("telemetry.nas.{}.trap", ip_str);
-                                let _ = nats.publish(&nats_subject, &update).await;
+                        if let Some(nats) = &self.nats_client {
+                            let nats_subject = format!("telemetry.nas.{}.trap", ip_str);
+                            if let Err(e) = nats.publish(&nats_subject, &trap_event).await {
+                                warn!("[snmp_trap] NATS publish failed for {}: {}", ip_str, e);
                             }
                         }
                     }

@@ -229,18 +229,26 @@ impl NetflowService {
                         nc.lookup_addr(&source.ip())
                     } else if let Some(ref redis) = self.cache_client {
                         // Degraded fallback (no local cache): Redis GET per-flow
-                        let key = format!("nas:lookup:ip:{}", source.ip());
-                        match redis.get::<i32>(&key).await {
-                            Ok(v) => v,
-                            Err(e) => {
-                                tracing::warn!(
+                        let lookup_keys = [
+                            format!("cniap:nas:lookup:ip:{}", source.ip()),
+                            format!("nas:lookup:ip:{}", source.ip()),
+                        ];
+                        let mut resolved = None;
+                        for key in lookup_keys {
+                            match redis.get::<i32>(&key).await {
+                                Ok(Some(nas_id)) => {
+                                    resolved = Some(nas_id);
+                                    break;
+                                },
+                                Ok(None) => {},
+                                Err(e) => tracing::warn!(
                                     "[netflow] Redis fallback error for {}: {:?}",
                                     source.ip(),
                                     e
-                                );
-                                None
-                            },
+                                ),
+                            }
                         }
+                        resolved
                     } else {
                         None
                     };

@@ -76,25 +76,29 @@ class RadiusCoAService:
             )
             queue = "go.coa.generic"
 
-        audit_entry: CoAAudit | None = None
-
-        # [AUDIT] Record the attempt before publishing
-        if session and username:
-            audit_entry = CoAAudit(
-                username=username,
-                nas_ip=nas_ip,
-                request_type=request_type,
-                attributes=attributes
-                if isinstance(attributes, dict)
-                else {"list": attributes},
-                status=CoAStatus.SENT,
-                request_id=task_id,
-            )
-            session.add(audit_entry)
+        # [2026-05-26] Codex
+        # CHANGE  : Use dedicated, short-lived database session for CoAAudit insertions and updates.
+        # REASON  : Prevent race condition where Go Engine returns CoA results before the caller's main API transaction is committed, resulting in audit records stuck in 'SENT' status.
+        # IMPACT  : Guarantees that audit records are committed to PostgreSQL BEFORE messaging publish, ensuring background workers can always find them.
+        # REF     : COA-AUDIT-COMMIT-BEFORE-PUBLISH
+        if username:
+            from app.core.db import get_async_session
             try:
-                await session.flush()
+                async with get_async_session() as audit_session:
+                    audit_entry = CoAAudit(
+                        username=username,
+                        nas_ip=nas_ip,
+                        request_type=request_type,
+                        attributes=attributes
+                        if isinstance(attributes, dict)
+                        else {"list": attributes},
+                        status=CoAStatus.SENT,
+                        request_id=task_id,
+                    )
+                    audit_session.add(audit_entry)
+                    await audit_session.commit()
             except Exception:
-                logger.warning("radius.coa.audit_flush_failed")
+                logger.exception("radius.coa.audit_insert_failed")
 
         logger.info(
             "radius.coa.publish",
@@ -107,12 +111,18 @@ class RadiusCoAService:
             await send_to_go_engine(queue=queue, message=message)
             return True
         except Exception as e:
-            if session and audit_entry is not None:
-                audit_entry.status = CoAStatus.FAILED
-                audit_entry.error_message = str(e)
-                audit_entry.updated_at = datetime.now(UTC)
+            if username:
+                from app.core.db import get_async_session
                 try:
-                    await session.flush()
+                    async with get_async_session() as audit_session:
+                        stmt = select(CoAAudit).where(CoAAudit.request_id == task_id)
+                        res = await audit_session.execute(stmt)
+                        audit = res.scalars().first()
+                        if audit:
+                            audit.status = CoAStatus.FAILED
+                            audit.error_message = str(e)
+                            audit.updated_at = datetime.now(UTC)
+                            await audit_session.commit()
                 except Exception:
                     logger.warning("radius.coa.audit_update_failed")
             logger.exception("radius.coa.publish_failed", error=str(e))

@@ -57,7 +57,7 @@ Kueri SNMP berinterval santai (5m) oleh subsistem Rust baru ditujukan secara eks
 
 1.  **Modul Rust Engine (`rust_engine/src/snmp/mod.rs`)**:
     *   Mendefinisikan kerangka *zero-copy codec*, `SnmpPollerEngine`, dan `SnmpTrapReceiverEngine` yang dilengkapi perisai deduplikasi memori serempak (`last_flushed_time` dan `trap_debounce_guard` via `DashMap`) untuk memotong akses tulis fisik berlebih ke *hard disk*.
-    *   Telah terverifikasi melalui kompilasi statis dengan hasil **Exit Code 0 tanpa peringatan tunggal (*Zero-Warning Standard*)**.
+    *   Diverifikasi melalui `cargo check`. Pada 31 Mei 2026 masih ada satu warning lama untuk method `NasIpCache::len` yang belum digunakan; dokumen tidak mengklaim zero-warning sampai warning tersebut diselesaikan secara terpisah.
 2.  **Konfigurasi Parameter (`rust_engine/src/config.rs`)**:
     *   Mendukung penyesuaian kustom melalui variabel lingkungan `SNMP_TRAP_PORT` dan `SNMP_POLLER_INTERVAL_SECS`.
 3.  **Catatan Rujukan Historis**:
@@ -84,3 +84,25 @@ Melalui penelusuran log peladen mendalam, terdeteksi bahwa *thread* konsumsi tel
 **Akar Masalah (*Root Cause*) & Solusi**:
 1.  **Inkonsistensi Kontrak Antarmuka**: Peladen Go Engine mengirimkan deret antarmuka jaringan yang ditemukan tanpa menyertakan properti `index`, sementara struktur mentah `InterfaceMetric` pada Rust Engine (`rust_engine/src/models.rs`) mengharuskan ketersediaan properti tersebut secara ketat, menyebabkan penolakan instan dan hilangnya seluruh paket metrik perangkat per siklus 5 detik.
 2.  **Tindakan Pembenahan**: Kami telah menanamkan anotasi `#[serde(default)]` secara eksplisit pada properti `index` di dalam struktur `InterfaceMetric`. Sistem kini menerima muatan dengan mulus tanpa membuang paket (*zero payload dropping*), memastikan seluruh detak metrik antarmuka masuk sempurna ke basis data riil TimescaleDB.
+
+
+---
+
+## 7. Koreksi Implementasi Terverifikasi (31 Mei 2026)
+
+```text
+# [2026-05-31] Codex
+# CHANGE  : Menetapkan ownership Redis DB0 per channel dan bounded scheduling untuk NAS telemetry.
+# REASON  : Mengurangi process burst, write amplification, race antar-writer, dan telemetry palsu pada host penelitian terbatas.
+# IMPACT  : Rust SNMP/ICMP/accounting/flow, backend NAS overlay, NATS, dan frontend NAS.
+# REF     : NAS-RESOURCE-OPTIMIZATION
+```
+
+- Rust SNMP asset heartbeat default adalah `300s`; SNMP `v1`, `v2c`, dan `v3 authPriv` tetap didukung sesuai konfigurasi NAS yang sudah ada.
+- ICMP dipisahkan ke `cniap:nas:{<id>}:icmp`, berjalan default `30s` dengan concurrency default `16`, dan write DB didebounce menjadi perubahan status atau heartbeat `300s`.
+- SNMP, flow, dan RADIUS memakai key DB0 terpisah: `:snmp`, `:flow`, dan `:radius`. Backend membaca namespace baru terlebih dahulu sambil mempertahankan fallback key lama selama DEV/staging.
+- Startup backend DEV merekonsiliasi lookup canonical DB0 untuk inventory lama dengan jalur lookup-only; tidak ada overwrite telemetry realtime, metadata SNMP, atau RPC eksternal.
+- NATS SNMP tidak lagi bergantung pada aktivasi RabbitMQ legacy. Trap hanya mempublikasikan fakta yang benar-benar teramati tanpa metrik buatan.
+- Go tetap memiliki SNMP untuk kebutuhan topology LLDP/control-plane yang terpisah; keputusan ini hanya memindahkan polling telemetry NAS ke Rust.
+- [NEEDS VERIFICATION] Hypertable `nas_interface_telemetry` dan endpoint baca sudah ada, tetapi writer historis IF-counter Rust belum lengkap. Jangan menyatakan analitik port aktif penuh sebelum writer delta, rollover handling, dan staging test selesai.
+- [NEEDS VERIFICATION] DEV compose masih memakai Redis standalone. Namespace DB0 sudah disiapkan untuk Cluster, tetapi client wiring Redis Cluster production tetap harus diverifikasi di staging.

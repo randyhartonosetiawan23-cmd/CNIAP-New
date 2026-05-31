@@ -813,7 +813,7 @@ post-auth {
 	monthlycounter
 
 	# 2026-05-26 / Add Dynamic QoS Attribute Filtering / Prevent RouterOS 'wrong attributes' reject by dynamically matching NAS vendor / FreeRADIUS Access-Accept post-auth phase / none
-	if ("%{sql: SELECT type FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}" == "MIKROTIK") {
+	if ("%{sql: SELECT LOWER(type) FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}" == "mikrotik") {
 		# Convert custom CNIAP attribute to standard Mikrotik-Rate-Limit
 		if (reply:CNIAP-MikroTik-Rate-Limit) {
 			update reply {
@@ -831,17 +831,38 @@ post-auth {
 			&ChilliSpot-Bandwidth-Max-Up !* ANY
 		}
 	}
-	elsif ("%{sql: SELECT type FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}" == "WISPR" || "%{sql: SELECT type FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}" == "GENERIC") {
-		# Strip MikroTik and other vendor QoS attributes for generic APs
+	elsif ("%{sql: SELECT LOWER(type) FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}" == "cisco" || "%{sql: SELECT LOWER(type) FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}" == "juniper" || "%{sql: SELECT LOWER(type) FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}" == "huawei" || "%{sql: SELECT LOWER(type) FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}" == "fortinet") {
+		# Strip all vendor QoS attributes for security routers/firewalls to prevent errors
 		update reply {
 			&CNIAP-MikroTik-Rate-Limit !* ANY
 			&Mikrotik-Rate-Limit !* ANY
+			&Mikrotik-Total-Limit !* ANY
+			&Mikrotik-Address-List !* ANY
+			&Mikrotik-Group !* ANY
+			&WISPr-Bandwidth-Max-Down !* ANY
+			&WISPr-Bandwidth-Max-Up !* ANY
 			&Ascend-Data-Rate !* ANY
 			&Ascend-Xmit-Rate !* ANY
 			&ChilliSpot-Bandwidth-Max-Down !* ANY
 			&ChilliSpot-Bandwidth-Max-Up !* ANY
 		}
 	}
+	else {
+		# Default AP / Generic Switch behavior (Ubiquiti, Ruijie, TP-Link, Aruba, etc.): Keep WISPr, strip others
+		update reply {
+			&CNIAP-MikroTik-Rate-Limit !* ANY
+			&Mikrotik-Rate-Limit !* ANY
+			&Mikrotik-Total-Limit !* ANY
+			&Mikrotik-Address-List !* ANY
+			&Mikrotik-Group !* ANY
+			&Ascend-Data-Rate !* ANY
+			&Ascend-Xmit-Rate !* ANY
+			&ChilliSpot-Bandwidth-Max-Down !* ANY
+			&ChilliSpot-Bandwidth-Max-Up !* ANY
+		}
+	}
+
+
 
 
 	#

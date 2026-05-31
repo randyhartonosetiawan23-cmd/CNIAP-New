@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import asyncio
 import nats
 from nats.js import JetStreamContext
 from structlog import get_logger
@@ -24,33 +25,41 @@ class NatsManager:
         self.nc: nats.NATS | None = None
         self.js: JetStreamContext | None = None
         self._connected = False
+        self._connect_lock = asyncio.Lock()
 
-    async def connect(self) -> None:
-        """Connect to NATS and initialize Jetstream context."""
+    async def _ensure_connected(self) -> None:
         if self._connected and self.nc and self.nc.is_connected:
             return
 
-        try:
-            token = settings.NATS_TOKEN.get_secret_value() if settings.NATS_TOKEN else None
+        async with self._connect_lock:
+            if self._connected and self.nc and self.nc.is_connected:
+                return
 
-            self.nc = await nats.connect(
-                servers=[settings.NATS_URL],
-                token=token,
-                connect_timeout=settings.NATS_CONNECT_TIMEOUT,
-                reconnect_time_wait=settings.NATS_RECONNECT_WAIT,
-                max_reconnect_attempts=settings.NATS_MAX_RECONNECT_ATTEMPTS,
-                name="cniap-backend",
-            )
+            try:
+                token = settings.NATS_TOKEN.get_secret_value() if settings.NATS_TOKEN else None
 
-            # Initialize Jetstream
-            self.js = self.nc.jetstream()
-            self._connected = True
-            logger.info("nats.connected", url=settings.NATS_URL)
+                self.nc = await nats.connect(
+                    servers=[settings.NATS_URL],
+                    token=token,
+                    connect_timeout=settings.NATS_CONNECT_TIMEOUT,
+                    reconnect_time_wait=settings.NATS_RECONNECT_WAIT,
+                    max_reconnect_attempts=settings.NATS_MAX_RECONNECT_ATTEMPTS,
+                    name="cniap-backend",
+                )
 
-        except Exception:
-            logger.exception("nats.connection_failed", url=settings.NATS_URL)
-            self._connected = False
-            raise
+                # Initialize Jetstream
+                self.js = self.nc.jetstream()
+                self._connected = True
+                logger.info("nats.connected", url=settings.NATS_URL)
+
+            except Exception:
+                logger.exception("nats.connection_failed", url=settings.NATS_URL)
+                self._connected = False
+                raise
+
+    async def connect(self) -> None:
+        """Connect to NATS and initialize Jetstream context."""
+        await self._ensure_connected()
 
     async def disconnect(self) -> None:
         """Gracefully close NATS connection."""
@@ -61,19 +70,23 @@ class NatsManager:
 
     async def publish(self, subject: str, data: bytes) -> None:
         """Publish message to a NATS subject (Core NATS)."""
-        if not self.nc:
-            await self.connect()
+        await self._ensure_connected()
 
         if self.nc:
             await self.nc.publish(subject, data)
 
-    async def subscribe(self, subject: str, cb: Any) -> None:
-        """Subscribe to a NATS subject (Core NATS)."""
-        if not self.nc:
-            await self.connect()
+    async def subscribe(self, subject: str, cb: Any) -> Any:
+        """Subscribe to a NATS subject (Core NATS) and return its lifecycle handle."""
+        # [2026-05-31] Codex
+        # CHANGE  : Return the Core NATS subscription handle.
+        # REASON  : Consumers must unsubscribe cleanly during shutdown or reconnect.
+        # IMPACT  : Backend NATS telemetry consumer lifecycle.
+        # REF     : NAS-RUST-TELEMETRY-CUTOVER
+        await self._ensure_connected()
 
         if self.nc:
-            await self.nc.subscribe(subject, cb=cb)
+            return await self.nc.subscribe(subject, cb=cb)
+        return None
 
 
 # Global singleton instance

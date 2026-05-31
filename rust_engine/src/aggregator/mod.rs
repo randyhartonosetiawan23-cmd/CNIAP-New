@@ -260,15 +260,27 @@ impl FlowAggregator {
         for (exporter, bytes) in drained_items {
             let bps = ((bytes.0 * 8) as f64 / elapsed) as u64;
             let exporter_ip = exporter.to_string();
-            let lookup_key = format!("nas:lookup:ip:{}", exporter_ip);
+            let lookup_keys = [
+                format!("cniap:nas:lookup:ip:{}", exporter_ip),
+                format!("nas:lookup:ip:{}", exporter_ip),
+            ];
             let cache_clone = cache.clone();
 
-            // Build concurrent lookup future
+            // [2026-05-31] Codex
+            // CHANGE  : Resolve DB0 namespaced lookup first and retain legacy fallback.
+            // REASON  : Flow attribution must survive the Redis namespace cutover.
+            // IMPACT  : Rust realtime flow aggregation.
+            // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
             lookup_futures.push(async move {
-                match cache_clone.get::<String>(&lookup_key).await {
-                    Ok(Some(nas_id)) => Some((nas_id, bps)),
-                    _ => None,
+                for lookup_key in lookup_keys {
+                    if let Ok(Some(nas_id)) = cache_clone.get::<i32>(&lookup_key).await {
+                        return Some((nas_id.to_string(), bps));
+                    }
+                    if let Ok(Some(nas_id)) = cache_clone.get::<String>(&lookup_key).await {
+                        return Some((nas_id, bps));
+                    }
                 }
+                None
             });
         }
 
@@ -277,9 +289,15 @@ impl FlowAggregator {
 
         // 3. Batch HSET updates into a single pipeline
         let mut pipeline_updates = Vec::new();
+        let observed_at = chrono::Utc::now().to_rfc3339();
         for (nas_id, bps) in resolved_nas.into_iter().flatten() {
-            let flows_key = format!("telemetry:nas:{}:flows", nas_id);
-            pipeline_updates.push((flows_key, "traffic_out_bps".to_string(), bps.to_string()));
+            let flows_key = format!("cniap:nas:{{{}}}:flow", nas_id);
+            pipeline_updates.push((
+                flows_key.clone(),
+                "traffic_out_bps".to_string(),
+                bps.to_string(),
+            ));
+            pipeline_updates.push((flows_key, "last_seen".to_string(), observed_at.clone()));
         }
 
         // 4. Execute HSET pipeline asynchronously

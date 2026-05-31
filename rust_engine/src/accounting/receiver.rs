@@ -84,35 +84,59 @@ pub async fn accounting_api(
         let cache_clone = cache.clone();
 
         tokio::spawn(async move {
-            // 1. Get NAS ID from reverse lookup
-            let lookup_key = format!("nas:lookup:ip:{}", nas_ip);
-            match cache_clone.get::<String>(&lookup_key).await {
-                Ok(Some(nas_id_str)) => {
-                    let state_key = format!("telemetry:nas:{}:state", nas_id_str);
+            // [2026-05-31] Codex
+            // CHANGE  : Move RADIUS counters to a dedicated namespaced hash and retain lookup fallback.
+            // REASON  : HINCRBY against the shared SNMP JSON key produced WRONGTYPE errors and allowed
+            //           accounting activity to overwrite SNMP freshness semantics.
+            // IMPACT  : Rust accounting Redis writes and NAS active-session telemetry.
+            // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+            let lookup_keys = [
+                format!("cniap:nas:lookup:ip:{}", nas_ip),
+                format!("nas:lookup:ip:{}", nas_ip),
+            ];
+            let mut nas_id = None;
+            for lookup_key in lookup_keys {
+                if let Ok(Some(value)) = cache_clone.get::<String>(&lookup_key).await {
+                    nas_id = Some(value);
+                    break;
+                }
+                if let Ok(Some(value)) = cache_clone.get::<i32>(&lookup_key).await {
+                    nas_id = Some(value.to_string());
+                    break;
+                }
+            }
 
-                    // 2. Adjust counter based on status
-                    let delta = match status_type.to_lowercase().as_str() {
-                        "start" => 1,
-                        "stop" | "accounting-off" => -1,
-                        _ => 0, // Interim-Update doesn't change session count
-                    };
+            let Some(nas_id) = nas_id else {
+                log::debug!("[accounting] No NAS ID found for IP: {}", nas_ip);
+                return;
+            };
+            let state_key = format!("cniap:nas:{{{}}}:radius", nas_id);
+            let delta = match status_type.to_lowercase().as_str() {
+                "start" => 1,
+                "stop" | "accounting-off" => -1,
+                _ => 0,
+            };
 
-                    if delta != 0 {
-                        let _ = cache_clone
-                            .hincrby(&state_key, "active_sessions", delta)
-                            .await;
-                        // Ensure we don't go below 0 due to out-of-order packets or restarts
-                        // (Optional: can add a check or just let it be,
-                        // the poller will eventually sync from DB/SNMP)
-                    }
+            if delta != 0 {
+                if let Err(e) = cache_clone
+                    .hincrby(&state_key, "active_sessions", delta)
+                    .await
+                {
+                    log::warn!(
+                        "[accounting] Failed to update session count for nas_id={}: {}",
+                        nas_id,
+                        e
+                    );
+                }
+            }
 
-                    // 3. Update last_seen timestamp
-                    let now = chrono::Utc::now().to_rfc3339();
-                    let _ = cache_clone.hset(&state_key, "last_seen", &now).await;
-                },
-                _ => {
-                    log::debug!("[accounting] No NAS ID found for IP: {}", nas_ip);
-                },
+            let now = chrono::Utc::now().to_rfc3339();
+            if let Err(e) = cache_clone.hset(&state_key, "last_seen", &now).await {
+                log::warn!(
+                    "[accounting] Failed to update RADIUS freshness for nas_id={}: {}",
+                    nas_id,
+                    e
+                );
             }
         });
     }

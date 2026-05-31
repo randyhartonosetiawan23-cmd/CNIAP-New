@@ -24,6 +24,12 @@
 # REASON  : The runtime now uses parallel active paths across Backend, Rust, Go, RabbitMQ, and NATS, so engineers need one source of truth for service boundaries.
 # IMPACT  : README documentation discoverability for runtime integration and debugging.
 # REF     : docs/architecture/inter_service_contracts.md
+#
+# [2026-05-26] Codex
+# CHANGE  : Documented the Rust SNMP stability controls, batch NAS overlay, and refresh-aware NAS drilldown surface.
+# REASON  : The telemetry cutover now depends on explicit rollback controls, canonical Redis state, and clear frontend freshness semantics.
+# IMPACT  : README runtime guidance, NAS observability notes, and operator rollback visibility.
+# REF     : docs/operations/NAS_RUST_TELEMETRY_CUTOVER.md
 -->
 
 <div align="center">
@@ -143,7 +149,7 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif denga
 
 ### Processing Engines (Triad Architecture L7)
 
-| **Data Plane Core** | Rust | 1.92.0 (2024 Edition) | **Supreme Throughput & Unified Telemetry**: Wire-speed NetFlow/IPFIX, sFlow, SNMP poll/trap handling, DNS telemetry, NAS flow aggregation, and collector health visibility backed by Redis and TimescaleDB. |
+| **Data Plane Core** | Rust | 1.92.0 (2024 Edition) | **Supreme Throughput & Unified Telemetry**: Wire-speed NetFlow/IPFIX, sFlow, SNMP poll/trap handling, DNS telemetry, NAS flow aggregation, collector health visibility, and rollback-safe SNMP runtime controls backed by Redis and TimescaleDB. |
 | **Control Plane Core** | Go | **1.26** (Green Tea GC) | **Execution Guard & Shield**: Instant CoA/POD Disconnects, Dynamic eBPF XDP Maps, Mass Parallel gRPC/SSH Configs, and Automated Topology Discovery. |
 | **Orchestration Core** | Python | 3.14.5 | **API Brain & L7 Orchestrator**: REST API Gateway, normalized telemetry read models, RBAC, Identity Forensics, and NAS drilldown management. |
 | **Frontend Surface** | Next.js / React | 16.2.6 / 19.2.6 | **Operator UI**: NAS table, NAS detail drilldown, traffic views, and realtime dashboard consumption from normalized backend read models. |
@@ -607,6 +613,8 @@ cd go_engine && gofmt -w .
 - ✅ Rust now owns SNMP telemetry, NetFlow/IPFIX aggregation, DNS syslog telemetry, and collector health visibility for the NAS-first surface.
 - ✅ Backend NAS list/detail read models now expose normalized channel state (`snmp`, `flow`, `dns`, `radius`) plus a NAS flow summary endpoint.
 - ✅ Interface discovery now probes Rust IF-MIB first and only persists new interfaces after a successful probe, leaving existing config untouched on failure.
+- ✅ Rust SNMP poller now exposes runtime controls for enable/disable, concurrency, timeout, and retry, so staging rollback does not require code changes.
+- ✅ NAS table/detail now show channel freshness, SNMP poll duration, and failure reason instead of collapsing all failures into a single timeout state.
 - ✅ DNS remains a dedicated validating caching resolver path for DEV/staging; Rust stays telemetry-only and does not become a recursive resolver.
 - ✅ Workspace, Docker, and CI pins are aligned on Python 3.14.5.
 

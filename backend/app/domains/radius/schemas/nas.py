@@ -563,6 +563,12 @@ class NasTelemetryChannels(BaseModel):
             reason="no_snmp_sample",
         ),
     )
+    icmp: NasTelemetryChannel = Field(
+        default_factory=lambda: NasTelemetryChannel(
+            source="rust_icmp",
+            reason="no_icmp_sample",
+        ),
+    )
     flow: NasTelemetryChannel = Field(
         default_factory=lambda: NasTelemetryChannel(
             source="rust_flow_aggregate",
@@ -698,7 +704,7 @@ class NasRead(NasBase):
     )
     telemetry_channels: NasTelemetryChannels = Field(
         default_factory=NasTelemetryChannels,
-        description="Normalized SNMP, flow, DNS, and RADIUS telemetry source states.",
+        description="Normalized SNMP, ICMP, flow, DNS, and RADIUS telemetry source states.",
     )
 
     # Connectivity

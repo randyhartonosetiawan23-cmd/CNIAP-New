@@ -207,7 +207,24 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         except Exception as e:
             logger.exception("startup.seed_data.error", error=str(e))
 
-    # 7) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
+    # 7) [DEV CUTOVER] Reconcile Rust DB0 NAS attribution keys.
+    # [2026-05-31] Codex
+    # CHANGE  : Refresh canonical NAS reverse lookups during development startup only.
+    # REASON  : Existing NAS records need DB0 attribution after the Rust cutover without rewriting telemetry or calling external systems.
+    # IMPACT  : Development startup adds one bounded NAS inventory read and one Redis SET per NAS.
+    # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+    if settings.is_dev and not _is_pytest and not broker.is_worker_process:
+        try:
+            from app.db.session import session_scope
+            from app.domains.radius.services.nas_service import nas_service
+
+            async with session_scope() as session:
+                sync_result = await nas_service.sync_canonical_lookup_to_redis(session)
+            logger.info("startup.nas_lookup_sync.complete", **sync_result)
+        except Exception as e:
+            logger.exception("startup.nas_lookup_sync.failed", error=str(e))
+
+    # 8) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
     # [FIX] Skip in testing to prevent background tasks from interfering/hanging
     if not settings.is_test:
         try:
@@ -217,7 +234,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         except Exception as e:
             logger.exception("startup.background_services.failed", error=str(e))
 
-    # 8) [STABILITY] Pydantic 2 Model Rebuild (SQLModel Relationship Fix)
+    # 9) [STABILITY] Pydantic 2 Model Rebuild (SQLModel Relationship Fix)
     # Ensure all forward references are resolved after all modules are loaded.
     try:
         from app.domains.radius.models import Nas, NetworkEndpoint

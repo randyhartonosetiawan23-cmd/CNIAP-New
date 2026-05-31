@@ -132,6 +132,7 @@ export interface NasTelemetryChannel {
 
 export interface NasTelemetryChannels {
     snmp: NasTelemetryChannel;
+    icmp: NasTelemetryChannel;
     flow: NasTelemetryChannel;
     dns: NasTelemetryChannel;
     radius: NasTelemetryChannel;

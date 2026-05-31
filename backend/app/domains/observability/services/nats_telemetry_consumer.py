@@ -50,15 +50,15 @@ class NatsTelemetryConsumer:
             try:
                 await nats_manager.connect()
 
-                # Subscribe to all telemetry updates
-                # Note: We use core NATS subscribe for real-time push-to-websocket
-                # as we don't need persistent pull for ephemeral dashboard updates.
-                sub = await nats_manager.nc.subscribe(self.subject, cb=self._handle_msg)
+                # Subscribe to all telemetry updates. Core NATS is sufficient here because
+                # the payload is ephemeral and the WebSocket fan-out happens in-process.
+                sub = await nats_manager.subscribe(self.subject, cb=self._handle_msg)
 
                 while self._is_running:
                     await asyncio.sleep(1)
 
-                await sub.unsubscribe()
+                if sub is not None:
+                    await sub.unsubscribe()
 
             except asyncio.CancelledError:
                 break
@@ -73,7 +73,7 @@ class NatsTelemetryConsumer:
             data = json.loads(msg.data.decode())
 
             # 1. Telemetry Updates
-            if ".update" in subject:
+            if ".update" in subject or ".trap" in subject:
                 await broadcast_event(
                     "metric.update",
                     data,
