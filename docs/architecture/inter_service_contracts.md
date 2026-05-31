@@ -115,6 +115,12 @@ Rules:
 - `timestamp` is generated server-side if omitted.
 - Unauthorized WebSocket connections are closed with policy violation `1008`.
 
+For NAS realtime telemetry events (`metric.update`, `NasStatusChange`, `host.status_change`), the additive payload metadata contract is:
+- `source`: producer identity such as `rust_engine` or `go_engine`.
+- `channel`: telemetry lane such as `snmp` or `trap`.
+- `contract_version`: backend fan-out version string, currently `nas.telemetry.v1`.
+- `subject`: upstream queue or NATS subject when the backend fan-out path has it.
+
 ### Backend to Rust proxy behavior
 
 The backend `rust_proxy` contract does more than simple forwarding:

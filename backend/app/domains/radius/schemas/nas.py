@@ -614,6 +614,50 @@ class NasFlowSummary(BaseModel):
     reason: str | None = None
 
 
+# [2026-05-31] Codex
+# CHANGE  : Added a typed backend websocket contract for NAS realtime telemetry fan-out.
+# REASON  : Realtime NAS events arrive from multiple services with partial payloads; a tolerant typed schema keeps the contract modern without breaking additive evolution.
+# IMPACT  : Backend websocket telemetry consumers, frontend NAS live updates, inter-service contract SSOT.
+# REF     : docs/architecture/inter_service_contracts.md
+class NasRealtimeInterfaceMetric(BaseModel):
+    """Typed realtime interface metric entry for websocket NAS updates."""
+
+    name: str
+    index: int
+    status: str
+    speed_bps: int
+    traffic_in_bps: int
+    traffic_out_bps: int
+    packets_in: int | None = None
+    packets_out: int | None = None
+
+
+class NasRealtimeTelemetryEvent(BaseModel):
+    """Additive websocket payload contract for NAS realtime telemetry updates."""
+
+    nas_id: int
+    status: str | None = None
+    is_online: bool | None = None
+    nas_ip: str | None = None
+    nas_name: str | None = None
+    traffic_in_bps: int | None = None
+    traffic_out_bps: int | None = None
+    cpu_percent: float | None = None
+    memory_percent: float | None = None
+    active_sessions: int | None = None
+    latency_ms: float | None = None
+    uptime_seconds: int | None = None
+    interfaces: list[NasRealtimeInterfaceMetric] | None = None
+    telemetry_channels: NasTelemetryChannels | None = None
+    source: str
+    channel: str
+    contract_version: str = "nas.telemetry.v1"
+    subject: str | None = None
+    timestamp: datetime
+
+    model_config = ConfigDict(extra="allow")
+
+
 class NasRead(NasBase):
     """Representasi NAS untuk response API.
 

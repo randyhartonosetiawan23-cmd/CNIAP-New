@@ -123,6 +123,71 @@ function calcTrendChange(values: number[]): string {
     return (((current - reference) / reference) * 100).toFixed(1);
 }
 
+interface NasRealtimeInterface {
+    name: string;
+    index: number;
+    status: string;
+    speed_bps: number;
+    traffic_in_bps: number;
+    traffic_out_bps: number;
+    packets_in?: number;
+    packets_out?: number;
+}
+
+interface NasRealtimeUpdate {
+    nas_id: string | number;
+    is_online?: boolean;
+    status?: string;
+    traffic_in_bps?: number;
+    traffic_out_bps?: number;
+    cpu_percent?: number;
+    memory_percent?: number;
+    active_sessions?: number;
+    latency_ms?: number;
+    uptime_seconds?: number;
+    interfaces?: NasRealtimeInterface[];
+    telemetry_channels?: NasRow['telemetry_channels'];
+    timestamp?: string;
+}
+
+// [2026-05-31] Codex
+// CHANGE  : Centralized NAS real-time merge logic so websocket updates remain additive and preserve canonical backend state.
+// REASON  : Live payloads are partial and do not always carry telemetry_channels, so direct inline merges risk overwriting fresher backend-owned fields with incomplete data.
+// IMPACT  : NAS live inventory updates, modal state continuity, and backend/frontend contract stability.
+// REF     : docs/architecture/inter_service_contracts.md, backend/app/domains/observability/services/telemetry_consumer.py
+function mergeNasRealtimeUpdate(nas: NasRow, data: NasRealtimeUpdate, eventType: string): NasRow {
+    const statusFromPayload = typeof data.status === 'string' ? data.status.toLowerCase() : null;
+    const hasExplicitStatus = statusFromPayload !== null || typeof data.is_online === 'boolean';
+    const nextIsOnline = statusFromPayload
+        ? statusFromPayload === 'online' || statusFromPayload === 'degraded'
+        : typeof data.is_online === 'boolean'
+            ? data.is_online
+            : nas.is_online;
+
+    const mergedTelemetryChannels = data.telemetry_channels
+        ? {
+            ...nas.telemetry_channels,
+            ...data.telemetry_channels,
+        }
+        : nas.telemetry_channels;
+
+    return {
+        ...nas,
+        is_online: hasExplicitStatus ? nextIsOnline : nas.is_online,
+        traffic_in_bps: typeof data.traffic_in_bps === 'number' ? data.traffic_in_bps : nas.traffic_in_bps,
+        traffic_out_bps: typeof data.traffic_out_bps === 'number' ? data.traffic_out_bps : nas.traffic_out_bps,
+        cpu_percent: typeof data.cpu_percent === 'number' ? data.cpu_percent : nas.cpu_percent,
+        memory_percent: typeof data.memory_percent === 'number' ? data.memory_percent : nas.memory_percent,
+        active_sessions: typeof data.active_sessions === 'number' ? data.active_sessions : nas.active_sessions,
+        latency_ms: eventType === 'NasStatusChange' && typeof data.latency_ms === 'number' ? data.latency_ms : nas.latency_ms,
+        interfaces: Array.isArray(data.interfaces) ? data.interfaces : nas.interfaces,
+        uptime_seconds: typeof data.uptime_seconds === 'number' ? data.uptime_seconds : nas.uptime_seconds,
+        uptime_human: typeof data.uptime_seconds === 'number' ? null : nas.uptime_human,
+        telemetry_channels: mergedTelemetryChannels,
+        last_seen: data.timestamp || nas.last_seen,
+    };
+}
+
 export default function NasPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -299,53 +364,10 @@ export default function NasPage() {
         rooms: ['monitoring', 'dashboard'],
         onEvent: useCallback((event: WSEvent) => {
             if (event.type === 'NasStatusChange' || event.type === 'host.status_change' || event.type === 'metric.update') {
-                interface NasStatusData {
-                    nas_id: string | number;
-                    is_online?: boolean;
-                    status?: string;
-                    traffic_in_bps?: number;
-                    traffic_out_bps?: number;
-                    cpu_percent?: number;
-                    memory_percent?: number;
-                    active_sessions?: number;
-                    latency_ms?: number;
-                    uptime_seconds?: number;
-                    interfaces?: Array<{
-                        name: string;
-                        index: number;
-                        status: string;
-                        speed_bps: number;
-                        traffic_in_bps: number;
-                        traffic_out_bps: number;
-                        packets_in?: number;
-                        packets_out?: number;
-                    }>;
-                    timestamp: string;
-                }
-                const data = event.data as unknown as NasStatusData;
-                const applyLatencyFromEvent = event.type === 'NasStatusChange';
+                const data = event.data as unknown as NasRealtimeUpdate;
                 setNasList(prev => prev.map(nas => {
                     if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
-                        // [2026-05-17] engineer@sistem.id
-                        // CHANGE: Reconciled backend 'status' string mapping to frontend 'is_online' property, and integrated real-time uptime_seconds.
-                        // REASON: Closes the telemetry gap so device uptime changes propagate to the frontend.
-                        // IMPACT: frontend/src/app/radius/nas/page.tsx
-                        // REF: none
-                        const isOnline = data.status ? (data.status === 'online' || data.status === 'degraded') : (data.is_online ?? nas.is_online);
-                        return {
-                            ...nas,
-                            is_online: isOnline,
-                            traffic_in_bps: data.traffic_in_bps ?? nas.traffic_in_bps,
-                            traffic_out_bps: data.traffic_out_bps ?? nas.traffic_out_bps,
-                            cpu_percent: data.cpu_percent ?? nas.cpu_percent,
-                            memory_percent: data.memory_percent ?? nas.memory_percent,
-                            active_sessions: data.active_sessions ?? nas.active_sessions,
-                            latency_ms: applyLatencyFromEvent && typeof data.latency_ms === 'number' ? data.latency_ms : nas.latency_ms,
-                            interfaces: data.interfaces ?? nas.interfaces,
-                            uptime_seconds: data.uptime_seconds ?? nas.uptime_seconds,
-                            uptime_human: data.uptime_seconds ? null : nas.uptime_human, // Trigger dynamic uptime_human recalculation from the new seconds
-                            last_seen: data.timestamp || nas.last_seen
-                        };
+                        return mergeNasRealtimeUpdate(nas, data, event.type);
                     }
                     return nas;
                 }));

@@ -25,7 +25,6 @@ import { NavIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { filterNavigationSections, NAVIGATION_CONFIG } from "@/config/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { TooltipProvider } from "@/components/ui/Tooltip";
 
 export default function Sidebar() {
   const { logout, user } = useAuth();
@@ -45,7 +44,7 @@ export default function Sidebar() {
     [isEnabled, userRole]
   );
 
-  const sidebarWidth = collapsed ? "w-[72px]" : "w-[219px]";
+  const sidebarWidth = collapsed ? "w-[68px]" : "w-[200px]";
 
   return (
     <>
@@ -69,16 +68,21 @@ export default function Sidebar() {
           isMobile && isSidebarCollapsed ? "-translate-x-full" : "translate-x-0"
         )}
       >
-        <div className="h-16 flex items-center shrink-0 border-b border-border/30 relative w-full select-none">
-          <div className="absolute left-[18px] top-1/2 -translate-y-1/2">
+        <div className="h-14 flex items-center shrink-0 border-b border-border/30 relative w-full select-none">
+          <div className={cn(
+            "absolute left-[16px] top-1/2 -translate-y-1/2",
+            "pointer-events-none"
+          )}>
             <AppLogo
               variant="symbol"
-              size={36}
+              size={32}
               animate={false}
             />
           </div>
           <span className={cn(
-            "absolute left-[66px] top-1/2 -translate-y-1/2 font-black text-[17px] text-foreground tracking-tight whitespace-nowrap transition-opacity duration-150",
+            "absolute left-[58px] top-1/2 -translate-y-1/2 whitespace-nowrap transition-opacity duration-150",
+            "text-[13px] font-semibold uppercase tracking-[0.2em] text-zinc-100/90",
+            "drop-shadow-[0_1px_0_rgba(0,0,0,0.35)]",
             collapsed ? "opacity-0 pointer-events-none" : "opacity-100"
           )}>
             CNIAP
@@ -97,22 +101,21 @@ export default function Sidebar() {
           )}
         </div>
 
-        <TooltipProvider delayDuration={100}>
-          <nav
-            aria-label="Primary navigation"
-            className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar pt-3 pb-2"
-          >
+        <nav
+          aria-label="Primary navigation"
+          className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar pt-2.5 pb-1.5 pr-1.5 [scrollbar-gutter:stable]"
+        >
             {visibleSections.map((section) => (
               <div key={section.title ?? "root"} className="mb-3 last:mb-0">
                 {section.title && (
-                  <div className="mx-3 mt-1 mb-1.5 h-5 flex items-center relative overflow-hidden">
+                  <div className="mx-2.5 mt-0.5 mb-1 h-4 flex items-center relative overflow-hidden">
                     <div className={cn(
-                      "absolute inset-x-0 h-px bg-border/30 transition-opacity duration-150",
+                      "absolute inset-x-0 h-px bg-border/25 transition-opacity duration-150",
                       collapsed ? "opacity-100" : "opacity-0"
                     )} />
                     <h3 className={cn(
-                      "pl-1 text-[10px] font-bold tracking-[0.08em] text-zinc-500/80 select-none whitespace-nowrap truncate uppercase transition-[opacity,max-width] duration-150",
-                      collapsed ? "opacity-0 max-w-0" : "opacity-100 max-w-[190px]"
+                      "pl-1 text-[11px] font-medium tracking-[0.01em] text-zinc-500/65 select-none whitespace-nowrap truncate transition-[opacity,max-width] duration-150",
+                        collapsed ? "opacity-0 max-w-0" : "opacity-100 max-w-[190px]"
                     )}>
                       {section.title}
                     </h3>
@@ -134,16 +137,15 @@ export default function Sidebar() {
                 </div>
               </div>
             ))}
-          </nav>
-        </TooltipProvider>
+        </nav>
 
-        <div className="pb-4 pt-2 border-t border-border/30 shrink-0 bg-surface-0">
+        <div className="pb-3 pt-2 border-t border-border/30 shrink-0 bg-surface-0">
           {!isMobile && (
-            <div className="flex justify-center mb-3 px-4">
+            <div className="flex justify-center mb-2.5 px-3">
               <button
                 type="button"
                 onClick={toggleSidebar}
-                className="w-full h-9 flex items-center justify-center bg-surface-1 border border-border/40 text-zinc-500 hover:text-primary hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                className="w-full h-8 flex items-center justify-center bg-surface-1 border border-border/40 text-zinc-500 hover:text-primary hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
@@ -153,16 +155,13 @@ export default function Sidebar() {
           )}
 
           <div className={cn(
-            "group relative flex items-center gap-3 transition-colors duration-150",
-            collapsed
-              ? "justify-center px-0 py-2"
-              : "px-4 py-2 hover:bg-foreground/[0.02]"
+            "group relative flex items-center gap-2.5 px-[18px] py-[7px] transition-colors duration-150 hover:bg-foreground/[0.02]",
           )}>
             <div className="relative shrink-0">
               <div className="w-9 h-9 rounded-none bg-surface-2 border border-border/30 flex items-center justify-center text-[11px] font-bold text-foreground">
                 {user?.username?.substring(0, 2).toUpperCase() || <NavIcon icon={User} size={14} />}
               </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-success border-2 border-surface-0 rounded-none" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-success border-2 border-surface-0 rounded-none" />
 
               {collapsed && (
                 <button
@@ -178,8 +177,9 @@ export default function Sidebar() {
             </div>
 
             <div className={cn(
-              "flex-1 overflow-hidden min-w-0 transition-[opacity,max-width] duration-150 ease-out whitespace-nowrap",
-              collapsed ? "opacity-0 max-w-0 pointer-events-none" : "opacity-100 max-w-[120px]"
+              collapsed
+                ? "hidden"
+                : "flex-1 min-w-0 overflow-hidden whitespace-nowrap"
             )}>
               <p className="text-[12px] font-bold truncate text-foreground leading-tight">
                 {user?.username || "Operator"}
@@ -194,12 +194,12 @@ export default function Sidebar() {
               onClick={logout}
               className={cn(
                 "ml-auto h-9 w-9 flex items-center justify-center border border-transparent hover:border-destructive/25 hover:bg-destructive/5 text-muted-foreground hover:text-destructive z-30 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-                collapsed ? "opacity-0 max-w-0 pointer-events-none overflow-hidden" : "opacity-100 max-w-[36px]"
+                collapsed ? "hidden" : "opacity-100 max-w-[36px]"
               )}
               title="Sign out"
               aria-label="Sign out"
             >
-              <NavIcon icon={Logout} size={16} />
+              <NavIcon icon={Logout} size={17} />
             </button>
           </div>
         </div>

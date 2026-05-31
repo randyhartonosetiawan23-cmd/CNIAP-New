@@ -47,7 +47,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
                     {/* [2026-05-01] Spacer for Fixed Sidebar */}
                     <div className={cn(
                         "hidden lg:block shrink-0 transition-all duration-200 ease-out",
-                        isSidebarCollapsed ? "w-[72px]" : "w-[219px]"
+                        isSidebarCollapsed ? "w-[68px]" : "w-[200px]"
                     )} />
                 </Suspense>
             )}

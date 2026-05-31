@@ -15,8 +15,9 @@
 
 import { ChevronDown } from "@carbon/icons-react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { memo, useEffect, useMemo, useState } from "react";
-import type { MouseEvent } from "react";
+import type { FocusEvent, MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import {
     navItemIsActive,
@@ -25,13 +26,6 @@ import {
     type NavigationSearchParams,
 } from "@/config/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-    TooltipRoot,
-    TooltipTrigger,
-    TooltipContent,
-    TooltipPortal,
-    TooltipArrow,
-} from "@/components/ui/Tooltip";
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -64,6 +58,12 @@ interface SidebarItemTriggerProps {
     onLeafClick: () => void;
 }
 
+interface HoverTooltipState {
+    text: string;
+    top: number;
+    left: number;
+}
+
 function SidebarItemTrigger({
     item,
     collapsed,
@@ -75,6 +75,8 @@ function SidebarItemTrigger({
     onParentClick,
     onLeafClick,
 }: SidebarItemTriggerProps) {
+    const isNested = depth > 0;
+
     const content = (
         <>
             {isExactActive && !hasChildren && (
@@ -84,21 +86,25 @@ function SidebarItemTrigger({
                 />
             )}
 
-            <NavIcon
-                icon={item.icon}
-                size={17}
-                className={cn(
-                    "shrink-0 transition-colors duration-150",
-                    isExactActive ? "text-primary" : "text-zinc-500 group-hover:text-foreground/80",
-                )}
-            />
+            <span className="flex h-8 w-8 flex-none items-center justify-center">
+                <NavIcon
+                    icon={item.icon}
+                    size={isNested ? 15 : 16}
+                    className={cn(
+                        "shrink-0 !transition-none",
+                        isExactActive ? "text-primary" : "text-zinc-500 group-hover:text-foreground/80",
+                    )}
+                />
+            </span>
 
-            <span className={cn(
-                "flex items-center gap-2 min-w-0 flex-1 transition-[opacity,max-width] duration-200 ease-out whitespace-nowrap",
-                collapsed ? "opacity-0 max-w-0 overflow-hidden pointer-events-none" : "opacity-100 max-w-[154px]"
-            )}>
                 <span className={cn(
-                    "truncate tracking-tight transition-colors duration-150 text-[12px]",
+                    collapsed
+                        ? "hidden"
+                        : "flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap"
+                )}>
+                <span className={cn(
+                    "truncate tracking-tight transition-colors duration-150",
+                    isNested ? "text-[10.5px] font-medium" : "text-[12px]",
                     isActive ? "text-foreground font-semibold" : "text-muted-foreground group-hover:text-foreground",
                 )}>
                     {item.name}
@@ -118,9 +124,9 @@ function SidebarItemTrigger({
     );
 
     const rowClassName = cn(
-        "group relative flex items-center flex-nowrap overflow-hidden w-full rounded-none h-9 pr-3 gap-2.5",
+        "group relative flex h-8 w-full flex-nowrap items-center overflow-hidden rounded-none pr-2",
         "transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-0",
-        collapsed ? "justify-center pl-0 pr-0" : "pl-[27.5px]",
+        depth > 0 ? "pl-[27.5px] gap-2" : "pl-[18px] gap-2",
         isExactActive && !hasChildren
             ? "text-primary bg-foreground/[0.06]"
             : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
@@ -136,6 +142,7 @@ function SidebarItemTrigger({
                 onClick={onParentClick}
                 aria-expanded={isOpen}
                 aria-label={collapsed ? item.name : undefined}
+                title={collapsed ? item.name : undefined}
                 className={rowClassName}
                 style={style}
             >
@@ -152,6 +159,7 @@ function SidebarItemTrigger({
             rel={item.isExternal ? "noopener noreferrer" : undefined}
             aria-current={isExactActive ? "page" : undefined}
             aria-label={collapsed ? item.name : undefined}
+            title={collapsed ? item.name : undefined}
             className={rowClassName}
             style={style}
         >
@@ -170,6 +178,8 @@ export const SidebarItem = memo(function SidebarItem({
     onMobileNavigate,
 }: SidebarItemProps) {
     const hasChildren = (item.children?.length ?? 0) > 0;
+    const tooltipEnabled = collapsed && !isMobile;
+    const [hoverTooltip, setHoverTooltip] = useState<HoverTooltipState | null>(null);
     const isActive = useMemo(
         () => navItemIsActive(item, pathname, searchParams),
         [item, pathname, searchParams],
@@ -198,6 +208,19 @@ export const SidebarItem = memo(function SidebarItem({
         if (isMobile) onMobileNavigate();
     };
 
+    const showTooltip = (event: MouseEvent<HTMLDivElement> | FocusEvent<HTMLDivElement>) => {
+        if (!tooltipEnabled || typeof window === 'undefined') return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        setHoverTooltip({
+            text: item.name,
+            top: rect.top + (rect.height / 2),
+            left: rect.right + 10,
+        });
+    };
+
+    const hideTooltip = () => setHoverTooltip(null);
+    const activeHoverTooltip = tooltipEnabled ? hoverTooltip : null;
+
     const trigger = (
         <SidebarItemTrigger
             item={item}
@@ -214,76 +237,71 @@ export const SidebarItem = memo(function SidebarItem({
 
     return (
         <div className="select-none relative">
-            {collapsed && !isMobile ? (
-                hasChildren ? (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-                        <DropdownMenuPortal>
-                            <DropdownMenuContent
-                                side="right"
-                                sideOffset={8}
-                                className="w-56 bg-popover border border-border/40 p-1 shadow-panel-soft z-[9999] rounded-sm"
-                            >
-                                <DropdownMenuLabel className="px-3 py-2 text-[10px] font-bold text-muted-foreground/80 uppercase tracking-[0.12em] border-b border-border/30 mb-1">
-                                    {item.name}
-                                </DropdownMenuLabel>
-                                {item.children?.map((child) => {
-                                    const childActive = pathMatchesNav(child.path, pathname, searchParams);
-                                    return (
-                                        <DropdownMenuItem
-                                            key={child.path}
-                                            asChild
-                                            className="p-0 focus:bg-transparent"
-                                        >
-                                            <Link
-                                                href={child.path}
-                                                aria-current={childActive ? "page" : undefined}
-                                                className={cn(
-                                                    "flex items-center gap-2.5 px-2.5 py-2 rounded-sm transition-colors w-full text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-                                                    childActive
-                                                        ? "bg-primary/10 text-primary font-semibold"
-                                                        : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]",
-                                                )}
+            <div
+                className="relative"
+                onMouseEnter={showTooltip}
+                onMouseLeave={hideTooltip}
+                onFocus={showTooltip}
+                onBlur={hideTooltip}
+            >
+                {collapsed && !isMobile ? (
+                    hasChildren ? (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+                            <DropdownMenuPortal>
+                                <DropdownMenuContent
+                                    side="right"
+                                    sideOffset={10}
+                                    align="center"
+                                    collisionPadding={12}
+                                    className="w-56 bg-popover border border-border/40 p-1 shadow-panel-soft z-[9999] rounded-sm"
+                                >
+                                    <DropdownMenuLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground/75 tracking-[0.03em] border-b border-border/30 mb-1">
+                                        {item.name}
+                                    </DropdownMenuLabel>
+                                    {item.children?.map((child) => {
+                                        const childActive = pathMatchesNav(child.path, pathname, searchParams);
+                                        return (
+                                            <DropdownMenuItem
+                                                key={child.path}
+                                                asChild
+                                                className="p-0 focus:bg-transparent"
                                             >
-                                                <NavIcon icon={child.icon} size={15} className="shrink-0" />
-                                                <span>{child.name}</span>
-                                            </Link>
-                                        </DropdownMenuItem>
-                                    );
-                                })}
-                            </DropdownMenuContent>
-                        </DropdownMenuPortal>
-                    </DropdownMenu>
+                                                <Link
+                                                    href={child.path}
+                                                    aria-current={childActive ? "page" : undefined}
+                                                    className={cn(
+                                                        "flex items-center gap-2 px-2.5 py-1.75 rounded-sm transition-colors w-full text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+                                                        childActive
+                                                            ? "bg-primary/10 text-primary font-semibold"
+                                                            : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]",
+                                                    )}
+                                                >
+                                                    <NavIcon icon={child.icon} size={14} className="shrink-0" />
+                                                    <span>{child.name}</span>
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        );
+                                    })}
+                                </DropdownMenuContent>
+                            </DropdownMenuPortal>
+                        </DropdownMenu>
+                    ) : (
+                        trigger
+                    )
                 ) : (
-                    <TooltipRoot delayDuration={100}>
-                        <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-                        <TooltipPortal>
-                            <TooltipContent
-                                side="right"
-                                sideOffset={8}
-                                avoidCollisions
-                                className={cn(
-                                    "z-[9999] py-1.5 px-3 rounded-sm",
-                                    "bg-popover border border-border/40",
-                                    "text-foreground text-[11.5px] font-semibold tracking-tight",
-                                    "shadow-lg",
-                                    "data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95",
-                                    "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
-                                )}
-                            >
-                                {item.name}
-                                <TooltipArrow
-                                    width={8}
-                                    height={4}
-                                    className="fill-popover"
-                                    style={{ filter: "drop-shadow(0 1px 0 hsl(var(--border) / 0.3))" }}
-                                />
-                            </TooltipContent>
-                        </TooltipPortal>
-                    </TooltipRoot>
-                )
-            ) : (
-                trigger
+                    trigger
+                )}
+            </div>
+
+            {activeHoverTooltip && typeof document !== 'undefined' && createPortal(
+                <div
+                    className="pointer-events-none fixed z-[10000] rounded-[3px] border border-[#3a3a3a] bg-[#1f1f1f] px-2 py-1 text-[11px] font-normal text-zinc-100 shadow-[0_4px_16px_rgba(0,0,0,0.45)] backdrop-blur-sm"
+                    style={{ top: activeHoverTooltip.top, left: activeHoverTooltip.left, transform: 'translateY(-50%)' }}
+                >
+                    {activeHoverTooltip.text}
+                </div>,
+                document.body,
             )}
 
             <AnimatePresence initial={false}>

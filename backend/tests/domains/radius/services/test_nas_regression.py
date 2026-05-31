@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.radius.models import Nas, NasType
-from app.domains.radius.schemas.nas import NasCreate, NasRead, NasTelemetryChannels
+from app.domains.radius.schemas.nas import NasCreate, NasRead, NasRealtimeTelemetryEvent, NasTelemetryChannels
 from app.domains.radius.services.nas_service import nas_service
 
 
@@ -90,3 +90,32 @@ def test_nas_telemetry_channels_include_icmp_default():
     channels = NasTelemetryChannels()
     assert channels.icmp.source == "rust_icmp"
     assert channels.icmp.reason == "no_icmp_sample"
+
+
+# [2026-05-31] Codex
+# CHANGE  : Add regression coverage for typed NAS realtime websocket payload normalization.
+# REASON  : Backend fan-out now validates metric.update payloads against a tolerant schema and must preserve additive metadata plus legacy telemetry fields.
+# IMPACT  : Realtime NAS websocket contract stability.
+# REF     : docs/architecture/inter_service_contracts.md
+def test_nas_realtime_telemetry_event_accepts_additive_payload():
+    event = NasRealtimeTelemetryEvent.model_validate(
+        {
+            "nas_id": "42",
+            "status": "online",
+            "traffic_in_bps": 1024,
+            "traffic_out_bps": 2048,
+            "source": "rust_engine",
+            "channel": "snmp",
+            "contract_version": "nas.telemetry.v1",
+            "timestamp": "2026-05-31T00:00:00+00:00",
+            "subject": "telemetry.nas.42.update",
+            "extra_probe": "preserved",
+        },
+    )
+
+    dumped = event.model_dump(mode="json", exclude_none=True)
+    assert event.nas_id == 42
+    assert dumped["source"] == "rust_engine"
+    assert dumped["channel"] == "snmp"
+    assert dumped["subject"] == "telemetry.nas.42.update"
+    assert dumped["extra_probe"] == "preserved"

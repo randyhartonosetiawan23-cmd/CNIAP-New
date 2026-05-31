@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from datetime import UTC, datetime
 import json
 from typing import Any
 
@@ -13,8 +14,26 @@ from structlog import get_logger
 
 from app.core.nats import nats_manager
 from app.core.websocket import broadcast_event
+from app.domains.radius.schemas.nas import NasRealtimeTelemetryEvent
 
 logger = get_logger("observability.nats_telemetry_consumer")
+
+# [2026-05-31] Codex
+# CHANGE  : Normalize websocket telemetry payloads with additive contract metadata.
+# REASON  : Realtime producers currently send partial payloads from multiple services, so backend fan-out needs a stable minimum shape without breaking legacy consumers.
+# IMPACT  : WebSocket metric.update events gain explicit source/channel/timestamp metadata while preserving existing telemetry fields.
+# REF     : docs/architecture/inter_service_contracts.md
+def _normalize_metric_payload(payload: dict[str, Any], *, source: str, channel: str, subject: str | None = None) -> dict[str, Any]:
+    normalized = dict(payload)
+    normalized.setdefault("source", source)
+    normalized.setdefault("channel", channel)
+    normalized.setdefault("contract_version", "nas.telemetry.v1")
+    normalized.setdefault("timestamp", datetime.now(UTC).isoformat())
+    if subject:
+        normalized.setdefault("subject", subject)
+    event = NasRealtimeTelemetryEvent.model_validate(normalized)
+    return event.model_dump(mode="json", exclude_none=True)
+
 
 
 class NatsTelemetryConsumer:
@@ -74,14 +93,21 @@ class NatsTelemetryConsumer:
 
             # 1. Telemetry Updates
             if ".update" in subject or ".trap" in subject:
+                channel = "trap" if ".trap" in subject else "snmp"
+                normalized_payload = _normalize_metric_payload(
+                    data,
+                    source="rust_engine",
+                    channel=channel,
+                    subject=subject,
+                )
                 await broadcast_event(
                     "metric.update",
-                    data,
+                    normalized_payload,
                     room="monitoring",
                 )
                 await broadcast_event(
                     "metric.update",
-                    data,
+                    normalized_payload,
                     room="dashboard",
                 )
 

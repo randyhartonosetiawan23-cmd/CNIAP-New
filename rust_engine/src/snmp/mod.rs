@@ -1580,10 +1580,14 @@ impl SnmpPollerEngine {
                 interfaces: Some(interfaces.clone()),
             };
 
+            let nats_subject = format!("telemetry.nas.{}.update", target.id);
             let realtime_update = serde_json::json!({
-                "nas_id": target.id.to_string(),
+                "nas_id": target.id,
                 "nas_ip": target.ip,
+                "status": "online",
+                "is_online": true,
                 "last_seen": poll_seen_at,
+                "timestamp": poll_seen_at,
                 "is_snmp_active": true,
                 "cpu_percent": cpu_dyn,
                 "memory_percent": mem_dyn,
@@ -1593,6 +1597,10 @@ impl SnmpPollerEngine {
                 "uptime_seconds": new_metrics.uptime_seconds,
                 "active_sessions": active_sessions,
                 "interfaces": interfaces,
+                "source": "rust_engine",
+                "channel": "snmp",
+                "contract_version": "nas.telemetry.v1",
+                "subject": nats_subject,
             });
 
             // [2026-05-31] Codex
@@ -1612,7 +1620,6 @@ impl SnmpPollerEngine {
                 }
             }
             if let Some(nats) = &nats_client {
-                let nats_subject = format!("telemetry.nas.{}.update", target.id);
                 if let Err(e) = nats.publish(&nats_subject, &realtime_update).await {
                     warn!(
                         "[snmp_poller] NATS publish failed for nas_id={}: {}",

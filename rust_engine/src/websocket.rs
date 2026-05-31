@@ -103,6 +103,9 @@ pub enum WebSocketEvent {
         latency_ms: f64,
         interfaces: Option<serde_json::Value>,
         uptime_seconds: i64,
+        source: String,
+        channel: String,
+        contract_version: String,
         timestamp: DateTime<Utc>,
     },
     Ping,
@@ -384,6 +387,9 @@ pub fn broadcast_nas_status_change(
         latency_ms,
         interfaces,
         uptime_seconds,
+        source: "rust_engine".to_string(),
+        channel: "snmp".to_string(),
+        contract_version: "nas.telemetry.v1".to_string(),
         timestamp: Utc::now(),
     });
 }

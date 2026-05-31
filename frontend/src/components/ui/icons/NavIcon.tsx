@@ -22,7 +22,7 @@ function NavIconComponent({ icon: Icon, className, size = 20, ...props }: NavIco
   return (
     <Icon
       size={size}
-      className={cn("shrink-0 transition-all duration-200", className)}
+      className={cn("shrink-0 transition-colors duration-150", className)}
       {...props}
     />
   );
