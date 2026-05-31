@@ -203,7 +203,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
                 color={alertColor}
             />
             <TrendWidget
-                title="Availability (24h)"
+                title="Current Reachability"
                 value={`${stats.availability.toFixed(2)}%`}
                 icon={<Time />}
                 color={slaColor}

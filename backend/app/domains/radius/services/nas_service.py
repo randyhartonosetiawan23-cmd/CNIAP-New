@@ -739,9 +739,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "active_sessions": row["active_sessions"] or 0,
             "traffic_in_bps": row["traffic_in_bps"] or 0,
             "traffic_out_bps": row["traffic_out_bps"] or 0,
-            "latency_ms": row["latency_ms"] or 0.0,
-            "packet_loss": row["packet_loss"] or 0.0,
-            "availability_pct": row["availability_pct"] or 100.0,
+            "latency_ms": row["latency_ms"],
+            "packet_loss": row["packet_loss"],
+            "availability_pct": row["availability_pct"],
             "last_seen": row["last_seen"],
             "mac_address": row["mac_address"]
             or getattr(nas_obj, "management_mac", None),

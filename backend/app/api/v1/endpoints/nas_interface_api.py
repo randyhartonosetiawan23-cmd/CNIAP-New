@@ -8,10 +8,11 @@ REF     : NAS-PERF-OPTIMIZATION
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, select
 from structlog import get_logger
 
+from app.api import deps
 from app.api.deps import SessionDep
 from app.api.v1.endpoints.rust_proxy import proxy_request
 from app.domains.radius.models.nas_interface import (
@@ -26,13 +27,24 @@ from app.domains.radius.models.nas_interface import (
     PortAnalyticsResponse,
     PortMetrics,
 )
+from app.domains.identity.models.auth_types_model import Permission
 from app.domains.radius.models.radius_models import Nas
 
 router = APIRouter()
 logger = get_logger("api.nas_interface")
 
 
-@router.get("/{nas_id}/interfaces", response_model=list[NasInterfaceMonitoringRead])
+# [2026-05-31] Codex
+# CHANGE  : Align NAS interface endpoints with explicit RADIUS read/write permission checks.
+# REASON  : Router-level scope guards alone are too coarse for a cross-service contract that persists monitors and exposes telemetry history.
+# IMPACT  : Stabilizes frontend/backend authz semantics and keeps NAS interface APIs consistent with the rest of the RADIUS domain.
+# REF     : docs/architecture/inter_service_contracts.md
+
+@router.get(
+    "/{nas_id}/interfaces",
+    response_model=list[NasInterfaceMonitoringRead],
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
 async def get_nas_interfaces(
     nas_id: int,
     session: SessionDep,
@@ -56,7 +68,11 @@ async def get_nas_interfaces(
     return interfaces
 
 
-@router.post("/{nas_id}/interfaces", response_model=NasInterfaceMonitoringRead)
+@router.post(
+    "/{nas_id}/interfaces",
+    response_model=NasInterfaceMonitoringRead,
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
 async def create_interface_monitoring(
     nas_id: int,
     interface: NasInterfaceMonitoringCreate,
@@ -97,7 +113,11 @@ async def create_interface_monitoring(
     return db_interface
 
 
-@router.put("/interfaces/{interface_id}", response_model=NasInterfaceMonitoringRead)
+@router.put(
+    "/interfaces/{interface_id}",
+    response_model=NasInterfaceMonitoringRead,
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
 async def update_interface_monitoring(
     interface_id: int,
     interface_update: NasInterfaceMonitoringUpdate,
@@ -125,7 +145,10 @@ async def update_interface_monitoring(
     return db_interface
 
 
-@router.delete("/interfaces/{interface_id}")
+@router.delete(
+    "/interfaces/{interface_id}",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
 async def delete_interface_monitoring(
     interface_id: int,
     session: SessionDep,
@@ -145,7 +168,11 @@ async def delete_interface_monitoring(
     return {"message": "Interface monitoring deleted successfully"}
 
 
-@router.get("/{nas_id}/ports/stats", response_model=NasPortStatsResponse)
+@router.get(
+    "/{nas_id}/ports/stats",
+    response_model=NasPortStatsResponse,
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
 async def get_nas_port_stats(
     nas_id: int,
     session: SessionDep,
@@ -287,7 +314,11 @@ async def get_nas_port_stats(
 #           without mutating existing interface configuration on probe failure.
 # IMPACT  : NAS interface API, Rust SNMP discovery endpoint, NAS detail UI.
 # REF     : NAS-RUST-INTERFACE-DISCOVERY
-@router.post("/{nas_id}/interfaces/discover", response_model=NasInterfaceDiscoveryResult)
+@router.post(
+    "/{nas_id}/interfaces/discover",
+    response_model=NasInterfaceDiscoveryResult,
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
 async def discover_nas_interfaces(
     nas_id: int,
     session: SessionDep,
@@ -360,7 +391,11 @@ async def discover_nas_interfaces(
     )
 
 
-@router.get("/{nas_id}/ports/{interface_index}/analytics", response_model=PortAnalyticsResponse)
+@router.get(
+    "/{nas_id}/ports/{interface_index}/analytics",
+    response_model=PortAnalyticsResponse,
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
 async def get_port_analytics(
     nas_id: int,
     interface_index: int,

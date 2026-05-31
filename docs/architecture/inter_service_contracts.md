@@ -27,13 +27,30 @@ This document is the canonical runtime reference for service-to-service contract
 | `legacy` | Still present in code or schema, but no longer the preferred or complete runtime path. |
 | `planned` | Declared or partially scaffolded, but not fully wired end-to-end in current runtime. |
 
+## Contract Discipline
+
+<!--
+[2026-05-31] Codex
+CHANGE  : Added contract discipline rules for ownership, compatibility, and polling cadence.
+REASON  : Stable modern contracts need explicit evolution rules so frontend, backend, Rust, Go, and observer paths do not drift back into mixed ownership.
+IMPACT  : Documentation only; clarifies canonical ownership and deprecation expectations before broader contract cleanup.
+REF     : backend/app/api/v1/endpoints/nas_interface_api.py, backend/app/domains/radius/router.py
+-->
+
+Rules:
+- One owner per data class: Rust owns live telemetry and channel freshness, Backend owns normalized read models and authorization, Go owns execution-side control actions, and Zabbix remains an observer compatibility path rather than the source of truth for live NAS telemetry.
+- Browser traffic stays backend-only: frontend consumes typed backend models and must not call Rust, Go, Redis, RabbitMQ, or NATS directly.
+- Contract evolution is additive first: introduce new fields or envelopes before removing legacy ones, mark fallback paths explicitly, and deprecate mixed ownership rather than silently replacing it.
+- Polling cadence must match the data class: live telemetry uses short cadences, historical analytics use coarse cadences, and inventory discovery runs on change or slow schedules.
+- Cross-service writes must stay explicit: services may cache or mirror another plane's state for read performance, but they must not overwrite the canonical owner without a documented contract.
+
 ## Role Allocation
 
 | Component | Primary role | Owns | Must not own | Main contract surfaces |
 | --- | --- | --- | --- | --- |
 | Frontend | Operator surface | UI state, user interactions, room subscriptions, NAS drilldown views | Direct engine access, queue access, DB access | Backend REST, backend WebSocket |
 | Backend | Control plane and gateway | Auth, RBAC, typed read models, policy orchestration, queue publishing, consumer startup | High-rate telemetry collection, direct device control loops | REST, WebSocket, RabbitMQ, NATS subscription, Rust/Go internal HTTP |
-| Rust Engine | Telemetry data plane | SNMP polling and traps, NetFlow/IPFIX/sFlow ingestion, DNS telemetry, telemetry fan-out, telemetry persistence, telemetry health counters | User auth, RBAC, UI ownership, session control decisions | UDP collectors, internal HTTP, RabbitMQ publish/consume, NATS publish, TimescaleDB, Redis |
+| Rust Engine | Telemetry data plane | SNMP polling and traps, NetFlow/IPFIX/sFlow ingestion, DNS telemetry, real-time anomaly detection, Holt-Winters forecasting, telemetry fan-out, telemetry persistence, telemetry health counters | User auth, RBAC, UI ownership, session control decisions | UDP collectors, internal HTTP, RabbitMQ publish/consume, NATS publish, TimescaleDB, Redis |
 | Go Engine | Execution and control plane | CoA/POD, XDP actions, topology crawl, Zabbix observer integration, selected NATS publishing | Primary telemetry storage, frontend read models | RabbitMQ consume/publish, NATS publish, internal HTTP health, device protocols |
 | TaskIQ Worker and Scheduler | Background execution | Python async jobs, periodic maintenance, reporting, sync jobs | Telemetry hot path, device control loops | RabbitMQ broker, Redis result backend |
 | RabbitMQ | Command and event broker | Durable cross-service commands and selected events | Frontend fan-out, long-term storage | `cniap.direct`, service queues |
@@ -107,6 +124,27 @@ The backend `rust_proxy` contract does more than simple forwarding:
 - Converts Rust `5xx` responses into backend `502 Rust Engine Unavailable`.
 - Converts request errors and open-circuit conditions into backend `503`.
 - Passes Rust `4xx` responses through to the caller after logging.
+
+## AI / ML Runtime Map
+
+<!--
+[2026-05-31 Codex]
+CHANGE  : Added the AI/ML runtime map so the canonical contract document shows ownership across Rust, Backend, and Python fallback utilities.
+REASON  : The contract already lists Rust prediction/anomaly endpoints, but it did not make the active ML source-of-truth versus fallback layers explicit.
+IMPACT  : Documentation only; no runtime behavior change.
+REF     : backend/app/domains/ai/services/anomaly_service.py, backend/app/domains/ai/ml/inference_service.py, rust_engine/src/anomaly.rs, rust_engine/src/prediction.rs
+-->
+
+| Layer | Owner | Active responsibilities | Status |
+| --- | --- | --- | --- |
+| Rust Engine | Data plane | Real-time anomaly detection, Holt-Winters forecasting, anomaly publication, prediction state | `active` |
+| Backend AI services | Control / read plane | Consume Rust signals, persistent ML inference, forensic reasoning, dashboard/report read models | `active` |
+| Python ML utilities | Support / fallback | `adaptive_forecast`, `profiling_service`, `fingerprinting`, clustering/growth helpers | `fallback` / `support` |
+
+Rules:
+- Rust is the hot path for telemetry-derived signals.
+- Backend owns policy, read models, and persistent model inference.
+- Python utilities stay support-only unless they are explicitly wired into the active path.
 
 ## RabbitMQ Contracts
 

@@ -49,7 +49,9 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
         return () => document.removeEventListener('keydown', handleKeyDown);
     }, [isOpen, onClose]);
 
-    if (!isOpen) return null;
+    const activeSiteIds = useMemo(() => {
+        return new Set(nasList.map((n) => n.site_id).filter(Boolean));
+    }, [nasList]);
 
     const toggleStatus = (status: NasInventoryStatus) => {
         const newStatuses = filters.statuses.includes(status)
@@ -81,7 +83,6 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
         });
     };
 
-    const activeSiteIds = new Set(nasList.map(n => n.site_id).filter(Boolean));
     const filteredSites = useMemo(() => {
         return sites
             .filter((s) => activeSiteIds.has(s.id))
@@ -112,6 +113,8 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
         ubiquiti: 'Ubiquiti',
         generic: 'Generic',
     };
+
+    if (!isOpen) return null;
 
     return (
         <>

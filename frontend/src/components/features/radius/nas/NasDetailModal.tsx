@@ -137,13 +137,6 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     const [selectedLedgerIface, setSelectedLedgerIface] = React.useState<string>('all');
     const [localInterfaceInfo, setLocalInterfaceInfo] = React.useState<Record<string, unknown>>(() => (nas?.interface_info || {}) as Record<string, unknown>);
 
-    React.useEffect(() => {
-        if (!nas) return;
-        setLocalInterfaceInfo((nas.interface_info || {}) as Record<string, unknown>);
-        setSelectedLedgerIface('all');
-        setRefreshMode('30');
-    }, [nas?.id]);
-
     const liveNas = React.useMemo(() => {
         if (!nas) return null;
         return {
@@ -152,7 +145,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         };
     }, [nas, localInterfaceInfo]);
 
-    const { data: advancedBwYear } = useAdvancedBandwidthAnalytics(liveNas?.nasname || "", "365d", refreshIntervalMs) as { data: AdvancedBandwidthReport | undefined };
+    const historyRefreshIntervalMs = React.useMemo(() => Math.max(refreshIntervalMs, 15 * 60 * 1000), [refreshIntervalMs]);
+    const { data: advancedBwYear } = useAdvancedBandwidthAnalytics(liveNas?.nasname || "", "365d", historyRefreshIntervalMs) as { data: AdvancedBandwidthReport | undefined };
 
     const availableYears = React.useMemo(() => {
         const years = new Set<string>();
@@ -174,12 +168,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         return Array.from(years).sort((a, b) => b.localeCompare(a));
     }, [advancedBwYear]);
 
-    const [selectedLedgerYear, setSelectedLedgerYear] = React.useState<string>(availableYears[0] || new Date().getFullYear().toString());
-
-    React.useEffect(() => {
-        const fallbackYear = availableYears[0] || new Date().getFullYear().toString();
-        setSelectedLedgerYear((current) => (availableYears.includes(current) ? current : fallbackYear));
-    }, [availableYears]);
+    const [selectedLedgerYear, setSelectedLedgerYear] = React.useState<string>(new Date().getFullYear().toString());
+    const effectiveSelectedLedgerYear = availableYears.includes(selectedLedgerYear)
+        ? selectedLedgerYear
+        : (availableYears[0] || new Date().getFullYear().toString());
 
     const wanIfaces = React.useMemo(() => {
         // [2026-05-17] engineer@sistem.id
@@ -249,7 +241,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     const [isDiscoveringInterfaces, setIsDiscoveringInterfaces] = React.useState(false);
     const [interfaceDiscoveryMessage, setInterfaceDiscoveryMessage] = React.useState<string | null>(null);
 
-    const handleDiscoverInterfaces = React.useCallback(async () => {
+    const handleDiscoverInterfaces = async () => {
         if (!liveNas?.id || isDiscoveringInterfaces) return;
         setIsDiscoveringInterfaces(true);
         setInterfaceDiscoveryMessage(null);
@@ -263,7 +255,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         } finally {
             setIsDiscoveringInterfaces(false);
         }
-    }, [isDiscoveringInterfaces, liveNas?.id]);
+    };
 
     const sortedInterfaces = React.useMemo(() => {
         const list = [...(liveNas?.interfaces || [])];
@@ -467,10 +459,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                 points.forEach((p, idx) => {
                     const d = new Date(p.timestamp);
                     if (isNaN(d.getTime())) return;
-                    if (d.getFullYear().toString() !== selectedLedgerYear) return;
+                    if (d.getFullYear().toString() !== effectiveSelectedLedgerYear) return;
                     
                     const m = d.getMonth();
-                    const key = `${selectedLedgerYear}-${m}`;
+                    const key = `${effectiveSelectedLedgerYear}-${m}`;
                     if (!ledgerRecords[key]) {
                         ledgerRecords[key] = { month: monthNames[m], totalBytesRx: 0, totalBytesTx: 0 };
                     }
@@ -501,7 +493,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
             tx: r.totalBytesTx,
             total: r.totalBytesRx + r.totalBytesTx
         }));
-    }, [advancedBwYear, selectedLedgerIface, selectedLedgerYear, wanIfaces]);
+    }, [advancedBwYear, effectiveSelectedLedgerYear, selectedLedgerIface, wanIfaces]);
 
     if (!liveNas) return null;
 
@@ -609,7 +601,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                 <h5 className="text-[10px] font-black text-emerald-500 uppercase tracking-wider">SNMPv3 Secure USM Mode</h5>
                                                 <p className="text-[10px] font-bold text-zinc-400 leading-normal tracking-tight">
                                                     Telemetry is being ingested via the <span className="text-zinc-200">Rust SNMP data plane</span>.
-                                                    Authentication and Privacy protocols (AuthPriv) are active for this target.
+                                                    SNMPv3 credentials are configured for this target. Verify the auth and privacy modes on the device before treating it as AuthPriv.
                                                 </p>
                                             </div>
                                         </div>
@@ -854,7 +846,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                 <span className="text-[9px] font-bold text-zinc-600 tracking-tight">Bandwidth Consumption Ledger</span>
                                             </div>
                                             <div className="flex items-center gap-2">
-                                                <Select value={selectedLedgerYear} onValueChange={setSelectedLedgerYear}>
+                                                <Select value={effectiveSelectedLedgerYear} onValueChange={setSelectedLedgerYear}>
                                                     <SelectTrigger className="h-7 bg-zinc-900/50 border-zinc-800 rounded text-[10px] font-bold text-zinc-400 min-w-[60px] w-[60px] hover:bg-zinc-800 transition-colors px-2 [&>svg]:hidden">
                                                         <SelectValue placeholder="Year" />
                                                     </SelectTrigger>
@@ -887,7 +879,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             {ledgerData.length === 0 ? (
                                                 <div className="col-span-full py-12 flex flex-col items-center justify-center border border-dashed border-zinc-900 rounded bg-black/20">
                                                     <RecentlyViewed size={24} className="text-zinc-800/50 mb-2" />
-                                                    <span className="text-[10px] font-bold text-zinc-600">No telemetry data for {selectedLedgerYear}</span>
+                                                    <span className="text-[10px] font-bold text-zinc-600">No telemetry data for {effectiveSelectedLedgerYear}</span>
                                                 </div>
                                             ) : (
                                                 ledgerData.map((row, idx) => (

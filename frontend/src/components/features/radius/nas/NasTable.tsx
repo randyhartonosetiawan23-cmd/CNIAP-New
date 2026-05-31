@@ -176,8 +176,9 @@ export function NasTable({
             } else {
                 showError(res.message);
             }
-        } catch (err: any) {
-            showError(err.message || 'Failed to trigger active RADIUS probe.');
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Failed to trigger active RADIUS probe.';
+            showError(message);
         } finally {
             setProbingNasId(null);
         }
@@ -389,22 +390,24 @@ export function NasTable({
                 }
 
                 
-                // Determine ICMP Reachability state
+                // Determine ICMP Reachability state from the canonical channel first.
                 const isPingFailed = !n.is_online;
                 const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
+                const icmpChannelState = channels?.icmp?.state;
                 let icmpState: 'healthy' | 'degraded' | 'inactive' | 'unknown' = 'healthy';
                 if (!n.is_enabled) icmpState = 'inactive';
+                else if (icmpChannelState === 'healthy' || icmpChannelState === 'degraded' || icmpChannelState === 'inactive' || icmpChannelState === 'unknown') icmpState = icmpChannelState;
                 else if (isPingFailed) icmpState = 'unknown';
                 else if (isPingHigh) icmpState = 'degraded';
 
                 const pingLatencyStr = typeof n.latency_ms === 'number' ? `${n.latency_ms.toFixed(3)} ms` : 'N/A';
-                const packetLossStr = typeof n.packet_loss === 'number' ? `${n.packet_loss}%` : '0%';
+                const packetLossStr = typeof n.packet_loss === 'number' ? `${n.packet_loss}%` : 'No Data';
 
                 const rows = [
                     [
                         'ICMP',
                         icmpState,
-                        `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}`
+                        `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}${channels?.icmp?.last_seen ? ` | Last Seen: ${channels.icmp.last_seen}` : ''}${channels?.icmp?.reason ? ` | Reason: ${channels.icmp.reason}` : ''}`
                     ],
                     [
                         'SNMP',
@@ -414,7 +417,7 @@ export function NasTable({
                     [
                         'FLOW',
                         channels?.flow?.state || 'inactive',
-                        `NetFlow Traffic Engine: ${channels?.flow?.state ? channels.flow.state.toUpperCase() : 'INACTIVE'} | Capturing IP flow metrics (Ingress/Egress bandwidth).${channels?.flow?.last_seen ? ` | Last Seen: ${channels.flow.last_seen}` : ''}`
+                        `NetFlow Traffic Engine: ${channels?.flow?.state ? channels.flow.state.toUpperCase() : 'INACTIVE'} | Capturing aggregate flow telemetry and traffic attribution.${channels?.flow?.last_seen ? ` | Last Seen: ${channels.flow.last_seen}` : ''}`
                     ],
                     [
                         'DNS',

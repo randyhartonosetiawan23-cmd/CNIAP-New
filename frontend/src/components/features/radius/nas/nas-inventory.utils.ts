@@ -62,20 +62,59 @@ export function extractRadiusMetric(nas: NasRow, key: string, fallback: number =
     return fallback;
 }
 
+// [2026-05-31] Codex
+// CHANGE  : Normalize NAS inventory health helpers to prefer telemetry channel freshness and preserve nullable metrics.
+// REASON  : The backend NAS contract now distinguishes live channel state from missing samples, so frontend inventory logic must stop treating null telemetry as zero.
+// IMPACT  : NAS inventory status, health, latency, traffic, and freshness buckets become consistent with backend canonical semantics.
+// REF     : docs/architecture/inter_service_contracts.md, backend/app/domains/radius/services/nas_service.py
+
+function getChannelState(nas: NasRow, channel: keyof NonNullable<NasRow['telemetry_channels']>): string | null {
+    return nas.telemetry_channels?.[channel]?.state ?? null;
+}
+
+function getFreshnessTimestamp(nas: NasRow): string | null {
+    return (
+        nas.telemetry_channels?.snmp?.last_seen ??
+        nas.telemetry_channels?.icmp?.last_seen ??
+        nas.telemetry_channels?.flow?.last_seen ??
+        nas.telemetry_channels?.radius?.last_seen ??
+        nas.telemetry_channels?.dns?.last_seen ??
+        nas.last_seen ??
+        null
+    );
+}
+
 export function deriveStandardStatus(nas: NasRow): NasInventoryStatus {
     if (!nas.is_enabled) return 'unmanaged';
-    if (!nas.is_online) return 'offline';
 
-    const latency = nas.latency_ms ?? 0;
-    const cpu = nas.cpu_percent ?? 0;
-    const mem = nas.memory_percent ?? 0;
-    const temp = nas.cpu_temperature ?? 0;
+    const icmpState = getChannelState(nas, 'icmp');
+    const snmpState = getChannelState(nas, 'snmp');
+    if (icmpState === 'inactive' || (!nas.is_online && icmpState !== 'stale')) return 'offline';
 
-    // Critical thresholds
-    if (latency > 250 || cpu > 95 || mem > 98 || temp > 85) return 'critical';
-    
-    // Warning thresholds
-    if (latency > 100 || cpu > 85 || mem > 90 || temp > 70) return 'warning';
+    const latency = typeof nas.latency_ms === 'number' ? nas.latency_ms : null;
+    const cpu = typeof nas.cpu_percent === 'number' ? nas.cpu_percent : null;
+    const mem = typeof nas.memory_percent === 'number' ? nas.memory_percent : null;
+    const temp = typeof nas.cpu_temperature === 'number' ? nas.cpu_temperature : null;
+
+    if (
+        (latency !== null && latency > 250) ||
+        (cpu !== null && cpu > 95) ||
+        (mem !== null && mem > 98) ||
+        (temp !== null && temp > 85)
+    ) {
+        return 'critical';
+    }
+
+    if (
+        icmpState === 'stale' ||
+        snmpState === 'stale' ||
+        (latency !== null && latency > 100) ||
+        (cpu !== null && cpu > 85) ||
+        (mem !== null && mem > 90) ||
+        (temp !== null && temp > 70)
+    ) {
+        return 'warning';
+    }
 
     return 'operational';
 }
@@ -110,8 +149,9 @@ export function formatPackets(pps: number | null | undefined): string {
 }
 
 export function deriveSeenBucket(nas: NasRow): NasSeenBucket {
-    if (!nas.last_seen) return 'unknown';
-    const ageMinutes = Math.max(0, (Date.now() - new Date(nas.last_seen).getTime()) / 60000);
+    const timestamp = getFreshnessTimestamp(nas);
+    if (!timestamp) return 'unknown';
+    const ageMinutes = Math.max(0, (Date.now() - new Date(timestamp).getTime()) / 60000);
     if (ageMinutes <= 5) return 'fresh';
     if (ageMinutes <= 15) return 'recent';
     if (ageMinutes <= 60) return 'stale';
@@ -120,15 +160,22 @@ export function deriveSeenBucket(nas: NasRow): NasSeenBucket {
 
 export function deriveHealthBucket(nas: NasRow): NasHealthBucket {
     if (!nas.is_monitored) return 'unknown';
-    if (!nas.is_online) return 'offline';
-    if ((nas.latency_ms ?? 0) > 180) return 'critical';
-    if ((nas.latency_ms ?? 0) > 100) return 'warning';
+
+    const icmpState = getChannelState(nas, 'icmp');
+    const snmpState = getChannelState(nas, 'snmp');
+    if (icmpState === 'inactive' || (!nas.is_online && icmpState !== 'stale')) return 'offline';
+    if (icmpState === 'stale' || snmpState === 'stale') return 'warning';
+    if (typeof nas.latency_ms !== 'number') return 'unknown';
+    if (nas.latency_ms > 180) return 'critical';
+    if (nas.latency_ms > 100) return 'warning';
     return 'healthy';
 }
 
 export function deriveLatencyBucket(nas: NasRow): NasLatencyBucket {
-    if (!nas.is_online) return 'unknown';
-    const ms = nas.latency_ms ?? 0;
+    const icmpState = getChannelState(nas, 'icmp');
+    if (icmpState === 'inactive' || !nas.is_online) return 'unknown';
+    if (typeof nas.latency_ms !== 'number') return 'unknown';
+    const ms = nas.latency_ms;
     if (ms <= 30) return 'low';
     if (ms <= 100) return 'moderate';
     if (ms <= 200) return 'high';
@@ -136,8 +183,11 @@ export function deriveLatencyBucket(nas: NasRow): NasLatencyBucket {
 }
 
 export function deriveTrafficBucket(nas: NasRow): NasTrafficBucket {
-    const bps = (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
-    if (bps === 0) return 'unknown';
+    const ingress = typeof nas.traffic_in_bps === 'number' ? nas.traffic_in_bps : null;
+    const egress = typeof nas.traffic_out_bps === 'number' ? nas.traffic_out_bps : null;
+    if (ingress === null && egress === null) return 'unknown';
+    const bps = (ingress ?? 0) + (egress ?? 0);
+    if (bps === 0) return getChannelState(nas, 'flow') === 'healthy' ? 'light' : 'unknown';
     const mbps = bps / 1000000;
     if (mbps < 10) return 'light';
     if (mbps < 500) return 'moderate';

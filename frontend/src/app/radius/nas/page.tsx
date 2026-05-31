@@ -714,6 +714,7 @@ export default function NasPage() {
 
             {/* Administrative Command Overlays */}
             <NasDetailModal 
+                key={liveActiveNas?.id ?? 'nas-detail-empty'}
                 nas={liveActiveNas} 
                 onClose={handleCloseNasDetail} 
             />
