@@ -494,44 +494,82 @@ export default function NasPage() {
         // REASON  : Optimize CPU consumption, eliminate client-side estimation latency, and ensure statistics reflect 100% of devices.
         // IMPACT  : stats, metrics dashboard widgets
         // REF     : none
+        // [2026-06-01] Codex
+        // CHANGE  : Prefer explicit reachability buckets from the backend summary and mirror them in the client-side fallback.
+        // REASON  : The NAS KPI strip must stop treating unreachable, unknown, and degraded as the same operational state.
+        // IMPACT  : NAS summary card semantics and fallback accuracy when the summary endpoint is unavailable.
+        // REF     : docs/architecture/inter_service_contracts.md
         if (telemetrySummary) {
+            const total = telemetrySummary.total ?? nasList.length;
+            const reachable = telemetrySummary.reachable ?? telemetrySummary.online ?? 0;
+            const unreachable = telemetrySummary.unreachable ?? telemetrySummary.offline ?? 0;
+            const unknown = telemetrySummary.unknown ?? 0;
+            const online = telemetrySummary.online ?? reachable;
+            const trafficIn = telemetrySummary.traffic_in_bps ?? 0;
+            const trafficOut = telemetrySummary.traffic_out_bps ?? 0;
             return {
-                total: telemetrySummary.total,
-                online: telemetrySummary.online,
-                offline: telemetrySummary.offline,
-                degraded: telemetrySummary.degraded,
-                sessions: telemetrySummary.sessions,
-                throughput: formatThroughput(telemetrySummary.traffic_in_bps + telemetrySummary.traffic_out_bps),
+                total,
+                monitored: telemetrySummary.monitored ?? (reachable + unreachable + unknown),
+                online,
+                offline: telemetrySummary.offline ?? (unreachable + unknown),
+                reachable,
+                unreachable,
+                unknown,
+                degraded: telemetrySummary.degraded ?? 0,
+                sessions: telemetrySummary.sessions ?? 0,
+                throughput: formatThroughput(trafficIn + trafficOut),
                 failedAuth: statsState.failedAuth,
-                availability: telemetrySummary.availability_pct
+                availability: telemetrySummary.current_reachability_pct ?? telemetrySummary.availability_pct ?? ((telemetrySummary.monitored ?? (reachable + unreachable + unknown)) > 0 ? (reachable / (telemetrySummary.monitored ?? (reachable + unreachable + unknown))) * 100 : 100)
             };
         }
 
         let onlineCount = 0;
+        let reachableCount = 0;
+        let unreachableCount = 0;
+        let unknownCount = 0;
         let degradedCount = 0;
         let totalSessions = 0;
         let totalBps = 0;
         let monitoredCount = 0;
 
         for (const n of nasList) {
+            const icmpState = n.telemetry_channels?.icmp?.state;
+            const radiusState = n.telemetry_channels?.radius?.state;
+            const flowState = n.telemetry_channels?.flow?.state;
+
             if (n.is_monitored) {
                 monitoredCount++;
-                if (n.is_online) onlineCount++;
-                if ((n.latency_ms || 0) > 100) degradedCount++;
+                if (icmpState === 'healthy') {
+                    onlineCount++;
+                    reachableCount++;
+                } else if (icmpState === 'degraded') {
+                    unreachableCount++;
+                } else {
+                    unknownCount++;
+                }
+                if (icmpState === 'healthy' && (n.latency_ms || 0) > 100) degradedCount++;
             }
-            totalSessions += (n.active_sessions || 0);
-            totalBps += (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0);
+            if (radiusState === 'healthy' || radiusState === 'degraded') {
+                totalSessions += (n.active_sessions || 0);
+            }
+            if (flowState === 'healthy' || flowState === 'stale') {
+                totalBps += (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0);
+            }
         }
         
         return {
             total: nasList.length,
+            monitored: monitoredCount,
             online: onlineCount,
-            offline: monitoredCount - onlineCount,
+            offline: unreachableCount + unknownCount,
+            reachable: reachableCount,
+            unreachable: unreachableCount,
+            unknown: unknownCount,
             degraded: degradedCount,
             sessions: totalSessions,
             throughput: formatThroughput(totalBps),
             failedAuth: statsState.failedAuth,
-            availability: monitoredCount > 0 ? (onlineCount / monitoredCount) * 100 : 100
+            availability: monitoredCount > 0 ? (reachableCount / monitoredCount) * 100 : 100
         };
     }, [nasList, telemetrySummary, statsState.failedAuth]);
 

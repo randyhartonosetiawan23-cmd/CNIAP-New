@@ -6,3 +6,22 @@ allowBuilds:
   '@parcel/watcher': true
   sharp: true
   unrs-resolver: true
+
+# [2026-06-01] Codex
+# CHANGE  : Moved pnpm v11 dependency overrides into workspace config.
+# REASON  : package.json "pnpm" namespace is ignored by pnpm 11 and caused install warnings.
+# IMPACT  : Frontend dev installs, dependency resolution, and container startup logs.
+# REF     : frontend/package.json
+overrides:
+  minimatch: ">=9.0.6"
+  qs: ">=6.14.2"
+  picomatch: ">=4.0.4"
+  diff: ">=4.0.4"
+  lodash: ">=4.18.1"
+  dompurify: ">=3.3.3"
+  vite: ">=7.3.2"
+  serialize-javascript: ">=7.0.5"
+  "@eslint/eslintrc>ajv": "6.12.6"
+  flatted: ">=3.4.2"
+  path-to-regexp: ">=8.4.2"
+  ajv: "6.12.6"

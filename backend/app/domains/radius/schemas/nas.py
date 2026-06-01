@@ -817,13 +817,18 @@ NasRead.model_rebuild()
 class NasTelemetrySummary(BaseModel):
     """Schema for aggregated real-time telemetry across all monitored devices."""
     total: int
+    monitored: int
     online: int
     offline: int
+    reachable: int
+    unreachable: int
+    unknown: int
     degraded: int
     sessions: int
     traffic_in_bps: int
     traffic_out_bps: int
     average_latency_ms: float
+    current_reachability_pct: float
     availability_pct: float
     failed_auth: int = 0
 

@@ -68,13 +68,18 @@ export const DEFAULT_NAS_INVENTORY_FILTERS: NasInventoryFilters = {
 // REF     : none
 export interface NasTelemetrySummary {
     total: number;
+    monitored: number;
     online: number;
     offline: number;
+    reachable: number;
+    unreachable: number;
+    unknown: number;
     degraded: number;
     sessions: number;
     traffic_in_bps: number;
     traffic_out_bps: number;
     average_latency_ms: number;
+    current_reachability_pct: number;
     availability_pct: number;
     failed_auth: number;
 }

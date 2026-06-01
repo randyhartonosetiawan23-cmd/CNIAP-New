@@ -368,8 +368,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         monitored_ids = [row[0] for row in nas_rows if row[1]]
         monitored_count = len(monitored_ids)
 
+        # [2026-06-01] Codex
+        # CHANGE  : Split monitored NAS summary into reachable, unreachable, unknown, and degraded buckets.
+        # REASON  : Summary cards must distinguish transport failure from stale or missing telemetry instead of overloading one degraded number.
+        # IMPACT  : NAS telemetry summary contract, dashboard accuracy, and operator triage semantics.
+        # REF     : docs/architecture/inter_service_contracts.md
         online = 0
         offline = 0
+        reachable = 0
+        unreachable = 0
+        unknown = 0
         degraded = 0
         sessions = 0
         traffic_in = 0
@@ -385,53 +393,94 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
             latency_key = self._preferred_latency_key()
             fallback_latency_key = "latency_ms" if latency_key == "icmp_latency_ms" else "icmp_latency_ms"
+            now = datetime.now(UTC)
+            icmp_stale_after = timedelta(minutes=2)
+            flow_stale_after = timedelta(minutes=5)
+            radius_stale_after = timedelta(minutes=10)
             states = await self._load_snmp_states(monitored_ids)
             for nas_id in monitored_ids:
                 tel = states.get(nas_id)
                 if not tel:
+                    unknown += 1
                     offline += 1
                     continue
                 try:
+                    icmp_last_seen = tel.get("icmp_last_seen")
+                    icmp_seen_at = None
+                    if isinstance(icmp_last_seen, str) and icmp_last_seen:
+                        icmp_seen_at = datetime.fromisoformat(icmp_last_seen.replace("Z", "+00:00"))
+                        if icmp_seen_at.tzinfo is None:
+                            icmp_seen_at = icmp_seen_at.replace(tzinfo=UTC)
+                    icmp_fresh = bool(icmp_seen_at and now - icmp_seen_at <= icmp_stale_after)
                     is_online = bool(tel.get("is_online", False))
-                    if is_online:
-                        online += 1
-                    else:
+                    if not icmp_fresh:
+                        unknown += 1
                         offline += 1
+                    elif is_online:
+                        online += 1
+                        reachable += 1
+                    else:
+                        unreachable += 1
+                        offline += 1
+
                     latency_raw = tel.get(latency_key)
                     if latency_raw is None:
                         latency_raw = tel.get(fallback_latency_key)
                     latency = float(latency_raw or 0.0)
-                    if is_online and latency > 0:
+                    if icmp_fresh and is_online and latency > 0:
                         total_latency += latency
                         latency_count += 1
                         if latency > 100:
                             degraded += 1
-                    sessions += int(tel.get("active_sessions") or tel.get("active_clients") or 0)
-                    traffic_in += int(tel.get("traffic_in_bps") or 0)
-                    traffic_out += int(tel.get("traffic_out_bps") or 0)
+
+                    radius_last_seen = tel.get("radius_last_seen")
+                    radius_seen_at = None
+                    if isinstance(radius_last_seen, str) and radius_last_seen:
+                        radius_seen_at = datetime.fromisoformat(radius_last_seen.replace("Z", "+00:00"))
+                        if radius_seen_at.tzinfo is None:
+                            radius_seen_at = radius_seen_at.replace(tzinfo=UTC)
+                    if radius_seen_at and now - radius_seen_at <= radius_stale_after:
+                        sessions += int(tel.get("active_sessions") or tel.get("active_clients") or 0)
+
+                    flow_last_seen = tel.get("flow_last_seen")
+                    flow_seen_at = None
+                    if isinstance(flow_last_seen, str) and flow_last_seen:
+                        flow_seen_at = datetime.fromisoformat(flow_last_seen.replace("Z", "+00:00"))
+                        if flow_seen_at.tzinfo is None:
+                            flow_seen_at = flow_seen_at.replace(tzinfo=UTC)
+                    if flow_seen_at and now - flow_seen_at <= flow_stale_after:
+                        traffic_in += int(tel.get("traffic_in_bps") or 0)
+                        traffic_out += int(tel.get("traffic_out_bps") or 0)
                 except (TypeError, ValueError):
+                    unknown += 1
                     offline += 1
 
-        # 3. Calculate Availability SLA
-        availability = (
-            (online / monitored_count * 100) if monitored_count > 0 else 100.0
+        # 3. Calculate reachability for the current sample window.
+        current_reachability = (
+            (reachable / monitored_count * 100) if monitored_count > 0 else 100.0
         )
         avg_latency = (total_latency / latency_count) if latency_count > 0 else 0.0
 
-        # Calculate offline if Redis had issues
+        # Preserve legacy offline semantics while exposing explicit unknown state.
         if offline == 0 and online == 0 and monitored_count > 0:
             offline = monitored_count
+            unknown = monitored_count
 
         return {
             "total": total,
+            "monitored": monitored_count,
             "online": online,
             "offline": offline,
+            "reachable": reachable,
+            "unreachable": unreachable,
+            "unknown": unknown,
             "degraded": degraded,
             "sessions": sessions,
             "traffic_in_bps": traffic_in,
             "traffic_out_bps": traffic_out,
             "average_latency_ms": round(avg_latency, 2),
-            "availability_pct": round(availability, 2),
+            "current_reachability_pct": round(current_reachability, 2),
+            "availability_pct": round(current_reachability, 2),
             "failed_auth": 0,
         }
 

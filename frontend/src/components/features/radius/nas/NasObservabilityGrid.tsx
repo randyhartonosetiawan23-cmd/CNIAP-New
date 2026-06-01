@@ -127,8 +127,12 @@ function TrendWidget({ title, value, change, negativeIsBad = false, icon, color,
 interface NasObservabilityGridProps {
     stats: {
         total: number;
+        monitored: number;
         online: number;
         offline: number;
+        reachable: number;
+        unreachable: number;
+        unknown: number;
         degraded: number;
         sessions: number;
         throughput: string;
@@ -147,23 +151,45 @@ interface NasObservabilityGridProps {
 }
 
 export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0.0", sessionsChange = "0.0" }: NasObservabilityGridProps) {
+    const safeStats = {
+        total: stats.total ?? 0,
+        monitored: stats.monitored ?? 0,
+        online: stats.online ?? 0,
+        offline: stats.offline ?? 0,
+        reachable: stats.reachable ?? 0,
+        unreachable: stats.unreachable ?? 0,
+        unknown: stats.unknown ?? 0,
+        degraded: stats.degraded ?? 0,
+        sessions: stats.sessions ?? 0,
+        throughput: stats.throughput ?? '0 bps',
+        failedAuth: stats.failedAuth ?? 0,
+        availability: stats.availability ?? 0,
+    };
+
     // Dynamic logic for color signaling
     const slaColor: 'success' | 'warning' | 'danger' =
-        stats.availability >= 99.9 ? 'success' :
-            stats.availability >= 98.0 ? 'warning' : 'danger';
+        safeStats.availability >= 99.9 ? 'success' :
+            safeStats.availability >= 98.0 ? 'warning' : 'danger';
 
-    const alertColor: 'danger' | 'neutral' = stats.degraded > 0 ? 'danger' : 'neutral';
+    // [2026-06-01] Codex
+    // CHANGE  : Reframed the fourth KPI card around explicit unreachable nodes, with unknown counts kept secondary.
+    // REASON  : Operators need the summary strip to reflect actual reachability failures without conflating them with degraded latency.
+    // IMPACT  : NAS observability cards, severity color mapping, and screenshot-level semantic accuracy.
+    // REF     : frontend/src/app/radius/nas/page.tsx
+    const alertColor: 'danger' | 'warning' | 'neutral' =
+        safeStats.unreachable > 0 ? 'danger' :
+            safeStats.unknown > 0 ? 'warning' : 'neutral';
 
     // Dynamic sessions color depending on active sessions count and trend drops
     const sessionsChangeNum = parseFloat(sessionsChange);
     const sessionsColor: 'success' | 'warning' | 'danger' | 'neutral' =
-        stats.sessions === 0 && sessionsChangeNum < 0 ? 'danger' :
+        safeStats.sessions === 0 && sessionsChangeNum < 0 ? 'danger' :
             sessionsChangeNum < 0 ? 'warning' :
-                stats.sessions > 0 ? 'success' : 'neutral';
+                safeStats.sessions > 0 ? 'success' : 'neutral';
 
     // Dynamic traffic color depending on current throughput and trend drops
     const trafficChangeNum = parseFloat(trafficChange);
-    const hasNoTraffic = stats.throughput.startsWith('0.0') || stats.throughput === '0 bps';
+    const hasNoTraffic = safeStats.throughput.startsWith('0.0') || safeStats.throughput === '0 bps';
     const trafficColor: 'live' | 'warning' | 'danger' | 'neutral' =
         hasNoTraffic && trafficChangeNum < 0 ? 'danger' :
             trafficChangeNum < 0 ? 'warning' :
@@ -173,14 +199,14 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
         <div className="grid grid-cols-2 gap-2 bg-zinc-950 p-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 sm:gap-2">
             <TrendWidget
                 title="Total NAS Assets"
-                value={stats.total.toLocaleString()}
+                value={safeStats.total.toLocaleString()}
                 icon={<BareMetalServer />}
                 color="neutral"
-                subInfo={`${stats.online}/${stats.total} online`}
+                subInfo={`${safeStats.online}/${safeStats.monitored || 0} monitored online`}
             />
             <TrendWidget
                 title="Network Traffic"
-                value={stats.throughput}
+                value={safeStats.throughput}
                 change={trafficChange}
                 negativeIsBad={true}
                 icon={<ArrowUpRight />}
@@ -189,7 +215,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
             />
             <TrendWidget
                 title="Active Sessions"
-                value={stats.sessions.toLocaleString()}
+                value={safeStats.sessions.toLocaleString()}
                 change={sessionsChange}
                 negativeIsBad={true}
                 icon={<Users />}
@@ -197,16 +223,18 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
                 sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
             />
             <TrendWidget
-                title="Degraded Nodes"
-                value={stats.degraded.toString()}
+                title="Unreachable Nodes"
+                value={safeStats.unreachable.toString()}
                 icon={<AlertCircle />}
                 color={alertColor}
+                subInfo={safeStats.unknown > 0 ? `${safeStats.unknown} unknown` : undefined}
             />
             <TrendWidget
                 title="Current Reachability"
-                value={`${stats.availability.toFixed(2)}%`}
+                value={`${safeStats.availability.toFixed(2)}%`}
                 icon={<Time />}
                 color={slaColor}
+                subInfo={`${safeStats.reachable}/${safeStats.monitored || 0} monitored reachable`}
             />
         </div>
     );

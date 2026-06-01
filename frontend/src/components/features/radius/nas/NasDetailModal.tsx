@@ -250,13 +250,16 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     // REASON  : NAS interface tables must stop depending solely on ephemeral live overlays when a typed backend contract exists.
     // IMPACT  : NAS detail interface tab accuracy and canonical backend/frontend integration.
     // REF     : docs/architecture/inter_service_contracts.md
+    const liveInterfaces = React.useMemo(() => liveNas?.interfaces ?? [], [liveNas?.interfaces]);
+    const portEntries = React.useMemo(() => portStats?.ports ?? [], [portStats?.ports]);
+
     const sortedInterfaces = React.useMemo(() => {
-        const overlayInterfaces = [...(liveNas?.interfaces || [])];
+        const overlayInterfaces = [...liveInterfaces];
         const overlayByIndex = new Map(overlayInterfaces.map((iface) => [iface.index, iface]));
         const overlayByName = new Map(overlayInterfaces.map((iface) => [iface.name, iface]));
 
-        if (portStats?.ports?.length) {
-            return [...portStats.ports]
+        if (portEntries.length) {
+            return [...portEntries]
                 .sort((a, b) => a.port_name.localeCompare(b.port_name))
                 .map((port) => {
                     const overlay = overlayByIndex.get(port.port_index) || overlayByName.get(port.port_name);
@@ -285,31 +288,31 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                 sample_reason: 'overlay_only',
                 observed_at: null,
             }));
-    }, [liveNas?.interfaces, portStats?.ports]);
-
+    }, [liveInterfaces, portEntries]);
 
     const ledgerInterfaceOptions = React.useMemo(
         () => sortedInterfaces.filter((iface) => iface.index > 0),
         [sortedInterfaces],
     );
 
-    React.useEffect(() => {
+    const resolvedSelectedLedgerIface = React.useMemo(() => {
         if (ledgerInterfaceOptions.length === 0) {
-            if (selectedLedgerIface !== 'all') setSelectedLedgerIface('all');
-            return;
+            return 'all';
         }
 
         if (
             selectedLedgerIface === 'all' ||
             !ledgerInterfaceOptions.some((iface) => iface.name === selectedLedgerIface)
         ) {
-            setSelectedLedgerIface(ledgerInterfaceOptions[0]?.name || 'all');
+            return ledgerInterfaceOptions[0]?.name || 'all';
         }
+
+        return selectedLedgerIface;
     }, [ledgerInterfaceOptions, selectedLedgerIface]);
 
     const selectedLedgerInterface = React.useMemo(
-        () => ledgerInterfaceOptions.find((iface) => iface.name === selectedLedgerIface) || null,
-        [ledgerInterfaceOptions, selectedLedgerIface],
+        () => ledgerInterfaceOptions.find((iface) => iface.name === resolvedSelectedLedgerIface) || null,
+        [ledgerInterfaceOptions, resolvedSelectedLedgerIface],
     );
 
     const { data: portAnalytics } = useNasPortAnalytics(
@@ -922,7 +925,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                     </SelectContent>
                                                 </Select>
 
-                                                <Select value={selectedLedgerIface} onValueChange={setSelectedLedgerIface}>
+                                                <Select value={resolvedSelectedLedgerIface} onValueChange={setSelectedLedgerIface}>
                                                     <SelectTrigger className="h-7 bg-zinc-900/50 border-zinc-800 rounded text-[10px] font-bold text-zinc-400 min-w-[120px] max-w-[180px] hover:bg-zinc-800 transition-colors px-2 [&>svg]:hidden">
                                                         <SelectValue placeholder="Interface" />
                                                     </SelectTrigger>
