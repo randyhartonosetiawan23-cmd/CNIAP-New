@@ -200,22 +200,28 @@ export function NasTable({
             sortable: true,
             size: 240,
             className: 'w-full',
+            // [2026-06-01] Codex
+            // CHANGE  : Polished the NAS identity cell with clearer name/IP hierarchy and a more readable hover target.
+            // REASON  : Identity is the primary scan target in the NAS table and needs stronger contrast without changing table density.
+            // IMPACT  : NAS table identity column only.
+            // REF     : none
             cell: (n) => (
-                <div className="flex items-center gap-3 py-1 group/id cursor-pointer" onClick={() => onAnalytics(n)}>
-                    <div className={cn(
-                        "w-1 h-3 rounded-full",
-                        n.is_enabled && !n.is_online ? "bg-rose-500 animate-pulse" : n.is_enabled ? "bg-emerald-500" : "bg-zinc-700"
-                    )} />
-                    <div className="flex flex-col">
-                        <span className="font-semibold text-zinc-100 group-hover/id:text-blue-400 active:scale-[0.98] transition-all tracking-tight text-[12px]">
+                <button
+                    type="button"
+                    onClick={() => onAnalytics(n)}
+                    title={`Open analytics for ${n.shortname || n.nasname}`}
+                    className="group/id flex w-full min-w-0 items-center gap-2 rounded-[2px] py-1.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                >
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-blue-300">
                             {n.shortname || n.nasname}
                         </span>
-                        <span className="text-[10px] text-zinc-400 font-medium tabular-nums">
+                        <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
                             {n.nasname}
                         </span>
                     </div>
-                    <ExternalLink size={10} className="opacity-0 group-hover/id:opacity-60 transition-opacity text-blue-400 mt-0.5" />
-                </div>
+                    <ExternalLink size={10} className="mt-0.5 shrink-0 opacity-0 transition-opacity text-blue-400 group-hover/id:opacity-70" />
+                </button>
             )
         },
         {

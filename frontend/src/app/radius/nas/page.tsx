@@ -107,6 +107,28 @@ function calcTrendChange(values: number[]): string {
     return (((current - reference) / reference) * 100).toFixed(1);
 }
 
+function deriveFreshLiveTotals(nasList: NasRow[]): { trafficMbps: number; sessions: number } {
+    let totalBps = 0;
+    let totalSessions = 0;
+
+    for (const nas of nasList) {
+        const flowState = nas.telemetry_channels?.flow?.state;
+        const radiusState = nas.telemetry_channels?.radius?.state;
+
+        if (flowState === 'healthy' || flowState === 'stale') {
+            totalBps += (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
+        }
+        if (radiusState === 'healthy' || radiusState === 'degraded') {
+            totalSessions += nas.active_sessions || 0;
+        }
+    }
+
+    return {
+        trafficMbps: totalBps / 1_000_000,
+        sessions: totalSessions,
+    };
+}
+
 interface NasRealtimeInterface {
     name: string;
     index: number;
@@ -399,23 +421,38 @@ export default function NasPage() {
         return () => clearInterval(trendInterval);
     }, [fetchTrendData]);
 
-    // [2026-05-18] engineer@sistem.id
-    // CHANGE  : Append live data as a NEW trailing point instead of overwriting the last historical point.
-    // REASON  : The old logic destroyed valid historical data (e.g. sessions=4 at 09:00) by overwriting it
-    //           with live instantaneous values (sessions=0 when nobody is online), causing calcChange to
-    //           show -100.0%. Appending preserves historical accuracy and shows real-time as a distinct point.
-    // IMPACT  : telemetryTrend sparkline, calcChange accuracy, NasObservabilityGrid
-    // REF     : none
+    // [2026-06-01] Codex
+    // CHANGE  : Reset stale sparkline tails by synchronizing the latest point with the current fresh summary value.
+    // REASON  : Appending raw live values let old spikes survive at the edge even when the headline KPI was already zero or no-sample.
+    // IMPACT  : NAS traffic/session cards, sparkline honesty, and current-versus-history coherence.
+    // REF     : docs/architecture/inter_service_contracts.md
     const telemetryTrend = useMemo(() => {
-        const totalBps = nasList.reduce((acc, n) => acc + (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0), 0);
-        const totalSessions = nasList.reduce((acc, n) => acc + (n.active_sessions || 0), 0);
-        
-        // Append live data as the newest point, then trim to keep 24-point window
-        const traffic = [...baseTelemetryTrend.traffic, totalBps / 1_000_000].slice(-24);
-        const sessions = [...baseTelemetryTrend.sessions, totalSessions].slice(-24);
-        
-        return { traffic, sessions };
-    }, [baseTelemetryTrend, nasList]);
+        const fallbackTotals = deriveFreshLiveTotals(nasList);
+        const currentTrafficMbps = telemetrySummary
+            ? ((telemetrySummary.traffic_in_bps ?? 0) + (telemetrySummary.traffic_out_bps ?? 0)) / 1_000_000
+            : fallbackTotals.trafficMbps;
+        const currentSessions = telemetrySummary?.sessions ?? fallbackTotals.sessions;
+
+        const traffic = [...baseTelemetryTrend.traffic];
+        const sessions = [...baseTelemetryTrend.sessions];
+
+        if (traffic.length === 0) {
+            traffic.push(currentTrafficMbps);
+        } else {
+            traffic[traffic.length - 1] = currentTrafficMbps;
+        }
+
+        if (sessions.length === 0) {
+            sessions.push(currentSessions);
+        } else {
+            sessions[sessions.length - 1] = currentSessions;
+        }
+
+        return {
+            traffic: traffic.slice(-24),
+            sessions: sessions.slice(-24),
+        };
+    }, [baseTelemetryTrend, nasList, telemetrySummary]);
 
     // [2026-05-17] engineer@sistem.id
     // CHANGE: Dynamically compute uptimeHuman from updated.uptime_seconds in real-time.

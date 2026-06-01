@@ -218,6 +218,7 @@ export function DataTable<T extends { id: number | string }>({
                             checked={table.getIsAllPageRowsSelected()}
                             onCheckedChange={(val) => table.toggleAllPageRowsSelected(val)}
                             className="scale-75"
+                            boxClassName="border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary"
                         />
                     </div>
                 ),
@@ -228,6 +229,7 @@ export function DataTable<T extends { id: number | string }>({
                             disabled={!row.getCanSelect()}
                             onCheckedChange={(val) => row.toggleSelected(val)}
                             className="scale-75"
+                            boxClassName="border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary"
                         />
                     </div>
                 ),
