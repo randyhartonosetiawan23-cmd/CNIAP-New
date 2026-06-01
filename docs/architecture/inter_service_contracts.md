@@ -24,7 +24,7 @@ This document is the canonical runtime reference for service-to-service contract
 | Label | Meaning |
 | --- | --- |
 | `active` | Wired in current runtime and should be treated as a supported contract. |
-| `legacy` | Still present in code or schema, but no longer the preferred or complete runtime path. |
+| `legacy` | Still present in code or schema, but no longer the preferred or complete runtime path. Remove it instead of extending it when a full migration has already completed. |
 | `planned` | Declared or partially scaffolded, but not fully wired end-to-end in current runtime. |
 
 ## Contract Discipline
@@ -115,7 +115,7 @@ Rules:
 - `timestamp` is generated server-side if omitted.
 - Unauthorized WebSocket connections are closed with policy violation `1008`.
 
-For NAS realtime telemetry events (`metric.update`, `NasStatusChange`, `host.status_change`), the additive payload metadata contract is:
+For NAS realtime telemetry events (`metric.update`, `host.status_change`), the additive payload metadata contract is:
 - `source`: producer identity such as `rust_engine` or `go_engine`.
 - `channel`: telemetry lane such as `snmp` or `trap`.
 - `contract_version`: backend fan-out version string, currently `nas.telemetry.v1`.
@@ -195,7 +195,6 @@ Notes:
 
 | Queue / Routing key | Producer | Consumer | Runtime payload | Status |
 | --- | --- | --- | --- | --- |
-| `go.telemetry.nas.update` | Rust Engine | Legacy backend telemetry consumer, feature-flagged | Telemetry update envelope carrying NAS telemetry payload | `legacy` |
 | `go.zabbix.alerts` | Go Engine | Backend Zabbix alert consumer | Observer alert envelope | `active` |
 | `rust.flow.stats` | Rust Engine | Backend flow stats consumer | Rust envelope with aggregate payload | `active` |
 | `rust.anomaly.detected` | Rust Engine | Backend anomaly consumer | Rust envelope with anomaly payload | `active` |
@@ -264,43 +263,6 @@ Result handling notes:
 - Backend waits for completion by polling `taskiq:result:{task_id}` in Redis DB `1`.
 - The queue name identifies the logical result channel, but the actual synchronous wait path is Redis-backed.
 
-#### `go.telemetry.nas.update`
-
-Runtime payload model: Rust `TelemetryUpdate`
-
-Representative payload fields:
-
-```json
-{
-  "nas_id": "12",
-  "nas_ip": "192.0.2.10",
-  "zabbix_host_id": "10234",
-  "last_seen": "2026-05-22T08:00:00+00:00",
-  "is_online": true,
-  "cpu_percent": 12.5,
-  "memory_percent": 48.1,
-  "cpu_temperature": 52.0,
-  "traffic_in_bps": 1000000,
-  "traffic_out_bps": 2000000,
-  "latency_ms": 1.8,
-  "uptime_seconds": 86400,
-  "mac_address": "AA:BB:CC:DD:EE:FF",
-  "model": "CCR2004",
-  "firmware_version": "7.16",
-  "vendor": "MikroTik",
-  "packets_in": 1000,
-  "packets_out": 1200,
-  "speed_in": 1000000000,
-  "speed_out": 1000000000,
-  "active_sessions": 42,
-  "interfaces": []
-}
-```
-
-Consumers:
-- Rust telemetry consumer persists and rebroadcasts it.
-- Backend telemetry consumer rebroadcasts it into WebSocket rooms `monitoring` and `dashboard`.
-
 #### `rust.flow.stats`
 
 Declared backend schema expects:
@@ -345,7 +307,7 @@ This is an active contract with runtime drift. Consumers and comments around `ru
 - Go publishes through JetStream using an envelope compatible with RabbitMQ-style metadata.
 - Rust publishes through JetStream for telemetry and anomaly fan-out.
 - Backend currently subscribes using Core NATS wildcard subscriptions for low-latency push-to-WebSocket behavior.
-- NATS is the active NAS telemetry fan-out and publishes independently from the optional SNMP RabbitMQ compatibility path.
+- NATS is the sole active NAS telemetry fan-out path after the legacy RabbitMQ telemetry migration was removed.
 - SNMP trap payloads are sparse observed facts; they do not fabricate CPU, memory, speed, latency, or online state.
 - RabbitMQ remains active for command/control and selected event delivery.
 
@@ -355,15 +317,15 @@ This is an active contract with runtime drift. Consumers and comments around `ru
 | --- | --- | --- |
 | Redis DB `0` | Backend and Rust | General API cache plus cluster-ready NAS channel keys; Rust defaults to DB0 because Redis Cluster does not support logical DB isolation |
 | Redis DB `1` | Backend and TaskIQ result path | `taskiq:result:{task_id}` lookups and temporary Go legacy compatibility keys |
-| Redis DB `2` | Temporary Rust compatibility read path | Legacy `telemetry:nas:{id}:state` fallback during DEV/staging cutover only; not the target production contract |
+| Redis DB `2` | Legacy-only / unsupported | Not part of the canonical NAS runtime; do not read or write it from current code paths |
 | TimescaleDB / Postgres | Backend and Rust | Backend owns read models and relational workflows; Rust writes telemetry and flow aggregates |
 | Zabbix DB | Zabbix | Observer-only state, separate from CNIAP business data |
 
 Rules:
 - Backend is the browser-facing read-model owner.
 - Rust owns telemetry hot-path writes and collector-local state.
-- Canonical DB0 NAS keys are channel-specific: `cniap:nas:{<id>}:snmp`, `:icmp`, `:flow`, and `:radius`; braces are Redis Cluster hash tags.
-- Backend dual-writes `cniap:nas:lookup:ip:<ip>` plus the legacy lookup during cutover and batch-merges channel keys for NAS reads.
+- Canonical DB0 NAS keys are channel-specific: `cniap:nas:{<id>}:snmp`, `:icmp`, `:flow`, `:radius`, and `:interfaces`; braces are Redis Cluster hash tags.
+- Backend reads and writes only canonical DB0 NAS keys; reverse lookup reconciliation is a one-time inventory aid, not a live telemetry fallback.
 - Development backend startup reconciles only canonical DB0 NAS reverse lookups for existing inventory; it does not rewrite live telemetry, SNMP metadata, or external monitoring state.
 - SNMP traps publish sparse observed facts to `cniap:nas:{<ip>}:snmp:trap`; traps do not assert ICMP online state or synthetic utilization.
 - Go owns control actions and selected operational signals, not the primary telemetry store. Go topology discovery may still use SNMP independently of NAS telemetry polling.
@@ -379,7 +341,7 @@ These are deliberate warnings, not implementation instructions:
 - Some backend consumer comments still mention exchanges such as `campus.events`, while Rust queue publishing uses the direct exchange `cniap.direct`.
 - `go.snmp.requests` still appears in schemas and discovery code, but the current Go entrypoint no longer registers a matching runtime handler.
 - `rust.toptalkers` exists in schemas and cache logic, but a confirmed runtime publisher path is not yet canonical in the current entrypoint.
-- `nas_interface_telemetry` and backend port-stat endpoints exist, but the Rust historical IF-counter writer is still incomplete; interface analytics must not be described as fully active yet.
+- [NEEDS VERIFICATION] Rust interface telemetry writer and backend port-stat endpoints are wired through the canonical DB0 contract in DEV; staging still needs live v1/v2c/v3 validation, counter reset checks, and timing verification before production.
 - [NEEDS VERIFICATION] DEV Rust env now selects DB0, but PROD Rust env and the Helm Rust deployment still pin DB `/2`; migrate them only during an explicitly approved non-DEV rollout with Redis Cluster staging verification.
 - [NEEDS VERIFICATION] Deployment manifests still contain standalone Redis/version drift; DB0 namespacing is implemented, but production Redis Cluster client wiring still requires staging verification.
 

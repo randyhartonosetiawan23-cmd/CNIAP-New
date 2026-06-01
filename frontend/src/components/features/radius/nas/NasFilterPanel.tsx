@@ -26,9 +26,12 @@ import {
     BareMetalServer as Device, 
     Map as MapPin, 
     Timer,
-    Reset
+    Reset,
+    Warning as AlertCircle,
+    ArrowUpRight,
+    RecentlyViewed
 } from '@carbon/icons-react';
-import type { NasInventoryFilters, NasInventoryStatus } from '../nas-inventory.types';
+import type { NasAuthBucket, NasHealthBucket, NasInventoryFilters, NasInventoryStatus, NasLatencyBucket, NasPollingBucket, NasSeenBucket, NasTrafficBucket } from '../nas-inventory.types';
 
 interface NasFilterPanelProps {
     isOpen: boolean;
@@ -79,7 +82,13 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
             ...filters,
             statuses: [],
             vendors: [],
-            zones: []
+            zones: [],
+            healthStates: [],
+            pollingStates: [],
+            authStates: [],
+            latencyBuckets: [],
+            trafficBuckets: [],
+            lastSeenBuckets: [],
         });
     };
 
@@ -95,8 +104,24 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
             filters.statuses.length > 0,
             filters.vendors.length > 0,
             filters.zones.length > 0,
+            filters.healthStates.length > 0,
+            filters.pollingStates.length > 0,
+            filters.authStates.length > 0,
+            filters.latencyBuckets.length > 0,
+            filters.trafficBuckets.length > 0,
+            filters.lastSeenBuckets.length > 0,
         ].filter(Boolean).length;
-    }, [filters.statuses.length, filters.vendors.length, filters.zones.length]);
+    }, [
+        filters.statuses.length,
+        filters.vendors.length,
+        filters.zones.length,
+        filters.healthStates.length,
+        filters.pollingStates.length,
+        filters.authStates.length,
+        filters.latencyBuckets.length,
+        filters.trafficBuckets.length,
+        filters.lastSeenBuckets.length,
+    ]);
 
     const hasActiveFilters = activeFilterCount > 0;
     const statusLabels: Record<NasInventoryStatus, string> = {
@@ -112,6 +137,46 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
         cisco: 'Cisco',
         ubiquiti: 'Ubiquiti',
         generic: 'Generic',
+    };
+    const healthLabels: Record<NasHealthBucket, string> = {
+        healthy: 'Healthy',
+        warning: 'Warning',
+        critical: 'Critical',
+        offline: 'Offline',
+        unknown: 'Unknown',
+    };
+    const pollingLabels: Record<NasPollingBucket, string> = {
+        fresh: 'Fresh',
+        recent: 'Recent',
+        stale: 'Stale',
+        expired: 'Expired',
+        unknown: 'Unknown',
+    };
+    const authLabels: Record<NasAuthBucket, string> = {
+        secure: 'Secure',
+        mixed: 'Mixed',
+        legacy: 'Legacy',
+        unknown: 'Unknown',
+    };
+    const latencyLabels: Record<NasLatencyBucket, string> = {
+        low: 'Low',
+        moderate: 'Moderate',
+        high: 'High',
+        critical: 'Critical',
+        unknown: 'Unknown',
+    };
+    const trafficLabels: Record<NasTrafficBucket, string> = {
+        light: 'Light',
+        moderate: 'Moderate',
+        heavy: 'Heavy',
+        unknown: 'Unknown',
+    };
+    const seenLabels: Record<NasSeenBucket, string> = {
+        fresh: 'Fresh',
+        recent: 'Recent',
+        stale: 'Stale',
+        expired: 'Expired',
+        unknown: 'Unknown',
     };
 
     if (!isOpen) return null;
@@ -206,6 +271,222 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                                         )}
                                     >
                                         <span className="block">{vendorLabels[vendor]}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    <section className="space-y-3">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                            <Timer size={14} />
+                            <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Telemetry health</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            {(['healthy', 'warning', 'critical', 'offline', 'unknown'] as NasHealthBucket[]).map((value) => {
+                                const active = filters.healthStates.includes(value);
+                                return (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => onFiltersChange({
+                                            ...filters,
+                                            healthStates: active
+                                                ? filters.healthStates.filter((item) => item !== value)
+                                                : [...filters.healthStates, value],
+                                        })}
+                                        aria-pressed={active}
+                                        className={cn(
+                                            "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                                            active
+                                                ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                                : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+                                        )}
+                                    >
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className="block">{healthLabels[value]}</span>
+                                            <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'healthy' ? 'bg-emerald-500' : value === 'warning' ? 'bg-amber-500' : value === 'critical' ? 'bg-rose-500' : value === 'offline' ? 'bg-zinc-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    <section className="space-y-3">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                            <Timer size={14} />
+                            <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Poll freshness</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            {(['fresh', 'recent', 'stale', 'expired', 'unknown'] as NasPollingBucket[]).map((value) => {
+                                const active = filters.pollingStates.includes(value);
+                                return (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => onFiltersChange({
+                                            ...filters,
+                                            pollingStates: active
+                                                ? filters.pollingStates.filter((item) => item !== value)
+                                                : [...filters.pollingStates, value],
+                                        })}
+                                        aria-pressed={active}
+                                        className={cn(
+                                            "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                                            active
+                                                ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                                : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+                                        )}
+                                    >
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className="block">{pollingLabels[value]}</span>
+                                            <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'fresh' ? 'bg-emerald-500' : value === 'recent' ? 'bg-blue-500' : value === 'stale' ? 'bg-amber-500' : value === 'expired' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    <section className="space-y-3">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                            <Device size={12} />
+                            <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Security posture</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            {(['secure', 'mixed', 'legacy', 'unknown'] as NasAuthBucket[]).map((value) => {
+                                const active = filters.authStates.includes(value);
+                                return (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => onFiltersChange({
+                                            ...filters,
+                                            authStates: active
+                                                ? filters.authStates.filter((item) => item !== value)
+                                                : [...filters.authStates, value],
+                                        })}
+                                        aria-pressed={active}
+                                        className={cn(
+                                            "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                                            active
+                                                ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                                : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+                                        )}
+                                    >
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className="block">{authLabels[value]}</span>
+                                            <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'secure' ? 'bg-emerald-500' : value === 'mixed' ? 'bg-amber-500' : value === 'legacy' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    <section className="space-y-3">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                            <AlertCircle size={12} />
+                            <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Latency band</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            {(['low', 'moderate', 'high', 'critical', 'unknown'] as NasLatencyBucket[]).map((value) => {
+                                const active = filters.latencyBuckets.includes(value);
+                                return (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => onFiltersChange({
+                                            ...filters,
+                                            latencyBuckets: active
+                                                ? filters.latencyBuckets.filter((item) => item !== value)
+                                                : [...filters.latencyBuckets, value],
+                                        })}
+                                        aria-pressed={active}
+                                        className={cn(
+                                            "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                                            active
+                                                ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                                : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+                                        )}
+                                    >
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className="block">{latencyLabels[value]}</span>
+                                            <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'low' ? 'bg-emerald-500' : value === 'moderate' ? 'bg-blue-500' : value === 'high' ? 'bg-amber-500' : value === 'critical' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    <section className="space-y-3">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                            <ArrowUpRight size={12} />
+                            <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Traffic load</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            {(['light', 'moderate', 'heavy', 'unknown'] as NasTrafficBucket[]).map((value) => {
+                                const active = filters.trafficBuckets.includes(value);
+                                return (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => onFiltersChange({
+                                            ...filters,
+                                            trafficBuckets: active
+                                                ? filters.trafficBuckets.filter((item) => item !== value)
+                                                : [...filters.trafficBuckets, value],
+                                        })}
+                                        aria-pressed={active}
+                                        className={cn(
+                                            "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                                            active
+                                                ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                                : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+                                        )}
+                                    >
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className="block">{trafficLabels[value]}</span>
+                                            <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'light' ? 'bg-emerald-500' : value === 'moderate' ? 'bg-blue-500' : value === 'heavy' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    <section className="space-y-3">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                            <RecentlyViewed size={12} />
+                            <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Last seen</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            {(['fresh', 'recent', 'stale', 'expired', 'unknown'] as NasSeenBucket[]).map((value) => {
+                                const active = filters.lastSeenBuckets.includes(value);
+                                return (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => onFiltersChange({
+                                            ...filters,
+                                            lastSeenBuckets: active
+                                                ? filters.lastSeenBuckets.filter((item) => item !== value)
+                                                : [...filters.lastSeenBuckets, value],
+                                        })}
+                                        aria-pressed={active}
+                                        className={cn(
+                                            "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                                            active
+                                                ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                                : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+                                        )}
+                                    >
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className="block">{seenLabels[value]}</span>
+                                            <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'fresh' ? 'bg-emerald-500' : value === 'recent' ? 'bg-blue-500' : value === 'stale' ? 'bg-amber-500' : value === 'expired' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+                                        </span>
                                     </button>
                                 );
                             })}

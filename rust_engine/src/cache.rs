@@ -19,6 +19,7 @@ use dashmap::DashMap;
 use log::info;
 use redis::Client;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -250,6 +251,24 @@ impl CacheClient {
         Ok(val)
     }
 
+    /// Get all fields for a Redis hash.
+    // [2026-06-01] Codex
+    // CHANGE  : Add hash bulk reads for canonical NAS interface snapshots.
+    // REASON  : The SNMP asset overlay must consume the new per-interface hash without reintroducing legacy JSON keys.
+    // IMPACT  : cache.rs and Rust NAS interface snapshot reads.
+    // REF     : docs/architecture/inter_service_contracts.md
+    pub async fn hgetall(&self, key: &str) -> anyhow::Result<HashMap<String, String>> {
+        let mut conn = self.get_conn().await?;
+
+        let values: HashMap<String, String> = redis::cmd("HGETALL")
+            .arg(key)
+            .query_async(&mut conn)
+            .await
+            .context("Failed to HGETALL")?;
+
+        Ok(values)
+    }
+
     /// Increment a hash field atomically
     pub async fn hincrby(&self, key: &str, field: &str, delta: i64) -> anyhow::Result<i64> {
         let mut conn = self.get_conn().await?;
@@ -287,6 +306,25 @@ impl CacheClient {
             .query_async(&mut conn)
             .await
             .context("Failed to execute HSET pipeline")?;
+        Ok(())
+    }
+
+    /// Set a TTL on an existing Redis key.
+    // [2026-06-01] Codex
+    // CHANGE  : Add explicit expiry support for hash-based NAS interface snapshots.
+    // REASON  : Canonical interface hashes must age out like the rest of the Rust-owned NAS channel state.
+    // IMPACT  : cache.rs and NAS interface snapshot lifecycle.
+    // REF     : docs/architecture/inter_service_contracts.md
+    pub async fn expire(&self, key: &str, ttl_secs: i64) -> anyhow::Result<()> {
+        let mut conn = self.get_conn().await?;
+
+        let _: () = redis::cmd("EXPIRE")
+            .arg(key)
+            .arg(ttl_secs)
+            .query_async(&mut conn)
+            .await
+            .context("Failed to EXPIRE key")?;
+
         Ok(())
     }
 

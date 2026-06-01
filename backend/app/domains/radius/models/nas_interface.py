@@ -6,7 +6,7 @@ REF     : NAS-PERF-OPTIMIZATION
 """
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import (
     Index,
@@ -145,21 +145,30 @@ class PortMetrics(SQLModel):
     vlan_id: int | None = None
     enabled: bool
 
+    # [2026-06-01] Codex
+    # CHANGE  : Allow port telemetry responses to represent stale or missing samples without fabricating zero values.
+    # REASON  : NAS detail consumers must distinguish real measured zero from the absence of interface telemetry.
+    # IMPACT  : NAS interface API response contract and frontend sample-state handling.
+    # REF     : docs/architecture/inter_service_contracts.md
+
     # Real-time metrics
-    throughput_in_mbps: float
-    throughput_out_mbps: float
-    errors_in: int
-    errors_out: int
-    discards_in: int
-    discards_out: int
-    bandwidth_utilization_pct: float
+    throughput_in_mbps: float | None = None
+    throughput_out_mbps: float | None = None
+    errors_in: int | None = None
+    errors_out: int | None = None
+    discards_in: int | None = None
+    discards_out: int | None = None
+    bandwidth_utilization_pct: float | None = None
 
     # Rate calculations
-    error_rate_in_pct: float
-    error_rate_out_pct: float
-    discard_rate_in_pct: float
+    error_rate_in_pct: float | None = None
+    error_rate_out_pct: float | None = None
+    discard_rate_in_pct: float | None = None
+    discard_rate_out_pct: float | None = None
 
-    timestamp: datetime
+    timestamp: datetime | None = None
+    sample_state: Literal["fresh", "stale", "no_sample"] = "no_sample"
+    sample_reason: str | None = None
 
 
 class NasPortStatsResponse(SQLModel):

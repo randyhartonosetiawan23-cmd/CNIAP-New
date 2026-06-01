@@ -14,6 +14,8 @@ import {
     getTopConsumers,
     getNasAnalytics,
     getNasFlowSummary,
+    getNasPortAnalytics,
+    getNasPortStats,
     getProfileAnalytics
 } from '@/services/radius-api';
 
@@ -111,6 +113,40 @@ export function useNasFlowSummary(nasId: number, hours: number = 24, refetchInte
         queryKey: ['radius', 'nas-flow-summary', nasId, hours],
         queryFn: () => getNasFlowSummary(nasId, hours),
         enabled: !!nasId,
+        refetchInterval,
+    });
+}
+
+// [2026-06-01] Codex
+// CHANGE  : Add canonical NAS port stats hook for the interface detail tab.
+// REASON  : Interface telemetry needs its own backend query path and refresh cadence separate from flow and auth analytics.
+// IMPACT  : NAS detail interface tab query behavior.
+// REF     : docs/architecture/inter_service_contracts.md
+export function useNasPortStats(nasId: number, hours: number = 1, refetchInterval: number = 60000) {
+    return useQuery({
+        queryKey: ['radius', 'nas-port-stats', nasId, hours],
+        queryFn: () => getNasPortStats(nasId, hours),
+        enabled: !!nasId,
+        refetchInterval,
+    });
+}
+
+// [2026-06-01] Codex
+// CHANGE  : Add canonical NAS port history hook for the interface ledger.
+// REASON  : Historical interface telemetry should be fetched from backend-owned TimescaleDB analytics with explicit refresh control.
+// IMPACT  : NAS detail historical ledger query behavior.
+// REF     : docs/architecture/inter_service_contracts.md
+export function useNasPortAnalytics(
+    nasId: number,
+    interfaceIndex: number,
+    interval: '5m' | '15m' | '1h' | '6h' | '1d' = '1d',
+    window: '24 hours' | '7 days' | '30 days' | '365 days' = '365 days',
+    refetchInterval: number = 60000,
+) {
+    return useQuery({
+        queryKey: ['radius', 'nas-port-analytics', nasId, interfaceIndex, interval, window],
+        queryFn: () => getNasPortAnalytics(nasId, interfaceIndex, interval, window),
+        enabled: !!nasId && !!interfaceIndex,
         refetchInterval,
     });
 }

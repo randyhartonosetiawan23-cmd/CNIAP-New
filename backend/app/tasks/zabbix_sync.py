@@ -469,32 +469,11 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     d_status.is_online = True  # If we got metrics, it's online
                     session.add(d_status)
 
-                    # [REAL-TIME] Push to high-performance telemetry cache (Redis Hash)
-                    # This enables the NOC dashboard to read O(1) without DB overhead.
-                    # [2026-05-18] engineer@sistem.id
-                    # CHANGE  : Updated comment to match schema populated by Rust Engine SNMP poller.
-                    # REASON  : Correcting architectural reference to Rust Engine as the telemetry data plane poller.
-                    # IMPACT  : None (comment only)
-                    # REF     : none
-                    # Note: Matching schema expected by Rust Engine poller.
-                    if cache.redis:
-                        tel_key = f"telemetry:nas:{nas.id}:state"
-                        try:
-                            await cache.redis.hset(tel_key, mapping={
-                                "status": "online",
-                                "cpu_pct": str(cpu_percent or 0),
-                                "mem_pct": str(memory_percent or 0),
-                                "uptime": str(uptime_seconds or 0),
-                                "sessions": str(active_sessions or 0),
-                                "in_bps": str(bytes_in or 0),
-                                "out_bps": str(bytes_out or 0),
-                                "last_seen": datetime.now(UTC).isoformat(),
-                                "mac": str(host_metrics.get("inventory.macaddress_a", "") or ""),
-                            })
-                            # Set TTL of 120s to ensure state doesn't stay 'online' if sync dies
-                            await cache.redis.expire(tel_key, 120)
-                        except Exception as e:
-                            logger.exception("nas.telemetry.redis_sync_failed", nas_id=nas.id, error=str(e))
+                    # [2026-06-01] Codex
+                    # CHANGE  : Remove legacy telemetry:nas:*:state writes from Zabbix sync.
+                    # REASON  : Rust now owns the canonical NAS telemetry channels and overlay state.
+                    # IMPACT  : Zabbix sync no longer mutates the deprecated telemetry cache.
+                    # REF     : docs/architecture/inter_service_contracts.md
 
                 except Exception as e:
                     stats["errors"] += 1

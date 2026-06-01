@@ -26,7 +26,9 @@ import type {
     BandwidthProfileCreate,
     BandwidthProfileUpdate,
     NasFlowSummary,
-    NasInterfaceDiscoveryResult
+    NasInterfaceDiscoveryResult,
+    NasPortAnalyticsResponse,
+    NasPortStatsResponse
 } from "@/types";
 import type { NasTelemetrySummary } from "@/components/features/radius/nas-inventory.types";
 
@@ -381,6 +383,30 @@ export async function discoverNasInterfaces(nasId: number) {
     return apiFetch<NasInterfaceDiscoveryResult>(`/radius/nas/${nasId}/interfaces/discover`, {
         method: 'POST',
     });
+}
+
+// [2026-06-01] Codex
+// CHANGE  : Add typed canonical NAS port stats client for the interface detail tab.
+// REASON  : Frontend NAS interface tables should consume backend-owned port telemetry instead of relying only on live overlay fragments.
+// IMPACT  : NAS detail interface tab and canonical backend/frontend contract usage.
+// REF     : docs/architecture/inter_service_contracts.md
+export async function getNasPortStats(nasId: number, hours: number = 1) {
+    return apiFetch<NasPortStatsResponse>(`/radius/nas/${nasId}/ports/stats?hours=${hours}`);
+}
+
+// [2026-06-01] Codex
+// CHANGE  : Add typed canonical NAS port analytics client for historical interface telemetry.
+// REASON  : The NAS detail ledger must query backend-owned TimescaleDB interface history rather than legacy Zabbix reports.
+// IMPACT  : NAS detail interface history and backend/frontend contract usage.
+// REF     : docs/architecture/inter_service_contracts.md
+export async function getNasPortAnalytics(
+    nasId: number,
+    interfaceIndex: number,
+    interval: '5m' | '15m' | '1h' | '6h' | '1d' = '1d',
+    window: '24 hours' | '7 days' | '30 days' | '365 days' = '365 days',
+) {
+    const params = new URLSearchParams({ interval, window });
+    return apiFetch<NasPortAnalyticsResponse>(`/radius/nas/${nasId}/ports/${interfaceIndex}/analytics?${params.toString()}`);
 }
 
 /**

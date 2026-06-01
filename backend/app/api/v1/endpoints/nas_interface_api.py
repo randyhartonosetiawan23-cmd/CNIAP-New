@@ -5,11 +5,11 @@ IMPACT  : NAS management UI, Rust SNMP poller, telemetry pipeline
 REF     : NAS-PERF-OPTIMIZATION
 """
 
-from datetime import UTC, datetime
-from typing import Annotated, Any
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import and_, select
+from sqlalchemy import and_, bindparam, select, text
 from structlog import get_logger
 
 from app.api import deps
@@ -32,6 +32,54 @@ from app.domains.radius.models.radius_models import Nas
 
 router = APIRouter()
 logger = get_logger("api.nas_interface")
+
+# [2026-06-01] Codex
+# CHANGE  : Added bounded NAS interface analytics presets and explicit sample-state helpers.
+# REASON  : Port analytics should reject arbitrary expensive interval/window pairs, and port stats must distinguish fresh, stale, and missing telemetry.
+# IMPACT  : NAS interface endpoint validation, query cost, and response accuracy.
+# REF     : docs/architecture/inter_service_contracts.md
+ALLOWED_PORT_ANALYTICS_PRESETS: dict[tuple[str, str], tuple[str, str]] = {
+    ("5m", "24 hours"): ("5m", "24 hours"),
+    ("15m", "24 hours"): ("15m", "24 hours"),
+    ("1h", "24 hours"): ("1h", "24 hours"),
+    ("15m", "7 days"): ("15m", "7 days"),
+    ("1h", "7 days"): ("1h", "7 days"),
+    ("6h", "7 days"): ("6h", "7 days"),
+    ("1h", "30 days"): ("1h", "30 days"),
+    ("6h", "30 days"): ("6h", "30 days"),
+    ("1d", "30 days"): ("1d", "30 days"),
+    ("1d", "365 days"): ("1d", "365 days"),
+}
+
+
+def _derive_sample_state(
+    observed_at: datetime | None,
+    freshness_window_hours: int,
+) -> tuple[Literal["fresh", "stale", "no_sample"], str | None]:
+    if observed_at is None:
+        return "no_sample", "no_telemetry_sample"
+
+    freshness_cutoff = datetime.now(UTC) - timedelta(hours=freshness_window_hours)
+    normalized_observed_at = observed_at if observed_at.tzinfo else observed_at.replace(tzinfo=UTC)
+    if normalized_observed_at < freshness_cutoff:
+        return "stale", "stale_telemetry_sample"
+    return "fresh", None
+
+
+def _validate_port_analytics_preset(interval: str, window: str) -> tuple[str, str]:
+    normalized_interval = interval.strip().lower()
+    normalized_window = window.strip().lower()
+    preset = ALLOWED_PORT_ANALYTICS_PRESETS.get((normalized_interval, normalized_window))
+    if preset is None:
+        allowed_examples = ", ".join(
+            f"{item_interval}/{item_window}"
+            for item_interval, item_window in ALLOWED_PORT_ANALYTICS_PRESETS.values()
+        )
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported NAS port analytics preset. Allowed presets: {allowed_examples}",
+        )
+    return preset
 
 
 # [2026-05-31] Codex
@@ -176,7 +224,7 @@ async def delete_interface_monitoring(
 async def get_nas_port_stats(
     nas_id: int,
     session: SessionDep,
-    hours: Annotated[int, Query(description="Hours of historical data to include")] = 1,
+    hours: Annotated[int, Query(ge=1, le=168, description="Freshness window in hours for classifying port samples")] = 1,
 ) -> Any:
     """Get real-time port statistics for a NAS device.
 
@@ -216,8 +264,6 @@ async def get_nas_port_stats(
     # REASON  : Eliminate O(N) database query latencies when fetching granular stats across dense switch interfaces.
     # IMPACT  : Backend API performance, DB connection pool utilization.
     # REF     : RULE-14-PERFORMANCE
-    from sqlalchemy import text
-
     iface_indices = tuple(iface.interface_index for iface in interfaces)
 
     batch_query = text("""
@@ -233,11 +279,12 @@ async def get_nas_port_stats(
             error_rate_in_pct,
             error_rate_out_pct,
             discard_rate_in_pct,
+            discard_rate_out_pct,
             timestamp
         FROM nas_interface_telemetry
         WHERE nas_id = :nas_id AND interface_index IN :indices
         ORDER BY interface_index, timestamp DESC
-    """)
+    """).bindparams(bindparam("indices", expanding=True))
 
     telemetry_result = await session.execute(batch_query, {"nas_id": nas_id, "indices": iface_indices})
     telemetry_rows = telemetry_result.fetchall()
@@ -252,8 +299,9 @@ async def get_nas_port_stats(
     for interface in interfaces:
         row = tel_map.get(interface.interface_index)
         if row:
-            throughput_in_mbps = (row.throughput_in_bps or 0) / 1_000_000
-            throughput_out_mbps = (row.throughput_out_bps or 0) / 1_000_000
+            sample_state, sample_reason = _derive_sample_state(row.timestamp, hours)
+            throughput_in_mbps = (row.throughput_in_bps / 1_000_000) if row.throughput_in_bps is not None else None
+            throughput_out_mbps = (row.throughput_out_bps / 1_000_000) if row.throughput_out_bps is not None else None
 
             metric = PortMetrics(
                 port_index=interface.interface_index,
@@ -262,19 +310,22 @@ async def get_nas_port_stats(
                 enabled=interface.is_enabled,
                 throughput_in_mbps=throughput_in_mbps,
                 throughput_out_mbps=throughput_out_mbps,
-                errors_in=row.errors_in or 0,
-                errors_out=row.errors_out or 0,
-                discards_in=row.discards_in or 0,
-                discards_out=row.discards_out or 0,
-                bandwidth_utilization_pct=row.bandwidth_utilization_pct or 0.0,
-                error_rate_in_pct=row.error_rate_in_pct or 0.0,
-                error_rate_out_pct=row.error_rate_out_pct or 0.0,
-                discard_rate_in_pct=row.discard_rate_in_pct or 0.0,
-                timestamp=row.timestamp or datetime.now(UTC),
+                errors_in=row.errors_in,
+                errors_out=row.errors_out,
+                discards_in=row.discards_in,
+                discards_out=row.discards_out,
+                bandwidth_utilization_pct=row.bandwidth_utilization_pct,
+                error_rate_in_pct=row.error_rate_in_pct,
+                error_rate_out_pct=row.error_rate_out_pct,
+                discard_rate_in_pct=row.discard_rate_in_pct,
+                discard_rate_out_pct=row.discard_rate_out_pct,
+                timestamp=row.timestamp,
+                sample_state=sample_state,
+                sample_reason=sample_reason,
             )
 
             port_metrics.append(metric)
-            total_throughput += throughput_in_mbps + throughput_out_mbps
+            total_throughput += (throughput_in_mbps or 0.0) + (throughput_out_mbps or 0.0)
             total_errors += (row.errors_in or 0) + (row.errors_out or 0)
             total_discards += (row.discards_in or 0) + (row.discards_out or 0)
         else:
@@ -283,17 +334,8 @@ async def get_nas_port_stats(
                 port_name=interface.interface_name or f"if-{interface.interface_index}",
                 vlan_id=interface.vlan_id,
                 enabled=interface.is_enabled,
-                throughput_in_mbps=0.0,
-                throughput_out_mbps=0.0,
-                errors_in=0,
-                errors_out=0,
-                discards_in=0,
-                discards_out=0,
-                bandwidth_utilization_pct=0.0,
-                error_rate_in_pct=0.0,
-                error_rate_out_pct=0.0,
-                discard_rate_in_pct=0.0,
-                timestamp=datetime.now(UTC),
+                sample_state="no_sample",
+                sample_reason="no_telemetry_sample",
             )
             port_metrics.append(metric)
 
@@ -409,8 +451,6 @@ async def get_port_analytics(
     IMPACT  : Backend API endpoints, interface timeseries database querying.
     REF     : RULE-13-ANALYTICS
     """
-    from sqlalchemy import text
-
     # Verify NAS exists
     nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
     nas = nas_result.scalar_one_or_none()
@@ -428,6 +468,8 @@ async def get_port_analytics(
     )
     if not iface_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Interface monitoring configuration not found")
+
+    interval, window = _validate_port_analytics_preset(interval, window)
 
     # Use TimescaleDB native time_bucket function to aggregate historical data
     analytics_query = text("""

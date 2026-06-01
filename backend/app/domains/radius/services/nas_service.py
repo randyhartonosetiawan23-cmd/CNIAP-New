@@ -216,22 +216,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
     @staticmethod
     def _snmp_telemetry_db_index() -> int:
-        """Select Rust SNMP telemetry by default with an explicit staging rollback."""
-        if settings.NAS_SNMP_TELEMETRY_SOURCE == "go_legacy":
-            return settings.REDIS_DB_GO
+        """Canonical Redis DB index for Rust-owned SNMP telemetry."""
         return settings.REDIS_DB_RUST
 
     @staticmethod
     def _snmp_telemetry_source() -> str:
-        if settings.NAS_SNMP_TELEMETRY_SOURCE == "go_legacy":
-            return "go_legacy_snmp"
         return "rust_snmp"
 
     @staticmethod
     def _preferred_latency_key() -> str:
-        """Select the active latency key with a controlled rollback path."""
-        if settings.NAS_LATENCY_SOURCE == "legacy":
-            return "latency_ms"
+        """Canonical latency key for NAS overlays."""
         return "icmp_latency_ms"
 
     @staticmethod
@@ -240,21 +234,19 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         return f"cniap:nas:{{{nas_id}}}:{channel}"
 
     async def _load_snmp_states(self, nas_ids: list[int]) -> dict[int, dict[str, Any]]:
-        """Batch-load namespaced NAS channels with a temporary legacy JSON fallback.
+        """Batch-load canonical DB0 NAS channels for the overlay.
 
-        [2026-05-31] Codex
-        CHANGE  : Merge DB0 namespaced SNMP, ICMP, flow, and RADIUS channels in one loader.
-        REASON  : Channel-specific writers prevent Redis type races while pipelined reads keep NAS
-                  inventory cost bounded during the Redis Cluster-compatible namespace cutover.
-        IMPACT  : NAS list/detail overlays, summary reads, and Redis DB0 migration.
-        REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+        [2026-06-01] Codex
+        CHANGE  : Merge DB0 namespaced SNMP, ICMP, flow, radius, and interface channels in one loader.
+        REASON  : The backend overlay now reads only Rust-owned channel state.
+        IMPACT  : NAS list/detail overlays, summary reads, and Redis DB0 canonical reads.
+        REF     : docs/architecture/inter_service_contracts.md
         """
         unique_ids = [nas_id for nas_id in dict.fromkeys(nas_ids) if nas_id is not None]
         if not unique_ids or not cache.redis:
             return {}
 
         states: dict[int, dict[str, Any]] = {}
-        canonical_ids: set[int] = set()
         clients: list[Any] = []
 
         def merge_json_values(ids: list[int], values: list[str | None], *, channel: str) -> None:
@@ -270,15 +262,46 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     continue
                 target = states.setdefault(nas_id, {})
                 if channel == "icmp":
-                    canonical_ids.add(nas_id)
                     target["is_online"] = bool(parsed.get("is_online", False))
                     target["icmp_latency_ms"] = parsed.get("latency_ms")
                     target["icmp_last_seen"] = parsed.get("last_seen")
                     target["icmp_error_reason"] = parsed.get("reason")
                 else:
                     if channel == "snmp":
-                        canonical_ids.add(nas_id)
-                    target.update(parsed)
+                        target.update(parsed)
+
+        # [2026-06-01] Codex
+        # CHANGE  : Merge canonical per-interface hashes into the NAS overlay.
+        # REASON  : Interface freshness must come from the Rust-owned interface hash instead of the slower SNMP summary payload.
+        # IMPACT  : NAS detail/list overlay and interface freshness display.
+        # REF     : docs/architecture/inter_service_contracts.md
+        def merge_interface_hashes(
+            ids: list[int],
+            values: list[dict[str, Any] | None],
+            *,
+            channel: str,
+        ) -> None:
+            for nas_id, hash_values in zip(ids, values):
+                if not hash_values:
+                    continue
+
+                interfaces: list[dict[str, Any]] = []
+                for _, raw_value in hash_values.items():
+                    if not raw_value:
+                        continue
+                    try:
+                        parsed = json.loads(raw_value)
+                    except json.JSONDecodeError:
+                        logger.warning("nas.channel_state.invalid_json", nas_id=nas_id, channel=channel)
+                        continue
+                    if isinstance(parsed, dict):
+                        interfaces.append(parsed)
+
+                if not interfaces:
+                    continue
+
+                interfaces.sort(key=lambda item: int(item.get("index", 0) or 0))
+                states.setdefault(nas_id, {})["interfaces"] = interfaces
 
         try:
             canonical_redis = await cache._get_target_redis(settings.REDIS_DB)
@@ -293,10 +316,13 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 for nas_id in unique_ids:
                     pipeline.hgetall(self._canonical_channel_key(nas_id, "flow"))
                     pipeline.hgetall(self._canonical_channel_key(nas_id, "radius"))
+                    pipeline.hgetall(self._canonical_channel_key(nas_id, "interfaces"))
                 channel_hashes = await pipeline.execute()
                 for index, nas_id in enumerate(unique_ids):
-                    flow_state = channel_hashes[index * 2] or {}
-                    radius_state = channel_hashes[index * 2 + 1] or {}
+                    base = index * 3
+                    flow_state = channel_hashes[base] or {}
+                    radius_state = channel_hashes[base + 1] or {}
+                    interface_state = channel_hashes[base + 2] or {}
                     target = states.setdefault(nas_id, {})
                     for field in ("traffic_in_bps", "traffic_out_bps"):
                         if field in flow_state:
@@ -307,19 +333,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                         target["active_sessions"] = radius_state["active_sessions"]
                     if radius_state.get("last_seen"):
                         target["radius_last_seen"] = radius_state["last_seen"]
+                    if interface_state:
+                        merge_interface_hashes([nas_id], [interface_state], channel="interfaces")
         except Exception as e:
             logger.warning("nas.canonical_state.batch_load_failed", error=str(e))
-
-        missing_ids = [nas_id for nas_id in unique_ids if nas_id not in canonical_ids]
-        if missing_ids:
-            try:
-                legacy_redis = await cache._get_target_redis(self._snmp_telemetry_db_index())
-                if legacy_redis:
-                    clients.append(legacy_redis)
-                    legacy_keys = [f"telemetry:nas:{nas_id}:state" for nas_id in missing_ids]
-                    merge_json_values(missing_ids, await legacy_redis.mget(legacy_keys), channel="legacy")
-            except Exception as e:
-                logger.warning("nas.legacy_state.batch_load_failed", error=str(e))
 
         for client in clients:
             if client is not cache.redis:
@@ -329,7 +346,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "nas.channel_state.batch_loaded",
             requested=len(unique_ids),
             loaded=len(states),
-            legacy_fallbacks=len(missing_ids),
+            canonical_channels=len(states),
         )
         return states
 
@@ -941,30 +958,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 nas.id,
                 db_index=settings.REDIS_DB,
             )
-            # 2. State initialization must not wipe real-time data.
-            # [2026-05-11] engineer@sistem.id
-            # CHANGE  : Use set() instead of hset() to match Go Engine JSON pattern.
-            # REASON  : Consistency across engines and unified cache.get() usage.
-            # [2026-05-31] Codex
-            # CHANGE  : Initialize the legacy state only when it is absent.
-            # REASON  : Explicit reconciliation previously erased live metrics with synthetic zero values.
-            # IMPACT  : Manual Redis recovery sync preserves active telemetry samples.
-            # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
-            state_key = f"telemetry:nas:{nas.id}:state"
-            existing_state = await cache.get(
-                state_key,
-                db_index=settings.REDIS_DB_GO,
-            )
-            if not existing_state:
-                await cache.set(
-                    state_key,
-                    value={
-                        "status": "offline",
-                        "last_seen": None,
-                    },
-                    ttl=600,  # 10 minutes expiry matches Go Engine
-                    db_index=settings.REDIS_DB_GO,
-                )
+            # [2026-06-01] Codex
+            # CHANGE  : Keep Redis reconciliation limited to metadata and lookup keys.
+            # REASON  : Rust now owns the live telemetry channels; this sync must not seed deprecated state.
+            # IMPACT  : NAS recovery sync no longer writes telemetry:nas:*:state.
+            # REF     : docs/architecture/inter_service_contracts.md
             count += 1
 
         logger.info("nas.service.sync_all_to_redis.complete", count=count)
@@ -1153,24 +1151,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # REASON  : Ensures SNMPv3 USM credentials are consistently synced to all engines.
         await self._sync_to_external_engines(nas)
 
-        # Initial telemetry state so Poller discovers it via Keys("telemetry:nas:*:state")
-        # [2026-05-19] engineer@sistem.id
-        # CHANGE  : Set initial 'last_seen' to None instead of empty string.
-        # REASON  : Prevent Pydantic ValidationError on empty string datetime parsing for new NAS.
-        # IMPACT  : nas_service.create, Redis initialization
-        # REF     : none
-        await cache.set(
-            f"telemetry:nas:{nas.id}:state",
-            value={
-                "status": "offline",
-                "last_seen": None,
-                "active_sessions": 0,
-                "traffic_in_bps": 0,
-                "traffic_out_bps": 0,
-            },
-            ttl=600,
-            db_index=settings.REDIS_DB_GO,
-        )
+        # [2026-06-01] Codex
+        # CHANGE  : Remove legacy telemetry state seeding from NAS creation.
+        # REASON  : Rust owns the canonical SNMP, ICMP, flow, radius, and interface channels.
+        # IMPACT  : NAS create flow no longer writes deprecated telemetry:nas:*:state keys.
+        # REF     : docs/architecture/inter_service_contracts.md
 
         # [PERF] Invalidate inventory list cache
         await cache.delete("nas:inventory:list:default")
@@ -1263,19 +1248,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # REASON  : Ensures rotated secrets or changed SNMP versions propagate instantly to engines.
         await self._sync_to_external_engines(nas)
 
-        # [2026-05-13] Antigravity
-        # CHANGE  : Conditionally initialize telemetry state key only if missing or disabled.
-        # REASON  : Blindly writing {"status": "offline"} on every update/enable action instantly erased active real-time metrics polled by Go Engine, causing the dashboard charts/latency to disappear upon saving NAS settings.
-        # IMPACT  : nas_service.update, redis_telemetry_state
-        state_key = f"telemetry:nas:{nas.id}:state"
-        existing_state = await cache.get(state_key, db_index=settings.REDIS_DB_GO)
-        if not existing_state or not nas.is_enabled:
-            await cache.set(
-                state_key,
-                value={"status": "offline"},
-                ttl=600,
-                db_index=settings.REDIS_DB_GO,
-            )
+        # [2026-06-01] Codex
+        # CHANGE  : Stop seeding deprecated telemetry:nas:*:state keys during NAS updates.
+        # REASON  : Live telemetry now flows through canonical Rust-owned channels and interface hashes.
+        # IMPACT  : NAS update flow and Redis legacy telemetry cleanup.
+        # REF     : docs/architecture/inter_service_contracts.md
 
         # [PERF] Invalidate inventory list cache
         await cache.delete("nas:inventory:list:default")
@@ -1315,20 +1292,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             await cache.delete(
                 f"cniap:nas:lookup:ip:{obj.nasname}", db_index=settings.REDIS_DB,
             )
-            for channel in ("snmp", "icmp", "flow", "radius"):
+            # [2026-06-01] Codex
+            # CHANGE  : Remove only canonical Rust-owned telemetry channels on NAS deletion.
+            # REASON  : Legacy telemetry keys are no longer part of the runtime contract.
+            # IMPACT  : NAS deletion cleanup and Redis canonical channel hygiene.
+            # REF     : docs/architecture/inter_service_contracts.md
+            for channel in ("snmp", "icmp", "flow", "radius", "interfaces"):
                 await cache.delete(
                     self._canonical_channel_key(int(obj.id), channel),
                     db_index=settings.REDIS_DB,
                 )
-            await cache.delete(
-                f"telemetry:nas:{obj.id}:state",
-                db_index=settings.REDIS_DB_GO,
-            )
-            # Also cleanup IP-based state used by Go
-            await cache.delete(
-                f"telemetry:nas:{obj.nasname}:state",
-                db_index=settings.REDIS_DB_GO,
-            )
 
         return await super().remove(session, id=id, hard_delete=hard_delete)
 

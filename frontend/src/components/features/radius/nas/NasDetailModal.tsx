@@ -59,9 +59,9 @@ import {
 } from './nas-inventory.utils';
 import { formatTime } from '@/lib/formatters';
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
-import { useNasAnalytics, useNasFlowSummary, useCoAMetrics, useAdvancedBandwidthAnalytics } from '@/hooks/useRadiusData';
+import { useNasAnalytics, useNasFlowSummary, useNasPortStats, useNasPortAnalytics, useCoAMetrics } from '@/hooks/useRadiusData';
 import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
-import { type AdvancedBandwidthReport, type AdvancedBandwidthSeries } from '@/services/zabbix-api';
+import { useToast } from '@/context/ToastContext';
 
 interface NasDetailModalProps {
     nas: NasRow | null;
@@ -127,6 +127,7 @@ function TelemetryChannelPlate({ label, channel }: { label: string; channel?: Na
 
 export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     const { activeTab, setActiveTab } = useTabs('overview');
+    const { showError } = useToast();
     const [refreshMode, setRefreshMode] = React.useState<'30' | '45' | '60'>('30');
     // [2026-05-26] Codex
     // CHANGE  : Convert the visible refresh selector into a real query interval.
@@ -146,32 +147,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     }, [nas, localInterfaceInfo]);
 
     const historyRefreshIntervalMs = React.useMemo(() => Math.max(refreshIntervalMs, 15 * 60 * 1000), [refreshIntervalMs]);
-    const { data: advancedBwYear } = useAdvancedBandwidthAnalytics(liveNas?.nasname || "", "365d", historyRefreshIntervalMs) as { data: AdvancedBandwidthReport | undefined };
-
-    const availableYears = React.useMemo(() => {
-        const years = new Set<string>();
-        const seriesList = [...(advancedBwYear?.physical || []), ...(advancedBwYear?.vlan || [])];
-        seriesList.forEach(s => {
-            s.in?.forEach(p => {
-                const y = new Date(p.timestamp).getFullYear();
-                if (y > 2000) years.add(y.toString());
-            });
-            s.out?.forEach(p => {
-                const y = new Date(p.timestamp).getFullYear();
-                if (y > 2000) years.add(y.toString());
-            });
-        });
-        
-        if (years.size === 0) {
-            return [new Date().getFullYear().toString()];
-        }
-        return Array.from(years).sort((a, b) => b.localeCompare(a));
-    }, [advancedBwYear]);
-
     const [selectedLedgerYear, setSelectedLedgerYear] = React.useState<string>(new Date().getFullYear().toString());
-    const effectiveSelectedLedgerYear = availableYears.includes(selectedLedgerYear)
-        ? selectedLedgerYear
-        : (availableYears[0] || new Date().getFullYear().toString());
 
     const wanIfaces = React.useMemo(() => {
         // [2026-05-17] engineer@sistem.id
@@ -193,6 +169,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     }, [liveNas?.interface_info]);
 
 
+    // [2026-06-01] Codex
+    // CHANGE  : Made interface tag updates rollback on failure and surface an operator-visible toast.
+    // REASON  : Silent PATCH failures left the NAS detail modal in a diverged optimistic state with no recovery clue.
+    // IMPACT  : NAS interface tag editing reliability and frontend/backend state consistency.
+    // REF     : docs/architecture/inter_service_contracts.md
     const handleUpdateInterfaceTags = React.useCallback((ifaceName: string, tag: string) => {
         if (!liveNas?.id) return;
         const targetId = liveNas.id;
@@ -201,6 +182,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         // REASON  : Eliminate 'any' type to satisfy strict Zero-Warning Standard (Rule 11 & 12).
         // IMPACT  : NasDetailModal.tsx interface tags update
         const info = (liveNas.interface_info as Record<string, unknown>) || {};
+        const previousInfo = info;
         const tagsRegistry = (info.interface_tags as Record<string, string[]>) || {};
         
         // If interface not in registry yet, initialize it with current derived tags
@@ -225,18 +207,23 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
         setLocalInterfaceInfo(finalInfo);
 
-        setTimeout(() => {
-            apiFetch(`/radius/nas/${targetId}`, {
-                method: 'PATCH',
-                body: JSON.stringify({
-                    interface_info: finalInfo
-                })
-            }).catch(() => {});
-        }, 0);
-    }, [liveNas]);
+        void apiFetch(`/radius/nas/${targetId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+                interface_info: finalInfo
+            })
+        }).catch((error) => {
+            setLocalInterfaceInfo(previousInfo);
+            showError(
+                'Failed to update interface tags',
+                error instanceof Error ? error.message : 'NAS interface metadata could not be saved.',
+            );
+        });
+    }, [liveNas, showError]);
 
     const { data: analytics } = useNasAnalytics(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, refreshIntervalMs);
     const { data: flowSummary } = useNasFlowSummary(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 24, refreshIntervalMs);
+    const { data: portStats, refetch: refetchPortStats } = useNasPortStats(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 1, refreshIntervalMs);
     const { data: coaMetrics } = useCoAMetrics(24);
     const [isDiscoveringInterfaces, setIsDiscoveringInterfaces] = React.useState(false);
     const [interfaceDiscoveryMessage, setInterfaceDiscoveryMessage] = React.useState<string | null>(null);
@@ -247,6 +234,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         setInterfaceDiscoveryMessage(null);
         try {
             const result = await discoverNasInterfaces(liveNas.id);
+            await refetchPortStats();
             setInterfaceDiscoveryMessage(
                 `Rust discovered ${result.discovered.length} interfaces. ${result.created_count} new monitors created, ${result.skipped_count} already tracked.`,
             );
@@ -257,13 +245,97 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         }
     };
 
+    // [2026-06-01] Codex
+    // CHANGE  : Prefer canonical backend port stats for the interface tab, with overlay fallback for fields the backend does not yet own.
+    // REASON  : NAS interface tables must stop depending solely on ephemeral live overlays when a typed backend contract exists.
+    // IMPACT  : NAS detail interface tab accuracy and canonical backend/frontend integration.
+    // REF     : docs/architecture/inter_service_contracts.md
     const sortedInterfaces = React.useMemo(() => {
-        const list = [...(liveNas?.interfaces || [])];
-        return list.sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(iface => ({
-            ...iface,
-            id: iface.name // Ensure each item has a unique id for DataTable
-        }));
-    }, [liveNas?.interfaces]);
+        const overlayInterfaces = [...(liveNas?.interfaces || [])];
+        const overlayByIndex = new Map(overlayInterfaces.map((iface) => [iface.index, iface]));
+        const overlayByName = new Map(overlayInterfaces.map((iface) => [iface.name, iface]));
+
+        if (portStats?.ports?.length) {
+            return [...portStats.ports]
+                .sort((a, b) => a.port_name.localeCompare(b.port_name))
+                .map((port) => {
+                    const overlay = overlayByIndex.get(port.port_index) || overlayByName.get(port.port_name);
+                    return {
+                        id: `${port.port_index}:${port.port_name}`,
+                        name: port.port_name,
+                        index: port.port_index,
+                        status: overlay?.status || (port.sample_state === 'stale' ? 'stale' : port.sample_state === 'no_sample' ? 'unknown' : 'up'),
+                        speed_bps: overlay?.speed_bps || 0,
+                        traffic_in_bps: port.throughput_in_mbps !== null ? port.throughput_in_mbps * 1_000_000 : (overlay?.traffic_in_bps || 0),
+                        traffic_out_bps: port.throughput_out_mbps !== null ? port.throughput_out_mbps * 1_000_000 : (overlay?.traffic_out_bps || 0),
+                        description: overlay?.description || port.sample_reason || undefined,
+                        sample_state: port.sample_state,
+                        sample_reason: port.sample_reason,
+                        observed_at: port.timestamp,
+                    };
+                });
+        }
+
+        return overlayInterfaces
+            .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+            .map((iface) => ({
+                ...iface,
+                id: iface.name,
+                sample_state: 'no_sample' as const,
+                sample_reason: 'overlay_only',
+                observed_at: null,
+            }));
+    }, [liveNas?.interfaces, portStats?.ports]);
+
+
+    const ledgerInterfaceOptions = React.useMemo(
+        () => sortedInterfaces.filter((iface) => iface.index > 0),
+        [sortedInterfaces],
+    );
+
+    React.useEffect(() => {
+        if (ledgerInterfaceOptions.length === 0) {
+            if (selectedLedgerIface !== 'all') setSelectedLedgerIface('all');
+            return;
+        }
+
+        if (
+            selectedLedgerIface === 'all' ||
+            !ledgerInterfaceOptions.some((iface) => iface.name === selectedLedgerIface)
+        ) {
+            setSelectedLedgerIface(ledgerInterfaceOptions[0]?.name || 'all');
+        }
+    }, [ledgerInterfaceOptions, selectedLedgerIface]);
+
+    const selectedLedgerInterface = React.useMemo(
+        () => ledgerInterfaceOptions.find((iface) => iface.name === selectedLedgerIface) || null,
+        [ledgerInterfaceOptions, selectedLedgerIface],
+    );
+
+    const { data: portAnalytics } = useNasPortAnalytics(
+        liveNas?.id && liveNas.id > 0 ? liveNas.id : 0,
+        selectedLedgerInterface?.index || 0,
+        '1d',
+        '365 days',
+        historyRefreshIntervalMs,
+    );
+
+    const availableYears = React.useMemo(() => {
+        const years = new Set<string>();
+        portAnalytics?.data?.forEach((point) => {
+            const y = new Date(point.timestamp).getFullYear();
+            if (y > 2000) years.add(y.toString());
+        });
+
+        if (years.size === 0) {
+            return [new Date().getFullYear().toString()];
+        }
+        return Array.from(years).sort((a, b) => b.localeCompare(a));
+    }, [portAnalytics?.data]);
+
+    const effectiveSelectedLedgerYear = availableYears.includes(selectedLedgerYear)
+        ? selectedLedgerYear
+        : (availableYears[0] || new Date().getFullYear().toString());
 
     const renderInterfaceTags = React.useCallback((name: string) => {
         // [2026-05-17] engineer@sistem.id
@@ -337,6 +409,9 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         traffic_in_bps: number;
         traffic_out_bps: number;
         description?: string;
+        sample_state: 'fresh' | 'stale' | 'no_sample';
+        sample_reason?: string | null;
+        observed_at?: string | null;
     }>[] => [
         {
             header: 'Interface',
@@ -360,10 +435,21 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                 <TooltipProvider delayDuration={100}>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <div className={cn("w-1.5 h-1.5 rounded-full mx-auto", row.status === 'up' ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]" : "bg-rose-500")} />
+                            <div className={cn(
+                                "w-1.5 h-1.5 rounded-full mx-auto",
+                                row.sample_state === 'fresh'
+                                    ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]"
+                                    : row.sample_state === 'stale'
+                                        ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.35)]"
+                                        : "bg-zinc-600"
+                            )} />
                         </TooltipTrigger>
                         <TooltipContent side="top" className="bg-zinc-900 border-zinc-800 text-[9px] font-bold tracking-tight text-zinc-100">
-                            {row.status === 'up' ? 'Operational / Up' : 'Inactive / Down'}
+                            {row.sample_state === 'fresh'
+                                ? 'Fresh telemetry sample'
+                                : row.sample_state === 'stale'
+                                    ? `Stale telemetry sample${row.observed_at ? ` / ${formatTime(row.observed_at)}` : ''}`
+                                    : row.sample_reason || 'No telemetry sample'}
                         </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
@@ -440,60 +526,37 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     }, []);
 
     const ledgerData = React.useMemo(() => {
-        const targetIface = selectedLedgerIface === 'all' ? null : selectedLedgerIface;
-        const seriesList = [...(advancedBwYear?.physical || []), ...(advancedBwYear?.vlan || [])];
-        
-        let filteredSeries: AdvancedBandwidthSeries[];
-        if (!targetIface) {
-            filteredSeries = seriesList.filter(s => wanIfaces.includes(s.name));
-            if (filteredSeries.length === 0) filteredSeries = seriesList;
-        } else {
-            filteredSeries = seriesList.filter(s => s.name === targetIface);
-        }
-
-        const ledgerRecords: Record<string, { month: string; totalBytesRx: number; totalBytesTx: number }> = {};
         const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const ledgerRecords: Record<string, { month: string; totalBytesRx: number; totalBytesTx: number }> = {};
 
-        filteredSeries.forEach(s => {
-            const processPoints = (points: Array<{timestamp: number, value: number}>, mode: 'rx' | 'tx') => {
-                points.forEach((p, idx) => {
-                    const d = new Date(p.timestamp);
-                    if (isNaN(d.getTime())) return;
-                    if (d.getFullYear().toString() !== effectiveSelectedLedgerYear) return;
-                    
-                    const m = d.getMonth();
-                    const key = `${effectiveSelectedLedgerYear}-${m}`;
-                    if (!ledgerRecords[key]) {
-                        ledgerRecords[key] = { month: monthNames[m], totalBytesRx: 0, totalBytesTx: 0 };
-                    }
+        (portAnalytics?.data || []).forEach((point) => {
+            const observedAt = new Date(point.timestamp);
+            if (isNaN(observedAt.getTime())) return;
+            if (observedAt.getFullYear().toString() !== effectiveSelectedLedgerYear) return;
 
-                    let interval = 3600;
-                    if (idx < points.length - 1 && points[idx+1].timestamp > p.timestamp) {
-                        interval = Math.min((points[idx+1].timestamp - p.timestamp) / 1000, 3600 * 4);
-                    }
-                    
-                    const val = Number(p.value) || 0;
-                    const bytes = (val * interval) / 8;
-                    // REVERTED: s.in -> Ingress/RX, s.out -> Egress/TX
-                    if (mode === 'rx') ledgerRecords[key].totalBytesRx += bytes;
-                    else ledgerRecords[key].totalBytesTx += bytes;
-                });
-            };
-            processPoints(s.in || [], 'rx');
-            processPoints(s.out || [], 'tx');
+            const monthIndex = observedAt.getMonth();
+            const key = `${effectiveSelectedLedgerYear}-${monthIndex}`;
+            if (!ledgerRecords[key]) {
+                ledgerRecords[key] = {
+                    month: monthNames[monthIndex],
+                    totalBytesRx: 0,
+                    totalBytesTx: 0,
+                };
+            }
+
+            ledgerRecords[key].totalBytesRx += Number(point.total_bytes_in) || 0;
+            ledgerRecords[key].totalBytesTx += Number(point.total_bytes_out) || 0;
         });
 
-        return Object.values(ledgerRecords).sort((a, b) => {
-            const idxA = monthNames.indexOf(a.month);
-            const idxB = monthNames.indexOf(b.month);
-            return idxB - idxA;
-        }).map(r => ({
-            month: r.month,
-            rx: r.totalBytesRx,
-            tx: r.totalBytesTx,
-            total: r.totalBytesRx + r.totalBytesTx
-        }));
-    }, [advancedBwYear, effectiveSelectedLedgerYear, selectedLedgerIface, wanIfaces]);
+        return Object.values(ledgerRecords)
+            .sort((a, b) => monthNames.indexOf(b.month) - monthNames.indexOf(a.month))
+            .map((record) => ({
+                month: record.month,
+                rx: record.totalBytesRx,
+                tx: record.totalBytesTx,
+                total: record.totalBytesRx + record.totalBytesTx,
+            }));
+    }, [effectiveSelectedLedgerYear, portAnalytics?.data]);
 
     if (!liveNas) return null;
 
@@ -545,7 +608,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="flex items-center gap-1 bg-zinc-950/80 px-1.5 py-0.5 rounded-[2px] border border-zinc-800/80 shadow-inner">
-                            <span className="text-[8px] font-bold text-zinc-500 px-1">Sync:</span>
+                            <span className="text-[8px] font-bold text-zinc-500 px-1">UI:</span>
                             {(['30', '45', '60'] as const).map(mode => (
                                 <button
                                     key={mode}
@@ -615,7 +678,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         />
                                         <TechnicalRow label="Operational Mode" value={liveNas.is_enabled ? 'Provisioned' : 'Disabled'} status={liveNas.is_enabled ? 'success' : 'danger'} />
                                         <TechnicalRow label="Node Uptime" value={liveNas.uptime_human || '0s'} />
-                                        <TechnicalRow label="Telemetry Sync" value={liveNas.last_seen ? formatTime(liveNas.last_seen) : '---'} />
+                                        <TechnicalRow label="Telemetry Seen" value={liveNas.last_seen ? formatTime(liveNas.last_seen) : '---'} />
                                         <TechnicalRow label="Identity IP" value={liveNas.nasname} />
                                         <TechnicalRow label="Infrastructure Vendor" value={liveNas.vendor || 'Generic'} />
                                     </div>
@@ -775,7 +838,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                             {liveNas.last_seen && (
                                                 <div className="flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded-[2px]">
                                                     <RecentlyViewed size={10} className="text-zinc-500" />
-                                                    <span className="text-[9px] font-bold text-zinc-500">Synced {format(new Date(liveNas.last_seen), 'HH:mm:ss')}</span>
+                                                    <span className="text-[9px] font-bold text-zinc-500">Seen {format(new Date(liveNas.last_seen), 'HH:mm:ss')}</span>
                                                 </div>
                                             )}
                                         </div>
@@ -843,7 +906,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         <div className="flex items-center justify-between">
                                             <div className="flex flex-col gap-0.5">
                                                 <h4 className="text-[11.5px] font-bold text-zinc-300">Historical Monthly Usage</h4>
-                                                <span className="text-[9px] font-bold text-zinc-600 tracking-tight">Bandwidth Consumption Ledger</span>
+                                                <span className="text-[9px] font-bold text-zinc-600 tracking-tight">Canonical Interface Ledger</span>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <Select value={effectiveSelectedLedgerYear} onValueChange={setSelectedLedgerYear}>
@@ -864,8 +927,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                                         <SelectValue placeholder="Interface" />
                                                     </SelectTrigger>
                                                     <SelectContent className="bg-zinc-950 border-zinc-800 max-h-[200px] min-w-[120px] w-[var(--radix-select-trigger-width)] rounded shadow-2xl">
-                                                        <SelectItem value="all" className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden">Aggregate WAN</SelectItem>
-                                                        {sortedInterfaces.map(iface => (
+                                                                                                                {ledgerInterfaceOptions.map(iface => (
                                                             <SelectItem key={iface.name} value={iface.name} className="text-[10px] font-bold py-1.5 pl-2 pr-2 [&>span:first-child]:hidden">
                                                                 {iface.name}
                                                             </SelectItem>
@@ -876,7 +938,12 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         </div>
 
                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                            {ledgerData.length === 0 ? (
+                                            {!selectedLedgerInterface ? (
+                                                <div className="col-span-full py-12 flex flex-col items-center justify-center border border-dashed border-zinc-900 rounded bg-black/20">
+                                                    <RecentlyViewed size={24} className="text-zinc-800/50 mb-2" />
+                                                    <span className="text-[10px] font-bold text-zinc-600">Select an interface to load canonical telemetry.</span>
+                                                </div>
+                                            ) : ledgerData.length === 0 ? (
                                                 <div className="col-span-full py-12 flex flex-col items-center justify-center border border-dashed border-zinc-900 rounded bg-black/20">
                                                     <RecentlyViewed size={24} className="text-zinc-800/50 mb-2" />
                                                     <span className="text-[10px] font-bold text-zinc-600">No telemetry data for {effectiveSelectedLedgerYear}</span>

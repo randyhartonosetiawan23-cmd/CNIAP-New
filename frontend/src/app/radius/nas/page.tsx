@@ -41,6 +41,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Filter as FilterIcon, Search as SearchIcon } from '@carbon/icons-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
+import { readStoredJson, writeStoredJson } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
@@ -56,9 +57,9 @@ import {
     type NasTelemetrySummary
 } from '@/components/features/radius/nas-inventory.types';
 import {
-    deriveStandardStatus,
-    matchQuery,
-    formatThroughput
+    formatThroughput,
+    matchesNasInventoryFilters,
+    normalizeNasInventoryFilters
 } from '@/components/features/radius/nas/nas-inventory.utils';
 import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel';
 import { useToast } from '@/context/ToastContext';
@@ -73,23 +74,6 @@ import type { NasCreate, Site } from '@/types';
 import { exportNasXlsx, getAuthLogs, getNetworkUsageTrends, getNasTelemetrySummary } from '@/services/radius-api';
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
-
-function readStoredJson<T>(key: string, fallback: T): T {
-    if (typeof window === 'undefined') return fallback;
-    try {
-        const raw = window.localStorage.getItem(key);
-        return raw ? JSON.parse(raw) as T : fallback;
-    } catch {
-        return fallback;
-    }
-}
-
-function writeStoredJson(key: string, value: unknown) {
-    if (typeof window === 'undefined') return;
-    try {
-        window.localStorage.setItem(key, JSON.stringify(value));
-    } catch { }
-}
 
 type ApiCollectionEnvelope<T> = {
     items?: T[];
@@ -154,7 +138,7 @@ interface NasRealtimeUpdate {
 // CHANGE  : Centralized NAS real-time merge logic so websocket updates remain additive and preserve canonical backend state.
 // REASON  : Live payloads are partial and do not always carry telemetry_channels, so direct inline merges risk overwriting fresher backend-owned fields with incomplete data.
 // IMPACT  : NAS live inventory updates, modal state continuity, and backend/frontend contract stability.
-// REF     : docs/architecture/inter_service_contracts.md, backend/app/domains/observability/services/telemetry_consumer.py
+// REF     : docs/architecture/inter_service_contracts.md, backend/app/domains/observability/services/nats_telemetry_consumer.py
 function mergeNasRealtimeUpdate(nas: NasRow, data: NasRealtimeUpdate, eventType: string): NasRow {
     const statusFromPayload = typeof data.status === 'string' ? data.status.toLowerCase() : null;
     const hasExplicitStatus = statusFromPayload !== null || typeof data.is_online === 'boolean';
@@ -179,7 +163,7 @@ function mergeNasRealtimeUpdate(nas: NasRow, data: NasRealtimeUpdate, eventType:
         cpu_percent: typeof data.cpu_percent === 'number' ? data.cpu_percent : nas.cpu_percent,
         memory_percent: typeof data.memory_percent === 'number' ? data.memory_percent : nas.memory_percent,
         active_sessions: typeof data.active_sessions === 'number' ? data.active_sessions : nas.active_sessions,
-        latency_ms: eventType === 'NasStatusChange' && typeof data.latency_ms === 'number' ? data.latency_ms : nas.latency_ms,
+        latency_ms: eventType === 'host.status_change' && typeof data.latency_ms === 'number' ? data.latency_ms : nas.latency_ms,
         interfaces: Array.isArray(data.interfaces) ? data.interfaces : nas.interfaces,
         uptime_seconds: typeof data.uptime_seconds === 'number' ? data.uptime_seconds : nas.uptime_seconds,
         uptime_human: typeof data.uptime_seconds === 'number' ? null : nas.uptime_human,
@@ -218,7 +202,9 @@ export default function NasPage() {
     const [statsState, setStatsState] = useState(() => ({ failedAuth: 0 }));
     const [isApiHealthy, setIsApiHealthy] = useState(true);
     const [lastSyncTime, setLastSyncTime] = useState<string>('Never');
-    const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS));
+    const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() =>
+        normalizeNasInventoryFilters(readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS)),
+    );
     const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
     const [baseTelemetryTrend, setBaseTelemetryTrend] = useState({
         traffic: Array(24).fill(0),
@@ -238,7 +224,9 @@ export default function NasPage() {
         router.push('/radius/nas', { scroll: false });
     }, [router]);
 
-    useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, inventoryFilters); }, [inventoryFilters]);
+    useEffect(() => {
+        writeStoredJson(FILTER_STORAGE_KEY, normalizeNasInventoryFilters(inventoryFilters));
+    }, [inventoryFilters]);
 
     const fetchInfrastructure = useCallback(async () => {
         try {
@@ -352,18 +340,18 @@ export default function NasPage() {
     }, [fetchInfrastructure, fetchNas, fetchTrendData]);
 
     // [2026-05-25] Codex
-    // CHANGE  : Only accept latency updates from the ICMP-backed NasStatusChange event.
+    // CHANGE  : Only accept latency updates from the ICMP-backed host.status_change event.
     // REASON  : Generic metric streams can carry SNMP poll timings, which should not replace the user-facing RTT field.
     // IMPACT  : NAS live list latency updates and detail modal refreshes.
     // REF     : NAS-ICMP-LATENCY-SOURCE-OF-TRUTH
     // [REAL-TIME] WebSocket Integration
     // [2026-05-10] engineer@sistem.id
-    // CHANGE  : Added WebSocket listener for NasStatusChange events
+    // CHANGE  : Added WebSocket listener for NAS live telemetry events
     // REASON  : Eliminate 5s UI latency for status/traffic updates
     useWebSocket({
         rooms: ['monitoring', 'dashboard'],
         onEvent: useCallback((event: WSEvent) => {
-            if (event.type === 'NasStatusChange' || event.type === 'host.status_change' || event.type === 'metric.update') {
+            if (event.type === 'host.status_change' || event.type === 'metric.update') {
                 const data = event.data as unknown as NasRealtimeUpdate;
                 setNasList(prev => prev.map(nas => {
                     if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
@@ -469,18 +457,31 @@ export default function NasPage() {
             inventoryFilters.statuses.length > 0,
             inventoryFilters.vendors.length > 0,
             inventoryFilters.zones.length > 0,
+            inventoryFilters.healthStates.length > 0,
+            inventoryFilters.pollingStates.length > 0,
+            inventoryFilters.authStates.length > 0,
+            inventoryFilters.latencyBuckets.length > 0,
+            inventoryFilters.trafficBuckets.length > 0,
+            inventoryFilters.lastSeenBuckets.length > 0,
         ].filter(Boolean).length;
-    }, [inventoryFilters.statuses.length, inventoryFilters.vendors.length, inventoryFilters.zones.length]);
+    }, [
+        inventoryFilters.statuses.length,
+        inventoryFilters.vendors.length,
+        inventoryFilters.zones.length,
+        inventoryFilters.healthStates.length,
+        inventoryFilters.pollingStates.length,
+        inventoryFilters.authStates.length,
+        inventoryFilters.latencyBuckets.length,
+        inventoryFilters.trafficBuckets.length,
+        inventoryFilters.lastSeenBuckets.length,
+    ]);
 
     const hasActiveFilters = activeFilterCount > 0 || inventoryFilters.query.trim().length > 0;
 
     const filteredNasList = useMemo(() => {
-        return nasList.filter(nas => {
+        return nasList.filter((nas) => {
             const siteName = nas.site_id ? siteNameById.get(nas.site_id) ?? null : null;
-            const matchesStatus = inventoryFilters.statuses.length === 0 || inventoryFilters.statuses.includes(deriveStandardStatus(nas));
-            const matchesVendor = inventoryFilters.vendors.length === 0 || inventoryFilters.vendors.includes(nas.type || 'other');
-            const matchesZone = inventoryFilters.zones.length === 0 || (nas.site_id && inventoryFilters.zones.includes(nas.site_id.toString()));
-            return matchQuery(nas, siteName, inventoryFilters.query) && matchesStatus && matchesVendor && matchesZone;
+            return matchesNasInventoryFilters(nas, siteName, inventoryFilters);
         });
     }, [nasList, siteNameById, inventoryFilters]);
 

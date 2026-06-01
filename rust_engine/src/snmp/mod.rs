@@ -20,8 +20,7 @@ use tokio::net::UdpSocket;
 use tracing::{error, info, warn};
 
 use crate::cache::CacheClient;
-use crate::models::{InterfaceMetric, OidSchemaItem, TelemetryUpdate};
-use crate::queue::QueueClient;
+use crate::models::{InterfaceMetric, OidSchemaItem};
 use crate::security::credential_manager::SharedCredentialManager;
 
 pub mod v3;
@@ -55,6 +54,7 @@ pub struct SnmpEngineState {
 }
 
 /// Target NAS device for SNMP polling.
+#[derive(Debug, Clone)]
 pub struct NasTarget {
     pub id: i32,
     pub ip: String,
@@ -98,6 +98,154 @@ struct DiscoveryTarget {
     snmp_auth_password: Option<String>,
     snmp_priv_protocol: Option<String>,
     snmp_priv_password: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+struct MonitoredInterfaceConfig {
+    interface_index: i32,
+    interface_name: String,
+    interface_alias: Option<String>,
+    vlan_id: Option<i32>,
+    if_speed_bps: Option<i64>,
+    monitor_errors: bool,
+    monitor_discards: bool,
+}
+
+#[derive(Debug, Clone)]
+struct InterfacePollTarget {
+    target: NasTarget,
+    interfaces: Vec<MonitoredInterfaceConfig>,
+}
+
+#[derive(Debug, Clone)]
+struct InterfaceCounterSample {
+    interface_index: i32,
+    name: String,
+    alias: Option<String>,
+    vlan_id: Option<i32>,
+    speed_bps: Option<i64>,
+    oper_status: Option<String>,
+    admin_status: Option<String>,
+    in_octets: Option<u64>,
+    out_octets: Option<u64>,
+    in_packets: Option<u64>,
+    out_packets: Option<u64>,
+    errors_in: Option<u64>,
+    errors_out: Option<u64>,
+    discards_in: Option<u64>,
+    discards_out: Option<u64>,
+    octet_counter_bits: u8,
+    packet_counter_bits: u8,
+}
+
+impl InterfaceCounterSample {
+    fn from_config(config: &MonitoredInterfaceConfig) -> Self {
+        Self {
+            interface_index: config.interface_index,
+            name: config.interface_name.clone(),
+            alias: config.interface_alias.clone(),
+            vlan_id: config.vlan_id,
+            speed_bps: config.if_speed_bps,
+            oper_status: None,
+            admin_status: None,
+            in_octets: None,
+            out_octets: None,
+            in_packets: None,
+            out_packets: None,
+            errors_in: None,
+            errors_out: None,
+            discards_in: None,
+            discards_out: None,
+            octet_counter_bits: 32,
+            packet_counter_bits: 32,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct InterfaceCounterBaseline {
+    observed_at: chrono::DateTime<chrono::Utc>,
+    in_octets: u64,
+    out_octets: u64,
+    in_packets: Option<u64>,
+    out_packets: Option<u64>,
+    errors_in: Option<u64>,
+    errors_out: Option<u64>,
+    discards_in: Option<u64>,
+    discards_out: Option<u64>,
+    octet_counter_bits: u8,
+    packet_counter_bits: u8,
+}
+
+#[derive(Debug, Clone)]
+struct InterfaceTelemetryRow {
+    nas_id: i32,
+    interface_index: i32,
+    vlan_id: Option<i32>,
+    observed_at: chrono::DateTime<chrono::Utc>,
+    throughput_in_bps: Option<i64>,
+    throughput_out_bps: Option<i64>,
+    packets_in_per_sec: Option<i64>,
+    packets_out_per_sec: Option<i64>,
+    errors_in: Option<i64>,
+    errors_out: Option<i64>,
+    error_rate_in_pct: Option<f64>,
+    error_rate_out_pct: Option<f64>,
+    discards_in: Option<i64>,
+    discards_out: Option<i64>,
+    discard_rate_in_pct: Option<f64>,
+    discard_rate_out_pct: Option<f64>,
+    bandwidth_utilization_pct: Option<f64>,
+    if_in_octets: Option<i64>,
+    if_out_octets: Option<i64>,
+    if_in_packets: Option<i64>,
+    if_out_packets: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+enum InterfaceOidField {
+    OperStatus,
+    AdminStatus,
+    HighSpeed,
+    Speed32,
+    InOctets64,
+    OutOctets64,
+    InOctets32,
+    OutOctets32,
+    InPackets64,
+    OutPackets64,
+    InPackets32,
+    OutPackets32,
+    InErrors,
+    OutErrors,
+    InDiscards,
+    OutDiscards,
+}
+
+#[derive(sqlx::FromRow)]
+struct InterfaceTargetRow {
+    id: i32,
+    nasname: String,
+    shortname: Option<String>,
+    community: Option<String>,
+    snmp_version: Option<String>,
+    snmp_port: Option<i32>,
+    snmp_security_name: Option<String>,
+    snmp_auth_protocol: Option<String>,
+    snmp_auth_password: Option<String>,
+    snmp_priv_protocol: Option<String>,
+    snmp_priv_password: Option<String>,
+    model: Option<String>,
+    vendor: Option<String>,
+    management_mac: Option<String>,
+    firmware_version: Option<String>,
+    interface_index: i32,
+    interface_name: Option<String>,
+    interface_alias: Option<String>,
+    vlan_id: Option<i32>,
+    if_speed_bps: Option<i64>,
+    monitor_errors: bool,
+    monitor_discards: bool,
 }
 
 pub async fn discover_interfaces(
@@ -311,6 +459,252 @@ fn discovery_value_u64(value: &async_snmp::Value) -> Option<u64> {
         async_snmp::Value::Counter64(v) => Some(*v),
         _ => None,
     }
+}
+
+fn async_snmp_auth_for_target(target: &NasTarget) -> async_snmp::Auth {
+    use async_snmp::{Auth, v3::{AuthProtocol, PrivProtocol}};
+
+    match target.snmp_version.to_ascii_lowercase().as_str() {
+        "v1" | "1" => Auth::v1(target.community.clone()),
+        "v3" | "3" => {
+            let user = target.security_name.as_deref().unwrap_or_default();
+            let auth_password = target.auth_password.as_deref().unwrap_or_default();
+            let priv_password = target.priv_password.as_deref().unwrap_or_default();
+            let auth_protocol = match target
+                .auth_protocol
+                .as_deref()
+                .unwrap_or("sha256")
+                .to_ascii_lowercase()
+                .as_str()
+            {
+                "md5" => AuthProtocol::Md5,
+                "sha" | "sha1" | "sha-1" => AuthProtocol::Sha1,
+                "sha224" => AuthProtocol::Sha224,
+                "sha384" => AuthProtocol::Sha384,
+                "sha512" => AuthProtocol::Sha512,
+                _ => AuthProtocol::Sha256,
+            };
+            let priv_protocol = match target
+                .priv_protocol
+                .as_deref()
+                .unwrap_or("aes128")
+                .to_ascii_lowercase()
+                .as_str()
+            {
+                "des" => PrivProtocol::Des,
+                "3des" | "des3" => PrivProtocol::Des3,
+                "aes192" | "aes-192" => PrivProtocol::Aes192,
+                "aes256" | "aes-256" => PrivProtocol::Aes256,
+                _ => PrivProtocol::Aes128,
+            };
+            Auth::usm(user)
+                .auth(auth_protocol, auth_password)
+                .privacy(priv_protocol, priv_password)
+                .into()
+        },
+        _ => Auth::v2c(target.community.clone()),
+    }
+}
+
+fn snmp_value_i32(value: &async_snmp::Value) -> Option<i32> {
+    match value {
+        async_snmp::Value::Integer(v) => i32::try_from(*v).ok(),
+        async_snmp::Value::Counter32(v) | async_snmp::Value::Gauge32(v) => i32::try_from(*v).ok(),
+        async_snmp::Value::Counter64(v) => i32::try_from(*v).ok(),
+        _ => None,
+    }
+}
+
+fn interface_status_label(code: i32) -> String {
+    match code {
+        1 => "up",
+        2 => "down",
+        3 => "testing",
+        4 => "unknown",
+        5 => "dormant",
+        6 => "not_present",
+        7 => "lower_layer_down",
+        _ => "unknown",
+    }
+    .to_string()
+}
+
+fn push_interface_oid(
+    parsed_oids: &mut Vec<async_snmp::Oid>,
+    oid_lookup: &mut HashMap<String, (i32, InterfaceOidField)>,
+    base_oid: &str,
+    interface_index: i32,
+    field: InterfaceOidField,
+) {
+    let oid_string = format!("{}.{}", base_oid, interface_index);
+    if let Ok(parsed_oid) = oid_string.parse() {
+        oid_lookup.insert(oid_string, (interface_index, field));
+        parsed_oids.push(parsed_oid);
+    }
+}
+
+fn compute_counter_delta(previous: u64, current: u64, bit_width: u8) -> Option<u64> {
+    if current >= previous {
+        return Some(current - previous);
+    }
+
+    let modulus = match bit_width {
+        64 => 1u128 << 64,
+        _ => 1u128 << 32,
+    };
+    let wrap_threshold = (modulus * 8) / 10;
+    if u128::from(previous) < wrap_threshold {
+        return None;
+    }
+
+    let delta = modulus
+        .saturating_sub(u128::from(previous))
+        .saturating_add(u128::from(current));
+    u64::try_from(delta).ok()
+}
+
+fn compute_optional_delta(previous: Option<u64>, current: Option<u64>, bit_width: u8) -> Option<u64> {
+    match (previous, current) {
+        (Some(previous), Some(current)) => compute_counter_delta(previous, current, bit_width),
+        _ => None,
+    }
+}
+
+fn compute_rate_per_second(delta: Option<u64>, elapsed_secs: f64) -> Option<i64> {
+    if elapsed_secs <= 0.0 {
+        return None;
+    }
+    delta.map(|value| (value as f64 / elapsed_secs).round() as i64)
+}
+
+fn compute_bits_per_second(delta_octets: Option<u64>, elapsed_secs: f64) -> Option<i64> {
+    if elapsed_secs <= 0.0 {
+        return None;
+    }
+    delta_octets.map(|value| ((value as f64 * 8.0) / elapsed_secs).round() as i64)
+}
+
+fn compute_ratio_pct(numerator: Option<u64>, denominator: Option<u64>) -> Option<f64> {
+    match (numerator, denominator) {
+        (Some(numerator), Some(denominator)) if denominator > 0 => {
+            Some((numerator as f64 / denominator as f64) * 100.0)
+        },
+        _ => None,
+    }
+}
+
+async fn load_interface_poll_targets(
+    pool: &sqlx::PgPool,
+    credential_manager: &SharedCredentialManager,
+) -> Result<Vec<InterfacePollTarget>, sqlx::Error> {
+    let rows = sqlx::query_as::<_, InterfaceTargetRow>(
+        r#"
+        SELECT n.id, n.nasname, n.shortname, n.community, n.snmp_version, n.snmp_port,
+               n.snmp_security_name, n.snmp_auth_protocol, n.snmp_auth_password,
+               n.snmp_priv_protocol, n.snmp_priv_password, n.model, n.vendor,
+               n.management_mac, n.firmware_version,
+               m.interface_index, m.interface_name, m.interface_alias, m.vlan_id,
+               m.if_speed_bps, m.monitor_errors, m.monitor_discards
+        FROM nas AS n
+        JOIN nas_interface_monitoring AS m ON m.nas_id = n.id
+        WHERE (n.is_deleted = false OR n.is_deleted IS NULL)
+          AND n.is_enabled = true
+          AND n.is_monitored = true
+          AND m.is_enabled = true
+        ORDER BY n.id ASC, m.interface_index ASC
+        "#,
+    )
+    .fetch_all(pool)
+    .await?;
+
+    let mut grouped = BTreeMap::<i32, InterfacePollTarget>::new();
+    for row in rows {
+        let auth_pass = row
+            .snmp_auth_password
+            .as_ref()
+            .map(|value| credential_manager.get_raw_secret(value));
+        let priv_pass = row
+            .snmp_priv_password
+            .as_ref()
+            .map(|value| credential_manager.get_raw_secret(value));
+
+        let entry = grouped.entry(row.id).or_insert_with(|| InterfacePollTarget {
+            target: NasTarget {
+                id: row.id,
+                ip: row.nasname.clone(),
+                addr: format!("{}:{}", row.nasname, row.snmp_port.unwrap_or(161)),
+                short_name: row.shortname.clone().unwrap_or_default(),
+                community: row.community.clone().unwrap_or_else(|| "public".to_string()),
+                snmp_version: row.snmp_version.clone().unwrap_or_else(|| "v2c".to_string()),
+                mac: row.management_mac.clone().unwrap_or_else(|| "00:00:00:00:00:00".to_string()),
+                model: row.model.clone().unwrap_or_else(|| "Unknown Model".to_string()),
+                fw: row.firmware_version.clone().unwrap_or_else(|| "Unknown Firmware".to_string()),
+                vendor: row.vendor.clone().unwrap_or_else(|| "Unknown Vendor".to_string()),
+                security_name: row.snmp_security_name.clone(),
+                auth_protocol: row.snmp_auth_protocol.clone(),
+                auth_password: auth_pass,
+                priv_protocol: row.snmp_priv_protocol.clone(),
+                priv_password: priv_pass,
+            },
+            interfaces: Vec::new(),
+        });
+
+        entry.interfaces.push(MonitoredInterfaceConfig {
+            interface_index: row.interface_index,
+            interface_name: row
+                .interface_name
+                .clone()
+                .unwrap_or_else(|| format!("if-{}", row.interface_index)),
+            interface_alias: row.interface_alias.clone(),
+            vlan_id: row.vlan_id,
+            if_speed_bps: row.if_speed_bps,
+            monitor_errors: row.monitor_errors,
+            monitor_discards: row.monitor_discards,
+        });
+    }
+
+    Ok(grouped.into_values().collect())
+}
+
+async fn persist_interface_telemetry_batch(
+    pool: &sqlx::PgPool,
+    rows: &[InterfaceTelemetryRow],
+) -> Result<(), sqlx::Error> {
+    if rows.is_empty() {
+        return Ok(());
+    }
+
+    let mut query_builder = sqlx::QueryBuilder::<sqlx::Postgres>::new(
+        "INSERT INTO nas_interface_telemetry (nas_id, interface_index, vlan_id, timestamp, throughput_in_bps, throughput_out_bps, packets_in_per_sec, packets_out_per_sec, errors_in, errors_out, error_rate_in_pct, error_rate_out_pct, discards_in, discards_out, discard_rate_in_pct, discard_rate_out_pct, bandwidth_utilization_pct, if_in_octets, if_out_octets, if_in_packets, if_out_packets) ",
+    );
+
+    query_builder.push_values(rows.iter(), |mut builder, row| {
+        builder
+            .push_bind(row.nas_id)
+            .push_bind(row.interface_index)
+            .push_bind(row.vlan_id)
+            .push_bind(row.observed_at)
+            .push_bind(row.throughput_in_bps)
+            .push_bind(row.throughput_out_bps)
+            .push_bind(row.packets_in_per_sec)
+            .push_bind(row.packets_out_per_sec)
+            .push_bind(row.errors_in)
+            .push_bind(row.errors_out)
+            .push_bind(row.error_rate_in_pct)
+            .push_bind(row.error_rate_out_pct)
+            .push_bind(row.discards_in)
+            .push_bind(row.discards_out)
+            .push_bind(row.discard_rate_in_pct)
+            .push_bind(row.discard_rate_out_pct)
+            .push_bind(row.bandwidth_utilization_pct)
+            .push_bind(row.if_in_octets)
+            .push_bind(row.if_out_octets)
+            .push_bind(row.if_in_packets)
+            .push_bind(row.if_out_packets);
+    });
+
+    query_builder.build().persistent(false).execute(pool).await?;
+    Ok(())
 }
 
 impl SnmpEngineState {
@@ -822,12 +1216,494 @@ async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String
     })
 }
 
+// [2026-06-01] Codex
+// CHANGE  : Add a dedicated Rust-owned interface telemetry poller.
+// REASON  : NAS interface throughput requires a faster, bounded loop that writes canonical Redis and TimescaleDB state without waiting for the slower asset heartbeat.
+// IMPACT  : Rust SNMP interface polling, Redis canonical interface cache, and nas_interface_telemetry writes.
+// REF     : docs/architecture/inter_service_contracts.md
+pub struct SnmpInterfacePollerEngine {
+    interval: Duration,
+    cache_client: Option<Arc<CacheClient>>,
+    db_pool: Option<sqlx::PgPool>,
+    credential_manager: SharedCredentialManager,
+    max_concurrent_targets: usize,
+    request_timeout: Duration,
+    request_retries: u8,
+    previous_counters:
+        Arc<DashMap<(i32, i32, Option<i32>), InterfaceCounterBaseline>>,
+}
+
+impl SnmpInterfacePollerEngine {
+    pub fn new(
+        interval_seconds: u64,
+        cache_client: Option<Arc<CacheClient>>,
+        db_pool: Option<sqlx::PgPool>,
+        credential_manager: SharedCredentialManager,
+        max_concurrent_targets: usize,
+        request_timeout_ms: u64,
+        request_retries: u8,
+    ) -> Self {
+        Self {
+            interval: Duration::from_secs(interval_seconds),
+            cache_client,
+            db_pool,
+            credential_manager,
+            max_concurrent_targets,
+            request_timeout: Duration::from_millis(request_timeout_ms),
+            request_retries,
+            previous_counters: Arc::new(DashMap::new()),
+        }
+    }
+
+    pub async fn start(self) {
+        info!(
+            "[snmp_interface_poller] Starting canonical NAS interface poller (interval={:?}, concurrency={}, timeout_ms={}, retries={})",
+            self.interval,
+            self.max_concurrent_targets,
+            self.request_timeout.as_millis(),
+            self.request_retries
+        );
+
+        let Some(pool) = self.db_pool.clone() else {
+            warn!("[snmp_interface_poller] DB pool unavailable; interface telemetry poller is idle");
+            return;
+        };
+
+        let mut ticker = tokio::time::interval(self.interval);
+        loop {
+            ticker.tick().await;
+
+            let poll_targets = match load_interface_poll_targets(&pool, &self.credential_manager).await {
+                Ok(targets) => targets,
+                Err(error) => {
+                    error!(
+                        "[snmp_interface_poller] Failed to load monitored interface targets: {}",
+                        error
+                    );
+                    continue;
+                },
+            };
+
+            if poll_targets.is_empty() {
+                continue;
+            }
+
+            let semaphore = Arc::new(tokio::sync::Semaphore::new(self.max_concurrent_targets));
+            let mut tasks = Vec::with_capacity(poll_targets.len());
+            for poll_target in poll_targets {
+                let sem_clone = semaphore.clone();
+                let cache_clone = self.cache_client.clone();
+                let pool_clone = pool.clone();
+                let previous_counters = self.previous_counters.clone();
+                let request_timeout = self.request_timeout;
+                let request_retries = self.request_retries;
+                let cache_ttl_secs = self.interval.as_secs().saturating_mul(6).clamp(300, 1800) as i64;
+
+                tasks.push(tokio::spawn(async move {
+                    let _permit = sem_clone.acquire_owned().await;
+                    Self::poll_single_target(
+                        poll_target,
+                        cache_clone,
+                        pool_clone,
+                        previous_counters,
+                        request_timeout,
+                        request_retries,
+                        cache_ttl_secs,
+                    )
+                    .await;
+                }));
+            }
+
+            let _ = futures_util::future::join_all(tasks).await;
+        }
+    }
+
+    async fn poll_single_target(
+        poll_target: InterfacePollTarget,
+        cache_client: Option<Arc<CacheClient>>,
+        pool: sqlx::PgPool,
+        previous_counters: Arc<DashMap<(i32, i32, Option<i32>), InterfaceCounterBaseline>>,
+        request_timeout: Duration,
+        request_retries: u8,
+        cache_ttl_secs: i64,
+    ) {
+        let mut samples = BTreeMap::<i32, InterfaceCounterSample>::new();
+        let mut oid_lookup = HashMap::<String, (i32, InterfaceOidField)>::new();
+        let mut parsed_oids = Vec::<async_snmp::Oid>::new();
+
+        for interface in &poll_target.interfaces {
+            samples.insert(
+                interface.interface_index,
+                InterfaceCounterSample::from_config(interface),
+            );
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.8", interface.interface_index, InterfaceOidField::OperStatus);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.7", interface.interface_index, InterfaceOidField::AdminStatus);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.15", interface.interface_index, InterfaceOidField::HighSpeed);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.5", interface.interface_index, InterfaceOidField::Speed32);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.6", interface.interface_index, InterfaceOidField::InOctets64);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.10", interface.interface_index, InterfaceOidField::OutOctets64);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.10", interface.interface_index, InterfaceOidField::InOctets32);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.16", interface.interface_index, InterfaceOidField::OutOctets32);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.7", interface.interface_index, InterfaceOidField::InPackets64);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.11", interface.interface_index, InterfaceOidField::OutPackets64);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.11", interface.interface_index, InterfaceOidField::InPackets32);
+            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.17", interface.interface_index, InterfaceOidField::OutPackets32);
+            if interface.monitor_errors {
+                push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.14", interface.interface_index, InterfaceOidField::InErrors);
+                push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.20", interface.interface_index, InterfaceOidField::OutErrors);
+            }
+            if interface.monitor_discards {
+                push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.13", interface.interface_index, InterfaceOidField::InDiscards);
+                push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.19", interface.interface_index, InterfaceOidField::OutDiscards);
+            }
+        }
+
+        if parsed_oids.is_empty() {
+            return;
+        }
+
+        let mut response = None;
+        let mut poll_error_reason = Some("snmp_interface_poll_failed".to_string());
+        for attempt in 0..=request_retries {
+            let auth = async_snmp_auth_for_target(&poll_target.target);
+            match async_snmp::Client::builder(&poll_target.target.addr, auth)
+                .timeout(request_timeout)
+                .connect()
+                .await
+            {
+                Ok(client) => match client.get_many(&parsed_oids).await {
+                    Ok(varbinds) => {
+                        response = Some(varbinds);
+                        poll_error_reason = None;
+                        break;
+                    },
+                    Err(error) => {
+                        poll_error_reason = Some("snmp_interface_get_failed".to_string());
+                        if attempt == request_retries {
+                            warn!(
+                                "[snmp_interface_poller] Failed to get interface counters for nas_id={}: {}",
+                                poll_target.target.id,
+                                error
+                            );
+                        }
+                    },
+                },
+                Err(error) => {
+                    poll_error_reason = Some("snmp_interface_connect_failed".to_string());
+                    if attempt == request_retries {
+                        warn!(
+                            "[snmp_interface_poller] Failed to connect to nas_id={} for interface polling: {}",
+                            poll_target.target.id,
+                            error
+                        );
+                    }
+                },
+            }
+        }
+
+        if let Some(varbinds) = response {
+            for varbind in varbinds {
+                let oid_key = varbind.oid.to_string().trim_start_matches('.').to_string();
+                let Some((interface_index, field)) = oid_lookup.get(&oid_key).copied() else {
+                    continue;
+                };
+                let Some(sample) = samples.get_mut(&interface_index) else {
+                    continue;
+                };
+                match field {
+                    InterfaceOidField::OperStatus => {
+                        sample.oper_status = snmp_value_i32(&varbind.value).map(interface_status_label);
+                    },
+                    InterfaceOidField::AdminStatus => {
+                        sample.admin_status = snmp_value_i32(&varbind.value).map(interface_status_label);
+                    },
+                    InterfaceOidField::HighSpeed => {
+                        if let Some(speed) = discovery_value_u64(&varbind.value).filter(|speed| *speed > 0) {
+                            sample.speed_bps = Some(speed.saturating_mul(1_000_000) as i64);
+                        }
+                    },
+                    InterfaceOidField::Speed32 => {
+                        if sample.speed_bps.is_none() {
+                            sample.speed_bps = discovery_value_u64(&varbind.value)
+                                .filter(|speed| *speed > 0)
+                                .map(|speed| speed as i64);
+                        }
+                    },
+                    InterfaceOidField::InOctets64 => {
+                        sample.in_octets = discovery_value_u64(&varbind.value);
+                        sample.octet_counter_bits = 64;
+                    },
+                    InterfaceOidField::OutOctets64 => {
+                        sample.out_octets = discovery_value_u64(&varbind.value);
+                        sample.octet_counter_bits = 64;
+                    },
+                    InterfaceOidField::InOctets32 => {
+                        if sample.in_octets.is_none() {
+                            sample.in_octets = discovery_value_u64(&varbind.value);
+                            sample.octet_counter_bits = 32;
+                        }
+                    },
+                    InterfaceOidField::OutOctets32 => {
+                        if sample.out_octets.is_none() {
+                            sample.out_octets = discovery_value_u64(&varbind.value);
+                            sample.octet_counter_bits = 32;
+                        }
+                    },
+                    InterfaceOidField::InPackets64 => {
+                        sample.in_packets = discovery_value_u64(&varbind.value);
+                        sample.packet_counter_bits = 64;
+                    },
+                    InterfaceOidField::OutPackets64 => {
+                        sample.out_packets = discovery_value_u64(&varbind.value);
+                        sample.packet_counter_bits = 64;
+                    },
+                    InterfaceOidField::InPackets32 => {
+                        if sample.in_packets.is_none() {
+                            sample.in_packets = discovery_value_u64(&varbind.value);
+                            sample.packet_counter_bits = 32;
+                        }
+                    },
+                    InterfaceOidField::OutPackets32 => {
+                        if sample.out_packets.is_none() {
+                            sample.out_packets = discovery_value_u64(&varbind.value);
+                            sample.packet_counter_bits = 32;
+                        }
+                    },
+                    InterfaceOidField::InErrors => {
+                        sample.errors_in = discovery_value_u64(&varbind.value);
+                    },
+                    InterfaceOidField::OutErrors => {
+                        sample.errors_out = discovery_value_u64(&varbind.value);
+                    },
+                    InterfaceOidField::InDiscards => {
+                        sample.discards_in = discovery_value_u64(&varbind.value);
+                    },
+                    InterfaceOidField::OutDiscards => {
+                        sample.discards_out = discovery_value_u64(&varbind.value);
+                    },
+                }
+            }
+        }
+
+        let observed_at = chrono::Utc::now();
+        let redis_key = format!("cniap:nas:{{{}}}:interfaces", poll_target.target.id);
+        let mut cache_updates = Vec::with_capacity(samples.len());
+        let mut rows = Vec::new();
+
+        for sample in samples.into_values() {
+            let baseline_key = (
+                poll_target.target.id,
+                sample.interface_index,
+                sample.vlan_id,
+            );
+            let previous = previous_counters.get(&baseline_key).map(|entry| entry.clone());
+            let elapsed_secs = previous
+                .as_ref()
+                .and_then(|baseline| {
+                    observed_at
+                        .signed_duration_since(baseline.observed_at)
+                        .to_std()
+                        .ok()
+                })
+                .map(|duration| duration.as_secs_f64())
+                .unwrap_or(0.0);
+
+            let throughput_in_bps = previous.as_ref().and_then(|baseline| {
+                compute_bits_per_second(
+                    compute_counter_delta(
+                        baseline.in_octets,
+                        sample.in_octets?,
+                        sample.octet_counter_bits.max(baseline.octet_counter_bits),
+                    ),
+                    elapsed_secs,
+                )
+            });
+            let throughput_out_bps = previous.as_ref().and_then(|baseline| {
+                compute_bits_per_second(
+                    compute_counter_delta(
+                        baseline.out_octets,
+                        sample.out_octets?,
+                        sample.octet_counter_bits.max(baseline.octet_counter_bits),
+                    ),
+                    elapsed_secs,
+                )
+            });
+            let packet_delta_in = previous.as_ref().and_then(|baseline| {
+                compute_optional_delta(
+                    baseline.in_packets,
+                    sample.in_packets,
+                    sample.packet_counter_bits.max(baseline.packet_counter_bits),
+                )
+            });
+            let packet_delta_out = previous.as_ref().and_then(|baseline| {
+                compute_optional_delta(
+                    baseline.out_packets,
+                    sample.out_packets,
+                    sample.packet_counter_bits.max(baseline.packet_counter_bits),
+                )
+            });
+            let packets_in_per_sec = compute_rate_per_second(packet_delta_in, elapsed_secs);
+            let packets_out_per_sec = compute_rate_per_second(packet_delta_out, elapsed_secs);
+            let error_delta_in = previous.as_ref().and_then(|baseline| {
+                compute_optional_delta(baseline.errors_in, sample.errors_in, 32)
+            });
+            let error_delta_out = previous.as_ref().and_then(|baseline| {
+                compute_optional_delta(baseline.errors_out, sample.errors_out, 32)
+            });
+            let discard_delta_in = previous.as_ref().and_then(|baseline| {
+                compute_optional_delta(baseline.discards_in, sample.discards_in, 32)
+            });
+            let discard_delta_out = previous.as_ref().and_then(|baseline| {
+                compute_optional_delta(baseline.discards_out, sample.discards_out, 32)
+            });
+            let error_rate_in_pct = compute_ratio_pct(error_delta_in, packet_delta_in);
+            let error_rate_out_pct = compute_ratio_pct(error_delta_out, packet_delta_out);
+            let discard_rate_in_pct = compute_ratio_pct(discard_delta_in, packet_delta_in);
+            let discard_rate_out_pct = compute_ratio_pct(discard_delta_out, packet_delta_out);
+            let bandwidth_utilization_pct = match (
+                sample.speed_bps.filter(|speed| *speed > 0),
+                throughput_in_bps,
+                throughput_out_bps,
+            ) {
+                (Some(speed_bps), Some(in_bps), Some(out_bps)) => {
+                    Some((in_bps.max(out_bps) as f64 / speed_bps as f64) * 100.0)
+                },
+                _ => None,
+            };
+
+            let (sample_state, sample_reason) = if poll_error_reason.is_some() {
+                (
+                    "no_sample".to_string(),
+                    poll_error_reason.clone(),
+                )
+            } else if previous.is_none() {
+                (
+                    "no_sample".to_string(),
+                    Some("baseline_seeded".to_string()),
+                )
+            } else if throughput_in_bps.is_none() && throughput_out_bps.is_none() {
+                (
+                    "no_sample".to_string(),
+                    Some("counter_delta_unavailable".to_string()),
+                )
+            } else {
+                ("fresh".to_string(), None)
+            };
+
+            if let (Some(in_octets), Some(out_octets)) = (sample.in_octets, sample.out_octets) {
+                rows.push(InterfaceTelemetryRow {
+                    nas_id: poll_target.target.id,
+                    interface_index: sample.interface_index,
+                    vlan_id: sample.vlan_id,
+                    observed_at,
+                    throughput_in_bps,
+                    throughput_out_bps,
+                    packets_in_per_sec,
+                    packets_out_per_sec,
+                    errors_in: error_delta_in.map(|value| value as i64),
+                    errors_out: error_delta_out.map(|value| value as i64),
+                    error_rate_in_pct,
+                    error_rate_out_pct,
+                    discards_in: discard_delta_in.map(|value| value as i64),
+                    discards_out: discard_delta_out.map(|value| value as i64),
+                    discard_rate_in_pct,
+                    discard_rate_out_pct,
+                    bandwidth_utilization_pct,
+                    if_in_octets: Some(in_octets as i64),
+                    if_out_octets: Some(out_octets as i64),
+                    if_in_packets: sample.in_packets.map(|value| value as i64),
+                    if_out_packets: sample.out_packets.map(|value| value as i64),
+                });
+
+                previous_counters.insert(
+                    baseline_key,
+                    InterfaceCounterBaseline {
+                        observed_at,
+                        in_octets,
+                        out_octets,
+                        in_packets: sample.in_packets,
+                        out_packets: sample.out_packets,
+                        errors_in: sample.errors_in,
+                        errors_out: sample.errors_out,
+                        discards_in: sample.discards_in,
+                        discards_out: sample.discards_out,
+                        octet_counter_bits: sample.octet_counter_bits,
+                        packet_counter_bits: sample.packet_counter_bits,
+                    },
+                );
+            }
+
+            let display_name = match sample.alias.as_deref() {
+                Some(alias) if !alias.is_empty() => format!("{} ({})", sample.name, alias),
+                _ => sample.name.clone(),
+            };
+
+            let interface_metric = InterfaceMetric {
+                name: display_name,
+                index: sample.interface_index,
+                status: sample.oper_status.clone().unwrap_or_else(|| "unknown".to_string()),
+                speed_bps: sample.speed_bps.unwrap_or(0),
+                traffic_in_bps: throughput_in_bps.unwrap_or(0),
+                traffic_out_bps: throughput_out_bps.unwrap_or(0),
+                packets_in: packets_in_per_sec.unwrap_or(0),
+                packets_out: packets_out_per_sec.unwrap_or(0),
+                admin_status: sample.admin_status,
+                observed_at: Some(observed_at.to_rfc3339()),
+                sample_state: Some(sample_state),
+                sample_reason,
+                errors_in: error_delta_in.map(|value| value as i64),
+                errors_out: error_delta_out.map(|value| value as i64),
+                discards_in: discard_delta_in.map(|value| value as i64),
+                discards_out: discard_delta_out.map(|value| value as i64),
+                bandwidth_utilization_pct,
+            };
+
+            match serde_json::to_string(&interface_metric) {
+                Ok(encoded) => cache_updates.push((
+                    redis_key.clone(),
+                    sample.interface_index.to_string(),
+                    encoded,
+                )),
+                Err(error) => warn!(
+                    "[snmp_interface_poller] Failed to encode interface cache payload for nas_id={} ifIndex={}: {}",
+                    poll_target.target.id,
+                    sample.interface_index,
+                    error
+                ),
+            }
+        }
+
+        if let Err(error) = persist_interface_telemetry_batch(&pool, &rows).await {
+            warn!(
+                "[snmp_interface_poller] Failed to persist interface telemetry for nas_id={}: {}",
+                poll_target.target.id,
+                error
+            );
+        }
+
+        if let Some(cache) = cache_client {
+            if let Err(error) = cache.hset_pipeline(cache_updates).await {
+                warn!(
+                    "[snmp_interface_poller] Failed to write interface hash for nas_id={}: {}",
+                    poll_target.target.id,
+                    error
+                );
+            } else if let Err(error) = cache.expire(&redis_key, cache_ttl_secs).await {
+                warn!(
+                    "[snmp_interface_poller] Failed to set TTL for interface hash nas_id={}: {}",
+                    poll_target.target.id,
+                    error
+                );
+            }
+        }
+    }
+}
+
 /// Asynchronous worker executing relaxed Asset Heartbeat polls incorporating strict HDD state boundaries.
 pub struct SnmpPollerEngine {
     state: SnmpEngineState,
     interval: Duration,
     cache_client: Option<Arc<CacheClient>>,
-    queue_client: Option<QueueClient>,
     nats_client: Option<crate::queue::NatsClient>,
     db_pool: Option<sqlx::PgPool>,
     credential_manager: SharedCredentialManager,
@@ -846,8 +1722,7 @@ impl SnmpPollerEngine {
         state: SnmpEngineState,
         interval_seconds: u64,
         cache_client: Option<Arc<CacheClient>>,
-        queue_client: Option<QueueClient>,
-        nats_client: Option<crate::queue::NatsClient>,
+            nats_client: Option<crate::queue::NatsClient>,
         db_pool: Option<sqlx::PgPool>,
         credential_manager: SharedCredentialManager,
         max_concurrent_targets: usize,
@@ -858,7 +1733,6 @@ impl SnmpPollerEngine {
             state,
             interval: Duration::from_secs(interval_seconds),
             cache_client,
-            queue_client,
             nats_client,
             db_pool,
             credential_manager,
@@ -916,7 +1790,7 @@ impl SnmpPollerEngine {
                     firmware_version: Option<String>,
                 }
                 match sqlx::query_as::<_, NasRow>(
-                    "SELECT id, nasname, shortname, community, snmp_version, snmp_port, snmp_security_name, snmp_auth_protocol, snmp_auth_password, snmp_priv_protocol, snmp_priv_password, model, vendor, management_mac, firmware_version FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_enabled = true"
+                    "SELECT id, nasname, shortname, community, snmp_version, snmp_port, snmp_security_name, snmp_auth_protocol, snmp_auth_password, snmp_priv_protocol, snmp_priv_password, model, vendor, management_mac, firmware_version FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_enabled = true AND is_monitored = true"
                 )
                 .fetch_all(pool)
                 .await
@@ -963,7 +1837,6 @@ impl SnmpPollerEngine {
                 for target in target_addrs {
                     let state_clone = self.state.clone();
                     let cache_clone = self.cache_client.clone();
-                    let queue_clone = self.queue_client.clone();
                     let nats_clone = self.nats_client.clone();
                     let db_clone = self.db_pool.clone();
                     let sem_clone = semaphore.clone();
@@ -976,7 +1849,6 @@ impl SnmpPollerEngine {
                             target,
                             state_clone,
                             cache_clone,
-                            queue_clone,
                             nats_clone,
                             db_clone,
                             request_timeout,
@@ -995,8 +1867,7 @@ impl SnmpPollerEngine {
         target: NasTarget,
         state: SnmpEngineState,
         cache_client: Option<Arc<CacheClient>>,
-        queue_client: Option<QueueClient>,
-        nats_client: Option<crate::queue::NatsClient>,
+            nats_client: Option<crate::queue::NatsClient>,
         db_pool: Option<sqlx::PgPool>,
         request_timeout: Duration,
         request_retries: u8,
@@ -1022,14 +1893,13 @@ impl SnmpPollerEngine {
             || target.fw == "Unknown Firmware"
             || target.fw.is_empty();
 
-        let metadata = if needs_discovery {
+        if needs_discovery {
             match discover_nas_metadata(&target).await {
                 Ok(meta) => {
                     log::info!(
                         "[snmp_poller] Dynamically resolved metadata for NAS {}: MAC={}, Vendor={}, Model={}, FW={}",
                         target.ip, meta.mac_address, meta.vendor, meta.model, meta.firmware_version
                     );
-                    Some(meta)
                 },
                 Err(e) => {
                     log::warn!(
@@ -1037,23 +1907,9 @@ impl SnmpPollerEngine {
                         target.ip,
                         e
                     );
-                    None
                 },
             }
-        } else {
-            None
-        };
-
-        let (mac_val, model_val, fw_val, vendor_val) = if let Some(ref meta) = metadata {
-            (
-                Some(meta.mac_address.clone()),
-                Some(meta.model.clone()),
-                Some(meta.firmware_version.clone()),
-                Some(meta.vendor.clone()),
-            )
-        } else {
-            (None, None, None, None)
-        };
+        }
 
         let version_byte = match target.snmp_version.as_str() {
             "v1" => Some(0u8),
@@ -1446,18 +2302,25 @@ impl SnmpPollerEngine {
             if let Ok(Some(tx_str)) = cache.hget(&flows_key, "traffic_out_bps").await {
                 total_tx = tx_str.parse().unwrap_or(0);
             }
+            // [2026-06-01] Codex
+            // CHANGE  : Read active sessions from the canonical Rust radius hash only.
+            // REASON  : The legacy IP-keyed sessions fallback is deprecated and would reintroduce stale source ambiguity.
+            // IMPACT  : Rust SNMP snapshot freshness and backend overlay consistency.
+            // REF     : docs/architecture/inter_service_contracts.md
             let radius_key = format!("cniap:nas:{{{}}}:radius", target.id);
             if let Ok(Some(value)) = cache.hget(&radius_key, "active_sessions").await {
                 active_sessions = value.parse().unwrap_or(0);
-            } else {
-                let sessions_key = format!("telemetry:nas:{}:sessions", target.ip);
-                if let Ok(Some(value)) = cache.get::<i64>(&sessions_key).await {
-                    active_sessions = value;
-                }
             }
-            let ifaces_key = format!("telemetry:nas:{}:interfaces", target.ip);
-            if let Ok(Some(val)) = cache.get::<Vec<InterfaceMetric>>(&ifaces_key).await {
-                interfaces = val;
+            let ifaces_key = format!("cniap:nas:{{{}}}:interfaces", target.id);
+            if let Ok(values) = cache.hgetall(&ifaces_key).await {
+                if !values.is_empty() {
+                    let mut parsed_interfaces: Vec<InterfaceMetric> = values
+                        .into_values()
+                        .filter_map(|value| serde_json::from_str::<InterfaceMetric>(&value).ok())
+                        .collect();
+                    parsed_interfaces.sort_by_key(|interface| interface.index);
+                    interfaces = parsed_interfaces;
+                }
             }
         }
 
@@ -1555,32 +2418,8 @@ impl SnmpPollerEngine {
         // IMPACT  : device_status freshness, WebSocket NAS status, and stale SNMP UI behavior.
         // REF     : NAS-RUST-SNMP-STABILITY
         if snmp_active {
-            let update = TelemetryUpdate {
-                nas_id: Some(target.id.to_string()),
-                nas_ip: Some(target.ip.to_string()),
-                zabbix_host_id: format!("host_{}", target.ip),
-                last_seen: poll_seen_at.clone(),
-                is_online: true,
-                cpu_percent: cpu_dyn.unwrap_or(0.0),
-                memory_percent: mem_dyn.unwrap_or(0.0),
-                cpu_temperature: cpu_temp.unwrap_or(0) as f64,
-                traffic_in_bps: total_rx,
-                traffic_out_bps: total_tx,
-                latency_ms: 0.0,
-                uptime_seconds: new_metrics.uptime_seconds as i64,
-                mac_address: mac_val,
-                model: model_val,
-                firmware_version: fw_val,
-                vendor: vendor_val,
-                packets_in: 0,
-                packets_out: 0,
-                speed_in: 0,
-                speed_out: 0,
-                active_sessions,
-                interfaces: Some(interfaces.clone()),
-            };
-
             let nats_subject = format!("telemetry.nas.{}.update", target.id);
+
             let realtime_update = serde_json::json!({
                 "nas_id": target.id,
                 "nas_ip": target.ip,
@@ -1604,21 +2443,10 @@ impl SnmpPollerEngine {
             });
 
             // [2026-05-31] Codex
-            // CHANGE  : Publish nullable NATS telemetry independently from the optional RabbitMQ compatibility path.
-            // REASON  : Disabling legacy RabbitMQ must not disable realtime fan-out, and missing OIDs must not become zeros in WebSocket data.
-            // IMPACT  : Rust SNMP NATS delivery and RabbitMQ rollback behavior.
-            // REF     : NAS-RUST-TELEMETRY-CUTOVER
-            if let Some(queue) = &queue_client {
-                if let Err(e) = queue
-                    .publish("go.telemetry.nas.update", "telemetry_update", &update)
-                    .await
-                {
-                    warn!(
-                        "[snmp_poller] RabbitMQ compatibility publish failed for nas_id={}: {}",
-                        target.id, e
-                    );
-                }
-            }
+            // CHANGE  : Make NATS the sole realtime NAS telemetry fan-out path after legacy RabbitMQ cutover removal.
+            // REASON  : Full migration must remove duplicate transports so telemetry ownership stays clean and resource usage stays predictable.
+            // IMPACT  : Rust SNMP NATS delivery, backend realtime consumers, and NAS telemetry contract cleanup.
+            // REF     : docs/architecture/inter_service_contracts.md
             if let Some(nats) = &nats_client {
                 if let Err(e) = nats.publish(&nats_subject, &realtime_update).await {
                     warn!(
@@ -1917,5 +2745,17 @@ mod tests {
         assert_eq!(metrics.nas_ip, "192.168.1.1");
         assert_eq!(metrics.uptime_seconds, 3600);
         assert_eq!(metrics.cpu_temperature, Some(45));
+    }
+
+    #[test]
+    fn test_compute_counter_delta_handles_32bit_wrap() {
+        let previous = u32::MAX as u64 - 5;
+        let current = 3u64;
+        assert_eq!(compute_counter_delta(previous, current, 32), Some(9));
+    }
+
+    #[test]
+    fn test_compute_counter_delta_treats_low_previous_drop_as_reset() {
+        assert_eq!(compute_counter_delta(120, 12, 32), None);
     }
 }

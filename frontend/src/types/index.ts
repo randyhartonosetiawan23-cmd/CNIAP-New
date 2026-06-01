@@ -176,6 +176,60 @@ export interface NasInterfaceDiscoveryResult {
     error: string | null;
 }
 
+export type NasPortSampleState = 'fresh' | 'stale' | 'no_sample';
+
+export interface NasPortMetric {
+    port_index: number;
+    port_name: string;
+    vlan_id: number | null;
+    enabled: boolean;
+    throughput_in_mbps: number | null;
+    throughput_out_mbps: number | null;
+    errors_in: number | null;
+    errors_out: number | null;
+    discards_in: number | null;
+    discards_out: number | null;
+    bandwidth_utilization_pct: number | null;
+    error_rate_in_pct: number | null;
+    error_rate_out_pct: number | null;
+    discard_rate_in_pct: number | null;
+    discard_rate_out_pct: number | null;
+    timestamp: string | null;
+    sample_state: NasPortSampleState;
+    sample_reason: string | null;
+}
+
+export interface NasPortStatsResponse {
+    nas_id: number;
+    nas_name: string;
+    ports: NasPortMetric[];
+    total_throughput_mbps: number;
+    total_errors: number;
+    total_discards: number;
+    timestamp: string;
+}
+
+export interface NasPortAnalyticsDataPoint {
+    timestamp: string;
+    avg_throughput_in_mbps: number;
+    avg_throughput_out_mbps: number;
+    total_bytes_in: number;
+    total_bytes_out: number;
+    peak_utilization_pct: number;
+}
+
+export interface NasPortAnalyticsResponse {
+    nas_id: number;
+    interface_index: number;
+    bucket_interval: string;
+    time_window: string;
+    data: NasPortAnalyticsDataPoint[];
+    summary_avg_in_mbps: number;
+    summary_avg_out_mbps: number;
+    summary_total_bytes_in: number;
+    summary_total_bytes_out: number;
+}
+
 export interface Nas {
     id: number;
     nasname: string;

@@ -96,7 +96,6 @@ use db::{DbConfig, FlowReader, FlowWriter};
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
-use services::telemetry_consumer::spawn_telemetry_consumer_with_hub;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -707,12 +706,6 @@ async fn main() -> std::io::Result<()> {
     // REASON  : Implement deep minimal-footprint SNMP support for resource-constrained edge networks. Enforces relaxed Asset Heartbeat intervals directly inside high-performance memory cache layers.
     // IMPACT  : snmp::mod, global telemetry collectors.
     let snmp_engine_state = crate::snmp::SnmpEngineState::new();
-    let snmp_rabbitmq_queue_client = if config.snmp_rabbitmq_telemetry_enabled {
-        Some(queue_client.clone())
-    } else {
-        None
-    };
-
     // Spawn Trap Receiver
     let snmp_trap_engine = crate::snmp::SnmpTrapReceiverEngine::new(
         config.snmp_trap_port,
@@ -735,10 +728,9 @@ async fn main() -> std::io::Result<()> {
     // REF     : NAS-RUST-SNMP-STABILITY
     if config.snmp_poller_enabled {
         let snmp_poller_engine = crate::snmp::SnmpPollerEngine::new(
-            snmp_engine_state,
+            snmp_engine_state.clone(),
             config.snmp_poller_interval_secs,
             cache_client.clone(),
-            snmp_rabbitmq_queue_client.clone(),
             Some(nats_client.clone()),
             netflow_db_pool.clone(),
             credential_manager.clone(),
@@ -751,6 +743,30 @@ async fn main() -> std::io::Result<()> {
         });
     } else {
         log::warn!("[snmp_poller] Rust SNMP poller disabled by SNMP_POLLER_ENABLED=false");
+    }
+
+    // [2026-06-01] Codex
+    // CHANGE  : Start a dedicated Rust interface telemetry poller with its own cadence.
+    // REASON  : Per-interface throughput needs a faster loop than the relaxed asset heartbeat while still honoring the same runtime rollback controls.
+    // IMPACT  : Rust NAS interface telemetry freshness, Timescale writes, and Redis canonical interface snapshots.
+    // REF     : docs/architecture/inter_service_contracts.md
+    if config.snmp_interface_poller_enabled {
+        let snmp_interface_poller = crate::snmp::SnmpInterfacePollerEngine::new(
+            config.snmp_interface_poller_interval_secs,
+            cache_client.clone(),
+            netflow_db_pool.clone(),
+            credential_manager.clone(),
+            config.snmp_max_concurrent_targets,
+            config.snmp_request_timeout_ms,
+            config.snmp_request_retries,
+        );
+        tokio::spawn(async move {
+            snmp_interface_poller.start().await;
+        });
+    } else {
+        log::warn!(
+            "[snmp_interface_poller] Rust interface poller disabled by SNMP_INTERFACE_POLLER_ENABLED=false"
+        );
     }
 
     // [PRODUCTION] NetFlow Service (v5/v7/v9/IPFIX via netflow_parser)
@@ -782,21 +798,6 @@ async fn main() -> std::io::Result<()> {
         config.ping_interval_secs,
         config.ping_max_concurrent_targets,
     );
-
-    // [2026-05-09] Antigravity
-    // CHANGE  : Start TelemetryConsumer after DB pool is ready
-    // REASON  : Prevent "undeclared variable" compilation error
-    if let Some(ref pool) = netflow_db_pool {
-        // Pass WebSocket hub so TelemetryConsumer can broadcast NasStatusChange events
-        let _telemetry_handle = spawn_telemetry_consumer_with_hub(
-            pool.clone(),
-            Arc::clone(&config_arc),
-            Some(websocket_hub.clone()),
-        );
-        info!(
-            "[telemetry] Telemetry Consumer initialized (listening for updates on go.telemetry.nas.update)"
-        );
-    }
 
     // [2026-05-18] engineer@sistem.id
     // CHANGE  : Initialize NasIpCache — local DashMap for NAS IP→ID resolution.

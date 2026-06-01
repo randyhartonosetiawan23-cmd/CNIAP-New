@@ -110,7 +110,7 @@ export function NasControlHeader({
                         </div>
                         <span className="text-zinc-800 font-bold text-[8px]">/</span>
                         <div className="flex items-center gap-1">
-                            <span className="text-[8px] text-zinc-500 font-bold tracking-tighter uppercase">Sync</span>
+                            <span className="text-[8px] text-zinc-500 font-bold tracking-tighter uppercase">UI</span>
                             <span className="text-[9px] text-zinc-100 font-mono font-bold tracking-tight">{lastSyncTime}</span>
                         </div>
                     </div>
@@ -137,14 +137,14 @@ export function NasControlHeader({
                     >
                         <SelectTrigger 
                             className="h-8 w-auto min-w-[70px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold px-2 rounded focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer justify-between gap-1.5"
-                            title="Sync cadence"
+                            title="UI refresh cadence"
                         >
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-zinc-950 border border-zinc-800 rounded min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-2xl">
-                            <SelectItem value="30" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">30s Sync</SelectItem>
-                            <SelectItem value="45" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">45s Sync</SelectItem>
-                            <SelectItem value="60" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">60s Sync</SelectItem>
+                            <SelectItem value="30" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">30s UI</SelectItem>
+                            <SelectItem value="45" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">45s UI</SelectItem>
+                            <SelectItem value="60" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">60s UI</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>

@@ -6,6 +6,7 @@ REASON  : Consolidating all Zabbix integration into Go Engine.
 IMPACT  : backend.observability
 """
 
+import json
 import uuid
 from typing import Any
 
@@ -77,21 +78,41 @@ class ZabbixRPCService:
         return []
 
     async def get_nas_telemetry(self, nas_id: str | int) -> dict[str, Any] | None:
-        """Read pre-processed telemetry from Redis (supporting both Rust and Go Engines).
-        [2026-05-17] engineer@sistem.id
-        CHANGE  : Configured REDIS_DB_RUST (DB 2) as primary source with REDIS_DB_GO (DB 1) as fallback.
-        REASON  : SNMP monitoring has been migrated to the native Rust Engine which persists metrics to DB 2. Adding fallback preserves backward compatibility.
-        IMPACT  : zabbix_rpc_service, nas_service, NAS telemetry dashboard overlay
-        REF     : none
+        """Read canonical NAS telemetry from Redis DB0.
+
+        The Rust data plane owns the live SNMP, ICMP, flow, radius, and interface
+        channels, so this helper now composes the canonical overlay instead of
+        reading the deprecated telemetry:nas:*:state key.
         """
-        key = f"telemetry:nas:{nas_id}:state"
+        base_key = f"cniap:nas:{{{nas_id}}}"
         try:
-            # 1. Query Rust Engine telemetry cache (DB 2)
-            rust_data = await cache.get(key, db_index=settings.REDIS_DB_RUST)
-            if rust_data:
-                return rust_data
-            # 2. Fallback to Go Engine telemetry cache (DB 1)
-            return await cache.get(key, db_index=settings.REDIS_DB_GO)
+            snmp = await cache.get(f"{base_key}:snmp", db_index=settings.REDIS_DB)
+            icmp = await cache.get(f"{base_key}:icmp", db_index=settings.REDIS_DB)
+            flow = await cache.hgetall(f"{base_key}:flow", db_index=settings.REDIS_DB)
+            radius = await cache.hgetall(f"{base_key}:radius", db_index=settings.REDIS_DB)
+            interface_map = await cache.hgetall(f"{base_key}:interfaces", db_index=settings.REDIS_DB)
+
+            if not any((snmp, icmp, flow, radius, interface_map)):
+                return None
+
+            interfaces: list[dict[str, Any]] = []
+            for raw_value in interface_map.values():
+                try:
+                    parsed = json.loads(raw_value)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(parsed, dict):
+                    interfaces.append(parsed)
+            interfaces.sort(key=lambda item: int(item.get("index", 0) or 0))
+
+            return {
+                "source": "canonical",
+                "snmp": snmp,
+                "icmp": icmp,
+                "flow": flow or None,
+                "radius": radius or None,
+                "interfaces": interfaces or None,
+            }
         except Exception as e:
             logger.exception("zabbix.rpc.redis_read_failed", nas_id=nas_id, error=str(e))
         return None

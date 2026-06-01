@@ -55,7 +55,13 @@ pub struct Config {
     pub snmp_max_concurrent_targets: usize,
     pub snmp_request_timeout_ms: u64,
     pub snmp_request_retries: u8,
-    pub snmp_rabbitmq_telemetry_enabled: bool,
+    // [2026-06-01] Codex
+    // CHANGE  : Add a dedicated Rust interface poller cadence and runtime gate.
+    // REASON  : Per-interface throughput telemetry must stay fast without forcing the slower asset-heartbeat loop to run every 30 seconds.
+    // IMPACT  : Rust NAS interface polling frequency, resource pressure, and rollback controls.
+    // REF     : docs/architecture/inter_service_contracts.md
+    pub snmp_interface_poller_enabled: bool,
+    pub snmp_interface_poller_interval_secs: u64,
     // [2026-05-31] Codex
     // CHANGE  : Add bounded ICMP pinger controls and use DB0 as the Redis default.
     // REASON  : Resource-constrained deployments need predictable process pressure, and
@@ -175,10 +181,15 @@ impl Config {
                 .and_then(|s| s.parse().ok())
                 .map(|v: u8| v.min(5))
                 .unwrap_or(1),
-            snmp_rabbitmq_telemetry_enabled: env::var("SNMP_RABBITMQ_TELEMETRY_ENABLED")
+            snmp_interface_poller_enabled: env::var("SNMP_INTERFACE_POLLER_ENABLED")
                 .ok()
                 .map(|s| s == "true" || s == "1")
-                .unwrap_or(false),
+                .unwrap_or(true),
+            snmp_interface_poller_interval_secs: env::var("SNMP_INTERFACE_POLLER_INTERVAL_SECS")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .map(|v: u64| v.clamp(5, 3600))
+                .unwrap_or(30),
             ping_interval_secs: env::var("PING_INTERVAL_SECS")
                 .ok()
                 .and_then(|s| s.parse().ok())

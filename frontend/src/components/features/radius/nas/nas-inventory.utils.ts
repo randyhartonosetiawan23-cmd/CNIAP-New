@@ -1,11 +1,41 @@
 import type { 
     NasRow, 
+    NasInventoryFilters,
     NasInventoryStatus, 
+    NasPollingBucket,
+    NasAuthBucket,
     NasSeenBucket,
     NasHealthBucket,
     NasLatencyBucket,
     NasTrafficBucket
 } from '../nas-inventory.types';
+
+// [2026-06-01] Codex
+// CHANGE  : Added canonical NAS inventory filter normalization for persisted UI state.
+// REASON  : Older localStorage payloads can miss newly added filter groups and would otherwise break the NAS page at runtime.
+// IMPACT  : NAS inventory filter hydration, matcher stability, and regression coverage.
+// REF     : docs/architecture/inter_service_contracts.md
+function normalizeStringArray<T extends string>(value: unknown): T[] {
+    if (!Array.isArray(value)) return [];
+    return value.filter((entry): entry is T => typeof entry === 'string');
+}
+
+export function normalizeNasInventoryFilters(raw: unknown): NasInventoryFilters {
+    const source = raw && typeof raw === 'object' ? raw as Partial<Record<keyof NasInventoryFilters, unknown>> : {};
+
+    return {
+        query: typeof source.query === 'string' ? source.query : '',
+        vendors: normalizeStringArray(source.vendors),
+        statuses: normalizeStringArray<NasInventoryStatus>(source.statuses),
+        zones: normalizeStringArray(source.zones),
+        healthStates: normalizeStringArray<NasHealthBucket>(source.healthStates),
+        pollingStates: normalizeStringArray<NasPollingBucket>(source.pollingStates),
+        authStates: normalizeStringArray<NasAuthBucket>(source.authStates),
+        latencyBuckets: normalizeStringArray<NasLatencyBucket>(source.latencyBuckets),
+        trafficBuckets: normalizeStringArray<NasTrafficBucket>(source.trafficBuckets),
+        lastSeenBuckets: normalizeStringArray<NasSeenBucket>(source.lastSeenBuckets),
+    };
+}
 
 export function readNumber(data: Record<string, unknown> | null | undefined, keys: string[]): number | null {
     if (!data) return null;
@@ -158,6 +188,47 @@ export function deriveSeenBucket(nas: NasRow): NasSeenBucket {
     return 'expired';
 }
 
+// [2026-05-31] Codex
+// CHANGE  : Added polling and auth posture bucket derivation plus a unified NAS filter matcher.
+// REASON  : The NAS inventory filter contract already exposes these groups, so the UI should derive and apply them from the same canonical telemetry fields as the rest of the module.
+// IMPACT  : NAS filter panel, inventory list filtering, and future regression tests.
+// REF     : frontend/src/components/features/radius/nas-inventory.types.ts, docs/architecture/inter_service_contracts.md
+export function derivePollingBucket(nas: NasRow): NasPollingBucket {
+    const snmpState = getChannelState(nas, 'snmp');
+    if (snmpState === 'healthy') return 'fresh';
+    if (snmpState === 'degraded') return 'recent';
+    if (snmpState === 'stale') return 'stale';
+    if (snmpState === 'inactive') return 'expired';
+
+    const timestamp = nas.telemetry_channels?.snmp?.last_seen ?? getFreshnessTimestamp(nas);
+    if (!timestamp) return 'unknown';
+
+    const ageMinutes = Math.max(0, (Date.now() - new Date(timestamp).getTime()) / 60000);
+    if (ageMinutes <= 5) return 'fresh';
+    if (ageMinutes <= 15) return 'recent';
+    if (ageMinutes <= 60) return 'stale';
+    return 'expired';
+}
+
+export function deriveAuthBucket(nas: NasRow): NasAuthBucket {
+    if (!nas.is_monitored) return 'unknown';
+
+    const snmpVersion = (nas.snmp_version || '').toLowerCase();
+    const hasSecureSnmpv3 =
+        snmpVersion === 'v3' &&
+        !!nas.snmp_security_name &&
+        !!nas.snmp_auth_protocol &&
+        !!nas.snmp_priv_protocol;
+    const hasRadiusSecret = !!nas.has_secret;
+    const hasAnyRadiusActivity = !!nas.is_radius_active || !!nas.last_radius_seen;
+
+    if (hasSecureSnmpv3 && hasRadiusSecret && hasAnyRadiusActivity) return 'secure';
+    // SNMPv1/v2c remains legacy even when the NAS also has active radius metadata.
+    if (snmpVersion === 'v1' || snmpVersion === 'v2c' || !!nas.community) return 'legacy';
+    if (snmpVersion === 'v3' || (hasRadiusSecret && hasAnyRadiusActivity)) return 'mixed';
+    return 'unknown';
+}
+
 export function deriveHealthBucket(nas: NasRow): NasHealthBucket {
     if (!nas.is_monitored) return 'unknown';
 
@@ -180,6 +251,33 @@ export function deriveLatencyBucket(nas: NasRow): NasLatencyBucket {
     if (ms <= 100) return 'moderate';
     if (ms <= 200) return 'high';
     return 'critical';
+}
+
+export function matchesNasInventoryFilters(
+    nas: NasRow,
+    siteName: string | null,
+    filters: NasInventoryFilters,
+): boolean {
+    const matchesStatus = filters.statuses.length === 0 || filters.statuses.includes(deriveStandardStatus(nas));
+    const matchesHealth = filters.healthStates.length === 0 || filters.healthStates.includes(deriveHealthBucket(nas));
+    const matchesPolling = filters.pollingStates.length === 0 || filters.pollingStates.includes(derivePollingBucket(nas));
+    const matchesAuth = filters.authStates.length === 0 || filters.authStates.includes(deriveAuthBucket(nas));
+    const matchesLatency = filters.latencyBuckets.length === 0 || filters.latencyBuckets.includes(deriveLatencyBucket(nas));
+    const matchesTraffic = filters.trafficBuckets.length === 0 || filters.trafficBuckets.includes(deriveTrafficBucket(nas));
+    const matchesSeen = filters.lastSeenBuckets.length === 0 || filters.lastSeenBuckets.includes(deriveSeenBucket(nas));
+    const matchesVendor = filters.vendors.length === 0 || filters.vendors.includes(nas.type || 'other');
+    const matchesZone = filters.zones.length === 0 || (nas.site_id !== null && nas.site_id !== undefined && filters.zones.includes(nas.site_id.toString()));
+
+    return matchQuery(nas, siteName, filters.query) &&
+        matchesStatus &&
+        matchesHealth &&
+        matchesPolling &&
+        matchesAuth &&
+        matchesLatency &&
+        matchesTraffic &&
+        matchesSeen &&
+        matchesVendor &&
+        matchesZone;
 }
 
 export function deriveTrafficBucket(nas: NasRow): NasTrafficBucket {

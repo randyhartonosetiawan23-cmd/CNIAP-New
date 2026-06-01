@@ -110,58 +110,10 @@ pub struct RadiusLogRecord {
     pub output_octets: u64,
 }
 
-/// [2026-05-09] Antigravity
-/// Telemetry update from Go Engine Zabbix Poller
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct TelemetryUpdate {
-    #[serde(default)]
-    pub nas_id: Option<String>,
-    #[serde(default)]
-    pub nas_ip: Option<String>,
-    pub zabbix_host_id: String,
-    #[serde(alias = "timestamp")]
-    pub last_seen: String,
-    pub is_online: bool,
-    #[serde(default)]
-    pub cpu_percent: f64,
-    #[serde(default)]
-    pub memory_percent: f64,
-    #[serde(default)]
-    pub cpu_temperature: f64,
-    #[serde(default)]
-    pub traffic_in_bps: i64,
-    #[serde(default)]
-    pub traffic_out_bps: i64,
-    #[serde(default)]
-    pub latency_ms: f64,
-    #[serde(default)]
-    pub uptime_seconds: i64,
-    #[serde(default)]
-    pub mac_address: Option<String>,
-    #[serde(default)]
-    pub model: Option<String>,
-    #[serde(default)]
-    pub firmware_version: Option<String>,
-    #[serde(default)]
-    pub vendor: Option<String>,
-    #[serde(default)]
-    pub packets_in: i64,
-    #[serde(default)]
-    pub packets_out: i64,
-    #[serde(default)]
-    pub speed_in: i64,
-    #[serde(default)]
-    pub speed_out: i64,
-    #[serde(default)]
-    pub active_sessions: i64,
-    #[serde(default)]
-    pub interfaces: Option<Vec<InterfaceMetric>>,
-}
-
 // [2026-05-13] Antigravity
 // CHANGE  : Added #[serde(default)] annotation to the `index` property within InterfaceMetric struct.
 // REASON  : Go Engine telemetry payloads omit the `index` field for discovered network interfaces, causing strict deserialization failures that dropped entire host metric packets.
-// IMPACT  : telemetry_consumer, models
+// IMPACT  : models compatibility and interface telemetry parsing
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct InterfaceMetric {
     pub name: String,
@@ -175,6 +127,29 @@ pub struct InterfaceMetric {
     pub packets_in: i64,
     #[serde(default)]
     pub packets_out: i64,
+    // [2026-06-01] Codex
+    // CHANGE  : Extend interface cache payloads with freshness and error metadata.
+    // REASON  : The NAS frontend and backend overlay need to distinguish seeded baselines, stale samples, and real interface faults without depending on legacy keys.
+    // IMPACT  : Rust interface snapshot payloads and NAS detail overlay fidelity.
+    // REF     : docs/architecture/inter_service_contracts.md
+    #[serde(default)]
+    pub admin_status: Option<String>,
+    #[serde(default)]
+    pub observed_at: Option<String>,
+    #[serde(default)]
+    pub sample_state: Option<String>,
+    #[serde(default)]
+    pub sample_reason: Option<String>,
+    #[serde(default)]
+    pub errors_in: Option<i64>,
+    #[serde(default)]
+    pub errors_out: Option<i64>,
+    #[serde(default)]
+    pub discards_in: Option<i64>,
+    #[serde(default)]
+    pub discards_out: Option<i64>,
+    #[serde(default)]
+    pub bandwidth_utilization_pct: Option<f64>,
 }
 
 /// [2026-05-17] engineer@sistem.id
