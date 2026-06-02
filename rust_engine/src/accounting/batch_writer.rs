@@ -82,7 +82,23 @@ pub async fn start_batch_writer(state: Arc<AccountingState>, pool: PgPool, inter
                        WHERE r.acctsessionid = c.session_id::text",
             );
 
-            match query.build().execute(&pool).await {
+            // [2026-06-02] Codex
+            // CHANGE  : Scope asynchronous commit to each radacct telemetry chunk transaction.
+            // REASON  : PgBouncer transaction pooling must not receive session-level durability changes.
+            // IMPACT  : Accounting flushes avoid WAL sync stalls without weakening unrelated DB transactions.
+            // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+            let result = async {
+                let mut transaction = pool.begin().await?;
+                sqlx::query("SET LOCAL synchronous_commit = OFF")
+                    .execute(&mut *transaction)
+                    .await?;
+                let result = query.build().execute(&mut *transaction).await?;
+                transaction.commit().await?;
+                Ok::<_, sqlx::Error>(result)
+            }
+            .await;
+
+            match result {
                 Ok(result) => {
                     successful_rows += result.rows_affected();
                 },

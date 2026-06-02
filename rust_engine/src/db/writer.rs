@@ -117,9 +117,16 @@ impl FlowWriter {
 
         query_builder.push_values(valid_flows.iter(), |mut b, flow| {
             let key = flow.key.as_ref().unwrap();
+            // [2026-06-02] Codex
+            // CHANGE  : Cast bound flow IP strings to PostgreSQL INET explicitly.
+            // REASON  : QueryBuilder binds String values as TEXT, while flow_stats columns require INET.
+            // IMPACT  : Restores flow_stats_1min and flow_stats_5min batch persistence without schema changes.
+            // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
             b.push("NOW()")
                 .push_bind(key.src_ip.to_string())
+                .push_unseparated("::inet")
                 .push_bind(key.dst_ip.to_string())
+                .push_unseparated("::inet")
                 .push_bind(key.src_port as i32)
                 .push_bind(key.dst_port as i32)
                 .push_bind(key.protocol as i16)
@@ -131,11 +138,21 @@ impl FlowWriter {
 
         query_builder.push(" ON CONFLICT DO NOTHING");
 
+        // [2026-06-02] Codex
+        // CHANGE  : Scope asynchronous commit to each flow telemetry batch transaction.
+        // REASON  : Flow batches are telemetry, while session-level SET is unsafe behind PgBouncer transaction pooling.
+        // IMPACT  : Flow persistence avoids WAL sync stalls without weakening auth or backend transactions.
+        // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+        let mut transaction = self.pool.begin().await?;
+        sqlx::query("SET LOCAL synchronous_commit = OFF")
+            .execute(&mut *transaction)
+            .await?;
         query_builder
             .build()
             .persistent(false)
-            .execute(&self.pool)
+            .execute(&mut *transaction)
             .await?;
+        transaction.commit().await?;
 
         Ok(valid_flows.len())
     }

@@ -818,9 +818,46 @@ async def guest_register_mac(
 
     # 2. Check if user already exists
     if await radius_service.user_exists(session, username):
+        # [2026-06-02] randyhartonosetiawan23@mhs.politala.ac.id
+        # CHANGE  : Update existing guest user to current settings.
+        # REASON  : If guest settings (password/limits/group) are updated in dashboard,
+        #           existing guests must be synchronized on registration to prevent auth mismatch.
+        # IMPACT  : guest_register_mac - updates existing guest user in database.
+        # REF     : none
+        from app.domains.radius.schemas.radius_user import RadiusUserUpdate
+        from pydantic import SecretStr
+
+        update_data = RadiusUserUpdate(
+            password=SecretStr(password),
+            groups=[guest_group],
+            bandwidth_limit_kbps=portal_config.guest_bandwidth_limit_kbps,
+            upload_limit_kbps=portal_config.guest_upload_limit_kbps,
+            data_quota_mb=portal_config.guest_data_quota_mb,
+            time_quota_hours=portal_config.guest_time_quota_hours,
+            is_active=True,
+        )
+        await radius_service.update_user(
+            session,
+            username=username,
+            user_in=update_data,
+            updated_by="guest-auto-registration",
+        )
+
+        # Log auth event for update
+        await log_auth_event(
+            session,
+            username=username,
+            event_type=AuthEventType.REGISTER,
+            result="success",
+            mac_address=data.mac,
+            ip_address=client_ip,
+            message="Updated existing guest credentials and QoS parameters to current configuration",
+            nas_id=data.nas_id,
+        )
+
         return GuestMACRegisterResponse(
             status="success",
-            message="Perangkat tamu sudah terdaftar",
+            message="Perangkat tamu sudah terdaftar dan diperbarui ke konfigurasi saat ini",
             username=username,
             password=password,
         )

@@ -16,6 +16,11 @@
     passwordChangeTimeoutMs: 7000
   }, window.PORTAL_CONFIG || {});
 
+  const i18n = window.HotspotI18n || null;
+  function tr(key, fallback) {
+    return i18n && typeof i18n.t === 'function' ? i18n.t(key, fallback) : (fallback || key);
+  }
+
   const ctx = Object.assign({ dst: '', mac: '', ip: '', identity: '' }, window.MT_CONTEXT || {});
   const REMEMBER_USERNAME_KEY = 'hotspot.rememberedUsername.v1';
   const FORCED_CHANGE_SESSION_KEY = 'hotspot.forcePasswordChange.v2';
@@ -132,7 +137,7 @@
 
   function redirectToForcedPasswordChange(username, currentPassword) {
     if (!storeForcedChangeSession(username, currentPassword)) {
-      showNotice('Browser tidak mengizinkan penyimpanan sesi sementara. Muat ulang halaman lalu coba lagi.', 'danger');
+      showNotice(tr('login.error.sessionStorage'), 'danger');
       return;
     }
     const target = 'change-password.html?force=1&user=' + encodeURIComponent(username);
@@ -177,7 +182,7 @@
         usernameInput.value = '';
         updateRememberClearButton();
         usernameInput.focus();
-        showNotice('Username tersimpan sudah dihapus dari perangkat ini.', 'success');
+        showNotice(tr('login.notice.rememberCleared'), 'success');
       });
     }
 
@@ -228,18 +233,18 @@
     setFieldError('password', '');
 
     if (!username) {
-      setFieldError('username', 'Username wajib diisi.');
+      setFieldError('username', tr('login.error.usernameRequired'));
       ok = false;
     } else if (username.length > 64) {
-      setFieldError('username', 'Username terlalu panjang.');
+      setFieldError('username', tr('login.error.usernameTooLong'));
       ok = false;
     }
 
     if (!password) {
-      setFieldError('password', 'Password wajib diisi.');
+      setFieldError('password', tr('login.error.passwordRequired'));
       ok = false;
     } else if (password.length > 128) {
-      setFieldError('password', 'Password terlalu panjang.');
+      setFieldError('password', tr('login.error.passwordTooLong'));
       ok = false;
     }
     return ok;
@@ -337,7 +342,7 @@
         ok: false,
         required: false,
         allowLogin: false,
-        message: 'Endpoint verifikasi akun belum valid atau belum memakai HTTPS.'
+        message: tr('login.error.endpointCheckHttps')
       };
     }
 
@@ -353,7 +358,7 @@
           ok: false,
           required: false,
           allowLogin: false,
-          message: pickMessage(payload, isExplicitCredentialReject(response, payload) ? 'Akun tidak ditemukan atau tidak dapat diverifikasi.' : 'Verifikasi status akun gagal.')
+          message: pickMessage(payload, isExplicitCredentialReject(response, payload) ? tr('login.error.userNotFound') : tr('login.error.checkFailed'))
         };
       }
 
@@ -362,7 +367,7 @@
           ok: false,
           required: false,
           allowLogin: false,
-          message: 'Respons verifikasi akun belum dikenali. Login diblokir agar akun awal tidak melewati ganti password.'
+          message: tr('login.error.unknownCheckResponse')
         };
       }
 
@@ -378,8 +383,8 @@
         required: false,
         allowLogin: false,
         message: error && error.name === 'AbortError'
-          ? 'Server verifikasi akun terlalu lama merespons. Login akun awal diblokir sementara agar tidak melewati ganti password.'
-          : 'Server verifikasi akun tidak merespons. Login akun awal diblokir sementara agar tidak melewati ganti password.'
+          ? tr('login.error.checkTimeout')
+          : tr('login.error.checkNoResponse')
       };
     }
   }
@@ -394,22 +399,35 @@
     return Math.min(score, 5);
   }
 
-  function passwordRules(value) {
+  function passwordRules(value, confirmValue) {
     return {
-      filled: Boolean(value),
-      matched: true
+      length: value.length >= 8,
+      mixed: /[a-z]/.test(value) && /[A-Z]/.test(value),
+      number: /\d/.test(value),
+      symbol: /[^A-Za-z0-9]/.test(value),
+      match: Boolean(value) && value === confirmValue
     };
   }
 
   function updateRequiredChecklist() {
     const value = ($('#requiredNewPassword') && $('#requiredNewPassword').value) || '';
-    const username = forcedChangeState ? forcedChangeState.username : (($('#username') && $('#username').value.trim()) || '');
-    const current = forcedChangeState ? forcedChangeState.currentPassword : (($('#password') && $('#password').value) || '');
-    const rules = passwordRules(value, username, current);
+    const confirmValue = ($('#requiredConfirmPassword') && $('#requiredConfirmPassword').value) || '';
+    const rules = passwordRules(value, confirmValue);
     Object.keys(rules).forEach(function (rule) {
       const item = $('[data-required-rule="' + rule + '"]');
       if (item) item.classList.toggle('passed', Boolean(rules[rule]));
     });
+  }
+
+  function strengthLabels() {
+    return [
+      tr('common.strength.empty'),
+      tr('common.strength.basic'),
+      tr('common.strength.fair'),
+      tr('common.strength.good'),
+      tr('common.strength.strong'),
+      tr('common.strength.veryStrong')
+    ];
   }
 
   function updateRequiredStrength() {
@@ -417,8 +435,10 @@
     const score = scorePassword(value);
     const bar = $('#requiredStrengthBar');
     const label = $('#requiredStrengthLabel');
+    const advisor = $('#requiredPasswordAdvisor');
     if (bar) bar.style.width = String(score * 20) + '%';
-    const labels = ['Belum diisi', 'Bisa digunakan', 'Bisa digunakan', 'Cukup', 'Kuat', 'Sangat kuat'];
+    if (advisor) advisor.setAttribute('data-strength', String(score));
+    const labels = strengthLabels();
     if (label) label.textContent = labels[score];
     updateRequiredChecklist();
   }
@@ -452,7 +472,7 @@
     setLoginFieldsLocked(true);
     if (panel) panel.hidden = false;
     setFieldError('password', '');
-    showNotice('Akun terverifikasi. Silakan buat password baru.', 'warning');
+    showNotice(tr('login.notice.forceReady'), 'warning');
     updateRequiredStrength();
     const newPassword = $('#requiredNewPassword');
     if (newPassword) newPassword.focus({ preventScroll: true });
@@ -484,17 +504,17 @@
     setFieldError('requiredConfirmPassword', '');
 
     if (!next) {
-      setFieldError('requiredNewPassword', 'Password baru wajib diisi.');
+      setFieldError('requiredNewPassword', tr('login.error.newPasswordRequired'));
       ok = false;
     } else if (next.length > 128) {
-      setFieldError('requiredNewPassword', 'Password baru terlalu panjang.');
+      setFieldError('requiredNewPassword', tr('login.error.newPasswordTooLong'));
       ok = false;
     }
     if (!confirm) {
-      setFieldError('requiredConfirmPassword', 'Konfirmasi password wajib diisi.');
+      setFieldError('requiredConfirmPassword', tr('login.error.confirmRequired'));
       ok = false;
     } else if (next !== confirm) {
-      setFieldError('requiredConfirmPassword', 'Konfirmasi password tidak cocok.');
+      setFieldError('requiredConfirmPassword', tr('login.error.confirmMismatch'));
       ok = false;
     }
     return ok;
@@ -504,15 +524,15 @@
     if (!validateRequiredChange()) return;
     const passwordChangeEndpoint = resolvePortalEndpoint('passwordChangeEndpoint', '/password/change');
     if (!isHttpsEndpoint(passwordChangeEndpoint)) {
-      showNotice('Endpoint ganti password harus menggunakan HTTPS.', 'danger');
+      showNotice(tr('login.error.changeEndpointHttps'), 'danger');
       return;
     }
 
     const button = $('#saveRequiredChangeBtn');
     const next = $('#requiredNewPassword').value;
     const state = Object.assign({}, forcedChangeState);
-    setBusy(button, true, 'Menyimpan...');
-    showNotice('Menyimpan password baru. Jangan tutup halaman ini.', 'warning');
+    setBusy(button, true, tr('login.busy.saving'));
+    showNotice(tr('login.notice.savingPassword'), 'warning');
 
     try {
       const response = await fetchWithTimeout(passwordChangeEndpoint, {
@@ -544,43 +564,43 @@
                       data.success === false;
 
       if (isFailed) {
-        const msg = pickMessage(payload, 'Password belum dapat diganti. Periksa kembali data yang dimasukkan.');
+        const msg = pickMessage(payload, tr('login.error.changeRejected'));
         throw new Error(msg);
       }
 
       persistRememberedUsername(state.username);
       forcedChangeState = null;
-      showNotice('Password berhasil diganti. Menghubungkan ulang...', 'success');
+      showNotice(tr('login.notice.passwordChanged'), 'success');
       submitCredentials(state.username, next);
     } catch (error) {
       const message = error && error.name === 'AbortError'
-        ? 'Server perubahan password terlalu lama merespons. Periksa koneksi hotspot lalu coba lagi.'
-        : (error && error.message ? error.message : 'Server perubahan password tidak merespons.');
+        ? tr('login.error.changeTimeout')
+        : (error && error.message ? error.message : tr('login.error.changeNoResponse'));
       showNotice(message, 'danger');
-      setBusy(button, false, 'Simpan & login');
+      setBusy(button, false, tr('login.required.save'));
     }
   }
 
   async function handleGuestLogin() {
     const guestButton = $('#guestLoginBtn');
     if (!config.enableGuestRegistration) {
-      showNotice('Akses tamu dinonaktifkan pada konfigurasi template.', 'warning');
+      showNotice(tr('login.error.guestDisabled'), 'warning');
       return;
     }
     const guestEndpoint = resolvePortalEndpoint('guestEndpoint', '/guest/register-mac');
     if (!isHttpsEndpoint(guestEndpoint)) {
-      showNotice('Endpoint tamu harus menggunakan HTTPS.', 'danger');
+      showNotice(tr('login.error.guestEndpointHttps'), 'danger');
       return;
     }
 
     const mac = decodeRouterValue(ctx.mac);
     if (!mac) {
-      showNotice('Router tidak mengirimkan alamat MAC klien. Hubungi administrator jaringan.', 'danger');
+      showNotice(tr('login.error.macMissing'), 'danger');
       return;
     }
 
-    setBusy(guestButton, true, 'Memproses...');
-    showNotice('Mendaftarkan perangkat sebagai tamu. Jangan tutup halaman ini.', 'warning');
+    setBusy(guestButton, true, tr('login.busy.processing'));
+    showNotice(tr('login.notice.guestRegistering'), 'warning');
 
     try {
       const response = await fetchWithTimeout(guestEndpoint, {
@@ -596,15 +616,15 @@
       const payload = await response.json().catch(function () { return {}; });
       const data = payload && payload.data ? payload.data : payload;
       if (!response.ok || !data || data.status !== 'success' || !data.username || !data.password) {
-        const msg = data && data.message ? String(data.message) : 'Akses tamu belum dapat dibuat. Coba lagi atau gunakan akun resmi.';
+        const msg = data && data.message ? String(data.message) : tr('login.error.guestFailed');
         throw new Error(msg.slice(0, 160));
       }
 
-      showNotice('Akses tamu berhasil dibuat. Menghubungkan perangkat...', 'success');
+      showNotice(tr('login.notice.guestSuccess'), 'success');
       submitCredentials(String(data.username), String(data.password));
     } catch (error) {
-      showNotice(error && error.message ? error.message : 'Server akses tamu tidak merespons.', 'danger');
-      setBusy(guestButton, false, 'Akses Tamu');
+      showNotice(error && error.message ? error.message : tr('login.error.guestNoResponse'), 'danger');
+      setBusy(guestButton, false, tr('login.guest'));
     }
   }
 
@@ -624,27 +644,27 @@
       // - username !== password: do not call API; submit directly to MikroTik/RADIUS.
       // - username === password: call /user/check and block login if the check fails.
       if (config.enableForcedPasswordChange && isInitialPassword(username, password)) {
-        setBusy(submitButton, true, 'Memeriksa akun...');
-        showNotice('Memeriksa status akun awal.', 'warning');
+        setBusy(submitButton, true, tr('login.busy.checkingAccount'));
+        showNotice(tr('login.notice.checkingInitial'), 'warning');
         const check = await checkPasswordChangeRequirement(username);
 
         if (check.ok && check.required) {
-          setBusy(submitButton, false, 'Masuk');
-          showNotice('Akun wajib mengganti password. Mengalihkan ke halaman password baru...', 'warning');
+          setBusy(submitButton, false, tr('login.submit'));
+          showNotice(tr('login.notice.redirectChange'), 'warning');
           redirectToForcedPasswordChange(username, password);
           return;
         }
 
         if (!check.ok) {
-          setBusy(submitButton, false, 'Masuk');
-          showNotice(check.message || 'Status akun awal tidak dapat diverifikasi. Login diblokir agar tidak melewati ganti password.', 'danger');
+          setBusy(submitButton, false, tr('login.submit'));
+          showNotice(check.message || tr('login.error.initialBlocked'), 'danger');
           return;
         }
 
         // API sudah menjawab valid dan tidak mewajibkan ganti password. Login normal boleh dilanjutkan.
       }
 
-      setBusy(submitButton, true, 'Menghubungkan...');
+      setBusy(submitButton, true, tr('login.busy.connecting'));
       submitCredentials(username, password);
     });
   }
@@ -659,9 +679,9 @@
     input.type = visible ? 'password' : 'text';
     button.classList.toggle('is-visible', !visible);
     const label = button.querySelector('.sr-only');
-    if (label) label.textContent = visible ? 'Tampilkan password' : 'Sembunyikan password';
-    button.setAttribute('aria-label', visible ? 'Tampilkan password' : 'Sembunyikan password');
-    button.setAttribute('title', visible ? 'Tampilkan password' : 'Sembunyikan password');
+    if (label) label.textContent = visible ? tr('common.showPassword') : tr('common.hidePassword');
+    button.setAttribute('aria-label', visible ? tr('common.showPassword') : tr('common.hidePassword'));
+    button.setAttribute('title', visible ? tr('common.showPassword') : tr('common.hidePassword'));
     if (hadFocus) {
       try {
         input.focus({ preventScroll: true });
@@ -672,12 +692,24 @@
     }
   }
 
+  function syncPasswordToggleLabels() {
+    $$('[data-toggle-password]').forEach(function (button) {
+      const visible = button.classList.contains('is-visible');
+      const labelText = visible ? tr('common.hidePassword') : tr('common.showPassword');
+      const label = button.querySelector('.sr-only');
+      if (label) label.textContent = labelText;
+      button.setAttribute('aria-label', labelText);
+      button.setAttribute('title', labelText);
+    });
+  }
+
   function bindPasswordToggles() {
     const mainToggle = $('#togglePassword');
     if (mainToggle) mainToggle.setAttribute('data-toggle-password', 'password');
     $$('[data-toggle-password]').forEach(function (button) {
       button.addEventListener('click', function () { togglePasswordField(button); });
     });
+    syncPasswordToggleLabels();
   }
 
   function bindModal() {
@@ -748,5 +780,9 @@
     bindModal();
     bindGuest();
     bindRequiredChange();
+    document.addEventListener('hotspot:languagechange', function () {
+      updateRequiredStrength();
+      syncPasswordToggleLabels();
+    });
   });
 }());

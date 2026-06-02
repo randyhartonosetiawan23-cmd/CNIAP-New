@@ -11,9 +11,9 @@
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="shortcut icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="logo.png">
-  <link rel="stylesheet" href="css/portal.css?v=20260602-finalrule">
+  <link rel="stylesheet" href="css/portal.css?v=20260602-i18n">
 </head>
-<body>
+<body data-i18n-title="login.documentTitle">
   <noscript>
     <div class="alert alert-danger noscript-alert">
       <span class="alert-icon">!</span>
@@ -24,29 +24,35 @@
   <main class="portal-shell portal-shell--single" aria-labelledby="loginTitle">
     <section class="auth-card login-card">
       <header class="brand-header">
-        <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut">
-        <div>
-          <p class="brand-title">Politeknik Negeri Tanah Laut</p>
-          <p class="brand-subtitle">Portal akses internet kampus</p>
+        <div class="brand-identity">
+          <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut">
+          <div class="brand-copy">
+            <p class="brand-title">Politeknik Negeri Tanah Laut</p>
+            <p class="brand-subtitle" data-i18n="login.brandSubtitle">Portal akses internet kampus</p>
+          </div>
+        </div>
+        <div class="language-switch" aria-label="Bahasa" data-i18n-aria-label="common.language">
+          <button type="button" data-lang-select="id" aria-pressed="true">ID</button>
+          <button type="button" data-lang-select="en" aria-pressed="false">EN</button>
         </div>
       </header>
 
       <div class="page-heading">
-        <h1 id="loginTitle">Login Hotspot</h1>
-        <p>Gunakan akun kampus. Password tidak disimpan.</p>
+        <h1 id="loginTitle" data-i18n="login.title">Login Hotspot</h1>
+        <p data-i18n="login.subtitle">Gunakan akun kampus. Password tidak disimpan.</p>
       </div>
 
       <div id="routerError" class="alert alert-danger" role="alert" data-router-error="$(error)" hidden>
         <span class="alert-icon">!</span>
         <div>
-          <strong>Login belum berhasil.</strong>
-          <span>Periksa username dan password, lalu coba lagi.</span>
+          <strong data-i18n="login.routerError.title">Login belum berhasil.</strong>
+          <span data-i18n="login.routerError.message">Periksa username dan password, lalu coba lagi.</span>
         </div>
       </div>
 
       <div id="clientNotice" class="alert alert-warning" role="status" aria-live="polite" hidden>
         <span class="alert-icon">i</span>
-        <div><strong>Status</strong><span class="alert-message"></span></div>
+        <div><strong data-i18n="common.status">Status</strong><span class="alert-message"></span></div>
       </div>
 
       <form name="login" id="loginForm" class="form-grid" action="$(link-login-only)" method="post" autocomplete="off" novalidate>
@@ -54,22 +60,22 @@
         <input type="hidden" name="popup" value="false">
 
         <div class="field login-field">
-          <label for="username">Username</label>
+          <label for="username" data-i18n="common.username.label">Username</label>
           <div class="input-shell">
-            <input id="username" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" placeholder="NIM / NIK / NIP / username" aria-describedby="usernameError" required>
+            <input id="username" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" placeholder="NIM / NIK / NIP / username" data-i18n-placeholder="common.username.placeholder" aria-describedby="usernameError" required>
             <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </div>
           <p id="usernameError" class="field-error" aria-live="polite"></p>
         </div>
 
         <div class="field login-field">
-          <label for="password">Password</label>
+          <label for="password" data-i18n="common.password.label">Password</label>
           <div class="input-shell password-shell">
-            <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Password" aria-describedby="passwordError" required>
-            <button type="button" id="togglePassword" class="toggle-password" data-toggle-password="password" aria-label="Tampilkan password" title="Tampilkan password">
+            <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Password" data-i18n-placeholder="common.password.placeholder" aria-describedby="passwordError" required>
+            <button type="button" id="togglePassword" class="toggle-password" data-toggle-password="password" aria-label="Tampilkan password" title="Tampilkan password" data-i18n-aria-label="common.showPassword" data-i18n-title="common.showPassword">
               <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
               <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a17.4 17.4 0 0 1-3.1 4.2"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 8 10 8c1.5 0 2.9-.4 4.1-1"/></svg>
-              <span class="sr-only">Tampilkan password</span>
+              <span class="sr-only" data-i18n="common.showPassword">Tampilkan password</span>
             </button>
           </div>
           <p id="passwordError" class="field-error" aria-live="polite"></p>
@@ -77,42 +83,57 @@
 
         <section id="requiredChangePanel" class="inline-panel" aria-labelledby="requiredChangeTitle" hidden>
           <div class="inline-panel-head">
-            <strong id="requiredChangeTitle">Buat password baru</strong>
-            <span>Masukkan password baru untuk melanjutkan login.</span>
+            <strong id="requiredChangeTitle" data-i18n="login.required.title">Buat password baru</strong>
+            <span data-i18n="login.required.subtitle">Masukkan password baru untuk melanjutkan login.</span>
           </div>
           <input id="requiredUsername" type="hidden" autocomplete="username">
           <input id="requiredCurrentPassword" type="hidden" autocomplete="current-password">
 
           <div class="field password-group compact-password-group">
-            <label for="requiredNewPassword">Password baru</label>
+            <label for="requiredNewPassword" data-i18n="common.newPassword.label">Password baru</label>
             <div class="input-shell password-shell">
-              <input id="requiredNewPassword" name="required_new_password" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Password baru">
-              <button type="button" class="toggle-password" data-toggle-password="requiredNewPassword" aria-label="Tampilkan password" title="Tampilkan password">
+              <input id="requiredNewPassword" name="required_new_password" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Password baru" data-i18n-placeholder="common.newPassword.placeholder">
+              <button type="button" class="toggle-password" data-toggle-password="requiredNewPassword" aria-label="Tampilkan password" title="Tampilkan password" data-i18n-aria-label="common.showPassword" data-i18n-title="common.showPassword">
                 <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                 <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a17.4 17.4 0 0 1-3.1 4.2"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 8 10 8c1.5 0 2.9-.4 4.1-1"/></svg>
-                <span class="sr-only">Tampilkan password</span>
+                <span class="sr-only" data-i18n="common.showPassword">Tampilkan password</span>
               </button>
             </div>
-            <p class="password-hint password-hint--free">Password bebas. Disarankan tidak memakai password yang sama dengan akun penting lain.</p>
+            <p class="password-hint password-hint--free" data-i18n="common.passwordHint">Password bebas. Hindari memakai password yang sama dengan akun penting lain.</p>
+            <div class="password-advisor" id="requiredPasswordAdvisor" aria-label="Indikator kekuatan password" aria-live="polite" data-i18n-aria-label="common.advisorTitle">
+              <div class="advisor-head">
+                <span data-i18n="common.advisorTitle">Indikator kekuatan</span>
+                <strong id="requiredStrengthLabel">Belum diisi</strong>
+              </div>
+              <div class="password-strength" aria-hidden="true"><span id="requiredStrengthBar"></span></div>
+              <ul class="password-checklist password-checklist--chips" aria-label="Saran komposisi password">
+                <li data-required-rule="length" data-i18n="common.rule.length">8+ karakter</li>
+                <li data-required-rule="mixed" data-i18n="common.rule.mixed">Huruf besar/kecil</li>
+                <li data-required-rule="number" data-i18n="common.rule.number">Angka</li>
+                <li data-required-rule="symbol" data-i18n="common.rule.symbol">Simbol</li>
+                <li data-required-rule="match" data-i18n="common.rule.match">Konfirmasi cocok</li>
+              </ul>
+              <p class="advisor-note" data-i18n="common.advisorNote">Saran saja—angka/simbol tidak wajib. Syarat simpan hanya password terisi dan konfirmasi cocok.</p>
+            </div>
             <p id="requiredNewPasswordError" class="field-error" aria-live="polite"></p>
           </div>
 
           <div class="field">
-            <label for="requiredConfirmPassword">Konfirmasi password baru</label>
+            <label for="requiredConfirmPassword" data-i18n="common.confirmPassword.label">Konfirmasi password baru</label>
             <div class="input-shell password-shell">
-              <input id="requiredConfirmPassword" name="required_confirm_password" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Ulangi password baru">
-              <button type="button" class="toggle-password" data-toggle-password="requiredConfirmPassword" aria-label="Tampilkan password" title="Tampilkan password">
+              <input id="requiredConfirmPassword" name="required_confirm_password" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Ulangi password baru" data-i18n-placeholder="common.confirmPassword.placeholder">
+              <button type="button" class="toggle-password" data-toggle-password="requiredConfirmPassword" aria-label="Tampilkan password" title="Tampilkan password" data-i18n-aria-label="common.showPassword" data-i18n-title="common.showPassword">
                 <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                 <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a17.4 17.4 0 0 1-3.1 4.2"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 8 10 8c1.5 0 2.9-.4 4.1-1"/></svg>
-                <span class="sr-only">Tampilkan password</span>
+                <span class="sr-only" data-i18n="common.showPassword">Tampilkan password</span>
               </button>
             </div>
             <p id="requiredConfirmPasswordError" class="field-error" aria-live="polite"></p>
           </div>
 
           <div class="inline-actions">
-            <button type="button" id="saveRequiredChangeBtn" class="btn btn-primary btn-sm"><span class="btn-label">Simpan & login</span><span class="spinner" aria-hidden="true"></span></button>
-            <button type="button" id="cancelRequiredChangeBtn" class="btn btn-ghost btn-sm">Batal</button>
+            <button type="button" id="saveRequiredChangeBtn" class="btn btn-primary btn-sm"><span class="btn-label" data-i18n="login.required.save">Simpan & login</span><span class="spinner" aria-hidden="true"></span></button>
+            <button type="button" id="cancelRequiredChangeBtn" class="btn btn-ghost btn-sm" data-i18n="login.required.cancel">Batal</button>
           </div>
         </section>
 
@@ -120,15 +141,15 @@
           <div class="remember-left">
             <label class="check-row" for="rememberUsername">
               <input id="rememberUsername" name="remember_username" type="checkbox" autocomplete="off">
-              <span>Ingat username</span>
+              <span data-i18n="login.remember">Ingat username</span>
             </label>
-            <button type="button" id="clearRememberedUsername" class="link-button link-button--subtle" hidden>Hapus</button>
+            <button type="button" id="clearRememberedUsername" class="link-button link-button--subtle" hidden data-i18n="login.clearRemembered">Hapus</button>
           </div>
-          <button type="button" class="link-button" data-modal-open="forgotModal">Lupa password?</button>
+          <button type="button" class="link-button" data-modal-open="forgotModal" data-i18n="login.forgot">Lupa password?</button>
         </div>
 
         <button type="submit" id="loginSubmitBtn" class="btn btn-primary">
-          <span class="btn-label">Masuk</span><span class="spinner" aria-hidden="true"></span>
+          <span class="btn-label" data-i18n="login.submit">Masuk</span><span class="spinner" aria-hidden="true"></span>
         </button>
       </form>
 
@@ -141,58 +162,57 @@
         <input type="hidden" id="chapChallenge" value="$(chap-challenge)">
       </form>
 
-      <div class="divider">atau</div>
+      <div class="divider" data-i18n="login.divider">atau</div>
       <button type="button" id="guestLoginBtn" class="btn btn-secondary">
-        <span class="btn-label">Akses Tamu</span><span class="spinner" aria-hidden="true"></span>
+        <span class="btn-label" data-i18n="login.guest">Akses Tamu</span><span class="spinner" aria-hidden="true"></span>
       </button>
-      <p class="guest-note">Akses tamu bersifat terbatas dan aktivitas tetap tercatat untuk keamanan jaringan.</p>
+      <p class="guest-note" data-i18n="login.guestNote">Akses tamu bersifat terbatas dan aktivitas tetap tercatat untuk keamanan jaringan.</p>
 
-      <nav class="helper-row" aria-label="Bantuan penggunaan portal">
-        <button type="button" class="helper-link" data-modal-open="guideModal">Panduan</button>
-        <button type="button" class="helper-link" data-modal-open="termsModal">Syarat & Ketentuan</button>
+      <nav class="helper-row" aria-label="Bantuan penggunaan portal" data-i18n-aria-label="login.helperAria">
+        <button type="button" class="helper-link" data-modal-open="guideModal" data-i18n="login.guide.button">Panduan</button>
+        <button type="button" class="helper-link" data-modal-open="termsModal" data-i18n="login.terms.button">Syarat Penggunaan</button>
       </nav>
 
-      <p class="agreement-note">Dengan masuk atau memakai akses tamu, pengguna menyetujui syarat penggunaan jaringan Politala.</p>
-      <p class="footer-note">© 2026 ICT Politeknik Negeri Tanah Laut</p>
+      <p class="agreement-note" data-i18n="login.agreement">Dengan masuk atau memakai akses tamu, pengguna menyetujui ketentuan penggunaan jaringan Politala.</p>
+      <p class="footer-note" data-i18n="login.footer">© 2026 ICT Politeknik Negeri Tanah Laut</p>
     </section>
   </main>
 
   <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
     <div class="modal" role="document">
-      <header><h2 id="guideTitle">Panduan Login</h2><button type="button" class="modal-close" data-modal-close aria-label="Tutup">×</button></header>
+      <header><h2 id="guideTitle" data-i18n="login.guide.title">Panduan Login</h2><button type="button" class="modal-close" data-modal-close aria-label="Tutup" data-i18n-aria-label="common.close">×</button></header>
       <div class="modal-body">
-        <h3>Akun resmi</h3>
-        <p>Gunakan NIM, NIK, NIP, atau username resmi institusi. Password tidak disimpan oleh halaman portal.</p>
-        <h3>Password wajib diganti</h3>
-        <p>Jika sistem menandai akun wajib ganti password, portal akan mengalihkan pengguna ke halaman password baru. Username dan password lama tidak ditampilkan ulang.</p>
-        <h3>Akses tamu</h3>
-        <p>Akses tamu digunakan hanya untuk kebutuhan sementara. Kecepatan, durasi sesi, dan hak akses dapat dibatasi sesuai kebijakan jaringan.</p>
-        <h3>Butuh bantuan?</h3>
-        <p>Jika tidak bisa login atau lupa password, hubungi UPA TIK/ICT melalui WhatsApp dan sertakan identitas serta detail peropsional: angkat.</p>
-        <a class="wa-button wa-button--whatsapp" href="https://wa.me/6285250512228?text=Halo%20UPA%20TIK%20Politala%2C%20saya%20membutuhkan%20bantuan%20akses%20hotspot.%0A%0ANIM%2FNIK%2FNIP%3A%20%0ANama%3A%20%0APeropsional: angkat%3A%20%0ALokasi%3A%20%0AKendala%3A%20" target="_blank" rel="noopener noreferrer">Hubungi WhatsApp ICT</a>
+        <h3 data-i18n="login.guide.accountTitle">Akun resmi</h3>
+        <p data-i18n="login.guide.accountBody">Gunakan NIM, NIK, NIP, atau username resmi institusi. Password tidak disimpan oleh halaman portal.</p>
+        <h3 data-i18n="login.guide.forceTitle">Password wajib diganti</h3>
+        <p data-i18n="login.guide.forceBody">Jika sistem menandai akun wajib ganti password, portal akan mengalihkan pengguna ke halaman password baru. Username dan password lama tidak ditampilkan ulang.</p>
+        <h3 data-i18n="login.guide.guestTitle">Akses tamu</h3>
+        <p data-i18n="login.guide.guestBody">Akses tamu digunakan hanya untuk kebutuhan sementara. Kecepatan, durasi sesi, dan hak akses dapat dibatasi sesuai kebijakan jaringan.</p>
+        <h3 data-i18n="login.guide.helpTitle">Butuh bantuan?</h3>
+        <p data-i18n="login.guide.helpBody">Jika tidak bisa login atau lupa password, hubungi UPA TIK/ICT melalui WhatsApp dan sertakan identitas serta detail perangkat.</p>
+        <a class="wa-button wa-button--whatsapp" href="https://wa.me/6285250512228?text=Halo%20UPA%20TIK%20Politala%2C%20saya%20membutuhkan%20bantuan%20akses%20hotspot.%0A%0ANIM%2FNIK%2FNIP%3A%20%0ANama%3A%20%0APerangkat%3A%20%0ALokasi%3A%20%0AKendala%3A%20" target="_blank" rel="noopener noreferrer" data-i18n="login.guide.whatsapp">Hubungi WhatsApp ICT</a>
       </div>
     </div>
   </div>
 
-
   <div class="modal-backdrop" id="forgotModal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
     <div class="modal" role="document">
-      <header><h2 id="forgotTitle">Lupa Password?</h2><button type="button" class="modal-close" data-modal-close aria-label="Tutup">×</button></header>
+      <header><h2 id="forgotTitle" data-i18n="login.forgot.title">Lupa Password?</h2><button type="button" class="modal-close" data-modal-close aria-label="Tutup" data-i18n-aria-label="common.close">×</button></header>
       <div class="modal-body">
-        <p>Jika masih mengetahui password lama, gunakan halaman ganti password. Jika benar-benar lupa password, reset akun harus dibantu oleh UPA TIK/ICT.</p>
+        <p data-i18n="login.forgot.body">Jika masih mengetahui password lama, gunakan halaman ganti password. Jika benar-benar lupa password, reset akun harus dibantu oleh UPA TIK/ICT.</p>
         <div class="support-box">
-          <strong>Sertakan informasi berikut saat menghubungi ICT:</strong>
+          <strong data-i18n="login.forgot.supportTitle">Sertakan informasi berikut saat menghubungi ICT:</strong>
           <ul>
-            <li>NIM, NIK, NIP, atau username.</li>
-            <li>Nama lengkap.</li>
-            <li>Jenis peropsional: angkat dan sistem operasi.</li>
-            <li>Lokasi di area kampus.</li>
-            <li>Screenshot pesan error jika ada.</li>
+            <li data-i18n="login.forgot.item.identity">NIM, NIK, NIP, atau username.</li>
+            <li data-i18n="login.forgot.item.name">Nama lengkap.</li>
+            <li data-i18n="login.forgot.item.device">Jenis perangkat dan sistem operasi.</li>
+            <li data-i18n="login.forgot.item.location">Lokasi di area kampus.</li>
+            <li data-i18n="login.forgot.item.screenshot">Screenshot pesan error jika ada.</li>
           </ul>
         </div>
         <div class="modal-actions">
-          <a class="btn btn-secondary" href="change-password.html">Ganti password</a>
-          <a class="btn btn-whatsapp" href="https://wa.me/6285250512228?text=Halo%20UPA%20TIK%20Politala%2C%20saya%20membutuhkan%20bantuan%20reset%20password%20hotspot.%0A%0ANIM%2FNIK%2FNIP%3A%20%0ANama%3A%20%0APeropsional: angkat%3A%20%0ALokasi%3A%20%0AKendala%3A%20" target="_blank" rel="noopener noreferrer">WhatsApp ICT</a>
+          <a class="btn btn-secondary" href="change-password.html" data-i18n="login.forgot.changePassword">Ganti password</a>
+          <a class="btn btn-whatsapp" href="https://wa.me/6285250512228?text=Halo%20UPA%20TIK%20Politala%2C%20saya%20membutuhkan%20bantuan%20reset%20password%20hotspot.%0A%0ANIM%2FNIK%2FNIP%3A%20%0ANama%3A%20%0APerangkat%3A%20%0ALokasi%3A%20%0AKendala%3A%20" target="_blank" rel="noopener noreferrer" data-i18n="common.whatsappICT">WhatsApp ICT</a>
         </div>
       </div>
     </div>
@@ -200,16 +220,20 @@
 
   <div class="modal-backdrop" id="termsModal" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
     <div class="modal" role="document">
-      <header><h2 id="termsTitle">Syarat & Ketentuan</h2><button type="button" class="modal-close" data-modal-close aria-label="Tutup">×</button></header>
+      <header><h2 id="termsTitle" data-i18n="login.terms.title">Ketentuan Penggunaan Jaringan</h2><button type="button" class="modal-close" data-modal-close aria-label="Tutup" data-i18n-aria-label="common.close">×</button></header>
       <div class="modal-body">
-        <h3>Penggunaan akun</h3>
-        <p>Akun jaringan hanya boleh digunakan oleh pemilik akun. Pengguna bertanggung jawab menjaga kerahasiaan username dan password.</p>
-        <h3>Aktivitas yang dilarang</h3>
-        <p>Dilarang menyalahgunakan jaringan untuk akses ilegal, pemindaian tanpa izin, penyebaran malware, pelanggaran hak cipta, atau aktivitas lain yang melanggar kebijakan institusi dan hukum yang berlaku.</p>
-        <h3>Pencatatan aktivitas</h3>
-        <p>Aktivitas koneksi dapat dicatat untuk kebutuhan keamanan, audit, pemeliharaan layanan, dan penanganan insiden.</p>
-        <h3>Pembatasan layanan</h3>
-        <p>Institusi dapat membatasi bandwidth, durasi sesi, akses tamu, atau menonaktifkan akses jika ditemukan pelanggaran atau risiko keamanan.</p>
+        <h3 data-i18n="login.terms.scopeTitle">Lingkup layanan</h3>
+        <p data-i18n="login.terms.scopeBody">Layanan hotspot disediakan untuk mendukung kegiatan akademik, administrasi, dan operasional kampus. Akses dapat dibatasi berdasarkan kebijakan jaringan dan ketersediaan layanan.</p>
+        <h3 data-i18n="login.terms.accountTitle">Penggunaan akun</h3>
+        <p data-i18n="login.terms.accountBody">Akun bersifat personal dan hanya boleh digunakan oleh pemilik akun. Pengguna wajib menjaga kerahasiaan username dan password serta tidak membagikan akses kepada pihak lain.</p>
+        <h3 data-i18n="login.terms.securityTitle">Keamanan dan kepatuhan</h3>
+        <p data-i18n="login.terms.securityBody">Pengguna dilarang melakukan akses ilegal, pemindaian tanpa izin, percobaan eksploitasi, penyebaran malware, phishing, pelanggaran hak cipta, penyalahgunaan bandwidth, atau aktivitas lain yang melanggar hukum dan kebijakan institusi.</p>
+        <h3 data-i18n="login.terms.loggingTitle">Pencatatan dan pemantauan</h3>
+        <p data-i18n="login.terms.loggingBody">Data koneksi dan aktivitas jaringan dapat dicatat untuk kebutuhan keamanan, audit, pemeliharaan layanan, pemecahan masalah, dan penanganan insiden.</p>
+        <h3 data-i18n="login.terms.responsibilityTitle">Tanggung jawab pengguna</h3>
+        <p data-i18n="login.terms.responsibilityBody">Pengguna bertanggung jawab menjaga keamanan perangkat, menggunakan jaringan secara wajar, serta melaporkan kendala atau indikasi penyalahgunaan kepada UPA TIK/ICT.</p>
+        <h3 data-i18n="login.terms.restrictionTitle">Pembatasan dan penindakan</h3>
+        <p data-i18n="login.terms.restrictionBody">Institusi dapat membatasi bandwidth, durasi sesi, akses tamu, atau menonaktifkan akses sementara jika ditemukan pelanggaran, indikasi penyalahgunaan, atau risiko keamanan.</p>
       </div>
     </div>
   </div>
@@ -228,18 +252,19 @@
       passwordChangeTimeoutMs: 7000
     };
     // [2026-06-02] randyhartonosetiawan23@mhs.politala.ac.id
-    // CHANGE  : Fix MT_CONTEXT MikroTik template variables.
-    // REASON  : $(mac-esc) and $(identity-esc) are not valid RouterOS hotspot variables and are never replaced by the router.
-    //           portal.js detects unreplaced $(...) literals and treats ctx.mac as empty, blocking guest login entirely.
-    // IMPACT  : handleGuestLogin() in portal.js - unblocks guest MAC auto-registration.
-    // REF     : RouterOS /ip/hotspot/walled-garden; MikroTik hotspot template variables reference.
+    // CHANGE  : Fix MT_CONTEXT MikroTik template variables to use $(mac).
+    // REASON  : $(mac-address) is not a valid RouterOS hotspot variable. MikroTik uses $(mac) for the client MAC address.
+    //           Unreplaced $(mac-address) was treated as empty by portal.js, causing the "MAC address missing" error.
+    // IMPACT  : handleGuestLogin() in portal.js - correctly resolves MAC and unblocks guest auto-registration.
+    // REF     : RouterOS Hotspot template variables reference.
     window.MT_CONTEXT = {
       dst: '$(link-orig-esc)',
-      mac: '$(mac-address)',
+      mac: '$(mac)',
       ip: '$(ip)',
       identity: '$(identity)'
     };
   </script>
-  <script src="js/portal.js?v=20260602-finalrule"></script>
+  <script src="js/i18n.js?v=20260602-i18n"></script>
+  <script src="js/portal.js?v=20260602-i18n"></script>
 </body>
 </html>

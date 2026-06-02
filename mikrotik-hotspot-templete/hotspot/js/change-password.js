@@ -7,6 +7,10 @@
     passwordChangeEndpoint: '',
     requestTimeoutMs: 7000
   }, window.CHANGE_PASSWORD_CONFIG || {});
+  const i18n = window.HotspotI18n || null;
+  function tr(key, fallback) {
+    return i18n && typeof i18n.t === 'function' ? i18n.t(key, fallback) : (fallback || key);
+  }
   const FORCED_CHANGE_SESSION_KEY = 'hotspot.forcePasswordChange.v2';
   const REQUEST_TIMEOUT_MS = Number(config.requestTimeoutMs) || 7000;
   let forcedChangeMode = false;
@@ -89,8 +93,8 @@
     if (form) form.classList.add('change-password-form--forced');
     const title = $('#changeTitle');
     const subtitle = $('#changeSubtitle');
-    setText(title, 'Buat Password Baru');
-    setText(subtitle, 'Akun ini wajib mengganti password sebelum dapat digunakan kembali. Masukkan password baru saja.');
+    setText(title, tr('change.title.forced'));
+    setText(subtitle, tr('change.subtitle.forced'));
 
     ['usernameField', 'currentPasswordField'].forEach(function (id) {
       const field = $('#' + id);
@@ -106,29 +110,54 @@
       }
     });
 
-    setNotice('Silakan buat password baru.', 'warning');
+    setNotice(tr('change.notice.createNew'), 'warning');
+  }
+
+
+  function syncPageModeText() {
+    const title = $('#changeTitle');
+    const subtitle = $('#changeSubtitle');
+    if (forcedChangeMode) {
+      setText(title, tr('change.title.forced'));
+      setText(subtitle, tr('change.subtitle.forced'));
+    } else {
+      setText(title, tr('change.title.normal'));
+      setText(subtitle, tr('change.subtitle.normal'));
+    }
   }
 
   function scorePassword(value) {
     if (!value) return 0;
+
+    const hasLower = /[a-z]/.test(value);
+    const hasUpper = /[A-Z]/.test(value);
+    const hasNumber = /\d/.test(value);
+    const hasSymbol = /[^A-Za-z0-9]/.test(value);
     let score = 1;
+
     if (value.length >= 8) score += 1;
     if (value.length >= 12) score += 1;
-    if (/[A-Z]/.test(value) || /\d/.test(value) || /[^A-Za-z0-9]/.test(value)) score += 1;
-    if ((/[a-z]/.test(value) && /[A-Z]/.test(value)) || (/\d/.test(value) && /[^A-Za-z0-9]/.test(value))) score += 1;
+    if (hasLower && hasUpper) score += 1;
+    if (hasNumber) score += 1;
+    if (hasSymbol) score += 1;
+
     return Math.min(score, 5);
   }
 
-  function passwordRules(value) {
+  function passwordRules(value, confirmValue) {
     return {
-      filled: Boolean(value),
-      matched: true
+      length: value.length >= 8,
+      mixed: /[a-z]/.test(value) && /[A-Z]/.test(value),
+      number: /\d/.test(value),
+      symbol: /[^A-Za-z0-9]/.test(value),
+      match: Boolean(value) && value === confirmValue
     };
   }
 
   function updateChecklist() {
     const value = ($('#newPassword') && $('#newPassword').value) || '';
-    const rules = passwordRules(value);
+    const confirmValue = ($('#confirmPassword') && $('#confirmPassword').value) || '';
+    const rules = passwordRules(value, confirmValue);
     Object.keys(rules).forEach(function (rule) {
       const item = document.querySelector('[data-rule="' + rule + '"]');
       if (item) item.classList.toggle('passed', Boolean(rules[rule]));
@@ -146,12 +175,21 @@
   }
 
   function updateStrength() {
-    const value = $('#newPassword').value || '';
+    const value = ($('#newPassword') && $('#newPassword').value) || '';
     const score = scorePassword(value);
     const bar = $('#strengthBar');
     const label = $('#strengthLabel');
+    const advisor = $('#passwordAdvisor');
     if (bar) bar.style.width = String(score * 20) + '%';
-    const labels = ['Belum diisi', 'Bisa digunakan', 'Bisa digunakan', 'Cukup', 'Kuat', 'Sangat kuat'];
+    if (advisor) advisor.setAttribute('data-strength', String(score));
+    const labels = [
+      tr('common.strength.empty'),
+      tr('common.strength.basic'),
+      tr('common.strength.fair'),
+      tr('common.strength.good'),
+      tr('common.strength.strong'),
+      tr('common.strength.veryStrong')
+    ];
     if (label) label.textContent = labels[score];
     updateChecklist();
   }
@@ -177,23 +215,23 @@
     ['username', 'currentPassword', 'newPassword', 'confirmPassword'].forEach(id => setError(id, ''));
 
     if (!credentials.username) {
-      if (forcedChangeMode) setNotice('Sesi ganti password wajib tidak valid. Silakan kembali ke halaman login dan ulangi proses.', 'danger');
-      else setError('username', 'Username wajib diisi.');
+      if (forcedChangeMode) setNotice(tr('change.error.invalidForcedSession'), 'danger');
+      else setError('username', tr('change.error.usernameRequired'));
       ok = false;
     }
     if (!credentials.currentPassword) {
-      if (forcedChangeMode) setNotice('Sesi ganti password wajib tidak valid. Silakan kembali ke halaman login dan ulangi proses.', 'danger');
-      else setError('currentPassword', 'Password lama wajib diisi.');
+      if (forcedChangeMode) setNotice(tr('change.error.invalidForcedSession'), 'danger');
+      else setError('currentPassword', tr('change.error.currentRequired'));
       ok = false;
     }
     if (!next) {
-      setError('newPassword', 'Password baru wajib diisi.');
+      setError('newPassword', tr('change.error.newRequired'));
       ok = false;
     } else if (next.length > 128) {
-      setError('newPassword', 'Password baru terlalu panjang.');
+      setError('newPassword', tr('change.error.newTooLong'));
       ok = false;
     }
-    if (next !== confirm) { setError('confirmPassword', 'Konfirmasi password tidak cocok.'); ok = false; }
+    if (next !== confirm) { setError('confirmPassword', tr('change.error.confirmMismatch')); ok = false; }
     return ok;
   }
 
@@ -202,7 +240,7 @@
     if (!validate()) return;
     const endpoint = resolveEndpoint('passwordChangeEndpoint', '/password/change');
     if (!isHttpsEndpoint(endpoint)) {
-      setNotice('Endpoint ganti password harus menggunakan HTTPS.', 'danger');
+      setNotice(tr('change.error.endpointHttps'), 'danger');
       return;
     }
 
@@ -210,7 +248,7 @@
     const label = $('.btn-label', button);
     button.disabled = true;
     button.classList.add('loading');
-    setText(label, 'Mengirim perubahan...');
+    setText(label, tr('change.busy.sending'));
 
     try {
       const response = await fetchWithTimeout(endpoint, {
@@ -243,7 +281,7 @@
                       data.success === false;
 
       if (isFailed) {
-        const msg = data.message || data.detail || payload.message || payload.detail || 'Password belum dapat diganti. Periksa kembali data yang dimasukkan.';
+        const msg = data.message || data.detail || payload.message || payload.detail || tr('change.error.rejected');
         throw new Error(String(msg).slice(0, 180));
       }
       clearForcedChangeSession();
@@ -255,14 +293,14 @@
       updateStrength();
       const successActions = $('#successActions');
       if (successActions) successActions.hidden = false;
-      setNotice('Password berhasil diganti. Gunakan password baru untuk login.', 'success');
+      setNotice(tr('change.notice.success'), 'success');
     } catch (error) {
-      const message = error && error.name === 'AbortError' ? 'Server perubahan password terlalu lama merespons. Periksa koneksi hotspot lalu coba lagi.' : (error && error.message ? error.message : 'Server perubahan password tidak merespons.');
+      const message = error && error.name === 'AbortError' ? tr('change.error.timeout') : (error && error.message ? error.message : tr('change.error.noResponse'));
       setNotice(message, 'danger');
     } finally {
       button.disabled = false;
       button.classList.remove('loading');
-      setText(label, 'Simpan password baru');
+      setText(label, tr('change.submit'));
     }
   }
 
@@ -276,9 +314,9 @@
     input.type = visible ? 'password' : 'text';
     button.classList.toggle('is-visible', !visible);
     const label = button.querySelector('.sr-only');
-    if (label) label.textContent = visible ? 'Tampilkan password' : 'Sembunyikan password';
-    button.setAttribute('aria-label', visible ? 'Tampilkan password' : 'Sembunyikan password');
-    button.setAttribute('title', visible ? 'Tampilkan password' : 'Sembunyikan password');
+    if (label) label.textContent = visible ? tr('common.showPassword') : tr('common.hidePassword');
+    button.setAttribute('aria-label', visible ? tr('common.showPassword') : tr('common.hidePassword'));
+    button.setAttribute('title', visible ? tr('common.showPassword') : tr('common.hidePassword'));
     if (hadFocus) {
       try {
         input.focus({ preventScroll: true });
@@ -289,10 +327,22 @@
     }
   }
 
+  function syncPasswordToggleLabels() {
+    document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+      const visible = button.classList.contains('is-visible');
+      const labelText = visible ? tr('common.hidePassword') : tr('common.showPassword');
+      const label = button.querySelector('.sr-only');
+      if (label) label.textContent = labelText;
+      button.setAttribute('aria-label', labelText);
+      button.setAttribute('title', labelText);
+    });
+  }
+
   function bindToggles() {
     document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
       button.addEventListener('click', function () { togglePasswordField(button); });
     });
+    syncPasswordToggleLabels();
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -304,7 +354,7 @@
     if (isForced) {
       const state = readForcedChangeSession(user || '');
       if (!state) {
-        setNotice('Sesi ganti password wajib tidak ditemukan atau sudah kedaluwarsa. Silakan kembali ke halaman login dan ulangi proses.', 'danger');
+        setNotice(tr('change.error.missingForcedSession'), 'danger');
         const form = $('#changePasswordForm');
         if (form) form.hidden = true;
         const successActions = $('#successActions');
@@ -314,13 +364,19 @@
       }
     }
 
-    ['username', 'currentPassword', 'newPassword'].forEach(function (id) {
+    ['username', 'currentPassword', 'newPassword', 'confirmPassword'].forEach(function (id) {
       const input = $('#' + id);
       if (input) input.addEventListener('input', updateStrength);
     });
     updateStrength();
     $('#changePasswordForm').addEventListener('submit', changePassword);
     bindToggles();
+    document.addEventListener('hotspot:languagechange', function () {
+      syncPageModeText();
+      updateStrength();
+      syncPasswordToggleLabels();
+    });
+    syncPageModeText();
     const firstInput = forcedChangeMode ? $('#newPassword') : ($('#username') || $('#newPassword'));
     if (firstInput) firstInput.focus({ preventScroll: true });
   });

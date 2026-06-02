@@ -669,17 +669,6 @@ async fn main() -> std::io::Result<()> {
     let pool_size = config.max_concurrent_connections.clamp(5, 32);
     let netflow_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(pool_size)
-        .after_connect(|conn, _meta| {
-            Box::pin(async move {
-                // [2026-06-02] Codex
-                // CHANGE  : Relax synchronous commit on the shared telemetry pool in DEV.
-                // REASON  : The live bottleneck is WAL/fsync latency on write-heavy shared consumers such as device_status and SNMP state updates.
-                // IMPACT  : Shared Rust telemetry writes return faster without changing schema or read semantics.
-                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
-                Ok(())
-            })
-        })
         .connect(&config.database_url)
         .await
     {
@@ -693,21 +682,10 @@ async fn main() -> std::io::Result<()> {
     // [2026-06-02] Codex
     // CHANGE  : Split syslog DNS and DHCP writers onto separate dedicated DB connections.
     // REASON  : DNS batch flushes and DHCP upserts share different access patterns, so one pool can still cause avoidable head-of-line blocking.
-    // IMPACT  : traffic_dns_logs inserts and device_fingerprints upserts stop contending on the same single connection in DEV.
+    // IMPACT  : traffic_dns_logs inserts and device_fingerprints upserts stop contending on the same single connection in DEV. DNS durability relaxation is scoped inside the writer transaction.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
     let syslog_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(1)
-        .after_connect(|conn, _meta| {
-            Box::pin(async move {
-                // [2026-06-02] Codex
-                // CHANGE  : Disable synchronous commit only on the isolated DNS writer pool.
-                // REASON  : DNS logs are DEV telemetry; relaxing WAL sync reduces write latency and pool hold time.
-                // IMPACT  : traffic_dns_logs writes return faster without changing read pools or canonical DB defaults.
-                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
-                Ok(())
-            })
-        })
         .connect(&config.database_url)
         .await
     {
@@ -725,17 +703,6 @@ async fn main() -> std::io::Result<()> {
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
     let syslog_dhcp_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(1)
-        .after_connect(|conn, _meta| {
-            Box::pin(async move {
-                // [2026-06-02] Codex
-                // CHANGE  : Disable synchronous commit only on the isolated DHCP writer pool.
-                // REASON  : DHCP telemetry is DEV data and benefits from shorter commit latency.
-                // IMPACT  : device_fingerprints upserts release their connection sooner.
-                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
-                Ok(())
-            })
-        })
         .connect(&config.database_url)
         .await
     {
@@ -749,21 +716,10 @@ async fn main() -> std::io::Result<()> {
     // [2026-06-02] Codex
     // CHANGE  : Give ICMP device_status updates a single dedicated DB connection.
     // REASON  : The pinger is a sequential writer and was still competing with SNMP and flow queries on the shared pool.
-    // IMPACT  : device_status writes are isolated and do not backpressure the shared telemetry pool in DEV.
+    // IMPACT  : device_status writes are isolated and do not backpressure the shared telemetry pool in DEV. Durability relaxation is scoped inside the writer transaction.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
     let state_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(1)
-        .after_connect(|conn, _meta| {
-            Box::pin(async move {
-                // [2026-06-02] Codex
-                // CHANGE  : Relax synchronous commit for the isolated ICMP state pool.
-                // REASON  : device_status is DEV telemetry and benefits from shorter write latency.
-                // IMPACT  : pinger state updates release the connection sooner.
-                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
-                Ok(())
-            })
-        })
         .connect(&config.database_url)
         .await
     {
@@ -777,21 +733,10 @@ async fn main() -> std::io::Result<()> {
     // [2026-06-02] Codex
     // CHANGE  : Give accounting a single dedicated DB connection for its sequential radacct flush loop.
     // REASON  : The batch writer is single-threaded; a larger pool does not increase throughput and can prolong DB contention.
-    // IMPACT  : Accounting flushes remain isolated while reducing connection churn and WAL pressure in DEV.
+    // IMPACT  : Accounting flushes remain isolated while reducing connection churn. Durability relaxation is scoped inside the writer transaction.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
     let accounting_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(1)
-        .after_connect(|conn, _meta| {
-            Box::pin(async move {
-                // [2026-06-02] Codex
-                // CHANGE  : Disable synchronous commit only on the isolated accounting writer pool.
-                // REASON  : RADIUS batch flushes are DEV telemetry and benefit from shorter commit latency.
-                // IMPACT  : radacct updates release their connections faster and reduce WAL fsync pressure.
-                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
-                Ok(())
-            })
-        })
         .connect(&config.database_url)
         .await
     {
