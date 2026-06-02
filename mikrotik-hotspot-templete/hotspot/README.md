@@ -36,7 +36,7 @@ window.PORTAL_CONFIG = {
   userCheckEndpoint: 'https://acc.politala.ac.id/api/public/portal/user/check',
   guestEndpoint: 'https://acc.politala.ac.id/api/public/portal/guest/register-mac',
   passwordChangeEndpoint: 'https://acc.politala.ac.id/api/public/portal/password/change',
-  userCheckFailMode: 'login',
+  userCheckFailMode: 'block',
   requestTimeoutMs: 3500,
   passwordChangeTimeoutMs: 7000
 };
@@ -44,7 +44,7 @@ window.PORTAL_CONFIG = {
 
 Endpoint `userCheckEndpoint` dipakai untuk mengecek status wajib ganti password melalui `GET /user/check?username=<username>`. Jika respons memuat `must_change_password: true`, portal menyimpan username dan password lama secara sementara di `sessionStorage`, lalu mengalihkan pengguna ke `change-password.html?force=1&user=<username>`.
 
-Tidak ada forced-change fallback. Portal hanya memeriksa `user/check` ketika password yang diketik sama dengan username. Jika password tidak sama, login langsung diteruskan ke MikroTik. Jika `user/check` gagal, portal tidak membuka form ganti password paksa.
+Tidak ada forced-change fallback. Portal hanya memeriksa `user/check` ketika password yang diketik sama dengan username. Jika password tidak sama, login langsung diteruskan ke MikroTik. Jika `user/check` gagal, portal memblokir login akun awal agar kewajiban ganti password tidak bisa dilewati.
 
 Di `change-password.html`, endpoint perubahan password dikonfigurasi melalui:
 

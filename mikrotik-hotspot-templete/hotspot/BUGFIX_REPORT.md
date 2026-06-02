@@ -29,10 +29,10 @@ change-password.html?force=1&user=<username>
 3. Forced-change fallback lokal dinonaktifkan secara default:
 
 ```js
-userCheckFailMode: 'login'
+userCheckFailMode: 'block'
 ```
 
-Jika `user/check` timeout, CORS error, 500, 404, atau respons tidak dikenali, portal tidak membuka forced change. Portal melanjutkan login normal ke MikroTik, kecuali admin mengubah `userCheckFailMode` menjadi `block`.
+Jika `user/check` timeout, CORS error, 500, 404, atau respons tidak dikenali, portal tidak membuka forced change dan memblokir login akun awal. Ini mencegah akun default `username=password` melewati kewajiban ganti password.
 
 4. Password lama tidak dikirim melalui URL. Nilainya hanya disimpan sementara di `sessionStorage` dengan TTL 10 menit, lalu dipakai oleh `change-password.html` saat mengirim:
 

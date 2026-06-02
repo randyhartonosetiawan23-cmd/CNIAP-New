@@ -526,9 +526,26 @@
       }, Number(config.passwordChangeTimeoutMs) || 7000);
 
       const payload = await response.json().catch(function () { return {}; });
-      if (!response.ok || payload.success === false) {
-        const msg = payload.message || payload.detail || 'Password belum dapat diganti. Periksa kembali data yang dimasukkan.';
-        throw new Error(String(msg).slice(0, 180));
+      
+      // [2026-06-02] randyhartonosetiawan23@mhs.politala.ac.id
+      // CHANGE  : Fixed password change response validation.
+      // REASON  : FastAPI wraps successful HTTP 200 responses in an envelope {"status": "success", "data": {...}}.
+      //           A failed password change returns status="failed" inside payload.data, which portal.js bypassed,
+      //           causing it to think the password change succeeded and submit the wrong password to MikroTik.
+      // IMPACT  : portal.js - accurately blocks and displays errors when password change is rejected by backend.
+      // REF     : app/api/public/schemas.py (PasswordChangeResponse)
+      const data = getPayloadData(payload);
+      const isFailed = !response.ok || 
+                      payload.success === false || 
+                      payload.status === 'error' || 
+                      payload.status === 'failed' ||
+                      data.status === 'failed' || 
+                      data.status === 'error' ||
+                      data.success === false;
+
+      if (isFailed) {
+        const msg = pickMessage(payload, 'Password belum dapat diganti. Periksa kembali data yang dimasukkan.');
+        throw new Error(msg);
       }
 
       persistRememberedUsername(state.username);

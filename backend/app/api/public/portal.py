@@ -376,10 +376,23 @@ async def check_user_status(
     from app.domains.identity.models.auth_event import AuthEvent, AuthEventType
 
     # 1. Check if user exists in RadCheck
-    stmt = select(RadCheck).where(RadCheck.username == username)
+    stmt = select(RadCheck).where(
+        RadCheck.username == username,
+        RadCheck.attribute.in_(["Cleartext-Password", "User-Password"]),
+    )
     result = await session.execute(stmt)
-    if not result.scalars().first():
+    radcheck = result.scalars().first()
+    if not radcheck:
         return {"must_change_password": False, "exists": False}
+
+    # [2026-06-02] randyhartonosetiawan23@mhs.politala.ac.id
+    # CHANGE  : Force change if current active password matches username.
+    # REASON  : If a user has historical logins but their current password is reset/set to default (same as username),
+    #           they must be forced to change it for security reasons.
+    # IMPACT  : check_user_status - correctly returns must_change_password=True for users like 2301402045.
+    # REF     : none
+    if radcheck.value and radcheck.value.lower() == username.lower():
+        return {"must_change_password": True, "exists": True}
 
     # 2. Check for ANY successful login in AuthEvent history
     stmt = select(AuthEvent).where(

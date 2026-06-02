@@ -691,16 +691,16 @@ async fn main() -> std::io::Result<()> {
     };
 
     // [2026-06-02] Codex
-    // CHANGE  : Give syslog a single dedicated DB connection for its sequential DNS flush loop.
-    // REASON  : Syslog is a single-consumer writer; extra pool connections only add DB churn and do not improve throughput.
-    // IMPACT  : Syslog DNS writes stay isolated while minimizing PgBouncer and PostgreSQL contention in DEV.
+    // CHANGE  : Split syslog DNS and DHCP writers onto separate dedicated DB connections.
+    // REASON  : DNS batch flushes and DHCP upserts share different access patterns, so one pool can still cause avoidable head-of-line blocking.
+    // IMPACT  : traffic_dns_logs inserts and device_fingerprints upserts stop contending on the same single connection in DEV.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
     let syslog_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(1)
         .after_connect(|conn, _meta| {
             Box::pin(async move {
                 // [2026-06-02] Codex
-                // CHANGE  : Disable synchronous commit only on the isolated syslog writer pool.
+                // CHANGE  : Disable synchronous commit only on the isolated DNS writer pool.
                 // REASON  : DNS logs are DEV telemetry; relaxing WAL sync reduces write latency and pool hold time.
                 // IMPACT  : traffic_dns_logs writes return faster without changing read pools or canonical DB defaults.
                 // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
@@ -713,7 +713,35 @@ async fn main() -> std::io::Result<()> {
     {
         Ok(pool) => Some(pool),
         Err(e) => {
-            log::warn!("Syslog DB connection failed: {}", e);
+            log::warn!("Syslog DNS DB connection failed: {}", e);
+            None
+        },
+    };
+
+    // [2026-06-02] Codex
+    // CHANGE  : Give DHCP hostname upserts their own single-connection pool.
+    // REASON  : DHCP writes are low volume but should not queue behind DNS batch flushes on the same writer connection.
+    // IMPACT  : device_fingerprints upserts become independent from traffic_dns_logs inserts in DEV.
+    // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    let syslog_dhcp_db_pool = match sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .after_connect(|conn, _meta| {
+            Box::pin(async move {
+                // [2026-06-02] Codex
+                // CHANGE  : Disable synchronous commit only on the isolated DHCP writer pool.
+                // REASON  : DHCP telemetry is DEV data and benefits from shorter commit latency.
+                // IMPACT  : device_fingerprints upserts release their connection sooner.
+                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
+                Ok(())
+            })
+        })
+        .connect(&config.database_url)
+        .await
+    {
+        Ok(pool) => Some(pool),
+        Err(e) => {
+            log::warn!("Syslog DHCP DB connection failed: {}", e);
             None
         },
     };
@@ -782,16 +810,17 @@ async fn main() -> std::io::Result<()> {
     let syslog_port = config.syslog_port;
     match syslog_db_pool.clone() {
         Some(pool) => {
+            let dhcp_pool = syslog_dhcp_db_pool.clone();
             tokio::spawn(async move {
-                let svc = services::syslog::service::SyslogService::from_pool(pool, syslog_port);
+                let svc = services::syslog::service::SyslogService::from_pools(pool, dhcp_pool, syslog_port);
                 if let Err(e) = svc.start().await {
-                    log::error!("Syslog DNS service error: {}", e);
+                    log::error!("Syslog service error: {}", e);
                 }
             });
             info!("Syslog DNS Receiver started on UDP {}", syslog_port);
         },
         None => {
-            log::warn!("Syslog DNS service unavailable (DB issue): shared DB pool not initialized");
+            log::warn!("Syslog DNS service unavailable (DB issue): DNS pool not initialized");
         },
     }
 

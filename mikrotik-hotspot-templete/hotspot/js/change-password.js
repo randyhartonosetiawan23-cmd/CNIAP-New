@@ -225,8 +225,25 @@
         })
       }, REQUEST_TIMEOUT_MS);
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok || payload.success === false || payload.status === 'error') {
-        const msg = payload.message || payload.detail || 'Password belum dapat diganti. Periksa kembali data yang dimasukkan.';
+      
+      // [2026-06-02] randyhartonosetiawan23@mhs.politala.ac.id
+      // CHANGE  : Fixed password change response validation.
+      // REASON  : FastAPI wraps successful HTTP 200 responses in an envelope {"status": "success", "data": {...}}.
+      //           A failed password change returns status="failed" inside payload.data, which change-password.js bypassed,
+      //           causing it to think the password change succeeded when it actually failed.
+      // IMPACT  : change-password.js - accurately blocks and displays errors when password change is rejected by backend.
+      // REF     : app/api/public/schemas.py (PasswordChangeResponse)
+      const data = payload && payload.data ? payload.data : (payload || {});
+      const isFailed = !response.ok || 
+                      payload.success === false || 
+                      payload.status === 'error' || 
+                      payload.status === 'failed' ||
+                      data.status === 'failed' || 
+                      data.status === 'error' ||
+                      data.success === false;
+
+      if (isFailed) {
+        const msg = data.message || data.detail || payload.message || payload.detail || 'Password belum dapat diganti. Periksa kembali data yang dimasukkan.';
         throw new Error(String(msg).slice(0, 180));
       }
       clearForcedChangeSession();

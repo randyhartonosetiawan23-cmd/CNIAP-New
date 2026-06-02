@@ -15,15 +15,17 @@ use crate::services::syslog::models::{DHCPLog, DNSLog};
 /// Syslog Receiver Service
 /// Binds to UDP port and parses incoming DNS logs from MikroTik
 pub struct SyslogService {
-    db_pool: Pool<Postgres>,
+    dns_db_pool: Pool<Postgres>,
+    dhcp_db_pool: Option<Pool<Postgres>>,
     bind_address: String,
 }
 
 impl SyslogService {
-    /// Reuse an existing pool to avoid a separate connection manager during collector startup.
-    pub fn from_pool(pool: Pool<Postgres>, port: u16) -> Self {
+    /// Reuse existing pools to avoid separate connection managers during collector startup.
+    pub fn from_pools(dns_db_pool: Pool<Postgres>, dhcp_db_pool: Option<Pool<Postgres>>, port: u16) -> Self {
         Self {
-            db_pool: pool,
+            dns_db_pool,
+            dhcp_db_pool,
             bind_address: format!("0.0.0.0:{}", port),
         }
     }
@@ -61,17 +63,21 @@ impl SyslogService {
         let (tx, rx) = mpsc::channel::<DNSLog>(5000);
         let (dhcp_tx, dhcp_rx) = mpsc::channel::<DHCPLog>(1000);
 
-        let pool = self.db_pool.clone();
-        let pool_dhcp = self.db_pool.clone();
+        let pool = self.dns_db_pool.clone();
+        let pool_dhcp = self.dhcp_db_pool.clone();
 
         // Spawn database writer tasks
         tokio::spawn(async move {
             Self::batch_writer(pool, rx).await;
         });
 
-        tokio::spawn(async move {
-            Self::dhcp_writer(pool_dhcp, dhcp_rx).await;
-        });
+        if let Some(pool_dhcp) = pool_dhcp {
+            tokio::spawn(async move {
+                Self::dhcp_writer(pool_dhcp, dhcp_rx).await;
+            });
+        } else {
+            info!("Syslog DHCP writer disabled (DB pool unavailable)");
+        }
 
         loop {
             match socket.recv_from(&mut buf).await {
