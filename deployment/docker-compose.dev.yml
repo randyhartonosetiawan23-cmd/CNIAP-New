@@ -93,7 +93,7 @@ services:
     # 4. Larger buffers to reduce HDD I/O
     # 5. Tuned effective_io_concurrency to 4 to leverage 4-disk RAID 10 spindles
     command: >-
-      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 400 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=128MB -c random_page_cost=4.0 -c effective_io_concurrency=4 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c min_wal_size=512MB -c wal_buffers=16MB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=1000 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=5ms -c autovacuum_max_workers=2 -c max_worker_processes=2 -c max_parallel_workers_per_gather=2 -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
+      sh -c "mkdir -p /var/lib/postgresql/certs && cp -Lr /var/lib/postgresql/certs_source/* /var/lib/postgresql/certs/ && chown -R postgres:postgres /var/lib/postgresql/certs && chmod 600 /var/lib/postgresql/certs/server.key && chmod 644 /var/lib/postgresql/certs/server.crt /var/lib/postgresql/certs/ca.crt && exec docker-entrypoint.sh postgres -N 400 -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=128MB -c random_page_cost=4.0 -c effective_io_concurrency=4 -c checkpoint_completion_target=0.9 -c max_wal_size=2GB -c min_wal_size=512MB -c wal_buffers=16MB -c jit=off -c idle_in_transaction_session_timeout=300000 -c log_lock_waits=on -c log_min_duration_statement=1000 -c log_checkpoints=on -c autovacuum_vacuum_cost_delay=5ms -c autovacuum_max_workers=2 -c max_worker_processes=2 -c max_parallel_workers_per_gather=2 -c shared_preload_libraries=pg_stat_statements,timescaledb -c track_io_timing=on -c ssl=on -c ssl_cert_file=/var/lib/postgresql/certs/server.crt -c ssl_key_file=/var/lib/postgresql/certs/server.key -c ssl_ca_file=/var/lib/postgresql/certs/ca.crt"
     deploy:
       resources:
         limits:
@@ -427,8 +427,13 @@ services:
       - SETGID
     security_opt:
       - no-new-privileges:true
+    # [2026-06-01] Codex
+    # CHANGE  : Gate Rust Engine startup on PgBouncer readiness instead of direct TimescaleDB health.
+    # REASON  : Rust Engine now uses PgBouncer as its DB entrypoint; waiting on `db` alone still allows startup races and bypasses the stabilized proxy path.
+    # IMPACT  : Rust collectors and pollers start only after the proxied DB path is healthy in dev.
+    # REF     : BACKEND-BOOT-PGBOUNCER-GATE-2026-05-26
     depends_on:
-      db:
+      pgbouncer:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy

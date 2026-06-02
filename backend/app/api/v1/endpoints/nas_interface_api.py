@@ -15,6 +15,7 @@ from structlog import get_logger
 from app.api import deps
 from app.api.deps import SessionDep
 from app.api.v1.endpoints.rust_proxy import proxy_request
+from app.domains.identity.models.auth_types_model import Permission
 from app.domains.radius.models.nas_interface import (
     DiscoveredNasInterface,
     NasInterfaceDiscoveryResult,
@@ -27,7 +28,6 @@ from app.domains.radius.models.nas_interface import (
     PortAnalyticsResponse,
     PortMetrics,
 )
-from app.domains.identity.models.auth_types_model import Permission
 from app.domains.radius.models.radius_models import Nas
 
 router = APIRouter()
@@ -471,21 +471,41 @@ async def get_port_analytics(
 
     interval, window = _validate_port_analytics_preset(interval, window)
 
-    # Use TimescaleDB native time_bucket function to aggregate historical data
-    analytics_query = text("""
-        SELECT
-            time_bucket(:interval::interval, timestamp) AS interval_bucket,
-            AVG(throughput_in_bps) AS avg_in_bps,
-            AVG(throughput_out_bps) AS avg_out_bps,
-            EXTRACT(EPOCH FROM (:interval::interval)) AS bucket_seconds,
-            MAX(bandwidth_utilization_pct) AS peak_util
-        FROM nas_interface_telemetry
-        WHERE nas_id = :nas_id
-          AND interface_index = :iface_idx
-          AND timestamp >= NOW() - (:window::interval)
-        GROUP BY interval_bucket
-        ORDER BY interval_bucket ASC
-    """)
+    # [2026-06-01] Codex
+    # CHANGE  : Route long-range daily NAS interface analytics through the daily continuous aggregate.
+    # REASON  : The raw interface hypertable only keeps 30 days of detail, so 365-day ledger reads must use the materialized day bucket.
+    # IMPACT  : NAS port analytics latency, Timescale read pressure, and long-range history accuracy.
+    # REF     : docs/architecture/inter_service_contracts.md
+    if interval == "1d":
+        analytics_query = text("""
+            SELECT
+                day_bucket AS interval_bucket,
+                avg_in_bps,
+                avg_out_bps,
+                86400 AS bucket_seconds,
+                peak_utilization_pct AS peak_util
+            FROM nas_interface_daily_stats
+            WHERE nas_id = :nas_id
+              AND interface_index = :iface_idx
+              AND day_bucket >= NOW() - (:window::interval)
+            ORDER BY day_bucket ASC
+        """)
+    else:
+        # Use TimescaleDB native time_bucket function to aggregate historical data
+        analytics_query = text("""
+            SELECT
+                time_bucket(:interval::interval, timestamp) AS interval_bucket,
+                AVG(throughput_in_bps) AS avg_in_bps,
+                AVG(throughput_out_bps) AS avg_out_bps,
+                EXTRACT(EPOCH FROM (:interval::interval)) AS bucket_seconds,
+                MAX(bandwidth_utilization_pct) AS peak_util
+            FROM nas_interface_telemetry
+            WHERE nas_id = :nas_id
+              AND interface_index = :iface_idx
+              AND timestamp >= NOW() - (:window::interval)
+            GROUP BY interval_bucket
+            ORDER BY interval_bucket ASC
+        """)
 
     result = await session.execute(
         analytics_query,

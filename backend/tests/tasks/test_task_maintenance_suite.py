@@ -15,6 +15,7 @@ def passthrough_task(*args, **kwargs):
 # Patch the broker task decorator BEFORE importing the tasks
 with patch("app.core.taskiq_broker.broker.task", side_effect=passthrough_task):
     from app.tasks.maintenance_tasks import (
+        aggregate_traffic_stats_task,
         cleanup_expired_tokens_task,
         enforce_quotas_task,
     )
@@ -49,6 +50,39 @@ class TestTaskSystemMaintenance:
         result = await cleanup_expired_tokens_task()
         assert result["status"] == "success"
         assert result["deleted_count"] == 5
+
+    @pytest.mark.asyncio
+    @patch("app.db.session.engine")
+    @patch("app.tasks.maintenance_tasks.cache")
+    @patch("app.tasks.maintenance_tasks.get_async_session")
+    async def test_traffic_stats_refreshes_daily_interface_aggregate(
+        self,
+        mock_get_session,
+        mock_cache,
+        mock_engine,
+    ):
+        mock_cache.distributed_lock.return_value = AsyncContextManagerMock(True)
+        mock_session = AsyncMock()
+        mock_get_session.return_value = AsyncContextManagerMock(mock_session)
+
+        mock_netflow = MagicMock()
+        mock_netflow.scalar.return_value = True
+        mock_daily = MagicMock()
+        mock_daily.scalar.return_value = True
+        mock_session.execute.side_effect = [mock_netflow, mock_daily]
+
+        mock_conn = AsyncMock()
+        mock_conn.execution_options = AsyncMock(return_value=mock_conn)
+        mock_conn.exec_driver_sql = AsyncMock()
+        mock_engine.connect.return_value = AsyncContextManagerMock(mock_conn)
+
+        result = await aggregate_traffic_stats_task()
+        assert result["status"] == "success"
+        assert any(
+            call.args[0]
+            == "CALL refresh_continuous_aggregate('nas_interface_daily_stats', now() - INTERVAL '7 days', now())"
+            for call in mock_conn.exec_driver_sql.call_args_list
+        )
 
 
 # =============================================================================

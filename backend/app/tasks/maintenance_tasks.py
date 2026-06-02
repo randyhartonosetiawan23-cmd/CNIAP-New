@@ -150,6 +150,7 @@ async def aggregate_traffic_stats_task() -> dict[str, Any]:
 
         logger.info("maintenance.traffic_stats.started")
         try:
+            refresh_nas_interface_daily = False
             async with get_async_session() as session:
                 aggregate_exists = await session.execute(
                     text(
@@ -166,6 +167,13 @@ async def aggregate_traffic_stats_task() -> dict[str, Any]:
                         "reason": "netflow_hourly_stats_missing",
                     }
 
+                nas_interface_daily_exists = await session.execute(
+                    text(
+                        "SELECT to_regclass('public.nas_interface_daily_stats') IS NOT NULL",
+                    ),
+                )
+                refresh_nas_interface_daily = bool(nas_interface_daily_exists.scalar())
+
             # Timescale refresh_continuous_aggregate must run outside a transaction.
             from app.db.session import engine
 
@@ -181,6 +189,15 @@ async def aggregate_traffic_stats_task() -> dict[str, Any]:
                 await conn.exec_driver_sql(
                     "CALL refresh_continuous_aggregate('analytics_daily_usage', now() - INTERVAL '7 days', now())",
                 )
+                if refresh_nas_interface_daily:
+                    # [2026-06-01] Codex
+                    # CHANGE  : Refresh the NAS interface daily aggregate in the same maintenance cycle.
+                    # REASON  : Keep 365-day NAS ledger reads aligned with the latest raw telemetry without extending raw retention.
+                    # IMPACT  : NAS interface daily history freshness and hourly maintenance runtime.
+                    # REF     : docs/architecture/inter_service_contracts.md
+                    await conn.exec_driver_sql(
+                        "CALL refresh_continuous_aggregate('nas_interface_daily_stats', now() - INTERVAL '7 days', now())",
+                    )
 
             logger.info("maintenance.traffic_stats.success")
             return {"status": "success"}

@@ -1,1040 +1,245 @@
 <!DOCTYPE html>
-
 <html lang="id">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta http-equiv="pragma" content="no-cache" />
-    <meta http-equiv="expires" content="-1" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title data-translate="pageTitle">Portal Login Hotspot Politala</title>
-    <link rel="icon" href="logo.png" />
-    <link rel="stylesheet" href="css/shared.css" />
-    <!-- [HARDENED] No external font dependencies - uses system font stack -->
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta http-equiv="expires" content="-1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Login Hotspot Politala</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="stylesheet" href="css/portal.css?v=20260602-finalrule">
 </head>
-
 <body>
+  <noscript>
+    <div class="alert alert-danger noscript-alert">
+      <span class="alert-icon">!</span>
+      <div><strong>JavaScript tidak aktif.</strong><span>Login CHAP dan akses tamu membutuhkan JavaScript.</span></div>
+    </div>
+  </noscript>
 
-    <noscript>
-        <div
-            style="background-color: #ffcdd2; border: 1px solid #f44336; padding: 1rem; text-align: center; color: #c62828; font-weight: 500; position: sticky; top: 0; z-index: 2000;">
-            <strong>Peringatan: JavaScript tidak aktif!</strong> Halaman ini memerlukan JavaScript agar dapat berfungsi
-            dengan baik.
+  <main class="portal-shell portal-shell--single" aria-labelledby="loginTitle">
+    <section class="auth-card login-card">
+      <header class="brand-header">
+        <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut">
+        <div>
+          <p class="brand-title">Politeknik Negeri Tanah Laut</p>
+          <p class="brand-subtitle">Portal akses internet kampus</p>
         </div>
-    </noscript>
+      </header>
 
-    <div class="language-switcher" role="group" aria-label="Pilih Bahasa">
-        <button id="lang-id" class="active-lang" aria-pressed="true" data-translate-title="langIndonesianTitle"
-            title="Ganti ke Bahasa Indonesia">ID</button>
-        <button id="lang-en" aria-pressed="false" data-translate-title="langEnglishTitle"
-            title="Switch to English">EN</button>
-    </div>
+      <div class="page-heading">
+        <h1 id="loginTitle">Login Hotspot</h1>
+        <p>Gunakan akun kampus. Password tidak disimpan.</p>
+      </div>
 
-    <div class="container">
-        <main class="card" role="main" aria-labelledby="login-tagline">
-            <header class="brand">
-    
-                <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut" />
-                <h1 class="tagline" id="login-tagline">
-                    <span data-translate="politeknikName">Politeknik Negeri Tanah Laut</span>
-                </h1>
-                <p class="subtitle" data-translate="loginPrimarySubtitle">Selamat datang! Masuk dengan Akun Resmi
-                    (NIM/NIP) atau lanjutkan sebagai Tamu.</p>
-            </header>
-
-            <div id="autoLoginNotice" class="mikrotik-error-message success" role="status" aria-live="polite"
-                style="display:none; margin-bottom: 1rem;">
-                <svg class="error-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd"
-                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11.5a1 1 0 10-2 0v3a1 1 0 00.293.707l2 2a1 1 0 001.414-1.414L11 9.086V6.5z"
-                        clip-rule="evenodd" />
-                </svg>
-                <div class="error-content">
-                    <p class="friendly-error" data-translate="passwordAutoLoginNotice">Password berhasil diganti. Menyiapkan login ulang otomatis...</p>
-                </div>
-            </div>
-
-            <div id="mikrotikErrorMessage" class="mikrotik-error-message" role="alert" aria-live="assertive">
-                <svg class="error-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd"
-                        d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
-                        clip-rule="evenodd" />
-                </svg>
-                <div class="error-content">
-                    <p class="friendly-error"></p>
-                    <details>
-                        <summary data-translate="technicalDetails">Lihat Detail Teknis</summary>
-                        <p class="technical-error">$(if error)$(error)$(endif)</p>
-                    </details>
-                </div>
-            </div>
-
-            <div class="login-form-wrapper">
-                <form name="login" id="manualLoginForm" class="login-form" action="$(link-login-only)" method="post"
-                    novalidate>
-                    <input type="hidden" name="dst" value="$(link-orig)" />
-                    <input type="hidden" name="popup" value="false" />
-                    <div class="manual-form-group">
-                        <label for="username" class="visually-hidden"
-                            data-translate="usernamePlaceholder">Username</label>
-                        <div class="input-wrapper">
-                            <input name="username" id="username" type="text" value="$(username)"
-                                data-translate-placeholder="usernamePlaceholder" placeholder="Username (NIM/NIP)"
-                                aria-required="true" maxlength="64" aria-describedby="usernameError"
-                                autocomplete="username">
-                            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="12" cy="7" r="4"></circle>
-                            </svg>
-                        </div>
-                        <p id="usernameError" class="client-error-text" aria-live="polite"></p>
-                    </div>
-                    <div class="manual-form-group">
-                        <label for="password" class="visually-hidden"
-                            data-translate="passwordPlaceholder">Password</label>
-                        <div class="input-wrapper">
-                            <input name="password" id="password" type="password"
-                                data-translate-placeholder="passwordPlaceholder" placeholder="Password"
-                                aria-required="true" maxlength="128" aria-describedby="passwordError"
-                                autocomplete="current-password">
-                            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                            </svg>
-                            <button type="button" class="password-toggle-btn" id="passwordToggleBtn"
-                                aria-label="Tampilkan password" title="Tampilkan password">
-                                <svg class="toggle-icon icon-show" xmlns="http://www.w3.org/2000/svg" width="24"
-                                    height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                </svg>
-                                <svg class="toggle-icon icon-hide" xmlns="http://www.w3.org/2000/svg" width="24"
-                                    height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round">
-                                    <path
-                                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
-                                    </path>
-                                    <line x1="1" y1="1" x2="23" y2="23"></line>
-                                </svg>
-                            </button>
-                        </div>
-                        <p id="passwordError" class="client-error-text" aria-live="polite"></p>
-                    </div>
-                    <div style="text-align: right; margin-top: -0.5rem; margin-bottom: 1.25rem;">
-                        <a href="#" class="link-btn" id="forgotPassLink" style="font-size: 0.8rem;"
-                            data-translate="forgotPassword">Lupa password?</a>
-                    </div>
-                    <button type="submit" class="login-btn" id="manualLoginBtn"
-                        style="background-color:var(--politala-blue-primary);color:var(--politala-white);">
-                        <span class="btn-text" data-translate="loginWithOfficialAccount">Login dengan Akun Resmi</span>
-                        <div class="spinner"></div>
-                    </button>
-                </form>
-
-                <div class="separator">
-                    <hr class="separator-line">
-                    <span class="separator-text">atau</span>
-                    <hr class="separator-line">
-                </div>
-
-                <div>
-                    <button type="button" class="login-btn" id="guestLoginBtn" data-translate="guestLoginBtn">Lanjutkan
-                        sebagai Tamu</button>
-                    <div class="guest-info-box" data-translate="guestInfoBox">
-                        <strong>&#9432; Akses Tamu:</strong> Kecepatan terbatas, sesi dibatasi waktu, dan aktivitas
-                        tetap dicatat untuk keamanan jaringan.
-                    </div>
-                </div>
-            </div>
-
-            $(if chap-id)
-            <form name="sendin" id="chapSendinForm" action="$(link-login-only)" method="post" style="display:none;"
-                aria-hidden="true">
-                <input type="hidden" name="username" />
-                <input type="hidden" name="password" />
-                <input type="hidden" name="dst" value="$(link-orig)" />
-                <input type="hidden" name="popup" value="false" />
-                <input type="hidden" name="chap-id" value="$(chap-id)" />
-                <input type="hidden" name="chap-challenge" value="$(chap-challenge)" />
-            </form>
-            $(endif)
-
-            <p class="agreement-text">
-                <span data-translate="agreementText1">Dengan melanjutkan, Anda menyetujui</span>
-                <a href="#" class="link-btn" id="termsLink" data-translate="termsAndConditions">Syarat & Ketentuan</a>
-                <span data-translate="agreementText2">dan</span>
-                <a href="#" class="link-btn" id="guideLink" data-translate="loginGuide">Panduan Pengguna</a>.
-            </p>
-        </main>
-    </div>
-
-    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle"
-        tabindex="-1">
-        <div class="modal" id="modalContent" role="document">
-            <header class="modal-header">
-                <h3 id="modalTitle"></h3>
-                <button class="modal-close-icon" id="modalCloseIcon" aria-label="Tutup Modal"
-                    data-translate-title="closeModalTitle">×</button>
-            </header>
-            <div id="modalListContainer" class="modal-body" tabindex="0">
-            </div>
-            <footer class="modal-footer">
-                <button class="modal-close-btn" id="modalCloseBtn" data-translate="closeButton">Tutup</button>
-            </footer>
+      <div id="routerError" class="alert alert-danger" role="alert" data-router-error="$(error)" hidden>
+        <span class="alert-icon">!</span>
+        <div>
+          <strong>Login belum berhasil.</strong>
+          <span>Periksa username dan password, lalu coba lagi.</span>
         </div>
+      </div>
+
+      <div id="clientNotice" class="alert alert-warning" role="status" aria-live="polite" hidden>
+        <span class="alert-icon">i</span>
+        <div><strong>Status</strong><span class="alert-message"></span></div>
+      </div>
+
+      <form name="login" id="loginForm" class="form-grid" action="$(link-login-only)" method="post" autocomplete="off" novalidate>
+        <input type="hidden" name="dst" id="dstField" value="">
+        <input type="hidden" name="popup" value="false">
+
+        <div class="field login-field">
+          <label for="username">Username</label>
+          <div class="input-shell">
+            <input id="username" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" placeholder="NIM / NIK / NIP / username" aria-describedby="usernameError" required>
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <p id="usernameError" class="field-error" aria-live="polite"></p>
+        </div>
+
+        <div class="field login-field">
+          <label for="password">Password</label>
+          <div class="input-shell password-shell">
+            <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Password" aria-describedby="passwordError" required>
+            <button type="button" id="togglePassword" class="toggle-password" data-toggle-password="password" aria-label="Tampilkan password" title="Tampilkan password">
+              <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a17.4 17.4 0 0 1-3.1 4.2"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 8 10 8c1.5 0 2.9-.4 4.1-1"/></svg>
+              <span class="sr-only">Tampilkan password</span>
+            </button>
+          </div>
+          <p id="passwordError" class="field-error" aria-live="polite"></p>
+        </div>
+
+        <section id="requiredChangePanel" class="inline-panel" aria-labelledby="requiredChangeTitle" hidden>
+          <div class="inline-panel-head">
+            <strong id="requiredChangeTitle">Buat password baru</strong>
+            <span>Masukkan password baru untuk melanjutkan login.</span>
+          </div>
+          <input id="requiredUsername" type="hidden" autocomplete="username">
+          <input id="requiredCurrentPassword" type="hidden" autocomplete="current-password">
+
+          <div class="field password-group compact-password-group">
+            <label for="requiredNewPassword">Password baru</label>
+            <div class="input-shell password-shell">
+              <input id="requiredNewPassword" name="required_new_password" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Password baru">
+              <button type="button" class="toggle-password" data-toggle-password="requiredNewPassword" aria-label="Tampilkan password" title="Tampilkan password">
+                <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a17.4 17.4 0 0 1-3.1 4.2"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 8 10 8c1.5 0 2.9-.4 4.1-1"/></svg>
+                <span class="sr-only">Tampilkan password</span>
+              </button>
+            </div>
+            <p class="password-hint password-hint--free">Password bebas. Disarankan tidak memakai password yang sama dengan akun penting lain.</p>
+            <p id="requiredNewPasswordError" class="field-error" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="requiredConfirmPassword">Konfirmasi password baru</label>
+            <div class="input-shell password-shell">
+              <input id="requiredConfirmPassword" name="required_confirm_password" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Ulangi password baru">
+              <button type="button" class="toggle-password" data-toggle-password="requiredConfirmPassword" aria-label="Tampilkan password" title="Tampilkan password">
+                <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a17.4 17.4 0 0 1-3.1 4.2"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 8 10 8c1.5 0 2.9-.4 4.1-1"/></svg>
+                <span class="sr-only">Tampilkan password</span>
+              </button>
+            </div>
+            <p id="requiredConfirmPasswordError" class="field-error" aria-live="polite"></p>
+          </div>
+
+          <div class="inline-actions">
+            <button type="button" id="saveRequiredChangeBtn" class="btn btn-primary btn-sm"><span class="btn-label">Simpan & login</span><span class="spinner" aria-hidden="true"></span></button>
+            <button type="button" id="cancelRequiredChangeBtn" class="btn btn-ghost btn-sm">Batal</button>
+          </div>
+        </section>
+
+        <div class="remember-line">
+          <div class="remember-left">
+            <label class="check-row" for="rememberUsername">
+              <input id="rememberUsername" name="remember_username" type="checkbox" autocomplete="off">
+              <span>Ingat username</span>
+            </label>
+            <button type="button" id="clearRememberedUsername" class="link-button link-button--subtle" hidden>Hapus</button>
+          </div>
+          <button type="button" class="link-button" data-modal-open="forgotModal">Lupa password?</button>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary">
+          <span class="btn-label">Masuk</span><span class="spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <form name="sendin" id="chapForm" action="$(link-login-only)" method="post" class="hidden" aria-hidden="true">
+        <input type="hidden" name="username">
+        <input type="hidden" name="password">
+        <input type="hidden" name="dst" id="chapDstField" value="">
+        <input type="hidden" name="popup" value="false">
+        <input type="hidden" id="chapId" value="$(chap-id)">
+        <input type="hidden" id="chapChallenge" value="$(chap-challenge)">
+      </form>
+
+      <div class="divider">atau</div>
+      <button type="button" id="guestLoginBtn" class="btn btn-secondary">
+        <span class="btn-label">Akses Tamu</span><span class="spinner" aria-hidden="true"></span>
+      </button>
+      <p class="guest-note">Akses tamu bersifat terbatas dan aktivitas tetap tercatat untuk keamanan jaringan.</p>
+
+      <nav class="helper-row" aria-label="Bantuan penggunaan portal">
+        <button type="button" class="helper-link" data-modal-open="guideModal">Panduan</button>
+        <button type="button" class="helper-link" data-modal-open="termsModal">Syarat & Ketentuan</button>
+      </nav>
+
+      <p class="agreement-note">Dengan masuk atau memakai akses tamu, pengguna menyetujui syarat penggunaan jaringan Politala.</p>
+      <p class="footer-note">© 2026 ICT Politeknik Negeri Tanah Laut</p>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal" role="document">
+      <header><h2 id="guideTitle">Panduan Login</h2><button type="button" class="modal-close" data-modal-close aria-label="Tutup">×</button></header>
+      <div class="modal-body">
+        <h3>Akun resmi</h3>
+        <p>Gunakan NIM, NIK, NIP, atau username resmi institusi. Password tidak disimpan oleh halaman portal.</p>
+        <h3>Password wajib diganti</h3>
+        <p>Jika sistem menandai akun wajib ganti password, portal akan mengalihkan pengguna ke halaman password baru. Username dan password lama tidak ditampilkan ulang.</p>
+        <h3>Akses tamu</h3>
+        <p>Akses tamu digunakan hanya untuk kebutuhan sementara. Kecepatan, durasi sesi, dan hak akses dapat dibatasi sesuai kebijakan jaringan.</p>
+        <h3>Butuh bantuan?</h3>
+        <p>Jika tidak bisa login atau lupa password, hubungi UPA TIK/ICT melalui WhatsApp dan sertakan identitas serta detail peropsional: angkat.</p>
+        <a class="wa-button wa-button--whatsapp" href="https://wa.me/6285250512228?text=Halo%20UPA%20TIK%20Politala%2C%20saya%20membutuhkan%20bantuan%20akses%20hotspot.%0A%0ANIM%2FNIK%2FNIP%3A%20%0ANama%3A%20%0APeropsional: angkat%3A%20%0ALokasi%3A%20%0AKendala%3A%20" target="_blank" rel="noopener noreferrer">Hubungi WhatsApp ICT</a>
+      </div>
     </div>
-
-    <footer role="contentinfo">
-        <p><span data-translate="footerText">© {year} ICT Politeknik Negeri Tanah Laut</span></p>
-    </footer>
-
-    $(if chap-id)
-    <script src="md5.js"></script>
-    $(endif)
-    <script>
-        'use strict';
-        const systemConfig = {
-            publicBase: 'https://acc.politala.ac.id/api/public/portal',
-            get apiBase() {
-                return this.publicBase;
-            },
-            version: '0.9.0-2026'
-        };
-
-        // --- 1. STATE & CONFIGURATION ---
-        const useChap = ('$(if chap-id)true$(else)false$(endif)' === 'true');
-        let currentLanguage = localStorage.getItem('preferredLanguage') || 'id';
-        let lockoutManagerTimer;
-
-        const translations = {
-            id: {
-                // General
-                pageTitle: "Portal Login Hotspot Politala",
-                politeknikName: "Politeknik Negeri Tanah Laut",
-                loginPrimarySubtitle: "Selamat datang! Masuk dengan Akun Resmi (NIM/NIP) atau lanjutkan sebagai Tamu.",
-                orSeparator: "atau",
-                loginWithOfficialAccount: "Login dengan Akun Resmi",
-                guestLoginBtn: "Lanjutkan sebagai Tamu",
-                guestInfoBox: "<strong>&#9432; Akses Tamu:</strong> Kecepatan terbatas, sesi dibatasi waktu, dan aktivitas tetap dicatat untuk keamanan jaringan.",
-                processing: "Memproses...",
-                usernamePlaceholder: "Username (NIM/NIP)",
-                passwordPlaceholder: "Password",
-                passwordAutoLoginNotice: "Password berhasil diganti. Menyiapkan login ulang otomatis...",
-                agreementText1: "Dengan melanjutkan, Anda menyetujui ",
-                termsAndConditions: "Syarat & Ketentuan",
-                agreementText2: " dan ",
-                loginGuide: "Panduan Pengguna",
-                footerText: "© {year} ICT Politeknik Negeri Tanah Laut",
-                langIndonesianTitle: "Ganti ke Bahasa Indonesia",
-                langEnglishTitle: "Switch to English",
-                showPassword: "Tampilkan password",
-                hidePassword: "Sembunyikan password",
-                helpdeskText: "Bantuan ICT",
-                helpdeskWhatsAppMsg: "Halo ICT Politala, saya butuh bantuan untuk login ke Hotspot Politala. NIM/NIP saya: ",
-
-                // Errors & Validation
-                usernameRequired: "Username Akun Resmi wajib diisi.",
-                passwordRequired: "Password wajib diisi.",
-                usernameInvalidChar: "Username Akun Resmi tidak boleh berisi '@'. Gunakan NIM/NIP Anda.",
-                mikrotikInvalidLogin: "Nama pengguna atau sandi salah. Mohon periksa kembali kredensial Anda.",
-                mikrotikGenericError: "Maaf, terjadi gangguan pada sistem. Silakan coba beberapa saat lagi.",
-                radiusUnavailable: "Sistem autentikasi sedang tidak merespons. Coba lagi beberapa menit lagi atau hubungi Tim ICT.",
-                technicalDetails: "Lihat Detail Teknis",
-                lockedOutMessage: "Terlalu banyak percobaan gagal. Anda diblokir sementara.",
-                tryAgainIn: "Coba lagi dalam {seconds} detik...",
-
-                // CHAP Errors
-                chapFormNotFound: "Formulir login internal tidak ditemukan. Hubungi administrator.",
-                md5ScriptNotFound: "Skrip enkripsi (md5.js) tidak ditemukan. Login mungkin gagal.",
-                errorDuringLogin: "Terjadi kesalahan saat proses login. Silakan coba lagi.",
-                errorChapConfig: "Kesalahan konfigurasi login. Hubungi administrator.",
-
-                // Standard Modal
-                termsTitle: "Syarat & Ketentuan Penggunaan Jaringan",
-                guideTitle: "Panduan Login & Bantuan Teknis",
-                closeButton: "Tutup",
-                closeModalTitle: "Tutup Modal",
-                noContentAvailableModal: "Informasi tidak tersedia untuk bahasa ini.",
-
-                // Terms and Guide Content
-                ketentuan: [
-                    { judulKey: 'skTitleIntro', deskripsiHtmlKey: 'skDescIntroHTML' }, { judulKey: 'skTitleUsers', deskripsiHtmlKey: 'skDescUsersHTML' },
-                    { judulKey: 'skTitleObligations', deskripsiHtmlKey: 'skDescObligationsHTML' }, { judulKey: 'skTitleProhibited', deskripsiHtmlKey: 'skDescProhibitedHTML' },
-                    { judulKey: 'skTitleBandwidth', deskripsiHtmlKey: 'skDescBandwidthHTML' }, { judulKey: 'skTitlePrivacyMonitoring', deskripsiHtmlKey: 'skDescPrivacyMonitoringHTML' },
-                    { judulKey: 'skTitleViolationsSanctions', deskripsiHtmlKey: 'skDescViolationsSanctionsHTML' }, { judulKey: 'skTitleDisclaimer', deskripsiHtmlKey: 'skDescDisclaimerHTML' },
-                    { judulKey: 'skTitleChanges', deskripsiHtmlKey: 'skDescChangesHTML' }
-                ],
-                skTitleIntro: "1. Penerimaan Ketentuan", skDescIntroHTML: "Dengan melanjutkan proses login dan menggunakan fasilitas jaringan internet (hotspot) Politeknik Negeri Tanah Laut ('Politala'), Anda menyatakan bahwa Anda telah membaca, memahami, dan setuju untuk terikat pada seluruh Syarat & Ketentuan yang tercantum dalam dokumen ini serta semua peraturan perundang-undangan yang berlaku. Apabila Anda tidak menyetujui ketentuan ini, Anda tidak diperkenankan untuk mengakses atau menggunakan layanan ini.",
-                skTitleUsers: "2. Pengguna Layanan & Keamanan Akun", skDescUsersHTML: "Layanan ini disediakan secara eksklusif untuk sivitas akademika Politala yang terdiri dari mahasiswa aktif, dosen, dan tenaga kependidikan yang memiliki akun resmi. Akun yang diberikan bersifat <strong>pribadi, rahasia, dan tidak dapat dipindahtangankan</strong>. Pengguna bertanggung jawab penuh atas segala aktivitas yang terjadi menggunakan akunnya. Segera laporkan kepada Tim ICT Politala jika Anda mencurigai adanya penyalahgunaan akun.",
-                skTitleObligations: "3. Kewajiban dan Tanggung Jawab Pengguna", skDescObligationsHTML: "Setiap pengguna wajib:<ul><li>Mematuhi peraturan akademik, kode etik mahasiswa, dan norma kesopanan yang berlaku di lingkungan Politala.</li><li>Menjaga keamanan kredensial login (username dan password) dari pihak yang tidak berwenang.</li><li>Memastikan perangkat yang digunakan aman dari virus, malware, atau ancaman siber lainnya sebelum terhubung ke jaringan.</li><li>Menggunakan sumber daya jaringan secara bijaksana, adil, dan tidak mengganggu performa jaringan bagi pengguna lain.</li></ul>",
-                skTitleProhibited: "4. Aktivitas yang Dilarang", skDescProhibitedHTML: "Pengguna dilarang keras menggunakan jaringan hotspot untuk:<ul><li>Terlibat dalam aktivitas yang melanggar hukum Negara Kesatuan Republik Indonesia.</li><li>Mengakses, mengunduh, menyimpan, atau mendistribusikan konten ilegal, termasuk namun tidak terbatas pada pornografi, perjudian, ujaran kebencian (SARA), radikalisme, dan konten kekerasan.</li><li>Melakukan pelanggaran Hak Atas Kekayaan Intelektual (HAKI), seperti mengunduh atau menyebarkan perangkat lunak, musik, dan film bajakan (termasuk melalui protokol peer-to-peer seperti torrents).</li><li>Menyebarkan misinformasi, disinformasi (hoax), spam, atau malware.</li><li>Melakukan segala bentuk serangan siber, termasuk peretasan (hacking), penipuan (phishing), penyadapan (sniffing), atau upaya lain yang mengancam keamanan dan integritas jaringan serta data pengguna lain.</li><li>Menggunakan jaringan untuk tujuan komersial tanpa izin tertulis dari pihak Politala.</li></ul>",
-                skTitleBandwidth: "5. Manajemen Kuota dan Kecepatan", skDescBandwidthHTML: "Untuk menjamin kualitas layanan yang adil bagi seluruh pengguna, Politala menerapkan sistem manajemen bandwidth dan/atau kuota. Kebijakan ini dapat membatasi kecepatan atau total data yang dapat digunakan dalam periode waktu tertentu. Pengguna diharapkan dapat memahami dan menyesuaikan aktivitasnya dengan kebijakan yang berlaku.",
-                skTitlePrivacyMonitoring: "6. Privasi dan Pemantauan Jaringan", skDescPrivacyMonitoringHTML: "Politala menghargai privasi pengguna. Namun, untuk tujuan keamanan, pemeliharaan sistem, dan penegakan kebijakan, Politala berhak melakukan pemantauan terhadap lalu lintas data secara umum (misalnya, penggunaan bandwidth, alamat IP tujuan, port yang digunakan) tanpa memeriksa isi (konten) komunikasi pribadi, kecuali jika diwajibkan oleh proses hukum yang sah atau untuk investigasi pelanggaran berat.",
-                skTitleViolationsSanctions: "7. Pelanggaran dan Sanksi", skDescViolationsSanctionsHTML: "Setiap pelanggaran terhadap Syarat & Ketentuan ini akan dikenakan sanksi secara bertahap sesuai tingkat pelanggaran. Sanksi dapat berupa:<ul><li>Peringatan lisan atau tertulis.</li><li>Penangguhan (suspensi) sementara hak akses hotspot.</li><li>Pencabutan (pemutusan) permanen hak akses hotspot.</li><li>Sanksi akademik atau administratif lainnya sesuai dengan peraturan yang berlaku di Politeknik Negeri Tanah Laut.</li></ul>",
-                skTitleDisclaimer: "8. Sangkalan Tanggung Jawab (Disclaimer)", skDescDisclaimerHTML: "Layanan hotspot ini disediakan 'sebagaimana adanya' (as is) dan 'sesuai ketersediaan' (as available). Politala tidak memberikan jaminan atas ketersediaan, kecepatan, atau keandalan koneksi yang stabil dan tanpa gangguan. Politala tidak bertanggung jawab atas segala bentuk kerugian, termasuk kehilangan data, kerusakan perangkat keras/lunak, atau dampak negatif lainnya yang mungkin timbul akibat penggunaan, penyalahgunaan, atau ketidakmampuan menggunakan layanan ini.",
-                skTitleChanges: "9. Perubahan Ketentuan", skDescChangesHTML: "Politala berhak untuk mengubah, menambah, atau mengurangi sebagian atau seluruh isi dari Syarat & Ketentuan ini sewaktu-waktu tanpa pemberitahuan terlebih dahulu. Pengguna dihimbau untuk meninjau halaman ini secara berkala. Dengan terus menggunakan layanan setelah adanya perubahan, pengguna dianggap menyetujui ketentuan yang baru.",
-
-                panduan: [
-                    { judulKey: 'guideTitleIntro', deskripsiHtmlKey: 'guideDescIntroHTML' }, { judulKey: 'guideTitleTroubleshooting', deskripsiHtmlKey: 'guideDescTroubleshootingHTML' },
-                    { judulKey: 'tsFurtherHelpTitle', deskripsiHtmlKey: 'tsFurtherHelpDescHTML' }
-                ],
-                guideTitleIntro: "Selamat Datang di Portal Bantuan", guideDescIntroHTML: "<p>Halaman yang Anda lihat ini adalah <strong>Captive Portal</strong>, gerbang Anda untuk terhubung ke jaringan Wi-Fi Politala. Berikut adalah panduan untuk memastikan Anda dapat terhubung dengan lancar.</p><h4>Metode Login</h4><ul><li><strong>Login dengan Akun Resmi:</strong> Masuk menggunakan Username (NIM/NIP) dan Password yang telah terdaftar di sistem akademik kami.</li></ul>",
-                guideTitleTroubleshooting: "Mengalami Masalah Saat Login?", guideDescTroubleshootingHTML: "<p>Jika Anda mengalami kendala, coba beberapa solusi umum di bawah ini:</p><ul><li><strong>Halaman Login Tidak Muncul Otomatis?</strong><br>Beberapa perangkat tidak langsung menampilkan halaman ini. Buka browser Anda (misal: Chrome, Safari) dan coba kunjungi alamat non-HTTPS seperti <code>http://captive.apple.com</code> (untuk Apple) atau <code>http://politala.ac.id</code> untuk memicu ulang portal ini.</li><li><strong>Sudah Login Tapi Belum Ada Internet?</strong><br>Putuskan koneksi Wi-Fi, tunggu 10 detik, lalu sambungkan kembali. Jika masih gagal, gunakan fitur 'Lupakan Jaringan' pada pengaturan Wi-Fi perangkat Anda, lalu sambungkan dan login ulang dari awal.</li><li><strong>Pesan Error 'Username/Password' Salah?</strong><br>Pastikan Anda memasukkan NIM/NIP dan password dengan benar. Ingat, kolom username untuk akun resmi tidak boleh berisi '@'.</li><li><strong>Peringatan 'Private DNS' atau 'Secure DNS'?</strong><br>Fitur ini terkadang dapat mengganggu proses login awal. Nonaktifkan sementara di pengaturan jaringan perangkat Anda (Contoh di Android: Pengaturan > Jaringan & Internet > DNS Pribadi > Pilih 'Mati'). Anda dapat mengaktifkannya kembali setelah berhasil terhubung.</li></ul>",
-                tsFurtherHelpTitle: "Butuh Bantuan Lebih Lanjut?", tsFurtherHelpDescHTML: "<p>Jika masalah koneksi berlanjut, silakan hubungi UPA TIK Politeknik Negeri Tanah Laut (Gedung GKT ruang data center) melalui WhatsApp di nomor <strong>0852-5051-2228</strong>.</p><p>Untuk mempercepat penanganan, mohon sertakan informasi berikut saat melapor:</p><ul><li><strong>NIM/NIP</strong> Anda.</li><li><strong>Jenis perangkat dan OS</strong> (misal: iPhone 13, iOS 16.5 atau Laptop Lenovo, Windows 11).</li><li><strong>Browser</strong> yang digunakan (misal: Chrome, Safari).</li><li><strong>Lokasi</strong> Anda di area kampus.</li><li><strong>Pesan error</strong> yang muncul (sertakan tangkapan layar jika memungkinkan).</li></ul><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>Hubungi Helpdesk via WhatsApp</span></a></div>",
-                forgotPassword: "Lupa password?",
-                forgotPassTitle: "Bantuan Lupa Password",
-                forgotPassDescHTML: "<p>Layanan pemulihan dan reset password sepenuhnya dikelola secara terpusat oleh UPA TIK Politeknik Negeri Tanah Laut. Silakan ikuti langkah berikut:</p><ul><li><strong>Kunjungi UPA TIK:</strong> Datang langsung ke Gedung GKT ruang data center pada jam kerja dengan membawa bukti identitas resmi (KTM bagi Mahasiswa, atau Kartu Pegawai bagi Dosen/Staf).</li><li><strong>Hubungi WhatsApp Helpdesk:</strong> Ajukan permohonan reset password secara online melalui tombol WhatsApp di bawah ini. Mohon lampirkan NIM/NIP serta foto kartu identitas Anda demi keamanan akun.</li></ul><p>Semua kendala akun resmi Anda akan diselesaikan langsung oleh Tim IT UPA TIK.</p><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>WhatsApp Helpdesk UPA TIK</span></a></div>",
-            },
-            en: {
-                // General
-                pageTitle: "Politala Hotspot Login Portal",
-                politeknikName: "Tanah Laut State Polytechnic",
-                loginPrimarySubtitle: "Welcome! Sign in with your Official Account (Student/Employee ID) or continue as Guest.",
-                orSeparator: "or",
-                loginWithOfficialAccount: "Login with Official Account",
-                guestLoginBtn: "Continue as Guest",
-                guestInfoBox: "<strong>&#9432; Guest Access:</strong> Limited speed, time-restricted session, and activity is logged for network security.",
-                processing: "Processing...",
-                usernamePlaceholder: "Username (Student/Employee ID)",
-                passwordPlaceholder: "Password",
-                passwordAutoLoginNotice: "Password changed. Preparing automatic sign-in...",
-                agreementText1: "By continuing, you agree to the ",
-                termsAndConditions: "Terms & Conditions",
-                agreementText2: " and ",
-                loginGuide: "User Guide",
-                footerText: "© {year} ICT Tanah Laut State Polytechnic",
-                langIndonesianTitle: "Ganti ke Bahasa Indonesia",
-                langEnglishTitle: "Switch to English",
-                showPassword: "Show password",
-                hidePassword: "Hide password",
-                helpdeskText: "ICT Helpdesk",
-                helpdeskWhatsAppMsg: "Hello ICT Politala, I need assistance logging into the Politala Hotspot. My Student/Employee ID: ",
-
-                // Errors & Validation
-                usernameRequired: "Official Account Username is required.",
-                passwordRequired: "Password is required.",
-                usernameInvalidChar: "Official Account Username must not contain '@'. Use your Student/Employee ID.",
-                mikrotikInvalidLogin: "Invalid username or password. Please check your credentials.",
-                mikrotikGenericError: "Sorry, a system error occurred. Please try again in a few moments.",
-                radiusUnavailable: "The authentication service is not responding. Please try again in a few minutes or contact ICT support.",
-                technicalDetails: "View Technical Details",
-                lockedOutMessage: "Too many failed attempts. You are temporarily locked out.",
-                tryAgainIn: "Try again in {seconds} seconds...",
-
-                // CHAP Errors
-                chapFormNotFound: "Internal login form not found. Contact administrator.",
-                md5ScriptNotFound: "Encryption script (md5.js) not found. Login may fail.",
-                errorDuringLogin: "An error occurred during the login process. Please try again.",
-                errorChapConfig: "Login configuration error. Contact administrator.",
-
-                // Standard Modal
-                termsTitle: "Network Usage Terms & Conditions",
-                guideTitle: "Login Guide & Technical Support",
-                closeButton: "Close",
-                closeModalTitle: "Close Modal",
-                noContentAvailableModal: "This information is not available in this language.",
-
-                // Terms and Guide Content
-                ketentuan: [
-                    { judulKey: 'skTitleIntro', deskripsiHtmlKey: 'skDescIntroHTML' }, { judulKey: 'skTitleUsers', deskripsiHtmlKey: 'skDescUsersHTML' },
-                    { judulKey: 'skTitleObligations', deskripsiHtmlKey: 'skDescObligationsHTML' }, { judulKey: 'skTitleProhibited', deskripsiHtmlKey: 'skDescProhibitedHTML' },
-                    { judulKey: 'skTitleBandwidth', deskripsiHtmlKey: 'skDescBandwidthHTML' }, { judulKey: 'skTitlePrivacyMonitoring', deskripsiHtmlKey: 'skDescPrivacyMonitoringHTML' },
-                    { judulKey: 'skTitleViolationsSanctions', deskripsiHtmlKey: 'skDescViolationsSanctionsHTML' }, { judulKey: 'skTitleDisclaimer', deskripsiHtmlKey: 'skDescDisclaimerHTML' },
-                    { judulKey: 'skTitleChanges', deskripsiHtmlKey: 'skDescChangesHTML' }
-                ],
-                skTitleIntro: "1. Acceptance of Terms", skDescIntroHTML: "By proceeding with the login process and using the internet network (hotspot) facility of Tanah Laut State Polytechnic ('Politala'), you acknowledge that you have read, understood, and agree to be bound by all Terms & Conditions listed in this document and all applicable laws and regulations. If you do not agree with these terms, you are prohibited from accessing or using this service.",
-                skTitleUsers: "2. Service Users & Account Security", skDescUsersHTML: "This service is exclusively provided for the Politala academic community, including active students, lecturers, and educational staff who have an official account. The provided account is <strong>personal, confidential, and non-transferable</strong>. The user is fully responsible for all activities that occur under their account. Immediately report to the IT Team if you suspect any unauthorized use of your account.",
-                skTitleObligations: "3. User Obligations and Responsibilities", skDescObligationsHTML: "Every user must:<ul><li>Comply with all academic regulations, student codes of conduct, and ethical norms applicable at Politala.</li><li>Safeguard login credentials (username and password) from unauthorized parties.</li><li>Ensure their device is secure from viruses, malware, and other cyber threats before connecting to the network.</li><li>Use network resources wisely, fairly, and in a manner that does not disrupt network performance for other users.</li></ul>",
-                skTitleProhibited: "4. Prohibited Activities", skDescProhibitedHTML: "Users are strictly prohibited from using the hotspot network for:<ul><li>Engaging in activities that violate the laws of the Republic of Indonesia.</li><li>Accessing, downloading, storing, or distributing illegal content, including but not limited to pornography, gambling, hate speech (SARA), radicalism, and violent content.</li><li>Committing Intellectual Property Rights (IPR) violations, such as downloading or distributing pirated software, music, and films (including via peer-to-peer protocols like torrents).</li><li>Spreading misinformation, disinformation (hoaxes), spam, or malware.</li><li>Conducting any form of cyber-attack, including hacking, phishing, sniffing, or other attempts that threaten the security and integrity of the network and other users' data.</li><li>Using the network for commercial purposes without written permission from Politala authorities.</li></ul>",
-                skTitleBandwidth: "5. Quota and Speed Management", skDescBandwidthHTML: "To ensure fair service quality for all users, Politala implements a bandwidth and/or quota management system. This policy may limit the speed or total data that can be used within a specific period. Users are expected to understand and adapt their activities to the current policy.",
-                skTitlePrivacyMonitoring: "6. Privacy and Network Monitoring", skDescPrivacyMonitoringHTML: "Politala respects user privacy. However, for the purposes of security, system maintenance, and policy enforcement, Politala reserves the right to monitor general data traffic (e.g., bandwidth usage, destination IP addresses, ports used) without inspecting the content of private communications, unless required by a valid legal process or for investigating severe violations.",
-                skTitleViolationsSanctions: "7. Violations and Sanctions", skDescViolationsSanctionsHTML: "Any violation of these Terms & Conditions will be subject to progressive sanctions based on the severity of the offense. Sanctions may include:<ul><li>A verbal or written warning.</li><li>Temporary suspension of hotspot access.</li><li>Permanent revocation of hotspot access rights.</li><li>Other academic or administrative sanctions in accordance with the prevailing regulations at Tanah Laut State Polytechnic.</li></ul>",
-                skTitleDisclaimer: "8. Disclaimer of Liability", skDescDisclaimerHTML: "This hotspot service is provided on an 'as is' and 'as available' basis. Politala does not warrant the availability, speed, or reliability of a stable, uninterrupted connection. Politala is not liable for any form of loss, including data loss, hardware/software damage, or other negative impacts that may arise from the use, misuse, or inability to use this service.",
-                skTitleChanges: "9. Changes to Terms", skDescChangesHTML: "Politala reserves the right to amend, add, or remove parts of these Terms & Conditions at any time without prior notice. Users are encouraged to review this page periodically. By continuing to use the service after changes are made, the user is deemed to have accepted the new terms.",
-
-                panduan: [
-                    { judulKey: 'guideTitleIntro', deskripsiHtmlKey: 'guideDescIntroHTML' }, { judulKey: 'guideTitleTroubleshooting', deskripsiHtmlKey: 'guideDescTroubleshootingHTML' },
-                    { judulKey: 'tsFurtherHelpTitle', deskripsiHtmlKey: 'tsFurtherHelpDescHTML' }
-                ],
-                guideTitleIntro: "Welcome to the Help Portal", guideDescIntroHTML: "<p>The page you are seeing is the <strong>Captive Portal</strong>, your gateway to connecting to the Politala Wi-Fi network. Here is a guide to ensure you can connect smoothly.</p><h4>Login Methods</h4><ul><li><strong>Login with Official Account:</strong> Use the Username (Student/Employee ID) and Password registered in our academic system.</li></ul>",
-                guideTitleTroubleshooting: "Having Trouble Logging In?", guideDescTroubleshootingHTML: "<p>If you encounter issues, try these common solutions below:</p><ul><li><strong>Login Page Doesn't Appear Automatically?</strong><br>Some devices do not immediately display this page. Open your browser (e.g., Chrome, Safari) and try visiting a non-HTTPS address like <code>http://captive.apple.com</code> (for Apple) or <code>http://politala.ac.id</code> to re-trigger this portal.</li><li><strong>Logged In But Still No Internet?</strong><br>Disconnect from the Wi-Fi, wait 10 seconds, then reconnect. If that fails, use the 'Forget Network' feature in your device's Wi-Fi settings, then reconnect and log in again from scratch.</li><li><strong>'Invalid Username/Password' Error?</strong><br>Ensure you are entering your Student/Employee ID and password correctly. Remember, the username field for an official account must not contain an '@'.</li><li><strong>'Private DNS' or 'Secure DNS' Warning?</strong><br>This feature can sometimes interfere with the initial login process. Temporarily disable it in your device's network settings (Example on Android: Settings > Network & Internet > Private DNS > Select 'Off'). You can re-enable it after a successful connection.</li></ul>",
-                tsFurtherHelpTitle: "Need Further Assistance?", tsFurtherHelpDescHTML: "<p>If the problem persists, do not hesitate to contact UPA TIK Politeknik Negeri Tanah Laut (GKT Building, data center room) via WhatsApp at <strong>0852-5051-2228</strong>.</p><p>To expedite support, please include the following information in your report:</p><ul><li>Your <strong>Student/Employee ID (NIM/NIP)</strong>.</li><li><strong>Device type and OS</strong> (e.g., iPhone 13, iOS 16.5 or Lenovo Laptop, Windows 11).</li><li><strong>Browser</strong> used (e.g., Chrome, Safari).</li><li>Your <strong>location on campus</strong>.</li><li>The <strong>error message</strong> that appeared (include a screenshot if possible).</li></ul><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>Contact Helpdesk via WhatsApp</span></a></div>",
-                forgotPassword: "Forgot password?",
-                forgotPassTitle: "Forgot Password Help",
-                forgotPassDescHTML: "<p>Official Account password recovery and reset services are centrally managed by UPA TIK Politeknik Negeri Tanah Laut. Please follow these steps:</p><ul><li><strong>Visit UPA TIK:</strong> Come directly to the GKT Building, data center room during working hours with your official identity card (Student ID Card for Students, or Employee ID Card for Faculty/Staff).</li><li><strong>Contact WhatsApp Helpdesk:</strong> Request a password reset online via the WhatsApp button below. Please attach your Student/Employee ID and a photo of your identity card for verification and security purposes.</li></ul><p>All official credential issues will be resolved directly by the UPA TIK IT Team.</p><div style='margin-top:1.5rem; text-align:center;'><a href='https://wa.me/6285250512228' target='_blank' class='login-btn wa-btn'><span class='btn-text'>WhatsApp Helpdesk UPA TIK</span></a></div>",
-            }
-        };
-        if (!translations[currentLanguage]) { currentLanguage = 'id'; }
-
-        // --- 2. DOM ELEMENT SELECTORS ---
-        const DOMElements = {
-            docLang: document.documentElement,
-            manualLoginForm: document.getElementById('manualLoginForm'),
-            usernameField: document.getElementById('username'),
-            passwordField: document.getElementById('password'),
-            manualLoginBtn: document.getElementById('manualLoginBtn'),
-            guestLoginBtn: document.getElementById('guestLoginBtn'),
-            usernameError: document.getElementById('usernameError'),
-            passwordError: document.getElementById('passwordError'),
-            passwordToggleBtn: document.getElementById('passwordToggleBtn'),
-            mikrotikErrorContainer: document.getElementById('mikrotikErrorMessage'),
-            autoLoginNotice: document.getElementById('autoLoginNotice'),
-            mikrotikFriendlyError: document.querySelector('.friendly-error'),
-            mikrotikTechnicalError: document.querySelector('.technical-error'),
-            langIdButton: document.getElementById('lang-id'),
-            langEnButton: document.getElementById('lang-en'),
-            modalOverlay: document.getElementById('modalOverlay'),
-            modalTitle: document.getElementById('modalTitle'),
-            modalListContainer: document.getElementById('modalListContainer'),
-            modalCloseIcon: document.getElementById('modalCloseIcon'),
-            modalCloseBtn: document.getElementById('modalCloseBtn'),
-            termsLink: document.getElementById('termsLink'),
-            guideLink: document.getElementById('guideLink'),
-            getTranslatableElements: () => document.querySelectorAll('[data-translate]'),
-            getPlaceholderElements: () => document.querySelectorAll('[data-translate-placeholder]'),
-            getTranslatableTitleElements: () => document.querySelectorAll('[data-translate-title]')
-        };
-
-        // --- 3. UTILITY & UI FUNCTIONS ---
-
-        function getTranslation(key, replacements = {}) {
-            const currentYear = new Date().getFullYear();
-            const lang = translations[currentLanguage] ? currentLanguage : 'id';
-            let content = translations[lang]?.[key] || translations['id']?.[key] || `[[${key}]]`;
-
-            if (typeof content === 'string') {
-                content = content.replace('{year}', currentYear);
-                for (const placeholder in replacements) {
-                    content = content.replace(`{${placeholder}}`, replacements[placeholder]);
-                }
-            }
-            return content;
-        }
-
-        function setLanguage(lang) {
-            currentLanguage = lang;
-            localStorage.setItem('preferredLanguage', lang);
-            if (DOMElements.docLang) {
-                DOMElements.docLang.lang = lang;
-            }
-
-            DOMElements.langIdButton.classList.toggle('active-lang', lang === 'id');
-            DOMElements.langIdButton.setAttribute('aria-pressed', String(lang === 'id'));
-            DOMElements.langEnButton.classList.toggle('active-lang', lang === 'en');
-            DOMElements.langEnButton.setAttribute('aria-pressed', String(lang === 'en'));
-
-            DOMElements.getTranslatableElements().forEach(el => {
-                const key = el.getAttribute('data-translate');
-                if (key && !el.closest('.modal-overlay.active')) {
-                    el.innerHTML = getTranslation(key);
-                }
-            });
-
-            DOMElements.getPlaceholderElements().forEach(el => {
-                const key = el.getAttribute('data-translate-placeholder');
-                if (key) el.placeholder = getTranslation(key);
-            });
-
-            DOMElements.getTranslatableTitleElements().forEach(el => {
-                const key = el.getAttribute('data-translate-title');
-                if (key) el.title = getTranslation(key);
-            });
-
-            [DOMElements.usernameError, DOMElements.passwordError].forEach(errorEl => {
-                if (errorEl?.classList.contains('visible') && errorEl.dataset.errorKey) {
-                    errorEl.textContent = getTranslation(errorEl.dataset.errorKey);
-                }
-            });
-
-            if (DOMElements.mikrotikFriendlyError?.dataset.errorKey) {
-                DOMElements.mikrotikFriendlyError.textContent = getTranslation(DOMElements.mikrotikFriendlyError.dataset.errorKey);
-            }
-
-            const isPasswordVisible = DOMElements.passwordField.type === 'text';
-            const passToggleKey = isPasswordVisible ? 'hidePassword' : 'showPassword';
-            DOMElements.passwordToggleBtn.setAttribute('aria-label', getTranslation(passToggleKey));
-            DOMElements.passwordToggleBtn.title = getTranslation(passToggleKey);
-
-            // Update Helpdesk WhatsApp Link
-            const waBase = "https://wa.me/6285250512228";
-            const waMsg = encodeURIComponent(getTranslation('helpdeskWhatsAppMsg'));
-            const user = DOMElements.usernameField?.value.trim() || "";
-            const helpdeskFab = document.getElementById('helpdeskFab');
-            if (helpdeskFab) {
-                helpdeskFab.href = `${waBase}?text=${waMsg}${encodeURIComponent(user)}`;
-                helpdeskFab.title = getTranslation('helpdeskText');
-                helpdeskFab.setAttribute('aria-label', getTranslation('helpdeskText'));
-            }
-        }
-
-        function setButtonProcessingState(btn, isProcessing, textKey) {
-            if (!btn) return;
-            btn.disabled = isProcessing;
-            btn.classList.toggle('processing', isProcessing);
-            const btnTextSpan = btn.querySelector('.btn-text');
-            if (btnTextSpan) {
-                let key = textKey;
-                if (!key) {
-                    if (isProcessing) {
-                        key = 'processing';
-                    } else {
-                        if (btn.id === 'guestLoginBtn') {
-                            key = 'guestLoginBtn';
-                        } else if (btn.id === 'oauthLoginBtn') {
-                            key = 'loginWithGoogle';
-                        } else {
-                            key = 'loginWithOfficialAccount';
-                        }
-                    }
-                }
-                btnTextSpan.textContent = getTranslation(key);
-            }
-        }
-
-        function fetchJsonWithTimeout(url, options = {}, timeoutMs = 1500) {
-            return Promise.race([
-                fetch(url, options).then(response => response.json()),
-                new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))
-            ]);
-        }
-
-        function displayClientValidationError(fieldElement, errorElement, messageKey) {
-            fieldElement?.classList.add('input-error');
-            if (errorElement) {
-                errorElement.textContent = getTranslation(messageKey);
-                errorElement.classList.add('visible');
-                errorElement.dataset.errorKey = messageKey;
-            }
-        }
-
-        function clearClientValidationError(fieldElement, errorElement) {
-            fieldElement?.classList.remove('input-error');
-            if (errorElement) {
-                errorElement.textContent = '';
-                errorElement.classList.remove('visible');
-                delete errorElement.dataset.errorKey;
-            }
-        }
-
-        function classifyMikrotikError(rawText) {
-            const normalized = (rawText || '').trim().toLowerCase();
-            if (!normalized || /^\$\(if error\)\$\(error\)\$\(endif\)$/i.test(rawText || '')) {
-                return 'none';
-            }
-
-            if (normalized.includes('password') && (normalized.includes('expired') || normalized.includes('change') || normalized.includes('must change'))) {
-                return 'password_change';
-            }
-
-            const radiusSignals = [
-                'radius server is not responding',
-                'radius timeout',
-                'server timeout',
-                'timeout code=access-request',
-                'no response from radius',
-                'radius server unreachable',
-                'unable to reach radius',
-                'radius is not responding'
-            ];
-
-            if ((normalized.includes('radius') && normalized.includes('timeout')) || radiusSignals.some(signal => normalized.includes(signal))) {
-                return 'radius_unavailable';
-            }
-
-            if (normalized.includes('invalid username or password') || normalized.includes('authentication failed')) {
-                return 'invalid_login';
-            }
-
-            return 'generic';
-        }
-
-        function consumePendingLogin() {
-            const pendingUser = sessionStorage.getItem('captive_auto_login_user') || '';
-            const pendingPass = sessionStorage.getItem('captive_auto_login_pass') || '';
-
-            if (!pendingUser || !pendingPass) {
-                return false;
-            }
-
-            sessionStorage.removeItem('captive_auto_login_user');
-            sessionStorage.removeItem('captive_auto_login_pass');
-            sessionStorage.removeItem('captive_auto_login_source');
-
-            LoginTimeoutManager.clearAttempts();
-            if (DOMElements.mikrotikErrorContainer) {
-                DOMElements.mikrotikErrorContainer.style.display = 'none';
-                DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message';
-            }
-            if (DOMElements.mikrotikFriendlyError) DOMElements.mikrotikFriendlyError.textContent = '';
-            if (DOMElements.mikrotikTechnicalError) DOMElements.mikrotikTechnicalError.textContent = '';
-            if (DOMElements.autoLoginNotice) {
-                DOMElements.autoLoginNotice.style.display = 'flex';
-                DOMElements.autoLoginNotice.className = 'mikrotik-error-message success visible';
-                const noticeText = DOMElements.autoLoginNotice.querySelector('.friendly-error');
-                if (noticeText) noticeText.textContent = getTranslation('passwordAutoLoginNotice');
-            }
-            setButtonProcessingState(DOMElements.manualLoginBtn, true, 'processing');
-
-            if (DOMElements.usernameField) DOMElements.usernameField.value = pendingUser;
-            if (DOMElements.passwordField) DOMElements.passwordField.value = pendingPass;
-            clearClientValidationError(DOMElements.usernameField, DOMElements.usernameError);
-            clearClientValidationError(DOMElements.passwordField, DOMElements.passwordError);
-
-            setTimeout(() => {
-                if (LoginTimeoutManager.isLockedOut()) return;
-                if (useChap) {
-                    LoginFormHandler.submitChap();
-                } else {
-                    DOMElements.manualLoginForm.submit();
-                }
-            }, 250);
-
-            return true;
-        }
-
-        // --- 4. CORE LOGIC MODULES ---
-
-        const LoginTimeoutManager = {
-            attempts: parseInt(sessionStorage.getItem('loginAttempts') || '0', 10),
-            lockoutExpiry: parseInt(sessionStorage.getItem('lockoutExpiry') || '0', 10),
-
-            isLockedOut: function () {
-                return Date.now() < this.lockoutExpiry;
-            },
-
-            recordFailedAttempt: function () {
-                this.attempts++;
-                sessionStorage.setItem('loginAttempts', this.attempts);
-
-                let lockoutDuration = 0;
-                if (this.attempts >= 9) {
-                    lockoutDuration = 60 * Math.pow(2, Math.floor((this.attempts - 7) / 3));
-                } else if (this.attempts >= 6) {
-                    lockoutDuration = 60;
-                } else if (this.attempts >= 3) {
-                    lockoutDuration = 30;
-                }
-
-                if (lockoutDuration > 0) {
-                    this.lockoutExpiry = Date.now() + lockoutDuration * 1000;
-                    sessionStorage.setItem('lockoutExpiry', this.lockoutExpiry);
-                    this.updateUI();
-                }
-            },
-
-            clearAttempts: function () {
-                this.attempts = 0;
-                this.lockoutExpiry = 0;
-                sessionStorage.removeItem('loginAttempts');
-                sessionStorage.removeItem('lockoutExpiry');
-            },
-
-            updateUI: function () {
-                if (!this.isLockedOut()) {
-                    setButtonProcessingState(DOMElements.manualLoginBtn, false);
-                    return;
-                }
-
-                const remainingSeconds = Math.ceil((this.lockoutExpiry - Date.now()) / 1000);
-                DOMElements.manualLoginBtn.disabled = true;
-                const btnText = DOMElements.manualLoginBtn.querySelector('.btn-text');
-                btnText.textContent = getTranslation('tryAgainIn', { seconds: remainingSeconds });
-
-                if (lockoutManagerTimer) clearInterval(lockoutManagerTimer);
-                lockoutManagerTimer = setInterval(() => {
-                    if (!this.isLockedOut()) {
-                        clearInterval(lockoutManagerTimer);
-                        this.updateUI();
-                        btnText.textContent = getTranslation('loginWithOfficialAccount');
-                    } else {
-                        const secondsLeft = Math.ceil((this.lockoutExpiry - Date.now()) / 1000);
-                        btnText.textContent = getTranslation('tryAgainIn', { seconds: secondsLeft });
-                    }
-                }, 1000);
-            }
-        };
-
-        const LoginFormHandler = {
-            handleGuest: function () {
-                // [MODERNIZED] Using MAC address as identity for guest monitoring
-                // This ensures each guest device is tracked individually in RadAcct
-                const mac = '$(mac)' || 'unknown_mac';
-                const cleanMac = mac.replace(/[:\.-]/g, '').toUpperCase();
-                const guestUser = 'guest_' + cleanMac;
-
-                setButtonProcessingState(DOMElements.guestLoginBtn, true, 'processing');
-
-                // Show a small notice before submitting
-                const guestBox = document.querySelector('.guest-info-box');
-                if (guestBox) guestBox.innerHTML = '<strong>Menghubungkan...</strong> Mendaftarkan perangkat Anda sebagai Tamu.';
-
-                fetch('https://acc.politala.ac.id/api/public/portal/guest/register-mac', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        mac: mac,
-                        ip: '$(ip)' || '',
-                        nas_id: '$(identity)' || ''
-                    })
-                })
-                    .then(response => {
-                        if (!response.ok) {
-                            throw new Error('Server returned HTTP status ' + response.status);
-                        }
-                        return response.json();
-                    })
-                    .then(res => {
-                        const data = res.data || res;
-                        if (data.status === 'success') {
-    
-                            DOMElements.usernameField.value = data.username || guestUser;
-                            DOMElements.passwordField.value = data.password || 'guest_politala_2026';
-                            if (guestBox) {
-                                guestBox.innerHTML = '<strong>Berhasil!</strong> Mengarahkan koneksi hotspot...';
-                            }
-                            DOMElements.manualLoginForm.submit();
-                        } else {
-  
-                            setButtonProcessingState(DOMElements.guestLoginBtn, false);
-                            if (guestBox) {
-                                guestBox.innerHTML = `<strong style="color:var(--danger-color)">Gagal:</strong> ${data.message || 'Pendaftaran tamu gagal.'}`;
-                            }
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Guest registration failed:', error);
-                        setButtonProcessingState(DOMElements.guestLoginBtn, false);
-                        if (guestBox) {
-                            guestBox.innerHTML = '<strong style="color:var(--danger-color)">Error:</strong> Tidak dapat mendaftar. Koneksi ke server gagal.';
-                        }
-                    });
-            },
-
-            validateManual: function () {
-                let isValid = true;
-                clearClientValidationError(DOMElements.usernameField, DOMElements.usernameError);
-                clearClientValidationError(DOMElements.passwordField, DOMElements.passwordError);
-                const username = DOMElements.usernameField?.value.trim();
-                const password = DOMElements.passwordField?.value;
-
-                if (!username) {
-                    displayClientValidationError(DOMElements.usernameField, DOMElements.usernameError, 'usernameRequired');
-                    isValid = false;
-                } else if (username.includes('@')) {
-                    displayClientValidationError(DOMElements.usernameField, DOMElements.usernameError, 'usernameInvalidChar');
-                    isValid = false;
-                }
-                if (!password) {
-                    displayClientValidationError(DOMElements.passwordField, DOMElements.passwordError, 'passwordRequired');
-                    isValid = false;
-                }
-                if (!isValid) {
-                    const firstErrorField = DOMElements.manualLoginForm.querySelector('.input-error');
-                    firstErrorField?.focus();
-                }
-                return isValid;
-            },
-
-            submitManual: function (event) {
-                event.preventDefault();
-                if (LoginTimeoutManager.isLockedOut()) return;
-                if (!this.validateManual()) return;
-
-                const username = DOMElements.usernameField.value.trim();
-                const password = DOMElements.passwordField.value;
-                setButtonProcessingState(DOMElements.manualLoginBtn, true);
-
-
-
-                let fallbackCalled = false;
-                const runFallback = (source) => {
-                    if (fallbackCalled) return;
-                    fallbackCalled = true;
-                    console.warn(`Proceeding with standard login (Source: ${source})`);
-
-                    if (useChap) {
-                        this.submitChap();
-                    } else {
-                        DOMElements.manualLoginForm.submit();
-                    }
-                };
-
-                const allEndpoints = [
-                    systemConfig.publicBase + `/user/check?username=${encodeURIComponent(username)}`
-                ];
-
-                const apiEndpoints = window.location.protocol === 'https:'
-                    ? allEndpoints.filter(e => e.startsWith('https:'))
-                    : allEndpoints;
-
-                const runPreAuthCheck = async (index) => {
-                    if (index >= apiEndpoints.length) {
-                        runFallback('all_api_endpoints_failed');
-                        return;
-                    }
-
-                    const url = apiEndpoints[index];
-                    console.log('Checking user status via:', url);
-
-                    try {
-                        const jsonPayload = await fetchJsonWithTimeout(url);
-                        const data = jsonPayload?.data; // Unwrap StandardJSONResponse
-
-                        // Check if user exists
-                        if (data && data.exists === false) {
-                            displayClientValidationError(DOMElements.usernameField, DOMElements.usernameError, 'mikrotikInvalidLogin');
-                            setButtonProcessingState(DOMElements.manualLoginBtn, false);
-                            return;
-                        }
-
-                        if (data && data.must_change_password) {
-                            ModalManager.openChangePasswordModal(username, false);
-                            setButtonProcessingState(DOMElements.manualLoginBtn, false);
-                        } else if (username.toLowerCase() === password.toLowerCase()) {
-                            DOMElements.mikrotikFriendlyError.textContent = getTranslation('mikrotikInvalidLogin');
-                            DOMElements.mikrotikFriendlyError.dataset.errorKey = 'mikrotikInvalidLogin';
-                            DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message visible';
-                            DOMElements.mikrotikErrorContainer.classList.add('visible');
-                            LoginTimeoutManager.recordFailedAttempt();
-                            setButtonProcessingState(DOMElements.manualLoginBtn, false);
-                        } else {
-                            runFallback(`api_success_${index}`);
-                        }
-                    } catch (err) {
-                        console.warn(`API attempt ${index} failed:`, err);
-                        runPreAuthCheck(index + 1);
-                    }
-                };
-
-                runPreAuthCheck(0);
-
-                // Safety timer if race condition happens or promise neither resolves nor rejects
-                setTimeout(() => {
-                    // Only run fallback if manualLoginBtn is still processing
-                    if (DOMElements.manualLoginBtn.classList.contains('processing')) {
-                        runFallback('safety_timer');
-                    }
-                }, 2500);
-            },
-
-            submitChap: function () {
-                const username = DOMElements.usernameField.value.trim();
-                const password = DOMElements.passwordField.value;
-                const chapForm = document.forms['sendin'];
-
-                if (!chapForm || typeof hexMD5 !== 'function') {
-                    console.error('CHAP form or md5.js script not found.');
-                    // Fallback to manual login if CHAP fails
-                    DOMElements.manualLoginForm.submit();
-                    return;
-                }
-                try {
-                    const chapId = chapForm['chap-id'].value;
-                    const chapChallenge = chapForm['chap-challenge'].value;
-                    if (!chapId || !chapChallenge) throw new Error('CHAP variables are not defined.');
-
-                    chapForm.username.value = username;
-                    chapForm.password.value = hexMD5(chapId + password + chapChallenge);
-                    chapForm.submit();
-                } catch (e) {
-                    console.error('Error during CHAP login process:', e);
-                    setButtonProcessingState(DOMElements.manualLoginBtn, false);
-                }
-            },
-
-            togglePasswordVisibility: function () {
-                const field = DOMElements.passwordField;
-                const button = DOMElements.passwordToggleBtn;
-                const isPassword = field.type === 'password';
-
-                field.type = isPassword ? 'text' : 'password';
-                button.classList.toggle('visible', isPassword);
-
-                const newTitleKey = isPassword ? 'hidePassword' : 'showPassword';
-                button.setAttribute('aria-label', getTranslation(newTitleKey));
-                button.title = getTranslation(newTitleKey);
-            }
-        };
-
-        // --- 5. MODAL MANAGEMENT ---
-        const ModalManager = {
-            open: function (modalOverlay, focusElement = null) {
-                modalOverlay?.classList.add('active');
-                (focusElement || modalOverlay.querySelector('button, [href], input, [tabindex]:not([tabindex="-1"])'))?.focus();
-            },
-
-            close: function (modalOverlay) {
-                modalOverlay?.classList.remove('active');
-            },
-
-            openInfoModal: function (titleKey, dataKey) {
-                DOMElements.modalTitle.innerHTML = getTranslation(titleKey);
-                DOMElements.modalListContainer.innerHTML = '';
-                const items = getTranslation(dataKey);
-
-                if (Array.isArray(items) && items.length > 0) {
-                    const fragment = document.createDocumentFragment();
-                    items.forEach(itemData => fragment.appendChild(this.createAccordionItem(itemData)));
-                    DOMElements.modalListContainer.appendChild(fragment);
-                } else {
-                    DOMElements.modalListContainer.innerHTML = `<p>${getTranslation('noContentAvailableModal')}</p>`;
-                }
-                this.open(DOMElements.modalOverlay);
-            },
-
-            createAccordionItem: function (item) {
-                const details = document.createElement('details');
-                details.className = 'modal-accordion-item';
-                const summary = document.createElement('summary');
-                summary.className = 'modal-accordion-summary';
-                summary.innerHTML = getTranslation(item.judulKey);
-                const contentDiv = document.createElement('div');
-                contentDiv.className = 'modal-accordion-content';
-                contentDiv.innerHTML = getTranslation(item.deskripsiHtmlKey);
-                details.appendChild(summary);
-                details.appendChild(contentDiv);
-                return details;
-            },
-            openChangePasswordModal: function (username, isWeak) {
-                const password = DOMElements.passwordField ? DOMElements.passwordField.value : '';
-                window.location.href = 'change-password.html?user=' + encodeURIComponent(username) +
-                    (isWeak ? '&weak=true' : '') +
-                    (password ? '&oldpass=' + encodeURIComponent(password) : '');
-            }
-        };
-
-        // Listen for success message from change-password iframe
-        window.addEventListener('message', function (event) {
-            if (event.data && typeof event.data === 'object' && event.data.type === 'password_changed_success') {
-                ModalManager.close(DOMElements.modalOverlay);
-
-                // Auto-fill the new password
-                DOMElements.passwordField.value = event.data.newPassword;
-
-                if (DOMElements.mikrotikErrorContainer) {
-                    DOMElements.mikrotikErrorContainer.style.display = 'block';
-                    DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message success';
-                    DOMElements.mikrotikFriendlyError.textContent = 'Password berhasil diganti. Sedang mengarahkan ke internet...';
-                }
-
-                // Trigger login automatically
-                setTimeout(() => {
-                    LoginFormHandler.submitChap ? LoginFormHandler.submitChap() : DOMElements.manualLoginForm.submit();
-                }, 800);
-            } else if (event.data === 'password_changed_success') {
-                // Fallback for older string message
-                ModalManager.close(DOMElements.modalOverlay);
-                DOMElements.passwordField.value = '';
-                DOMElements.passwordField.focus();
-                if (DOMElements.mikrotikErrorContainer) {
-                    DOMElements.mikrotikErrorContainer.style.display = 'block';
-                    DOMElements.mikrotikErrorContainer.className = 'mikrotik-error-message success';
-                    DOMElements.mikrotikFriendlyError.textContent = 'Password berhasil diganti. Silakan login dengan password baru.';
-                }
-            }
-        });
-
-        // --- 6. EVENT LISTENERS & INITIALIZATION ---
-        document.addEventListener('DOMContentLoaded', () => {
-            setLanguage(currentLanguage);
-
-            const errorContainer = DOMElements.mikrotikErrorContainer;
-            const technicalErrorText = DOMElements.mikrotikTechnicalError?.textContent.trim();
-            const placeholderPattern = /^\$\(if error\)\$\(error\)\$\(endif\)$/i;
-            const mikrotikErrorType = classifyMikrotikError(technicalErrorText);
-
-            if (technicalErrorText && !placeholderPattern.test(technicalErrorText)) {
-                const errLower = technicalErrorText.toLowerCase();
-                // [SECURITY] Detect password-change-required signal from RADIUS
-                if (mikrotikErrorType === 'password_change') {
-                    // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-                    // CHANGE  : Added passing of entered password as oldpass parameter to change-password.html on password-expired error redirection
-                    // REASON  : Autofill and lock the old password field in change password page for improved UX
-                    // IMPACT  : hotspot login error redirection flow
-                    // REF     : none
-                    const fallbackUser = '$(username)';
-                    const inputUser = DOMElements.usernameField?.value.trim();
-                    const finalUser = inputUser || fallbackUser;
-                    const inputPass = DOMElements.passwordField?.value || '';
-                    window.location.href = 'change-password.html?user=' + encodeURIComponent(finalUser) +
-                        (inputPass ? '&oldpass=' + encodeURIComponent(inputPass) : '');
-                } else if (mikrotikErrorType === 'invalid_login' || errLower.includes('invalid username or password')) {
-                    DOMElements.mikrotikFriendlyError.textContent = getTranslation('mikrotikInvalidLogin');
-                    DOMElements.mikrotikFriendlyError.dataset.errorKey = 'mikrotikInvalidLogin';
-                    errorContainer.className = 'mikrotik-error-message visible';
-                    LoginTimeoutManager.recordFailedAttempt();
-                } else if (mikrotikErrorType === 'radius_unavailable') {
-                    LoginTimeoutManager.clearAttempts();
-                    DOMElements.mikrotikFriendlyError.textContent = getTranslation('radiusUnavailable');
-                    DOMElements.mikrotikFriendlyError.dataset.errorKey = 'radiusUnavailable';
-                    errorContainer.className = 'mikrotik-error-message warning visible';
-                } else {
-                    DOMElements.mikrotikFriendlyError.textContent = getTranslation('mikrotikGenericError');
-                    DOMElements.mikrotikFriendlyError.dataset.errorKey = 'mikrotikGenericError';
-                    errorContainer.className = 'mikrotik-error-message visible';
-                }
-                errorContainer.classList.add('visible');
-            } else {
-                LoginTimeoutManager.clearAttempts();
-            }
-            LoginTimeoutManager.updateUI();
-
-            consumePendingLogin();
-
-            // Language Switcher Events
-            DOMElements.langIdButton.addEventListener('click', () => setLanguage('id'));
-            DOMElements.langEnButton.addEventListener('click', () => setLanguage('en'));
-
-            // Login Form Events
-            DOMElements.manualLoginForm?.addEventListener('submit', (e) => LoginFormHandler.submitManual(e));
-            DOMElements.passwordToggleBtn?.addEventListener('click', LoginFormHandler.togglePasswordVisibility);
-            DOMElements.guestLoginBtn?.addEventListener('click', () => LoginFormHandler.handleGuest());
-
-            // Input Validation Events
-            DOMElements.usernameField?.addEventListener('input', () => clearClientValidationError(DOMElements.usernameField, DOMElements.usernameError));
-            DOMElements.passwordField?.addEventListener('input', () => clearClientValidationError(DOMElements.passwordField, DOMElements.passwordError));
-
-            // Modal Events
-            const standardModalTriggers = [
-                { link: DOMElements.termsLink, title: 'termsTitle', data: 'ketentuan' },
-                { link: DOMElements.guideLink, title: 'guideTitle', data: 'panduan' },
-                { link: document.getElementById('forgotPassLink'), title: 'forgotPassTitle', data: 'forgotPassDescHTML' },
-            ];
-            standardModalTriggers.forEach(t => {
-                t.link?.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    if (typeof t.data === 'string' && t.data.includes('HTML')) {
-                        // Handle direct HTML content
-                        DOMElements.modalTitle.innerHTML = getTranslation(t.title);
-                        DOMElements.modalListContainer.innerHTML = getTranslation(t.data);
-                        ModalManager.open(DOMElements.modalOverlay);
-                    } else {
-                        ModalManager.openInfoModal(t.title, t.data);
-                    }
-                });
-            });
-
-            const modal = DOMElements.modalOverlay;
-            modal.addEventListener('click', (e) => { if (e.target === modal) ModalManager.close(modal); });
-            DOMElements.modalCloseIcon?.addEventListener('click', () => ModalManager.close(modal));
-            DOMElements.modalCloseBtn?.addEventListener('click', () => ModalManager.close(modal));
-
-            // Global Keyboard Events
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && modal.classList.contains('active')) {
-                    ModalManager.close(modal);
-                }
-            });
-        });
-    </script>
+  </div>
+
+
+  <div class="modal-backdrop" id="forgotModal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+    <div class="modal" role="document">
+      <header><h2 id="forgotTitle">Lupa Password?</h2><button type="button" class="modal-close" data-modal-close aria-label="Tutup">×</button></header>
+      <div class="modal-body">
+        <p>Jika masih mengetahui password lama, gunakan halaman ganti password. Jika benar-benar lupa password, reset akun harus dibantu oleh UPA TIK/ICT.</p>
+        <div class="support-box">
+          <strong>Sertakan informasi berikut saat menghubungi ICT:</strong>
+          <ul>
+            <li>NIM, NIK, NIP, atau username.</li>
+            <li>Nama lengkap.</li>
+            <li>Jenis peropsional: angkat dan sistem operasi.</li>
+            <li>Lokasi di area kampus.</li>
+            <li>Screenshot pesan error jika ada.</li>
+          </ul>
+        </div>
+        <div class="modal-actions">
+          <a class="btn btn-secondary" href="change-password.html">Ganti password</a>
+          <a class="btn btn-whatsapp" href="https://wa.me/6285250512228?text=Halo%20UPA%20TIK%20Politala%2C%20saya%20membutuhkan%20bantuan%20reset%20password%20hotspot.%0A%0ANIM%2FNIK%2FNIP%3A%20%0ANama%3A%20%0APeropsional: angkat%3A%20%0ALokasi%3A%20%0AKendala%3A%20" target="_blank" rel="noopener noreferrer">WhatsApp ICT</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="termsModal" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+    <div class="modal" role="document">
+      <header><h2 id="termsTitle">Syarat & Ketentuan</h2><button type="button" class="modal-close" data-modal-close aria-label="Tutup">×</button></header>
+      <div class="modal-body">
+        <h3>Penggunaan akun</h3>
+        <p>Akun jaringan hanya boleh digunakan oleh pemilik akun. Pengguna bertanggung jawab menjaga kerahasiaan username dan password.</p>
+        <h3>Aktivitas yang dilarang</h3>
+        <p>Dilarang menyalahgunakan jaringan untuk akses ilegal, pemindaian tanpa izin, penyebaran malware, pelanggaran hak cipta, atau aktivitas lain yang melanggar kebijakan institusi dan hukum yang berlaku.</p>
+        <h3>Pencatatan aktivitas</h3>
+        <p>Aktivitas koneksi dapat dicatat untuk kebutuhan keamanan, audit, pemeliharaan layanan, dan penanganan insiden.</p>
+        <h3>Pembatasan layanan</h3>
+        <p>Institusi dapat membatasi bandwidth, durasi sesi, akses tamu, atau menonaktifkan akses jika ditemukan pelanggaran atau risiko keamanan.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="md5.js"></script>
+  <script>
+    window.PORTAL_CONFIG = {
+      publicBase: 'https://acc.politala.ac.id/api/public/portal',
+      enableGuestRegistration: true,
+      enableForcedPasswordChange: true,
+      userCheckEndpoint: 'https://acc.politala.ac.id/api/public/portal/user/check',
+      guestEndpoint: 'https://acc.politala.ac.id/api/public/portal/guest/register-mac',
+      passwordChangeEndpoint: 'https://acc.politala.ac.id/api/public/portal/password/change',
+      userCheckFailMode: 'block',
+      requestTimeoutMs: 3500,
+      passwordChangeTimeoutMs: 7000
+    };
+    // [2026-06-02] randyhartonosetiawan23@mhs.politala.ac.id
+    // CHANGE  : Fix MT_CONTEXT MikroTik template variables.
+    // REASON  : $(mac-esc) and $(identity-esc) are not valid RouterOS hotspot variables and are never replaced by the router.
+    //           portal.js detects unreplaced $(...) literals and treats ctx.mac as empty, blocking guest login entirely.
+    // IMPACT  : handleGuestLogin() in portal.js - unblocks guest MAC auto-registration.
+    // REF     : RouterOS /ip/hotspot/walled-garden; MikroTik hotspot template variables reference.
+    window.MT_CONTEXT = {
+      dst: '$(link-orig-esc)',
+      mac: '$(mac-address)',
+      ip: '$(ip)',
+      identity: '$(identity)'
+    };
+  </script>
+  <script src="js/portal.js?v=20260602-finalrule"></script>
 </body>
-
 </html>

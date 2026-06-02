@@ -96,7 +96,15 @@ async def ensure_extensions() -> None:
             await conn.execute(
                 text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;")
             )
-        logger.info("✅ Extensions verified (timescaledb).")
+            # [2026-06-02] Codex
+            # CHANGE  : Enable pg_stat_statements during bootstrap for live query profiling in DEV.
+            # REASON  : Best-practice stabilization needs query-level evidence for the remaining write-path bottlenecks.
+            # IMPACT  : Postgres observability for device_status, radacct, traffic_dns_logs, and SNMP catalog reads.
+            # REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+            await conn.execute(
+                text("CREATE EXTENSION IF NOT EXISTS pg_stat_statements;")
+            )
+        logger.info("✅ Extensions verified (timescaledb, pg_stat_statements).")
     except Exception as exc:  # noqa: BLE001
         logger.warning(
             "⚠️  Could not create extensions (may need superuser): %s", exc

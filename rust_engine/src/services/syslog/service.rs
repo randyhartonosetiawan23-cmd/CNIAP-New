@@ -5,7 +5,7 @@
 
 use chrono::Utc;
 use regex::Regex;
-use sqlx::{Pool, Postgres, postgres::PgPoolOptions};
+use sqlx::{Pool, Postgres};
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
 use tracing::{debug, error, info};
@@ -20,17 +20,12 @@ pub struct SyslogService {
 }
 
 impl SyslogService {
-    /// Create a new Syslog service with a fresh DB pool
-    pub async fn new(db_url: &str, port: u16) -> anyhow::Result<Self> {
-        let pool = PgPoolOptions::new()
-            .max_connections(5)
-            .connect(db_url)
-            .await?;
-
-        Ok(Self {
+    /// Reuse an existing pool to avoid a separate connection manager during collector startup.
+    pub fn from_pool(pool: Pool<Postgres>, port: u16) -> Self {
+        Self {
             db_pool: pool,
             bind_address: format!("0.0.0.0:{}", port),
-        })
+        }
     }
 
     pub async fn start(&self) -> anyhow::Result<()> {
@@ -145,8 +140,13 @@ impl SyslogService {
 
     /// Consumes logs from channel and writes to DB in batches
     async fn batch_writer(pool: Pool<Postgres>, mut rx: mpsc::Receiver<DNSLog>) {
-        let mut batch = Vec::with_capacity(100);
-        let batch_size = 100;
+        // [2026-06-02] Codex
+        // CHANGE  : Reduce DNS batch size and flush cadence to shorten each write transaction.
+        // REASON  : Large multi-row inserts were holding the syslog pool for several seconds under load.
+        // IMPACT  : traffic_dns_logs inserts complete in smaller units and release the dedicated pool sooner.
+        // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+        let mut batch = Vec::with_capacity(50);
+        let batch_size = 50;
         let mut interval = tokio::time::interval(tokio::time::Duration::from_secs(5));
 
         loop {

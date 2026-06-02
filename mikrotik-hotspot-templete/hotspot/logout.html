@@ -1,189 +1,32 @@
 <!DOCTYPE html>
-
 <html lang="id">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta http-equiv="pragma" content="no-cache">
-    <meta http-equiv="expires" content="-1">
-    <title data-translate="logoutPageTitle">Hotspot Politala - Koneksi Terputus</title>
-    <link rel="icon" href="logo.png" />
-    <link rel="stylesheet" href="css/shared.css" />
-
+  <meta charset="utf-8">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta http-equiv="expires" content="-1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Logout Hotspot</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="stylesheet" href="css/portal.css?v=20260602-finalrule">
 </head>
-
 <body>
-
-    <div class="language-switcher" role="group" aria-label="Pilih Bahasa">
-        <button id="lang-id" class="active-lang" aria-pressed="true" title="Ganti ke Bahasa Indonesia">ID</button>
-        <button id="lang-en" aria-pressed="false" title="Switch to English">EN</button>
-    </div>
-
-    <div class="container">
-        <main class="logout-container" role="main" style="animation: fadeUp 0.4s ease-out;">
-            <div class="brand">
-                <img src="logo.png" alt="Logo Politala">
-            </div>
-
-            <h1 data-translate="loggedOutTitle">Koneksi Terputus</h1>
-            <p class="subtitle" data-translate="loggedOutSubtitle">Anda telah keluar dari jaringan hotspot Politala.</p>
-
-            <div class="session-summary">
-                <ul>
-                    <li>
-                        <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                            </svg>
-                        </div>
-                        <div class="summary-content">
-                            <span class="label" data-translate="usernameLabel">Nama Pengguna</span>
-                            <span class="value">$(username)</span>
-                        </div>
-                    </li>
-
-                    <li>
-                        <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                        </div>
-                        <div class="summary-content">
-                            <span class="label" data-translate="sessionDurationLabel">Durasi Koneksi</span>
-                            <span class="value">$(uptime)</span>
-                        </div>
-                    </li>
-
-                    <li>
-                        <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M3.75 12.75h16.5m-16.5 3.75h16.5M3.75 6.75h16.5m-16.5 9.75h16.5" />
-                            </svg>
-                        </div>
-                        <div class="summary-content">
-                            <span class="label" data-translate="dataUsedLabel">Kuota Terpakai</span>
-                            <span class="value">$(bytes-in-nice) (Download) / $(bytes-out-nice) (Upload)</span>
-                        </div>
-                    </li>
-                </ul>
-            </div>
-
-            <form name="login" onsubmit="return openLogin()">
-                <button type="submit" class="btn-login" data-translate="loginAgainBtn">Hubungkan Kembali</button>
-            </form>
-        </main>
-
-        <footer role="contentinfo" style="margin-top: 2rem; text-align: center;">
-            <p style="font-size: 0.85rem; color: var(--politala-text-medium);"><span data-translate="footerText">© 2026
-                    ICT Politeknik Negeri Tanah Laut</span></p>
-        </footer>
-    </div>
-
-    <a href="https://wa.me/6285250512228" id="helpdeskFab" class="helpdesk-fab" target="_blank"
-        rel="noopener noreferrer">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-            <path d="M8 12h.01" />
-            <path d="M12 12h.01" />
-            <path d="M16 12h.01" />
-        </svg>
-        <span id="helpdeskText" class="helpdesk-fab-text">Bantuan ICT</span>
-    </a>
-
-    <script>
-        function openLogin() {
-            window.location.href = '$(link-login)';
-            return false;
-        }
-
-        const translations = {
-            id: {
-                logoutPageTitle: "Hotspot Politala - Koneksi Terputus",
-                loggedOutTitle: "Koneksi Terputus",
-                loggedOutSubtitle: "Anda telah keluar dari jaringan hotspot Politala.",
-                usernameLabel: "Nama Pengguna",
-                sessionDurationLabel: "Durasi Koneksi",
-                dataUsedLabel: "Kuota Terpakai",
-                loginAgainBtn: "Hubungkan Kembali",
-                footerText: "© 2026 UPA TIK Politeknik Negeri Tanah Laut",
-                helpdeskText: "Bantuan UPA TIK",
-                helpdeskMsg: "Halo UPA TIK Politala, saya butuh bantuan terkait Hotspot saya (Logout). User: $(username)"
-            },
-            en: {
-                logoutPageTitle: "Hotspot Politala - Disconnected",
-                loggedOutTitle: "Disconnected",
-                loggedOutSubtitle: "You have disconnected from the Politala hotspot network.",
-                usernameLabel: "Username",
-                sessionDurationLabel: "Connection Duration",
-                dataUsedLabel: "Data Used",
-                loginAgainBtn: "Reconnect",
-                footerText: "© 2026 UPA TIK Politeknik Negeri Tanah Laut",
-                helpdeskText: "UPA TIK Helpdesk",
-                helpdeskMsg: "Hello UPA TIK Politala, I need assistance with the Hotspot (Logged out). User: $(username)"
-            }
-        };
-
-        function setLanguage(lang) {
-            localStorage.setItem('preferredLanguage', lang);
-
-            // Toggle active classes on switcher buttons
-            const btnId = document.getElementById('lang-id');
-            const btnEn = document.getElementById('lang-en');
-            if (btnId && btnEn) {
-                if (lang === 'id') {
-                    btnId.classList.add('active-lang');
-                    btnId.setAttribute('aria-pressed', 'true');
-                    btnEn.classList.remove('active-lang');
-                    btnEn.setAttribute('aria-pressed', 'false');
-                } else {
-                    btnEn.classList.add('active-lang');
-                    btnEn.setAttribute('aria-pressed', 'true');
-                    btnId.classList.remove('active-lang');
-                    btnId.setAttribute('aria-pressed', 'false');
-                }
-            }
-
-            const current = translations[lang] || translations.id;
-
-            // Translate document title
-            document.title = current.logoutPageTitle;
-
-            // Translate DOM elements with data-translate attribute
-            document.querySelectorAll('[data-translate]').forEach(elem => {
-                const key = elem.getAttribute('data-translate');
-                if (current[key]) {
-                    elem.textContent = current[key];
-                }
-            });
-
-            // Update Helpdesk link
-            const helpdeskFab = document.getElementById('helpdeskFab');
-            const helpdeskText = document.getElementById('helpdeskText');
-            if (helpdeskFab && helpdeskText) {
-                helpdeskText.innerText = current.helpdeskText;
-                helpdeskFab.href = `https://wa.me/6285250512228?text=${encodeURIComponent(current.helpdeskMsg)}`;
-                helpdeskFab.title = current.helpdeskText;
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            const lang = localStorage.getItem('preferredLanguage') || 'id';
-            setLanguage(lang);
-
-            const btnId = document.getElementById('lang-id');
-            const btnEn = document.getElementById('lang-en');
-            if (btnId) btnId.addEventListener('click', () => setLanguage('id'));
-            if (btnEn) btnEn.addEventListener('click', () => setLanguage('en'));
-        });
-    </script>
+  <main class="simple-page">
+    <section class="simple-card" aria-labelledby="logoutTitle">
+      <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut">
+      <h1 id="logoutTitle">Sesi telah berakhir</h1>
+      <p>Perangkat telah logout dari jaringan hotspot.</p>
+      <div class="stat-grid">
+        <div class="stat"><span>Username</span><strong data-mt-value="$(username-esc)">—</strong></div>
+        <div class="stat"><span>Waktu sesi</span><strong data-mt-value="$(uptime-esc)">—</strong></div>
+        <div class="stat"><span>Total upload</span><strong data-mt-value="$(bytes-in-nice-esc)">—</strong></div>
+        <div class="stat"><span>Total download</span><strong data-mt-value="$(bytes-out-nice-esc)">—</strong></div>
+      </div>
+      <p><a class="btn btn-primary" href="$(link-login-only)">Login kembali</a></p>
+    </section>
+  </main>
+  <script src="js/portal.js?v=20260602-finalrule"></script>
 </body>
-
 </html>

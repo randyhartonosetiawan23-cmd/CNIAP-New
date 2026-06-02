@@ -1,134 +1,25 @@
 <!DOCTYPE html>
-
 <html lang="id">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta http-equiv="pragma" content="no-cache">
-    <meta http-equiv="expires" content="-1">
-
-    <title>Hotspot Politala - Terjadi Kesalahan</title>
-    <link rel="icon" href="logo.png">
-    <link rel="stylesheet" href="css/shared.css" />
+  <meta charset="utf-8">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta http-equiv="expires" content="-1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Kesalahan Hotspot</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="stylesheet" href="css/portal.css">
 </head>
-
-<body class="error-page">
-    <div class="container">
-        <!-- 2026-05-21 · CHANGE · polish hotspot error page structure · REASON · generic error view was oversized and unclear on mobile · IMPACT · clearer status, bounded details, and direct recovery actions · REF · mikrotik-hotspot-template-mobile-error-ux -->
-        <main class="card error-page-card" aria-labelledby="err-title">
-            <div class="brand">
-                <img src="logo.png" alt="Logo Politala">
-            </div>
-            <div id="err-status" class="error-status">Gangguan Hotspot</div>
-            <h1 id="err-title">Terjadi Kesalahan</h1>
-            <p class="subtitle" id="err-subtitle">Autentikasi gagal. Silakan periksa koneksi atau coba kembali.</p>
-
-            <div class="error-box">
-                <p id="err-friendly">Koneksi ke hotspot tidak dapat diselesaikan.</p>
-                <details>
-                    <summary>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10" />
-                            <line x1="12" y1="16" x2="12" y2="12" />
-                            <line x1="12" y1="8" x2="12.01" y2="8" />
-                        </svg>
-                        <span>Detail teknis dari MikroTik</span>
-                    </summary>
-                    <div class="raw">$(error)</div>
-                </details>
-            </div>
-
-            <div class="error-actions">
-                <a href="$(link-login)" class="btn">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M19 12H5M12 19l-7-7 7-7" />
-                    </svg>
-                    Kembali ke Login
-                </a>
-                <a href="https://wa.me/6285250512228" id="inlineHelpdeskLink" class="error-help-link" target="_blank"
-                    rel="noopener noreferrer">Hubungi UPA TIK</a>
-            </div>
-        </main>
-    </div>
-
-    <a href="https://wa.me/6285250512228" id="helpdeskFab" class="helpdesk-fab error-helpdesk" target="_blank"
-        rel="noopener noreferrer">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-            <path d="M8 12h.01" />
-            <path d="M12 12h.01" />
-            <path d="M16 12h.01" />
-        </svg>
-        <span id="helpdeskText" class="helpdesk-fab-text">Bantuan ICT</span>
-    </a>
-
-    <script>
-        (function () {
-            var raw = '$(error)';
-            var title = document.getElementById('err-title');
-            var subtitle = document.getElementById('err-subtitle');
-            var friendly = document.getElementById('err-friendly');
-            var status = document.getElementById('err-status');
-
-            var errorMap = {
-                'invalid username or password': { t: 'Kredensial Tidak Valid', s: 'Username atau password yang Anda masukkan salah.', f: 'Periksa username (NIM/NIP) dan password Anda, lalu coba lagi.', k: 'Login Ditolak' },
-                'invalid username': { t: 'Username Tidak Valid', s: 'Akun tidak dikenali oleh sistem autentikasi.', f: 'Periksa penulisan username atau hubungi UPA TIK Politala.', k: 'Login Ditolak' },
-                'invalid password': { t: 'Password Tidak Valid', s: 'Password tidak cocok dengan akun Anda.', f: 'Gunakan password terbaru, atau hubungi UPA TIK Politala jika masih gagal.', k: 'Login Ditolak' },
-                'no more sessions': { t: 'Batas Sesi Perangkat', s: 'Profil Anda tidak mengizinkan sesi tambahan.', f: 'Putuskan sesi di perangkat lain lalu coba lagi.', k: 'Batas Sesi' },
-                'user is disabled': { t: 'Akun Dinonaktifkan', s: 'Akun ini tidak diizinkan untuk login saat ini.', f: 'Hubungi UPA TIK Politala untuk aktivasi kembali.', k: 'Akun Tidak Aktif' },
-                'mac': { t: 'Perangkat Tidak Diizinkan', s: 'Alamat MAC Anda tidak cocok dengan kebijakan akses.', f: 'Gunakan perangkat yang terdaftar atau hubungi UPA TIK Politala.', k: 'Perangkat Ditolak' },
-                'simultaneous': { t: 'Login Bersamaan', s: 'Terlalu banyak sesi aktif untuk akun ini.', f: 'Logout dari perangkat lain atau tunggu sesi lama berakhir.', k: 'Batas Sesi' },
-                'radius': { t: 'Server Autentikasi Tidak Merespons', s: 'Server RADIUS tidak dapat dihubungi saat ini.', f: 'Coba beberapa saat lagi atau hubungi UPA TIK Politala jika masalah berlanjut.', k: 'RADIUS Timeout', v: 'warning-state' },
-                'session limit': { t: 'Batas Sesi Tercapai', s: 'Anda telah mencapai jumlah maksimum sesi aktif.', f: 'Logout dari perangkat lain, lalu coba login kembali.', k: 'Batas Sesi' },
-                'uptime limit': { t: 'Batas Waktu Tercapai', s: 'Kuota waktu penggunaan Anda telah habis.', f: 'Hubungi UPA TIK Politala untuk memperpanjang akses.', k: 'Kuota Waktu' },
-                'traffic limit': { t: 'Kuota Data Habis', s: 'Batas pemakaian data Anda telah tercapai.', f: 'Hubungi UPA TIK Politala untuk informasi lebih lanjut.', k: 'Kuota Data' },
-                'not logged in': { t: 'Sesi Tidak Ditemukan', s: 'Anda belum login atau sesi telah berakhir.', f: 'Silakan login kembali dari halaman utama.', k: 'Sesi Berakhir' },
-                'ippool': { t: 'Alamat IP Tidak Tersedia', s: 'Semua alamat IP sedang digunakan.', f: 'Coba lagi dalam beberapa menit.', k: 'IP Pool Penuh', v: 'warning-state' },
-                'shutting down': { t: 'Layanan Sedang Dimatikan', s: 'Hotspot sedang dalam pemeliharaan.', f: 'Coba lagi nanti.', k: 'Pemeliharaan', v: 'warning-state' },
-                'access denied': { t: 'Akses Ditolak', s: 'Autentikasi ditolak oleh kebijakan jaringan.', f: 'Hubungi UPA TIK Politala dengan kode error di bawah.', k: 'Akses Ditolak' }
-            };
-
-            if (raw && raw.indexOf('$(') === -1) {
-                var rLow = raw.toLowerCase();
-                for (var key in errorMap) {
-                    if (rLow.indexOf(key) !== -1) {
-                        var m = errorMap[key];
-                        title.textContent = m.t;
-                        subtitle.textContent = m.s;
-                        friendly.textContent = m.f;
-                        status.textContent = m.k || 'Gangguan Hotspot';
-                        document.body.classList.add(m.v || 'error-state');
-                        break;
-                    }
-                }
-            }
-
-            // Language-aware Helpdesk
-            const lang = localStorage.getItem('preferredLanguage') || 'id';
-            const helpdeskFab = document.getElementById('helpdeskFab');
-            const inlineHelpdeskLink = document.getElementById('inlineHelpdeskLink');
-            const helpdeskText = document.getElementById('helpdeskText');
-
-            const messages = {
-                id: { text: "Bantuan UPA TIK", msg: "Halo UPA TIK Politala, saya butuh bantuan karena error Hotspot: " },
-                en: { text: "UPA TIK Helpdesk", msg: "Hello UPA TIK Politala, I need assistance with Hotspot error: " }
-            };
-            const current = messages[lang] || messages.id;
-
-            if (helpdeskFab && helpdeskText) {
-                helpdeskText.innerText = current.text;
-                helpdeskFab.href = `https://wa.me/6285250512228?text=${encodeURIComponent(current.msg + raw)}`;
-                helpdeskFab.title = current.text;
-            }
-            if (inlineHelpdeskLink) {
-                inlineHelpdeskLink.href = `https://wa.me/6285250512228?text=${encodeURIComponent(current.msg + raw)}`;
-            }
-        })();
-    </script>
+<body>
+  <main class="simple-page">
+    <section class="simple-card" role="alert" aria-labelledby="errorTitle">
+      <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut">
+      <h1 id="errorTitle">Layanan belum dapat diproses</h1>
+      <p>Terjadi kendala pada layanan hotspot. Muat ulang halaman atau hubungi Tim ICT jika masalah berulang.</p>
+      <p><a class="btn btn-primary" href="login.html">Kembali ke login</a></p>
+    </section>
+  </main>
 </body>
-
 </html>

@@ -1,379 +1,41 @@
 <!DOCTYPE html>
-
 <html lang="id">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta http-equiv="pragma" content="no-cache">
-    <meta http-equiv="expires" content="-1">
-    $(if refresh-timeout)
-    <meta http-equiv="refresh" content="$(refresh-timeout-secs)">
-    $(endif)
-    <title data-translate="statusPageTitle">Hotspot Politala - Status Koneksi</title>
-    <link rel="icon" href="logo.png" />
-    <!-- [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-         CHANGE  : Removed preconnect to local IP
-         REASON  : Routing API solely through domain acc.politala.ac.id
-         IMPACT  : hotspot templates network connectivity
-         REF     : none -->
-    <link rel="preconnect" href="https://acc.politala.ac.id" />
-    <!-- [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-         CHANGE  : Added dns-prefetch for acc.politala.ac.id
-         REASON  : Further optimize connection setup time on older client browsers
-         IMPACT  : hotspot templates network connectivity
-         REF     : none -->
-    <link rel="dns-prefetch" href="https://acc.politala.ac.id" />
-    <link rel="stylesheet" href="css/shared.css" />
-
+  <meta charset="utf-8">
+  <meta http-equiv="refresh" content="60">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta http-equiv="expires" content="-1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Status Hotspot</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="stylesheet" href="css/portal.css?v=20260602-finalrule">
 </head>
-
-<body $(if advert-pending=='yes' ) onload="openAdvert()" $(endif)>
-
-
-    <span id="currentUser" style="display:none;">$(username)</span>
-
-    <div class="language-switcher" role="group" aria-label="Pilih Bahasa">
-        <button id="lang-id" class="active-lang" aria-pressed="true" title="Ganti ke Bahasa Indonesia">ID</button>
-        <button id="lang-en" aria-pressed="false" title="Switch to English">EN</button>
-    </div>
-
-    <div class="container">
-        <main class="status-container" role="main" style="animation: fadeUp 0.4s ease-out;">
-            <div class="brand">
-                <img src="logo.png" alt="Logo Politala">
-            </div>
-
-            <h1 data-translate="statusActiveTitle">Koneksi Aktif</h1>
-
-            <p class="subtitle" id="session-subtitle">
-                $(if login-by != 'mac')
-                <span data-translate="loginAs" data-user="$(username)">Masuk sebagai
-                    <strong>$(username)</strong>.</span>
-                $(else)
-                <span data-translate="macConnected">Perangkat Anda telah terhubung ke jaringan.</span>
-                $(endif)
-            </p>
-
-            $(if blocked == 'yes')
-            <div class="advert-notice">
-                <div class="summary-icon" style="color: var(--politala-danger-text); margin-top:0;">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd"
-                            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z"
-                            clip-rule="evenodd" />
-                    </svg>
-                </div>
-                <span data-translate="advertText">Koneksi Anda terbatas. Silakan <a href="$(link-advert)"
-                        target="hotspot_advert">lihat iklan</a> untuk melanjutkan.</span>
-            </div>
-            $(endif)
-
-            <div class="session-summary">
-                <ul>
-                    <li>
-                        <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                            </svg>
-                        </div>
-                        <div class="summary-content">
-                            <span class="label" data-translate="profileLabel">Nama Pengguna</span>
-                            <span class="value">$(username)</span>
-                        </div>
-                    </li>
-
-                    <li>
-                        <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                        </div>
-                        <div class="summary-content">
-                            $(if session-time-left)
-                            <span class="label" data-translate="timeLeftLabel">Sisa Waktu</span>
-                            <span class="value">$(session-time-left)</span>
-                            $(else)
-                            <span class="label" data-translate="uptimeLabel">Durasi Terhubung</span>
-                            <span class="value">$(uptime)</span>
-                            $(endif)
-                        </div>
-                    </li>
-
-                    <li>
-                        <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M3.75 12.75h16.5m-16.5 3.75h16.5M3.75 6.75h16.5m-16.5 9.75h16.5" />
-                            </svg>
-                        </div>
-                        <div class="summary-content">
-                            <span class="label" data-translate="dataUsedLabel">Kuota Terpakai</span>
-                            <span class="value">$(bytes-out-nice) (Upload) / $(bytes-in-nice) (Download)</span>
-                        </div>
-                    </li>
-
-                    <li>
-                        <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
-                            </svg>
-                        </div>
-                        <div class="summary-content">
-                            <span class="label" data-translate="ipLabel">Alamat IP</span>
-                            <span class="value">$(ip)</span>
-                        </div>
-                    </li>
-
-                    <li>
-                        <div class="summary-icon" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
-                            </svg>
-                        </div>
-                        <div class="summary-content">
-                            <span class="label" data-translate="activeDevicesLabel">Perangkat Aktif</span>
-                            <span class="value" id="activeDevicesValue">-</span>
-                        </div>
-                    </li>
-                </ul>
-            </div>
-
-            $(if login-by-mac != 'yes')
-            <form name="logout" onsubmit="return openLogout()">
-                <button type="submit" class="btn-logout" data-translate="logoutBtn">Putuskan Koneksi</button>
-            </form>
-            $(endif)
-        </main>
-
-        <footer role="contentinfo" style="margin-top: 2rem; text-align: center;">
-
-            <p style="font-size: 0.85rem; color: var(--politala-text-medium);"><span data-translate="footerText">© 2026
-                    ICT Politeknik Negeri Tanah Laut</span></p>
-        </footer>
-    </div>
-
-    <a href="https://wa.me/6285250512228" id="helpdeskFab" class="helpdesk-fab" target="_blank"
-        rel="noopener noreferrer">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-            <path d="M8 12h.01" />
-            <path d="M12 12h.01" />
-            <path d="M16 12h.01" />
-        </svg>
-        <span id="helpdeskText" class="helpdesk-fab-text">Bantuan ICT</span>
-    </a>
-
-    <script>
-        // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
-        // CHANGE  : Removed local IP fallback in apiBase and pointed all requests to acc.politala.ac.id
-        // REASON  : Direct IP access bypasses SSL and causes captive portal routing/access issues.
-        // IMPACT  : hotspot templates API requests
-        // REF     : none
-        const systemConfig = {
-            publicBase: 'https://acc.politala.ac.id/api/public/portal',
-            get apiBase() {
-                return this.publicBase;
-            }
-        };
-
-        function startKeepalive() {
-            var keepaliveUrl = '$(link-status-keepalive)';
-            if (keepaliveUrl && keepaliveUrl.indexOf('$(') === -1) {
-                setInterval(function () {
-                    var xhr = new XMLHttpRequest();
-                    xhr.open('GET', keepaliveUrl, true);
-                    xhr.send();
-                }, 180000);
-            }
-        }
-
-        function openLogout() {
-
-            var target = 'logout';
-            try {
-                var original = '$(link-logout)';
-                if (original && original.indexOf('http') === 0) {
-                    var urlObj = new URL(original);
-                    target = window.location.protocol + '//' + window.location.host + urlObj.pathname + urlObj.search;
-                }
-            } catch (e) {
-                target = 'logout';
-            }
-            window.location.href = target;
-            return false;
-        }
-
-        function openAdvert() {
-            var isPending = '$(if advert-pending == "yes")yes$(else)no$(endif)';
-            if (isPending === 'yes') {
-                window.open('$(link-advert)', 'hotspot_advert', 'toolbar=0,location=0,status=0,scrollbars=0,resizable=1,width=800,height=600');
-            }
-        }
-
-        const translations = {
-            id: {
-                statusPageTitle: "Hotspot Politala - Status Koneksi",
-                statusActiveTitle: "Koneksi Aktif",
-                loginAs: "Masuk sebagai {user}.",
-                macConnected: "Perangkat Anda telah terhubung ke jaringan.",
-                profileLabel: "Nama Pengguna",
-                dataUsedLabel: "Kuota Terpakai",
-                timeLeftLabel: "Sisa Waktu",
-                uptimeLabel: "Durasi Terhubung",
-                ipLabel: "Alamat IP",
-                activeDevicesLabel: "Perangkat Aktif",
-                splitSpeedLabel: "Limit Kecepatan",
-                logoutBtn: "Putuskan Koneksi",
-                footerText: "© 2026 UPA TIK Politeknik Negeri Tanah Laut",
-                helpdeskText: "Bantuan UPA TIK",
-                helpdeskMsg: "Halo UPA TIK Politala, saya butuh bantuan terkait sesi Hotspot saya. User: ",
-                advertText: "Koneksi Anda terbatas. Silakan {link} untuk melanjutkan.",
-                advertLinkText: "lihat iklan",
-                guestBadge: " 🌐 Tamu"
-            },
-            en: {
-                statusPageTitle: "Hotspot Politala - Connection Status",
-                statusActiveTitle: "Connection Active",
-                loginAs: "Logged in as {user}.",
-                macConnected: "Your device is connected to the network.",
-                profileLabel: "Username",
-                dataUsedLabel: "Data Used",
-                timeLeftLabel: "Time Remaining",
-                uptimeLabel: "Uptime",
-                ipLabel: "IP Address",
-                activeDevicesLabel: "Active Devices",
-                splitSpeedLabel: "Bandwidth Limit",
-                logoutBtn: "Disconnect",
-                footerText: "© 2026 UPA TIK Politeknik Negeri Tanah Laut",
-                helpdeskText: "UPA TIK Helpdesk",
-                helpdeskMsg: "Hello UPA TIK Politala, I need assistance with my Hotspot session. User: ",
-                advertText: "Your connection is limited. Please {link} to continue.",
-                advertLinkText: "view advert",
-                guestBadge: " 🌐 Guest"
-            }
-        };
-
-        function setLanguage(lang) {
-            localStorage.setItem('preferredLanguage', lang);
-
-            // Toggle active classes on switcher buttons
-            const btnId = document.getElementById('lang-id');
-            const btnEn = document.getElementById('lang-en');
-            if (btnId && btnEn) {
-                if (lang === 'id') {
-                    btnId.classList.add('active-lang');
-                    btnId.setAttribute('aria-pressed', 'true');
-                    btnEn.classList.remove('active-lang');
-                    btnEn.setAttribute('aria-pressed', 'false');
-                } else {
-                    btnEn.classList.add('active-lang');
-                    btnEn.setAttribute('aria-pressed', 'true');
-                    btnId.classList.remove('active-lang');
-                    btnId.setAttribute('aria-pressed', 'false');
-                }
-            }
-
-            const current = translations[lang] || translations.id;
-
-            // Translate document title
-            document.title = current.statusPageTitle;
-
-            // Translate DOM elements with data-translate attribute
-            document.querySelectorAll('[data-translate]').forEach(elem => {
-                const key = elem.getAttribute('data-translate');
-                if (current[key]) {
-                    if (key === 'loginAs') {
-                        const user = elem.getAttribute('data-user') || '';
-                        elem.innerHTML = current.loginAs.replace('{user}', `<strong>${user}</strong>`);
-                    } else if (key === 'advertText') {
-                        const linkHtml = `<a href="$(link-advert)" target="hotspot_advert" style="color: var(--politala-danger-text); font-weight: 700; text-decoration: underline;">${current.advertLinkText}</a>`;
-                        elem.innerHTML = current.advertText.replace('{link}', linkHtml);
-                    } else {
-                        elem.textContent = current[key];
-                    }
-                }
-            });
-
-            // Update Helpdesk link
-            const helpdeskFab = document.getElementById('helpdeskFab');
-            const helpdeskText = document.getElementById('helpdeskText');
-            const user = document.getElementById('currentUser')?.innerText.trim() || "";
-            if (helpdeskFab && helpdeskText) {
-                helpdeskText.innerText = current.helpdeskText;
-                helpdeskFab.href = `https://wa.me/6285250512228?text=${encodeURIComponent(current.helpdeskMsg + user)}`;
-                helpdeskFab.title = current.helpdeskText;
-            }
-
-            // Guest user badge
-            const userVal = '$(username)';
-            const h1 = document.querySelector('h1');
-            if (userVal && userVal.toLowerCase().indexOf('guest') === 0 && h1) {
-                let badge = h1.querySelector('.guest-user-badge');
-                if (!badge) {
-                    badge = document.createElement('span');
-                    badge.className = 'guest-user-badge';
-                    badge.style.cssText = 'font-size:0.7em;background:#E3F2FD;color:#0D47A1;padding:2px 8px;border-radius:6px;margin-left:8px;vertical-align:middle;display:inline-block;';
-                    h1.appendChild(badge);
-                }
-                badge.textContent = current.guestBadge;
-            }
-        }
-
-        function fetchSessionInfo() {
-            var username = document.getElementById('currentUser')?.innerText.trim() || '$(username)';
-            if (!username || username.indexOf('$(') === 0) {
-                return;
-            }
-
-            var xhr = new XMLHttpRequest();
-            var url = systemConfig.apiBase + '/session-info?username=' + encodeURIComponent(username);
-            xhr.open('GET', url, true);
-            xhr.onload = function () {
-                if (xhr.status === 200) {
-                    try {
-                        var res = JSON.parse(xhr.responseText);
-                        if (res.status === 'success') {
-                            var info = res.data || res;
-                            var devicesElem = document.getElementById('activeDevicesValue');
-                            if (devicesElem && info.active_devices !== undefined) {
-                                devicesElem.textContent = info.active_devices + ' Perangkat / Device' + (info.active_devices > 1 ? 's' : '');
-                            }
-                        }
-                    } catch (e) {
-                        console.error('Failed to parse session info response', e);
-                    }
-                }
-            };
-            xhr.onerror = function () {
-                console.error('Network error querying session info');
-            };
-            xhr.send();
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            startKeepalive();
-            fetchSessionInfo();
-
-            const lang = localStorage.getItem('preferredLanguage') || 'id';
-            setLanguage(lang);
-
-            const btnId = document.getElementById('lang-id');
-            const btnEn = document.getElementById('lang-en');
-            if (btnId) btnId.addEventListener('click', () => setLanguage('id'));
-            if (btnEn) btnEn.addEventListener('click', () => setLanguage('en'));
-        });
-    </script>
+<body>
+  <main class="simple-page">
+    <section class="simple-card" aria-labelledby="statusTitle">
+      <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut">
+      <h1 id="statusTitle">Status Koneksi</h1>
+      <p>Perangkat sedang terhubung ke jaringan hotspot.</p>
+      <div class="stat-grid">
+        <div class="stat"><span>Username</span><strong data-mt-value="$(username-esc)">—</strong></div>
+        <div class="stat"><span>Alamat IP</span><strong data-mt-value="$(ip-esc)">—</strong></div>
+        <div class="stat"><span>Alamat MAC</span><strong data-mt-value="$(mac-esc)">—</strong></div>
+        <div class="stat"><span>Uptime</span><strong data-mt-value="$(uptime-esc)">—</strong></div>
+        <div class="stat"><span>Upload</span><strong data-mt-value="$(bytes-in-nice-esc)">—</strong></div>
+        <div class="stat"><span>Download</span><strong data-mt-value="$(bytes-out-nice-esc)">—</strong></div>
+        <div class="stat"><span>Sisa waktu</span><strong data-mt-value="$(session-time-left-esc)">—</strong></div>
+        <div class="stat"><span>Sisa kuota</span><strong data-mt-value="$(remain-bytes-total-nice-esc)">—</strong></div>
+      </div>
+      <form action="$(link-logout)" method="post">
+        <input type="hidden" name="erase-cookie" value="on">
+        <button class="btn btn-primary" type="submit">Logout dan hapus cookie sesi</button>
+      </form>
+      <p class="footer-note">Halaman ini diperbarui otomatis setiap 60 detik.</p>
+    </section>
+  </main>
+  <script src="js/portal.js?v=20260602-finalrule"></script>
 </body>
-
 </html>

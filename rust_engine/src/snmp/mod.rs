@@ -14,12 +14,12 @@ use dashmap::DashMap;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::net::UdpSocket;
 use tracing::{error, info, warn};
 
-use crate::cache::CacheClient;
+use crate::cache::{CacheClient, LocalCache};
 use crate::models::{InterfaceMetric, OidSchemaItem};
 use crate::security::credential_manager::SharedCredentialManager;
 
@@ -107,6 +107,7 @@ struct MonitoredInterfaceConfig {
     interface_alias: Option<String>,
     vlan_id: Option<i32>,
     if_speed_bps: Option<i64>,
+    monitor_bandwidth: bool,
     monitor_errors: bool,
     monitor_discards: bool,
 }
@@ -117,6 +118,27 @@ struct InterfacePollTarget {
     interfaces: Vec<MonitoredInterfaceConfig>,
 }
 
+#[derive(Debug, Clone, sqlx::FromRow)]
+struct OidCatalogRow {
+    oid: String,
+    zabbix_key: Option<String>,
+    #[allow(dead_code)]
+    metric_name: String,
+    #[allow(dead_code)]
+    data_type: String,
+}
+
+static INTERFACE_TARGET_CACHE: OnceLock<LocalCache<String, Vec<InterfacePollTarget>>> = OnceLock::new();
+static OID_CATALOG_CACHE: OnceLock<LocalCache<String, Vec<OidCatalogRow>>> = OnceLock::new();
+
+fn get_interface_target_cache() -> &'static LocalCache<String, Vec<InterfacePollTarget>> {
+    INTERFACE_TARGET_CACHE.get_or_init(|| LocalCache::new(300))
+}
+
+fn get_oid_catalog_cache() -> &'static LocalCache<String, Vec<OidCatalogRow>> {
+    OID_CATALOG_CACHE.get_or_init(|| LocalCache::new(900))
+}
+
 #[derive(Debug, Clone)]
 struct InterfaceCounterSample {
     interface_index: i32,
@@ -124,6 +146,7 @@ struct InterfaceCounterSample {
     alias: Option<String>,
     vlan_id: Option<i32>,
     speed_bps: Option<i64>,
+    monitor_bandwidth: bool,
     oper_status: Option<String>,
     admin_status: Option<String>,
     in_octets: Option<u64>,
@@ -146,6 +169,7 @@ impl InterfaceCounterSample {
             alias: config.interface_alias.clone(),
             vlan_id: config.vlan_id,
             speed_bps: config.if_speed_bps,
+            monitor_bandwidth: config.monitor_bandwidth,
             oper_status: None,
             admin_status: None,
             in_octets: None,
@@ -244,6 +268,7 @@ struct InterfaceTargetRow {
     interface_alias: Option<String>,
     vlan_id: Option<i32>,
     if_speed_bps: Option<i64>,
+    monitor_bandwidth: bool,
     monitor_errors: bool,
     monitor_discards: bool,
 }
@@ -508,7 +533,7 @@ fn async_snmp_auth_for_target(target: &NasTarget) -> async_snmp::Auth {
 
 fn snmp_value_i32(value: &async_snmp::Value) -> Option<i32> {
     match value {
-        async_snmp::Value::Integer(v) => i32::try_from(*v).ok(),
+        async_snmp::Value::Integer(v) => Some(*v),
         async_snmp::Value::Counter32(v) | async_snmp::Value::Gauge32(v) => i32::try_from(*v).ok(),
         async_snmp::Value::Counter64(v) => i32::try_from(*v).ok(),
         _ => None,
@@ -540,6 +565,138 @@ fn push_interface_oid(
     if let Ok(parsed_oid) = oid_string.parse() {
         oid_lookup.insert(oid_string, (interface_index, field));
         parsed_oids.push(parsed_oid);
+    }
+}
+
+// [2026-06-01] Codex
+// CHANGE  : Bound interface SNMP request batches and honor per-interface bandwidth monitoring.
+// REASON  : Dense switches can exceed practical SNMP PDU sizes when every interface OID is sent in one request, and disabled bandwidth probes must not create avoidable device load.
+// IMPACT  : Rust interface poller request pressure and monitored-interface accuracy.
+// REF     : docs/architecture/inter_service_contracts.md
+const SNMP_INTERFACE_OIDS_PER_REQUEST: usize = 32;
+
+fn push_monitored_interface_oids(
+    parsed_oids: &mut Vec<async_snmp::Oid>,
+    oid_lookup: &mut HashMap<String, (i32, InterfaceOidField)>,
+    interface: &MonitoredInterfaceConfig,
+) {
+    push_interface_oid(
+        parsed_oids,
+        oid_lookup,
+        "1.3.6.1.2.1.2.2.1.8",
+        interface.interface_index,
+        InterfaceOidField::OperStatus,
+    );
+    push_interface_oid(
+        parsed_oids,
+        oid_lookup,
+        "1.3.6.1.2.1.2.2.1.7",
+        interface.interface_index,
+        InterfaceOidField::AdminStatus,
+    );
+    if interface.monitor_bandwidth {
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.31.1.1.1.15",
+            interface.interface_index,
+            InterfaceOidField::HighSpeed,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.2.2.1.5",
+            interface.interface_index,
+            InterfaceOidField::Speed32,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.31.1.1.1.6",
+            interface.interface_index,
+            InterfaceOidField::InOctets64,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.31.1.1.1.10",
+            interface.interface_index,
+            InterfaceOidField::OutOctets64,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.2.2.1.10",
+            interface.interface_index,
+            InterfaceOidField::InOctets32,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.2.2.1.16",
+            interface.interface_index,
+            InterfaceOidField::OutOctets32,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.31.1.1.1.7",
+            interface.interface_index,
+            InterfaceOidField::InPackets64,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.31.1.1.1.11",
+            interface.interface_index,
+            InterfaceOidField::OutPackets64,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.2.2.1.11",
+            interface.interface_index,
+            InterfaceOidField::InPackets32,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.2.2.1.17",
+            interface.interface_index,
+            InterfaceOidField::OutPackets32,
+        );
+    }
+    if interface.monitor_errors {
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.2.2.1.14",
+            interface.interface_index,
+            InterfaceOidField::InErrors,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.2.2.1.20",
+            interface.interface_index,
+            InterfaceOidField::OutErrors,
+        );
+    }
+    if interface.monitor_discards {
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.2.2.1.13",
+            interface.interface_index,
+            InterfaceOidField::InDiscards,
+        );
+        push_interface_oid(
+            parsed_oids,
+            oid_lookup,
+            "1.3.6.1.2.1.2.2.1.19",
+            interface.interface_index,
+            InterfaceOidField::OutDiscards,
+        );
     }
 }
 
@@ -597,6 +754,11 @@ async fn load_interface_poll_targets(
     pool: &sqlx::PgPool,
     credential_manager: &SharedCredentialManager,
 ) -> Result<Vec<InterfacePollTarget>, sqlx::Error> {
+    let cache_key = "snmp:interface_poll_targets".to_string();
+    if let Some(cached) = get_interface_target_cache().get(&cache_key) {
+        return Ok(cached);
+    }
+
     let rows = sqlx::query_as::<_, InterfaceTargetRow>(
         r#"
         SELECT n.id, n.nasname, n.shortname, n.community, n.snmp_version, n.snmp_port,
@@ -604,7 +766,7 @@ async fn load_interface_poll_targets(
                n.snmp_priv_protocol, n.snmp_priv_password, n.model, n.vendor,
                n.management_mac, n.firmware_version,
                m.interface_index, m.interface_name, m.interface_alias, m.vlan_id,
-               m.if_speed_bps, m.monitor_errors, m.monitor_discards
+               m.if_speed_bps, m.monitor_bandwidth, m.monitor_errors, m.monitor_discards
         FROM nas AS n
         JOIN nas_interface_monitoring AS m ON m.nas_id = n.id
         WHERE (n.is_deleted = false OR n.is_deleted IS NULL)
@@ -658,12 +820,15 @@ async fn load_interface_poll_targets(
             interface_alias: row.interface_alias.clone(),
             vlan_id: row.vlan_id,
             if_speed_bps: row.if_speed_bps,
+            monitor_bandwidth: row.monitor_bandwidth,
             monitor_errors: row.monitor_errors,
             monitor_discards: row.monitor_discards,
         });
     }
 
-    Ok(grouped.into_values().collect())
+    let poll_targets = grouped.into_values().collect::<Vec<_>>();
+    get_interface_target_cache().insert(cache_key, poll_targets.clone());
+    Ok(poll_targets)
 }
 
 async fn persist_interface_telemetry_batch(
@@ -949,68 +1114,66 @@ impl SnmpZeroCopyCodec {
 
         // Fallback scan
         results.clear();
-        let has_oids = buf.iter().any(|&b| b == 0x06);
+        let has_oids = buf.contains(&0x06);
         if has_oids {
             // Robust flat scan by finding Varbind OID tags (0x06) to bypass SNMP headers
             let mut pos = 0;
             let mut varbind_idx = 0;
             while pos < buf.len() {
                 // Find OID tag (0x06)
-                if buf[pos] == 0x06 {
-                    if pos + 1 < buf.len() {
-                        let mut oid_len = buf[pos + 1] as usize;
-                        let mut next_pos = pos + 2;
-                        if oid_len >= 128 {
-                            let len_bytes = oid_len & 0x7f;
-                            if next_pos + len_bytes <= buf.len() {
-                                oid_len = 0;
-                                for i in 0..len_bytes {
-                                    oid_len = (oid_len << 8) | (buf[next_pos + i] as usize);
-                                }
-                                next_pos += len_bytes;
+                if buf[pos] == 0x06 && pos + 1 < buf.len() {
+                    let mut oid_len = buf[pos + 1] as usize;
+                    let mut next_pos = pos + 2;
+                    if oid_len >= 128 {
+                        let len_bytes = oid_len & 0x7f;
+                        if next_pos + len_bytes <= buf.len() {
+                            oid_len = 0;
+                            for i in 0..len_bytes {
+                                oid_len = (oid_len << 8) | (buf[next_pos + i] as usize);
                             }
+                            next_pos += len_bytes;
                         }
-
-                        let val_pos = next_pos + oid_len;
-                        if val_pos < buf.len() {
-                            let tag = buf[val_pos];
-                            if tag == 0x02
-                                || tag == 0x41
-                                || tag == 0x42
-                                || tag == 0x43
-                                || tag == 0x46
-                            {
-                                let mut val_len_pos = val_pos + 1;
-                                if val_len_pos < buf.len() {
-                                    let mut val_len = buf[val_len_pos] as usize;
-                                    val_len_pos += 1;
-                                    if val_len >= 128 {
-                                        let len_bytes = val_len & 0x7f;
-                                        if val_len_pos + len_bytes <= buf.len() {
-                                            val_len = 0;
-                                            for i in 0..len_bytes {
-                                                val_len = (val_len << 8)
-                                                    | (buf[val_len_pos + i] as usize);
-                                            }
-                                            val_len_pos += len_bytes;
-                                        }
-                                    }
-
-                                    if val_len_pos + val_len <= buf.len() {
-                                        let mut val: i64 = 0;
-                                        for i in 0..val_len {
-                                            val = (val << 8) | (buf[val_len_pos + i] as i64);
-                                        }
-                                        results.insert(format!("val_{}", varbind_idx), val);
-                                    }
-                                }
-                            }
-                        }
-                        varbind_idx += 1;
-                        // Move past this OID header to avoid double matching
-                        pos = val_pos;
-                        continue;
                     }
+
+                    let val_pos = next_pos + oid_len;
+                    if val_pos < buf.len() {
+                        let tag = buf[val_pos];
+                        if tag == 0x02
+                            || tag == 0x41
+                            || tag == 0x42
+                            || tag == 0x43
+                            || tag == 0x46
+                        {
+                            let mut val_len_pos = val_pos + 1;
+                            if val_len_pos < buf.len() {
+                                let mut val_len = buf[val_len_pos] as usize;
+                                val_len_pos += 1;
+                                if val_len >= 128 {
+                                    let len_bytes = val_len & 0x7f;
+                                    if val_len_pos + len_bytes <= buf.len() {
+                                        val_len = 0;
+                                        for i in 0..len_bytes {
+                                            val_len = (val_len << 8)
+                                                | (buf[val_len_pos + i] as usize);
+                                        }
+                                        val_len_pos += len_bytes;
+                                    }
+                                }
+
+                                if val_len_pos + val_len <= buf.len() {
+                                    let mut val: i64 = 0;
+                                    for i in 0..val_len {
+                                        val = (val << 8) | (buf[val_len_pos + i] as i64);
+                                    }
+                                    results.insert(format!("val_{}", varbind_idx), val);
+                                }
+                            }
+                        }
+                    }
+                    varbind_idx += 1;
+                    // Move past this OID header to avoid double matching
+                    pos = val_pos;
+                    continue;
                 }
                 pos += 1;
             }
@@ -1018,23 +1181,22 @@ impl SnmpZeroCopyCodec {
             // Naive flat scan (original logic for unit test compatibility)
             let mut pos = 0;
             while pos < buf.len() {
-                if buf[pos] == 0x02
+                if (buf[pos] == 0x02
                     || buf[pos] == 0x41
                     || buf[pos] == 0x42
                     || buf[pos] == 0x43
-                    || buf[pos] == 0x46
+                    || buf[pos] == 0x46)
+                    && pos + 1 < buf.len()
                 {
-                    if pos + 1 < buf.len() {
-                        let len = buf[pos + 1] as usize;
-                        if pos + 2 + len <= buf.len() {
-                            let mut val: i64 = 0;
-                            for i in 0..len {
-                                val = (val << 8) | (buf[pos + 2 + i] as i64);
-                            }
-                            results.insert(format!("val_{}", results.len()), val);
-                            pos += 2 + len;
-                            continue;
+                    let len = buf[pos + 1] as usize;
+                    if pos + 2 + len <= buf.len() {
+                        let mut val: i64 = 0;
+                        for i in 0..len {
+                            val = (val << 8) | (buf[pos + 2 + i] as i64);
                         }
+                        results.insert(format!("val_{}", results.len()), val);
+                        pos += 2 + len;
+                        continue;
                     }
                 }
                 pos += 1;
@@ -1300,7 +1462,16 @@ impl SnmpInterfacePollerEngine {
                 let cache_ttl_secs = self.interval.as_secs().saturating_mul(6).clamp(300, 1800) as i64;
 
                 tasks.push(tokio::spawn(async move {
-                    let _permit = sem_clone.acquire_owned().await;
+                    let _permit = match sem_clone.acquire_owned().await {
+                        Ok(permit) => permit,
+                        Err(error) => {
+                            error!(
+                                "[snmp_interface_poller] Failed to acquire concurrency permit: {}",
+                                error
+                            );
+                            return;
+                        },
+                    };
                     Self::poll_single_target(
                         poll_target,
                         cache_clone,
@@ -1336,26 +1507,7 @@ impl SnmpInterfacePollerEngine {
                 interface.interface_index,
                 InterfaceCounterSample::from_config(interface),
             );
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.8", interface.interface_index, InterfaceOidField::OperStatus);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.7", interface.interface_index, InterfaceOidField::AdminStatus);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.15", interface.interface_index, InterfaceOidField::HighSpeed);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.5", interface.interface_index, InterfaceOidField::Speed32);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.6", interface.interface_index, InterfaceOidField::InOctets64);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.10", interface.interface_index, InterfaceOidField::OutOctets64);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.10", interface.interface_index, InterfaceOidField::InOctets32);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.16", interface.interface_index, InterfaceOidField::OutOctets32);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.7", interface.interface_index, InterfaceOidField::InPackets64);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.31.1.1.1.11", interface.interface_index, InterfaceOidField::OutPackets64);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.11", interface.interface_index, InterfaceOidField::InPackets32);
-            push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.17", interface.interface_index, InterfaceOidField::OutPackets32);
-            if interface.monitor_errors {
-                push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.14", interface.interface_index, InterfaceOidField::InErrors);
-                push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.20", interface.interface_index, InterfaceOidField::OutErrors);
-            }
-            if interface.monitor_discards {
-                push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.13", interface.interface_index, InterfaceOidField::InDiscards);
-                push_interface_oid(&mut parsed_oids, &mut oid_lookup, "1.3.6.1.2.1.2.2.1.19", interface.interface_index, InterfaceOidField::OutDiscards);
-            }
+            push_monitored_interface_oids(&mut parsed_oids, &mut oid_lookup, interface);
         }
 
         if parsed_oids.is_empty() {
@@ -1371,13 +1523,20 @@ impl SnmpInterfacePollerEngine {
                 .connect()
                 .await
             {
-                Ok(client) => match client.get_many(&parsed_oids).await {
-                    Ok(varbinds) => {
-                        response = Some(varbinds);
-                        poll_error_reason = None;
-                        break;
-                    },
-                    Err(error) => {
+                Ok(client) => {
+                    let mut attempt_varbinds = Vec::new();
+                    let mut request_error = None;
+                    for oid_batch in parsed_oids.chunks(SNMP_INTERFACE_OIDS_PER_REQUEST) {
+                        match client.get_many(oid_batch).await {
+                            Ok(varbinds) => attempt_varbinds.extend(varbinds),
+                            Err(error) => {
+                                request_error = Some(error);
+                                break;
+                            },
+                        }
+                    }
+
+                    if let Some(error) = request_error {
                         poll_error_reason = Some("snmp_interface_get_failed".to_string());
                         if attempt == request_retries {
                             warn!(
@@ -1386,7 +1545,11 @@ impl SnmpInterfacePollerEngine {
                                 error
                             );
                         }
-                    },
+                    } else {
+                        response = Some(attempt_varbinds);
+                        poll_error_reason = None;
+                        break;
+                    }
                 },
                 Err(error) => {
                     poll_error_reason = Some("snmp_interface_connect_failed".to_string());
@@ -1496,6 +1659,9 @@ impl SnmpInterfacePollerEngine {
                 sample.interface_index,
                 sample.vlan_id,
             );
+            if !sample.monitor_bandwidth {
+                previous_counters.remove(&baseline_key);
+            }
             let previous = previous_counters.get(&baseline_key).map(|entry| entry.clone());
             let elapsed_secs = previous
                 .as_ref()
@@ -1580,6 +1746,11 @@ impl SnmpInterfacePollerEngine {
                 (
                     "no_sample".to_string(),
                     Some("baseline_seeded".to_string()),
+                )
+            } else if !sample.monitor_bandwidth {
+                (
+                    "fresh".to_string(),
+                    Some("bandwidth_monitoring_disabled".to_string()),
                 )
             } else if throughput_in_bps.is_none() && throughput_out_bps.is_none() {
                 (
@@ -1699,6 +1870,24 @@ impl SnmpInterfacePollerEngine {
     }
 }
 
+// [2026-06-01] Codex
+// CHANGE  : Group SNMP poller constructor inputs into a config struct to satisfy Clippy without changing runtime behavior.
+// REASON  : The engine constructor had grown beyond the configured argument-count lint threshold.
+// IMPACT  : Rust SNMP startup call sites only; no runtime behavior change.
+// REF     : docs/architecture/inter_service_contracts.md
+#[derive(Clone)]
+pub struct SnmpPollerEngineConfig {
+    pub state: SnmpEngineState,
+    pub interval_seconds: u64,
+    pub cache_client: Option<Arc<CacheClient>>,
+    pub nats_client: Option<crate::queue::NatsClient>,
+    pub db_pool: Option<sqlx::PgPool>,
+    pub credential_manager: SharedCredentialManager,
+    pub max_concurrent_targets: usize,
+    pub request_timeout_ms: u64,
+    pub request_retries: u8,
+}
+
 /// Asynchronous worker executing relaxed Asset Heartbeat polls incorporating strict HDD state boundaries.
 pub struct SnmpPollerEngine {
     state: SnmpEngineState,
@@ -1718,27 +1907,17 @@ pub struct SnmpPollerEngine {
 }
 
 impl SnmpPollerEngine {
-    pub fn new(
-        state: SnmpEngineState,
-        interval_seconds: u64,
-        cache_client: Option<Arc<CacheClient>>,
-            nats_client: Option<crate::queue::NatsClient>,
-        db_pool: Option<sqlx::PgPool>,
-        credential_manager: SharedCredentialManager,
-        max_concurrent_targets: usize,
-        request_timeout_ms: u64,
-        request_retries: u8,
-    ) -> Self {
+    pub fn new(config: SnmpPollerEngineConfig) -> Self {
         Self {
-            state,
-            interval: Duration::from_secs(interval_seconds),
-            cache_client,
-            nats_client,
-            db_pool,
-            credential_manager,
-            max_concurrent_targets: max_concurrent_targets.clamp(1, 64),
-            request_timeout: Duration::from_millis(request_timeout_ms.clamp(250, 10_000)),
-            request_retries: request_retries.min(5),
+            state: config.state,
+            interval: Duration::from_secs(config.interval_seconds),
+            cache_client: config.cache_client,
+            nats_client: config.nats_client,
+            db_pool: config.db_pool,
+            credential_manager: config.credential_manager,
+            max_concurrent_targets: config.max_concurrent_targets.clamp(1, 64),
+            request_timeout: Duration::from_millis(config.request_timeout_ms.clamp(250, 10_000)),
+            request_retries: config.request_retries.min(5),
         }
     }
 
@@ -1844,7 +2023,16 @@ impl SnmpPollerEngine {
                     let request_retries = self.request_retries;
 
                     futures.push(tokio::spawn(async move {
-                        let _permit = sem_clone.acquire_owned().await;
+                        let _permit = match sem_clone.acquire_owned().await {
+                        Ok(permit) => permit,
+                        Err(error) => {
+                            error!(
+                                "[snmp_interface_poller] Failed to acquire concurrency permit: {}",
+                                error
+                            );
+                            return;
+                        },
+                    };
                         Self::poll_single_target(
                             target,
                             state_clone,
@@ -1927,18 +2115,11 @@ impl SnmpPollerEngine {
         // REF     : NAS-RUST-SNMP-STABILITY
         let mut snmp_error_reason: Option<String> = None;
 
-        #[derive(sqlx::FromRow, Clone)]
-        #[allow(dead_code)]
-        struct OidRow {
-            oid: String,
-            zabbix_key: Option<String>,
-            #[allow(dead_code)]
-            metric_name: String,
-            #[allow(dead_code)]
-            data_type: String,
-        }
+        let vendor_key = target.vendor.to_lowercase();
+        let oid_catalog_cache_key = format!("snmp:oid_catalog:{}:{}", target.id, vendor_key);
+        let generic_oid_catalog_cache_key = format!("snmp:oid_catalog:{}:generic", target.id);
 
-        let mut oid_rows: Vec<OidRow> = Vec::new();
+        let mut oid_rows: Vec<OidCatalogRow> = Vec::new();
         let mut resolved_from_redis = false;
 
         if let Some(cache) = &cache_client {
@@ -1951,7 +2132,7 @@ impl SnmpPollerEngine {
                 // REF     : none
                 for item in items {
                     let metric_name = map_zabbix_metric_name(&item.name, &item.key);
-                    oid_rows.push(OidRow {
+                    oid_rows.push(OidCatalogRow {
                         oid: item.oid,
                         zabbix_key: Some(item.key),
                         metric_name,
@@ -1968,8 +2149,10 @@ impl SnmpPollerEngine {
         }
 
         if !resolved_from_redis {
-            if let Some(pool) = &db_pool {
-                let oids_query = sqlx::query_as::<_, OidRow>(
+            if let Some(cached_rows) = get_oid_catalog_cache().get(&oid_catalog_cache_key) {
+                oid_rows = cached_rows;
+            } else if let Some(pool) = &db_pool {
+                let oids_query = sqlx::query_as::<_, OidCatalogRow>(
                     r#"
                     SELECT c.oid, c.zabbix_key, c.metric_name, c.data_type
                     FROM nas_oid_catalog c
@@ -1989,6 +2172,7 @@ impl SnmpPollerEngine {
                 .await;
 
                 if let Ok(rows) = oids_query {
+                    get_oid_catalog_cache().insert(oid_catalog_cache_key.clone(), rows.clone());
                     oid_rows = rows;
                 }
             }
@@ -2000,13 +2184,15 @@ impl SnmpPollerEngine {
         // IMPACT  : snmp/mod.rs poller engine logic
         // REF     : none
         if oid_rows.is_empty() {
-            if let Some(pool) = &db_pool {
+            if let Some(cached_rows) = get_oid_catalog_cache().get(&generic_oid_catalog_cache_key) {
+                oid_rows = cached_rows;
+            } else if let Some(pool) = &db_pool {
                 log::debug!(
                     "[snmp_poller] No specific OID definitions found for vendor '{}' on NAS {}. Falling back to 'Generic' OIDs.",
                     target.vendor,
                     target.ip
                 );
-                let generic_query = sqlx::query_as::<_, OidRow>(
+                let generic_query = sqlx::query_as::<_, OidCatalogRow>(
                     r#"
                     SELECT oid, zabbix_key, metric_name, data_type
                     FROM nas_oid_catalog
@@ -2020,6 +2206,7 @@ impl SnmpPollerEngine {
                 .await;
 
                 if let Ok(rows) = generic_query {
+                    get_oid_catalog_cache().insert(generic_oid_catalog_cache_key.clone(), rows.clone());
                     oid_rows = rows;
                 }
             }
@@ -2745,6 +2932,34 @@ mod tests {
         assert_eq!(metrics.nas_ip, "192.168.1.1");
         assert_eq!(metrics.uptime_seconds, 3600);
         assert_eq!(metrics.cpu_temperature, Some(45));
+    }
+
+    #[test]
+    fn test_push_monitored_interface_oids_honors_bandwidth_flag() {
+        let mut interface = MonitoredInterfaceConfig {
+            interface_index: 7,
+            interface_name: "ether7".to_string(),
+            interface_alias: None,
+            vlan_id: None,
+            if_speed_bps: None,
+            monitor_bandwidth: false,
+            monitor_errors: false,
+            monitor_discards: false,
+        };
+        let mut parsed_oids = Vec::new();
+        let mut oid_lookup = HashMap::new();
+
+        push_monitored_interface_oids(&mut parsed_oids, &mut oid_lookup, &interface);
+        assert_eq!(parsed_oids.len(), 2);
+
+        interface.monitor_bandwidth = true;
+        interface.monitor_errors = true;
+        interface.monitor_discards = true;
+        parsed_oids.clear();
+        oid_lookup.clear();
+
+        push_monitored_interface_oids(&mut parsed_oids, &mut oid_lookup, &interface);
+        assert_eq!(parsed_oids.len(), 16);
     }
 
     #[test]

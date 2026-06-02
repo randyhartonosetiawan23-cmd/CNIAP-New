@@ -59,7 +59,7 @@ impl NasIpCache {
         Self {
             map: Arc::new(DashMap::with_capacity(64)), // Pre-allocate for up to 64 NAS
             redis,
-            refresh_interval_secs: 60,
+            refresh_interval_secs: 120,
         }
     }
 
@@ -81,10 +81,6 @@ impl NasIpCache {
         self.lookup(&addr.to_string())
     }
 
-    /// Return current number of known NAS devices in cache.
-    pub fn len(&self) -> usize {
-        self.map.len()
-    }
 
     /// Spawn a background tokio task that refreshes the cache from Redis every N seconds.
     ///
@@ -103,8 +99,20 @@ impl NasIpCache {
                 cache_ref.refresh_interval_secs
             );
 
-            // Do an immediate first refresh so the cache is warm before first flow arrives
-            cache_ref.refresh_from_redis().await;
+            let mut refresh_conn = match cache_ref.redis.get_dedicated_conn().await {
+                Ok(conn) => Some(conn),
+                Err(e) => {
+                    warn!("[nas_cache] Dedicated Redis refresh connection unavailable: {}", e);
+                    None
+                },
+            };
+
+            if let Some(conn) = refresh_conn.as_mut() {
+                // Do an immediate first refresh so the cache is warm before first flow arrives
+                if !cache_ref.refresh_from_redis(conn).await {
+                    refresh_conn = None;
+                }
+            }
 
             let mut interval =
                 tokio::time::interval(Duration::from_secs(cache_ref.refresh_interval_secs));
@@ -112,7 +120,21 @@ impl NasIpCache {
 
             loop {
                 interval.tick().await;
-                cache_ref.refresh_from_redis().await;
+                if refresh_conn.is_none() {
+                    refresh_conn = match cache_ref.redis.get_dedicated_conn().await {
+                        Ok(conn) => Some(conn),
+                        Err(e) => {
+                            warn!("[nas_cache] Dedicated Redis refresh connection unavailable: {}", e);
+                            None
+                        },
+                    };
+                }
+
+                if let Some(conn) = refresh_conn.as_mut() {
+                    if !cache_ref.refresh_from_redis(conn).await {
+                        refresh_conn = None;
+                    }
+                }
             }
         });
     }
@@ -120,81 +142,87 @@ impl NasIpCache {
     /// Scan Redis for all `nas:lookup:ip:*` keys and populate the local map.
     ///
     /// Uses SCAN (non-blocking, cursor-based) instead of KEYS to avoid Redis latency spikes.
-    async fn refresh_from_redis(&self) {
-        match self.redis.get_conn().await {
-            Err(e) => {
-                warn!("[nas_cache] Redis connection failed during refresh: {}", e);
-                return;
-            },
-            Ok(mut conn) => {
-                // [2026-05-31] Codex
-                // CHANGE  : Load cluster-ready lookups first and retain legacy prefix fallback.
-                // REASON  : DB0 namespace migration must not break exporter attribution during cutover.
-                // IMPACT  : NetFlow NAS attribution cache refresh.
-                // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
-                let patterns = ["cniap:nas:lookup:ip:*", "nas:lookup:ip:*"];
-                let mut new_map: HashMap<String, i32> = HashMap::with_capacity(64);
+    async fn refresh_from_redis(
+        &self,
+        conn: &mut redis::aio::MultiplexedConnection,
+    ) -> bool {
+        // [2026-05-31] Codex
+        // CHANGE  : Load cluster-ready lookups first and retain legacy prefix fallback.
+        // REASON  : DB0 namespace migration must not break exporter attribution during cutover.
+        // IMPACT  : NetFlow NAS attribution cache refresh.
+        // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+        let patterns = ["cniap:nas:lookup:ip:*", "nas:lookup:ip:*"];
+        let mut new_map: HashMap<String, i32> = HashMap::with_capacity(64);
 
-                for pattern in patterns {
-                    let mut cursor: u64 = 0;
-                    loop {
-                        let (next_cursor, keys): (u64, Vec<String>) = match redis::cmd("SCAN")
-                            .arg(cursor)
-                            .arg("MATCH")
-                            .arg(pattern)
-                            .arg("COUNT")
-                            .arg(200)
-                            .query_async(&mut conn)
-                            .await
-                        {
-                            Ok(r) => r,
-                            Err(e) => {
-                                warn!("[nas_cache] SCAN error for pattern {}: {}", pattern, e);
-                                break;
-                            },
+        // [2026-06-01] Codex
+        // CHANGE  : Prefer the cluster-safe namespace and soften Redis refresh fan-out.
+        // REASON  : The shared multiplexed Redis connection also carries SNMP and ICMP state writes; scanning both namespaces every 60s was adding avoidable pressure.
+        // IMPACT  : NAS cache refresh performs less SCAN/GET work and leaves more room for canonical state writes.
+        // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+        for pattern in patterns {
+            let mut cursor: u64 = 0;
+            loop {
+                let (next_cursor, keys): (u64, Vec<String>) = match redis::cmd("SCAN")
+                    .arg(cursor)
+                    .arg("MATCH")
+                    .arg(pattern)
+                    .arg("COUNT")
+                    .arg(50)
+                    .query_async(conn)
+                    .await
+                {
+                    Ok(r) => r,
+                    Err(e) => {
+                        warn!("[nas_cache] SCAN error for pattern {}: {}", pattern, e);
+                        return false;
+                    },
+                };
+
+                for key in &keys {
+                    let ip = key
+                        .strip_prefix("cniap:nas:lookup:ip:")
+                        .or_else(|| key.strip_prefix("nas:lookup:ip:"));
+                    let Some(ip) = ip else { continue };
+                    let id_str: Option<String> =
+                        match redis::cmd("GET").arg(key).query_async(conn).await {
+                            Ok(value) => value,
+                            Err(_) => continue,
                         };
 
-                        for key in &keys {
-                            let ip = key
-                                .strip_prefix("cniap:nas:lookup:ip:")
-                                .or_else(|| key.strip_prefix("nas:lookup:ip:"));
-                            let Some(ip) = ip else { continue };
-                            let id_str: Option<String> =
-                                match redis::cmd("GET").arg(key).query_async(&mut conn).await {
-                                    Ok(value) => value,
-                                    Err(_) => continue,
-                                };
-
-                            if let Some(value) = id_str {
-                                let nas_id = value
-                                    .parse::<i32>()
-                                    .ok()
-                                    .or_else(|| serde_json::from_str::<i32>(&value).ok());
-                                if let Some(nas_id) = nas_id {
-                                    new_map.entry(ip.to_string()).or_insert(nas_id);
-                                }
-                            }
-                        }
-
-                        cursor = next_cursor;
-                        if cursor == 0 {
-                            break;
+                    if let Some(value) = id_str {
+                        let nas_id = value
+                            .parse::<i32>()
+                            .ok()
+                            .or_else(|| serde_json::from_str::<i32>(&value).ok());
+                        if let Some(nas_id) = nas_id {
+                            new_map.entry(ip.to_string()).or_insert(nas_id);
                         }
                     }
                 }
 
-                let found = new_map.len();
-                self.map.retain(|ip, _| new_map.contains_key(ip));
-                for (ip, id) in new_map {
-                    self.map.insert(ip, id);
+                cursor = next_cursor;
+                if cursor == 0 {
+                    break;
                 }
+            }
 
-                if found > 0 {
-                    info!("[nas_cache] Refreshed: {} NAS IP→ID mappings loaded", found);
-                } else {
-                    debug!("[nas_cache] Refresh complete: no NAS IP mappings found in Redis");
-                }
-            },
+            if pattern == "cniap:nas:lookup:ip:*" && !new_map.is_empty() {
+                break;
+            }
         }
+
+        let found = new_map.len();
+        self.map.retain(|ip, _| new_map.contains_key(ip));
+        for (ip, id) in new_map {
+            self.map.insert(ip, id);
+        }
+
+        if found > 0 {
+            info!("[nas_cache] Refreshed: {} NAS IP→ID mappings loaded", found);
+        } else {
+            debug!("[nas_cache] Refresh complete: no NAS IP mappings found in Redis");
+        }
+
+        true
     }
 }

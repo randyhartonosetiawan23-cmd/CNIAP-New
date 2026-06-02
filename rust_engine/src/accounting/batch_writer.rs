@@ -41,8 +41,13 @@ pub async fn start_batch_writer(state: Arc<AccountingState>, pool: PgPool, inter
         let total_updates = updates.len();
         let mut successful_rows = 0;
 
-        // Process in chunks of 500 to prevent query parameter limits (PostgreSQL has a max of 65535 parameters)
-        for chunk in updates.chunks(500) {
+        // [2026-06-02] Codex
+        // CHANGE  : Reduce accounting update chunk size to shorten each UPDATE transaction.
+        // REASON  : Larger UPDATE ... FROM (VALUES ...) batches were holding a DB connection for several seconds under dev load.
+        // IMPACT  : radacct flushes complete in smaller chunks and reduce pool contention.
+        // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+        // Process in chunks of 100 to prevent query parameter limits (PostgreSQL has a max of 65535 parameters)
+        for chunk in updates.chunks(100) {
             let mut query = QueryBuilder::<Postgres>::new(
                 "UPDATE radacct AS r SET \
                  acctinputoctets = c.input_octets, \

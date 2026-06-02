@@ -465,6 +465,132 @@ async def _ensure_continuous_aggregates(session: AsyncSession) -> None:
             )
 
 
+async def _ensure_nas_interface_daily_stats(session: AsyncSession) -> None:
+    """Create nas_interface_daily_stats continuous aggregate for long-range NAS interface ledger."""
+    source_table = await session.execute(
+        text(
+            "SELECT to_regclass('public.nas_interface_telemetry')",
+        ),
+    )
+    if not source_table.scalar():
+        logger.info(
+            "timescaledb.nas_interface_daily_stats.skipped",
+            reason="nas_interface_telemetry table not found",
+        )
+        return
+
+    hypertable_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.hypertables "
+            "WHERE hypertable_name = 'nas_interface_telemetry'",
+        ),
+    )
+    if not hypertable_check.scalar():
+        logger.warning(
+            "timescaledb.nas_interface_daily_stats.skipped",
+            reason="nas_interface_telemetry is not a hypertable yet",
+        )
+        return
+
+    cagg_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.continuous_aggregates "
+            "WHERE view_name = 'nas_interface_daily_stats'",
+        ),
+    )
+    if not cagg_check.scalar():
+        stale_check = await session.execute(
+            text("SELECT to_regclass('public.nas_interface_daily_stats')"),
+        )
+        if stale_check.scalar():
+            logger.warning(
+                "timescaledb.nas_interface_daily_stats.stale",
+                action="dropping stale relation to recreate as continuous aggregate",
+            )
+            await _drop_analytics_relation(session, "nas_interface_daily_stats")
+
+        logger.info("timescaledb.nas_interface_daily_stats.creating")
+        await session.execute(
+            text(
+                """
+                CREATE MATERIALIZED VIEW nas_interface_daily_stats
+                WITH (timescaledb.continuous) AS
+                SELECT
+                    time_bucket('1 day', timestamp) AS day_bucket,
+                    nas_id,
+                    interface_index,
+                    AVG(throughput_in_bps) AS avg_in_bps,
+                    AVG(throughput_out_bps) AS avg_out_bps,
+                    MAX(bandwidth_utilization_pct) AS peak_utilization_pct
+                FROM nas_interface_telemetry
+                GROUP BY day_bucket, nas_id, interface_index
+                WITH NO DATA;
+                """,
+            ),
+        )
+
+    await session.execute(
+        text(
+            "ALTER MATERIALIZED VIEW nas_interface_daily_stats "
+            "SET (timescaledb.materialized_only = false)",
+        ),
+    )
+    await session.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_nas_interface_daily_stats_day_nas_iface "
+            "ON nas_interface_daily_stats (day_bucket DESC, nas_id, interface_index)",
+        ),
+    )
+    await session.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_nas_interface_daily_stats_nas_day "
+            "ON nas_interface_daily_stats (nas_id, day_bucket DESC)",
+        ),
+    )
+    await session.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_nas_interface_daily_stats_iface_day "
+            "ON nas_interface_daily_stats (nas_id, interface_index, day_bucket DESC)",
+        ),
+    )
+    await session.execute(
+        text(
+            """
+            SELECT add_continuous_aggregate_policy('nas_interface_daily_stats',
+                start_offset => INTERVAL '30 days',
+                end_offset => INTERVAL '1 hour',
+                schedule_interval => INTERVAL '1 hour',
+                if_not_exists => TRUE);
+            """,
+        ),
+    )
+    await session.execute(
+        text(
+            "ALTER MATERIALIZED VIEW nas_interface_daily_stats "
+            "SET (timescaledb.compress = true)",
+        ),
+    )
+    await session.execute(
+        text(
+            "SELECT add_compression_policy('nas_interface_daily_stats', INTERVAL '90 days', if_not_exists => TRUE)",
+        ),
+    )
+    retention_policy_check = await session.execute(
+        text(
+            "SELECT 1 FROM timescaledb_information.jobs "
+            "WHERE application_name LIKE '%Retention Policy%' "
+            "AND hypertable_name = 'nas_interface_daily_stats'",
+        ),
+    )
+    if not retention_policy_check.scalar():
+        await session.execute(
+            text(
+                "SELECT add_retention_policy('nas_interface_daily_stats', INTERVAL '5 years')",
+            ),
+        )
+
+
+
 async def _ensure_flow_stats_tables(session: AsyncSession) -> None:
     """Create flow_stats_1min and flow_stats_5min hypertables for Rust engine.
 
@@ -655,6 +781,15 @@ async def ensure_optimization(session: AsyncSession) -> None:
         await session.rollback()
         errors.append(f"netflow_hourly_stats: {e}")
         logger.exception("timescaledb.netflow_hourly_stats.error", error=str(e))
+
+    # 0c. NAS INTERFACE DAILY CONTINUOUS AGGREGATE
+    try:
+        await _ensure_nas_interface_daily_stats(session)
+        await session.commit()
+    except Exception as e:
+        await session.rollback()
+        errors.append(f"nas_interface_daily_stats: {e}")
+        logger.exception("timescaledb.nas_interface_daily_stats.error", error=str(e))
 
     # 1. HYPERTABLE: user_session_events
     try:

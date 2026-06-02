@@ -25,6 +25,12 @@ async def init_hypertable():
         # 1. Aktifkan Ekstensi
         logger.info("timescaledb.extension", status="checking")
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
+        # [2026-06-02] Codex
+        # CHANGE  : Add pg_stat_statements during Timescale bootstrap for DEV query profiling.
+        # REASON  : Remaining telemetry bottlenecks require statement-level evidence before more tuning.
+        # IMPACT  : Backend maintenance script, Postgres observability, query diagnosis.
+        # REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"))
 
         # Definisi Tabel & Segmentasi Kompresi
         # Format: (Nama Tabel, Kolom Segmentasi Kompresi)

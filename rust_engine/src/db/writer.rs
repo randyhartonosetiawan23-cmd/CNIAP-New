@@ -3,27 +3,10 @@
 //! Batch insert of aggregated flows into TimescaleDB hypertables.
 //! Optimized for 50K+ inserts/second.
 
-use sqlx::{Pool, Postgres, postgres::PgPoolOptions};
+use sqlx::{Pool, Postgres};
 use tracing::{info, warn};
 
 use crate::aggregator::{AggregatedFlow, AggregationResult, WindowType};
-
-/// Database configuration
-pub struct DbConfig {
-    pub url: String,
-    pub max_connections: u32,
-    pub batch_size: usize,
-}
-
-impl Default for DbConfig {
-    fn default() -> Self {
-        Self {
-            url: "postgres://campus_nms:campus_nms@db:5432/campus_nms".to_string(),
-            max_connections: 5, // [OPTIMIZATION] Reduced from 10 to 5
-            batch_size: 1000,
-        }
-    }
-}
 
 /// Flow Writer for TimescaleDB
 pub struct FlowWriter {
@@ -48,20 +31,17 @@ fn is_missing_relation_oid(err: &sqlx::Error) -> bool {
     }
 }
 
+fn is_undefined_column(err: &sqlx::Error) -> bool {
+    match err {
+        sqlx::Error::Database(db_err) => db_err.code().is_some_and(|code| code == "42703"),
+        _ => false,
+    }
+}
+
 impl FlowWriter {
-    /// Create a new writer with connection pool
-    pub async fn new(config: DbConfig) -> Result<Self, sqlx::Error> {
-        let pool = PgPoolOptions::new()
-            .max_connections(config.max_connections)
-            .connect(&config.url)
-            .await?;
-
-        info!("Connected to TimescaleDB");
-
-        Ok(Self {
-            pool,
-            batch_size: config.batch_size,
-        })
+    /// Reuse an existing connection pool instead of creating a second pool manager.
+    pub fn from_pool(pool: Pool<Postgres>, batch_size: usize) -> Self {
+        Self { pool, batch_size }
     }
 
     /// Write aggregated flows to database
@@ -80,7 +60,16 @@ impl FlowWriter {
                 Ok(count) => {
                     written += count;
                 },
-                Err(e) if is_undefined_table(&e) || is_missing_relation_oid(&e) => {
+                Err(e)
+                    if is_undefined_table(&e)
+                        || is_missing_relation_oid(&e)
+                        || is_undefined_column(&e) =>
+                {
+                    // [2026-06-01] Codex
+                    // CHANGE  : Extended flow table self-heal to recover from missing columns as well as missing relations.
+                    // REASON  : DEV Timescale tables drifted from the current writer shape and were missing `flow_count`, causing repeated failed flushes and pool pressure.
+                    // IMPACT  : Rust flow aggregation can patch the expected schema in-place and retry without a manual database intervention.
+                    // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
                     // Self-heal after schema drift/test cleanup or stale relation references.
                     warn!(
                         "Flow write failed for {} ({}), reinitializing tables",
@@ -193,6 +182,17 @@ impl FlowWriter {
         .execute(&self.pool)
         .await?;
 
+        // [2026-06-01] Codex
+        // CHANGE  : Backfill missing flow aggregation columns on existing DEV hypertables.
+        // REASON  : Older tables can exist without `flow_count` or `device_id`, and CREATE TABLE IF NOT EXISTS does not repair that drift.
+        // IMPACT  : Existing flow_stats hypertables stay writable after restarts without ad-hoc SQL fixes.
+        // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+        sqlx::query("ALTER TABLE flow_stats_1min ADD COLUMN IF NOT EXISTS flow_count INTEGER NOT NULL DEFAULT 1")
+            .execute(&self.pool)
+            .await?;
+        sqlx::query("ALTER TABLE flow_stats_5min ADD COLUMN IF NOT EXISTS flow_count INTEGER NOT NULL DEFAULT 1")
+            .execute(&self.pool)
+            .await?;
         sqlx::query("ALTER TABLE flow_stats_1min ADD COLUMN IF NOT EXISTS device_id INTEGER NOT NULL DEFAULT 0")
             .execute(&self.pool)
             .await?;

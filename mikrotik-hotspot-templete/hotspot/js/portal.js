@@ -1,0 +1,735 @@
+(function () {
+  'use strict';
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+  const config = Object.assign({
+    publicBase: 'https://acc.politala.ac.id/api/public/portal',
+    enableGuestRegistration: true,
+    enableForcedPasswordChange: true,
+    guestEndpoint: '',
+    userCheckEndpoint: '',
+    passwordChangeEndpoint: '',
+    userCheckFailMode: 'block',
+    requestTimeoutMs: 3500,
+    passwordChangeTimeoutMs: 7000
+  }, window.PORTAL_CONFIG || {});
+
+  const ctx = Object.assign({ dst: '', mac: '', ip: '', identity: '' }, window.MT_CONTEXT || {});
+  const REMEMBER_USERNAME_KEY = 'hotspot.rememberedUsername.v1';
+  const FORCED_CHANGE_SESSION_KEY = 'hotspot.forcePasswordChange.v2';
+  const FORCED_CHANGE_SESSION_TTL_MS = 10 * 60 * 1000;
+  let forcedChangeState = null;
+
+  function isRouterValue(value) {
+    const text = String(value || '');
+    return Boolean(text) && text.indexOf('$(') !== 0;
+  }
+
+  function decodeRouterValue(value) {
+    if (!isRouterValue(value)) return '';
+    try {
+      return decodeURIComponent(String(value).replace(/\+/g, '%20'));
+    } catch (_) {
+      return String(value);
+    }
+  }
+
+  function setText(el, value) {
+    if (el) el.textContent = value == null ? '' : String(value);
+  }
+
+  function setBusy(button, busy, label) {
+    if (!button) return;
+    button.disabled = Boolean(busy);
+    button.classList.toggle('loading', Boolean(busy));
+    const labelEl = $('.btn-label', button);
+    if (labelEl && label) labelEl.textContent = label;
+  }
+
+  function setFieldError(fieldId, message) {
+    const field = $('#' + fieldId);
+    const error = $('#' + fieldId + 'Error');
+    if (field) field.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (error) error.textContent = message || '';
+  }
+
+  function showNotice(message, type) {
+    const notice = $('#clientNotice');
+    if (!notice) return;
+    notice.className = 'alert ' + (type === 'success' ? 'alert-success' : type === 'warning' ? 'alert-warning' : 'alert-danger');
+    setText($('.alert-message', notice), message);
+    notice.hidden = false;
+  }
+
+  function hideNotice() {
+    const notice = $('#clientNotice');
+    if (notice) notice.hidden = true;
+  }
+
+  function sanitizeRememberedUsername(value) {
+    const cleaned = String(value || '').trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 64);
+    return /^[A-Za-z0-9_.@-]{1,64}$/.test(cleaned) ? cleaned : '';
+  }
+
+  function getStoredUsername() {
+    try {
+      return sanitizeRememberedUsername(window.localStorage.getItem(REMEMBER_USERNAME_KEY));
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function setStoredUsername(username) {
+    try {
+      if (username) {
+        window.localStorage.setItem(REMEMBER_USERNAME_KEY, username);
+      } else {
+        window.localStorage.removeItem(REMEMBER_USERNAME_KEY);
+      }
+    } catch (_) {
+      // Storage may be disabled. Login must still work.
+    }
+  }
+
+
+  function getPublicBase() {
+    return String(config.publicBase || '').replace(/\/+$/, '');
+  }
+
+  function resolvePortalEndpoint(configKey, fallbackPath) {
+    const explicit = String(config[configKey] || '').trim();
+    if (explicit) return explicit;
+    const base = getPublicBase();
+    return base ? base + fallbackPath : fallbackPath;
+  }
+
+  function appendQuery(url, key, value) {
+    const separator = String(url).indexOf('?') === -1 ? '?' : '&';
+    return String(url) + separator + encodeURIComponent(key) + '=' + encodeURIComponent(value);
+  }
+
+  function isHttpsEndpoint(url) {
+    return /^https:\/\//i.test(String(url || ''));
+  }
+
+  function storeForcedChangeSession(username, currentPassword) {
+    const safeUsername = sanitizeRememberedUsername(username);
+    if (!safeUsername || !currentPassword) return false;
+    try {
+      window.sessionStorage.setItem(FORCED_CHANGE_SESSION_KEY, JSON.stringify({
+        username: safeUsername,
+        current_password: String(currentPassword),
+        created_at: Date.now(),
+        expires_at: Date.now() + FORCED_CHANGE_SESSION_TTL_MS
+      }));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function redirectToForcedPasswordChange(username, currentPassword) {
+    if (!storeForcedChangeSession(username, currentPassword)) {
+      showNotice('Browser tidak mengizinkan penyimpanan sesi sementara. Muat ulang halaman lalu coba lagi.', 'danger');
+      return;
+    }
+    const target = 'change-password.html?force=1&user=' + encodeURIComponent(username);
+    window.location.assign(target);
+  }
+
+  function updateRememberClearButton() {
+    const clearButton = $('#clearRememberedUsername');
+    if (clearButton) clearButton.hidden = !getStoredUsername();
+  }
+
+  function persistRememberedUsername(username) {
+    const checkbox = $('#rememberUsername');
+    if (!checkbox) return;
+    const safeUsername = sanitizeRememberedUsername(username);
+    if (checkbox.checked && safeUsername) {
+      setStoredUsername(safeUsername);
+    } else if (!checkbox.checked) {
+      setStoredUsername('');
+    }
+    updateRememberClearButton();
+  }
+
+  function initRememberUsername() {
+    const usernameInput = $('#username');
+    const passwordInput = $('#password');
+    const checkbox = $('#rememberUsername');
+    const clearButton = $('#clearRememberedUsername');
+    if (!usernameInput || !checkbox) return;
+
+    const savedUsername = getStoredUsername();
+    if (savedUsername && !usernameInput.value) {
+      usernameInput.value = savedUsername;
+      checkbox.checked = true;
+      if (passwordInput) passwordInput.focus();
+    }
+
+    if (clearButton) {
+      clearButton.addEventListener('click', function () {
+        setStoredUsername('');
+        checkbox.checked = false;
+        usernameInput.value = '';
+        updateRememberClearButton();
+        usernameInput.focus();
+        showNotice('Username tersimpan sudah dihapus dari perangkat ini.', 'success');
+      });
+    }
+
+    checkbox.addEventListener('change', function () {
+      if (!checkbox.checked) {
+        setStoredUsername('');
+        updateRememberClearButton();
+      }
+    });
+
+    updateRememberClearButton();
+  }
+
+  function setDestinationFields() {
+    const decodedDst = decodeRouterValue(ctx.dst);
+    const dst = decodedDst && /^https?:\/\//i.test(decodedDst) ? decodedDst : '';
+    const loginDst = $('#dstField');
+    const chapDst = $('#chapDstField');
+    if (loginDst) loginDst.value = dst;
+    if (chapDst) chapDst.value = dst;
+  }
+
+  function submitCredentials(username, password) {
+    setDestinationFields();
+    const loginForm = $('#loginForm');
+
+    if (typeof window.hexMD5 === 'function' && $('#chapForm')) {
+      const chapForm = $('#chapForm');
+      const chapId = $('#chapId') ? $('#chapId').value : '';
+      const chapChallenge = $('#chapChallenge') ? $('#chapChallenge').value : '';
+      if (isRouterValue(chapId) && isRouterValue(chapChallenge)) {
+        chapForm.elements.username.value = username;
+        chapForm.elements.password.value = window.hexMD5(chapId + password + chapChallenge);
+        chapForm.submit();
+        return;
+      }
+    }
+
+    if (!loginForm) return;
+    loginForm.elements.username.value = username;
+    loginForm.elements.password.value = password;
+    loginForm.submit();
+  }
+
+  function validateLogin(username, password) {
+    let ok = true;
+    setFieldError('username', '');
+    setFieldError('password', '');
+
+    if (!username) {
+      setFieldError('username', 'Username wajib diisi.');
+      ok = false;
+    } else if (username.length > 64) {
+      setFieldError('username', 'Username terlalu panjang.');
+      ok = false;
+    }
+
+    if (!password) {
+      setFieldError('password', 'Password wajib diisi.');
+      ok = false;
+    } else if (password.length > 128) {
+      setFieldError('password', 'Password terlalu panjang.');
+      ok = false;
+    }
+    return ok;
+  }
+
+  function isInitialPassword(username, password) {
+    const u = String(username || '').trim();
+    const p = String(password || '');
+    // Final rule: only the exact initial-password pattern triggers /user/check.
+    // Any other password is handed directly to MikroTik/RADIUS.
+    return Boolean(u && p) && u === p;
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(function () { controller.abort(); }, timeoutMs);
+    try {
+      return await fetch(url, Object.assign({}, options, { signal: controller.signal, credentials: 'omit', cache: 'no-store' }));
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  function getPayloadData(payload) {
+    return payload && payload.data ? payload.data : (payload || {});
+  }
+
+  function pickMessage(payload, fallback) {
+    const data = getPayloadData(payload);
+    return String(
+      (data && (data.message || data.detail || data.error)) ||
+      (payload && (payload.message || payload.detail || payload.error)) ||
+      fallback ||
+      ''
+    ).slice(0, 180);
+  }
+
+  function normalizeApiBoolean(value) {
+    if (value === true || value === 1) return true;
+    if (value === false || value === 0 || value == null) return false;
+    const text = String(value).trim().toLowerCase();
+    return text === 'true' || text === '1' || text === 'yes' || text === 'required' || text === 'must_change_password' || text === 'change_required';
+  }
+
+  function findFlagDeep(source, names, depth) {
+    if (!source || typeof source !== 'object' || depth > 4) return undefined;
+    for (const name of names) {
+      if (Object.prototype.hasOwnProperty.call(source, name)) return source[name];
+    }
+    for (const key of Object.keys(source)) {
+      const value = source[key];
+      if (value && typeof value === 'object') {
+        const found = findFlagDeep(value, names, depth + 1);
+        if (found !== undefined) return found;
+      }
+    }
+    return undefined;
+  }
+
+  function isPasswordChangeRequired(payload) {
+    const flag = findFlagDeep(payload, [
+      'must_change_password',
+      'force_change',
+      'change_required',
+      'initial_password',
+      'required'
+    ], 0);
+    if (normalizeApiBoolean(flag)) return true;
+
+    const status = String(findFlagDeep(payload, ['status'], 0) || '').toLowerCase();
+    return status === 'must_change_password' || status === 'change_required';
+  }
+
+  function hasKnownUserCheckShape(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    if (payload.success === true || payload.status === 'success') return true;
+    if (findFlagDeep(payload, ['must_change_password', 'force_change', 'change_required', 'initial_password', 'required'], 0) !== undefined) return true;
+    if (payload.data && typeof payload.data === 'object') return true;
+    return false;
+  }
+
+  function isExplicitCredentialReject(response, payload) {
+    const status = response ? Number(response.status) : 0;
+    const code = String(findFlagDeep(payload, ['code', 'reason', 'status'], 0) || '').toLowerCase();
+    const message = pickMessage(payload, '').toLowerCase();
+    return status === 400 || status === 401 || status === 403 || status === 404 || status === 422 ||
+      code === 'invalid_credentials' || code === 'invalid_password' || code === 'not_authenticated' || code === 'forbidden' || code === 'not_found' || code === 'user_not_found' ||
+      /invalid credential|invalid password|wrong password|unauthorized|forbidden|not found|tidak valid|password salah|akun tidak ditemukan|user tidak ditemukan/.test(message);
+  }
+
+  async function checkPasswordChangeRequirement(username) {
+    const endpoint = resolvePortalEndpoint('userCheckEndpoint', '/user/check');
+    if (!isHttpsEndpoint(endpoint)) {
+      return {
+        ok: false,
+        required: false,
+        allowLogin: false,
+        message: 'Endpoint verifikasi akun belum valid atau belum memakai HTTPS.'
+      };
+    }
+
+    try {
+      const response = await fetchWithTimeout(appendQuery(endpoint, 'username', username), {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      }, Number(config.requestTimeoutMs) || 3500);
+
+      const payload = await response.json().catch(function () { return {}; });
+      if (!response.ok || payload.success === false || String(findFlagDeep(payload, ['status'], 0) || '').toLowerCase() === 'error') {
+        return {
+          ok: false,
+          required: false,
+          allowLogin: false,
+          message: pickMessage(payload, isExplicitCredentialReject(response, payload) ? 'Akun tidak ditemukan atau tidak dapat diverifikasi.' : 'Verifikasi status akun gagal.')
+        };
+      }
+
+      if (!hasKnownUserCheckShape(payload)) {
+        return {
+          ok: false,
+          required: false,
+          allowLogin: false,
+          message: 'Respons verifikasi akun belum dikenali. Login diblokir agar akun awal tidak melewati ganti password.'
+        };
+      }
+
+      return {
+        ok: true,
+        required: isPasswordChangeRequired(payload),
+        allowLogin: true,
+        message: pickMessage(payload, '')
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        required: false,
+        allowLogin: false,
+        message: error && error.name === 'AbortError'
+          ? 'Server verifikasi akun terlalu lama merespons. Login akun awal diblokir sementara agar tidak melewati ganti password.'
+          : 'Server verifikasi akun tidak merespons. Login akun awal diblokir sementara agar tidak melewati ganti password.'
+      };
+    }
+  }
+
+  function scorePassword(value) {
+    if (!value) return 0;
+    let score = 1;
+    if (value.length >= 8) score += 1;
+    if (value.length >= 12) score += 1;
+    if (/[A-Z]/.test(value) || /\d/.test(value) || /[^A-Za-z0-9]/.test(value)) score += 1;
+    if ((/[a-z]/.test(value) && /[A-Z]/.test(value)) || (/\d/.test(value) && /[^A-Za-z0-9]/.test(value))) score += 1;
+    return Math.min(score, 5);
+  }
+
+  function passwordRules(value) {
+    return {
+      filled: Boolean(value),
+      matched: true
+    };
+  }
+
+  function updateRequiredChecklist() {
+    const value = ($('#requiredNewPassword') && $('#requiredNewPassword').value) || '';
+    const username = forcedChangeState ? forcedChangeState.username : (($('#username') && $('#username').value.trim()) || '');
+    const current = forcedChangeState ? forcedChangeState.currentPassword : (($('#password') && $('#password').value) || '');
+    const rules = passwordRules(value, username, current);
+    Object.keys(rules).forEach(function (rule) {
+      const item = $('[data-required-rule="' + rule + '"]');
+      if (item) item.classList.toggle('passed', Boolean(rules[rule]));
+    });
+  }
+
+  function updateRequiredStrength() {
+    const value = ($('#requiredNewPassword') && $('#requiredNewPassword').value) || '';
+    const score = scorePassword(value);
+    const bar = $('#requiredStrengthBar');
+    const label = $('#requiredStrengthLabel');
+    if (bar) bar.style.width = String(score * 20) + '%';
+    const labels = ['Belum diisi', 'Bisa digunakan', 'Bisa digunakan', 'Cukup', 'Kuat', 'Sangat kuat'];
+    if (label) label.textContent = labels[score];
+    updateRequiredChecklist();
+  }
+
+  function setLoginFieldsLocked(locked) {
+    const form = $('#loginForm');
+    if (form) form.classList.toggle('force-change-active', Boolean(locked));
+    ['username', 'password'].forEach(function (id) {
+      const input = $('#' + id);
+      if (!input) return;
+      input.readOnly = Boolean(locked);
+      input.setAttribute('aria-readonly', locked ? 'true' : 'false');
+    });
+    const submitButton = $('#loginSubmitBtn');
+    if (submitButton) submitButton.disabled = Boolean(locked);
+    const mainToggle = $('#togglePassword');
+    if (mainToggle) mainToggle.disabled = Boolean(locked);
+  }
+
+  function setRequiredLockedFields(username, currentPassword) {
+    const requiredUsername = $('#requiredUsername');
+    const requiredCurrentPassword = $('#requiredCurrentPassword');
+    if (requiredUsername) requiredUsername.value = username || '';
+    if (requiredCurrentPassword) requiredCurrentPassword.value = currentPassword || '';
+  }
+
+  function openRequiredChange(username, currentPassword, options) {
+    const panel = $('#requiredChangePanel');
+    forcedChangeState = { username: username, currentPassword: currentPassword, source: 'api' };
+    setRequiredLockedFields(username, currentPassword);
+    setLoginFieldsLocked(true);
+    if (panel) panel.hidden = false;
+    setFieldError('password', '');
+    showNotice('Akun terverifikasi. Silakan buat password baru.', 'warning');
+    updateRequiredStrength();
+    const newPassword = $('#requiredNewPassword');
+    if (newPassword) newPassword.focus({ preventScroll: true });
+  }
+
+  function closeRequiredChange() {
+    const panel = $('#requiredChangePanel');
+    if (panel) panel.hidden = true;
+    forcedChangeState = null;
+    setLoginFieldsLocked(false);
+    setRequiredLockedFields('', '');
+    ['requiredNewPassword', 'requiredConfirmPassword'].forEach(function (id) {
+      const input = $('#' + id);
+      if (input) input.value = '';
+      setFieldError(id, '');
+    });
+    updateRequiredStrength();
+    hideNotice();
+    const passwordInput = $('#password');
+    if (passwordInput) passwordInput.focus();
+  }
+
+  function validateRequiredChange() {
+    if (!forcedChangeState) return false;
+    const next = ($('#requiredNewPassword') && $('#requiredNewPassword').value) || '';
+    const confirm = ($('#requiredConfirmPassword') && $('#requiredConfirmPassword').value) || '';
+    let ok = true;
+    setFieldError('requiredNewPassword', '');
+    setFieldError('requiredConfirmPassword', '');
+
+    if (!next) {
+      setFieldError('requiredNewPassword', 'Password baru wajib diisi.');
+      ok = false;
+    } else if (next.length > 128) {
+      setFieldError('requiredNewPassword', 'Password baru terlalu panjang.');
+      ok = false;
+    }
+    if (!confirm) {
+      setFieldError('requiredConfirmPassword', 'Konfirmasi password wajib diisi.');
+      ok = false;
+    } else if (next !== confirm) {
+      setFieldError('requiredConfirmPassword', 'Konfirmasi password tidak cocok.');
+      ok = false;
+    }
+    return ok;
+  }
+
+  async function saveRequiredChange() {
+    if (!validateRequiredChange()) return;
+    const passwordChangeEndpoint = resolvePortalEndpoint('passwordChangeEndpoint', '/password/change');
+    if (!isHttpsEndpoint(passwordChangeEndpoint)) {
+      showNotice('Endpoint ganti password harus menggunakan HTTPS.', 'danger');
+      return;
+    }
+
+    const button = $('#saveRequiredChangeBtn');
+    const next = $('#requiredNewPassword').value;
+    const state = Object.assign({}, forcedChangeState);
+    setBusy(button, true, 'Menyimpan...');
+    showNotice('Menyimpan password baru. Jangan tutup halaman ini.', 'warning');
+
+    try {
+      const response = await fetchWithTimeout(passwordChangeEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          username: state.username,
+          current_password: state.currentPassword,
+          new_password: next
+        })
+      }, Number(config.passwordChangeTimeoutMs) || 7000);
+
+      const payload = await response.json().catch(function () { return {}; });
+      if (!response.ok || payload.success === false) {
+        const msg = payload.message || payload.detail || 'Password belum dapat diganti. Periksa kembali data yang dimasukkan.';
+        throw new Error(String(msg).slice(0, 180));
+      }
+
+      persistRememberedUsername(state.username);
+      forcedChangeState = null;
+      showNotice('Password berhasil diganti. Menghubungkan ulang...', 'success');
+      submitCredentials(state.username, next);
+    } catch (error) {
+      const message = error && error.name === 'AbortError'
+        ? 'Server perubahan password terlalu lama merespons. Periksa koneksi hotspot lalu coba lagi.'
+        : (error && error.message ? error.message : 'Server perubahan password tidak merespons.');
+      showNotice(message, 'danger');
+      setBusy(button, false, 'Simpan & login');
+    }
+  }
+
+  async function handleGuestLogin() {
+    const guestButton = $('#guestLoginBtn');
+    if (!config.enableGuestRegistration) {
+      showNotice('Akses tamu dinonaktifkan pada konfigurasi template.', 'warning');
+      return;
+    }
+    const guestEndpoint = resolvePortalEndpoint('guestEndpoint', '/guest/register-mac');
+    if (!isHttpsEndpoint(guestEndpoint)) {
+      showNotice('Endpoint tamu harus menggunakan HTTPS.', 'danger');
+      return;
+    }
+
+    const mac = decodeRouterValue(ctx.mac);
+    if (!mac) {
+      showNotice('Router tidak mengirimkan alamat MAC klien. Hubungi administrator jaringan.', 'danger');
+      return;
+    }
+
+    setBusy(guestButton, true, 'Memproses...');
+    showNotice('Mendaftarkan perangkat sebagai tamu. Jangan tutup halaman ini.', 'warning');
+
+    try {
+      const response = await fetchWithTimeout(guestEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          mac: mac,
+          ip: decodeRouterValue(ctx.ip),
+          nas_id: decodeRouterValue(ctx.identity)
+        })
+      }, Number(config.requestTimeoutMs) || 3500);
+
+      const payload = await response.json().catch(function () { return {}; });
+      const data = payload && payload.data ? payload.data : payload;
+      if (!response.ok || !data || data.status !== 'success' || !data.username || !data.password) {
+        const msg = data && data.message ? String(data.message) : 'Akses tamu belum dapat dibuat. Coba lagi atau gunakan akun resmi.';
+        throw new Error(msg.slice(0, 160));
+      }
+
+      showNotice('Akses tamu berhasil dibuat. Menghubungkan perangkat...', 'success');
+      submitCredentials(String(data.username), String(data.password));
+    } catch (error) {
+      showNotice(error && error.message ? error.message : 'Server akses tamu tidak merespons.', 'danger');
+      setBusy(guestButton, false, 'Akses Tamu');
+    }
+  }
+
+  function bindLogin() {
+    const form = $('#loginForm');
+    const submitButton = $('#loginSubmitBtn');
+    if (!form) return;
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      const username = form.elements.username.value.trim();
+      const password = form.elements.password.value;
+      if (!validateLogin(username, password)) return;
+
+      persistRememberedUsername(username);
+
+      // Final rule:
+      // - username !== password: do not call API; submit directly to MikroTik/RADIUS.
+      // - username === password: call /user/check and block login if the check fails.
+      if (config.enableForcedPasswordChange && isInitialPassword(username, password)) {
+        setBusy(submitButton, true, 'Memeriksa akun...');
+        showNotice('Memeriksa status akun awal.', 'warning');
+        const check = await checkPasswordChangeRequirement(username);
+
+        if (check.ok && check.required) {
+          setBusy(submitButton, false, 'Masuk');
+          showNotice('Akun wajib mengganti password. Mengalihkan ke halaman password baru...', 'warning');
+          redirectToForcedPasswordChange(username, password);
+          return;
+        }
+
+        if (!check.ok) {
+          setBusy(submitButton, false, 'Masuk');
+          showNotice(check.message || 'Status akun awal tidak dapat diverifikasi. Login diblokir agar tidak melewati ganti password.', 'danger');
+          return;
+        }
+
+        // API sudah menjawab valid dan tidak mewajibkan ganti password. Login normal boleh dilanjutkan.
+      }
+
+      setBusy(submitButton, true, 'Menghubungkan...');
+      submitCredentials(username, password);
+    });
+  }
+
+  function togglePasswordField(button) {
+    const input = $('#' + button.getAttribute('data-toggle-password'));
+    if (!input) return;
+    const visible = input.type === 'text';
+    const hadFocus = document.activeElement === input;
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    input.type = visible ? 'password' : 'text';
+    button.classList.toggle('is-visible', !visible);
+    const label = button.querySelector('.sr-only');
+    if (label) label.textContent = visible ? 'Tampilkan password' : 'Sembunyikan password';
+    button.setAttribute('aria-label', visible ? 'Tampilkan password' : 'Sembunyikan password');
+    button.setAttribute('title', visible ? 'Tampilkan password' : 'Sembunyikan password');
+    if (hadFocus) {
+      try {
+        input.focus({ preventScroll: true });
+        if (typeof start === 'number' && typeof end === 'number') input.setSelectionRange(start, end);
+      } catch (_) {
+        input.focus();
+      }
+    }
+  }
+
+  function bindPasswordToggles() {
+    const mainToggle = $('#togglePassword');
+    if (mainToggle) mainToggle.setAttribute('data-toggle-password', 'password');
+    $$('[data-toggle-password]').forEach(function (button) {
+      button.addEventListener('click', function () { togglePasswordField(button); });
+    });
+  }
+
+  function bindModal() {
+    $$('[data-modal-open]').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        const modal = $('#' + trigger.getAttribute('data-modal-open'));
+        if (modal) {
+          modal.classList.add('open');
+          const closeButton = $('.modal-close', modal);
+          if (closeButton) closeButton.focus();
+        }
+      });
+    });
+    $$('[data-modal-close]').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        const modal = trigger.closest('.modal-backdrop');
+        if (modal) modal.classList.remove('open');
+      });
+    });
+    $$('.modal-backdrop').forEach(function (modal) {
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) modal.classList.remove('open');
+      });
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        $$('.modal-backdrop.open').forEach(function (modal) { modal.classList.remove('open'); });
+      }
+    });
+  }
+
+  function bindGuest() {
+    const guestButton = $('#guestLoginBtn');
+    if (guestButton) guestButton.addEventListener('click', handleGuestLogin);
+  }
+
+  function bindRequiredChange() {
+    const newPassword = $('#requiredNewPassword');
+    const confirmPassword = $('#requiredConfirmPassword');
+    const saveButton = $('#saveRequiredChangeBtn');
+    const cancelButton = $('#cancelRequiredChangeBtn');
+    if (newPassword) newPassword.addEventListener('input', updateRequiredStrength);
+    if (confirmPassword) confirmPassword.addEventListener('input', function () { setFieldError('requiredConfirmPassword', ''); });
+    if (saveButton) saveButton.addEventListener('click', saveRequiredChange);
+    if (cancelButton) cancelButton.addEventListener('click', closeRequiredChange);
+    updateRequiredStrength();
+  }
+
+  function initDataValues() {
+    $$('[data-mt-value]').forEach(function (el) {
+      setText(el, decodeRouterValue(el.getAttribute('data-mt-value')));
+    });
+
+    const routerError = $('#routerError');
+    if (routerError) {
+      const rawError = routerError.getAttribute('data-router-error');
+      routerError.hidden = !isRouterValue(rawError);
+    }
+
+    setDestinationFields();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initDataValues();
+    initRememberUsername();
+    bindLogin();
+    bindPasswordToggles();
+    bindModal();
+    bindGuest();
+    bindRequiredChange();
+  });
+}());

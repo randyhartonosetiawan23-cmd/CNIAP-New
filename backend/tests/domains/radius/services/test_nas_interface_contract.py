@@ -1,11 +1,12 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from fastapi import HTTPException
-
-from app.api.v1.endpoints.nas_interface_api import _derive_sample_state, _validate_port_analytics_preset
+from app.api.v1.endpoints.nas_interface_api import (
+    _derive_sample_state,
+    _validate_port_analytics_preset,
+)
 from app.domains.radius.models.nas_interface import PortMetrics
-
+from fastapi import HTTPException
 
 # [2026-06-01] Codex
 # CHANGE  : Add regression coverage for NAS interface sample-state and analytics preset validation.
@@ -43,6 +44,10 @@ def test_port_metrics_accept_no_sample_null_metrics():
 
 def test_validate_port_analytics_preset_accepts_supported_pair():
     assert _validate_port_analytics_preset("1H", "30 DAYS") == ("1h", "30 days")
+
+
+def test_validate_port_analytics_preset_accepts_daily_year_window():
+    assert _validate_port_analytics_preset("1D", "365 DAYS") == ("1d", "365 days")
 
 
 def test_validate_port_analytics_preset_rejects_unsupported_pair():

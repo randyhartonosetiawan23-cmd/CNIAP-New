@@ -92,7 +92,7 @@ use crate::anomaly::FlowAnomalyDetector;
 use crate::prediction::PredictionService;
 use crate::websocket::{ws_handler, ws_stats, WebSocketHub};
 use aggregator::AggregationResult;
-use db::{DbConfig, FlowReader, FlowWriter};
+use db::{FlowReader, FlowWriter};
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
@@ -660,34 +660,26 @@ async fn main() -> std::io::Result<()> {
     });
     info!("sFlow collector started on UDP {}", sflow_port);
 
-    // ==================================================================
-    // START SYSLOG DNS RECEIVER
-    // ==================================================================
-    let syslog_port = config.syslog_port;
-    let syslog_db_url = config.database_url.clone();
-    tokio::spawn(async move {
-        match services::syslog::service::SyslogService::new(&syslog_db_url, syslog_port).await {
-            Ok(svc) => {
-                if let Err(e) = svc.start().await {
-                    log::error!("Syslog DNS service error: {}", e);
-                }
-            },
-            Err(e) => {
-                log::warn!("Syslog DNS service unavailable (DB issue): {}", e);
-            },
-        }
-    });
-    info!("Syslog DNS Receiver started on UDP {}", syslog_port);
-
     // [PRODUCTION] Shared Database Connection Pool
-    // [2026-05-26] Codex
-    // CHANGE  : Use PgPoolOptions to build netflow_db_pool with max_connections limit.
-    // REASON  : Bounded connection pool (max 100) prevents pool exhaustion errors in pinger and SNMP poller.
-    // IMPACT  : Shared database pool reliability.
+    // [2026-06-01] Codex
+    // CHANGE  : Clamp Rust DB pool budgets to a dev-safe range before constructing shared and writer pools.
+    // REASON  : Oversized local pools can overwhelm TimescaleDB or PgBouncer, but 24 was still too tight once the collectors were split onto dedicated pools.
+    // IMPACT  : Rust telemetry services keep bounded DB concurrency under mixed load and misconfigured env values cannot request runaway connection counts.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-    let pool_size = std::cmp::min(config.max_concurrent_connections as u32, 100);
+    let pool_size = config.max_concurrent_connections.clamp(5, 32);
     let netflow_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(pool_size)
+        .after_connect(|conn, _meta| {
+            Box::pin(async move {
+                // [2026-06-02] Codex
+                // CHANGE  : Relax synchronous commit on the shared telemetry pool in DEV.
+                // REASON  : The live bottleneck is WAL/fsync latency on write-heavy shared consumers such as device_status and SNMP state updates.
+                // IMPACT  : Shared Rust telemetry writes return faster without changing schema or read semantics.
+                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
+                Ok(())
+            })
+        })
         .connect(&config.database_url)
         .await
     {
@@ -697,6 +689,111 @@ async fn main() -> std::io::Result<()> {
             None
         },
     };
+
+    // [2026-06-02] Codex
+    // CHANGE  : Give syslog a single dedicated DB connection for its sequential DNS flush loop.
+    // REASON  : Syslog is a single-consumer writer; extra pool connections only add DB churn and do not improve throughput.
+    // IMPACT  : Syslog DNS writes stay isolated while minimizing PgBouncer and PostgreSQL contention in DEV.
+    // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    let syslog_db_pool = match sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .after_connect(|conn, _meta| {
+            Box::pin(async move {
+                // [2026-06-02] Codex
+                // CHANGE  : Disable synchronous commit only on the isolated syslog writer pool.
+                // REASON  : DNS logs are DEV telemetry; relaxing WAL sync reduces write latency and pool hold time.
+                // IMPACT  : traffic_dns_logs writes return faster without changing read pools or canonical DB defaults.
+                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
+                Ok(())
+            })
+        })
+        .connect(&config.database_url)
+        .await
+    {
+        Ok(pool) => Some(pool),
+        Err(e) => {
+            log::warn!("Syslog DB connection failed: {}", e);
+            None
+        },
+    };
+
+    // [2026-06-02] Codex
+    // CHANGE  : Give ICMP device_status updates a single dedicated DB connection.
+    // REASON  : The pinger is a sequential writer and was still competing with SNMP and flow queries on the shared pool.
+    // IMPACT  : device_status writes are isolated and do not backpressure the shared telemetry pool in DEV.
+    // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    let state_db_pool = match sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .after_connect(|conn, _meta| {
+            Box::pin(async move {
+                // [2026-06-02] Codex
+                // CHANGE  : Relax synchronous commit for the isolated ICMP state pool.
+                // REASON  : device_status is DEV telemetry and benefits from shorter write latency.
+                // IMPACT  : pinger state updates release the connection sooner.
+                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
+                Ok(())
+            })
+        })
+        .connect(&config.database_url)
+        .await
+    {
+        Ok(pool) => Some(pool),
+        Err(e) => {
+            log::warn!("ICMP state DB connection failed: {}", e);
+            None
+        },
+    };
+
+    // [2026-06-02] Codex
+    // CHANGE  : Give accounting a single dedicated DB connection for its sequential radacct flush loop.
+    // REASON  : The batch writer is single-threaded; a larger pool does not increase throughput and can prolong DB contention.
+    // IMPACT  : Accounting flushes remain isolated while reducing connection churn and WAL pressure in DEV.
+    // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    let accounting_db_pool = match sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .after_connect(|conn, _meta| {
+            Box::pin(async move {
+                // [2026-06-02] Codex
+                // CHANGE  : Disable synchronous commit only on the isolated accounting writer pool.
+                // REASON  : RADIUS batch flushes are DEV telemetry and benefit from shorter commit latency.
+                // IMPACT  : radacct updates release their connections faster and reduce WAL fsync pressure.
+                // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+                sqlx::query("SET synchronous_commit = OFF").execute(conn).await?;
+                Ok(())
+            })
+        })
+        .connect(&config.database_url)
+        .await
+    {
+        Ok(pool) => Some(pool),
+        Err(e) => {
+            log::warn!("Accounting DB connection failed: {}", e);
+            None
+        },
+    };
+
+    // [2026-06-01] Codex
+    // CHANGE  : Start the syslog collector from the canonical shared DB pool when available.
+    // REASON  : Separate startup pools amplified connection churn and made telemetry services compete during boot.
+    // IMPACT  : Rust DB consumers share one bounded pool manager in dev.
+    // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    let syslog_port = config.syslog_port;
+    match syslog_db_pool.clone() {
+        Some(pool) => {
+            tokio::spawn(async move {
+                let svc = services::syslog::service::SyslogService::from_pool(pool, syslog_port);
+                if let Err(e) = svc.start().await {
+                    log::error!("Syslog DNS service error: {}", e);
+                }
+            });
+            info!("Syslog DNS Receiver started on UDP {}", syslog_port);
+        },
+        None => {
+            log::warn!("Syslog DNS service unavailable (DB issue): shared DB pool not initialized");
+        },
+    }
 
     // ==================================================================
     // START NATIVE ZERO-COPY SNMP SUBSYSTEM (ASSET HEARTBEAT)
@@ -728,15 +825,17 @@ async fn main() -> std::io::Result<()> {
     // REF     : NAS-RUST-SNMP-STABILITY
     if config.snmp_poller_enabled {
         let snmp_poller_engine = crate::snmp::SnmpPollerEngine::new(
-            snmp_engine_state.clone(),
-            config.snmp_poller_interval_secs,
-            cache_client.clone(),
-            Some(nats_client.clone()),
-            netflow_db_pool.clone(),
-            credential_manager.clone(),
-            config.snmp_max_concurrent_targets,
-            config.snmp_request_timeout_ms,
-            config.snmp_request_retries,
+            crate::snmp::SnmpPollerEngineConfig {
+                state: snmp_engine_state.clone(),
+                interval_seconds: config.snmp_poller_interval_secs,
+                cache_client: cache_client.clone(),
+                nats_client: Some(nats_client.clone()),
+                db_pool: netflow_db_pool.clone(),
+                credential_manager: credential_manager.clone(),
+                max_concurrent_targets: config.snmp_max_concurrent_targets,
+                request_timeout_ms: config.snmp_request_timeout_ms,
+                request_retries: config.snmp_request_retries,
+            },
         );
         tokio::spawn(async move {
             snmp_poller_engine.start().await;
@@ -793,7 +892,7 @@ async fn main() -> std::io::Result<()> {
     // IMPACT  : Rust ICMP scheduler startup.
     // REF     : NAS-RESOURCE-OPTIMIZATION
     services::pinger::spawn_icmp_pinger(
-        netflow_db_pool.clone(),
+        state_db_pool.clone(),
         cache_client.clone(),
         config.ping_interval_secs,
         config.ping_max_concurrent_targets,
@@ -869,20 +968,10 @@ async fn main() -> std::io::Result<()> {
 
     // Start database writer (if DB available)
     let queue_clone_for_db = queue_client.clone();
-    let db_url = config.database_url.clone();
-
-    tokio::spawn(async move {
-        // Use config fields for DbConfig
-        let db_config = db::DbConfig {
-            url: db_url,
-            max_connections: config.max_concurrent_connections,
-            batch_size: config.batch_insert_size,
-        };
-        match FlowWriter::new(db_config).await {
-            Ok(writer) => {
-                if let Err(e) = writer.ensure_tables().await {
-                    log::warn!("Failed to create flow tables: {}", e);
-                }
+    match netflow_db_pool.clone() {
+        Some(pool) => {
+            tokio::spawn(async move {
+                let writer = FlowWriter::from_pool(pool, config.batch_insert_size);
 
                 while let Some(result) = agg_rx.recv().await {
                     if let Err(e) = writer.write_flows(&result).await {
@@ -906,32 +995,19 @@ async fn main() -> std::io::Result<()> {
                         log::warn!("Failed to publish stats: {}", e);
                     }
                 }
-            },
-            Err(e) => {
-                log::warn!("Database not available, flows will not be persisted: {}", e);
-            },
-        }
-    });
+            });
+        },
+        None => {
+            log::warn!("Database not available, flows will not be persisted");
+        },
+    }
 
     // ==================================================================
     // INITIALIZE FLOW READER (DB)
     // ==================================================================
-    let db_config_reader = DbConfig {
-        url: config.database_url.clone(),
-        max_connections: 5,
-        batch_size: 1000,
-    };
-
-    let flow_reader = match FlowReader::new(db_config_reader).await {
-        Ok(reader) => Some(reader),
-        Err(e) => {
-            log::warn!(
-                "Failed to initialize FlowReader (Predictions disabled — DB unavailable): {}",
-                e
-            );
-            None
-        },
-    };
+    let flow_reader = netflow_db_pool
+        .clone()
+        .map(FlowReader::from_pool);
 
     let app_state = web::Data::new(AppState {
         flow_reader,
@@ -951,19 +1027,21 @@ async fn main() -> std::io::Result<()> {
     };
     let accounting_data = web::Data::new(accounting_state.clone());
 
-    let db_url_for_accounting = config.database_url.clone();
-    tokio::spawn(async move {
-        if let Ok(pool) = sqlx::PgPool::connect(&db_url_for_accounting).await {
-            accounting::batch_writer::start_batch_writer(
-                accounting_state,
-                pool,
-                5, // 5 seconds interval
-            )
-            .await;
-        } else {
+    match accounting_db_pool.clone() {
+        Some(pool) => {
+            tokio::spawn(async move {
+                accounting::batch_writer::start_batch_writer(
+                    accounting_state,
+                    pool,
+                    10, // 10 seconds interval keeps radacct flushes shorter under dev load
+                )
+                .await;
+            });
+        },
+        None => {
             log::warn!("Could not connect to DB for Accounting Batch Writer!");
-        }
-    });
+        },
+    }
 
     // Share WebSocket hub for broadcasting
     let ws_hub_data = web::Data::new(websocket_hub);

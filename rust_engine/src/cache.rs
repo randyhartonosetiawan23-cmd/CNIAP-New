@@ -77,6 +77,7 @@ where
 
 /// Redis cache client
 pub struct CacheClient {
+    client: Client,
     connection: redis::aio::MultiplexedConnection,
 }
 
@@ -130,7 +131,7 @@ impl CacheClient {
             .context("Failed to get multiplexed connection during CacheClient initialization")?;
 
         info!("[cache] Connected to Redis successfully");
-        Ok(Self { connection })
+        Ok(Self { client, connection })
     }
 
     /// Set a value in cache with TTL
@@ -332,5 +333,13 @@ impl CacheClient {
     /// Get a multiplexed async connection
     pub async fn get_conn(&self) -> anyhow::Result<redis::aio::MultiplexedConnection> {
         Ok(self.connection.clone())
+    }
+
+    /// Get a dedicated multiplexed connection for long-running maintenance tasks.
+    pub async fn get_dedicated_conn(&self) -> anyhow::Result<redis::aio::MultiplexedConnection> {
+        self.client
+            .get_multiplexed_async_connection()
+            .await
+            .context("Failed to get dedicated Redis connection")
     }
 }

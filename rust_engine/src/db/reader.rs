@@ -2,15 +2,22 @@
 //!
 //! Fetch historical aggregated flows for analysis and prediction.
 
-use super::writer::DbConfig;
 use chrono::Utc;
-use sqlx::{Pool, Postgres, Row, postgres::PgPoolOptions};
+use dashmap::DashMap;
+use sqlx::{Pool, Postgres, Row};
+use std::sync::OnceLock;
 use tracing::{info, warn};
 
 /// Flow Reader for TimescaleDB
 #[derive(Clone)]
 pub struct FlowReader {
     pool: Pool<Postgres>,
+}
+
+static FLOW_TABLE_EXISTS: OnceLock<DashMap<String, bool>> = OnceLock::new();
+
+fn flow_table_exists_cache() -> &'static DashMap<String, bool> {
+    FLOW_TABLE_EXISTS.get_or_init(DashMap::new)
 }
 
 fn is_undefined_table(err: &sqlx::Error) -> bool {
@@ -26,12 +33,17 @@ impl FlowReader {
         table_name: &str,
         retention_interval: &str,
     ) -> Result<(), sqlx::Error> {
+        if flow_table_exists_cache().contains_key(table_name) {
+            return Ok(());
+        }
+
         let regclass: Option<String> = sqlx::query_scalar("SELECT to_regclass($1)::text")
             .bind(format!("public.{table_name}"))
             .fetch_one(&self.pool)
             .await?;
 
         if regclass.is_some() {
+            flow_table_exists_cache().insert(table_name.to_string(), true);
             return Ok(());
         }
 
@@ -70,6 +82,7 @@ impl FlowReader {
         .execute(&self.pool)
         .await;
 
+        flow_table_exists_cache().insert(table_name.to_string(), true);
         info!(
             "{} was missing and has been recreated by FlowReader",
             table_name
@@ -77,16 +90,9 @@ impl FlowReader {
         Ok(())
     }
 
-    /// Create a new reader with connection pool
-    pub async fn new(config: DbConfig) -> Result<Self, sqlx::Error> {
-        let pool = PgPoolOptions::new()
-            .max_connections(config.max_connections)
-            .connect(&config.url)
-            .await?;
-
-        info!("FlowReader connected to TimescaleDB");
-
-        Ok(Self { pool })
+    /// Reuse an existing pool when the caller already owns the canonical DB handle.
+    pub fn from_pool(pool: Pool<Postgres>) -> Self {
+        Self { pool }
     }
 
     /// Get hourly traffic stats for the last N hours

@@ -1,35 +1,19 @@
-# CNIAP Hotspot - Error Messages (RouterOS 7.22.1)
-# Pesan error yang ditampilkan ke pengguna pada halaman login HTTP/HTTPS.
-# Variabel tersedia: $(error-orig), $(ip), $(username)
+# Hardened Hotspot error messages
+# Tujuan: tidak menampilkan detail internal, username, atau balasan RADIUS mentah ke browser.
 
-internal-error = Terjadi kesalahan internal ($(error-orig)). Hubungi Tim ICT Politala.
-
-config-error = Kesalahan konfigurasi sistem ($(error-orig)). Hubungi Tim ICT Politala.
-
-not-logged-in = Anda belum login (IP: $(ip)). Silakan login terlebih dahulu.
-
-ippool-empty = Tidak dapat menetapkan alamat IP — tidak ada alamat yang tersedia. Coba lagi nanti.
-
-shutting-down = Layanan hotspot sedang dalam pemeliharaan. Coba beberapa saat lagi.
-
-user-session-limit = Batas sesi aktif tercapai untuk pengguna $(username). Logout dari perangkat lain terlebih dahulu.
-
-license-session-limit = Batas kapasitas jaringan tercapai ($(error-orig)). Coba lagi nanti.
-
-wrong-mac-username = Username tidak valid ($(username)): Alamat MAC tidak sesuai dengan perangkat ini.
-
-chap-missing = Browser tidak mengirimkan respons autentikasi. Pastikan JavaScript aktif dan coba lagi.
-
-invalid-username = Username atau password tidak valid. Periksa kembali dan coba lagi.
-
-invalid-mac = Pengguna $(username) tidak diizinkan login dari alamat MAC ini.
-
-uptime-limit = Batas waktu penggunaan tercapai untuk $(username). Hubungi Tim ICT Politala untuk informasi perpanjangan.
-
-traffic-limit = Batas kuota data tercapai untuk $(username). Hubungi Tim ICT Politala untuk informasi lebih lanjut.
-
+internal-error = Terjadi kesalahan internal. Hubungi Tim ICT.
+config-error = Konfigurasi layanan belum sesuai. Hubungi Tim ICT.
+not-logged-in = Anda belum login. Silakan login terlebih dahulu.
+ippool-empty = Alamat IP sementara tidak tersedia. Coba lagi nanti.
+shutting-down = Layanan hotspot sedang dalam pemeliharaan. Coba lagi nanti.
+user-session-limit = Batas sesi aktif tercapai. Logout dari perangkat lain terlebih dahulu.
+license-session-limit = Kapasitas layanan sedang penuh. Coba lagi nanti.
+wrong-mac-username = Akun tidak diizinkan login dari perangkat ini.
+chap-missing = Browser tidak mengirimkan respons autentikasi. Aktifkan JavaScript lalu coba lagi.
+invalid-username = Username atau password tidak valid.
+invalid-mac = Perangkat ini tidak diizinkan menggunakan akun tersebut.
+uptime-limit = Batas waktu penggunaan tercapai.
+traffic-limit = Batas kuota data tercapai.
 radius-timeout = Server autentikasi tidak merespons. Coba lagi dalam beberapa detik.
-
-auth-in-progress = Autentikasi sedang diproses. Tunggu sebentar dan coba lagi.
-
-radius-reply = $(error-orig)
+auth-in-progress = Autentikasi sedang diproses. Tunggu sebentar lalu coba lagi.
+radius-reply = Autentikasi tidak dapat diselesaikan. Jika akun meminta pergantian password, buka menu ganti password.

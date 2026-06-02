@@ -92,10 +92,15 @@ export default function RadiusUsersPage() {
         else setIsRefreshing(true);
 
         try {
+            // [2026-06-02] antigravity@cniap-project
+            // CHANGE  : Changed getActiveSessions limit query parameter from 1000 to 500
+            // REASON  : Prevent 422 HTTP validation error due to strict API limits constraints (le=500)
+            // IMPACT  : Active sessions query limit in user inventory dashboard
+            // REF     : none
             const [usersSettled, profilesSettled, sessionsSettled, _statsSettled, failedSettled] = await Promise.allSettled([
                 getRadiusUsers({ limit: 10000 }),
                 getRadiusProfiles(),
-                getActiveSessions({ limit: 1000 }),
+                getActiveSessions({ limit: 500 }),
                 getRadiusStats(),
                 getFailedLogins(100)
             ]);

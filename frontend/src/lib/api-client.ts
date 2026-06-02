@@ -245,3 +245,19 @@ export const apiPatch = <T>(endpoint: string, data: unknown): Promise<T> =>
 
 export const apiDelete = <T>(endpoint: string): Promise<T> =>
   apiFetch<T>(endpoint, { method: "DELETE" });
+
+// [2026-06-02] antigravity@cniap-project
+// CHANGE  : Added and exported extractCollection utility function
+// REASON  : Fix compile/runtime errors in users, profiles, and guests pages caused by missing import
+// IMPACT  : All pages importing extractCollection from '@/lib/api-client'
+// REF     : none
+export function extractCollection<T>(payload: unknown): T[] {
+  if (!payload) return [];
+  if (Array.isArray(payload)) return payload;
+  if (typeof payload === 'object' && payload !== null) {
+    const dict = payload as Record<string, unknown>;
+    if (Array.isArray(dict.items)) return dict.items as T[];
+    if (Array.isArray(dict.data)) return dict.data as T[];
+  }
+  return [];
+}

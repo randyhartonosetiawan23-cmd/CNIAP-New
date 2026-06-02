@@ -4,12 +4,12 @@
 // IMPACT  : rust_engine/src/services/pinger.rs, rust_engine/src/services/mod.rs, rust_engine/src/main.rs
 // REF     : none
 
-use crate::cache::CacheClient;
+use crate::cache::{CacheClient, LocalCache};
 use dashmap::DashMap;
 use futures_util::stream::{self, StreamExt};
 use log::{debug, error, info, warn};
 use sqlx::PgPool;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::process::Command;
 use tokio::time::interval;
@@ -27,6 +27,12 @@ struct PingTarget {
 struct PersistedPingState {
     is_online: bool,
     persisted_at: Instant,
+}
+
+static PING_TARGET_CACHE: OnceLock<LocalCache<String, Vec<PingTarget>>> = OnceLock::new();
+
+fn get_ping_target_cache() -> &'static LocalCache<String, Vec<PingTarget>> {
+    PING_TARGET_CACHE.get_or_init(|| LocalCache::new(300))
 }
 
 /// Spawns the async ICMP pinger service.
@@ -55,33 +61,42 @@ pub fn spawn_icmp_pinger(
         loop {
             ticker.tick().await;
 
+            let cache_key = "pinger:nas_targets".to_string();
             let targets = match &db_pool {
                 Some(pool) => {
-                    #[derive(sqlx::FromRow)]
-                    struct NasPingRow {
-                        id: i32,
-                        nasname: String,
-                        shortname: Option<String>,
-                    }
+                    if let Some(cached) = get_ping_target_cache().get(&cache_key) {
+                        cached
+                    } else {
+                        #[derive(sqlx::FromRow)]
+                        struct NasPingRow {
+                            id: i32,
+                            nasname: String,
+                            shortname: Option<String>,
+                        }
 
-                    match sqlx::query_as::<_, NasPingRow>(
-                        "SELECT id, nasname, shortname FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_enabled = true",
-                    )
-                    .fetch_all(pool)
-                    .await
-                    {
-                        Ok(rows) => rows
-                            .into_iter()
-                            .map(|row| PingTarget {
-                                id: row.id,
-                                ip: row.nasname,
-                                short_name: row.shortname.unwrap_or_else(|| "Unknown".to_string()),
-                            })
-                            .collect::<Vec<_>>(),
-                        Err(e) => {
-                            error!("[pinger] Failed to query NAS targets: {}", e);
-                            Vec::new()
-                        },
+                        match sqlx::query_as::<_, NasPingRow>(
+                            "SELECT id, nasname, shortname FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_enabled = true",
+                        )
+                        .fetch_all(pool)
+                        .await
+                        {
+                            Ok(rows) => {
+                                let targets = rows
+                                    .into_iter()
+                                    .map(|row| PingTarget {
+                                        id: row.id,
+                                        ip: row.nasname,
+                                        short_name: row.shortname.unwrap_or_else(|| "Unknown".to_string()),
+                                    })
+                                    .collect::<Vec<_>>();
+                                get_ping_target_cache().insert(cache_key.clone(), targets.clone());
+                                targets
+                            },
+                            Err(e) => {
+                                error!("[pinger] Failed to query NAS targets: {}", e);
+                                Vec::new()
+                            },
+                        }
                     }
                 },
                 None => {
@@ -161,6 +176,16 @@ async fn ping_single_target(
         target.short_name, target.ip, is_online, latency_ms
     );
 
+    let should_persist = persisted_state
+        .get(&target.id)
+        .map(|state| {
+            state.is_online != is_online || state.persisted_at.elapsed() >= DB_STATUS_HEARTBEAT
+        })
+        .unwrap_or(true);
+    if !should_persist {
+        return;
+    }
+
     let observed_at = chrono::Utc::now().to_rfc3339();
     if let Some(cache) = &cache_client {
         let redis_key = format!("cniap:nas:{{{}}}:icmp", target.id);
@@ -177,16 +202,6 @@ async fn ping_single_target(
                 target.id, e
             );
         }
-    }
-
-    let should_persist = persisted_state
-        .get(&target.id)
-        .map(|state| {
-            state.is_online != is_online || state.persisted_at.elapsed() >= DB_STATUS_HEARTBEAT
-        })
-        .unwrap_or(true);
-    if !should_persist {
-        return;
     }
 
     if let Some(pool) = &db_pool {
