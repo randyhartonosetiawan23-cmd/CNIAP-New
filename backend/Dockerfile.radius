@@ -40,23 +40,21 @@ RUN mkdir -p /var/log/radius /var/run/radiusd \
     && chown -R freerad:freerad /var/log/radius /var/run/radiusd \
     && chmod 750 /var/log/radius /var/run/radiusd
 
+COPY radius-entrypoint.sh /usr/local/bin/radius-entrypoint.sh
+COPY radius-healthcheck.sh /usr/local/bin/radius-healthcheck.sh
+RUN chmod 755 /usr/local/bin/radius-entrypoint.sh /usr/local/bin/radius-healthcheck.sh
+
 # [Zero Trust] Switch to non-root user
 USER freerad
 
 # [Resilience] Healthcheck via radclient
-# NOTE: Uses $RADIUS_SECRET from environment
+# NOTE: Uses RADIUS_SECRET_FILE from environment to avoid hardcoded fallback
 # Optimized for 2026 responsiveness
 HEALTHCHECK --interval=20s --timeout=5s --start-period=15s --retries=3 \
-    CMD echo "Message-Authenticator = 0x00" | radclient -x 127.0.0.1:1812 status "${RADIUS_SECRET:-testing123}" 2>/dev/null | grep -q "Received" || exit 1
+    CMD ["/usr/local/bin/radius-healthcheck.sh"]
 
 # [Networking] RADIUS ports
 EXPOSE 1812/udp 1813/udp 3799/udp
 
 # [Resilience] Entrypoint via Tini
-ENTRYPOINT ["/usr/bin/tini", "--"]
-
-# [Production] Run FreeRADIUS in foreground (no debug mode)
-# -f: Foreground mode
-# -l stdout: Log to stdout for container logging
-# NOTE: Remove -X (debug) for production to reduce log verbosity
-CMD ["freeradius", "-f", "-l", "stdout"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/radius-entrypoint.sh"]

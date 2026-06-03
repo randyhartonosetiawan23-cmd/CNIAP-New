@@ -186,8 +186,15 @@ build_error.log
 
 # Global Cleanup
 *.bak
+*.bak.*
 *.tmp
 *.old
+
+# Local agent / probe / secret artifacts
+.kiro/
+secrets/
+frontend/.probe*.mjs
+mikrotik-hotspot-templete/.probe*.mjs
 
 # GeoIP Databases
 *.mmdb

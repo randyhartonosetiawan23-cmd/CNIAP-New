@@ -47,6 +47,9 @@ x-backend-defaults: &backend_defaults
   cap_add:
     - NET_RAW
 
+# [2026-06-03] Codex - bind mount dev secret files into /run/secrets/ for app-tier services
+x-secret-volume: &secret_volume_mount "../secrets/dev:/run/secrets:ro"
+
 services:
   # ==================================================================
   # 2. DATA LAYER (Stateful)
@@ -62,6 +65,7 @@ services:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
     volumes:
+      - *secret_volume_mount
       - postgres_data_dev:/var/lib/postgresql/data
       - ../backend/scripts/init-db:/docker-entrypoint-initdb.d:ro
       - ../certs/postgres:/var/lib/postgresql/certs_source:ro
@@ -78,6 +82,7 @@ services:
       start_period: 120s
     environment:
       TZ: ${TZ:-Asia/Makassar}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
       # [STORAGE OPTIMIZATION] Dynamic Profiling (SSD vs HDD)
       # Controlled via variables in infrastructure.env
       POSTGRES_SHARED_BUFFERS: ${POSTGRES_SHARED_BUFFERS:-256MB}
@@ -110,11 +115,18 @@ services:
     container_name: cniap-v2-pgbouncer
     restart: unless-stopped
     user: root
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - >
+        unset DB_PASSWORD_FILE;
+        export DB_PASSWORD="$$(cat /run/secrets/postgres_password)";
+        exec /entrypoint.sh /usr/bin/pgbouncer /etc/pgbouncer/pgbouncer.ini
     environment:
       DB_HOST: db
       DB_PORT: 5432
       DB_USER: postgres
-      DB_PASSWORD: postgres
+      DB_PASSWORD_FILE: /run/secrets/postgres_password
       DB_NAME: db_cniap
       # [2026-05-18] engineer@sistem.id
       # CHANGE  : Added AUTH_TYPE: scram-sha-256.
@@ -140,6 +152,7 @@ services:
     ports:
       - "127.0.0.1:6432:6432"
     volumes:
+      - *secret_volume_mount
       - ../certs/postgres:/etc/pgbouncer/certs:ro
     depends_on:
       db:
@@ -171,19 +184,25 @@ services:
     image: redis:8.6.3-alpine
     container_name: cniap-v2-cache-redis
     restart: unless-stopped
-    command: redis-server --maxmemory 2gb --maxmemory-policy volatile-ttl --requirepass "${REDIS_PASSWORD:-dev_redis_pass_2025}" --tls-port 6379 --port 0 --tls-cert-file /etc/redis/certs/server.crt --tls-key-file /etc/redis/certs/server.key --tls-ca-cert-file /etc/redis/certs/ca.crt --tls-auth-clients optional --save 900 1 --save 1800 10 --save 3600 100 --appendonly no
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - >
+        export REDIS_PASSWORD="$$(cat /run/secrets/redis_password)";
+        exec redis-server --maxmemory 2gb --maxmemory-policy volatile-ttl --requirepass "$$REDIS_PASSWORD" --tls-port 6379 --port 0 --tls-cert-file /etc/redis/certs/server.crt --tls-key-file /etc/redis/certs/server.key --tls-ca-cert-file /etc/redis/certs/ca.crt --tls-auth-clients optional --tls-protocols "TLSv1.2 TLSv1.3" --tls-ciphers "ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256" --tls-ciphersuites "TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256" --tls-prefer-server-ciphers yes --save 900 1 --save 1800 10 --save 3600 100 --appendonly no --timeout 300 --tcp-keepalive 60
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
+      - *secret_volume_mount
       - redis_data_dev:/data
       - ../certs/redis:/etc/redis/certs:ro
     healthcheck:
       test:
         - CMD-SHELL
-        - redis-cli --tls --cert /etc/redis/certs/client.crt --key /etc/redis/certs/client.key --cacert /etc/redis/certs/ca.crt -a "${REDIS_PASSWORD:-dev_redis_pass_2025}" PING || exit 1
+        - 'REDIS_PASSWORD="$$(cat /run/secrets/redis_password)"; redis-cli --tls --cert /etc/redis/certs/client.crt --key /etc/redis/certs/client.key --cacert /etc/redis/certs/ca.crt -a "$$REDIS_PASSWORD" PING || exit 1'
       interval: 10s
       timeout: 5s
       retries: 12
@@ -208,7 +227,16 @@ services:
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - >
+        unset RABBITMQ_DEFAULT_PASS_FILE RABBITMQ_PASS_FILE;
+        export RABBITMQ_DEFAULT_PASS="$$(cat /run/secrets/rabbitmq_pass)";
+        export RABBITMQ_PASS="$$RABBITMQ_DEFAULT_PASS";
+        exec docker-entrypoint.sh rabbitmq-server
     volumes:
+      - *secret_volume_mount
       - rabbitmq_data_dev:/var/lib/rabbitmq
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ../certs/rabbitmq:/etc/rabbitmq/certs:ro
@@ -243,7 +271,14 @@ services:
     image: nats:2.14.0-alpine
     container_name: cniap-v2-broker-nats
     restart: unless-stopped
-    command: ["-js", "-m", "8222", "-auth", "${NATS_TOKEN:-dev_nats_token_2026}"]
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - >
+        export NATS_TOKEN="$$(cat /run/secrets/nats_token)";
+        exec nats-server -js -m 8222 -auth "$$NATS_TOKEN"
+    volumes:
+      - *secret_volume_mount
     ports:
       - "127.0.0.1:4222:4222" # Client port
       - "127.0.0.1:8222:8222" # Monitoring/HTTP Management
@@ -274,6 +309,7 @@ services:
       - ./environments/shared/common.env
       - ./environments/dev/zabbix.env
     volumes:
+      - *secret_volume_mount
       - zabbix_db_data_dev:/var/lib/postgresql/data
     networks:
       - nms_bridge_2026
@@ -303,6 +339,8 @@ services:
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/zabbix.env
+    volumes:
+      - *secret_volume_mount
     depends_on:
       zabbix-db:
         condition: service_healthy
@@ -334,6 +372,8 @@ services:
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/zabbix.env
+    volumes:
+      - *secret_volume_mount
     depends_on:
       zabbix-server:
         condition: service_started
@@ -370,6 +410,8 @@ services:
       - ./environments/dev/infrastructure.env
       - ./environments/dev/backend.env
     volumes:
+      - *secret_volume_mount
+      - /tmp/cniap-secrets-bootstrap:/run/secrets-extra:ro
       - ../backend/radius-config:/etc/freeradius:ro
     depends_on:
       db:
@@ -404,6 +446,8 @@ services:
       - ./environments/dev/infrastructure.env
       - ./environments/dev/rust_engine.env
     volumes:
+      - *secret_volume_mount
+      - /tmp/cniap-secrets-bootstrap:/run/secrets-extra:ro
       - ../certs:/app/certs:ro
     ports:
       # - "127.0.0.1:8090:8090" # HTTP API - internal only
@@ -443,7 +487,7 @@ services:
       - nms_bridge_2026
     # [HEALTHCHECK] Rust Engine - HTTP health endpoint with API Key
     healthcheck:
-      test: [ "CMD-SHELL", "export KEY=$${INTERNAL_API_KEY:-}; curl -sf -H \"X-API-Key: $$KEY\" http://localhost:8090/health > /dev/null || exit 1" ]
+      test: [ "CMD-SHELL", 'KEY="$$(cat /run/secrets/internal_api_key)"; curl -sf -H "X-API-Key: $$KEY" http://localhost:8090/health > /dev/null || exit 1' ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -473,6 +517,8 @@ services:
       - ./environments/dev/infrastructure.env
       - ./environments/dev/go_engine.env
     volumes:
+      - *secret_volume_mount
+      - /tmp/cniap-secrets-bootstrap:/run/secrets-extra:ro
       - ../certs:/app/certs:ro
     ports:
       # - "127.0.0.1:8091:8091" # HTTP API - internal only
@@ -490,7 +536,7 @@ services:
     environment:
       RABBITMQ_GO_QUEUE: "go_engine_jobs"
       NATS_URL: "nats://nats:4222"
-      NATS_TOKEN: "${NATS_TOKEN:-dev_nats_token_2026}"
+      NATS_TOKEN_FILE: /run/secrets/nats_token
       # [PERF] Increased SNMP concurrency for 3000+ devices
       SNMP_CONCURRENCY: "200"  # From 50
       SNMP_POLLING_INTERVAL: "30"  # From 10s (reduce CPU load)
@@ -509,7 +555,7 @@ services:
       - nms_bridge_2026
     # [HEALTHCHECK] Go Engine - HTTP health endpoint with API Key
     healthcheck:
-      test: [ "CMD-SHELL", "export KEY=$${INTERNAL_API_KEY:-}; wget -qO- --header=\"X-API-Key: $$KEY\" http://localhost:8091/health > /dev/null || exit 1" ]
+      test: [ "CMD-SHELL", 'KEY="$$(cat /run/secrets/internal_api_key)"; wget -qO- --header="X-API-Key: $$KEY" http://localhost:8091/health > /dev/null || exit 1' ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -612,12 +658,14 @@ services:
       PYTHONUNBUFFERED: "1"
       TINI_SUBREAPER: "1"
       NATS_URL: "nats://nats:4222"
-      NATS_TOKEN: "${NATS_TOKEN:-dev_nats_token_2026}"
+      NATS_TOKEN_FILE: /run/secrets/nats_token
       # Zabbix credentials loaded from env_file (backend.dev.env)
       # [PERF] Multi-worker mode + Auto Migration & Seeding (via script)
       # Use 'docker restart cniap-core-backend' after code changes
     command: [ "./start-dev.sh" ]
     volumes:
+      - *secret_volume_mount
+      - /tmp/cniap-secrets-bootstrap:/run/secrets-extra:ro
       - ../backend:/app
       - ../certs/postgres/ca.crt:/app/root.crt:ro
       - ../certs/rabbitmq:/app/certs/rabbitmq:ro
@@ -695,6 +743,8 @@ services:
       redis:
         condition: service_healthy
     volumes:
+      - *secret_volume_mount
+      - /tmp/cniap-secrets-bootstrap:/run/secrets-extra:ro
       - ../backend:/app
       - ../certs/postgres/ca.crt:/app/root.crt:ro
       - ../certs/rabbitmq:/app/certs/rabbitmq:ro
@@ -744,6 +794,8 @@ services:
       redis:
         condition: service_healthy
     volumes:
+      - *secret_volume_mount
+      - /tmp/cniap-secrets-bootstrap:/run/secrets-extra:ro
       - ../backend:/app
       - ../certs/postgres/ca.crt:/app/root.crt:ro
       - ../certs/rabbitmq:/app/certs/rabbitmq:ro
@@ -783,6 +835,7 @@ services:
       # PgAdmin config - credentials should come from env_file
       PGADMIN_CONFIG_SERVER_MODE: "False"
     volumes:
+      - *secret_volume_mount
       - pgadmin_data_dev:/var/lib/pgadmin
     # ports:
     #   - "127.0.0.1:5050:80"
@@ -808,6 +861,7 @@ services:
       - "127.0.0.1:8180:8180"
     command: start-dev --http-port 8180 --proxy-headers xforwarded --import-realm --health-enabled=true
     volumes:
+      - *secret_volume_mount
       - ./keycloak/cniap-admin-realm.json:/opt/keycloak/data/import/realm.json:ro
       - ./keycloak/themes:/opt/keycloak/themes:ro
       - ../certs:/app/certs:ro

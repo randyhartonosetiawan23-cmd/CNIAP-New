@@ -598,8 +598,8 @@ async def _ensure_flow_stats_tables(session: AsyncSession) -> None:
     managed by SQLModel/Alembic (the Rust engine writes directly).
     """
     for table_name, interval, retention in [
-        ("flow_stats_1min", "1 minute", "7 days"),
-        ("flow_stats_5min", "5 minutes", "30 days"),
+        ("flow_stats_1min", "1 day", "7 days"),
+        ("flow_stats_5min", "1 day", "30 days"),
     ]:
         safe_table = _safe_identifier(table_name)
         # Check if table already exists

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal
 
-from sqlalchemy import distinct, func, text
+from sqlalchemy import cast, distinct, func, String, text
 from sqlalchemy.exc import SQLAlchemyError as SAError
 from sqlmodel import delete, select
 from structlog import get_logger
@@ -490,11 +490,25 @@ class RadiusService:
         # Real-time active session counts from Redis
         active_sessions = 0
         try:
+            import ssl
+
             import redis.asyncio as redis
 
             from app.core.config import settings
+
             redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
-            r = await redis.from_url(redis_url, decode_responses=True)
+            ssl_params = {}
+            if settings.REDIS_SSL:
+                cert_dir = settings.REDIS_CERT_DIR
+                ssl_params = {
+                    "ssl_certfile": f"{cert_dir}/client.crt",
+                    "ssl_keyfile": f"{cert_dir}/client.key",
+                    "ssl_ca_certs": f"{cert_dir}/ca.crt",
+                    "ssl_cert_reqs": ssl.CERT_REQUIRED,
+                    "ssl_check_hostname": False,
+                }
+
+            r = await redis.from_url(redis_url, decode_responses=True, **ssl_params)
             async with r:
                 active_sessions = await r.scard(f"radius:user_sessions:{username}")
         except Exception:
@@ -574,11 +588,25 @@ class RadiusService:
         # Real-time active session counts from Redis
         session_counts: dict[str, int] = {}
         try:
+            import ssl
+
             import redis.asyncio as redis
 
             from app.core.config import settings
+
             redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
-            r = await redis.from_url(redis_url, decode_responses=True)
+            ssl_params = {}
+            if settings.REDIS_SSL:
+                cert_dir = settings.REDIS_CERT_DIR
+                ssl_params = {
+                    "ssl_certfile": f"{cert_dir}/client.crt",
+                    "ssl_keyfile": f"{cert_dir}/client.key",
+                    "ssl_ca_certs": f"{cert_dir}/ca.crt",
+                    "ssl_cert_reqs": ssl.CERT_REQUIRED,
+                    "ssl_check_hostname": False,
+                }
+
+            r = await redis.from_url(redis_url, decode_responses=True, **ssl_params)
             async with r:
                 for u in usernames:
                     count = await r.scard(f"radius:user_sessions:{u}")
@@ -1557,7 +1585,7 @@ class RadiusService:
             func.sum(RadAcct.acctoutputoctets).label("download"),
         ).where(
             or_(
-                RadAcct.nasipaddress == nas.nasname,
+                cast(RadAcct.nasipaddress, String) == nas.nasname,
                 RadAcct.nasipaddress.in_(nas.aliases or []),
             ),
         )

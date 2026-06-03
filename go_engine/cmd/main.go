@@ -113,17 +113,8 @@ func main() {
 		rabbitPort = "5671" // Default to TLS port in 2026
 	}
 
-	redisHost := os.Getenv("REDIS_HOST")
-	if redisHost == "" {
-		redisHost = "redis"
-	}
-	redisPort := os.Getenv("REDIS_PORT")
-	if redisPort == "" {
-		redisPort = "6380" // Default to TLS port in 2026
-	}
-
 	startup.WaitForTCP("RabbitMQ", fmt.Sprintf("%s:%s", rabbitHost, rabbitPort), 5*time.Minute)
-	startup.WaitForTCP("Redis", fmt.Sprintf("%s:%s", redisHost, redisPort), 5*time.Minute)
+	// Redis readiness is validated by cache.NewClient using TLS PING.
 
 	// ==================================================================
 	// INITIALIZE QUEUE CONNECTION
@@ -253,7 +244,12 @@ func main() {
 	acctReceiver := accounting.NewReceiver(accounting.ReceiverConfig{
 		Port:           1813,
 		SecretProvider: acctHandler.GetSecret,
-		DefaultSecret:  os.Getenv("RADIUS_SECRET"), // Fallback for replicated packets
+		// [2026-06-04] Codex
+		// CHANGE  : Use file-backed RADIUS secret from the loaded config instead of reading the env literal directly.
+		// REASON  : The runtime now mounts secrets via *_FILE and the previous direct env lookup bypassed that path, causing auth drift after restart.
+		// IMPACT  : RADIUS accounting receiver consistency; keeps the fallback aligned with the same secret source used by config.Load().
+		// REF     : CNIAP-DEV-STABILIZATION
+		DefaultSecret:  cfg.RADIUSSecret,
 		RecordHandler:  acctHandler.HandleRecord,
 		RateLimit:      100, // Packets per second per NAS
 		Workers:        8,

@@ -18,6 +18,38 @@
 use std::env;
 use std::sync::OnceLock;
 
+/// Resolve a secret env var that may be supplied as a literal value or as a
+/// `*_FILE` pointer to a bind-mounted secret file.
+///
+/// Order of precedence:
+///   1. `<name>_FILE` env var pointing to a readable file -> file contents
+///   2. `<name>` env var literal value
+///   3. None (caller decides whether to apply a default or fail)
+///
+/// Trailing whitespace and a single trailing newline are stripped from file
+/// contents to match typical Unix secret-file conventions.
+fn resolve_secret(name: &str) -> Option<String> {
+    let file_var = format!("{name}_FILE");
+    if let Ok(path) = env::var(&file_var) {
+        let trimmed = path.trim();
+        if !trimmed.is_empty() {
+            match std::fs::read_to_string(trimmed) {
+                Ok(mut s) => {
+                    while s.ends_with('\n') || s.ends_with('\r') {
+                        s.pop();
+                    }
+                    return Some(s);
+                }
+                Err(e) => {
+                    panic!("{file_var}={path} is set but could not be read: {e}");
+                }
+            }
+        }
+    }
+    env::var(name).ok()
+}
+
+
 /// Global configuration singleton
 /// Loaded once at startup, accessible anywhere via Config::global()
 static CONFIG: OnceLock<Config> = OnceLock::new();
@@ -117,7 +149,7 @@ impl Config {
 
             // NATS Jetstream
             nats_url: env::var("NATS_URL").unwrap_or_else(|_| "nats://nats:4222".to_string()),
-            nats_token: env::var("NATS_TOKEN").ok(),
+            nats_token: resolve_secret("NATS_TOKEN"),
 
             // Redis — build URL from individual vars if REDIS_URL not set
             redis_url: env::var("REDIS_URL").unwrap_or_else(|_| build_redis_url()),
@@ -130,7 +162,7 @@ impl Config {
             database_url: env::var("DATABASE_URL").unwrap_or_else(|_| {
                 let user = env::var("POSTGRES_USER").unwrap_or_else(|_| "campus_nms".to_string());
                 let pass =
-                    env::var("POSTGRES_PASSWORD").unwrap_or_else(|_| "campus_nms".to_string());
+                    resolve_secret("POSTGRES_PASSWORD").unwrap_or_else(|| "campus_nms".to_string());
                 let host = env::var("POSTGRES_SERVER").unwrap_or_else(|_| "db".to_string());
                 let port = env::var("POSTGRES_PORT").unwrap_or_else(|_| "5432".to_string());
                 let db_name = env::var("POSTGRES_DB").unwrap_or_else(|_| "campus_nms".to_string());
@@ -224,7 +256,7 @@ impl Config {
                 .ok()
                 .map(|s| s == "true" || s == "1")
                 .unwrap_or(false),
-            internal_api_key: env::var("INTERNAL_API_KEY").ok(),
+            internal_api_key: resolve_secret("INTERNAL_API_KEY"),
             fail_closed: env::var("FAIL_CLOSED")
                 .ok()
                 .map(|s| s == "true" || s == "1")
@@ -262,9 +294,9 @@ fn build_rabbitmq_url() -> String {
     let user = env::var("RABBITMQ_USER")
         .or_else(|_| env::var("RABBITMQ_DEFAULT_USER"))
         .unwrap_or_else(|_| "guest".to_string());
-    let pass = env::var("RABBITMQ_PASS")
-        .or_else(|_| env::var("RABBITMQ_DEFAULT_PASS"))
-        .unwrap_or_else(|_| "guest".to_string());
+    let pass = resolve_secret("RABBITMQ_PASS")
+        .or_else(|| resolve_secret("RABBITMQ_DEFAULT_PASS"))
+        .unwrap_or_else(|| "guest".to_string());
 
     // [SSL/TLS] Support amqps scheme
     let use_ssl = env::var("RABBITMQ_USE_SSL")
@@ -283,8 +315,8 @@ fn build_rabbitmq_url() -> String {
 fn build_redis_url() -> String {
     let host = env::var("REDIS_HOST").unwrap_or_else(|_| "redis".to_string());
     let port = env::var("REDIS_PORT").unwrap_or_else(|_| "6379".to_string());
-    let pass = env::var("REDIS_PASSWORD").unwrap_or_default();
-    let db = env::var("REDIS_DB").unwrap_or_else(|_| "2".to_string());
+    let pass = resolve_secret("REDIS_PASSWORD").unwrap_or_default();
+    let db = env::var("REDIS_DB").unwrap_or_else(|_| "0".to_string());
 
     let use_ssl = env::var("REDIS_SSL")
         .map(|v| v == "true" || v == "1")

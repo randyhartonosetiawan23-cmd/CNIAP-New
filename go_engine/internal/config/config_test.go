@@ -34,3 +34,26 @@ func TestLoadConfig(t *testing.T) {
 	_ = os.Unsetenv("RABBITMQ_HOST")
 	_ = os.Unsetenv("ZABBIX_TOKEN")
 }
+
+func TestLoadConfigUsesRabbitMQPassFile(t *testing.T) {
+	dir := t.TempDir()
+	secretFile := dir + "/rabbitmq_pass"
+	if err := os.WriteFile(secretFile, []byte("file-pass\n"), 0o600); err != nil {
+		t.Fatalf("failed to write secret file: %v", err)
+	}
+
+	_ = os.Setenv("RABBITMQ_HOST", "mq-file-test")
+	_ = os.Setenv("RABBITMQ_USER", "cniap_admin")
+	_ = os.Setenv("RABBITMQ_PASS", "literal-pass")
+	_ = os.Setenv("RABBITMQ_PASS_FILE", secretFile)
+
+	cfg := Load()
+	if cfg.RabbitMQURL != "amqp://cniap_admin:file-pass@mq-file-test:5672/" {
+		t.Fatalf("RabbitMQURL should use file secret, got %s", cfg.RabbitMQURL)
+	}
+
+	_ = os.Unsetenv("RABBITMQ_HOST")
+	_ = os.Unsetenv("RABBITMQ_USER")
+	_ = os.Unsetenv("RABBITMQ_PASS")
+	_ = os.Unsetenv("RABBITMQ_PASS_FILE")
+}

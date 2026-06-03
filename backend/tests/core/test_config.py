@@ -42,6 +42,20 @@ def test_settings_defaults(mock_env_vars):
         assert settings.SSL_ENABLED is False
 
 
+def test_file_backed_secret_indirection(tmp_path, mock_env_vars):
+    """Test that `<FIELD>_FILE` overrides the literal env value."""
+    secret_file = tmp_path / "postgres_password"
+    secret_file.write_text("file-backed-password\n", encoding="utf-8")
+
+    env_vars = mock_env_vars.copy()
+    env_vars["POSTGRES_PASSWORD"] = "literal-password"
+    env_vars["POSTGRES_PASSWORD_FILE"] = str(secret_file)
+
+    with mock.patch.dict(os.environ, env_vars, clear=True):
+        settings = Settings(_env_file=None)
+        assert settings.POSTGRES_PASSWORD.get_secret_value() == "file-backed-password"
+
+
 def test_sqlalchemy_database_uri_computed(mock_env_vars):
     """Test the computed SQLAlchemy database URI."""
     with mock.patch.dict(os.environ, mock_env_vars, clear=True):

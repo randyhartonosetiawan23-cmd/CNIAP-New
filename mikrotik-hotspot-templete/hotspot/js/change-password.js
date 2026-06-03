@@ -11,6 +11,20 @@
   function tr(key, fallback) {
     return i18n && typeof i18n.t === 'function' ? i18n.t(key, fallback) : (fallback || key);
   }
+
+  // 2026-06-03 / Filter technical errors / Prevent raw server, database, or LDAP errors from showing to users / Better UX and security / none
+  function isTechnicalError(msg) {
+    if (!msg) return false;
+    const testMsg = String(msg).toLowerCase();
+    const technicalKeywords = [
+      'database', 'sql', 'query', 'ldap', 'active directory', 'ldap_bind',
+      'connection', 'connect', 'timeout', 'exception', 'traceback', 'internal server error',
+      '500', 'system error', 'operationalerror', 'programmingerror', 'pymysql',
+      'psycopg2', 'sqlalchemy', 'driver', 'socket', 'network error'
+    ];
+    return technicalKeywords.some(keyword => testMsg.includes(keyword));
+  }
+
   const FORCED_CHANGE_SESSION_KEY = 'hotspot.forcePasswordChange.v2';
   const REQUEST_TIMEOUT_MS = Number(config.requestTimeoutMs) || 7000;
   let forcedChangeMode = false;
@@ -227,6 +241,20 @@
     if (!next) {
       setError('newPassword', tr('change.error.newRequired'));
       ok = false;
+    } else if (next.length < 8) {
+      // [2026-06-03] randyhartonosetiawan23@mhs.politala.ac.id
+      // CHANGE  : Added client-side validation for minimum password length.
+      // REASON  : Prevent sending invalid passwords to backend and hitting 422 validation errors.
+      // IMPACT  : Displays a nice error message directly under the input field.
+      setError('newPassword', tr('change.error.newTooShort'));
+      ok = false;
+    } else if (credentials.username && next.toLowerCase() === credentials.username.toLowerCase()) {
+      // [2026-06-03] randyhartonosetiawan23@mhs.politala.ac.id
+      // CHANGE  : Added client-side validation for password matching username.
+      // REASON  : Prevent password changes that match the username.
+      // IMPACT  : Displays a nice error message directly under the input field.
+      setError('newPassword', tr('change.error.newSameAsUsername'));
+      ok = false;
     } else if (next.length > 128) {
       setError('newPassword', tr('change.error.newTooLong'));
       ok = false;
@@ -281,19 +309,60 @@
                       data.success === false;
 
       if (isFailed) {
-        const msg = data.message || data.detail || payload.message || payload.detail || tr('change.error.rejected');
+        // [2026-06-03] randyhartonosetiawan23@mhs.politala.ac.id
+        // CHANGE  : Handle FastAPI validation error list format.
+        // REASON  : 422 responses wrap validation details under payload.meta.details. Displaying raw "Validation Error" is confusing.
+        // IMPACT  : Better descriptive error reporting when backend validations fail.
+        let msg = '';
+        const isServerErr = response && Number(response.status) >= 500;
+        if (!isServerErr && payload.meta && Array.isArray(payload.meta.details)) {
+          msg = payload.meta.details.map(d => {
+            if (d.type === 'string_too_short' && d.loc && d.loc.includes('new_password')) {
+              return tr('change.error.newTooShort');
+            }
+            if (d.msg && d.msg.includes('same as username')) {
+              return tr('change.error.newSameAsUsername');
+            }
+            return d.msg;
+          }).join(', ');
+        }
+        if (!msg) {
+          const rawMsg = (!isServerErr && (data.message || data.detail || payload.message || payload.detail)) || '';
+          msg = (rawMsg && !isTechnicalError(rawMsg)) ? rawMsg : tr('change.error.rejected');
+        }
         throw new Error(String(msg).slice(0, 180));
       }
+      const newPassword = $('#newPassword').value;
+      const username = getCredentialPayload().username;
+
       clearForcedChangeSession();
       const currentInput = $('#currentPassword');
       if (currentInput) currentInput.value = '';
       forcedChangeCredentials = null;
+
+      // 2026-06-03 / Auto login after password change / Save auto-login payload in sessionStorage for login page to process / Unified UX / none
+      try {
+        window.sessionStorage.setItem('hotspot.autoLogin.v1', JSON.stringify({
+          username: username,
+          password: newPassword,
+          expires_at: Date.now() + 30000
+        }));
+      } catch (_) {}
+
       $('#newPassword').value = '';
       $('#confirmPassword').value = '';
       updateStrength();
       const successActions = $('#successActions');
       if (successActions) successActions.hidden = false;
-      setNotice(tr('change.notice.success'), 'success');
+      setNotice(tr('login.notice.passwordChanged', 'Password berhasil diganti. Menghubungkan ulang...'), 'success');
+
+      window.setTimeout(function () {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('force');
+        params.delete('user');
+        const paramStr = params.toString();
+        window.location.href = 'login.html' + (paramStr ? '?' + paramStr : '');
+      }, 1500);
     } catch (error) {
       const message = error && error.name === 'AbortError' ? tr('change.error.timeout') : (error && error.message ? error.message : tr('change.error.noResponse'));
       setNotice(message, 'danger');
@@ -357,8 +426,9 @@
         setNotice(tr('change.error.missingForcedSession'), 'danger');
         const form = $('#changePasswordForm');
         if (form) form.hidden = true;
-        const successActions = $('#successActions');
-        if (successActions) successActions.hidden = false;
+        // Jangan pakai successActions (yang untuk sukses), pastikan link recovery visible
+        const supportRow = $('.change-support-row');
+        if (supportRow) supportRow.hidden = false;
       } else {
         setForcedChangeMode(state);
       }

@@ -6,7 +6,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import func
+from sqlalchemy import cast, func, String
 from sqlmodel import select
 from structlog import get_logger
 
@@ -584,7 +584,7 @@ class WidgetDataService:
                 func.count().label("count"),
             )
             .select_from(RadAcct)
-            .join(Nas, RadAcct.nasipaddress == Nas.nasname)
+            .join(Nas, cast(RadAcct.nasipaddress, String) == Nas.nasname)
             .where(RadAcct.acctstoptime.is_(None))
             .group_by(Nas.type_)
         )

@@ -188,7 +188,7 @@ class AnalyticsService:
                 COALESCE(SUM(r.acctinputoctets + r.acctoutputoctets), 0) as total_bytes,
                 COUNT(DISTINCT r.username) as unique_users
             FROM radacct r
-            LEFT JOIN nas n ON r.nasipaddress = n.nasname
+            LEFT JOIN nas n ON r.nasipaddress::varchar = n.nasname
             LEFT JOIN sites s ON n.site_id = s.id
             WHERE r.acctstarttime BETWEEN :start_date AND :end_date
             GROUP BY s.name, s.code
@@ -422,7 +422,7 @@ class AnalyticsService:
                 COUNT(DISTINCT r.username) as unique_users
             FROM rooms rm
             LEFT JOIN nas n ON n.room_id = rm.id
-            LEFT JOIN radacct r ON r.nasipaddress = n.nasname
+            LEFT JOIN radacct r ON r.nasipaddress::varchar = n.nasname
                 AND r.acctstarttime BETWEEN :start_date AND :end_date
             WHERE rm.site_id = :site_id AND rm.is_deleted = false
             GROUP BY rm.floor_number
@@ -513,7 +513,7 @@ class AnalyticsService:
                 COUNT(DISTINCT n.id) as device_count
             FROM rooms rm
             LEFT JOIN nas n ON n.room_id = rm.id
-            LEFT JOIN radacct r ON r.nasipaddress = n.nasname
+            LEFT JOIN radacct r ON r.nasipaddress::varchar = n.nasname
                 AND r.acctstarttime BETWEEN :start_date AND :end_date
             WHERE rm.site_id = :site_id
                 AND rm.floor_number = :floor_number
@@ -609,7 +609,7 @@ class AnalyticsService:
                 COALESCE(SUM(r.acctinputoctets + r.acctoutputoctets), 0) as total_bytes,
                 COUNT(DISTINCT r.username) as unique_users
             FROM nas n
-            LEFT JOIN radacct r ON r.nasipaddress = n.nasname
+            LEFT JOIN radacct r ON r.nasipaddress::varchar = n.nasname
                 AND r.acctstarttime BETWEEN :start_date AND :end_date
             WHERE n.room_id = :room_id
             GROUP BY n.id, n.shortname, n.nasname, n.type
@@ -1085,7 +1085,7 @@ class AnalyticsService:
             SELECT n.id, n.shortname, n.nasname,
                    COUNT(DISTINCT r.acctuniqueid) as active_sessions
             FROM nas n
-            LEFT JOIN radacct r ON r.nasipaddress = n.nasname AND r.acctstoptime IS NULL
+            LEFT JOIN radacct r ON r.nasipaddress::varchar = n.nasname AND r.acctstoptime IS NULL
             GROUP BY n.id
         """,
         )

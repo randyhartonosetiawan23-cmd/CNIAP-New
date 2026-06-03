@@ -5,6 +5,7 @@
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
   const config = Object.assign({
+    // 2026-06-03 / Add fallback for local development / Enable HTTPS fallback to HTTP on internal network / none
     publicBase: 'https://acc.politala.ac.id/api/public/portal',
     enableGuestRegistration: true,
     enableForcedPasswordChange: true,
@@ -135,7 +136,22 @@
     }
   }
 
+  function isSessionStorageBlocked() {
+    try {
+      const testKey = '__storage_test__';
+      window.sessionStorage.setItem(testKey, '1');
+      window.sessionStorage.removeItem(testKey);
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
+
   function redirectToForcedPasswordChange(username, currentPassword) {
+    if (isSessionStorageBlocked()) {
+      showNotice(tr('login.error.sessionStorageBlocked'), 'danger');
+      return;
+    }
     if (!storeForcedChangeSession(username, currentPassword)) {
       showNotice(tr('login.error.sessionStorage'), 'danger');
       return;
@@ -272,14 +288,50 @@
     return payload && payload.data ? payload.data : (payload || {});
   }
 
-  function pickMessage(payload, fallback) {
+  // 2026-06-03 / Filter technical errors / Prevent raw server, database, or LDAP errors from showing to users / Better UX and security / none
+  function isTechnicalError(msg) {
+    if (!msg) return false;
+    const testMsg = String(msg).toLowerCase();
+    const technicalKeywords = [
+      'database', 'sql', 'query', 'ldap', 'active directory', 'ldap_bind',
+      'connection', 'connect', 'timeout', 'exception', 'traceback', 'internal server error',
+      '500', 'system error', 'operationalerror', 'programmingerror', 'pymysql',
+      'psycopg2', 'sqlalchemy', 'driver', 'socket', 'network error'
+    ];
+    return technicalKeywords.some(keyword => testMsg.includes(keyword));
+  }
+
+  function pickMessage(payload, fallback, response = null) {
+    if (response && Number(response.status) >= 500) {
+      return fallback || tr('login.error.checkFailed');
+    }
+    // [2026-06-03] randyhartonosetiawan23@mhs.politala.ac.id
+    // CHANGE  : Parse FastAPI validation details in pickMessage.
+    // REASON  : Handle 422 HTTP responses containing structured Pydantic errors.
+    // IMPACT  : Displays user-friendly error messages on validation failure instead of generic "Validation Error".
+    if (payload && payload.meta && Array.isArray(payload.meta.details)) {
+      const msgs = payload.meta.details.map(d => {
+        if (d.type === 'string_too_short' && d.loc && d.loc.includes('new_password')) {
+          return tr('login.error.newPasswordTooShort', 'Password baru minimal harus 8 karakter.');
+        }
+        if (d.msg && d.msg.includes('same as username')) {
+          return tr('login.error.newPasswordSameAsUsername', 'Password baru tidak boleh sama dengan username.');
+        }
+        return d.msg;
+      });
+      return msgs.join(', ').slice(0, 180);
+    }
     const data = getPayloadData(payload);
-    return String(
+    const rawMsg = String(
       (data && (data.message || data.detail || data.error)) ||
       (payload && (payload.message || payload.detail || payload.error)) ||
       fallback ||
       ''
-    ).slice(0, 180);
+    );
+    if (isTechnicalError(rawMsg)) {
+      return fallback || tr('login.error.checkFailed');
+    }
+    return rawMsg.slice(0, 180);
   }
 
   function normalizeApiBoolean(value) {
@@ -328,8 +380,9 @@
 
   function isExplicitCredentialReject(response, payload) {
     const status = response ? Number(response.status) : 0;
+    if (status >= 500) return false;
     const code = String(findFlagDeep(payload, ['code', 'reason', 'status'], 0) || '').toLowerCase();
-    const message = pickMessage(payload, '').toLowerCase();
+    const message = pickMessage(payload, '', response).toLowerCase();
     return status === 400 || status === 401 || status === 403 || status === 404 || status === 422 ||
       code === 'invalid_credentials' || code === 'invalid_password' || code === 'not_authenticated' || code === 'forbidden' || code === 'not_found' || code === 'user_not_found' ||
       /invalid credential|invalid password|wrong password|unauthorized|forbidden|not found|tidak valid|password salah|akun tidak ditemukan|user tidak ditemukan/.test(message);
@@ -342,6 +395,7 @@
         ok: false,
         required: false,
         allowLogin: false,
+        transient: false,
         message: tr('login.error.endpointCheckHttps')
       };
     }
@@ -354,11 +408,13 @@
 
       const payload = await response.json().catch(function () { return {}; });
       if (!response.ok || payload.success === false || String(findFlagDeep(payload, ['status'], 0) || '').toLowerCase() === 'error') {
+        const isExplicitReject = isExplicitCredentialReject(response, payload);
         return {
           ok: false,
           required: false,
           allowLogin: false,
-          message: pickMessage(payload, isExplicitCredentialReject(response, payload) ? tr('login.error.userNotFound') : tr('login.error.checkFailed'))
+          transient: !isExplicitReject,
+          message: pickMessage(payload, isExplicitReject ? tr('login.error.userNotFound') : tr('login.error.checkFailed'), response)
         };
       }
 
@@ -367,6 +423,7 @@
           ok: false,
           required: false,
           allowLogin: false,
+          transient: false,
           message: tr('login.error.unknownCheckResponse')
         };
       }
@@ -375,14 +432,18 @@
         ok: true,
         required: isPasswordChangeRequired(payload),
         allowLogin: true,
-        message: pickMessage(payload, '')
+        transient: false,
+        message: pickMessage(payload, '', response)
       };
     } catch (error) {
+      const isTimeout = error && error.name === 'AbortError';
       return {
         ok: false,
         required: false,
         allowLogin: false,
-        message: error && error.name === 'AbortError'
+        transient: true,
+        noResponse: !isTimeout,
+        message: isTimeout
           ? tr('login.error.checkTimeout')
           : tr('login.error.checkNoResponse')
       };
@@ -506,6 +567,20 @@
     if (!next) {
       setFieldError('requiredNewPassword', tr('login.error.newPasswordRequired'));
       ok = false;
+    } else if (next.length < 8) {
+      // [2026-06-03] randyhartonosetiawan23@mhs.politala.ac.id
+      // CHANGE  : Added client-side validation for minimum password length.
+      // REASON  : Prevent sending invalid passwords to backend and hitting 422 validation errors.
+      // IMPACT  : Displays a nice error message directly under the input field.
+      setFieldError('requiredNewPassword', tr('login.error.newPasswordTooShort', 'Password baru minimal harus 8 karakter.'));
+      ok = false;
+    } else if (forcedChangeState.username && next.toLowerCase() === forcedChangeState.username.toLowerCase()) {
+      // [2026-06-03] randyhartonosetiawan23@mhs.politala.ac.id
+      // CHANGE  : Added client-side validation for password matching username.
+      // REASON  : Prevent password changes that match the username.
+      // IMPACT  : Displays a nice error message directly under the input field.
+      setFieldError('requiredNewPassword', tr('login.error.newPasswordSameAsUsername', 'Password baru tidak boleh sama dengan username.'));
+      ok = false;
     } else if (next.length > 128) {
       setFieldError('requiredNewPassword', tr('login.error.newPasswordTooLong'));
       ok = false;
@@ -546,7 +621,7 @@
       }, Number(config.passwordChangeTimeoutMs) || 7000);
 
       const payload = await response.json().catch(function () { return {}; });
-      
+
       // [2026-06-02] randyhartonosetiawan23@mhs.politala.ac.id
       // CHANGE  : Fixed password change response validation.
       // REASON  : FastAPI wraps successful HTTP 200 responses in an envelope {"status": "success", "data": {...}}.
@@ -555,16 +630,16 @@
       // IMPACT  : portal.js - accurately blocks and displays errors when password change is rejected by backend.
       // REF     : app/api/public/schemas.py (PasswordChangeResponse)
       const data = getPayloadData(payload);
-      const isFailed = !response.ok || 
-                      payload.success === false || 
-                      payload.status === 'error' || 
-                      payload.status === 'failed' ||
-                      data.status === 'failed' || 
-                      data.status === 'error' ||
-                      data.success === false;
+      const isFailed = !response.ok ||
+        payload.success === false ||
+        payload.status === 'error' ||
+        payload.status === 'failed' ||
+        data.status === 'failed' ||
+        data.status === 'error' ||
+        data.success === false;
 
       if (isFailed) {
-        const msg = pickMessage(payload, tr('login.error.changeRejected'));
+        const msg = pickMessage(payload, tr('login.error.changeRejected'), response);
         throw new Error(msg);
       }
 
@@ -616,7 +691,13 @@
       const payload = await response.json().catch(function () { return {}; });
       const data = payload && payload.data ? payload.data : payload;
       if (!response.ok || !data || data.status !== 'success' || !data.username || !data.password) {
-        const msg = data && data.message ? String(data.message) : tr('login.error.guestFailed');
+        const isServerErr = response && Number(response.status) >= 500;
+        let msg = '';
+        if (!isServerErr && data && data.message) {
+          msg = String(data.message);
+          if (isTechnicalError(msg)) msg = '';
+        }
+        if (!msg) msg = tr('login.error.guestFailed');
         throw new Error(msg.slice(0, 160));
       }
 
@@ -657,6 +738,23 @@
 
         if (!check.ok) {
           setBusy(submitButton, false, tr('login.submit'));
+
+          // Fetch gagal total (server tidak bisa dijangkau — walled-garden belum dikonfigurasi)
+          // Jangan tampilkan error, langsung teruskan login ke MikroTik/RADIUS
+          if (check.noResponse) {
+            submitCredentials(username, password);
+            return;
+          }
+
+          // Bedakan kegagalan transien (timeout) dari penolakan kredensial eksplisit
+          if (check.transient && config.userCheckFailMode === 'allow') {
+            // Mode allow: tampilkan warning tapi teruskan login
+            showNotice(tr('login.notice.checkFailAllowed'), 'warning');
+            submitCredentials(username, password);
+            return;
+          }
+
+          // Mode block (default) atau penolakan eksplisit: blokir login
           showNotice(check.message || tr('login.error.initialBlocked'), 'danger');
           return;
         }
@@ -772,6 +870,39 @@
     setDestinationFields();
   }
 
+  // 2026-06-03 / Auto login after password change / Process auto-login payload stored in sessionStorage from change password page / Unified UX / none
+  function checkAutoLogin() {
+    const AUTO_LOGIN_KEY = 'hotspot.autoLogin.v1';
+    try {
+      const raw = window.sessionStorage.getItem(AUTO_LOGIN_KEY);
+      if (!raw) return;
+      window.sessionStorage.removeItem(AUTO_LOGIN_KEY);
+
+      const data = JSON.parse(raw);
+      const username = String(data.username || '').trim();
+      const password = String(data.password || '');
+      const expiresAt = Number(data.expires_at || 0);
+
+      if (!username || !password || expiresAt < Date.now()) {
+        return;
+      }
+
+      const form = $('#loginForm');
+      if (form) {
+        form.elements.username.value = username;
+        form.elements.password.value = password;
+      }
+
+      const submitButton = $('#loginSubmitBtn');
+      setBusy(submitButton, true, tr('login.busy.connecting', 'Menghubungkan...'));
+      showNotice(tr('login.notice.passwordChanged', 'Password berhasil diganti. Menghubungkan ulang...'), 'success');
+
+      window.setTimeout(function () {
+        submitCredentials(username, password);
+      }, 1000);
+    } catch (_) {}
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initDataValues();
     initRememberUsername();
@@ -780,6 +911,7 @@
     bindModal();
     bindGuest();
     bindRequiredChange();
+    checkAutoLogin();
     document.addEventListener('hotspot:languagechange', function () {
       updateRequiredStrength();
       syncPasswordToggleLabels();

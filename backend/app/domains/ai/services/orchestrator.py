@@ -284,7 +284,7 @@ class AIOrchestrator:
                     ai_signals.append(Signal(
                         source="ai_ml",
                         severity=anomaly.severity,
-                        entity_id=anomaly.username or anomaly.source_ip or "unknown",
+                        entity_id=anomaly.affected_entity or "unknown",
                         message=anomaly.description,
                         timestamp=anomaly.timestamp,
                         metadata=anomaly.model_dump(),

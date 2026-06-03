@@ -90,7 +90,7 @@ func Load() *Config {
 
 		// NATS
 		NATSURL:   getEnv("NATS_URL", "nats://nats:4222"),
-		NATSToken: getEnv("NATS_TOKEN", ""),
+		NATSToken: resolveSecret("NATS_TOKEN", ""),
 
 		//SSH
 		SSHTimeout:     getEnvInt("SSH_TIMEOUT", 30),
@@ -108,18 +108,18 @@ func Load() *Config {
 		SNMPv3ContextName:  getEnv("SNMP_V3_CONTEXT", ""),
 		SNMPv3SecurityName: getEnv("SNMP_V3_USER", ""),
 		SNMPv3AuthProtocol: getEnv("SNMP_V3_AUTH_PROTO", "SHA"),
-		SNMPv3AuthPassword: getEnv("SNMP_V3_AUTH_PASS", ""),
+		SNMPv3AuthPassword: resolveSecret("SNMP_V3_AUTH_PASS", ""),
 		SNMPv3PrivProtocol: getEnv("SNMP_V3_PRIV_PROTO", "AES"),
-		SNMPv3PrivPassword: getEnv("SNMP_V3_PRIV_PASS", ""),
+		SNMPv3PrivPassword: resolveSecret("SNMP_V3_PRIV_PASS", ""),
 
 		// RADIUS
-		RADIUSSecret: getEnv("RADIUS_SECRET", "testing123"),
+		RADIUSSecret: resolveSecret("RADIUS_SECRET", "testing123"),
 
 		// Zabbix
 		ZabbixURL:      getEnv("ZABBIX_URL", "http://zabbix:8080"),
 		ZabbixUser:     getEnv("ZABBIX_USERNAME", getEnv("ZABBIX_USER", "Admin")),
-		ZabbixPassword: getEnv("ZABBIX_PASSWORD", "zabbix"),
-		ZabbixToken:    getEnv("ZABBIX_TOKEN", ""), // Optional: Pre-generated API token
+		ZabbixPassword: resolveSecret("ZABBIX_PASSWORD", "zabbix"),
+		ZabbixToken:    resolveSecret("ZABBIX_TOKEN", ""), // Optional: Pre-generated API token
 		ZabbixTimeout:  getEnvInt("ZABBIX_TIMEOUT", 30),
 		ZabbixHostName: getEnv("ZABBIX_HOST_NAME", "GoAutomationEngine"),
 
@@ -139,7 +139,7 @@ func Load() *Config {
 		LogLevel: getEnv("LOG_LEVEL", "info"),
 
 		// Security
-		InternalAPIKey: getEnv("INTERNAL_API_KEY", ""),
+		InternalAPIKey: resolveSecret("INTERNAL_API_KEY", ""),
 	}
 }
 
@@ -189,6 +189,20 @@ func getEnvBool(key string, defaultValue bool) bool {
 	return defaultValue
 }
 
+func resolveSecret(key string, defaultValue string) string {
+	if filePath := os.Getenv(key + "_FILE"); filePath != "" {
+		if data, err := os.ReadFile(strings.TrimSpace(filePath)); err == nil {
+			return strings.TrimSpace(string(data))
+		} else {
+			panic(fmt.Sprintf("secret file unavailable for %s: %s (%v)", key, filePath, err))
+		}
+	}
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
+}
+
 // loadZTPBootFiles loads vendor-specific boot file configuration
 // Format: ZTP_BOOTFILE_<VENDOR>=<filename>
 // Example: ZTP_BOOTFILE_NETGEAR=config.cfg
@@ -218,7 +232,12 @@ func buildRabbitMQURL() string {
 	host := getEnv("RABBITMQ_HOST", "localhost")
 	port := getEnv("RABBITMQ_PORT", "5672")
 	user := getEnv("RABBITMQ_USER", "guest")
-	pass := getEnv("RABBITMQ_PASS", "guest")
+	// [2026-06-04] Codex
+	// CHANGE  : Honor `RABBITMQ_PASS_FILE` in RabbitMQ URL construction.
+	// REASON  : Go engine was silently falling back to the insecure guest password even though compose already mounts the file-backed secret.
+	// IMPACT  : RabbitMQ client auth for go_engine; defaults remain unchanged when no file is provided.
+	// REF     : CNIAP-DEV-STABILIZATION
+	pass := resolveSecret("RABBITMQ_PASS", "guest")
 
 	// URL-encode password to handle special characters
 	encodedPass := url.QueryEscape(pass)
@@ -241,7 +260,7 @@ func buildRedisURL() string {
 
 	host := getEnv("REDIS_HOST", "localhost")
 	port := getEnv("REDIS_PORT", "6379")
-	pass := getEnv("REDIS_PASSWORD", "")
+	pass := resolveSecret("REDIS_PASSWORD", "")
 	db := getEnv("REDIS_DB", "0")
 
 	// URL-encode password

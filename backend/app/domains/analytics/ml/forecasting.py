@@ -87,11 +87,22 @@ class ForecastingService:
         days_ahead: int,
     ) -> list[ForecastResult]:
         """[ML] ARIMA-based forecasting for time-series data."""
+        import polars as pl
         from statsmodels.tsa.arima.model import ARIMA
 
         try:
-            # [POLARS] Extract numpy array for ARIMA
-            y = df["usage_gb"].to_numpy()
+            # [POLARS] Filter nulls+zeros FIRST, then extract numpy — avoids ShapeError
+            clean = df.lazy().filter(
+                pl.col("usage_gb").is_not_null() & (pl.col("usage_gb") > 0)
+            ).collect()
+            y = clean["usage_gb"].to_list()
+
+            if len(y) < 7:
+                logger.warning("ARIMA: insufficient non-null data points", count=len(y))
+                return self._polynomial_fallback(df, days_ahead)
+
+            import numpy as np
+            y = np.array(y, dtype=np.float64)
 
             model = ARIMA(y, order=(1, 1, 1))
             fitted = model.fit()

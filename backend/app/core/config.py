@@ -6,6 +6,7 @@ Refactored for Ruff Compliance (ANN101, ANN102, N802, TRY003) & Strict Typing
 from __future__ import annotations
 
 from pathlib import Path
+import os
 from typing import Literal
 
 from pydantic import (
@@ -17,7 +18,31 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, EnvSettingsSource, SettingsConfigDict
+
+
+class FileAwareEnvSettingsSource(EnvSettingsSource):
+    """Env source with support for `<FIELD>_FILE` secret indirection.
+
+    The loader keeps the normal env var precedence, but when a matching
+    `<FIELD>_FILE` variable exists it reads the file contents and uses that
+    as the field value. This mirrors the Docker secret-file pattern while
+    still allowing literal env fallbacks during rollout.
+    """
+
+    def get_field_value(self, field, field_name):  # type: ignore[override]
+        file_var = f"{field_name}_FILE"
+        file_path = os.getenv(file_var)
+        if file_path:
+            secret_path = Path(file_path.strip())
+            if not secret_path.is_file():
+                msg = f"{file_var} points to missing secret file: {secret_path}"
+                raise ValueError(msg)
+
+            value = secret_path.read_text(encoding="utf-8").rstrip("\r\n")
+            return value, field_name, False
+
+        return super().get_field_value(field, field_name)
 
 # --- SETUP PATH ---
 # backend/app/core/config.py -> backend/
@@ -1014,6 +1039,28 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     # MODEL CONFIG
     # ------------------------------------------------------------------
+    # [2026-06-03] Codex
+    # CHANGE  : Add custom source support for `<FIELD>_FILE` secret indirection.
+    # REASON  : Pydantic `secrets_dir` reads files by field name, but the Docker
+    #           secret-file pattern in this repo uses explicit env pointers.
+    # IMPACT  : Backend settings boot path; file-backed secrets now override literal envs.
+    # REF     : CNIAP-RECOVERY-PLAN, ZERO-TRUST-HARDENING
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls,
+        init_settings,
+        env_settings,
+        dotenv_settings,
+        file_secret_settings,
+    ):
+        return (
+            init_settings,
+            FileAwareEnvSettingsSource(settings_cls),
+            dotenv_settings,
+            file_secret_settings,
+        )
+
     model_config = SettingsConfigDict(
         env_file=str(ENV_PATH),
         env_file_encoding="utf-8",

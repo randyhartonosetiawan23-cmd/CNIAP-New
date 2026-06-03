@@ -239,13 +239,13 @@ impl FlowWriter {
 
         // Convert to hypertables (TimescaleDB specific)
         let _ = sqlx::query(
-            "SELECT create_hypertable('flow_stats_1min', 'time', if_not_exists => TRUE)",
+            "SELECT create_hypertable('flow_stats_1min', 'time', chunk_time_interval => INTERVAL '1 day', if_not_exists => TRUE)",
         )
         .execute(&self.pool)
         .await;
 
         let _ = sqlx::query(
-            "SELECT create_hypertable('flow_stats_5min', 'time', if_not_exists => TRUE)",
+            "SELECT create_hypertable('flow_stats_5min', 'time', chunk_time_interval => INTERVAL '1 day', if_not_exists => TRUE)",
         )
         .execute(&self.pool)
         .await;

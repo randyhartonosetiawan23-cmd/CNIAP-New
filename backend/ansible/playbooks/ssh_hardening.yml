@@ -1,0 +1,94 @@
+---
+# CNIAP Host SSH Hardening Playbook
+#
+# Apply locally on the SSH host that is exposed to internet scans.
+# This keeps the change reviewable and reversible instead of editing /etc
+# by hand.
+
+- name: Harden SSH against brute-force scans
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: false
+
+  vars:
+    ssh_service_name: ssh
+    sshd_dropin_path: /etc/ssh/sshd_config.d/60-cniap-hardening.conf
+    fail2ban_jail_path: /etc/fail2ban/jail.d/sshd.local
+
+  tasks:
+    - name: Install fail2ban
+      ansible.builtin.package:
+        name: fail2ban
+        state: present
+
+    - name: Ensure SSH drop-in directory exists
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d
+        state: directory
+        mode: "0755"
+
+    - name: Write SSH preauth hardening drop-in
+      ansible.builtin.copy:
+        dest: "{{ sshd_dropin_path }}"
+        mode: "0644"
+        backup: true
+        content: |
+          # [2026-06-03] Codex
+          # CHANGE  : Tighten SSH pre-auth limits and reduce scan pressure.
+          # REASON  : Live logs showed high invalid-user and failed-password
+          #           noise while the daemon itself remained up.
+          # IMPACT  : SSH daemon accepts fewer unauthenticated sessions and
+          #           closes idle login attempts sooner under brute-force traffic.
+          # REF     : SSH-RELIABILITY-HARDENING
+          LoginGraceTime 30
+          MaxAuthTries 3
+          MaxStartups 10:30:60
+          PerSourceMaxStartups 3
+          UseDNS no
+      notify: Reload SSH
+
+    - name: Write fail2ban sshd jail
+      ansible.builtin.copy:
+        dest: "{{ fail2ban_jail_path }}"
+        mode: "0644"
+        backup: true
+        content: |
+          # [2026-06-03] Codex
+          # CHANGE  : Add SSH rate limiting with fail2ban.
+          # REASON  : Internet background noise and brute-force attempts were
+          #           producing thousands of failed preauth events per hour.
+          # IMPACT  : Repeated auth failures from the same source are banned.
+          # REF     : SSH-RELIABILITY-HARDENING
+          [sshd]
+          enabled = true
+          backend = systemd
+          mode = aggressive
+          port = ssh
+          maxretry = 4
+          findtime = 10m
+          bantime = 1h
+          bantime.increment = true
+          ignoreip = 127.0.0.1/8 ::1
+      notify: Restart fail2ban
+
+    - name: Validate SSH configuration syntax
+      ansible.builtin.command: sshd -t
+      changed_when: false
+
+    - name: Ensure fail2ban is enabled and running
+      ansible.builtin.service:
+        name: fail2ban
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reload SSH
+      ansible.builtin.service:
+        name: "{{ ssh_service_name }}"
+        state: reloaded
+
+    - name: Restart fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: restarted

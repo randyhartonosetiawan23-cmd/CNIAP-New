@@ -75,6 +75,52 @@ where
     }
 }
 
+// [2026-06-03] Codex
+// CHANGE  : Centralize retry policy for short-lived Redis writes that can be blipped
+//           by transient connection pool churn on the Rust side or TLS re-handshakes.
+// REASON  : Before this commit, every cache call returned the first I/O error. The pinger
+//           emitted one ERROR log per failed ICMP state persist and dropped the update
+//           even when the connection recovered a few hundred milliseconds later.
+// IMPACT  : cache.rs set, del, hset, hset_pipeline, expire. Transient errors are now
+//           absorbed with exponential backoff + jitter; logs only the terminal failure.
+// REF     : CNIAP-RECOVERY-PLAN, ZERO-TRUST-HARDENING
+/// Retry an async closure with exponential backoff + jitter.
+/// Falls back silently on transient errors; only logs the terminal failure.
+async fn retry_transient<F, Fut, T, E>(mut f: F) -> Result<T, anyhow::Error>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<T, E>>,
+    E: std::fmt::Display,
+{
+    let max_retries = 3u32;
+    let base_ms = 50u64;
+    let max_ms = 500u64;
+
+    for attempt in 0..=max_retries {
+        match f().await {
+            Ok(v) => return Ok(v),
+            Err(e) if attempt < max_retries => {
+                let backoff = base_ms.saturating_mul(1u64 << attempt).min(max_ms);
+                // simple jitter: 0-50% of backoff
+                let jitter = backoff / 2;
+                // Simple pseudo-random jitter using system clock nanos
+                let nanos = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .subsec_nanos() as u64;
+                let delay = backoff + (nanos % jitter.max(1));
+                tokio::time::sleep(Duration::from_millis(delay)).await;
+                log::warn!("[cache] transient error (attempt {}/{}): {}; retrying in {}ms", attempt+1, max_retries, e, delay);
+            }
+            Err(e) => {
+                log::error!("[cache] terminal error after {} attempts: {}", max_retries+1, e);
+                return Err(anyhow::anyhow!("{}", e));
+            }
+        }
+    }
+    unreachable!()
+}
+
 /// Redis cache client
 pub struct CacheClient {
     client: Client,
@@ -95,7 +141,12 @@ impl CacheClient {
 
             match (ca_cert, client_cert, client_key) {
                 (Ok(ca), Ok(crt), Ok(key)) => {
-                    info!("[cache] Initializing Redis Client with Mutual TLS (mTLS) + Insecure Peer Verification");
+                    // [2026-06-03] Codex
+                    // CHANGE  : Drop the `#insecure` fragment so redis-rs performs full peer verification against the bundled CA.
+                    // REASON  : The previous fallback was susceptible to MITM because Rust never validated the Redis server certificate even though mTLS material was present.
+                    // IMPACT  : cache.rs CacheClient::new. Redis TLS connections now fail closed when the server cert cannot be verified by ca.crt.
+                    // REF     : CNIAP-RECOVERY-PLAN, ZERO-TRUST-HARDENING
+                    info!("[cache] Initializing Redis Client with Mutual TLS (mTLS) and verified peer certificate");
                     let tls_certs = redis::TlsCertificates {
                         root_cert: Some(ca),
                         client_tls: Some(redis::ClientTlsConfig {
@@ -103,21 +154,22 @@ impl CacheClient {
                             client_key: key,
                         }),
                     };
-                    let final_url = if !url.contains("#insecure") {
-                        format!("{}#insecure", url)
-                    } else {
-                        url.to_string()
-                    };
+                    let final_url = url
+                        .split('#')
+                        .next()
+                        .unwrap_or(url)
+                        .to_string();
                     Client::build_with_tls(final_url.as_str(), tls_certs).context("Failed to build Redis client with TLS")?
                 }
                 _ => {
-                    info!("[cache] mTLS certificates not found or unreadable. Falling back to Insecure TLS.");
-                    let final_url = if !url.contains("#insecure") {
-                        format!("{}#insecure", url)
-                    } else {
-                        url.to_string()
-                    };
-                    Client::open(final_url.as_str()).context("Failed to open insecure Redis client")?
+                    // [2026-06-03] Codex
+                    // CHANGE  : Refuse to start when mTLS material is missing instead of silently downgrading to insecure TLS.
+                    // REASON  : Falling back to a TLS connection without peer verification would silently reintroduce a MITM vector in any future deployment that loses the cert volume.
+                    // IMPACT  : cache.rs CacheClient::new returns an error during startup; operators must restore the cert volume before the service can come up.
+                    // REF     : CNIAP-RECOVERY-PLAN, ZERO-TRUST-HARDENING
+                    return Err(anyhow::anyhow!(
+                        "Redis mTLS certificates not found at /app/certs/redis; refusing to start with insecure TLS"
+                    ));
                 }
             }
         } else {
@@ -151,19 +203,20 @@ impl CacheClient {
         value: &T,
         ttl_secs: usize,
     ) -> anyhow::Result<()> {
-        let mut conn = self.get_conn().await?;
-
         let serialized = serde_json::to_string(value).context("Failed to serialize value")?;
+        let key = key.to_string();
 
-        let _: () = redis::cmd("SETEX")
-            .arg(key)
-            .arg(ttl_secs)
-            .arg(serialized)
-            .query_async(&mut conn)
-            .await
-            .context("Failed to set value")?;
-
-        Ok(())
+        retry_transient(|| async {
+            let mut conn = self.get_conn().await?;
+            let _: () = redis::cmd("SETEX")
+                .arg(&key)
+                .arg(ttl_secs)
+                .arg(&serialized)
+                .query_async(&mut conn)
+                .await
+                .context("Failed to set value")?;
+            Ok::<_, anyhow::Error>(())
+        }).await
     }
 
     /// Get a value from cache
@@ -203,15 +256,16 @@ impl CacheClient {
     // IMPACT  : cache.rs, CacheClient::del.
     // REF     : none
     pub async fn del(&self, key: &str) -> anyhow::Result<()> {
-        let mut conn = self.get_conn().await?;
-
-        let _: () = redis::cmd("DEL")
-            .arg(key)
-            .query_async(&mut conn)
-            .await
-            .context("Failed to delete key")?;
-
-        Ok(())
+        let key = key.to_string();
+        retry_transient(|| async {
+            let mut conn = self.get_conn().await?;
+            let _: () = redis::cmd("DEL")
+                .arg(&key)
+                .query_async(&mut conn)
+                .await
+                .context("Failed to delete key")?;
+            Ok::<_, anyhow::Error>(())
+        }).await
     }
 
     /// Check if key exists (renamed from exists to avoid conflicts)
@@ -230,17 +284,20 @@ impl CacheClient {
 
     /// Update a hash field
     pub async fn hset(&self, key: &str, field: &str, value: &str) -> anyhow::Result<()> {
-        let mut conn = self.get_conn().await?;
-
-        let _: () = redis::cmd("HSET")
-            .arg(key)
-            .arg(field)
-            .arg(value)
-            .query_async(&mut conn)
-            .await
-            .context("Failed to HSET")?;
-
-        Ok(())
+        let key = key.to_string();
+        let field = field.to_string();
+        let value = value.to_string();
+        retry_transient(|| async {
+            let mut conn = self.get_conn().await?;
+            let _: () = redis::cmd("HSET")
+                .arg(&key)
+                .arg(&field)
+                .arg(&value)
+                .query_async(&mut conn)
+                .await
+                .context("Failed to HSET")?;
+            Ok::<_, anyhow::Error>(())
+        }).await
     }
 
     /// Get a hash field
@@ -303,16 +360,18 @@ impl CacheClient {
         if updates.is_empty() {
             return Ok(());
         }
-        let mut conn = self.get_conn().await?;
-        let mut pipe = redis::pipe();
-        for (key, field, value) in updates {
-            pipe.hset(key, field, value);
-        }
-        let _: () = pipe
-            .query_async(&mut conn)
-            .await
-            .context("Failed to execute HSET pipeline")?;
-        Ok(())
+        retry_transient(|| async {
+            let mut conn = self.get_conn().await?;
+            let mut pipe = redis::pipe();
+            for (key, field, value) in &updates {
+                pipe.hset(key, field, value);
+            }
+            let _: () = pipe
+                .query_async(&mut conn)
+                .await
+                .context("Failed to execute HSET pipeline")?;
+            Ok::<_, anyhow::Error>(())
+        }).await
     }
 
     /// Set a TTL on an existing Redis key.
@@ -322,16 +381,17 @@ impl CacheClient {
     // IMPACT  : cache.rs and NAS interface snapshot lifecycle.
     // REF     : docs/architecture/inter_service_contracts.md
     pub async fn expire(&self, key: &str, ttl_secs: i64) -> anyhow::Result<()> {
-        let mut conn = self.get_conn().await?;
-
-        let _: () = redis::cmd("EXPIRE")
-            .arg(key)
-            .arg(ttl_secs)
-            .query_async(&mut conn)
-            .await
-            .context("Failed to EXPIRE key")?;
-
-        Ok(())
+        let key = key.to_string();
+        retry_transient(|| async {
+            let mut conn = self.get_conn().await?;
+            let _: () = redis::cmd("EXPIRE")
+                .arg(&key)
+                .arg(ttl_secs)
+                .query_async(&mut conn)
+                .await
+                .context("Failed to EXPIRE key")?;
+            Ok::<_, anyhow::Error>(())
+        }).await
     }
 
     /// Get a reconnecting async connection manager clone.
