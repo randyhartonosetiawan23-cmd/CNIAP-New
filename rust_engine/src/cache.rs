@@ -78,7 +78,7 @@ where
 /// Redis cache client
 pub struct CacheClient {
     client: Client,
-    connection: redis::aio::MultiplexedConnection,
+    connection: redis::aio::ConnectionManager,
 }
 
 impl CacheClient {
@@ -124,11 +124,16 @@ impl CacheClient {
             Client::open(url).context("Failed to open plain Redis client")?
         };
 
-        info!("[cache] Establishing multiplexed connection...");
+        // [2026-06-02] Codex
+        // CHANGE  : Use redis-rs ConnectionManager for the shared cache connection.
+        // REASON  : A cloned MultiplexedConnection does not recover shared SNMP and pinger state writes after an I/O disconnect.
+        // IMPACT  : Shared Redis commands reconnect automatically; dedicated NAS refresh connections keep their existing retry loop.
+        // REF     : docs/architecture/inter_service_contracts.md
+        info!("[cache] Establishing reconnecting shared connection...");
         let connection = client
-            .get_multiplexed_async_connection()
+            .get_connection_manager()
             .await
-            .context("Failed to get multiplexed connection during CacheClient initialization")?;
+            .context("Failed to get reconnecting connection during CacheClient initialization")?;
 
         info!("[cache] Connected to Redis successfully");
         Ok(Self { client, connection })
@@ -329,9 +334,8 @@ impl CacheClient {
         Ok(())
     }
 
-    // 2026-05-26 / CacheClient get_conn clone / Return clone of established multiplexed connection / Prevent creating a new connection per command / none
-    /// Get a multiplexed async connection
-    pub async fn get_conn(&self) -> anyhow::Result<redis::aio::MultiplexedConnection> {
+    /// Get a reconnecting async connection manager clone.
+    pub async fn get_conn(&self) -> anyhow::Result<redis::aio::ConnectionManager> {
         Ok(self.connection.clone())
     }
 

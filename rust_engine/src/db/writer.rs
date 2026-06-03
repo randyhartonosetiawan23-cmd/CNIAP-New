@@ -288,14 +288,14 @@ impl FlowWriter {
         let _ = sqlx::query("ALTER TABLE flow_stats_1min SET (timescaledb.compress, timescaledb.compress_segmentby = 'device_id', timescaledb.compress_orderby = 'time DESC')")
             .execute(&self.pool)
             .await;
-        let _ = sqlx::query("SELECT add_compression_policy('flow_stats_1min', INTERVAL '2 hours', if_not_exists => TRUE)")
+        let _ = sqlx::query("SELECT add_compression_policy('flow_stats_1min', INTERVAL '1 day', if_not_exists => TRUE)")
             .execute(&self.pool)
             .await;
 
         let _ = sqlx::query("ALTER TABLE flow_stats_5min SET (timescaledb.compress, timescaledb.compress_segmentby = 'device_id', timescaledb.compress_orderby = 'time DESC')")
             .execute(&self.pool)
             .await;
-        let _ = sqlx::query("SELECT add_compression_policy('flow_stats_5min', INTERVAL '4 hours', if_not_exists => TRUE)")
+        let _ = sqlx::query("SELECT add_compression_policy('flow_stats_5min', INTERVAL '1 day', if_not_exists => TRUE)")
             .execute(&self.pool)
             .await;
 
