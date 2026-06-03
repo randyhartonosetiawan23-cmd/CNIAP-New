@@ -278,6 +278,7 @@
     button.classList.add('loading');
     setText(label, tr('change.busy.sending'));
 
+    let isSuccess = false;
     try {
       const response = await fetchWithTimeout(endpoint, {
         method: 'POST',
@@ -332,6 +333,9 @@
         }
         throw new Error(String(msg).slice(0, 180));
       }
+
+      isSuccess = true;
+
       const newPassword = $('#newPassword').value;
       const username = getCredentialPayload().username;
 
@@ -367,9 +371,11 @@
       const message = error && error.name === 'AbortError' ? tr('change.error.timeout') : (error && error.message ? error.message : tr('change.error.noResponse'));
       setNotice(message, 'danger');
     } finally {
-      button.disabled = false;
-      button.classList.remove('loading');
-      setText(label, tr('change.submit'));
+      if (!isSuccess) {
+        button.disabled = false;
+        button.classList.remove('loading');
+        setText(label, tr('change.submit'));
+      }
     }
   }
 
