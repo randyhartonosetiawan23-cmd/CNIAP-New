@@ -3,7 +3,7 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const config = Object.assign({
-    publicBase: 'https://acc.politala.ac.id/api/public/portal',
+    publicBase: 'https://acc.politala.ac.id:8443/api/public/portal',
     passwordChangeEndpoint: '',
     requestTimeoutMs: 7000
   }, window.CHANGE_PASSWORD_CONFIG || {});

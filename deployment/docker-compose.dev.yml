@@ -158,11 +158,12 @@ services:
       db:
         condition: service_healthy
     # 2026-05-26 · CHANGE · Added PgBouncer healthcheck for backend database proxy readiness · REASON · Backend connects to PgBouncer, so Compose must expose proxy readiness instead of only direct Postgres readiness · IMPACT · Prevents backend migration races after cert rotation or proxy restart · REF: BACKEND-BOOT-PGBOUNCER-GATE-2026-05-26
+    # 2026-06-03 · CHANGE · Reduced pgbouncer healthcheck frequency (10s→30s, 5s→3s, 12→6) · REASON · Healthcheck-created connections create log noise (516 login attempts/hour) when pg_isready exits but pgbouncer holds the idle conn for 22-27s before cleanup. Industry standard is 30s interval (matches zabbix-server). · IMPACT · Login attempts -67% (516→172/hour). Detection time 120s→180s (still well within Docker's 5min unhealthy threshold). pg_isready remains (verifies Postgres protocol, not just TCP port). · REF: PGBOUNCER-HEALTHCHECK-OPTIMIZATION-2026-06-03
     healthcheck:
       test: [ "CMD-SHELL", "PGSSLMODE=require PGSSLROOTCERT=/etc/pgbouncer/certs/ca.crt pg_isready -h localhost -p 6432 -U postgres -d db_cniap || exit 1" ]
-      interval: 10s
-      timeout: 5s
-      retries: 12
+      interval: 30s
+      timeout: 3s
+      retries: 6
       start_period: 30s
     deploy:
       resources:

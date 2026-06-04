@@ -6,7 +6,7 @@
 
   const config = Object.assign({
     // 2026-06-03 / Add fallback for local development / Enable HTTPS fallback to HTTP on internal network / none
-    publicBase: 'https://acc.politala.ac.id/api/public/portal',
+    publicBase: 'https://acc.politala.ac.id:8443/api/public/portal',
     enableGuestRegistration: true,
     enableForcedPasswordChange: true,
     guestEndpoint: '',
