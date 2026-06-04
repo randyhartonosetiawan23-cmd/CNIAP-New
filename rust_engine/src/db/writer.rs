@@ -138,21 +138,16 @@ impl FlowWriter {
 
         query_builder.push(" ON CONFLICT DO NOTHING");
 
-        // [2026-06-02] Codex
-        // CHANGE  : Scope asynchronous commit to each flow telemetry batch transaction.
-        // REASON  : Flow batches are telemetry, while session-level SET is unsafe behind PgBouncer transaction pooling.
-        // IMPACT  : Flow persistence avoids WAL sync stalls without weakening auth or backend transactions.
-        // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-        let mut transaction = self.pool.begin().await?;
-        sqlx::query("SET LOCAL synchronous_commit = OFF")
-            .execute(&mut *transaction)
-            .await?;
+        // [2026-06-04] Codex
+        // CHANGE  : Remove explicit telemetry transaction wrapping and per-transaction synchronous_commit override.
+        // REASON  : DEV audit snapshots showed Rust writers sitting idle-in-transaction after `BEGIN`/`SET LOCAL`, creating avoidable SQLx acquire stalls behind PgBouncer transaction pooling.
+        // IMPACT  : Flow persistence uses Postgres defaults, improving connection stability without changing schemas or APIs.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
         query_builder
             .build()
             .persistent(false)
-            .execute(&mut *transaction)
+            .execute(&self.pool)
             .await?;
-        transaction.commit().await?;
 
         Ok(valid_flows.len())
     }

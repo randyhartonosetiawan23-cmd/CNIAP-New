@@ -616,8 +616,13 @@ services:
       - frontend_next_cache_dev:/app/.next-docker
       - frontend_pnpm_store_dev:/pnpm-store
     depends_on:
+      # [2026-06-04] Codex
+      # CHANGE  : Gate frontend startup on backend health instead of container start.
+      # REASON  : DEV audit found frontend proxy errors during backend warm-up even though backend later became healthy.
+      # IMPACT  : Frontend starts later after clean builds/restarts; browser-to-backend proxy noise is reduced.
+      # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
       backend:
-        condition: service_started
+        condition: service_healthy
     networks:
       - nms_bridge_2026
     labels:

@@ -195,17 +195,12 @@ impl SyslogService {
                 .push_bind(log.query_type);
         });
 
-        // [2026-06-02] Codex
-        // CHANGE  : Scope asynchronous commit to the DNS telemetry transaction.
-        // REASON  : Session-level SET is unsafe with PgBouncer transaction pooling and can affect unrelated clients.
-        // IMPACT  : DNS WAL sync pressure is reduced without weakening backend or FreeRADIUS transaction durability.
-        // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-        let mut transaction = pool.begin().await?;
-        sqlx::query("SET LOCAL synchronous_commit = OFF")
-            .execute(&mut *transaction)
-            .await?;
-        query_builder.build().execute(&mut *transaction).await?;
-        transaction.commit().await?;
+        // [2026-06-04] Codex
+        // CHANGE  : Remove explicit DNS telemetry transaction wrapping and synchronous_commit override.
+        // REASON  : DEV audit snapshots showed small DNS inserts pausing after `BEGIN`/`SET LOCAL`, which left PgBouncer-backed sessions idle in transaction and amplified SQLx acquire timeouts.
+        // IMPACT  : DNS inserts use default Postgres transaction handling, improving stability without altering table shape or ingest semantics.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
+        query_builder.build().execute(pool).await?;
 
         debug!("Flushed DNS logs batch to DB");
         Ok(())

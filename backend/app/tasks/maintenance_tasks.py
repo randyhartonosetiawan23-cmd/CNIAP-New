@@ -105,12 +105,17 @@ async def optimize_database_task() -> dict[str, Any]:
 
             tables = [
                 "audit_logs",
-                "netflow_logs",
-                "sflow_logs",
+                # [2026-06-04] Codex
+                # CHANGE  : Use canonical flow table name and skip absent maintenance targets.
+                # REASON  : DEV logs showed VACUUM attempts against legacy netflow_logs/sflow_logs tables that no longer exist.
+                # IMPACT  : maintenance.optimize_db avoids recurring PostgreSQL error noise without changing schemas.
+                # REF     : deployment/docker-compose.dev.yml DEV service audit 2026-06-04
+                "traffic_netflow_logs",
                 "radacct",
                 "radpostauth",
             ]
             vacuumed = []
+            skipped = []
 
             async with engine.connect() as conn:
                 await conn.execution_options(isolation_level="AUTOCOMMIT")
@@ -118,6 +123,19 @@ async def optimize_database_task() -> dict[str, Any]:
                 for table in tables:
                     try:
                         safe_table = _safe_identifier(table)
+                        exists = await conn.scalar(
+                            text("SELECT to_regclass(:table_name)"),
+                            {"table_name": f"public.{safe_table}"},
+                        )
+                        if exists is None:
+                            skipped.append(table)
+                            logger.info(
+                                "maintenance.optimize_db.table_skipped",
+                                table=table,
+                                reason="table_not_found",
+                            )
+                            continue
+
                         await conn.exec_driver_sql(f"VACUUM ANALYZE {safe_table}")
                         vacuumed.append(table)
                     except Exception as te:
@@ -127,8 +145,16 @@ async def optimize_database_task() -> dict[str, Any]:
                             error=str(te),
                         )
 
-            logger.info("maintenance.optimize_db.success", tables=vacuumed)
-            return {"status": "success", "vacuumed_tables": vacuumed}
+            logger.info(
+                "maintenance.optimize_db.success",
+                tables=vacuumed,
+                skipped_tables=skipped,
+            )
+            return {
+                "status": "success",
+                "vacuumed_tables": vacuumed,
+                "skipped_tables": skipped,
+            }
         except Exception as e:
             logger.exception("maintenance.optimize_db.failed", error=str(e))
             return {"status": "failed", "error": str(e)}

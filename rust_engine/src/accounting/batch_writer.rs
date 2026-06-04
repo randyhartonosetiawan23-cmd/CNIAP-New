@@ -87,16 +87,12 @@ pub async fn start_batch_writer(state: Arc<AccountingState>, pool: PgPool, inter
             // REASON  : PgBouncer transaction pooling must not receive session-level durability changes.
             // IMPACT  : Accounting flushes avoid WAL sync stalls without weakening unrelated DB transactions.
             // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-            let result = async {
-                let mut transaction = pool.begin().await?;
-                sqlx::query("SET LOCAL synchronous_commit = OFF")
-                    .execute(&mut *transaction)
-                    .await?;
-                let result = query.build().execute(&mut *transaction).await?;
-                transaction.commit().await?;
-                Ok::<_, sqlx::Error>(result)
-            }
-            .await;
+            // [2026-06-04] Codex
+            // CHANGE  : Remove explicit accounting transaction wrapping and synchronous_commit override.
+            // REASON  : DEV audit evidence showed Rust telemetry sessions idling after `BEGIN`/`SET LOCAL`, and the batched radacct update already executes atomically as a single statement.
+            // IMPACT  : Accounting batch writes return to default Postgres transaction handling, reducing client-side hold time risk behind PgBouncer.
+            // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
+            let result = query.build().execute(&pool).await;
 
             match result {
                 Ok(result) => {

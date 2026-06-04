@@ -205,34 +205,25 @@ async fn ping_single_target(
     }
 
     if let Some(pool) = &db_pool {
-        // [2026-06-02] Codex
-        // CHANGE  : Scope asynchronous commit to the ICMP state transaction.
-        // REASON  : Session-level SET can leak across PgBouncer transaction-pooled clients.
-        // IMPACT  : device_status updates avoid WAL sync stalls without changing canonical DB defaults.
-        // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
-        let result = async {
-            let mut transaction = pool.begin().await?;
-            sqlx::query("SET LOCAL synchronous_commit = OFF")
-                .execute(&mut *transaction)
-                .await?;
-            let result = sqlx::query(
-                r#"
-                INSERT INTO device_status (nas_id, is_online, latency_ms, updated_at)
-                VALUES ($1, $2, $3, NOW())
-                ON CONFLICT (nas_id) DO UPDATE
-                SET is_online = EXCLUDED.is_online,
-                    latency_ms = EXCLUDED.latency_ms,
-                    updated_at = EXCLUDED.updated_at;
-                "#,
-            )
-            .bind(target.id)
-            .bind(is_online)
-            .bind(latency_ms.map(|value| value as f32))
-            .execute(&mut *transaction)
-            .await?;
-            transaction.commit().await?;
-            Ok::<_, sqlx::Error>(result)
-        }
+        // [2026-06-04] Codex
+        // CHANGE  : Remove explicit ICMP state transaction wrapping and synchronous_commit override.
+        // REASON  : The DEV audit found Rust writer sessions idling after `BEGIN`/`SET LOCAL`, and device_status upserts do not require a custom transaction scope.
+        // IMPACT  : ICMP state writes use the default Postgres path, reducing connection hold time risk behind PgBouncer.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
+        let result = sqlx::query(
+            r#"
+            INSERT INTO device_status (nas_id, is_online, latency_ms, updated_at)
+            VALUES ($1, $2, $3, NOW())
+            ON CONFLICT (nas_id) DO UPDATE
+            SET is_online = EXCLUDED.is_online,
+                latency_ms = EXCLUDED.latency_ms,
+                updated_at = EXCLUDED.updated_at;
+            "#,
+        )
+        .bind(target.id)
+        .bind(is_online)
+        .bind(latency_ms.map(|value| value as f32))
+        .execute(pool)
         .await;
 
         match result {
