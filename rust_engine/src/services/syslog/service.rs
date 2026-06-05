@@ -6,9 +6,10 @@
 use chrono::Utc;
 use regex::Regex;
 use sqlx::{Pool, Postgres};
+use std::time::Instant;
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
-use tracing::{debug, error, info};
+use tracing::{debug, error, info, warn};
 
 use crate::services::syslog::models::{DHCPLog, DNSLog};
 
@@ -22,7 +23,11 @@ pub struct SyslogService {
 
 impl SyslogService {
     /// Reuse existing pools to avoid separate connection managers during collector startup.
-    pub fn from_pools(dns_db_pool: Pool<Postgres>, dhcp_db_pool: Option<Pool<Postgres>>, port: u16) -> Self {
+    pub fn from_pools(
+        dns_db_pool: Pool<Postgres>,
+        dhcp_db_pool: Option<Pool<Postgres>>,
+        port: u16,
+    ) -> Self {
         Self {
             dns_db_pool,
             dhcp_db_pool,
@@ -183,6 +188,7 @@ impl SyslogService {
             return Ok(());
         }
 
+        let batch_len = batch.len();
         let mut query_builder = sqlx::QueryBuilder::new(
             "INSERT INTO traffic_dns_logs (timestamp, nas_ip, client_ip, domain, query_type) ",
         );
@@ -200,7 +206,41 @@ impl SyslogService {
         // REASON  : DEV audit snapshots showed small DNS inserts pausing after `BEGIN`/`SET LOCAL`, which left PgBouncer-backed sessions idle in transaction and amplified SQLx acquire timeouts.
         // IMPACT  : DNS inserts use default Postgres transaction handling, improving stability without altering table shape or ingest semantics.
         // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
-        query_builder.build().execute(pool).await?;
+        // [2026-06-05] Codex
+        // CHANGE  : Mark syslog DNS batch inserts as non-persistent SQLx statements.
+        // REASON  : PgBouncer transaction pooling cannot safely retain SQLx prepared statement state between server connections.
+        // IMPACT  : DNS log writes avoid prepared-statement reuse; query shape and schema remain unchanged.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+        // [2026-06-05] Codex
+        // CHANGE  : Add slow-path instrumentation around DNS telemetry writes.
+        // REASON  : DEV audit showed Postgres sessions idle server-side while SQLx futures still held pool slots; duration and pool state are needed before further tuning.
+        // IMPACT  : Logs only when DNS write latency exceeds 2s; no ingest/schema/API behavior change.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+        let started = Instant::now();
+        let acquire_started = Instant::now();
+        let mut conn = pool.acquire().await?;
+        let acquire_elapsed = acquire_started.elapsed();
+        let execute_started = Instant::now();
+        let result = query_builder
+            .build()
+            .persistent(false)
+            .execute(&mut *conn)
+            .await?;
+        let execute_elapsed = execute_started.elapsed();
+        let elapsed = started.elapsed();
+        if elapsed.as_secs_f64() > 2.0 {
+            warn!(
+                target: "cniap_engine::db_latency",
+                "[db_latency] writer=syslog-dns batch_size={} rows_affected={} total_ms={} acquire_ms={} execute_ms={} pool_size={} pool_idle={}",
+                batch_len,
+                result.rows_affected(),
+                elapsed.as_millis(),
+                acquire_elapsed.as_millis(),
+                execute_elapsed.as_millis(),
+                pool.size(),
+                pool.num_idle()
+            );
+        }
 
         debug!("Flushed DNS logs batch to DB");
         Ok(())

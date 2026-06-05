@@ -81,7 +81,6 @@ impl NasIpCache {
         self.lookup(&addr.to_string())
     }
 
-
     /// Spawn a background tokio task that refreshes the cache from Redis every N seconds.
     ///
     /// This is the ONLY place where Redis is called for NAS lookups.
@@ -99,10 +98,15 @@ impl NasIpCache {
                 cache_ref.refresh_interval_secs
             );
 
-            let mut refresh_conn = match cache_ref.redis.get_dedicated_conn().await {
+            // [2026-06-04] Codex
+            // CHANGE  : Use the reconnecting Redis ConnectionManager for NAS cache refresh.
+            // REASON  : DEV Redis logs showed TLS unexpected EOF events when the refresh loop opened short-lived dedicated connections every interval.
+            // IMPACT  : NAS cache refresh reuses the managed Redis path while keeping local lookup semantics unchanged.
+            // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
+            let mut refresh_conn = match cache_ref.redis.get_conn().await {
                 Ok(conn) => Some(conn),
                 Err(e) => {
-                    warn!("[nas_cache] Dedicated Redis refresh connection unavailable: {}", e);
+                    warn!("[nas_cache] Redis refresh connection unavailable: {}", e);
                     None
                 },
             };
@@ -121,10 +125,10 @@ impl NasIpCache {
             loop {
                 interval.tick().await;
                 if refresh_conn.is_none() {
-                    refresh_conn = match cache_ref.redis.get_dedicated_conn().await {
+                    refresh_conn = match cache_ref.redis.get_conn().await {
                         Ok(conn) => Some(conn),
                         Err(e) => {
-                            warn!("[nas_cache] Dedicated Redis refresh connection unavailable: {}", e);
+                            warn!("[nas_cache] Redis refresh connection unavailable: {}", e);
                             None
                         },
                     };
@@ -142,10 +146,7 @@ impl NasIpCache {
     /// Scan Redis for all `nas:lookup:ip:*` keys and populate the local map.
     ///
     /// Uses SCAN (non-blocking, cursor-based) instead of KEYS to avoid Redis latency spikes.
-    async fn refresh_from_redis(
-        &self,
-        conn: &mut redis::aio::MultiplexedConnection,
-    ) -> bool {
+    async fn refresh_from_redis(&self, conn: &mut redis::aio::ConnectionManager) -> bool {
         // [2026-05-31] Codex
         // CHANGE  : Load cluster-ready lookups first and retain legacy prefix fallback.
         // REASON  : DB0 namespace migration must not break exporter attribution during cutover.
@@ -153,6 +154,57 @@ impl NasIpCache {
         // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
         let patterns = ["cniap:nas:lookup:ip:*", "nas:lookup:ip:*"];
         let mut new_map: HashMap<String, i32> = HashMap::with_capacity(64);
+
+        // [2026-06-05] Codex
+        // CHANGE  : Prefer the canonical NAS lookup IP set before falling back to SCAN.
+        // REASON  : DEV Redis DB0 has a large shared keyspace, and repeated pattern SCANs timed out even when only a few NAS lookup keys existed.
+        // IMPACT  : Normal refresh reads cniap:nas:lookup:ips plus direct lookup GETs; SCAN remains as a compatibility fallback.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+        let indexed_ips: Vec<String> = match redis::cmd("SMEMBERS")
+            .arg("cniap:nas:lookup:ips")
+            .query_async(conn)
+            .await
+        {
+            Ok(value) => value,
+            Err(e) => {
+                warn!(
+                    "[nas_cache] NAS lookup index unavailable, falling back to SCAN: {}",
+                    e
+                );
+                Vec::new()
+            },
+        };
+
+        if !indexed_ips.is_empty() {
+            for ip in indexed_ips {
+                let key = format!("cniap:nas:lookup:ip:{}", ip);
+                let id_str: Option<String> =
+                    match redis::cmd("GET").arg(&key).query_async(conn).await {
+                        Ok(value) => value,
+                        Err(_) => continue,
+                    };
+
+                if let Some(value) = id_str {
+                    let nas_id = value
+                        .parse::<i32>()
+                        .ok()
+                        .or_else(|| serde_json::from_str::<i32>(&value).ok());
+                    if let Some(nas_id) = nas_id {
+                        new_map.insert(ip, nas_id);
+                    }
+                }
+            }
+
+            if !new_map.is_empty() {
+                let found = new_map.len();
+                self.map.retain(|ip, _| new_map.contains_key(ip));
+                for (ip, id) in new_map {
+                    self.map.insert(ip, id);
+                }
+                info!("[nas_cache] Refreshed: {} NAS IP→ID mappings loaded", found);
+                return true;
+            }
+        }
 
         // [2026-06-01] Codex
         // CHANGE  : Prefer the cluster-safe namespace and soften Redis refresh fan-out.
@@ -162,12 +214,17 @@ impl NasIpCache {
         for pattern in patterns {
             let mut cursor: u64 = 0;
             loop {
+                // [2026-06-04] Codex
+                // CHANGE  : Raise NAS lookup SCAN count from 50 to 1000.
+                // REASON  : DEV Redis DB0 had ~48k keys and zero NAS lookup keys, so low-count pattern scans required hundreds of round trips and timed out during refresh.
+                // IMPACT  : NAS cache refresh completes with fewer Redis round trips; lookup key contract and cached values are unchanged.
+                // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
                 let (next_cursor, keys): (u64, Vec<String>) = match redis::cmd("SCAN")
                     .arg(cursor)
                     .arg("MATCH")
                     .arg(pattern)
                     .arg("COUNT")
-                    .arg(50)
+                    .arg(1000)
                     .query_async(conn)
                     .await
                 {

@@ -53,6 +53,7 @@
 use actix_web::{get, post, web, App, HttpResponse, HttpServer, Responder};
 use chrono::Timelike;
 use serde_json::json;
+use sqlx::postgres::PgConnectOptions;
 use tokio::sync::mpsc;
 use tracing::{error, info}; // Integrated tracing
 
@@ -96,12 +97,29 @@ use db::{FlowReader, FlowWriter};
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
+use std::str::FromStr;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
 const VERSION: &str = "0.9.0";
 const SERVICE_NAME: &str = "rust_engine";
+
+fn rust_db_connect_options(
+    database_url: &str,
+    pool_label: &str,
+) -> Result<PgConnectOptions, sqlx::Error> {
+    let application_name = format!("cniap-rust:{pool_label}");
+    // [2026-06-04] Codex
+    // CHANGE  : Disable SQLx statement caching for PgBouncer transaction-pooled Rust connections.
+    // REASON  : DEV logs confirmed `unnamed prepared statement does not exist` during flow writes, a known mismatch between prepared statement reuse and transaction pooling.
+    // IMPACT  : Rust DB writes/read queries avoid PgBouncer prepared-statement drift; per-query parse overhead may increase slightly but removes write failures.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
+    let options = PgConnectOptions::from_str(database_url)?
+        .application_name(&application_name)
+        .statement_cache_capacity(0);
+    Ok(options)
+}
 
 #[allow(dead_code)] // websocket_hub prepared for real-time event push
 struct AppState {
@@ -442,7 +460,12 @@ async fn detect_device_anomaly(path: web::Path<i32>, data: web::Data<AppState>) 
     HttpResponse::InternalServerError().json(json!({"error": "prediction_failed"}))
 }
 
-#[actix_web::main]
+// [2026-06-05] Codex
+// CHANGE  : Run the Rust data plane on Tokio's multi-thread runtime instead of the Actix single-system entrypoint.
+// REASON  : DEV audit showed concurrent DB and Redis futures timing out while Postgres/Redis were healthy, indicating runtime head-of-line blocking under mixed collectors.
+// IMPACT  : Rust async collectors, DB writers, Redis cache, and Actix HTTP server share a multi-thread scheduler; no API/schema/contract change.
+// REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+#[tokio::main(flavor = "multi_thread")]
 async fn main() -> std::io::Result<()> {
     // Load environment variables
     dotenvy::dotenv().ok();
@@ -667,9 +690,17 @@ async fn main() -> std::io::Result<()> {
     // IMPACT  : Rust telemetry services keep bounded DB concurrency under mixed load and misconfigured env values cannot request runaway connection counts.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
     let pool_size = config.max_concurrent_connections.clamp(5, 32);
+    // [2026-06-04] Codex
+    // CHANGE  : Stamp each Rust SQLx pool with a distinct PostgreSQL application_name.
+    // REASON  : DEV audit follow-up needs pg_stat_activity attribution for flow, syslog, pinger, and accounting paths without guessing from SQL text alone.
+    // IMPACT  : Database observability improves; no API, schema, or query-shape changes.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
     let netflow_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(pool_size)
-        .connect(&config.database_url)
+        .connect_with(
+            rust_db_connect_options(&config.database_url, "flow")
+                .expect("invalid Rust flow database_url"),
+        )
         .await
     {
         Ok(pool) => Some(pool),
@@ -682,11 +713,19 @@ async fn main() -> std::io::Result<()> {
     // [2026-06-02] Codex
     // CHANGE  : Split syslog DNS and DHCP writers onto separate dedicated DB connections.
     // REASON  : DNS batch flushes and DHCP upserts share different access patterns, so one pool can still cause avoidable head-of-line blocking.
-    // IMPACT  : traffic_dns_logs inserts and device_fingerprints upserts stop contending on the same single connection in DEV. DNS durability relaxation is scoped inside the writer transaction.
+    // IMPACT  : traffic_dns_logs inserts and device_fingerprints upserts stop contending on the same single connection in DEV.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    // [2026-06-05] Codex
+    // CHANGE  : Raise DNS syslog writer pool from 1 to 4 bounded connections.
+    // REASON  : SQLx slow logs included pool acquire waits while Postgres executed equivalent writes quickly; a single DNS writer connection caused self-queueing under DEV syslog bursts.
+    // IMPACT  : traffic_dns_logs can flush concurrent small batches without increasing the global flow pool; DB connection budget remains bounded.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
     let syslog_db_pool = match sqlx::postgres::PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&config.database_url)
+        .max_connections(4)
+        .connect_with(
+            rust_db_connect_options(&config.database_url, "syslog-dns")
+                .expect("invalid Rust syslog_dns database_url"),
+        )
         .await
     {
         Ok(pool) => Some(pool),
@@ -701,9 +740,17 @@ async fn main() -> std::io::Result<()> {
     // REASON  : DHCP writes are low volume but should not queue behind DNS batch flushes on the same writer connection.
     // IMPACT  : device_fingerprints upserts become independent from traffic_dns_logs inserts in DEV.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    // [2026-06-05] Codex
+    // CHANGE  : Raise DHCP syslog writer pool from 1 to 2 bounded connections.
+    // REASON  : Keep DHCP upsert latency isolated from reconnect/acquire stalls without sharing the DNS writer pool.
+    // IMPACT  : device_fingerprints writes get limited headroom; no schema/API contract change.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
     let syslog_dhcp_db_pool = match sqlx::postgres::PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&config.database_url)
+        .max_connections(2)
+        .connect_with(
+            rust_db_connect_options(&config.database_url, "syslog-dhcp")
+                .expect("invalid Rust syslog_dhcp database_url"),
+        )
         .await
     {
         Ok(pool) => Some(pool),
@@ -716,11 +763,19 @@ async fn main() -> std::io::Result<()> {
     // [2026-06-02] Codex
     // CHANGE  : Give ICMP device_status updates a single dedicated DB connection.
     // REASON  : The pinger is a sequential writer and was still competing with SNMP and flow queries on the shared pool.
-    // IMPACT  : device_status writes are isolated and do not backpressure the shared telemetry pool in DEV. Durability relaxation is scoped inside the writer transaction.
+    // IMPACT  : device_status writes are isolated and do not backpressure the shared telemetry pool in DEV.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    // [2026-06-05] Codex
+    // CHANGE  : Raise ICMP device_status pool from 1 to 2 bounded connections.
+    // REASON  : Pinger upserts were queueing behind their own single connection even though the indexed upsert plan is cheap.
+    // IMPACT  : device_status writes get limited headroom; no schema/API contract change.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
     let state_db_pool = match sqlx::postgres::PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&config.database_url)
+        .max_connections(2)
+        .connect_with(
+            rust_db_connect_options(&config.database_url, "icmp-state")
+                .expect("invalid Rust icmp_state database_url"),
+        )
         .await
     {
         Ok(pool) => Some(pool),
@@ -733,16 +788,44 @@ async fn main() -> std::io::Result<()> {
     // [2026-06-02] Codex
     // CHANGE  : Give accounting a single dedicated DB connection for its sequential radacct flush loop.
     // REASON  : The batch writer is single-threaded; a larger pool does not increase throughput and can prolong DB contention.
-    // IMPACT  : Accounting flushes remain isolated while reducing connection churn. Durability relaxation is scoped inside the writer transaction.
+    // IMPACT  : Accounting flushes remain isolated while reducing connection churn.
     // REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+    // [2026-06-05] Codex
+    // CHANGE  : Raise accounting writer pool from 1 to 2 bounded connections.
+    // REASON  : RADIUS accounting updates were spending most logged latency waiting for the single dedicated pool connection.
+    // IMPACT  : radacct update flushes get limited headroom; no schema/API contract change.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
     let accounting_db_pool = match sqlx::postgres::PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&config.database_url)
+        .max_connections(2)
+        .connect_with(
+            rust_db_connect_options(&config.database_url, "accounting")
+                .expect("invalid Rust accounting database_url"),
+        )
         .await
     {
         Ok(pool) => Some(pool),
         Err(e) => {
             log::warn!("Accounting DB connection failed: {}", e);
+            None
+        },
+    };
+
+    // [2026-06-04] Codex
+    // CHANGE  : Split SNMP metadata reads onto a dedicated small DB pool.
+    // REASON  : DEV attribution showed SNMP catalog/NAS lookups sharing `cniap-rust:flow`, which allowed slow polling cycles to hold the same pool used by flow writer and reader paths.
+    // IMPACT  : SNMP target/catalog/discovery reads use `cniap-rust:snmp-read`; flow persistence and history reads remain on the flow pool.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
+    let snmp_db_pool = match sqlx::postgres::PgPoolOptions::new()
+        .max_connections(4)
+        .connect_with(
+            rust_db_connect_options(&config.database_url, "snmp-read")
+                .expect("invalid Rust snmp_read database_url"),
+        )
+        .await
+    {
+        Ok(pool) => Some(pool),
+        Err(e) => {
+            log::warn!("SNMP read DB connection failed: {}", e);
             None
         },
     };
@@ -757,7 +840,11 @@ async fn main() -> std::io::Result<()> {
         Some(pool) => {
             let dhcp_pool = syslog_dhcp_db_pool.clone();
             tokio::spawn(async move {
-                let svc = services::syslog::service::SyslogService::from_pools(pool, dhcp_pool, syslog_port);
+                let svc = services::syslog::service::SyslogService::from_pools(
+                    pool,
+                    dhcp_pool,
+                    syslog_port,
+                );
                 if let Err(e) = svc.start().await {
                     log::error!("Syslog service error: {}", e);
                 }
@@ -798,19 +885,18 @@ async fn main() -> std::io::Result<()> {
     // IMPACT  : Rust SNMP poller startup, NAS telemetry rollback path.
     // REF     : NAS-RUST-SNMP-STABILITY
     if config.snmp_poller_enabled {
-        let snmp_poller_engine = crate::snmp::SnmpPollerEngine::new(
-            crate::snmp::SnmpPollerEngineConfig {
+        let snmp_poller_engine =
+            crate::snmp::SnmpPollerEngine::new(crate::snmp::SnmpPollerEngineConfig {
                 state: snmp_engine_state.clone(),
                 interval_seconds: config.snmp_poller_interval_secs,
                 cache_client: cache_client.clone(),
                 nats_client: Some(nats_client.clone()),
-                db_pool: netflow_db_pool.clone(),
+                db_pool: snmp_db_pool.clone(),
                 credential_manager: credential_manager.clone(),
                 max_concurrent_targets: config.snmp_max_concurrent_targets,
                 request_timeout_ms: config.snmp_request_timeout_ms,
                 request_retries: config.snmp_request_retries,
-            },
-        );
+            });
         tokio::spawn(async move {
             snmp_poller_engine.start().await;
         });
@@ -827,7 +913,7 @@ async fn main() -> std::io::Result<()> {
         let snmp_interface_poller = crate::snmp::SnmpInterfacePollerEngine::new(
             config.snmp_interface_poller_interval_secs,
             cache_client.clone(),
-            netflow_db_pool.clone(),
+            snmp_db_pool.clone(),
             credential_manager.clone(),
             config.snmp_max_concurrent_targets,
             config.snmp_request_timeout_ms,
@@ -979,16 +1065,14 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     // INITIALIZE FLOW READER (DB)
     // ==================================================================
-    let flow_reader = netflow_db_pool
-        .clone()
-        .map(FlowReader::from_pool);
+    let flow_reader = netflow_db_pool.clone().map(FlowReader::from_pool);
 
     let app_state = web::Data::new(AppState {
         flow_reader,
         anomaly_detector: anomaly_detector_for_api,
         websocket_hub: websocket_hub.clone(),
         cache_client: cache_client.clone(),
-        db_pool: netflow_db_pool.clone(),
+        db_pool: snmp_db_pool.clone(),
     });
 
     // ==================================================================

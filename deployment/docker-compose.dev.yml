@@ -477,8 +477,13 @@ services:
     # REASON  : Rust Engine now uses PgBouncer as its DB entrypoint; waiting on `db` alone still allows startup races and bypasses the stabilized proxy path.
     # IMPACT  : Rust collectors and pollers start only after the proxied DB path is healthy in dev.
     # REF     : BACKEND-BOOT-PGBOUNCER-GATE-2026-05-26
+    # [2026-06-05] Codex
+    # CHANGE  : Gate Rust Engine startup on direct TimescaleDB health in DEV.
+    # REASON  : Audit logs confirmed SQLx prepared statements are incompatible with PgBouncer transaction pooling for Rust telemetry writers.
+    # IMPACT  : Rust uses its own bounded SQLx pools against TimescaleDB; backend and other services remain on PgBouncer.
+    # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
     depends_on:
-      pgbouncer:
+      db:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy

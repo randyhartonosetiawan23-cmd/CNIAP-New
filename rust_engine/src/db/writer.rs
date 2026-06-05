@@ -4,6 +4,7 @@
 //! Optimized for 50K+ inserts/second.
 
 use sqlx::{Pool, Postgres};
+use std::time::Instant;
 use tracing::{info, warn};
 
 use crate::aggregator::{AggregatedFlow, AggregationResult, WindowType};
@@ -143,11 +144,30 @@ impl FlowWriter {
         // REASON  : DEV audit snapshots showed Rust writers sitting idle-in-transaction after `BEGIN`/`SET LOCAL`, creating avoidable SQLx acquire stalls behind PgBouncer transaction pooling.
         // IMPACT  : Flow persistence uses Postgres defaults, improving connection stability without changing schemas or APIs.
         // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
-        query_builder
+        // [2026-06-05] Codex
+        // CHANGE  : Add slow-path instrumentation around flow stats writes.
+        // REASON  : DEV audit needs pool/client timing context for remaining SQLx slow statements after PgBouncer bypass and chunk cleanup.
+        // IMPACT  : Logs only when flow write latency exceeds 2s; no flow schema/API behavior change.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+        let started = Instant::now();
+        let result = query_builder
             .build()
             .persistent(false)
             .execute(&self.pool)
             .await?;
+        let elapsed = started.elapsed();
+        if elapsed.as_secs_f64() > 2.0 {
+            warn!(
+                target: "cniap_engine::db_latency",
+                "[db_latency] writer=flow table={} batch_size={} rows_affected={} elapsed_ms={} pool_size={} pool_idle={}",
+                table,
+                valid_flows.len(),
+                result.rows_affected(),
+                elapsed.as_millis(),
+                self.pool.size(),
+                self.pool.num_idle()
+            );
+        }
 
         Ok(valid_flows.len())
     }

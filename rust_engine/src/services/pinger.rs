@@ -210,6 +210,12 @@ async fn ping_single_target(
         // REASON  : The DEV audit found Rust writer sessions idling after `BEGIN`/`SET LOCAL`, and device_status upserts do not require a custom transaction scope.
         // IMPACT  : ICMP state writes use the default Postgres path, reducing connection hold time risk behind PgBouncer.
         // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
+        // [2026-06-05] Codex
+        // CHANGE  : Add slow-path instrumentation around ICMP device_status writes.
+        // REASON  : DEV audit showed cheap indexed upserts reported as slow through SQLx, so pool/client timing must be visible.
+        // IMPACT  : Logs only when ICMP status write latency exceeds 2s; no telemetry schema/API behavior change.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+        let started = Instant::now();
         let result = sqlx::query(
             r#"
             INSERT INTO device_status (nas_id, is_online, latency_ms, updated_at)
@@ -225,6 +231,17 @@ async fn ping_single_target(
         .bind(latency_ms.map(|value| value as f32))
         .execute(pool)
         .await;
+        let elapsed = started.elapsed();
+        if elapsed.as_secs_f64() > 2.0 {
+            warn!(
+                target: "cniap_engine::db_latency",
+                "[db_latency] writer=icmp-state nas_id={} elapsed_ms={} pool_size={} pool_idle={}",
+                target.id,
+                elapsed.as_millis(),
+                pool.size(),
+                pool.num_idle()
+            );
+        }
 
         match result {
             Ok(_) => {

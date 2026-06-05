@@ -4,8 +4,8 @@ use tonic::{Request, Response, Status};
 use tracing::{error, info};
 
 use crate::grpc::engine::{
-    AnomalyEvent, AnomalyStreamRequest, PolicyUpdateRequest, PolicyUpdateResponse,
-    engine_service_server::EngineService,
+    engine_service_server::EngineService, AnomalyEvent, AnomalyStreamRequest, PolicyUpdateRequest,
+    PolicyUpdateResponse,
 };
 use crate::security::PolicyMatcher;
 

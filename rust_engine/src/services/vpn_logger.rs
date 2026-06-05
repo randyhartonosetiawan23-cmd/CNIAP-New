@@ -3,7 +3,7 @@
 //! Receives structured VPN events (connect/disconnect/key-rotation) and
 //! publishes them to RabbitMQ `vpn.audit.events` for downstream consumers.
 
-use actix_web::{HttpResponse, Responder, post, web};
+use actix_web::{post, web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::sync::Arc;

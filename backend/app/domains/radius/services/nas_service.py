@@ -967,6 +967,17 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             await cache.set(
                 f"cniap:nas:lookup:ip:{nas.nasname}",
                 nas.id,
+                ttl=None,
+                db_index=settings.REDIS_DB,
+            )
+            # [2026-06-05] Codex
+            # CHANGE  : Maintain a compact DB0 NAS lookup IP index for Rust.
+            # REASON  : Rust cache refresh must not SCAN the full Redis DB0 keyspace on every interval.
+            # IMPACT  : Adds cniap:nas:lookup:ips set membership alongside existing lookup keys.
+            # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+            await cache.sadd(
+                "cniap:nas:lookup:ips",
+                nas.nasname,
                 db_index=settings.REDIS_DB,
             )
             count += 1
@@ -1000,11 +1011,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             await cache.set(
                 f"nas:lookup:ip:{nas.nasname}",
                 nas.id,
+                ttl=None,
                 db_index=settings.REDIS_DB_GO,
             )
             await cache.set(
                 f"cniap:nas:lookup:ip:{nas.nasname}",
                 nas.id,
+                ttl=None,
+                db_index=settings.REDIS_DB,
+            )
+            await cache.sadd(
+                "cniap:nas:lookup:ips",
+                nas.nasname,
                 db_index=settings.REDIS_DB,
             )
             # [2026-06-01] Codex
@@ -1341,6 +1359,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             await cache.delete(
                 f"cniap:nas:lookup:ip:{obj.nasname}", db_index=settings.REDIS_DB,
             )
+            await cache.srem(
+                "cniap:nas:lookup:ips",
+                obj.nasname,
+                db_index=settings.REDIS_DB,
+            )
             # [2026-06-01] Codex
             # CHANGE  : Remove only canonical Rust-owned telemetry channels on NAS deletion.
             # REASON  : Legacy telemetry keys are no longer part of the runtime contract.
@@ -1522,6 +1545,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         await cache.set(
             f"nas:lookup:ip:{nas.nasname}",
             nas.id,
+            ttl=None,
             db_index=settings.REDIS_DB_GO,
         )
         # [2026-05-31] Codex
@@ -1532,6 +1556,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         await cache.set(
             f"cniap:nas:lookup:ip:{nas.nasname}",
             nas.id,
+            ttl=None,
+            db_index=settings.REDIS_DB,
+        )
+        await cache.sadd(
+            "cniap:nas:lookup:ips",
+            nas.nasname,
             db_index=settings.REDIS_DB,
         )
 

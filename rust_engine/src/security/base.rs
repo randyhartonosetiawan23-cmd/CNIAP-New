@@ -11,12 +11,12 @@
 //! - Never trust message source claims without verification
 //! - Rate limiting on incoming requests
 
-use actix_web::{Error, FromRequest, HttpRequest, dev::Payload};
+use actix_web::{dev::Payload, Error, FromRequest, HttpRequest};
 use rustls::server::WebPkiClientVerifier;
 use rustls::{RootCertStore, ServerConfig};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
-use std::future::{Ready, ready};
+use std::future::{ready, Ready};
 use std::io::BufReader;
 use std::path::Path;
 use tracing::{info, warn};

@@ -128,7 +128,8 @@ struct OidCatalogRow {
     data_type: String,
 }
 
-static INTERFACE_TARGET_CACHE: OnceLock<LocalCache<String, Vec<InterfacePollTarget>>> = OnceLock::new();
+static INTERFACE_TARGET_CACHE: OnceLock<LocalCache<String, Vec<InterfacePollTarget>>> =
+    OnceLock::new();
 static OID_CATALOG_CACHE: OnceLock<LocalCache<String, Vec<OidCatalogRow>>> = OnceLock::new();
 
 fn get_interface_target_cache() -> &'static LocalCache<String, Vec<InterfacePollTarget>> {
@@ -487,7 +488,10 @@ fn discovery_value_u64(value: &async_snmp::Value) -> Option<u64> {
 }
 
 fn async_snmp_auth_for_target(target: &NasTarget) -> async_snmp::Auth {
-    use async_snmp::{Auth, v3::{AuthProtocol, PrivProtocol}};
+    use async_snmp::{
+        v3::{AuthProtocol, PrivProtocol},
+        Auth,
+    };
 
     match target.snmp_version.to_ascii_lowercase().as_str() {
         "v1" | "1" => Auth::v1(target.community.clone()),
@@ -720,7 +724,11 @@ fn compute_counter_delta(previous: u64, current: u64, bit_width: u8) -> Option<u
     u64::try_from(delta).ok()
 }
 
-fn compute_optional_delta(previous: Option<u64>, current: Option<u64>, bit_width: u8) -> Option<u64> {
+fn compute_optional_delta(
+    previous: Option<u64>,
+    current: Option<u64>,
+    bit_width: u8,
+) -> Option<u64> {
     match (previous, current) {
         (Some(previous), Some(current)) => compute_counter_delta(previous, current, bit_width),
         _ => None,
@@ -790,26 +798,46 @@ async fn load_interface_poll_targets(
             .as_ref()
             .map(|value| credential_manager.get_raw_secret(value));
 
-        let entry = grouped.entry(row.id).or_insert_with(|| InterfacePollTarget {
-            target: NasTarget {
-                id: row.id,
-                ip: row.nasname.clone(),
-                addr: format!("{}:{}", row.nasname, row.snmp_port.unwrap_or(161)),
-                short_name: row.shortname.clone().unwrap_or_default(),
-                community: row.community.clone().unwrap_or_else(|| "public".to_string()),
-                snmp_version: row.snmp_version.clone().unwrap_or_else(|| "v2c".to_string()),
-                mac: row.management_mac.clone().unwrap_or_else(|| "00:00:00:00:00:00".to_string()),
-                model: row.model.clone().unwrap_or_else(|| "Unknown Model".to_string()),
-                fw: row.firmware_version.clone().unwrap_or_else(|| "Unknown Firmware".to_string()),
-                vendor: row.vendor.clone().unwrap_or_else(|| "Unknown Vendor".to_string()),
-                security_name: row.snmp_security_name.clone(),
-                auth_protocol: row.snmp_auth_protocol.clone(),
-                auth_password: auth_pass,
-                priv_protocol: row.snmp_priv_protocol.clone(),
-                priv_password: priv_pass,
-            },
-            interfaces: Vec::new(),
-        });
+        let entry = grouped
+            .entry(row.id)
+            .or_insert_with(|| InterfacePollTarget {
+                target: NasTarget {
+                    id: row.id,
+                    ip: row.nasname.clone(),
+                    addr: format!("{}:{}", row.nasname, row.snmp_port.unwrap_or(161)),
+                    short_name: row.shortname.clone().unwrap_or_default(),
+                    community: row
+                        .community
+                        .clone()
+                        .unwrap_or_else(|| "public".to_string()),
+                    snmp_version: row
+                        .snmp_version
+                        .clone()
+                        .unwrap_or_else(|| "v2c".to_string()),
+                    mac: row
+                        .management_mac
+                        .clone()
+                        .unwrap_or_else(|| "00:00:00:00:00:00".to_string()),
+                    model: row
+                        .model
+                        .clone()
+                        .unwrap_or_else(|| "Unknown Model".to_string()),
+                    fw: row
+                        .firmware_version
+                        .clone()
+                        .unwrap_or_else(|| "Unknown Firmware".to_string()),
+                    vendor: row
+                        .vendor
+                        .clone()
+                        .unwrap_or_else(|| "Unknown Vendor".to_string()),
+                    security_name: row.snmp_security_name.clone(),
+                    auth_protocol: row.snmp_auth_protocol.clone(),
+                    auth_password: auth_pass,
+                    priv_protocol: row.snmp_priv_protocol.clone(),
+                    priv_password: priv_pass,
+                },
+                interfaces: Vec::new(),
+            });
 
         entry.interfaces.push(MonitoredInterfaceConfig {
             interface_index: row.interface_index,
@@ -868,7 +896,11 @@ async fn persist_interface_telemetry_batch(
             .push_bind(row.if_out_packets);
     });
 
-    query_builder.build().persistent(false).execute(pool).await?;
+    query_builder
+        .build()
+        .persistent(false)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 
@@ -1138,12 +1170,7 @@ impl SnmpZeroCopyCodec {
                     let val_pos = next_pos + oid_len;
                     if val_pos < buf.len() {
                         let tag = buf[val_pos];
-                        if tag == 0x02
-                            || tag == 0x41
-                            || tag == 0x42
-                            || tag == 0x43
-                            || tag == 0x46
-                        {
+                        if tag == 0x02 || tag == 0x41 || tag == 0x42 || tag == 0x43 || tag == 0x46 {
                             let mut val_len_pos = val_pos + 1;
                             if val_len_pos < buf.len() {
                                 let mut val_len = buf[val_len_pos] as usize;
@@ -1153,8 +1180,8 @@ impl SnmpZeroCopyCodec {
                                     if val_len_pos + len_bytes <= buf.len() {
                                         val_len = 0;
                                         for i in 0..len_bytes {
-                                            val_len = (val_len << 8)
-                                                | (buf[val_len_pos + i] as usize);
+                                            val_len =
+                                                (val_len << 8) | (buf[val_len_pos + i] as usize);
                                         }
                                         val_len_pos += len_bytes;
                                     }
@@ -1391,8 +1418,7 @@ pub struct SnmpInterfacePollerEngine {
     max_concurrent_targets: usize,
     request_timeout: Duration,
     request_retries: u8,
-    previous_counters:
-        Arc<DashMap<(i32, i32, Option<i32>), InterfaceCounterBaseline>>,
+    previous_counters: Arc<DashMap<(i32, i32, Option<i32>), InterfaceCounterBaseline>>,
 }
 
 impl SnmpInterfacePollerEngine {
@@ -1427,7 +1453,9 @@ impl SnmpInterfacePollerEngine {
         );
 
         let Some(pool) = self.db_pool.clone() else {
-            warn!("[snmp_interface_poller] DB pool unavailable; interface telemetry poller is idle");
+            warn!(
+                "[snmp_interface_poller] DB pool unavailable; interface telemetry poller is idle"
+            );
             return;
         };
 
@@ -1435,16 +1463,17 @@ impl SnmpInterfacePollerEngine {
         loop {
             ticker.tick().await;
 
-            let poll_targets = match load_interface_poll_targets(&pool, &self.credential_manager).await {
-                Ok(targets) => targets,
-                Err(error) => {
-                    error!(
+            let poll_targets =
+                match load_interface_poll_targets(&pool, &self.credential_manager).await {
+                    Ok(targets) => targets,
+                    Err(error) => {
+                        error!(
                         "[snmp_interface_poller] Failed to load monitored interface targets: {}",
                         error
                     );
-                    continue;
-                },
-            };
+                        continue;
+                    },
+                };
 
             if poll_targets.is_empty() {
                 continue;
@@ -1459,7 +1488,8 @@ impl SnmpInterfacePollerEngine {
                 let previous_counters = self.previous_counters.clone();
                 let request_timeout = self.request_timeout;
                 let request_retries = self.request_retries;
-                let cache_ttl_secs = self.interval.as_secs().saturating_mul(6).clamp(300, 1800) as i64;
+                let cache_ttl_secs =
+                    self.interval.as_secs().saturating_mul(6).clamp(300, 1800) as i64;
 
                 tasks.push(tokio::spawn(async move {
                     let _permit = match sem_clone.acquire_owned().await {
@@ -1575,13 +1605,17 @@ impl SnmpInterfacePollerEngine {
                 };
                 match field {
                     InterfaceOidField::OperStatus => {
-                        sample.oper_status = snmp_value_i32(&varbind.value).map(interface_status_label);
+                        sample.oper_status =
+                            snmp_value_i32(&varbind.value).map(interface_status_label);
                     },
                     InterfaceOidField::AdminStatus => {
-                        sample.admin_status = snmp_value_i32(&varbind.value).map(interface_status_label);
+                        sample.admin_status =
+                            snmp_value_i32(&varbind.value).map(interface_status_label);
                     },
                     InterfaceOidField::HighSpeed => {
-                        if let Some(speed) = discovery_value_u64(&varbind.value).filter(|speed| *speed > 0) {
+                        if let Some(speed) =
+                            discovery_value_u64(&varbind.value).filter(|speed| *speed > 0)
+                        {
                             sample.speed_bps = Some(speed.saturating_mul(1_000_000) as i64);
                         }
                     },
@@ -1662,7 +1696,9 @@ impl SnmpInterfacePollerEngine {
             if !sample.monitor_bandwidth {
                 previous_counters.remove(&baseline_key);
             }
-            let previous = previous_counters.get(&baseline_key).map(|entry| entry.clone());
+            let previous = previous_counters
+                .get(&baseline_key)
+                .map(|entry| entry.clone());
             let elapsed_secs = previous
                 .as_ref()
                 .and_then(|baseline| {
@@ -1738,15 +1774,9 @@ impl SnmpInterfacePollerEngine {
             };
 
             let (sample_state, sample_reason) = if poll_error_reason.is_some() {
-                (
-                    "no_sample".to_string(),
-                    poll_error_reason.clone(),
-                )
+                ("no_sample".to_string(), poll_error_reason.clone())
             } else if previous.is_none() {
-                (
-                    "no_sample".to_string(),
-                    Some("baseline_seeded".to_string()),
-                )
+                ("no_sample".to_string(), Some("baseline_seeded".to_string()))
             } else if !sample.monitor_bandwidth {
                 (
                     "fresh".to_string(),
@@ -1812,7 +1842,10 @@ impl SnmpInterfacePollerEngine {
             let interface_metric = InterfaceMetric {
                 name: display_name,
                 index: sample.interface_index,
-                status: sample.oper_status.clone().unwrap_or_else(|| "unknown".to_string()),
+                status: sample
+                    .oper_status
+                    .clone()
+                    .unwrap_or_else(|| "unknown".to_string()),
                 speed_bps: sample.speed_bps.unwrap_or(0),
                 traffic_in_bps: throughput_in_bps.unwrap_or(0),
                 traffic_out_bps: throughput_out_bps.unwrap_or(0),
@@ -1847,8 +1880,7 @@ impl SnmpInterfacePollerEngine {
         if let Err(error) = persist_interface_telemetry_batch(&pool, &rows).await {
             warn!(
                 "[snmp_interface_poller] Failed to persist interface telemetry for nas_id={}: {}",
-                poll_target.target.id,
-                error
+                poll_target.target.id, error
             );
         }
 
@@ -1856,14 +1888,12 @@ impl SnmpInterfacePollerEngine {
             if let Err(error) = cache.hset_pipeline(cache_updates).await {
                 warn!(
                     "[snmp_interface_poller] Failed to write interface hash for nas_id={}: {}",
-                    poll_target.target.id,
-                    error
+                    poll_target.target.id, error
                 );
             } else if let Err(error) = cache.expire(&redis_key, cache_ttl_secs).await {
                 warn!(
                     "[snmp_interface_poller] Failed to set TTL for interface hash nas_id={}: {}",
-                    poll_target.target.id,
-                    error
+                    poll_target.target.id, error
                 );
             }
         }
@@ -2024,15 +2054,15 @@ impl SnmpPollerEngine {
 
                     futures.push(tokio::spawn(async move {
                         let _permit = match sem_clone.acquire_owned().await {
-                        Ok(permit) => permit,
-                        Err(error) => {
-                            error!(
+                            Ok(permit) => permit,
+                            Err(error) => {
+                                error!(
                                 "[snmp_interface_poller] Failed to acquire concurrency permit: {}",
                                 error
                             );
-                            return;
-                        },
-                    };
+                                return;
+                            },
+                        };
                         Self::poll_single_target(
                             target,
                             state_clone,
@@ -2055,7 +2085,7 @@ impl SnmpPollerEngine {
         target: NasTarget,
         state: SnmpEngineState,
         cache_client: Option<Arc<CacheClient>>,
-            nats_client: Option<crate::queue::NatsClient>,
+        nats_client: Option<crate::queue::NatsClient>,
         db_pool: Option<sqlx::PgPool>,
         request_timeout: Duration,
         request_retries: u8,
@@ -2206,7 +2236,8 @@ impl SnmpPollerEngine {
                 .await;
 
                 if let Ok(rows) = generic_query {
-                    get_oid_catalog_cache().insert(generic_oid_catalog_cache_key.clone(), rows.clone());
+                    get_oid_catalog_cache()
+                        .insert(generic_oid_catalog_cache_key.clone(), rows.clone());
                     oid_rows = rows;
                 }
             }

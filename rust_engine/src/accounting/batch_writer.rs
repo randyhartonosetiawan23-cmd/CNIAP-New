@@ -1,5 +1,6 @@
 use sqlx::{PgPool, Postgres, QueryBuilder};
 use std::sync::Arc;
+use std::time::Instant;
 use tokio::time::{self, Duration};
 use tracing::{error, info, warn};
 
@@ -92,7 +93,54 @@ pub async fn start_batch_writer(state: Arc<AccountingState>, pool: PgPool, inter
             // REASON  : DEV audit evidence showed Rust telemetry sessions idling after `BEGIN`/`SET LOCAL`, and the batched radacct update already executes atomically as a single statement.
             // IMPACT  : Accounting batch writes return to default Postgres transaction handling, reducing client-side hold time risk behind PgBouncer.
             // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-04
-            let result = query.build().execute(&pool).await;
+            // [2026-06-05] Codex
+            // CHANGE  : Mark accounting batch updates as non-persistent SQLx statements.
+            // REASON  : PgBouncer transaction pooling cannot safely retain SQLx prepared statement state between server connections.
+            // IMPACT  : Accounting updates avoid prepared-statement reuse; query shape and schema remain unchanged.
+            // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+            // [2026-06-05] Codex
+            // CHANGE  : Add slow-path instrumentation around accounting DB updates.
+            // REASON  : DEV audit needs to distinguish SQLx pool/client wait time from actual Postgres execution before further tuning.
+            // IMPACT  : Logs only when accounting update latency exceeds 2s; no accounting schema/API behavior change.
+            // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+            let started = Instant::now();
+            let acquire_started = Instant::now();
+            let result = match pool.acquire().await {
+                Ok(mut conn) => {
+                    let acquire_elapsed = acquire_started.elapsed();
+                    let execute_started = Instant::now();
+                    let result = query.build().persistent(false).execute(&mut *conn).await;
+                    let execute_elapsed = execute_started.elapsed();
+                    let elapsed = started.elapsed();
+                    if elapsed.as_secs_f64() > 2.0 {
+                        warn!(
+                            target: "cniap_engine::db_latency",
+                            "[db_latency] writer=accounting chunk_size={} rows_affected={} total_ms={} acquire_ms={} execute_ms={} pool_size={} pool_idle={}",
+                            chunk.len(),
+                            result.as_ref().map(|result| result.rows_affected()).unwrap_or(0),
+                            elapsed.as_millis(),
+                            acquire_elapsed.as_millis(),
+                            execute_elapsed.as_millis(),
+                            pool.size(),
+                            pool.num_idle()
+                        );
+                    }
+                    result
+                },
+                Err(error) => {
+                    let elapsed = started.elapsed();
+                    warn!(
+                        target: "cniap_engine::db_latency",
+                        "[db_latency] writer=accounting chunk_size={} acquire_error={} total_ms={} pool_size={} pool_idle={}",
+                        chunk.len(),
+                        error,
+                        elapsed.as_millis(),
+                        pool.size(),
+                        pool.num_idle()
+                    );
+                    Err(error)
+                },
+            };
 
             match result {
                 Ok(result) => {

@@ -39,16 +39,15 @@ fn resolve_secret(name: &str) -> Option<String> {
                         s.pop();
                     }
                     return Some(s);
-                }
+                },
                 Err(e) => {
                     panic!("{file_var}={path} is set but could not be read: {e}");
-                }
+                },
             }
         }
     }
     env::var(name).ok()
 }
-
 
 /// Global configuration singleton
 /// Loaded once at startup, accessible anywhere via Config::global()

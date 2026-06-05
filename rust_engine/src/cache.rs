@@ -110,12 +110,22 @@ where
                     .subsec_nanos() as u64;
                 let delay = backoff + (nanos % jitter.max(1));
                 tokio::time::sleep(Duration::from_millis(delay)).await;
-                log::warn!("[cache] transient error (attempt {}/{}): {}; retrying in {}ms", attempt+1, max_retries, e, delay);
-            }
+                log::warn!(
+                    "[cache] transient error (attempt {}/{}): {}; retrying in {}ms",
+                    attempt + 1,
+                    max_retries,
+                    e,
+                    delay
+                );
+            },
             Err(e) => {
-                log::error!("[cache] terminal error after {} attempts: {}", max_retries+1, e);
+                log::error!(
+                    "[cache] terminal error after {} attempts: {}",
+                    max_retries + 1,
+                    e
+                );
                 return Err(anyhow::anyhow!("{}", e));
-            }
+            },
         }
     }
     unreachable!()
@@ -154,13 +164,10 @@ impl CacheClient {
                             client_key: key,
                         }),
                     };
-                    let final_url = url
-                        .split('#')
-                        .next()
-                        .unwrap_or(url)
-                        .to_string();
-                    Client::build_with_tls(final_url.as_str(), tls_certs).context("Failed to build Redis client with TLS")?
-                }
+                    let final_url = url.split('#').next().unwrap_or(url).to_string();
+                    Client::build_with_tls(final_url.as_str(), tls_certs)
+                        .context("Failed to build Redis client with TLS")?
+                },
                 _ => {
                     // [2026-06-03] Codex
                     // CHANGE  : Refuse to start when mTLS material is missing instead of silently downgrading to insecure TLS.
@@ -170,7 +177,7 @@ impl CacheClient {
                     return Err(anyhow::anyhow!(
                         "Redis mTLS certificates not found at /app/certs/redis; refusing to start with insecure TLS"
                     ));
-                }
+                },
             }
         } else {
             Client::open(url).context("Failed to open plain Redis client")?
@@ -216,7 +223,8 @@ impl CacheClient {
                 .await
                 .context("Failed to set value")?;
             Ok::<_, anyhow::Error>(())
-        }).await
+        })
+        .await
     }
 
     /// Get a value from cache
@@ -265,7 +273,8 @@ impl CacheClient {
                 .await
                 .context("Failed to delete key")?;
             Ok::<_, anyhow::Error>(())
-        }).await
+        })
+        .await
     }
 
     /// Check if key exists (renamed from exists to avoid conflicts)
@@ -297,7 +306,8 @@ impl CacheClient {
                 .await
                 .context("Failed to HSET")?;
             Ok::<_, anyhow::Error>(())
-        }).await
+        })
+        .await
     }
 
     /// Get a hash field
@@ -371,7 +381,8 @@ impl CacheClient {
                 .await
                 .context("Failed to execute HSET pipeline")?;
             Ok::<_, anyhow::Error>(())
-        }).await
+        })
+        .await
     }
 
     /// Set a TTL on an existing Redis key.
@@ -391,7 +402,8 @@ impl CacheClient {
                 .await
                 .context("Failed to EXPIRE key")?;
             Ok::<_, anyhow::Error>(())
-        }).await
+        })
+        .await
     }
 
     /// Get a reconnecting async connection manager clone.

@@ -24,7 +24,7 @@ use netflow_parser::variable_versions::field_value::{DataNumber, FieldValue};
 use netflow_parser::variable_versions::ipfix::lookup::{IANAIPFixField, IPFixField};
 use netflow_parser::variable_versions::ttl::TtlConfig;
 use netflow_parser::{NetflowPacket, NetflowParser, V9Field};
-use sqlx::{PgPool, QueryBuilder, query_builder::Separated};
+use sqlx::{query_builder::Separated, PgPool, QueryBuilder};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
@@ -107,7 +107,7 @@ impl NetflowService {
             Err(e) => {
                 eprintln!("❌ Failed to parse NetFlow bind address {}: {}", addr, e);
                 return;
-            }
+            },
         };
 
         // [2026-05-25] Antigravity
@@ -145,11 +145,11 @@ impl NetflowService {
                     }
                 }
                 s
-            }
+            },
             Err(e) => {
                 eprintln!("❌ Failed to bind NetFlow UDP socket on {}: {}", addr, e);
                 return;
-            }
+            },
         };
 
         let socket = match UdpSocket::from_std(std_socket) {
@@ -157,7 +157,7 @@ impl NetflowService {
             Err(e) => {
                 eprintln!("❌ Failed to convert standard UDP socket to Tokio: {}", e);
                 return;
-            }
+            },
         };
 
         tracing::info!(
@@ -582,7 +582,12 @@ impl NetflowService {
             },
         );
 
-        let query = query_builder.build();
+        // [2026-06-05] Codex
+        // CHANGE  : Mark raw NetFlow batch inserts as non-persistent SQLx statements.
+        // REASON  : PgBouncer transaction pooling cannot safely retain SQLx prepared statement state between server connections.
+        // IMPACT  : Raw NetFlow writes avoid prepared-statement reuse; query shape and schema remain unchanged.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+        let query = query_builder.build().persistent(false);
         query.execute(pool).await?;
 
         debug!("[netflow] Flushed {} records to database", batch.len());

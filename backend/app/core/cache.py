@@ -185,7 +185,7 @@ class Cache:
         self,
         key: str,
         value: Any,
-        ttl: int = 300,
+        ttl: int | None = 300,
         db_index: int | None = None,
     ) -> None:
         """[PERF] Set value in cache with JSON serialization.
@@ -196,7 +196,13 @@ class Cache:
             return
         try:
             val_str = json.dumps(value, default=str)
-            await target_redis.set(key, val_str, ex=ttl)
+            # [2026-06-05] Codex
+            # CHANGE  : Allow selected Redis keys to be written without an expiry.
+            # REASON  : NAS reverse lookup keys are canonical runtime indexes, not short-lived response cache entries.
+            # IMPACT  : Existing cache callers keep the 300s default TTL; callers can pass ttl=None for persistent lookup indexes.
+            # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+            set_kwargs = {"ex": ttl} if ttl is not None else {}
+            await target_redis.set(key, val_str, **set_kwargs)
         except (RedisError, TypeError) as e:
             logger.exception("cache.set.failed", key=key, db=db_index, error=str(e))
         finally:
@@ -288,6 +294,47 @@ class Cache:
         except RedisError as e:
             logger.exception("cache.hgetall.failed", key=key, db=db_index, error=str(e))
             return {}
+        finally:
+            if db_index is not None and target_redis is not self.redis:
+                await target_redis.close()
+
+    async def sadd(
+        self,
+        key: str,
+        *values: Any,
+        db_index: int | None = None,
+    ) -> None:
+        """[AUDIT] Add values to a Redis set with optional DB routing."""
+        target_redis = await self._get_target_redis(db_index)
+        if not target_redis or not values:
+            return
+        try:
+            # [2026-06-05] Codex
+            # CHANGE  : Add Redis set helper for canonical NAS lookup indexes.
+            # REASON  : Rust must avoid scanning all DB0 keys to discover a small lookup keyset.
+            # IMPACT  : Existing cache callers are unchanged; NAS sync can maintain a compact Redis set index.
+            # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+            await target_redis.sadd(key, *values)
+        except RedisError as e:
+            logger.exception("cache.sadd.failed", key=key, db=db_index, error=str(e))
+        finally:
+            if db_index is not None and target_redis is not self.redis:
+                await target_redis.close()
+
+    async def srem(
+        self,
+        key: str,
+        *values: Any,
+        db_index: int | None = None,
+    ) -> None:
+        """[AUDIT] Remove values from a Redis set with optional DB routing."""
+        target_redis = await self._get_target_redis(db_index)
+        if not target_redis or not values:
+            return
+        try:
+            await target_redis.srem(key, *values)
+        except RedisError as e:
+            logger.exception("cache.srem.failed", key=key, db=db_index, error=str(e))
         finally:
             if db_index is not None and target_redis is not self.redis:
                 await target_redis.close()
