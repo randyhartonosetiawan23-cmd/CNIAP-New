@@ -446,6 +446,13 @@ services:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
       - ./environments/dev/rust_engine.env
+    environment:
+      # [2026-06-05] Codex
+      # CHANGE  : Pin Tokio worker threads for the DEV Rust data plane.
+      # REASON  : DEV audit showed SQLx futures completing tens of seconds after Postgres finished while NetFlow bursts generated ~31k unique flows/minute under a 1-CPU quota.
+      # IMPACT  : Rust DB, Redis, UDP collector, and Actix futures get fixed scheduler headroom in DEV; no API/schema/contract change.
+      # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+      TOKIO_WORKER_THREADS: "4"
     volumes:
       - *secret_volume_mount
       - /tmp/cniap-secrets-bootstrap:/run/secrets-extra:ro
@@ -501,7 +508,12 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.0"  # Increased from 0.5 for NetFlow/telemetry
+          # [2026-06-05] Codex
+          # CHANGE  : Raise DEV Rust CPU quota from 1.0 to 2.0.
+          # REASON  : Postgres executes flow inserts in milliseconds, but Rust SQLx clients timed out while sharing one CPU with UDP ingestion, aggregation, Redis, and HTTP futures.
+          # IMPACT  : DEV telemetry gets scheduler headroom without changing schemas, public APIs, or production deployment settings.
+          # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+          cpus: "2.0"
           memory: 512M  # Increased from 256M
         reservations:
           memory: 256M

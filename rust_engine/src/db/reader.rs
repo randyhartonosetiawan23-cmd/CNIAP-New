@@ -15,9 +15,14 @@ pub struct FlowReader {
 }
 
 static FLOW_TABLE_EXISTS: OnceLock<DashMap<String, bool>> = OnceLock::new();
+static FLOW_HOURLY_AGG_EXISTS: OnceLock<DashMap<String, bool>> = OnceLock::new();
 
 fn flow_table_exists_cache() -> &'static DashMap<String, bool> {
     FLOW_TABLE_EXISTS.get_or_init(DashMap::new)
+}
+
+fn flow_hourly_agg_exists_cache() -> &'static DashMap<String, bool> {
+    FLOW_HOURLY_AGG_EXISTS.get_or_init(DashMap::new)
 }
 
 fn is_undefined_table(err: &sqlx::Error) -> bool {
@@ -90,6 +95,24 @@ impl FlowReader {
         Ok(())
     }
 
+    async fn flow_hourly_aggregate_available(&self) -> Result<bool, sqlx::Error> {
+        if flow_hourly_agg_exists_cache().contains_key("flow_stats_hourly") {
+            return Ok(true);
+        }
+
+        let regclass: Option<String> = sqlx::query_scalar("SELECT to_regclass($1)::text")
+            .bind("public.flow_stats_hourly")
+            .fetch_one(&self.pool)
+            .await?;
+
+        if regclass.is_some() {
+            flow_hourly_agg_exists_cache().insert("flow_stats_hourly".to_string(), true);
+            return Ok(true);
+        }
+
+        Ok(false)
+    }
+
     /// Reuse an existing pool when the caller already owns the canonical DB handle.
     pub fn from_pool(pool: Pool<Postgres>) -> Self {
         Self { pool }
@@ -112,26 +135,79 @@ impl FlowReader {
             return Ok(Vec::new());
         }
 
-        // Query leveraging TimescaleDB's time_bucket if available, or standard date_trunc
-        // We aggregate both 1min and 5min tables to get a complete picture if needed,
-        // but typically 5min is enough for hourly trends.
-        // For simplicity and speed, we query flow_stats_5min.
+        let use_hourly_aggregate = self.flow_hourly_aggregate_available().await?;
 
-        let query = format!(
-            r#"
-            SELECT 
-                extract(hour from time)::int as hour_of_day,
-                COALESCE(SUM(bytes), 0)::double precision as total_bytes
-            FROM flow_stats_5min
-            WHERE time > NOW() - INTERVAL '{} hours'
-            GROUP BY extract(hour from time)
-            ORDER BY hour_of_day ASC
-            "#,
-            hours
-        );
+        let query = if use_hourly_aggregate {
+            // [2026-06-06] Codex
+            // CHANGE  : Use a hybrid hourly query that preserves exact 24h semantics.
+            // REASON  : The hourly aggregate is much cheaper for full buckets, but the
+            //           leading partial bucket still needs raw 5min data to match the
+            //           legacy window results exactly.
+            // IMPACT  : Prediction-read latency, DB I/O, and query correctness.
+            // REF     : backend/alembic/versions/2026_06_06_0900-add_flow_stats_hourly_aggregate.py
+            format!(
+                r#"
+                SELECT
+                    extract(hour from hour_bucket)::int as hour_of_day,
+                    COALESCE(total_bytes, 0)::double precision as total_bytes
+                FROM (
+                    SELECT
+                        time_bucket('1 hour', time) AS hour_bucket,
+                        COALESCE(SUM(bytes), 0)::BIGINT AS total_bytes
+                    FROM flow_stats_5min
+                    WHERE time > NOW() - INTERVAL '{} hours'
+                      AND time < date_trunc('hour', NOW() - INTERVAL '{} hours') + INTERVAL '1 hour'
+                    GROUP BY hour_bucket
+                    UNION ALL
+                    SELECT hour_bucket, total_bytes
+                    FROM flow_stats_hourly
+                    WHERE hour_bucket >= date_trunc('hour', NOW() - INTERVAL '{} hours') + INTERVAL '1 hour'
+                      AND hour_bucket <= date_trunc('hour', NOW())
+                ) merged
+                GROUP BY hour_bucket, total_bytes
+                ORDER BY hour_bucket ASC
+                "#,
+                hours, hours, hours
+            )
+        } else {
+            format!(
+                r#"
+                SELECT
+                    extract(hour from hour_bucket)::int as hour_of_day,
+                    COALESCE(SUM(bytes), 0)::double precision as total_bytes
+                FROM (
+                    SELECT time_bucket('1 hour', time) AS hour_bucket, bytes
+                    FROM flow_stats_5min
+                    WHERE time > NOW() - INTERVAL '{} hours'
+                ) hourly
+                GROUP BY hour_bucket
+                ORDER BY hour_bucket ASC
+                "#,
+                hours
+            )
+        };
 
         let rows = match sqlx::query(&query).fetch_all(&self.pool).await {
             Ok(rows) => rows,
+            Err(e) if use_hourly_aggregate && is_undefined_table(&e) => {
+                warn!("flow_stats_hourly is missing; falling back to flow_stats_5min");
+                let fallback_query = format!(
+                    r#"
+                    SELECT
+                        extract(hour from hour_bucket)::int as hour_of_day,
+                        COALESCE(SUM(bytes), 0)::double precision as total_bytes
+                    FROM (
+                        SELECT time_bucket('1 hour', time) AS hour_bucket, bytes
+                        FROM flow_stats_5min
+                        WHERE time > NOW() - INTERVAL '{} hours'
+                    ) hourly
+                    GROUP BY hour_bucket
+                    ORDER BY hour_bucket ASC
+                    "#,
+                    hours
+                );
+                sqlx::query(&fallback_query).fetch_all(&self.pool).await?
+            },
             Err(e) if is_undefined_table(&e) => {
                 warn!("flow_stats_5min is missing; returning empty traffic history");
                 return Ok(Vec::new());

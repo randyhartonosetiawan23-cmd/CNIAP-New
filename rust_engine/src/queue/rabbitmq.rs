@@ -13,7 +13,7 @@ use crate::utils::tls;
 use anyhow::Context as _;
 use async_rs::Runtime;
 use futures_util::stream::StreamExt;
-use lapin::{options::*, types::FieldTable, Channel, Connection, ConnectionProperties};
+use lapin::{Channel, Connection, ConnectionProperties, options::*, types::FieldTable};
 use log::{error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;

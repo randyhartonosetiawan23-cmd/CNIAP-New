@@ -9,13 +9,13 @@
 // REASON  : Removed dependency on openssl-sys which caused build failures. Maintains Zero-Copy/Minimal-I/O philosophy.
 // IMPACT  : snmp/mod.rs, credential management.
 
+use crate::config::resolve_secret;
 use aes::Aes128;
 use base64::Engine as _;
 use cbc::cipher::{BlockDecryptMut, KeyIvInit};
 use hmac::{Hmac, Mac};
 use pbkdf2::pbkdf2;
 use sha2::Sha256;
-use std::env;
 use tracing::{error, info};
 
 type Aes128CbcDec = cbc::Decryptor<Aes128>;
@@ -28,9 +28,14 @@ pub struct FieldDecryption {
 
 impl FieldDecryption {
     pub fn new() -> Self {
-        let secret_key = env::var("SECRET_KEY").unwrap_or_else(|_| {
+        // [2026-06-05] Codex
+        // CHANGE  : Resolve SECRET_KEY through the shared secret-file aware resolver.
+        // REASON  : DEV services mount secrets under /run/secrets, and direct env-only lookup made Rust SNMP credential decryption unavailable.
+        // IMPACT  : Field decryption supports SECRET_KEY_FILE and literal SECRET_KEY; no secret value is logged.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+        let secret_key = resolve_secret("SECRET_KEY").unwrap_or_else(|| {
             error!(
-                "[security] SECRET_KEY not found in environment. Decryption will be unavailable."
+                "[security] SECRET_KEY/SECRET_KEY_FILE not found. Decryption will be unavailable."
             );
             String::new()
         });

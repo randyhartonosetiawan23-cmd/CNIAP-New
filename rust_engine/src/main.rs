@@ -50,7 +50,7 @@
 //! - **Output**: TimescaleDB (flows), Redis (cache), RabbitMQ (events)
 //! - **Query**: REST API for FastAPI to query real-time data
 
-use actix_web::{get, post, web, App, HttpResponse, HttpServer, Responder};
+use actix_web::{App, HttpResponse, HttpServer, Responder, get, post, web};
 use chrono::Timelike;
 use serde_json::json;
 use sqlx::postgres::PgConnectOptions;
@@ -91,15 +91,15 @@ mod websocket;
 // Re-exports
 use crate::anomaly::FlowAnomalyDetector;
 use crate::prediction::PredictionService;
-use crate::websocket::{ws_handler, ws_stats, WebSocketHub};
+use crate::websocket::{WebSocketHub, ws_handler, ws_stats};
 use aggregator::AggregationResult;
 use db::{FlowReader, FlowWriter};
 use security::ApiKeyGuard;
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
 use std::str::FromStr;
-use std::sync::atomic::Ordering;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use tokio::sync::RwLock;
 
 const VERSION: &str = "0.9.0";
@@ -770,8 +770,14 @@ async fn main() -> std::io::Result<()> {
     // REASON  : Pinger upserts were queueing behind their own single connection even though the indexed upsert plan is cheap.
     // IMPACT  : device_status writes get limited headroom; no schema/API contract change.
     // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+    // [2026-06-05] Codex
+    // CHANGE  : Pre-warm both ICMP state pool connections in DEV.
+    // REASON  : Startup validation showed the first two pinger writes spending ~10s in SQLx client/pool warm-up while Postgres executed device_status upserts in sub-millisecond time.
+    // IMPACT  : rust_engine startup opens the bounded ICMP writer pool before the first ping cycle; no schema/API contract change.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
     let state_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(2)
+        .min_connections(2)
         .connect_with(
             rust_db_connect_options(&config.database_url, "icmp-state")
                 .expect("invalid Rust icmp_state database_url"),
@@ -875,9 +881,18 @@ async fn main() -> std::io::Result<()> {
         snmp_trap_engine.start().await;
     });
 
-    // Initialize Shared Credential Manager for secure field decryption
-    let credential_manager =
-        Arc::new(crate::security::credential_manager::CredentialManager::new());
+    // [2026-06-05] Codex
+    // CHANGE  : Initialize SNMP credential decryption only when an active SNMP poller is enabled.
+    // REASON  : DEV stability audit showed disabled pollers still emitted missing SECRET_KEY errors at startup, masking real runtime signals.
+    // IMPACT  : SNMP trap-only mode no longer initializes decryption; active SNMP pollers still require SECRET_KEY or SECRET_KEY_FILE.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
+    let credential_manager = if config.snmp_poller_enabled || config.snmp_interface_poller_enabled {
+        Some(Arc::new(
+            crate::security::credential_manager::CredentialManager::new(),
+        ))
+    } else {
+        None
+    };
 
     // [2026-05-26] Codex
     // CHANGE  : Gate Rust SNMP poller startup behind runtime configuration and pass stability controls.
@@ -892,7 +907,10 @@ async fn main() -> std::io::Result<()> {
                 cache_client: cache_client.clone(),
                 nats_client: Some(nats_client.clone()),
                 db_pool: snmp_db_pool.clone(),
-                credential_manager: credential_manager.clone(),
+                credential_manager: credential_manager
+                    .as_ref()
+                    .expect("credential manager initialized when SNMP poller is enabled")
+                    .clone(),
                 max_concurrent_targets: config.snmp_max_concurrent_targets,
                 request_timeout_ms: config.snmp_request_timeout_ms,
                 request_retries: config.snmp_request_retries,
@@ -914,7 +932,10 @@ async fn main() -> std::io::Result<()> {
             config.snmp_interface_poller_interval_secs,
             cache_client.clone(),
             snmp_db_pool.clone(),
-            credential_manager.clone(),
+            credential_manager
+                .as_ref()
+                .expect("credential manager initialized when SNMP interface poller is enabled")
+                .clone(),
             config.snmp_max_concurrent_targets,
             config.snmp_request_timeout_ms,
             config.snmp_request_retries,

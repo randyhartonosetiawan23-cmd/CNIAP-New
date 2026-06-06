@@ -28,7 +28,7 @@ use std::sync::OnceLock;
 ///
 /// Trailing whitespace and a single trailing newline are stripped from file
 /// contents to match typical Unix secret-file conventions.
-fn resolve_secret(name: &str) -> Option<String> {
+pub(crate) fn resolve_secret(name: &str) -> Option<String> {
     let file_var = format!("{name}_FILE");
     if let Ok(path) = env::var(&file_var) {
         let trimmed = path.trim();

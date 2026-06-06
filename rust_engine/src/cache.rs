@@ -156,7 +156,9 @@ impl CacheClient {
                     // REASON  : The previous fallback was susceptible to MITM because Rust never validated the Redis server certificate even though mTLS material was present.
                     // IMPACT  : cache.rs CacheClient::new. Redis TLS connections now fail closed when the server cert cannot be verified by ca.crt.
                     // REF     : CNIAP-RECOVERY-PLAN, ZERO-TRUST-HARDENING
-                    info!("[cache] Initializing Redis Client with Mutual TLS (mTLS) and verified peer certificate");
+                    info!(
+                        "[cache] Initializing Redis Client with Mutual TLS (mTLS) and verified peer certificate"
+                    );
                     let tls_certs = redis::TlsCertificates {
                         root_cert: Some(ca),
                         client_tls: Some(redis::ClientTlsConfig {

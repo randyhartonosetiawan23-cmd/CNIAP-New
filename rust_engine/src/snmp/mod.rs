@@ -131,13 +131,52 @@ struct OidCatalogRow {
 static INTERFACE_TARGET_CACHE: OnceLock<LocalCache<String, Vec<InterfacePollTarget>>> =
     OnceLock::new();
 static OID_CATALOG_CACHE: OnceLock<LocalCache<String, Vec<OidCatalogRow>>> = OnceLock::new();
+// [2026-06-06] Codex
+// CHANGE  : Add a parsed OID batch cache keyed by (nas_id, vendor).
+// REASON  : The previous implementation rebuilt the same Vec<String> of
+//           cleaned OIDs and the same HashMap<String, OidCatalogRow>
+//           lookup on every poll cycle, paying an extract_oids parse
+//           and one row.clone() per extracted OID.
+// IMPACT  : On cache hit, no extract_oids work and no per-OID row clone
+//           are performed. The batch itself is held behind Arc so a hit
+//           is a refcount bump.
+// REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+static PARSED_OID_BATCH_CACHE: OnceLock<LocalCache<String, Arc<ParsedOidBatch>>> = OnceLock::new();
+
+/// Pre-parsed OID batch: the cleaned OID list and the cleaned-OID -> row
+/// lookup map. The Arc allows the batch to be shared with cheap clones
+/// inside the poll task after a cache hit.
+#[derive(Debug, Clone)]
+struct ParsedOidBatch {
+    clean_oids: Vec<String>,
+    clean_oid_to_row: HashMap<String, OidCatalogRow>,
+}
+
+// [2026-06-06] Codex
+// CHANGE  : Keep interface poll targets on a short refresh window so DEV can pick up new nas_interface_monitoring rows without a restart.
+// REASON  : The rollout now depends on adding interface rows incrementally; a bounded cache window preserves DB pressure while removing the restart requirement.
+// IMPACT  : rust_engine SNMP interface polling only; no public API or schema change.
+// REF     : obsidian/09-Operations-Ops/10_SLO_and_Runbooks/dev-service-stability-and-rollout.md
+const INTERFACE_TARGET_CACHE_TTL_SECS: u64 = 120;
 
 fn get_interface_target_cache() -> &'static LocalCache<String, Vec<InterfacePollTarget>> {
-    INTERFACE_TARGET_CACHE.get_or_init(|| LocalCache::new(300))
+    INTERFACE_TARGET_CACHE.get_or_init(|| LocalCache::new(INTERFACE_TARGET_CACHE_TTL_SECS))
 }
 
 fn get_oid_catalog_cache() -> &'static LocalCache<String, Vec<OidCatalogRow>> {
     OID_CATALOG_CACHE.get_or_init(|| LocalCache::new(900))
+}
+
+// [2026-06-06] Codex
+// CHANGE  : Accessor for the parsed OID batch cache with the same TTL
+//           as the underlying catalog cache (900s).
+// REASON  : Match the catalog cache lifetime so the parsed batch never
+//           outlives its source rows.
+// IMPACT  : One cache lookup per poll cycle on top of the catalog
+//           cache lookup; bounded by the same TTL.
+// REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+fn get_parsed_oid_batch_cache() -> &'static LocalCache<String, Arc<ParsedOidBatch>> {
+    PARSED_OID_BATCH_CACHE.get_or_init(|| LocalCache::new(900))
 }
 
 #[derive(Debug, Clone)]
@@ -278,7 +317,7 @@ pub async fn discover_interfaces(
     pool: &sqlx::PgPool,
     nas_id: i32,
 ) -> Result<Vec<DiscoveredInterface>, String> {
-    use async_snmp::{oid, Client};
+    use async_snmp::{Client, oid};
 
     let target = sqlx::query_as::<_, DiscoveryTarget>(
         r#"
@@ -489,8 +528,8 @@ fn discovery_value_u64(value: &async_snmp::Value) -> Option<u64> {
 
 fn async_snmp_auth_for_target(target: &NasTarget) -> async_snmp::Auth {
     use async_snmp::{
-        v3::{AuthProtocol, PrivProtocol},
         Auth,
+        v3::{AuthProtocol, PrivProtocol},
     };
 
     match target.snmp_version.to_ascii_lowercase().as_str() {
@@ -577,7 +616,18 @@ fn push_interface_oid(
 // REASON  : Dense switches can exceed practical SNMP PDU sizes when every interface OID is sent in one request, and disabled bandwidth probes must not create avoidable device load.
 // IMPACT  : Rust interface poller request pressure and monitored-interface accuracy.
 // REF     : docs/architecture/inter_service_contracts.md
-const SNMP_INTERFACE_OIDS_PER_REQUEST: usize = 32;
+// [2026-06-06] Codex
+// CHANGE  : Reduce interface OID batch size to shorten per-request latency on slower NAS targets.
+// REASON  : The DEV log still showed occasional 2s timeouts on interface polls; smaller batches lower the chance of a single oversized request stalling the cycle.
+// IMPACT  : SNMP interface polling latency and timeout noise.
+// REF     : NAS-RUST-SNMP-STABILITY
+const SNMP_INTERFACE_OIDS_PER_REQUEST: usize = 16;
+// [2026-06-06] Codex
+// CHANGE  : Batch heartbeat OIDs into even smaller requests for slower NAS targets.
+// REASON  : The heartbeat poller still hit a single-target timeout when the batch was too large for a slow NAS target.
+// IMPACT  : Rust SNMP heartbeat latency and timeout noise; no public API or schema change.
+// REF     : NAS-RUST-SNMP-STABILITY
+const SNMP_HEARTBEAT_OIDS_PER_REQUEST: usize = 4;
 
 fn push_monitored_interface_oids(
     parsed_oids: &mut Vec<async_snmp::Oid>,
@@ -1263,7 +1313,7 @@ struct NasMetadata {
 
 // 2026-05-25 / Implement dynamic SNMP metadata discovery / Resolves static placeholder MAC/vendor/model from device via standard OIDs (sysDescr/ifPhysAddress) / rust_engine/src/snmp/mod.rs / none
 async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String> {
-    use async_snmp::{oid, Auth, AuthProtocol, Client, PrivProtocol};
+    use async_snmp::{Auth, AuthProtocol, Client, PrivProtocol, oid};
     use std::time::Duration;
 
     let auth = if target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3" {
@@ -1463,17 +1513,18 @@ impl SnmpInterfacePollerEngine {
         loop {
             ticker.tick().await;
 
-            let poll_targets =
-                match load_interface_poll_targets(&pool, &self.credential_manager).await {
-                    Ok(targets) => targets,
-                    Err(error) => {
-                        error!(
+            let poll_targets = match load_interface_poll_targets(&pool, &self.credential_manager)
+                .await
+            {
+                Ok(targets) => targets,
+                Err(error) => {
+                    error!(
                         "[snmp_interface_poller] Failed to load monitored interface targets: {}",
                         error
                     );
-                        continue;
-                    },
-                };
+                    continue;
+                },
+            };
 
             if poll_targets.is_empty() {
                 continue;
@@ -1571,8 +1622,7 @@ impl SnmpInterfacePollerEngine {
                         if attempt == request_retries {
                             warn!(
                                 "[snmp_interface_poller] Failed to get interface counters for nas_id={}: {}",
-                                poll_target.target.id,
-                                error
+                                poll_target.target.id, error
                             );
                         }
                     } else {
@@ -1586,8 +1636,7 @@ impl SnmpInterfacePollerEngine {
                     if attempt == request_retries {
                         warn!(
                             "[snmp_interface_poller] Failed to connect to nas_id={} for interface polling: {}",
-                            poll_target.target.id,
-                            error
+                            poll_target.target.id, error
                         );
                     }
                 },
@@ -1870,9 +1919,7 @@ impl SnmpInterfacePollerEngine {
                 )),
                 Err(error) => warn!(
                     "[snmp_interface_poller] Failed to encode interface cache payload for nas_id={} ifIndex={}: {}",
-                    poll_target.target.id,
-                    sample.interface_index,
-                    error
+                    poll_target.target.id, sample.interface_index, error
                 ),
             }
         }
@@ -2116,7 +2163,11 @@ impl SnmpPollerEngine {
                 Ok(meta) => {
                     log::info!(
                         "[snmp_poller] Dynamically resolved metadata for NAS {}: MAC={}, Vendor={}, Model={}, FW={}",
-                        target.ip, meta.mac_address, meta.vendor, meta.model, meta.firmware_version
+                        target.ip,
+                        meta.mac_address,
+                        meta.vendor,
+                        meta.model,
+                        meta.firmware_version
                     );
                 },
                 Err(e) => {
@@ -2182,18 +2233,26 @@ impl SnmpPollerEngine {
             if let Some(cached_rows) = get_oid_catalog_cache().get(&oid_catalog_cache_key) {
                 oid_rows = cached_rows;
             } else if let Some(pool) = &db_pool {
+                // [2026-06-06] Codex
+                // CHANGE  : Rewrite OID catalog lookup to use UNION ALL and NOT EXISTS.
+                // REASON  : Preserve the same result set while avoiding the expensive NOT IN and dedupe path during SNMP poll startup.
+                // IMPACT  : Rust SNMP poller startup latency and repeated OID catalog lookups.
+                // REF     : none
                 let oids_query = sqlx::query_as::<_, OidCatalogRow>(
                     r#"
                     SELECT c.oid, c.zabbix_key, c.metric_name, c.data_type
                     FROM nas_oid_catalog c
                     JOIN nas_oid_mapping m ON c.id = m.catalog_id
                     WHERE m.nas_id = $1 AND m.enabled = true
-                    UNION
-                    SELECT oid, zabbix_key, metric_name, data_type
-                    FROM nas_oid_catalog
-                    WHERE LOWER(vendor) = LOWER($2) AND id NOT IN (
-                        SELECT catalog_id FROM nas_oid_mapping WHERE nas_id = $1
-                    )
+                    UNION ALL
+                    SELECT c.oid, c.zabbix_key, c.metric_name, c.data_type
+                    FROM nas_oid_catalog c
+                    WHERE LOWER(c.vendor) = LOWER($2)
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM nas_oid_mapping m
+                          WHERE m.nas_id = $1 AND m.catalog_id = c.id
+                      )
                     "#,
                 )
                 .bind(target.id)
@@ -2225,10 +2284,13 @@ impl SnmpPollerEngine {
                 let generic_query = sqlx::query_as::<_, OidCatalogRow>(
                     r#"
                     SELECT oid, zabbix_key, metric_name, data_type
-                    FROM nas_oid_catalog
-                    WHERE LOWER(vendor) = 'generic' AND id NOT IN (
-                        SELECT catalog_id FROM nas_oid_mapping WHERE nas_id = $1
-                    )
+                    FROM nas_oid_catalog c
+                    WHERE LOWER(c.vendor) = 'generic'
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM nas_oid_mapping m
+                          WHERE m.nas_id = $1 AND m.catalog_id = c.id
+                      )
                     "#,
                 )
                 .bind(target.id)
@@ -2244,19 +2306,46 @@ impl SnmpPollerEngine {
         }
 
         if !oid_rows.is_empty() {
-            let mut clean_oid_to_row = HashMap::new();
-            let mut clean_oids = Vec::new();
+            // [2026-06-06] Codex
+            // CHANGE  : Build (or reuse) a ParsedOidBatch per (nas_id, vendor)
+            //           pair so the per-cycle OID parsing happens only on
+            //           cache miss.
+            // REASON  : extract_oids and the per-OID row.clone() were paid
+            //           on every poll, even though the same OID rows are
+            //           cached separately and rarely change.
+            // IMPACT  : On cache hit, the entire loop below is replaced
+            //           by a single refcount bump on the cached Arc.
+            // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+            let batch_cache_key = format!("snmp:parsed_oid_batch:{}:{}", target.id, vendor_key);
+            let batch: Arc<ParsedOidBatch> =
+                if let Some(cached) = get_parsed_oid_batch_cache().get(&batch_cache_key) {
+                    cached
+                } else {
+                    let mut clean_oid_to_row = HashMap::new();
+                    let mut clean_oids = Vec::new();
 
-            for row in &oid_rows {
-                let extracted = extract_oids(&row.oid);
-                for clean in extracted {
-                    clean_oids.push(clean.clone());
-                    clean_oid_to_row.insert(clean, row.clone());
-                }
-            }
+                    for row in &oid_rows {
+                        let extracted = extract_oids(&row.oid);
+                        for clean in extracted {
+                            clean_oids.push(clean.clone());
+                            clean_oid_to_row.insert(clean, row.clone());
+                        }
+                    }
 
-            if !clean_oids.is_empty() {
-                let oid_refs: Vec<&str> = clean_oids.iter().map(|s: &String| s.as_str()).collect();
+                    let new_batch = Arc::new(ParsedOidBatch {
+                        clean_oids,
+                        clean_oid_to_row,
+                    });
+                    get_parsed_oid_batch_cache().insert(batch_cache_key, new_batch.clone());
+                    new_batch
+                };
+
+            if !batch.clean_oids.is_empty() {
+                let oid_refs: Vec<&str> = batch
+                    .clean_oids
+                    .iter()
+                    .map(|s: &String| s.as_str())
+                    .collect();
                 let is_v3 =
                     target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3";
 
@@ -2290,7 +2379,8 @@ impl SnmpPollerEngine {
                                                 send_time.elapsed().as_secs_f64() * 1000.0;
                                             for (res_oid, res_val) in results {
                                                 let res_oid_clean = res_oid.trim_start_matches('.');
-                                                if let Some(row) = clean_oid_to_row
+                                                if let Some(row) = batch
+                                                    .clean_oid_to_row
                                                     .iter()
                                                     .find(|(k, _)| {
                                                         let k_clean = k.trim_start_matches('.');
@@ -2364,94 +2454,117 @@ impl SnmpPollerEngine {
                     // REF     : NAS-RUST-SNMP-STABILITY
                     match UdpSocket::bind("0.0.0.0:0").await {
                         Ok(socket) => {
-                            let payload = SnmpZeroCopyCodec::encode_get_request(
-                                version_byte.unwrap_or(1),
-                                &target.community,
-                                1002,
-                                &oid_refs,
-                            );
+                            let mut saw_numeric_sample = false;
 
-                            for attempt in 0..=request_retries {
-                                let send_time = Instant::now();
-                                if let Err(e) = socket.send_to(&payload, target_addr).await {
-                                    snmp_error_reason = Some("snmp_send_failed".to_string());
-                                    if attempt == request_retries {
-                                        crate::metrics::inc_snmp_poll_errors();
-                                        error!(
-                                            "[snmp_poller] send failed for {}: {}",
-                                            target.ip, e
-                                        );
+                            for (batch_index, oid_batch) in
+                                oid_refs.chunks(SNMP_HEARTBEAT_OIDS_PER_REQUEST).enumerate()
+                            {
+                                let batch_start = batch_index * SNMP_HEARTBEAT_OIDS_PER_REQUEST;
+                                let batch_clean_oids =
+                                    &batch.clean_oids[batch_start..batch_start + oid_batch.len()];
+                                let payload = SnmpZeroCopyCodec::encode_get_request(
+                                    version_byte.unwrap_or(1),
+                                    &target.community,
+                                    1002,
+                                    oid_batch,
+                                );
+
+                                for attempt in 0..=request_retries {
+                                    let send_time = Instant::now();
+                                    if let Err(e) = socket.send_to(&payload, target_addr).await {
+                                        snmp_error_reason = Some("snmp_send_failed".to_string());
+                                        if attempt == request_retries && !saw_numeric_sample {
+                                            crate::metrics::inc_snmp_poll_errors();
+                                            error!(
+                                                "[snmp_poller] send failed for {}: {}",
+                                                target.ip, e
+                                            );
+                                        }
+                                        continue;
                                     }
-                                    continue;
-                                }
 
-                                let mut resp_buf = [0u8; 4096];
-                                match tokio::time::timeout(
-                                    request_timeout,
-                                    socket.recv_from(&mut resp_buf),
-                                )
-                                .await
-                                {
-                                    Ok(Ok((size, _))) => {
-                                        snmp_poll_latency_ms =
-                                            send_time.elapsed().as_secs_f64() * 1000.0;
-                                        let raw_results = SnmpZeroCopyCodec::decode_poller_response(
-                                            Bytes::copy_from_slice(&resp_buf[..size]),
-                                        );
+                                    let mut resp_buf = [0u8; 4096];
+                                    match tokio::time::timeout(
+                                        request_timeout,
+                                        socket.recv_from(&mut resp_buf),
+                                    )
+                                    .await
+                                    {
+                                        Ok(Ok((size, _))) => {
+                                            snmp_poll_latency_ms =
+                                                send_time.elapsed().as_secs_f64() * 1000.0;
+                                            let raw_results =
+                                                SnmpZeroCopyCodec::decode_poller_response(
+                                                    Bytes::copy_from_slice(&resp_buf[..size]),
+                                                );
+                                            let mut batch_had_numeric_sample = false;
 
-                                        for (alias, val) in &raw_results {
-                                            if let Some(idx_str) = alias.strip_prefix("val_") {
-                                                if let Ok(idx) = idx_str.parse::<usize>() {
-                                                    if idx < clean_oids.len() {
-                                                        let clean_oid = &clean_oids[idx];
-                                                        if let Some(row) =
-                                                            clean_oid_to_row.get(clean_oid)
-                                                        {
-                                                            if let Some(z_key) = &row.zabbix_key {
-                                                                trapper_batch.push(TrapperData {
-                                                                    host: target.short_name.clone(),
-                                                                    key: z_key.clone(),
-                                                                    value: val.to_string(),
-                                                                });
+                                            for (alias, val) in &raw_results {
+                                                if let Some(idx_str) = alias.strip_prefix("val_") {
+                                                    if let Ok(idx) = idx_str.parse::<usize>() {
+                                                        if idx < batch_clean_oids.len() {
+                                                            let clean_oid = &batch_clean_oids[idx];
+                                                            if let Some(row) = batch
+                                                                .clean_oid_to_row
+                                                                .get(clean_oid)
+                                                            {
+                                                                if let Some(z_key) = &row.zabbix_key
+                                                                {
+                                                                    trapper_batch.push(
+                                                                        TrapperData {
+                                                                            host: target
+                                                                                .short_name
+                                                                                .clone(),
+                                                                            key: z_key.clone(),
+                                                                            value: val.to_string(),
+                                                                        },
+                                                                    );
+                                                                }
+                                                                snmp_results.insert(
+                                                                    row.metric_name.clone(),
+                                                                    *val,
+                                                                );
+                                                                batch_had_numeric_sample = true;
                                                             }
-                                                            snmp_results.insert(
-                                                                row.metric_name.clone(),
-                                                                *val,
-                                                            );
                                                         }
                                                     }
                                                 }
                                             }
-                                        }
 
-                                        if !snmp_results.is_empty() {
-                                            snmp_error_reason = None;
-                                            break;
-                                        }
-                                        snmp_error_reason =
-                                            Some("snmp_no_numeric_sample".to_string());
-                                    },
-                                    Ok(Err(e)) => {
-                                        snmp_error_reason = Some("snmp_recv_failed".to_string());
-                                        if attempt == request_retries {
-                                            crate::metrics::inc_snmp_poll_errors();
-                                            error!(
-                                                "[snmp_poller] recv failed for {}: {}",
-                                                target.ip, e
-                                            );
-                                        }
-                                    },
-                                    Err(_) => {
-                                        snmp_error_reason = Some("snmp_timeout".to_string());
-                                        if attempt == request_retries {
-                                            crate::metrics::inc_snmp_poll_errors();
-                                            warn!(
-                                                "[snmp_poller] timeout for {} after {:?}",
-                                                target.ip, request_timeout
-                                            );
-                                        }
-                                    },
+                                            if batch_had_numeric_sample {
+                                                saw_numeric_sample = true;
+                                                break;
+                                            }
+                                            snmp_error_reason =
+                                                Some("snmp_no_numeric_sample".to_string());
+                                        },
+                                        Ok(Err(e)) => {
+                                            snmp_error_reason =
+                                                Some("snmp_recv_failed".to_string());
+                                            if attempt == request_retries && !saw_numeric_sample {
+                                                crate::metrics::inc_snmp_poll_errors();
+                                                error!(
+                                                    "[snmp_poller] recv failed for {}: {}",
+                                                    target.ip, e
+                                                );
+                                            }
+                                        },
+                                        Err(_) => {
+                                            snmp_error_reason = Some("snmp_timeout".to_string());
+                                            if attempt == request_retries && !saw_numeric_sample {
+                                                crate::metrics::inc_snmp_poll_errors();
+                                                warn!(
+                                                    "[snmp_poller] timeout for {} after {:?}",
+                                                    target.ip, request_timeout
+                                                );
+                                            }
+                                        },
+                                    }
                                 }
+                            }
+
+                            if saw_numeric_sample {
+                                snmp_error_reason = None;
                             }
                         },
                         Err(e) => {
@@ -2928,7 +3041,7 @@ mod tests {
         // Construct a mock BER buffer containing a Gauge32 value (0x42)
         // Format: [Type, Length, Big-Endian Bytes...]
         let mut raw_bytes = vec![0x42, 2, 0x05, 0x20]; // 0x0520 = 1312
-                                                       // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
+        // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
         raw_bytes.resize(25, 0x00);
         let results = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
         assert_eq!(results.get("val_0"), Some(&1312));

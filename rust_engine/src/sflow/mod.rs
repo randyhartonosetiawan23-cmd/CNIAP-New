@@ -8,7 +8,12 @@
 
 use crate::aggregator::{AggregationResult, FlowAggregator};
 use crate::models::ParsedFlow;
-use bytes::Bytes;
+// [2026-06-06] Codex
+// CHANGE  : Drop the now-unused `use bytes::Bytes;` import.
+// REASON  : The sFlow hot path switched from Bytes::copy_from_slice to
+//           a plain &[u8] slice; the import is no longer referenced.
+// IMPACT  : Removes a cargo warning; no behavioural change.
+// REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
 use std::net::Ipv4Addr;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::net::UdpSocket;
@@ -86,7 +91,18 @@ impl SflowCollector {
         loop {
             match socket.recv_from(&mut buf).await {
                 Ok((size, peer)) => {
-                    let data = Bytes::copy_from_slice(&buf[..size]);
+                    // [2026-06-06] Codex
+                    // CHANGE  : Parse the sFlow datagram directly from the
+                    //           read-only buffer slice instead of copying
+                    //           into a Bytes value.
+                    // REASON  : Every UDP read allocated a 65kB Bytes
+                    //           buffer that was discarded after parsing.
+                    //           The parser only does [i] indexing, so a
+                    //           &buf[..size] slice is sufficient.
+                    // IMPACT  : One allocation removed per sFlow packet;
+                    //           buffer is reused on the next iteration.
+                    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+                    let data: &[u8] = &buf[..size];
 
                     // ── sFlow v5 header ─────────────────────────────────
                     if size < 28 {

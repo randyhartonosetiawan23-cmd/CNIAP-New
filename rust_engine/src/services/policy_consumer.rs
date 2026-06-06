@@ -19,9 +19,9 @@ use std::time::Duration;
 use async_rs::Runtime;
 use futures_util::StreamExt;
 use lapin::{
+    Connection, ConnectionProperties,
     options::{BasicAckOptions, BasicConsumeOptions, QueueBindOptions, QueueDeclareOptions},
     types::FieldTable,
-    Connection, ConnectionProperties,
 };
 use tokio::sync::RwLock;
 use tracing::{error, info, warn};

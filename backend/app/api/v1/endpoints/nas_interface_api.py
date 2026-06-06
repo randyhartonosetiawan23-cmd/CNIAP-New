@@ -5,6 +5,7 @@ IMPACT  : NAS management UI, Rust SNMP poller, telemetry pipeline
 REF     : NAS-PERF-OPTIMIZATION
 """
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
@@ -15,6 +16,8 @@ from structlog import get_logger
 from app.api import deps
 from app.api.deps import SessionDep
 from app.api.v1.endpoints.rust_proxy import proxy_request
+from app.core.cache import cache
+from app.core.config import settings
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.radius.models.nas_interface import (
     DiscoveredNasInterface,
@@ -80,6 +83,66 @@ def _validate_port_analytics_preset(interval: str, window: str) -> tuple[str, st
             detail=f"Unsupported NAS port analytics preset. Allowed presets: {allowed_examples}",
         )
     return preset
+
+
+def _parse_interface_metric_payload(raw_value: str) -> dict[str, Any] | None:
+    try:
+        parsed = json.loads(raw_value)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    return parsed
+
+
+def _metric_from_redis_payload(
+    interface: NasInterfaceMonitoring,
+    payload: dict[str, Any],
+    freshness_window_hours: int,
+) -> PortMetrics | None:
+    try:
+        observed_at_raw = payload.get("observed_at")
+        observed_at = (
+            datetime.fromisoformat(observed_at_raw.replace("Z", "+00:00"))
+            if isinstance(observed_at_raw, str) and observed_at_raw
+            else None
+        )
+        sample_state = payload.get("sample_state")
+        sample_reason = payload.get("sample_reason")
+        if not sample_state:
+            sample_state, sample_reason = _derive_sample_state(observed_at, freshness_window_hours)
+
+        traffic_in_bps = payload.get("traffic_in_bps")
+        traffic_out_bps = payload.get("traffic_out_bps")
+        throughput_in_mbps = (
+            float(traffic_in_bps) / 1_000_000 if traffic_in_bps is not None else None
+        )
+        throughput_out_mbps = (
+            float(traffic_out_bps) / 1_000_000 if traffic_out_bps is not None else None
+        )
+
+        return PortMetrics(
+            port_index=int(payload.get("index", interface.interface_index)),
+            port_name=str(payload.get("name") or interface.interface_name or f"if-{interface.interface_index}"),
+            vlan_id=interface.vlan_id,
+            enabled=interface.is_enabled,
+            throughput_in_mbps=throughput_in_mbps,
+            throughput_out_mbps=throughput_out_mbps,
+            errors_in=payload.get("errors_in"),
+            errors_out=payload.get("errors_out"),
+            discards_in=payload.get("discards_in"),
+            discards_out=payload.get("discards_out"),
+            bandwidth_utilization_pct=payload.get("bandwidth_utilization_pct"),
+            error_rate_in_pct=payload.get("error_rate_in_pct"),
+            error_rate_out_pct=payload.get("error_rate_out_pct"),
+            discard_rate_in_pct=payload.get("discard_rate_in_pct"),
+            discard_rate_out_pct=payload.get("discard_rate_out_pct"),
+            timestamp=observed_at,
+            sample_state=sample_state,
+            sample_reason=sample_reason,
+        )
+    except (TypeError, ValueError):
+        return None
 
 
 # [2026-05-31] Codex
@@ -228,8 +291,9 @@ async def get_nas_port_stats(
 ) -> Any:
     """Get real-time port statistics for a NAS device.
 
-    This endpoint queries the nas_interface_telemetry TimescaleDB hypertable
-    for the latest metrics per monitored interface.
+    This endpoint prefers the Rust-owned Redis live snapshot for current values
+    and falls back to the nas_interface_telemetry TimescaleDB hypertable when a
+    live Redis sample is missing.
     """
     # Verify NAS exists
     nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
@@ -259,44 +323,77 @@ async def get_nas_port_stats(
             timestamp=datetime.now(UTC),
         )
 
-    # [DATE: 2026-05-13] [AUTHOR: Antigravity]
-    # CHANGE  : Replaced iterative N+1 telemetry lookups with a unified high-performance DISTINCT ON query.
-    # REASON  : Eliminate O(N) database query latencies when fetching granular stats across dense switch interfaces.
-    # IMPACT  : Backend API performance, DB connection pool utilization.
-    # REF     : RULE-14-PERFORMANCE
-    iface_indices = tuple(iface.interface_index for iface in interfaces)
-
-    batch_query = text("""
-        SELECT DISTINCT ON (interface_index)
-            interface_index,
-            throughput_in_bps,
-            throughput_out_bps,
-            errors_in,
-            errors_out,
-            discards_in,
-            discards_out,
-            bandwidth_utilization_pct,
-            error_rate_in_pct,
-            error_rate_out_pct,
-            discard_rate_in_pct,
-            discard_rate_out_pct,
-            timestamp
-        FROM nas_interface_telemetry
-        WHERE nas_id = :nas_id AND interface_index IN :indices
-        ORDER BY interface_index, timestamp DESC
-    """).bindparams(bindparam("indices", expanding=True))
-
-    telemetry_result = await session.execute(batch_query, {"nas_id": nas_id, "indices": iface_indices})
-    telemetry_rows = telemetry_result.fetchall()
-
-    tel_map = {row.interface_index: row for row in telemetry_rows}
-
-    port_metrics = []
+    interfaces_by_index = {interface.interface_index: interface for interface in interfaces}
+    port_metrics: list[PortMetrics] = []
     total_throughput = 0.0
     total_errors = 0
     total_discards = 0
+    redis_metrics: dict[int, PortMetrics] = {}
+
+    if cache.redis:
+        redis_key = f"cniap:nas:{{{nas_id}}}:interfaces"
+        redis_payloads = await cache.hgetall(redis_key, db_index=settings.REDIS_DB)
+        for raw_value in redis_payloads.values():
+            parsed = _parse_interface_metric_payload(raw_value)
+            if not parsed:
+                continue
+            try:
+                port_index = int(parsed.get("index", 0))
+            except (TypeError, ValueError):
+                continue
+            interface = interfaces_by_index.get(port_index)
+            if not interface:
+                continue
+            metric = _metric_from_redis_payload(interface, parsed, hours)
+            if metric:
+                redis_metrics[port_index] = metric
+
+    missing_iface_indices = [
+        interface.interface_index for interface in interfaces if interface.interface_index not in redis_metrics
+    ]
+    tel_map: dict[int, Any] = {}
+    if missing_iface_indices:
+        # [2026-06-06] Codex
+        # CHANGE  : Keep TimescaleDB as a fallback only for interfaces missing from the live Redis snapshot.
+        # REASON  : Redis now owns the realtime live view, while TimescaleDB remains the historical source of truth.
+        # IMPACT  : Backend port stats latency and DB pressure.
+        # REF     : docs/architecture/inter_service_contracts.md
+        batch_query = text("""
+            SELECT DISTINCT ON (interface_index)
+                interface_index,
+                throughput_in_bps,
+                throughput_out_bps,
+                errors_in,
+                errors_out,
+                discards_in,
+                discards_out,
+                bandwidth_utilization_pct,
+                error_rate_in_pct,
+                error_rate_out_pct,
+                discard_rate_in_pct,
+                discard_rate_out_pct,
+                timestamp
+            FROM nas_interface_telemetry
+            WHERE nas_id = :nas_id AND interface_index IN :indices
+            ORDER BY interface_index, timestamp DESC
+        """).bindparams(bindparam("indices", expanding=True))
+
+        telemetry_result = await session.execute(
+            batch_query,
+            {"nas_id": nas_id, "indices": tuple(missing_iface_indices)},
+        )
+        telemetry_rows = telemetry_result.fetchall()
+        tel_map = {row.interface_index: row for row in telemetry_rows}
 
     for interface in interfaces:
+        redis_metric = redis_metrics.get(interface.interface_index)
+        if redis_metric:
+            port_metrics.append(redis_metric)
+            total_throughput += (redis_metric.throughput_in_mbps or 0.0) + (redis_metric.throughput_out_mbps or 0.0)
+            total_errors += (redis_metric.errors_in or 0) + (redis_metric.errors_out or 0)
+            total_discards += (redis_metric.discards_in or 0) + (redis_metric.discards_out or 0)
+            continue
+
         row = tel_map.get(interface.interface_index)
         if row:
             sample_state, sample_reason = _derive_sample_state(row.timestamp, hours)

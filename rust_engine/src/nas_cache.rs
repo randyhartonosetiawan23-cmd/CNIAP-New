@@ -43,8 +43,19 @@ use crate::cache::CacheClient;
 /// Thread-safe via DashMap. Zero network I/O on lookup path.
 /// Background task refreshes from Redis every 60 seconds.
 pub struct NasIpCache {
-    /// ip_str → nas_id mapping (DashMap = lock-free concurrent reads)
-    map: Arc<DashMap<String, i32>>,
+    // [2026-06-06] Codex
+    // CHANGE  : Store NAS IP as IpAddr instead of String to remove the
+    //           per-packet to_string() allocation in lookup_addr.
+    // REASON  : lookup_addr is on the per-flow hot path; serialising an
+    //           IpAddr on every call was the dominant allocation. Storing
+    //           IpAddr natively allows a single DashMap read with no
+    //           intermediate allocation.
+    // IMPACT  : lookup_addr is allocation-free; the refresh task still
+    //           builds IP strings when reading from Redis (one allocation
+    //           per 60s window instead of per flow).
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+    /// ip → nas_id mapping (DashMap = lock-free concurrent reads)
+    map: Arc<DashMap<IpAddr, i32>>,
     /// Shared Redis client for background refresh
     redis: Arc<CacheClient>,
     /// Refresh interval in seconds
@@ -68,17 +79,30 @@ impl NasIpCache {
         Arc::new(self)
     }
 
-    /// Look up NAS ID for a given exporter IP string.
+    /// Look up NAS ID for a given exporter IP.
     ///
     /// Cost: one DashMap read — O(1), no allocation, no network.
     /// Returns None if the IP is not a known NAS exporter.
+    // [2026-06-06] Codex
+    // CHANGE  : Keep lookup as a thin shim that parses the string to IpAddr
+    //           and delegates to lookup_addr. Net flow code now uses
+    //           lookup_addr directly to avoid the to_string() allocation.
+    // IMPACT  : No behaviour change for string callers; allocation cost
+    //           moves to lookup_addr's caller (a one-time IpAddr::from_str
+    //           parse instead of a per-packet format!+insert).
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
     pub fn lookup(&self, ip: &str) -> Option<i32> {
-        self.map.get(ip).map(|v| *v)
+        match ip.parse::<IpAddr>() {
+            Ok(addr) => self.lookup_addr(&addr),
+            Err(_) => None,
+        }
     }
 
     /// Look up NAS ID for a given IpAddr.
+    ///
+    /// Allocation-free: the DashMap lookup is keyed directly on IpAddr.
     pub fn lookup_addr(&self, addr: &IpAddr) -> Option<i32> {
-        self.lookup(&addr.to_string())
+        self.map.get(addr).map(|v| *v)
     }
 
     /// Spawn a background tokio task that refreshes the cache from Redis every N seconds.
@@ -153,7 +177,13 @@ impl NasIpCache {
         // IMPACT  : NetFlow NAS attribution cache refresh.
         // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
         let patterns = ["cniap:nas:lookup:ip:*", "nas:lookup:ip:*"];
-        let mut new_map: HashMap<String, i32> = HashMap::with_capacity(64);
+        // [2026-06-06] Codex
+        // CHANGE  : Build the refresh staging map with IpAddr keys.
+        // REASON  : Final storage is DashMap<IpAddr, i32>; the staging map
+        //           mirrors the same key type to avoid an extra parse.
+        // IMPACT  : One-time allocation per 60s refresh window only.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        let mut new_map: HashMap<IpAddr, i32> = HashMap::with_capacity(64);
 
         // [2026-06-05] Codex
         // CHANGE  : Prefer the canonical NAS lookup IP set before falling back to SCAN.
@@ -190,7 +220,11 @@ impl NasIpCache {
                         .ok()
                         .or_else(|| serde_json::from_str::<i32>(&value).ok());
                     if let Some(nas_id) = nas_id {
-                        new_map.insert(ip, nas_id);
+                        // Parse the IP once during the 60s refresh window so
+                        // the hot path stays allocation-free.
+                        if let Ok(addr) = ip.parse::<IpAddr>() {
+                            new_map.insert(addr, nas_id);
+                        }
                     }
                 }
             }
@@ -252,7 +286,9 @@ impl NasIpCache {
                             .ok()
                             .or_else(|| serde_json::from_str::<i32>(&value).ok());
                         if let Some(nas_id) = nas_id {
-                            new_map.entry(ip.to_string()).or_insert(nas_id);
+                            if let Ok(addr) = ip.parse::<IpAddr>() {
+                                new_map.entry(addr).or_insert(nas_id);
+                            }
                         }
                     }
                 }

@@ -3,9 +3,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from app.api.v1.endpoints.nas_interface_api import (
     _derive_sample_state,
+    _metric_from_redis_payload,
     _validate_port_analytics_preset,
 )
-from app.domains.radius.models.nas_interface import PortMetrics
+from app.domains.radius.models.nas_interface import NasInterfaceMonitoring, PortMetrics
 from fastapi import HTTPException
 
 # [2026-06-01] Codex
@@ -64,3 +65,47 @@ def test_derive_sample_state_marks_stale_when_sample_is_old():
 
     assert state == "stale"
     assert reason == "stale_telemetry_sample"
+
+
+def test_metric_from_redis_payload_maps_live_snapshot_fields():
+    interface = NasInterfaceMonitoring(
+        nas_id=1,
+        interface_index=7,
+        interface_name="ether7",
+        is_enabled=True,
+        monitor_bandwidth=True,
+        monitor_errors=True,
+        monitor_discards=True,
+    )
+    metric = _metric_from_redis_payload(
+        interface,
+        {
+            "index": 7,
+            "name": "ether7",
+            "observed_at": "2026-06-06T06:30:00+00:00",
+            "sample_state": "fresh",
+            "sample_reason": None,
+            "traffic_in_bps": 125000000,
+            "traffic_out_bps": 250000000,
+            "errors_in": 2,
+            "errors_out": 3,
+            "discards_in": 4,
+            "discards_out": 5,
+            "bandwidth_utilization_pct": 37.5,
+            "error_rate_in_pct": 0.2,
+            "error_rate_out_pct": 0.3,
+            "discard_rate_in_pct": 0.4,
+            "discard_rate_out_pct": 0.5,
+        },
+        freshness_window_hours=1,
+    )
+
+    assert metric is not None
+    assert metric.port_index == 7
+    assert metric.port_name == "ether7"
+    assert metric.throughput_in_mbps == 125.0
+    assert metric.throughput_out_mbps == 250.0
+    assert metric.sample_state == "fresh"
+    assert metric.timestamp is not None
+    assert metric.errors_in == 2
+    assert metric.discards_out == 5

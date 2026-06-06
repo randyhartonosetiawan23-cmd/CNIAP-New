@@ -24,7 +24,7 @@ use netflow_parser::variable_versions::field_value::{DataNumber, FieldValue};
 use netflow_parser::variable_versions::ipfix::lookup::{IANAIPFixField, IPFixField};
 use netflow_parser::variable_versions::ttl::TtlConfig;
 use netflow_parser::{NetflowPacket, NetflowParser, V9Field};
-use sqlx::{query_builder::Separated, PgPool, QueryBuilder};
+use sqlx::{PgPool, QueryBuilder, query_builder::Separated};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
@@ -35,6 +35,15 @@ use tracing::debug;
 const CHANNEL_BUFFER: usize = 10000;
 const TEMPLATE_CACHE_SIZE: usize = 2000;
 const TEMPLATE_TTL_SECS: u64 = 7200;
+// [2026-06-06] Codex
+// CHANGE  : Bound the anomaly publisher channel.
+// REASON  : Replace per-anomaly tokio::spawn fan-out (unbounded) with a
+//           single internal worker fed by a bounded mpsc channel.
+// IMPACT  : Overflow is observable via cniap_anomaly_queue_drops_total
+//           instead of being silently lost in the runtime. CPU and
+//           task-spawn churn on anomaly bursts are bounded.
+// REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+const ANOMALY_CHANNEL_BUFFER: usize = 1024;
 
 pub struct NetflowService {
     #[allow(dead_code)] // Terdapat pada cadangan fungsi flush_batch
@@ -196,13 +205,36 @@ impl NetflowService {
             aggregator.run(flow_rx).await;
         });
 
+        // Clone publisher references once so the worker task below can
+        // move its own clone of each Option<...> into the spawned task.
+        let queue_client = self.queue_client.clone();
+        let nats_client = self.nats_client.clone();
+
+        // [2026-06-06] Codex
+        // CHANGE  : Spawn a single bounded anomaly publisher worker.
+        // REASON  : The previous implementation spawned one tokio::task
+        //           per detected anomaly, which is unbounded under
+        //           anomaly bursts and bypasses the rest of the
+        //           backpressure-aware channel plumbing.
+        // IMPACT  : At most ANOMALY_CHANNEL_BUFFER batches can be queued;
+        //           the rest are dropped and counted via the metrics
+        //           counter (no silent loss, no per-anomaly task churn).
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        let (anomaly_tx, anomaly_rx) =
+            mpsc::channel::<Vec<DetectedAnomaly>>(ANOMALY_CHANNEL_BUFFER);
+        {
+            let qc = queue_client.clone();
+            let nc = nats_client.clone();
+            tokio::spawn(async move {
+                Self::run_anomaly_publisher(anomaly_rx, qc, nc).await;
+            });
+        }
+
         // [OPTIMIZATION 2026]
         // Menonaktifkan raw NetFlow batch insert (high-cardinality) ke dalam `traffic_netflow_logs`.
         // Persistensi kini didelegasikan penuh ke `FlowAggregator` untuk menjaga kinerja CPU & storage TimescaleDB.
 
         let anomaly_detector = self.anomaly_detector.clone();
-        let queue_client = self.queue_client.clone();
-        let nats_client = self.nats_client.clone();
 
         let mut buf = [0u8; 4096];
         loop {
@@ -264,13 +296,25 @@ impl NetflowService {
                         let parsed = Self::netflow_log_to_parsed_flow(&log, source, nas_id);
                         let anomalies = anomaly_detector.check_flow(&parsed);
 
-                        // Publish anomalies if detected (Asynchronous)
+                        // [2026-06-06] Codex
+                        // CHANGE  : Hand anomalies to the bounded publisher
+                        //           channel instead of tokio::spawn per batch.
+                        // REASON  : Per-anomaly task spawn is unbounded and
+                        //           silently throttled by the runtime; the
+                        //           bounded channel surfaces overflow through
+                        //           cniap_anomaly_queue_drops_total.
+                        // IMPACT  : No per-anomaly task spawn on the hot
+                        //           path; failed sends are logged and
+                        //           counted, not lost without signal.
+                        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
                         if !anomalies.is_empty() {
-                            let qc = queue_client.clone();
-                            let nc = nats_client.clone();
-                            tokio::spawn(async move {
-                                Self::publish_anomalies(qc, nc, anomalies).await;
-                            });
+                            if anomaly_tx.try_send(anomalies).is_err() {
+                                crate::metrics::inc_anomaly_queue_drops();
+                                debug!(
+                                    "[netflow] anomaly publisher queue full ({}); dropping batch",
+                                    ANOMALY_CHANNEL_BUFFER
+                                );
+                            }
                         }
 
                         parsed_flows.push(parsed);
@@ -315,6 +359,29 @@ impl NetflowService {
                 std::net::IpAddr::V6(_) => Ipv4Addr::UNSPECIFIED,
             },
             nas_id,
+        }
+    }
+
+    /// Bounded anomaly publisher worker.
+    ///
+    /// Drains a single mpsc receiver and forwards each batch through
+    /// `publish_anomalies`. The receiver is owned by the worker, so the
+    /// call to publish_anomalies happens serially on one task.
+    // [2026-06-06] Codex
+    // CHANGE  : Add a dedicated publisher loop fed by a bounded mpsc
+    //           channel so hot-path code never spawns a task per batch.
+    // IMPACT  : Bounded backpressure, single fan-out point, no per-anomaly
+    //           tokio::spawn churn. Behaviour under drop is the same as
+    //           before (anomalies are not retried) but it is now
+    //           observable via the new metrics counter.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+    async fn run_anomaly_publisher(
+        mut anomaly_rx: mpsc::Receiver<Vec<DetectedAnomaly>>,
+        queue_client: Option<Arc<QueueClient>>,
+        nats_client: Option<NatsClient>,
+    ) {
+        while let Some(anomalies) = anomaly_rx.recv().await {
+            Self::publish_anomalies(queue_client.clone(), nats_client.clone(), anomalies).await;
         }
     }
 

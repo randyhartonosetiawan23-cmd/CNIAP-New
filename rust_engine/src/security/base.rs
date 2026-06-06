@@ -11,12 +11,12 @@
 //! - Never trust message source claims without verification
 //! - Rate limiting on incoming requests
 
-use actix_web::{dev::Payload, Error, FromRequest, HttpRequest};
+use actix_web::{Error, FromRequest, HttpRequest, dev::Payload};
 use rustls::server::WebPkiClientVerifier;
 use rustls::{RootCertStore, ServerConfig};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
-use std::future::{ready, Ready};
+use std::future::{Ready, ready};
 use std::io::BufReader;
 use std::path::Path;
 use tracing::{info, warn};
@@ -123,7 +123,17 @@ impl FromRequest for ApiKeyGuard {
     type Future = Ready<Result<Self, Self::Error>>;
 
     fn from_request(req: &HttpRequest, _payload: &mut Payload) -> Self::Future {
-        let expected_key = std::env::var("INTERNAL_API_KEY").ok();
+        // [2026-06-06] Codex
+        // CHANGE  : Read the expected API key from Config::global() instead
+        //           of std::env::var at request time.
+        // REASON  : std::env::var pays a syscall per request and discards
+        //           the shared secret-file aware resolution that Config
+        //           already performs once at startup.
+        // IMPACT  : ApiKeyGuard is now a single field load with no
+        //           allocation; the constant-time comparison and 401
+        //           response behaviour are preserved.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        let expected_key = crate::config::Config::global().internal_api_key.as_deref();
 
         // Collect headers into HashMap
         let headers: std::collections::HashMap<String, String> = req

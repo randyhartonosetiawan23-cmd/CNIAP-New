@@ -7,6 +7,8 @@ This directory contains operational runbooks for common incidents and operationa
 ### High Priority (P0-P1)
 - [Security Incident](security-incident.md) - **P0** - Unauthorized access, breaches, malware
 - [Database Connection Pool Exhaustion](database-connection-pool-exhaustion.md) - **P1** - Connection pool saturation
+- [CNIAP DEV Service Stability and Rollout](dev-service-stability-and-rollout.md) - **DEV** - Current stabilization baseline, telemetry rollout, and rollback rules
+- [CNIAP DEV Stability Optimization Evidence](cniap-dev-stability-optimization-evidence.md) - **DEV** - Before/after evidence for the hourly flow aggregate and phased interface rollout
 
 ### Medium Priority (P2)
 - [High CPU Usage](high-cpu-usage.md) - **P2** - Performance degradation

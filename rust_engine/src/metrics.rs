@@ -31,6 +31,14 @@ pub static CACHE_HITS: AtomicU64 = AtomicU64::new(0);
 pub static CACHE_MISSES: AtomicU64 = AtomicU64::new(0);
 /// NetFlow/IPFIX aggregate batches dropped under backpressure.
 pub static FLOW_CHANNEL_DROPS: AtomicU64 = AtomicU64::new(0);
+// [2026-06-06] Codex
+// CHANGE  : Add ANOMALY_QUEUE_DROPS counter for bounded anomaly publisher overflow.
+// REASON  : Replace per-anomaly tokio::spawn fan-out with a bounded internal worker
+//           whose overflow must be observable, not silent.
+// IMPACT  : /metrics output gains cniap_anomaly_queue_drops_total; no schema or REST change.
+// REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+/// Anomaly batches dropped when the bounded anomaly publisher queue is full.
+pub static ANOMALY_QUEUE_DROPS: AtomicU64 = AtomicU64::new(0);
 /// Flow packets received from exporters that are not registered NAS devices.
 pub static UNKNOWN_FLOW_EXPORTERS: AtomicU64 = AtomicU64::new(0);
 /// IPFIX data sets received before their templates were cached.
@@ -88,6 +96,10 @@ pub fn inc_flow_channel_drops() {
     FLOW_CHANNEL_DROPS.fetch_add(1, Ordering::Relaxed);
 }
 
+pub fn inc_anomaly_queue_drops() {
+    ANOMALY_QUEUE_DROPS.fetch_add(1, Ordering::Relaxed);
+}
+
 pub fn inc_unknown_flow_exporters() {
     UNKNOWN_FLOW_EXPORTERS.fetch_add(1, Ordering::Relaxed);
 }
@@ -137,6 +149,7 @@ pub fn get_metrics_snapshot() -> MetricsSnapshot {
         cache_hits: CACHE_HITS.load(Ordering::Relaxed),
         cache_misses: CACHE_MISSES.load(Ordering::Relaxed),
         flow_channel_drops: FLOW_CHANNEL_DROPS.load(Ordering::Relaxed),
+        anomaly_queue_drops: ANOMALY_QUEUE_DROPS.load(Ordering::Relaxed),
         unknown_flow_exporters: UNKNOWN_FLOW_EXPORTERS.load(Ordering::Relaxed),
         ipfix_template_misses: IPFIX_TEMPLATE_MISSES.load(Ordering::Relaxed),
         ipfix_invalid_packets: IPFIX_INVALID_PACKETS.load(Ordering::Relaxed),
@@ -158,6 +171,7 @@ pub struct MetricsSnapshot {
     pub cache_hits: u64,
     pub cache_misses: u64,
     pub flow_channel_drops: u64,
+    pub anomaly_queue_drops: u64,
     pub unknown_flow_exporters: u64,
     pub ipfix_template_misses: u64,
     pub ipfix_invalid_packets: u64,
@@ -195,6 +209,9 @@ impl MetricsSnapshot {
              # HELP cniap_flow_channel_drops_total Flow aggregate batches dropped by backpressure\n\
              # TYPE cniap_flow_channel_drops_total counter\n\
              cniap_flow_channel_drops_total {}\n\
+             # HELP cniap_anomaly_queue_drops_total Anomaly batches dropped by bounded publisher queue\n\
+             # TYPE cniap_anomaly_queue_drops_total counter\n\
+             cniap_anomaly_queue_drops_total {}\n\
              # HELP cniap_unknown_flow_exporters_total Flow packets from unregistered exporters\n\
              # TYPE cniap_unknown_flow_exporters_total counter\n\
              cniap_unknown_flow_exporters_total {}\n\
@@ -224,6 +241,7 @@ impl MetricsSnapshot {
             self.cache_hits,
             self.cache_misses,
             self.flow_channel_drops,
+            self.anomaly_queue_drops,
             self.unknown_flow_exporters,
             self.ipfix_template_misses,
             self.ipfix_invalid_packets,
@@ -314,6 +332,14 @@ mod tests {
     }
 
     #[test]
+    fn test_inc_anomaly_queue_drops() {
+        let before = ANOMALY_QUEUE_DROPS.load(Ordering::Relaxed);
+        inc_anomaly_queue_drops();
+        let after = ANOMALY_QUEUE_DROPS.load(Ordering::Relaxed);
+        assert_eq!(after, before + 1);
+    }
+
+    #[test]
     fn test_prometheus_format() {
         let snapshot = MetricsSnapshot {
             packets_received: 100,
@@ -324,6 +350,7 @@ mod tests {
             cache_hits: 80,
             cache_misses: 20,
             flow_channel_drops: 0,
+            anomaly_queue_drops: 0,
             unknown_flow_exporters: 0,
             ipfix_template_misses: 0,
             ipfix_invalid_packets: 0,

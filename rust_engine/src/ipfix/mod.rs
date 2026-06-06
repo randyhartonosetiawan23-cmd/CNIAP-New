@@ -3,7 +3,12 @@
 //! Receives IPFIX (NetFlow v10) on UDP (default port 4739)
 //! Based on RFC 7011
 
-use bytes::Bytes;
+// [2026-06-06] Codex
+// CHANGE  : Drop the now-unused `use bytes::Bytes;` import.
+// REASON  : The IPFIX hot path switched from Bytes::copy_from_slice to
+//           a plain &[u8] slice; the import is no longer referenced.
+// IMPACT  : Removes a cargo warning; no behavioural change.
+// REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
 use parking_lot::RwLock; // [PERF] parking_lot::RwLock doesn't poison and is faster
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
@@ -107,7 +112,19 @@ impl IpfixCollector {
         loop {
             match socket.recv_from(&mut buf).await {
                 Ok((size, peer)) => {
-                    let data = Bytes::copy_from_slice(&buf[..size]);
+                    // [2026-06-06] Codex
+                    // CHANGE  : Parse the IPFIX datagram directly from
+                    //           the read-only buffer slice instead of
+                    //           copying into a Bytes value.
+                    // REASON  : Every UDP read allocated a 65kB Bytes
+                    //           buffer that was discarded after parsing.
+                    //           The parser only does [i] indexing and
+                    //           one &[..] sub-slice, both supported on
+                    //           a plain slice.
+                    // IMPACT  : One allocation removed per IPFIX packet;
+                    //           buffer is reused on the next iteration.
+                    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+                    let data: &[u8] = &buf[..size];
 
                     // Parse IPFIX header (16 bytes minimum)
                     if size < 16 {

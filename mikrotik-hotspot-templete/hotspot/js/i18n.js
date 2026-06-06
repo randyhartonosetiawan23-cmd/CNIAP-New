@@ -105,6 +105,27 @@
       'login.error.checkNoResponse': 'Server verifikasi akun tidak merespons. Login akun awal diblokir sementara agar tidak melewati ganti password.',
       'login.notice.rememberCleared': 'Username tersimpan sudah dihapus dari perangkat ini.',
       'login.notice.forceReady': 'Akun terverifikasi. Silakan buat password baru.',
+      // [DATE: 2026-06-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+      // CHANGE  : Added custom router error message translation keys in Indonesian.
+      // REASON  : Map raw MikroTik errors to descriptive, user-friendly labels.
+      // IMPACT  : Displays precise error info to users in the login card.
+      // REF     : none
+      'login.routerError.message.internal-error': 'Terjadi kesalahan internal. Hubungi Tim ICT.',
+      'login.routerError.message.config-error': 'Konfigurasi layanan belum sesuai. Hubungi Tim ICT.',
+      'login.routerError.message.not-logged-in': 'Anda belum login. Silakan login terlebih dahulu.',
+      'login.routerError.message.ippool-empty': 'Alamat IP sementara tidak tersedia (IP Pool penuh). Coba lagi nanti.',
+      'login.routerError.message.shutting-down': 'Layanan hotspot sedang dalam pemeliharaan. Coba lagi nanti.',
+      'login.routerError.message.user-session-limit': 'Batas sesi aktif tercapai. Silakan logout dari perangkat lain terlebih dahulu.',
+      'login.routerError.message.license-session-limit': 'Kapasitas layanan sedang penuh. Coba lagi nanti.',
+      'login.routerError.message.wrong-mac-username': 'Akun tidak diizinkan login dari perangkat ini.',
+      'login.routerError.message.chap-missing': 'Browser tidak mengirimkan respons autentikasi. Aktifkan JavaScript lalu coba lagi.',
+      'login.routerError.message.invalid-username': 'Username atau password tidak valid. Periksa kembali data Anda.',
+      'login.routerError.message.invalid-mac': 'Perangkat ini tidak diizinkan menggunakan akun tersebut.',
+      'login.routerError.message.uptime-limit': 'Batas waktu penggunaan (uptime) telah tercapai.',
+      'login.routerError.message.traffic-limit': 'Batas kuota data (traffic limit) telah tercapai.',
+      'login.routerError.message.radius-timeout': 'Server autentikasi (RADIUS) tidak merespons. Hubungi ICT jika terus terjadi.',
+      'login.routerError.message.auth-in-progress': 'Autentikasi sedang diproses. Tunggu sebentar lalu coba lagi.',
+      'login.routerError.message.radius-reply': 'Autentikasi gagal diselesaikan. Hubungi Tim ICT.',
       // 2026-06-03 / Add new password validation translations / Prevent 422 error display confusion / Improved error UI / none
       'login.error.newPasswordRequired': 'Password baru wajib diisi.',
       'login.error.newPasswordTooLong': 'Password baru terlalu panjang.',
@@ -263,6 +284,27 @@
       'login.error.checkNoResponse': 'The account verification server did not respond. Initial-account login is temporarily blocked to prevent bypassing password change.',
       'login.notice.rememberCleared': 'The saved username has been removed from this device.',
       'login.notice.forceReady': 'Account verified. Please create a new password.',
+      // [DATE: 2026-06-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+      // CHANGE  : Added custom router error message translation keys in English.
+      // REASON  : Map raw MikroTik errors to descriptive, user-friendly labels.
+      // IMPACT  : Displays precise error info to users in the login card.
+      // REF     : none
+      'login.routerError.message.internal-error': 'An internal error occurred. Please contact the ICT team.',
+      'login.routerError.message.config-error': 'Service configuration mismatch. Please contact the ICT team.',
+      'login.routerError.message.not-logged-in': 'You are not logged in. Please log in first.',
+      'login.routerError.message.ippool-empty': 'IP address is temporarily unavailable. Please try again later.',
+      'login.routerError.message.shutting-down': 'Hotspot service is under maintenance. Please try again later.',
+      'login.routerError.message.user-session-limit': 'Active session limit reached. Disconnect from other devices first.',
+      'login.routerError.message.license-session-limit': 'Service capacity is full. Please try again later.',
+      'login.routerError.message.wrong-mac-username': 'This account is not allowed to log in from this device.',
+      'login.routerError.message.chap-missing': 'Browser did not send authentication response. Enable JavaScript and try again.',
+      'login.routerError.message.invalid-username': 'Invalid username or password. Please check your credentials.',
+      'login.routerError.message.invalid-mac': 'This device is not allowed to use this account.',
+      'login.routerError.message.uptime-limit': 'Usage time limit (uptime) has been reached.',
+      'login.routerError.message.traffic-limit': 'Data quota limit (traffic limit) has been reached.',
+      'login.routerError.message.radius-timeout': 'Authentication server (RADIUS) did not respond. Contact ICT if this persists.',
+      'login.routerError.message.auth-in-progress': 'Authentication in progress. Please wait and try again.',
+      'login.routerError.message.radius-reply': 'Authentication could not be completed. Please contact the ICT team.',
       // 2026-06-03 / Add new password validation translations / Prevent 422 error display confusion / Improved error UI / none
       'login.error.newPasswordRequired': 'New password is required.',
       'login.error.newPasswordTooLong': 'New password is too long.',

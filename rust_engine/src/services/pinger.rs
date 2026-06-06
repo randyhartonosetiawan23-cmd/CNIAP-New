@@ -57,6 +57,15 @@ pub fn spawn_icmp_pinger(
         let mut ticker = interval(Duration::from_secs(interval_secs));
         let persisted_state = Arc::new(DashMap::<i32, PersistedPingState>::new());
         let icmp_ttl_secs = interval_secs.saturating_mul(3).max(90) as usize;
+        // [2026-06-06] Codex
+        // CHANGE  : Stagger the first ICMP pinger cycle after Rust startup.
+        // REASON  : DEV stability validation showed the immediate first tick competing with SNMP/bootstrap DB work and producing one-off SQLx latency warnings while Postgres was idle/fast.
+        // IMPACT  : device_status writes start up to 30s later after boot; steady-state ping cadence is unchanged and Redis/DB pressure is smoother.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        let initial_delay_secs = interval_secs.min(30);
+        if initial_delay_secs > 0 {
+            tokio::time::sleep(Duration::from_secs(initial_delay_secs)).await;
+        }
 
         loop {
             ticker.tick().await;

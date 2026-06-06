@@ -42,11 +42,16 @@
         <p data-i18n="login.subtitle">Gunakan akun kampus. Password tidak disimpan.</p>
       </div>
 
+      <!-- [DATE: 2026-06-06] [randyhartonosetiawan23@mhs.politala.ac.id] -->
+      <!-- CHANGE  : Added ID attributes to router error message components. -->
+      <!-- REASON  : Target them via JavaScript to dynamically show specific error translations. -->
+      <!-- IMPACT  : Allows custom error logs instead of a static generic message. -->
+      <!-- REF     : none -->
       <div id="routerError" class="alert alert-danger" role="alert" data-router-error="$(error)" hidden>
         <span class="alert-icon">!</span>
         <div>
-          <strong data-i18n="login.routerError.title">Login belum berhasil.</strong>
-          <span data-i18n="login.routerError.message">Periksa username dan password, lalu coba lagi.</span>
+          <strong id="routerErrorTitle" data-i18n="login.routerError.title">Login belum berhasil.</strong>
+          <span id="routerErrorMessage" data-i18n="login.routerError.message">Periksa username dan password, lalu coba lagi.</span>
         </div>
       </div>
 

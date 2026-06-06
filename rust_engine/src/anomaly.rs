@@ -62,6 +62,7 @@ use chrono::Timelike;
 use log::warn;
 use serde::Serialize;
 use std::collections::HashMap;
+use std::net::Ipv4Addr;
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
@@ -224,20 +225,46 @@ use crate::analytics::HoltWinters;
 /// Flow Anomaly Detector with stateful tracking
 pub struct FlowAnomalyDetector {
     thresholds: AnomalyThresholds,
+    // [2026-06-06] Codex
+    // CHANGE  : Cache DISABLE_ANOMALIES env lookup at construction time.
+    // REASON  : check_flow is the per-flow hot path; reading the env on
+    //           every flow paid a syscall plus a String allocation.
+    // IMPACT  : check_flow becomes an O(1) bool check; toggling the env
+    //           now requires a process restart (acceptable — it is a
+    //           diagnostic flag, not a runtime control).
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+    enabled: bool,
     // Track source IP -> (destination count, last seen)
-    scan_tracker: Arc<RwLock<HashMap<String, (usize, Instant)>>>,
+    // [2026-06-06] Codex
+    // CHANGE  : Use Ipv4Addr keys instead of String in tracker maps.
+    // REASON  : flow.src_ip is already an Ipv4Addr; storing it as a String
+    //           forces a per-flow format!+insert allocation and slows
+    //           every tracker lookup.
+    // IMPACT  : Tracker lookups use the Ipv4Addr HashEq (no allocation);
+    //           DetectedAnomaly.src_ip remains String for JSON output.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+    scan_tracker: Arc<RwLock<HashMap<Ipv4Addr, (usize, Instant)>>>,
     // Track source IP -> EWMA Baseline
-    ewma_tracker: Arc<RwLock<HashMap<String, EwmaTracker>>>,
+    ewma_tracker: Arc<RwLock<HashMap<Ipv4Addr, EwmaTracker>>>,
     // Track source IP -> Holt-Winters Seasonal Model
-    holt_winters_tracker: Arc<RwLock<HashMap<String, HoltWinters>>>,
+    holt_winters_tracker: Arc<RwLock<HashMap<Ipv4Addr, HoltWinters>>>,
     // Recent anomalies for deduplication
     recent_anomalies: Arc<RwLock<Vec<DetectedAnomaly>>>,
 }
 
 impl FlowAnomalyDetector {
     pub fn new() -> Self {
+        // [2026-06-06] Codex
+        // CHANGE  : Resolve DISABLE_ANOMALIES once at construction.
+        // REASON  : check_flow used to call std::env::var on every flow;
+        //           that paid a syscall + String allocation per packet.
+        // IMPACT  : check_flow is now a one-bool check; the env value
+        //           is read exactly once per process lifetime.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        let enabled = std::env::var("DISABLE_ANOMALIES").unwrap_or_default() != "true";
         Self {
             thresholds: AnomalyThresholds::default(),
+            enabled,
             scan_tracker: Arc::new(RwLock::new(HashMap::new())),
             ewma_tracker: Arc::new(RwLock::new(HashMap::new())),
             holt_winters_tracker: Arc::new(RwLock::new(HashMap::new())),
@@ -247,8 +274,15 @@ impl FlowAnomalyDetector {
 
     #[allow(dead_code)]
     pub fn with_thresholds(thresholds: AnomalyThresholds) -> Self {
+        // [2026-06-06] Codex
+        // CHANGE  : Match the DISABLE_ANOMALIES resolution added to new().
+        // IMPACT  : with_thresholds now respects the same env flag without
+        //           paying the per-flow syscall cost in check_flow.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        let enabled = std::env::var("DISABLE_ANOMALIES").unwrap_or_default() != "true";
         Self {
             thresholds,
+            enabled,
             scan_tracker: Arc::new(RwLock::new(HashMap::new())),
             ewma_tracker: Arc::new(RwLock::new(HashMap::new())),
             holt_winters_tracker: Arc::new(RwLock::new(HashMap::new())),
@@ -258,12 +292,16 @@ impl FlowAnomalyDetector {
 
     /// Check a flow for anomalies and return detected issues
     pub fn check_flow(&self, flow: &ParsedFlow) -> Vec<DetectedAnomaly> {
-        // [2026-05-17] engineer@sistem.id
-        // CHANGE  : Added runtime flag to disable anomaly detection to solve CPU spikes.
-        // REASON  : User requested to turn off anomaly detection to isolate high CPU usage.
-        // IMPACT  : If DISABLE_ANOMALIES=true, anomaly checks are bypassed.
-        // REF     : none
-        if std::env::var("DISABLE_ANOMALIES").unwrap_or_default() == "true" {
+        // [2026-06-06] Codex
+        // CHANGE  : Replace the per-call env::var lookup with a one-bool
+        //           field resolved at construction time.
+        // REASON  : check_flow is invoked on every parsed flow; the env
+        //           read was the dominant syscall in the per-flow budget.
+        // IMPACT  : check_flow early-exits on a single field load. The
+        //           [2026-05-17] behavioural contract (DISABLE_ANOMALIES=true
+        //           → empty Vec) is preserved exactly.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        if !self.enabled {
             return Vec::new();
         }
 
@@ -413,13 +451,16 @@ impl FlowAnomalyDetector {
     }
 
     fn check_scan_pattern(&self, flow: &ParsedFlow) -> Option<DetectedAnomaly> {
-        let src_key = flow.src_ip.to_string();
-
-        // Update scan tracker
+        // [2026-06-06] Codex
+        // CHANGE  : Use the Ipv4Addr directly as the tracker key.
+        // REASON  : Storing a String forces a per-flow format!+insert.
+        //           Ipv4Addr is Copy, so the entry API can take it by value.
+        // IMPACT  : One allocation removed from the scan tracker path.
+        //           The DetectedAnomaly.src_ip String is still built for
+        //           JSON output.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
         if let Ok(mut tracker) = self.scan_tracker.write() {
-            let entry = tracker
-                .entry(src_key.clone())
-                .or_insert((0, Instant::now()));
+            let entry = tracker.entry(flow.src_ip).or_insert((0, Instant::now()));
 
             // Reset if too old (5 minutes)
             if entry.1.elapsed() > Duration::from_secs(300) {
@@ -447,7 +488,7 @@ impl FlowAnomalyDetector {
                     severity: 4,
                     description: format!(
                         "Possible port scan from {}: {} connections in 5 minutes",
-                        src_key, entry.0
+                        flow.src_ip, entry.0
                     ),
                     timestamp: Instant::now(),
                 });
@@ -457,12 +498,17 @@ impl FlowAnomalyDetector {
     }
 
     fn check_adaptive_anomaly(&self, flow: &ParsedFlow) -> Option<DetectedAnomaly> {
-        let src_key = flow.src_ip.to_string();
+        // [2026-06-06] Codex
+        // CHANGE  : Use Ipv4Addr as the EWMA tracker key.
+        // REASON  : Removes a per-flow String allocation from the
+        //           Z-score detection path.
+        // IMPACT  : EWMA tracker lookup is allocation-free.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
         let value = flow.bytes as f64;
 
         if let Ok(mut tracker_map) = self.ewma_tracker.write() {
             let tracker = tracker_map
-                .entry(src_key.clone())
+                .entry(flow.src_ip)
                 // Initialize with small alpha (0.1) for smoothing history
                 .or_insert(EwmaTracker::new(0.1));
 
@@ -497,14 +543,19 @@ impl FlowAnomalyDetector {
     }
 
     fn check_seasonal_anomaly(&self, flow: &ParsedFlow) -> Option<DetectedAnomaly> {
-        let src_key = flow.src_ip.to_string();
+        // [2026-06-06] Codex
+        // CHANGE  : Use Ipv4Addr as the Holt-Winters tracker key.
+        // REASON  : Removes a per-flow String allocation from the
+        //           seasonal baseline path.
+        // IMPACT  : Holt-Winters lookup is allocation-free.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
         let value = flow.bytes as f64;
         let now = chrono::Utc::now();
         let hour = now.hour() as u8;
 
         if let Ok(mut tracker_map) = self.holt_winters_tracker.write() {
             let tracker = tracker_map
-                .entry(src_key.clone())
+                .entry(flow.src_ip)
                 .or_insert(HoltWinters::new(24));
 
             // Get prediction for CURRENT hour (based on previous days)
@@ -657,8 +708,15 @@ mod tests {
             // Manually update internal state to bypass 'check_flow' logic
             // which might rely on system time for logic other than update
             if let Ok(mut tracker_map) = detector.holt_winters_tracker.write() {
+                // [2026-06-06] Codex
+                // CHANGE  : Insert with Ipv4Addr to match the new tracker
+                //           key type introduced for the hot-path optimization.
+                // REASON  : The test directly touches the internal tracker
+                //           map and must agree with the production key type.
+                // IMPACT  : No behavioural change to the test contract.
+                // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
                 let tracker = tracker_map
-                    .entry(flow.src_ip.to_string())
+                    .entry(flow.src_ip)
                     .or_insert(HoltWinters::new(24));
                 tracker.update(50_000_000.0, now_hour as usize);
             }
@@ -683,8 +741,12 @@ mod tests {
         for _ in 0..30 {
             let flow = create_test_flow(2_000_000, 443, 6);
             if let Ok(mut tracker_map) = detector.holt_winters_tracker.write() {
+                // [2026-06-06] Codex
+                // CHANGE  : Insert with Ipv4Addr to match the new tracker
+                //           key type introduced for the hot-path optimization.
+                // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
                 let tracker = tracker_map
-                    .entry(flow.src_ip.to_string())
+                    .entry(flow.src_ip)
                     .or_insert(HoltWinters::new(24));
                 tracker.update(2_000_000.0, now_hour as usize);
             }

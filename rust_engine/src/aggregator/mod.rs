@@ -57,6 +57,17 @@ impl TimeBucket {
     }
 
     /// Add a flow to the bucket
+    // [2026-06-06] Codex
+    // CHANGE  : Split add_flow into a fast path for existing keys (no clone)
+    //           and a slow path for new keys (single clone for storage).
+    // REASON  : The previous implementation cloned the FlowKey on every
+    //           call, including the hot update path that already has the
+    //           key in the map. With 5-tuples and per-flow counter writes
+    //           this is the dominant allocation in the aggregator.
+    // IMPACT  : Per-flow FlowKey allocation removed on the update path;
+    //           new-entry path retains exactly one clone for storage.
+    //           No public API or schema change.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
     pub fn add_flow(&mut self, flow: &ParsedFlow) {
         let key = FlowKey {
             src_ip: flow.src_ip,
@@ -67,20 +78,27 @@ impl TimeBucket {
             nas_id: flow.nas_id,
         };
 
-        let entry = self
-            .flows
-            .entry(key.clone())
-            .or_insert_with(|| AggregatedFlow {
-                key: Some(key),
-                first_seen: flow.timestamp,
-                nas_id: flow.nas_id,
-                ..Default::default()
-            });
+        // Fast path: existing entry — no clone, just update.
+        if let Some(entry) = self.flows.get_mut(&key) {
+            entry.packets += flow.packets as u64;
+            entry.bytes += flow.bytes as u64;
+            entry.flow_count += 1;
+            entry.last_seen = flow.timestamp;
+            return;
+        }
 
-        entry.packets += flow.packets as u64;
-        entry.bytes += flow.bytes as u64;
-        entry.flow_count += 1;
-        entry.last_seen = flow.timestamp;
+        // Slow path: new entry — single clone is required to keep the
+        // key in both the HashMap slot and the AggregatedFlow value.
+        let agg = AggregatedFlow {
+            key: Some(key.clone()),
+            packets: flow.packets as u64,
+            bytes: flow.bytes as u64,
+            flow_count: 1,
+            nas_id: flow.nas_id,
+            first_seen: flow.timestamp,
+            last_seen: flow.timestamp,
+        };
+        self.flows.insert(key, agg);
     }
 
     /// Check if bucket should be flushed
@@ -89,8 +107,18 @@ impl TimeBucket {
     }
 
     /// Reset the bucket
+    // [2026-06-06] Codex
+    // CHANGE  : Replace the bucket map on reset so the next window starts
+    //           with a fresh, pre-allocated HashMap (mirrors the previous
+    //           capacity hint used in TimeBucket::new).
+    // REASON  : reset() now follows std::mem::take in flush_bucket; clear()
+    //           would keep the old allocation around. Replacing the map
+    //           preserves the original with_capacity(10000) hint.
+    // IMPACT  : No behavioural change; keeps the per-bucket capacity
+    //           stable across windows.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
     pub fn reset(&mut self) {
-        self.flows.clear();
+        self.flows = HashMap::with_capacity(10000);
         self.start_time = Instant::now();
     }
 }
@@ -99,7 +127,15 @@ impl TimeBucket {
 pub struct FlowAggregator {
     bucket_1min: TimeBucket,
     bucket_5min: TimeBucket,
-    bucket_realtime: HashMap<std::net::Ipv4Addr, (u64, u64)>, // exporter -> (bytes_in, bytes_out)
+    // [2026-06-06] Codex
+    // CHANGE  : Carry nas_id alongside the byte counter on the realtime bucket.
+    // REASON  : Previously the realtime flush always did a Redis lookup per
+    //           exporter to resolve nas_id. Carrying nas_id through the
+    //           aggregation lets known exporters skip the Redis round-trip.
+    // IMPACT  : Realtime telemetry Redis lookups fall to O(unknown exporters)
+    //           instead of O(exporters). No contract or schema change.
+    // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+    bucket_realtime: HashMap<std::net::Ipv4Addr, (Option<i32>, u64)>, // exporter -> (nas_id, bytes)
     realtime_start: std::time::Instant,
     output_tx: mpsc::Sender<AggregationResult>,
     cache_client: Option<Arc<crate::cache::CacheClient>>,
@@ -167,10 +203,17 @@ impl FlowAggregator {
                         // in a generic way (it depends on interface direction),
                         // we treat all bytes seen as "Processed Traffic".
                         // For more precision, we'd need interface mapping.
-                        let entry = self.bucket_realtime.entry(flow.exporter).or_insert((0, 0));
-                        // Heuristic: If dst_ip is in a local subnet, it's IN.
-                        // For now, we sum all as a baseline 'throughput'.
-                        entry.0 += flow.bytes as u64;
+                        //
+                        // Carry nas_id from the ParsedFlow when available so the
+                        // realtime flush can skip Redis lookups for known exporters.
+                        let entry = self
+                            .bucket_realtime
+                            .entry(flow.exporter)
+                            .or_insert((flow.nas_id, 0));
+                        if entry.0.is_none() && flow.nas_id.is_some() {
+                            entry.0 = flow.nas_id;
+                        }
+                        entry.1 += flow.bytes as u64;
                     }
                     debug!("Processed {} flows in aggregator", flows.len());
                 }
@@ -199,10 +242,24 @@ impl FlowAggregator {
             WindowType::Realtime => return, // Realtime is handled separately
         };
 
-        let flows: Vec<AggregatedFlow> = bucket.flows.values().cloned().collect();
-        let total_bytes: u64 = flows.iter().map(|f| f.bytes).sum();
-        let total_packets: u64 = flows.iter().map(|f| f.packets).sum();
+        // [2026-06-06] Codex
+        // CHANGE  : Drain bucket.flows on flush instead of cloning every value.
+        // REASON  : The bucket is reset immediately after flush, so the values
+        //           can be moved out of the HashMap without an extra clone.
+        // IMPACT  : Per-flush FlowKey/aggregation allocation removed; the
+        //           bucket is rebuilt with a fresh HashMap on the next reset.
+        //           No public API or schema change.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
         let unique_ips = bucket.flows.len();
+        let mut flows: Vec<AggregatedFlow> = Vec::with_capacity(unique_ips);
+        let total_bytes: u64;
+        let total_packets: u64;
+        {
+            let drained: HashMap<FlowKey, AggregatedFlow> = std::mem::take(&mut bucket.flows);
+            total_bytes = drained.values().map(|f| f.bytes).sum();
+            total_packets = drained.values().map(|f| f.packets).sum();
+            flows.extend(drained.into_values());
+        }
 
         // Skip sending if no data (reduces noise in logs)
         if unique_ips == 0 {
@@ -253,12 +310,24 @@ impl FlowAggregator {
             },
         };
 
-        // 1. Gather all realtime metrics and build lookup keys
-        let mut lookup_futures = Vec::new();
+        // 1. Gather all realtime metrics and partition by known/unknown exporters.
+        // Known exporters (nas_id already on the bucket entry) skip the Redis
+        // round-trip entirely; unknown exporters fall back to the legacy
+        // DB0-namespaced lookup, then legacy prefix.
+        let mut known: Vec<(String, u64)> = Vec::new();
+        let mut unknown: Vec<(std::net::Ipv4Addr, u64)> = Vec::new();
         let drained_items = self.bucket_realtime.drain().collect::<Vec<_>>();
 
-        for (exporter, bytes) in drained_items {
-            let bps = ((bytes.0 * 8) as f64 / elapsed) as u64;
+        for (exporter, (nas_id, bytes)) in drained_items {
+            let bps = ((bytes * 8) as f64 / elapsed) as u64;
+            match nas_id {
+                Some(id) => known.push((id.to_string(), bps)),
+                None => unknown.push((exporter, bps)),
+            }
+        }
+
+        let mut lookup_futures = Vec::new();
+        for (exporter, bps) in unknown {
             let exporter_ip = exporter.to_string();
             let lookup_keys = [
                 format!("cniap:nas:lookup:ip:{}", exporter_ip),
@@ -284,13 +353,17 @@ impl FlowAggregator {
             });
         }
 
-        // 2. Resolve NAS IDs concurrently
+        // 2. Resolve unknown NAS IDs concurrently and merge with known set.
+        // bps is already carried into each lookup future; the merge just
+        // concatenates the resolved (id, bps) pairs with the known set.
         let resolved_nas = futures_util::future::join_all(lookup_futures).await;
+        let mut resolved: Vec<(String, u64)> = known;
+        resolved.extend(resolved_nas.into_iter().flatten());
 
         // 3. Batch HSET updates into a single pipeline
         let mut pipeline_updates = Vec::new();
         let observed_at = chrono::Utc::now().to_rfc3339();
-        for (nas_id, bps) in resolved_nas.into_iter().flatten() {
+        for (nas_id, bps) in resolved.into_iter() {
             let flows_key = format!("cniap:nas:{{{}}}:flow", nas_id);
             pipeline_updates.push((
                 flows_key.clone(),

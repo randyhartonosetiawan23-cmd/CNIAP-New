@@ -288,6 +288,67 @@
     return payload && payload.data ? payload.data : (payload || {});
   }
 
+  // [DATE: 2026-06-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Added mapRouterError function.
+  // REASON  : Maps raw RouterOS or translated errors to specific user-friendly translation keys.
+  // IMPACT  : Displays descriptive error notifications on hotspot login failure.
+  // REF     : none
+  function mapRouterError(rawError) {
+    if (!rawError) return null;
+    const err = String(rawError).toLowerCase();
+
+    if (err.includes('session-limit') || err.includes('session limit') || err.includes('sesi aktif tercapai') || err.includes('sesi aktif')) {
+      return 'user-session-limit';
+    }
+    if (err.includes('uptime-limit') || err.includes('uptime limit') || err.includes('waktu penggunaan tercapai')) {
+      return 'uptime-limit';
+    }
+    if (err.includes('traffic-limit') || err.includes('traffic limit') || err.includes('kuota data tercapai')) {
+      return 'traffic-limit';
+    }
+    if (err.includes('invalid-username') || err.includes('invalid username') || err.includes('username atau password tidak valid') || err.includes('password tidak valid')) {
+      return 'invalid-username';
+    }
+    if (err.includes('radius-timeout') || err.includes('radius timeout') || err.includes('tidak merespons') || err.includes('not responding')) {
+      return 'radius-timeout';
+    }
+    if (err.includes('invalid-mac') || err.includes('cannot login from this mac') || err.includes('tidak diizinkan menggunakan akun tersebut')) {
+      return 'invalid-mac';
+    }
+    if (err.includes('wrong-mac-username') || err.includes('not allowed to log in from this mac') || err.includes('tidak diizinkan login dari perangkat ini')) {
+      return 'wrong-mac-username';
+    }
+    if (err.includes('ippool-empty') || err.includes('ip pool') || err.includes('alamat ip sementara tidak tersedia')) {
+      return 'ippool-empty';
+    }
+    if (err.includes('license-session-limit') || err.includes('no more sessions') || err.includes('kapasitas layanan sedang penuh')) {
+      return 'license-session-limit';
+    }
+    if (err.includes('shutting-down') || err.includes('shutting down') || err.includes('sedang dalam pemeliharaan')) {
+      return 'shutting-down';
+    }
+    if (err.includes('chap-missing') || err.includes('web chap') || err.includes('javascript') || err.includes('respons autentikasi')) {
+      return 'chap-missing';
+    }
+    if (err.includes('auth-in-progress') || err.includes('auth in progress') || err.includes('sedang diproses')) {
+      return 'auth-in-progress';
+    }
+    if (err.includes('radius-reply') || err.includes('pergantian password') || err.includes('ganti password')) {
+      return 'radius-reply';
+    }
+    if (err.includes('config-error') || err.includes('configuration error') || err.includes('konfigurasi layanan belum sesuai')) {
+      return 'config-error';
+    }
+    if (err.includes('not-logged-in') || err.includes('not logged in') || err.includes('belum login')) {
+      return 'not-logged-in';
+    }
+    if (err.includes('internal-error') || err.includes('internal error') || err.includes('kesalahan internal')) {
+      return 'internal-error';
+    }
+
+    return null;
+  }
+
   // 2026-06-03 / Filter technical errors / Prevent raw server, database, or LDAP errors from showing to users / Better UX and security / none
   function isTechnicalError(msg) {
     if (!msg) return false;
@@ -864,7 +925,33 @@
     const routerError = $('#routerError');
     if (routerError) {
       const rawError = routerError.getAttribute('data-router-error');
-      routerError.hidden = !isRouterValue(rawError);
+      const hasError = isRouterValue(rawError);
+      routerError.hidden = !hasError;
+
+      // [DATE: 2026-06-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+      // CHANGE  : Dynamically translate and show descriptive error message instead of generic fallback.
+      // REASON  : Better UX/UI to tell users exactly why their login failed (e.g. limit reached vs wrong credentials).
+      // IMPACT  : Displays precise messages using mapped router error translation keys.
+      // REF     : none
+      if (hasError) {
+        const decoded = decodeRouterValue(rawError);
+        const key = mapRouterError(decoded);
+        const titleEl = $('#routerErrorTitle');
+        const messageEl = $('#routerErrorMessage');
+
+        if (titleEl && messageEl) {
+          titleEl.setAttribute('data-i18n', 'login.routerError.title');
+          if (key) {
+            messageEl.setAttribute('data-i18n', 'login.routerError.message.' + key);
+          } else {
+            messageEl.removeAttribute('data-i18n');
+            messageEl.textContent = decoded;
+          }
+          if (window.HotspotI18n && typeof window.HotspotI18n.apply === 'function') {
+            window.HotspotI18n.apply();
+          }
+        }
+      }
     }
 
     setDestinationFields();
