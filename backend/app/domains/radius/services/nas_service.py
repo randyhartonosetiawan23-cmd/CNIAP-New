@@ -1011,6 +1011,74 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         logger.info("nas.service.sync_canonical_lookup_to_redis.complete", count=count)
         return {"synced": count}
 
+    async def reconcile_nas_session_counts(self, session: AsyncSession) -> dict[str, int]:
+        """[SESSION RECONCILE] Warm-up Redis radius channel from radacct on startup.
+
+        # [2026-06-08] Codex
+        # CHANGE  : Added startup reconcile for active session counts per NAS.
+        # REASON  : Redis radius channel (cniap:nas:{id}:radius) is not written by
+        #           any persistent process; after restart the hash is empty and
+        #           get_nas_telemetry_summary() always returns sessions=0.
+        #           This query runs once at boot to seed the counts from radacct,
+        #           after which radius_accounting_consumer keeps them live.
+        # IMPACT  : NAS Active Sessions card, telemetry summary accuracy.
+        # REF     : NAS-SESSION-COUNT-GAP
+        """
+        from app.domains.radius.models.radius_models import RadAcct
+
+        if not cache.redis:
+            logger.warning("nas.reconcile_sessions.no_redis")
+            return {"reconciled": 0}
+
+        # One aggregated query — uses ix_radacct_nas_active partial index.
+        stmt = (
+            select(
+                RadAcct.nasipaddress,
+                func.count(RadAcct.radacctid).label("session_count"),
+            )
+            .where(RadAcct.acctstoptime.is_(None))
+            .group_by(RadAcct.nasipaddress)
+        )
+        result = await session.execute(stmt)
+        rows = result.all()
+
+        # Build a reverse-lookup nasname -> nas_id map for key construction.
+        nas_stmt = select(Nas.id, Nas.nasname).where(Nas.is_deleted.is_(False))
+        nas_result = await session.execute(nas_stmt)
+        ip_to_id = {row.nasname: row.id for row in nas_result.all()}
+
+        now_iso = datetime.now(UTC).isoformat()
+        reconciled = 0
+        for row in rows:
+            nas_ip = str(row.nasipaddress)
+            nas_id = ip_to_id.get(nas_ip)
+            if nas_id is None:
+                continue
+            redis_key = self._canonical_channel_key(int(nas_id), "radius")
+            try:
+                await cache.hset(
+                    redis_key,
+                    mapping={
+                        "active_sessions": str(row.session_count),
+                        "last_seen": now_iso,
+                    },
+                    db_index=settings.REDIS_DB,
+                )
+                reconciled += 1
+            except Exception as e:
+                logger.warning(
+                    "nas.reconcile_sessions.write_failed",
+                    nas_id=nas_id,
+                    error=str(e),
+                )
+
+        logger.info(
+            "nas.reconcile_sessions.complete",
+            nas_with_sessions=len(rows),
+            reconciled=reconciled,
+        )
+        return {"reconciled": reconciled}
+
     async def sync_all_to_redis(self, session: AsyncSession) -> dict[str, int]:
         """[POLLER SYNC] Reconcile all NAS devices to Redis.
 

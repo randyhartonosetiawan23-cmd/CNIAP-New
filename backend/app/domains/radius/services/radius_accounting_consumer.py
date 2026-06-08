@@ -22,11 +22,13 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+from datetime import UTC, datetime
 from typing import Any
 
 import aio_pika
 from structlog import get_logger
 
+from app.core.cache import cache
 from app.core.config import settings
 from app.core.db import get_async_session
 from app.core.rabbitmq import get_rabbitmq_ssl_context
@@ -156,9 +158,111 @@ class RadiusAccountingConsumer:
             username=username,
         )
 
+        # [2026-06-08] Codex
+        # CHANGE  : Update NAS radius channel in Redis on every accounting event.
+        # REASON  : This is the only real-time writer for cniap:nas:{id}:radius — without it
+        #           the hash stays empty after startup and Active Sessions stays 0.
+        # IMPACT  : NAS Active Sessions KPI card, telemetry summary, per-row session counts.
+        # REF     : NAS-SESSION-COUNT-GAP
+        nas_ip = (
+            payload.get("nas_ip")
+            or payload.get("NAS-IP-Address")
+            or payload.get("nasipaddress")
+        )
+        if nas_ip:
+            await self._update_nas_session_count(nas_ip, routing_key, payload)
+
         # Evaluate Policy Engine on Acct-Start, Acct-Stop, and Acct-Interim
         if routing_key in ("accounting.start", "accounting.stop", "accounting.interim"):
             await self._evaluate_smart_policies(username, routing_key, payload)
+
+    async def _update_nas_session_count(
+        self,
+        nas_ip: str,
+        routing_key: str,
+        payload: dict[str, Any],
+    ) -> None:
+        """Write active session count delta to the canonical NAS radius Redis channel.
+
+        Uses HINCRBY for atomic increment/decrement so concurrent events from the
+        same NAS do not race. Falls back to the publisher-supplied session_count
+        when available (avoids any drift from out-of-order events).
+
+        Key: cniap:nas:{nas_id}:radius  (hash, DB0)
+        Fields:
+            active_sessions  — running count of open sessions
+            last_seen        — ISO-8601 timestamp of last accounting activity
+        """
+        if not cache.redis:
+            return
+
+        try:
+            # Resolve NAS ID from the canonical DB0 reverse-lookup key.
+            lookup_key = f"cniap:nas:lookup:ip:{nas_ip}"
+            raw_id = await cache.redis.get(lookup_key)
+            if not raw_id:
+                logger.debug(
+                    "accounting.session_count.nas_not_found",
+                    nas_ip=nas_ip,
+                )
+                return
+
+            # cache.set() stores the value as a JSON-encoded string (e.g. '"42"' or '42').
+            try:
+                nas_id = int(json.loads(raw_id))
+            except (ValueError, TypeError, json.JSONDecodeError):
+                nas_id = int(raw_id)
+
+            redis_key = f"cniap:nas:{{{nas_id}}}:radius"
+            now_iso = datetime.now(UTC).isoformat()
+
+            # If the publisher already counted sessions on their side, use it directly.
+            publisher_count = payload.get("session_count")
+            if isinstance(publisher_count, int) and routing_key in (
+                "accounting.start",
+                "accounting.stop",
+            ):
+                await cache.hset(
+                    redis_key,
+                    mapping={
+                        "active_sessions": str(publisher_count),
+                        "last_seen": now_iso,
+                    },
+                    db_index=settings.REDIS_DB,
+                )
+                logger.debug(
+                    "accounting.session_count.set",
+                    nas_id=nas_id,
+                    count=publisher_count,
+                    routing_key=routing_key,
+                )
+                return
+
+            # Otherwise use atomic increment / decrement.
+            if routing_key == "accounting.start":
+                await cache.redis.hincrby(redis_key, "active_sessions", 1)
+            elif routing_key == "accounting.stop":
+                # Clamp at zero — never go negative.
+                current_raw = await cache.redis.hget(redis_key, "active_sessions")
+                current = int(current_raw or 0)
+                if current > 0:
+                    await cache.redis.hincrby(redis_key, "active_sessions", -1)
+
+            # Always refresh last_seen for start/stop/interim.
+            await cache.redis.hset(redis_key, "last_seen", now_iso)
+
+            logger.debug(
+                "accounting.session_count.updated",
+                nas_id=nas_id,
+                routing_key=routing_key,
+            )
+        except Exception as e:
+            # Non-critical path — never block policy evaluation.
+            logger.warning(
+                "accounting.session_count.update_failed",
+                nas_ip=nas_ip,
+                error=str(e),
+            )
 
     async def _evaluate_smart_policies(
         self, username: str, routing_key: str, payload: dict[str, Any],

@@ -238,6 +238,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         except Exception as e:
             logger.exception("startup.nas_lookup_sync.failed", error=str(e))
 
+    # 7b) [SESSION RECONCILE] Seed NAS radius channel from radacct on startup.
+    # [2026-06-08] Codex
+    # CHANGE  : Warm-up cniap:nas:{id}:radius Redis hash with live session counts.
+    # REASON  : Redis is empty after restart; without this, Active Sessions stays 0
+    #           until the first accounting.start/stop event arrives from RabbitMQ.
+    #           One bounded query using ix_radacct_nas_active partial index.
+    # IMPACT  : NAS Active Sessions KPI card, telemetry summary, per-row counts.
+    # REF     : NAS-SESSION-COUNT-GAP
+    if not _is_pytest and not broker.is_worker_process:
+        try:
+            from app.db.session import session_scope
+            from app.domains.radius.services.nas_service import nas_service
+
+            async with session_scope() as session:
+                reconcile_result = await nas_service.reconcile_nas_session_counts(session)
+            logger.info("startup.nas_session_reconcile.complete", **reconcile_result)
+        except Exception as e:
+            logger.exception("startup.nas_session_reconcile.failed", error=str(e))
+
     # 8) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
     # [FIX] Skip in testing to prevent background tasks from interfering/hanging
     if not settings.is_test:

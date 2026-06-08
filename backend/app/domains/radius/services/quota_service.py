@@ -22,6 +22,9 @@ if TYPE_CHECKING:
 
 logger = get_logger("service.quota")
 
+_bw_cache: dict[tuple[str, str], tuple[int, int, float]] = {}
+_BW_CACHE_TTL = 300
+
 
 class QuotaService:
     """Service for calculating usage and enforcing quotas via Policy Engine."""
@@ -413,7 +416,7 @@ class QuotaService:
                         from app.core.config import settings
                         from app.domains.radius.models.radius_models import RadAcct
 
-                        redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
+                        redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/0"
                         ssl_params = {}
                         if settings.REDIS_SSL:
                             cert_dir = settings.REDIS_CERT_DIR
@@ -519,6 +522,23 @@ class QuotaService:
                         )
 
                         if nas and nas.secret:
+                            cache_key = (username, acct.acctsessionid)
+                            now = datetime.now(tz=UTC).timestamp()
+                            prev = _bw_cache.get(cache_key)
+                            if prev is not None:
+                                p_down, p_up, p_ts = prev
+                                if (now - p_ts) < _BW_CACHE_TTL and p_down == new_down_kbps and p_up == new_up_kbps:
+                                    logger.debug(
+                                        "quota.dynamic_split.skip_unchanged",
+                                        username=username,
+                                        session_id=acct.acctsessionid,
+                                        down_kbps=new_down_kbps,
+                                        up_kbps=new_up_kbps,
+                                    )
+                                    continue
+
+                            _bw_cache[cache_key] = (new_down_kbps, new_up_kbps, now)
+
                             from pydantic import SecretStr
 
                             try:

@@ -16,7 +16,7 @@ async def filter_active_sessions_redis(
         import redis.asyncio as redis
         from app.core.config import settings
 
-        redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
+        redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/0"
         ssl_params = {}
         if settings.REDIS_SSL:
             cert_dir = settings.REDIS_CERT_DIR
