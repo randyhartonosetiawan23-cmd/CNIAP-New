@@ -12,7 +12,6 @@ export const useWidgetAction = () => {
     const executeAction = useCallback(async (action: WidgetAction, context: Record<string, unknown> = {}) => {
         // [DEBUG] Widget action execution - only in development
         if (process.env.NODE_ENV === 'development') {
-            console.debug('[Widget Action]', action.action_type, context);
         }
 
         try {

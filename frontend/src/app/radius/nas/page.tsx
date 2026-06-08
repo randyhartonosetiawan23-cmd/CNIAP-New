@@ -37,7 +37,7 @@
 
 'use client';
 
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, startTransition } from 'react';
 import { Filter as FilterIcon, Search as SearchIcon } from '@carbon/icons-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api-client';
@@ -382,9 +382,9 @@ export default function NasPage() {
     //           then setTelemetrySummary functional updater applies the delta independently.
     // IMPACT  : NAS Active Sessions KPI card updates in real-time on login/logout.
     // REF     : NAS-SESSION-COUNT-GAP
-    useWebSocket({
+    const { isConnected } = useWebSocket({
         rooms: ['monitoring', 'dashboard'],
-        onEvent: useCallback((event: WSEvent) => {
+        onEvent: useCallback((event: WSEvent) => startTransition(() => {
             if (event.type === 'host.status_change' || event.type === 'metric.update') {
                 const data = event.data as unknown as NasRealtimeUpdate;
 
@@ -405,6 +405,7 @@ export default function NasPage() {
                     setNasList(prev => {
                         return prev.map(nas => {
                             if (nas.id === nasId || nas.id.toString() === nasId.toString()) {
+                                if (nas.active_sessions === newCount) { return nas; }
                                 sessionDelta = newCount - (nas.active_sessions ?? 0);
                                 return mergeNasRealtimeUpdate(nas, data, event.type);
                             }
@@ -428,19 +429,19 @@ export default function NasPage() {
                     }));
                 }
             }
-        }, [])
+        }), [])
     });
 
     // [FALLBACK] Adaptive Polling Cadence (Scalable from Live Stream to 60s intervals)
     useEffect(() => {
         const ms = parseInt(refreshCadence, 10) * 1000;
         const interval = setInterval(() => {
-            if (document.visibilityState === 'visible') {
+            if (document.visibilityState === 'visible' && !isConnected) {
                 void fetchNas({ silent: true });
             }
         }, ms);
         return () => clearInterval(interval);
-    }, [fetchNas, refreshCadence]);
+    }, [fetchNas, refreshCadence, isConnected]);
 
     // [STABLE TREND] 1h Interval to push new data points
     useEffect(() => {

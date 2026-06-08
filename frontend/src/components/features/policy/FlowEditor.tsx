@@ -173,7 +173,6 @@ export function FlowEditor({ onSave }: FlowEditorProps) {
         const data = serializePolicy();
         // [DEBUG] Policy serialization - only in development
         if (process.env.NODE_ENV === 'development') {
-            console.debug('[FlowEditor] Serialized Policy:', data);
         }
         onSave?.(data);
     }, [serializePolicy, onSave]);

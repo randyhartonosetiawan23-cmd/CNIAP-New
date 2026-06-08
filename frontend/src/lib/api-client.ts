@@ -159,7 +159,6 @@ export async function apiFetch<T>(
   try {
     const finalUrl = `${API_URL}${endpoint}`;
     if (endpoint.includes('/nas/health')) {
-      console.log(`[API-DEBUG] Fetching NAS Health: ${finalUrl}`);
     }
     const response = await fetch(finalUrl, {
       ...options,

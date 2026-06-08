@@ -41,7 +41,6 @@ import {
 import dynamic from "next/dynamic";
 
 // [DIAGNOSTIC] Loading Widget Registry with Dynamic Optimization
-console.info('>>> INITIALIZING DYNAMIC WIDGET REGISTRY <<<');
 
 const LoadingPlaceholder = () => (
     <div className="w-full h-full flex items-center justify-center bg-[rgba(255,255,255,0.02)] animate-pulse rounded-xl border border-[rgba(255,255,255,0.05)]">

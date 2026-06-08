@@ -215,14 +215,12 @@ const nextConfig = {
       config.watchOptions = {
         poll: 1000,
         aggregateTimeout: 300,
-        ignored: ["**/node_modules", "**/.next-*"],
+        ignored: ["**/node_modules", "**/.next-*", "**/compiled-globals.css", "**/*.test.*"],
       };
     }
     return config;
   },
 };
-
-console.warn('>>> LOADING NEXT CONFIG MJS (TURBOPACK READY) <<<');
 
 
 export default withBundleAnalyzer(withPWA(nextConfig));

@@ -196,7 +196,7 @@ export default function ConfigDemoPage() {
           widgetType="chart"
           title="User Status"
           state={{ status: 'idle', lastUpdated: new Date() }}
-          onRefresh={() => console.info('Refreshing bar chart...')}
+          onRefresh={() => {}}
           defaultConfig={{
             timeRange: { label: 'Last 24 hours', value: '24h', duration: 86400 },
             refreshInterval: 60,
@@ -226,7 +226,7 @@ export default function ConfigDemoPage() {
           widgetType="chart"
           title="User Distribution"
           state={{ status: 'idle', lastUpdated: new Date() }}
-          onRefresh={() => console.info('Refreshing pie chart...')}
+          onRefresh={() => {}}
           defaultConfig={{
             chartType: { id: 'pie', name: 'Pie Chart', icon: BarChart3 },
             colorScheme: 'purple',

@@ -1444,6 +1444,93 @@ class RadiusService:
                 )
                 rows = await _query_from_radacct()
 
+        # [2026-06-08] Codex
+        # CHANGE  : For hourly granularity, return 24 continuous slots and replace
+        #           login-count sessions with concurrent active sessions per slot.
+        # REASON  : _query_usage / _query_from_radacct only return slots that have
+        #           data (GROUP BY). Missing hours are absent → frontend pads them
+        #           as zero on the LEFT → sparkline shows flat-long + spike on right.
+        #           Generating 24 continuous slots ensures the sparkline fills the
+        #           full width instead of being right-aligned.
+        #           Additionally, session_count in analytics tables counts logins
+        #           STARTED in that hour, not concurrent active users. The NAS KPI
+        #           card shows "Active Sessions" so it must reflect concurrent.
+        # IMPACT  : /stats/network/trends?granularity=hour — sessions + continuity.
+        #           Traffic (upload/download) is unaffected.
+        # REF     : NAS-SESSION-COUNT-GAP
+        if granularity == "hour":
+            # Build lookup from sparse rows for traffic data.
+            traffic_by_slot: dict[Any, tuple[int, int]] = {
+                row.time: (int(row.upload or 0), int(row.download or 0))
+                for row in rows
+                if row.time is not None
+            }
+
+            # Determine window: start_date or 24h ago, end = now (top of current hour).
+            window_start: datetime = (
+                start_date
+                if start_date is not None
+                else datetime.now(UTC) - timedelta(hours=limit - 1)
+            )
+            window_end: datetime = datetime.now(UTC)
+
+            nas_filter = ""
+            params: dict[str, Any] = {
+                "window_start": window_start,
+                "window_end": window_end,
+            }
+            if nas_ip:
+                nas_filter = "AND r.nasipaddress = :nas_ip"
+                params["nas_ip"] = nas_ip
+
+            # Single query: generate continuous hourly slots + concurrent sessions.
+            # cast() used instead of :: to avoid SQLAlchemy asyncpg param-prefix conflict.
+            continuous_sql = text(f"""
+                WITH slots AS (
+                    SELECT generate_series(
+                        date_trunc('hour', cast(:window_start AS timestamptz)),
+                        date_trunc('hour', cast(:window_end AS timestamptz)),
+                        '1 hour'::interval
+                    ) AS slot
+                )
+                SELECT
+                    s.slot AS time,
+                    COUNT(r.radacctid) AS sessions
+                FROM slots s
+                LEFT JOIN radacct r ON (
+                    r.acctstarttime < s.slot + '1 hour'::interval
+                    AND (r.acctstoptime IS NULL OR r.acctstoptime > s.slot)
+                    {nas_filter}
+                )
+                GROUP BY s.slot
+                ORDER BY s.slot DESC
+                LIMIT :limit
+            """)
+            params["limit"] = limit
+
+            try:
+                continuous_result = await session.execute(continuous_sql, params)
+                continuous_rows = continuous_result.mappings().all()
+
+                return [
+                    {
+                        "time": crow["time"],
+                        "upload": traffic_by_slot.get(crow["time"], (0, 0))[0],
+                        "download": traffic_by_slot.get(crow["time"], (0, 0))[1],
+                        "total": sum(traffic_by_slot.get(crow["time"], (0, 0))),
+                        "sessions": int(crow["sessions"] or 0),
+                    }
+                    for crow in continuous_rows
+                ]
+            except Exception as e:
+                logger.warning(
+                    "radius.usage.trends.continuous_query_failed",
+                    error=str(e),
+                )
+                # Fallthrough to sparse return below if query fails.
+
+        # Non-hourly granularities: return sparse rows as-is (no fill needed,
+        # day/week/month charts are expected to have gaps).
         return [
             {
                 "time": row.time,

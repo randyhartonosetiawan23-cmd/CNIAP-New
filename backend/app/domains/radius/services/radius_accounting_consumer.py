@@ -271,6 +271,19 @@ class RadiusAccountingConsumer:
             #           atomically inside Redis so concurrent stop events are serialised.
             # IMPACT  : NAS session counter correctness under burst stop events.
             # REF     : NAS-SESSION-COUNT-GAP
+            # [2026-06-08] Codex
+            # CHANGE  : accounting.interim only refreshes last_seen — never mutates counter.
+            # REASON  : interim is a keepalive for existing sessions, not a new login or
+            #           logout. Running HINCRBY on interim events corrupts the counter
+            #           (e.g. 143 starts → 143 interims → counter drifts to 5 or wrong value).
+            #           Only start/stop change the session count.
+            # IMPACT  : NAS session counter correctness — no drift from interim bursts.
+            # REF     : NAS-SESSION-COUNT-GAP
+            if routing_key == "accounting.interim":
+                # Interim: only touch last_seen, do not change the count or broadcast.
+                await cache.redis.hset(redis_key, "last_seen", now_iso)
+                return
+
             if routing_key == "accounting.start":
                 await cache.redis.hincrby(redis_key, "active_sessions", 1)
             elif routing_key == "accounting.stop":
@@ -279,7 +292,7 @@ class RadiusAccountingConsumer:
                     self._LUA_CLAMP_DECR, 2, redis_key, "active_sessions"
                 )
 
-            # Always refresh last_seen for start/stop/interim.
+            # Refresh last_seen for start/stop only.
             await cache.redis.hset(redis_key, "last_seen", now_iso)
 
             logger.debug(
