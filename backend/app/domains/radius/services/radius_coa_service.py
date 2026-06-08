@@ -393,6 +393,9 @@ class RadiusCoAService:
         from sqlmodel import select
 
         from app.domains.radius.models import RadAcct
+        from app.domains.radius.services.redis_session_validator import (
+            filter_active_sessions_redis,
+        )
         from app.domains.radius.services.session_cache import radius_session_cache
 
         # Find active sessions
@@ -402,6 +405,7 @@ class RadiusCoAService:
         )
         res = await session.execute(stmt)
         active_sessions = res.scalars().all()
+        active_sessions = await filter_active_sessions_redis(username, active_sessions)
 
         count = 0
         for acct in active_sessions:
@@ -494,8 +498,24 @@ class RadiusCoAService:
         res = await session.execute(stmt)
         active_entries = res.all()  # Returns tuples of (RadAcct, secret, nas_type)
 
+        # Filter stale sessions via Redis per-user before sending CoA
+        from collections import defaultdict
+
+        by_user: dict[str, list[tuple]] = defaultdict(list)
+        for entry in active_entries:
+            by_user[entry[0].username].append(entry)
+
+        filtered_entries: list[tuple] = []
+        for user, entries in by_user.items():
+            accts = [e[0] for e in entries]
+            valid_accts = await filter_active_sessions_redis(user, accts)
+            valid_set = {id(a) for a in valid_accts}
+            for entry in entries:
+                if id(entry[0]) in valid_set:
+                    filtered_entries.append(entry)
+
         count = 0
-        for acct, secret, nas_type in active_entries:
+        for acct, secret, nas_type in filtered_entries:
             if not secret:
                 continue
 

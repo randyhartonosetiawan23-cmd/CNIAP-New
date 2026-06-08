@@ -672,6 +672,29 @@ class Settings(BaseSettings):
     DB_ENABLE_QUERY_LOG: bool = False  # Expensive, audit only
     DB_SLOW_QUERY_THRESHOLD: float = 1.0  # seconds
     DB_EXPLAIN_ANALYZE_SLOW_QUERIES: bool = False
+    # [PERF] DB SQL echo toggle -- decoupled from DEBUG
+    # When DEBUG=true, SQLAlchemy previously echoed all SQL statements,
+    # causing significant CPU overhead on hot paths.
+    DB_SQL_ECHO: bool = False
+
+    # ======================================================================
+    # POLICY ENGINE OPTIMIZATION (CPU)
+    # ======================================================================
+
+    # [PERF] Cache active policy rules in memory to avoid repeated DB queries.
+    # Keep disabled by default; enable per environment after staging validation.
+    POLICY_RUNTIME_CACHE_ENABLED: bool = False
+
+    # [PERF] How long (seconds) to cache active rules per scope
+    POLICY_ACTIVE_RULES_CACHE_TTL_SECONDS: int = 5
+
+    # [PERF] Batch policy hit_count/last_hit_at updates via Redis + background flusher.
+    # Keep disabled by default; enable per environment after staging validation.
+    POLICY_HIT_ASYNC_FLUSH_ENABLED: bool = False
+
+    # [PERF] How often (seconds) to flush batched policy hits to PostgreSQL
+    POLICY_HIT_FLUSH_INTERVAL_SECONDS: int = 10
+
 
     # [PERF] Connection pool monitoring
     DB_POOL_LOGGING: bool = False

@@ -175,7 +175,7 @@ try:
 
     # [PERF] Build engine kwargs
     engine_kwargs: dict[str, Any] = {
-        "echo": settings.DEBUG,
+        "echo": settings.DB_SQL_ECHO,
         "future": True,
         "json_serializer": _orjson_serializer,
         "json_deserializer": _orjson_deserializer,

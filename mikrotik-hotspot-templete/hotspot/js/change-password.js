@@ -3,7 +3,7 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const config = Object.assign({
-    publicBase: 'https://acc.politala.ac.id:8443/api/public/portal',
+    publicBase: 'https://acc.politala.ac.id/api/public/portal',
     passwordChangeEndpoint: '',
     requestTimeoutMs: 7000
   }, window.CHANGE_PASSWORD_CONFIG || {});
@@ -11,20 +11,6 @@
   function tr(key, fallback) {
     return i18n && typeof i18n.t === 'function' ? i18n.t(key, fallback) : (fallback || key);
   }
-
-  // 2026-06-03 / Filter technical errors / Prevent raw server, database, or LDAP errors from showing to users / Better UX and security / none
-  function isTechnicalError(msg) {
-    if (!msg) return false;
-    const testMsg = String(msg).toLowerCase();
-    const technicalKeywords = [
-      'database', 'sql', 'query', 'ldap', 'active directory', 'ldap_bind',
-      'connection', 'connect', 'timeout', 'exception', 'traceback', 'internal server error',
-      '500', 'system error', 'operationalerror', 'programmingerror', 'pymysql',
-      'psycopg2', 'sqlalchemy', 'driver', 'socket', 'network error'
-    ];
-    return technicalKeywords.some(keyword => testMsg.includes(keyword));
-  }
-
   const FORCED_CHANGE_SESSION_KEY = 'hotspot.forcePasswordChange.v2';
   const REQUEST_TIMEOUT_MS = Number(config.requestTimeoutMs) || 7000;
   let forcedChangeMode = false;
@@ -61,10 +47,6 @@
     if (!notice) return;
     notice.className = 'alert ' + (type === 'success' ? 'alert-success' : type === 'warning' ? 'alert-warning' : 'alert-danger');
     setText($('.alert-message', notice), message);
-    const iconEl = $('.alert-icon', notice);
-    if (iconEl) {
-      iconEl.textContent = type === 'success' ? '✓' : type === 'warning' ? 'i' : '!';
-    }
     notice.hidden = false;
   }
 
@@ -247,7 +229,7 @@
       ok = false;
     } else if (next.length < 8) {
       // [2026-06-03] randyhartonosetiawan23@mhs.politala.ac.id
-      // CHANGE  : Added client-side validation for minimum password length.
+      // CHANGE   t: Added client-side validation for minimum password length.
       // REASON  : Prevent sending invalid passwords to backend and hitting 422 validation errors.
       // IMPACT  : Displays a nice error message directly under the input field.
       setError('newPassword', tr('change.error.newTooShort'));
@@ -282,7 +264,6 @@
     button.classList.add('loading');
     setText(label, tr('change.busy.sending'));
 
-    let isSuccess = false;
     try {
       const response = await fetchWithTimeout(endpoint, {
         method: 'POST',
@@ -319,8 +300,7 @@
         // REASON  : 422 responses wrap validation details under payload.meta.details. Displaying raw "Validation Error" is confusing.
         // IMPACT  : Better descriptive error reporting when backend validations fail.
         let msg = '';
-        const isServerErr = response && Number(response.status) >= 500;
-        if (!isServerErr && payload.meta && Array.isArray(payload.meta.details)) {
+        if (payload.meta && Array.isArray(payload.meta.details)) {
           msg = payload.meta.details.map(d => {
             if (d.type === 'string_too_short' && d.loc && d.loc.includes('new_password')) {
               return tr('change.error.newTooShort');
@@ -332,54 +312,27 @@
           }).join(', ');
         }
         if (!msg) {
-          const rawMsg = (!isServerErr && (data.message || data.detail || payload.message || payload.detail)) || '';
-          msg = (rawMsg && !isTechnicalError(rawMsg)) ? rawMsg : tr('change.error.rejected');
+          msg = data.message || data.detail || payload.message || payload.detail || tr('change.error.rejected');
         }
         throw new Error(String(msg).slice(0, 180));
       }
-
-      isSuccess = true;
-
-      const newPassword = $('#newPassword').value;
-      const username = getCredentialPayload().username;
-
       clearForcedChangeSession();
       const currentInput = $('#currentPassword');
       if (currentInput) currentInput.value = '';
       forcedChangeCredentials = null;
-
-      // 2026-06-03 / Auto login after password change / Save auto-login payload in sessionStorage for login page to process / Unified UX / none
-      try {
-        window.sessionStorage.setItem('hotspot.autoLogin.v1', JSON.stringify({
-          username: username,
-          password: newPassword,
-          expires_at: Date.now() + 30000
-        }));
-      } catch (_) {}
-
       $('#newPassword').value = '';
       $('#confirmPassword').value = '';
       updateStrength();
       const successActions = $('#successActions');
       if (successActions) successActions.hidden = false;
-      setNotice(tr('login.notice.passwordChanged', 'Password berhasil diganti. Menghubungkan ulang...'), 'success');
-
-      window.setTimeout(function () {
-        const params = new URLSearchParams(window.location.search);
-        params.delete('force');
-        params.delete('user');
-        const paramStr = params.toString();
-        window.location.href = 'login.html' + (paramStr ? '?' + paramStr : '');
-      }, 1500);
+      setNotice(tr('change.notice.success'), 'success');
     } catch (error) {
       const message = error && error.name === 'AbortError' ? tr('change.error.timeout') : (error && error.message ? error.message : tr('change.error.noResponse'));
       setNotice(message, 'danger');
     } finally {
-      if (!isSuccess) {
-        button.disabled = false;
-        button.classList.remove('loading');
-        setText(label, tr('change.submit'));
-      }
+      button.disabled = false;
+      button.classList.remove('loading');
+      setText(label, tr('change.submit'));
     }
   }
 

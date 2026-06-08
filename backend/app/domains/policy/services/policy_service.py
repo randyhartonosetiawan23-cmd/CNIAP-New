@@ -15,6 +15,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlmodel import select
 from structlog import get_logger
 
+from app.core.config import settings
 from app.core.cache import cache
 from app.domains.policy.models.policy import (
     ComparisonOp,
@@ -55,8 +56,17 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
     ) -> list[PolicyRule]:
         """Get all active rules for a scope, ordered by priority.
         Used by evaluation engine at runtime.
+        Uses runtime cache when POLICY_RUNTIME_CACHE_ENABLED is True.
         """
-        logger.info("policy.get_active_rules.start", scope=str(scope), scope_type=str(type(scope)))
+        if settings.POLICY_RUNTIME_CACHE_ENABLED:
+            cache_key = f"policy:active_rules:{scope.value}"
+            cached = await cache.get(cache_key)
+            if cached is not None:
+                logger.debug("policy.get_active_rules.cache_hit", scope=str(scope))
+                # Reconstruct minimal runtime DTO from cached dict
+                return [PolicyRule.model_validate(r) for r in cached]
+
+        logger.debug("policy.get_active_rules.start", scope=str(scope), scope_type=str(type(scope)))
         stmt = (
             select(PolicyRule)
             .where(
@@ -68,7 +78,13 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         )
         res = await session.execute(stmt)
         rules = list(res.scalars().all())
-        logger.info("policy.get_active_rules.finish", scope=str(scope), count=len(rules))
+        logger.debug("policy.get_active_rules.finish", scope=str(scope), count=len(rules))
+
+        if settings.POLICY_RUNTIME_CACHE_ENABLED:
+            ttl = settings.POLICY_ACTIVE_RULES_CACHE_TTL_SECONDS
+            rules_dict = [r.model_dump() for r in rules]
+            await cache.set(cache_key, rules_dict, ttl=ttl)
+
         return rules
 
     async def sync_all_active_policies(self, session: AsyncSession) -> int:
@@ -133,8 +149,9 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         obj_in: PolicyRuleCreate,
         created_by: str | None = None,
     ) -> PolicyRule:
-        """Create rule + Sync Rust."""
+        """Create rule + Sync Rust + Invalidate cache."""
         obj = await super().create(session, obj_in=obj_in, created_by=created_by)
+        await self._invalidate_policy_cache()
         await self._trigger_rust_sync(session)
         return obj
 
@@ -146,13 +163,14 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         obj_in: PolicyRuleUpdate | dict[str, Any],
         updated_by: str | None = None,
     ) -> PolicyRule:
-        """Update rule + Sync Rust."""
+        """Update rule + Sync Rust + Invalidate cache."""
         obj = await super().update(
             session,
             db_obj=db_obj,
             obj_in=obj_in,
             updated_by=updated_by,
         )
+        await self._invalidate_policy_cache()
         await self._trigger_rust_sync(session)
         return obj
 
@@ -164,12 +182,21 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         hard_delete: bool = False,
         deleted_by: str | None = None,
     ) -> PolicyRule | None:
-        """Remove rule + Sync Rust."""
-        # Call base remove (adhering to base signature for safety)
+        """Remove rule + Sync Rust + Invalidate cache."""
         obj = await super().remove(session, id=id, hard_delete=hard_delete)
         if obj:
+            await self._invalidate_policy_cache()
             await self._trigger_rust_sync(session)
         return obj
+
+    async def _invalidate_policy_cache(self) -> None:
+        """Clear all cached policy active rules across scopes."""
+        if not settings.POLICY_RUNTIME_CACHE_ENABLED:
+            return
+        for scope in PolicyScope:
+            cache_key = f"policy:active_rules:{scope.value}"
+            await cache.delete(cache_key)
+        logger.debug("policy.cache.invalidated", message="All policy scope caches cleared")
 
     # ==========================================================================
     # POLICY EVALUATION ENGINE
@@ -197,7 +224,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         """
         rules = await self.get_active_rules(session, scope)
 
-        logger.info(
+        logger.debug(
             "policy.evaluate.start",
             scope=scope.value,
             rule_count=len(rules),
@@ -321,6 +348,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         final_decision = "permit"
         aggregated_actions = []
         matched_rule_info = None
+        direct_hit_recorded = False
 
         for rule in rules:
             # Check time validity
@@ -335,9 +363,13 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             match = self._evaluate_conditions(rule.conditions, context)
 
             if match:
-                # Record hit
-                rule.increment_hit_count()
-                session.add(rule)
+                # Record hit (batched via Redis if enabled, direct DB fallback on any batching failure).
+                hit_batched = False
+                if settings.POLICY_HIT_ASYNC_FLUSH_ENABLED and cache.redis and rule.id is not None:
+                    hit_batched = await self._record_hit_batched(rule.id)
+                if not hit_batched and rule.id is not None:
+                    await self._record_hit_direct(session, rule.id)
+                    direct_hit_recorded = True
 
                 # [SHADOW MODE] Log differently for shadow rules
                 is_shadow = hasattr(rule, "mode") and rule.mode == PolicyMode.SHADOW
@@ -389,8 +421,9 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
                     # For other scopes (Authorization, etc.), stick to First-Match-Wins
                     break
 
-        # Commit hit count updates
-        await session.commit()
+        # Commit direct SQL hit_count fallback updates when batching was unavailable for any matched rule.
+        if direct_hit_recorded:
+            await session.commit()
 
         # Prepare final result
         result = {
@@ -513,7 +546,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         # Perform comparison
         try:
             result = self._compare(operator, actual, expected)
-            logger.info("policy.condition.eval", field=field, actual=actual, operator=operator, expected=expected, is_match=result)
+            logger.debug("policy.condition.eval", field=field, actual=actual, operator=operator, expected=expected, is_match=result)
             return result
         except Exception as e:
             logger.warning(
@@ -636,6 +669,158 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
 
         return results
 
+    # ==========================================================================
+    # POLICY HIT BATCHING (CPU Optimization)
+    # ==========================================================================
+
+    async def _record_hit_batched(self, rule_id: int) -> bool:
+        """Record a policy hit to Redis hash for batch flushing.
+
+        Returns False when the caller must fall back to direct DB increment.
+        """
+        if not cache.redis:
+            logger.warning("policy.hit_batch.redis_unavailable", rule_id=rule_id)
+            return False
+        try:
+            hit_key = "policy:hits:pending"
+            await cache.redis.hincrby(hit_key, str(rule_id), 1)
+            return True
+        except Exception:
+            logger.warning("policy.hit_batch.redis_error", rule_id=rule_id, exc_info=True)
+            return False
+
+    async def _record_hit_direct(self, session: AsyncSession, rule_id: int) -> None:
+        """Directly increment hit counters for fallback paths and cached runtime rules."""
+        from sqlalchemy import text as sql_text
+
+        await session.execute(
+            sql_text(
+                "UPDATE policy_rules SET "
+                "hit_count = hit_count + 1, "
+                "last_hit_at = NOW() "
+                "WHERE id = :rule_id"
+            ),
+            {"rule_id": rule_id},
+        )
+
+    async def _flush_policy_hits(self, session: AsyncSession) -> int:
+        """Flush accumulated policy hits from Redis to PostgreSQL.
+        Called periodically by background flusher and on shutdown.
+        Returns number of rules updated.
+        """
+        if not cache.redis:
+            return 0
+        try:
+            hit_key = "policy:hits:pending"
+            processing_key = "policy:hits:processing"
+            # [2026-06-08] Codex
+            # CHANGE  : Atomically move pending policy hits to a processing hash before flushing.
+            # REASON  : hgetall+delete can drop hits that arrive during the flush window; rename keeps new hits in the pending hash.
+            # IMPACT  : Policy hit_count batching remains loss-resistant while reducing per-event database writes.
+            # REF     : CNIAP-DEV-CPU-OPT-2026-06-08
+            if not await cache.redis.exists(processing_key):
+                moved = await cache.redis.eval(
+                    """
+                    if redis.call('EXISTS', KEYS[1]) == 1 then
+                        redis.call('RENAME', KEYS[1], KEYS[2])
+                        return 1
+                    end
+                    return 0
+                    """,
+                    2,
+                    hit_key,
+                    processing_key,
+                )
+                if not moved:
+                    return 0
+
+            hits = await cache.redis.hgetall(processing_key)
+            if not hits:
+                await cache.redis.delete(processing_key)
+                return 0
+
+            updated = 0
+            for rule_id_str, count_str in hits.items():
+                try:
+                    rule_id = int(rule_id_str)
+                    delta = int(count_str)
+                    from sqlalchemy import text as sql_text
+
+                    stmt = sql_text(
+                        "UPDATE policy_rules SET "
+                        "hit_count = hit_count + :delta, "
+                        "last_hit_at = NOW() "
+                        "WHERE id = :rule_id"
+                    )
+                    await session.execute(stmt, {"delta": delta, "rule_id": rule_id})
+                    updated += 1
+                except (ValueError, Exception) as e:
+                    logger.warning("policy.hit_flush.rule_error", rule_id=rule_id_str, error=str(e))
+
+            await session.commit()
+            await cache.redis.delete(processing_key)
+            logger.debug("policy.hit_flush.completed", rules_updated=updated)
+            return updated
+        except Exception as e:
+            await session.rollback()
+            logger.warning("policy.hit_flush.failed", error=str(e))
+            return 0
+
+    async def _setup_hit_flusher(self) -> None:
+        """Start background task to periodically flush policy hits.
+        Call once during application startup.
+        """
+        if not (settings.POLICY_HIT_ASYNC_FLUSH_ENABLED and cache.redis):
+            return
+
+        import asyncio
+
+        existing_task = getattr(self, "_flusher_task", None)
+        if existing_task and not existing_task.done():
+            logger.debug("policy.hit_flusher.already_started")
+            return
+
+        interval = settings.POLICY_HIT_FLUSH_INTERVAL_SECONDS
+
+        async def _flusher_loop():
+            while True:
+                try:
+                    await asyncio.sleep(interval)
+                    from app.core.db import get_async_session
+
+                    async with get_async_session() as session:
+                        await self._flush_policy_hits(session)
+                except asyncio.CancelledError:
+                    break
+                except Exception:
+                    logger.exception("policy.hit_flusher.loop_error")
+
+        self._flusher_task = asyncio.create_task(_flusher_loop())
+        logger.info("policy.hit_flusher.started", interval_seconds=interval)
+
+    async def _shutdown_hit_flusher(self) -> None:
+        """Flush remaining hits and stop background flusher.
+        Call during application shutdown.
+        """
+        task = getattr(self, "_flusher_task", None)
+        if task:
+            import asyncio
+            import contextlib
+
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+            self._flusher_task = None
+
+        try:
+            from app.core.db import get_async_session
+
+            async with get_async_session() as session:
+                remaining = await self._flush_policy_hits(session)
+                if remaining:
+                    logger.info("policy.hit_flusher.shutdown_flush", flushed=remaining)
+        except Exception:
+            logger.exception("policy.hit_flusher.shutdown_error")
 
 # Singleton Instance
 policy_service = PolicyService(PolicyRule)

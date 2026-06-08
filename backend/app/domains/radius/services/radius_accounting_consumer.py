@@ -170,7 +170,7 @@ class RadiusAccountingConsumer:
         - System: Dynamic Bandwidth Splitting       (bandwidth_limit_dynamic)
         """
         try:
-            logger.info("accounting.consumer.eval_start", payload=payload)
+            logger.debug("accounting.consumer.eval_start", payload=payload)
             from app.domains.policy.models.policy import PolicyScope
             from app.domains.policy.services.policy_service import policy_service
             from app.domains.radius.services.quota_service import quota_service
@@ -214,7 +214,7 @@ class RadiusAccountingConsumer:
                 )
 
                 if decision.get("actions"):
-                    logger.info(
+                    logger.debug(
                         "radius_accounting_consumer.policy_matched",
                         username=username,
                         rule=decision.get("matched_rule", {}).get("name"),

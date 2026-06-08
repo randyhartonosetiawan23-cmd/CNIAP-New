@@ -157,7 +157,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             # Fail fast di production
             raise
 
-    # 3) TaskIQ broker (RabbitMQ) - hanya di main process
+    # 3) [PERF] Start policy hit flusher after Redis is ready.
+    # [2026-06-08] Codex
+    # CHANGE  : Wire policy hit batching flusher into the FastAPI lifecycle.
+    # REASON  : Batched policy hits must be persisted periodically; defining the flusher without startup wiring leaves hit_count stale.
+    # IMPACT  : Policy metrics update in bounded batches while accounting decisions remain synchronous.
+    # REF     : CNIAP-DEV-CPU-OPT-2026-06-08
+    if not broker.is_worker_process and not settings.is_test:
+        try:
+            from app.domains.policy.services.policy_service import policy_service
+
+            await policy_service._setup_hit_flusher()
+        except Exception as e:
+            logger.exception("startup.policy_hit_flusher.failed", error=str(e))
+
+    # 4) TaskIQ broker (RabbitMQ) - hanya di main process
     # [FIX] Skip in testing to prevent deadlocks
     if not broker.is_worker_process and not settings.is_test:
         try:
@@ -260,6 +274,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     from app.core.background_services import background_services
 
     await background_services.stop_all()
+
+    # [2026-06-08] Codex
+    # CHANGE  : Flush and stop policy hit batching after background consumers stop.
+    # REASON  : Accounting consumers can record policy hits until shutdown; final flush must happen before Redis closes.
+    # IMPACT  : Avoids losing the last interval of policy hit metrics during backend restarts.
+    # REF     : CNIAP-DEV-CPU-OPT-2026-06-08
+    if not broker.is_worker_process and not settings.is_test:
+        try:
+            from app.domains.policy.services.policy_service import policy_service
+
+            await policy_service._shutdown_hit_flusher()
+        except Exception as e:
+            logger.exception("shutdown.policy_hit_flusher.failed", error=str(e))
 
     if not broker.is_worker_process:
         await broker.shutdown()

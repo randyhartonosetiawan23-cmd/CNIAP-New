@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from structlog import get_logger
 
 from app.db.session import get_session
+from app.domains.traffic.schemas import TopDomainMetric
 from app.domains.traffic.services.analytics_service import traffic_service
 
 if TYPE_CHECKING:
@@ -49,7 +50,7 @@ async def get_top_domains(
     session: Annotated[AsyncSession, Depends(get_session)],
     hours: Annotated[int, Query(ge=1, le=168)] = 24,
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
-) -> list[dict]:
+) -> list[TopDomainMetric]:
     """Get top visited domains from DNS logs.
 
     Requires dns_analytics feature to be enabled.

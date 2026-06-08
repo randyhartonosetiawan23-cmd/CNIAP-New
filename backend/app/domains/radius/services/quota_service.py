@@ -12,6 +12,9 @@ from app.domains.radius.models import RadAcct
 from app.domains.radius.models.radius_utils import utcnow
 from app.domains.radius.services.nas_service import nas_service
 from app.domains.radius.services.radius_coa_service import radius_coa_service
+from app.domains.radius.services.redis_session_validator import (
+    filter_active_sessions_redis,
+)
 from app.domains.radius.services.radius_service import radius_service
 
 if TYPE_CHECKING:
@@ -288,6 +291,14 @@ class QuotaService:
                 )
                 res = await session.execute(stmt)
                 active_sessions = res.scalars().all()
+                # [2026-06-08] Codex
+                # CHANGE  : Filter stale sessions before sending CoA
+                # REASON  : radacct may have sessions with acctstoptime=NULL that are no longer
+                #           active on the NAS. Sending CoA for stale sessions spams MikroTik
+                #           logs with "unknown ip" / "wrong attributes".
+                # IMPACT  : Reduced CoA errors on NAS, cleaner MikroTik logs.
+                # REF     : CNIAP-DEV-CPU-OPT-2026-06-08
+                active_sessions = await filter_active_sessions_redis(username, active_sessions)
 
                 # Robustly get limit
                 try:
@@ -382,6 +393,12 @@ class QuotaService:
 
                 res = await session.execute(stmt)
                 active_sessions = res.scalars().all()
+                # [2026-06-08] Codex
+                # CHANGE  : Filter stale sessions before sending CoA
+                # REASON  : Same as radius_coa_disconnect_oldest - prevent stale CoA to NAS.
+                # IMPACT  : Reduced CoA errors on NAS.
+                # REF     : CNIAP-DEV-CPU-OPT-2026-06-08
+                active_sessions = await filter_active_sessions_redis(username, active_sessions)
 
                 # [2026-05-06] Antigravity
                 # CHANGE  : Redis Fallback for session lookup
@@ -559,6 +576,7 @@ class QuotaService:
                         updated_by="system-quota",
                     )
                     await radius_coa_service.disconnect_user(session, username)
+
 
     async def reconcile_stale_sessions(
         self,

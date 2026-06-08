@@ -754,7 +754,7 @@ class WidgetDataService:
                     "severity": "warning",
                     "type": "Authentication",
                     "message": f"Failed login attempt for user: {auth.username}",
-                    "source": auth.client_ip or "Unknown",
+                    "source": auth.ip_address or "Unknown",
                     "timestamp": auth.attempted_at.isoformat()
                     if auth.attempted_at
                     else now.isoformat(),
