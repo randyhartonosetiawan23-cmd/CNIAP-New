@@ -15,8 +15,8 @@
 
 @import "tailwindcss";
 /* [2026-04-30 05:56] - Build Trigger */
-@source "../**/*.{js,ts,jsx,tsx}";
 @import "../styles/compat.css";
+@source "../**/*.{js,ts,jsx,tsx}";
 
 /* Manual preflight removed: Tailwind v4 handles this natively. */
 
