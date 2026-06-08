@@ -391,7 +391,7 @@ impl FlowAggregator {
 mod tests {
     use super::*;
 
-    fn make_flow(src: [u8; 4], dst: [u8; 4], proto: u8, bytes: u32, packets: u32) -> ParsedFlow {
+    fn make_flow(src: [u8; 4], dst: [u8; 4], proto: u8, bytes: u64, packets: u32) -> ParsedFlow {
         ParsedFlow {
             src_ip: Ipv4Addr::from(src),
             dst_ip: Ipv4Addr::from(dst),

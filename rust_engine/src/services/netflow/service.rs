@@ -351,7 +351,7 @@ impl NetflowService {
             dst_port: log.dst_port as u16,
             protocol: log.protocol as u8,
             packets: log.packet_count as u32,
-            bytes: log.byte_count as u32,
+            bytes: log.byte_count as u64,
             tcp_flags: log.tcp_flags as u8,
             timestamp: log.timestamp.timestamp() as u32,
             exporter: match source.ip() {

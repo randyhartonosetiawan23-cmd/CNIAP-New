@@ -190,6 +190,15 @@ export function NasRegistrationModal({
         const errors: Record<string, string> = {};
         if (!formData.nasname) errors.nasname = "IP/FQDN required";
         if (!formData.shortname) errors.shortname = "Identity required";
+        // [2026-06-08] Codex
+        // CHANGE  : Added client-side shortname character validation.
+        // REASON  : Backend rejects shortname with @, #, !, etc (alphanumeric + space . _ - only).
+        //           Without this check the submit silently fails — user sees a generic error.
+        // IMPACT  : NAS registration modal shortname field validation.
+        // REF     : NasBase.validate_shortname in backend/app/domains/radius/schemas/nas.py
+        else if (formData.shortname && !/^[a-zA-Z0-9 _.\-]+$/.test(formData.shortname)) {
+            errors.shortname = "Letters, numbers, spaces, dots, underscores, dashes only";
+        }
         if (!isEditing && !formData.secret) errors.secret = "Secret required";
         if (!formData.type) errors.type = "Vendor required";
 
@@ -227,7 +236,35 @@ export function NasRegistrationModal({
             await onSubmit(payload);
             if (!applyOnly) onClose();
         } catch (err: unknown) {
-            const error = err as Error;
+            // [2026-06-08] Codex
+            // CHANGE  : Parse 422 validation errors from backend and surface them
+            //           as field-specific errors instead of a generic message.
+            // REASON  : Backend returns {errors: [{loc: ["body", "fieldname"], msg: "..."}]}
+            //           on 422. Without this parsing the modal showed "Validation error"
+            //           with no indication of which field was wrong.
+            // IMPACT  : NAS registration and edit modal error visibility.
+            // REF     : NasBase validators in backend/app/domains/radius/schemas/nas.py
+            const error = err as Error & { status?: number; meta?: unknown };
+            if (error.status === 422 && error.meta) {
+                // Try to extract per-field errors from FastAPI validation response
+                try {
+                    type ValidationItem = { loc?: string[]; msg?: string };
+                    const meta = error.meta as { errors?: ValidationItem[] };
+                    if (meta.errors && Array.isArray(meta.errors)) {
+                        const newErrors: Record<string, string> = {};
+                        for (const item of meta.errors) {
+                            const field = item.loc?.at(-1) ?? '';
+                            const msg = item.msg?.replace('Value error, ', '') ?? 'Invalid value';
+                            if (field) newErrors[field] = msg;
+                        }
+                        if (Object.keys(newErrors).length > 0) {
+                            setFieldErrors(prev => ({ ...prev, ...newErrors }));
+                            setFormError('Please fix the highlighted fields above.');
+                            return;
+                        }
+                    }
+                } catch { /* fall through to generic message */ }
+            }
             setFormError(error.message || 'Operation failed');
         }
     };

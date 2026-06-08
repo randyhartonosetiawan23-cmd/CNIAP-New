@@ -70,8 +70,9 @@ use std::time::{Duration, Instant};
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
 pub struct AnomalyThresholds {
-    /// Maximum bytes for a single flow before flagging
-    pub max_flow_bytes: u32,
+    // --- existing fields (preserved) ---
+    /// Maximum bytes for a single flow before flagging (widened u32 -> u64, Req 7)
+    pub max_flow_bytes: u64,
     /// Maximum packets for a single flow before flagging
     pub max_flow_packets: u32,
     /// Suspicious high ports (above this are flagged for large flows)
@@ -84,18 +85,189 @@ pub struct AnomalyThresholds {
     pub z_score_threshold: f64,
     /// Seasonal deviation threshold (multiplier of predicted value, e.g., 3.0 = 300%)
     pub seasonal_deviation_threshold: f64,
+
+    // --- new: scan detection (Req 1, 2, 3) ---
+    /// Number of non-safe-port flows in scan_window that triggers ScanPattern (default: 10000)
+    pub scan_flow_threshold: usize,
+    /// Sliding window duration for scan counting (default: 300s)
+    pub scan_window: Duration,
+    /// Per-source cooldown after a ScanPattern fires (default: 600s)
+    pub scan_cooldown: Duration,
+    /// Destination ports excluded from scan counting (default: [80,443,53,8000,8080,8443])
+    pub scan_safe_ports: Vec<u16>,
+
+    // --- new: noise floors (Req 4, 5) ---
+    /// Minimum flow size (strictly greater) to raise RateBurstAnomaly (default: 10 MB)
+    pub rate_burst_min_bytes: u64,
+    /// Minimum flow size (strictly greater) to raise SeasonalAnomaly (default: 5 MB)
+    pub seasonal_min_bytes: u64,
+
+    // --- new: tracker pruning (Req 6) ---
+    /// Maximum age of a tracker entry before TTL pruning (default: 3600s)
+    pub tracker_ttl: Duration,
+    /// Maximum number of entries per tracker map (default: 50_000)
+    pub tracker_max_entries: usize,
+    /// Amortized prune sweep cadence in flows processed (default: 10_000)
+    pub prune_interval_flows: u64,
+
+    // --- new: severity mapping (Req 9) ---
+    /// Ratio to threshold that maps to severity 1 (default: 1.0)
+    pub severity_scale_base: f64,
+    /// Ratio multiplier per severity step (default: 2.0)
+    pub severity_scale_step: f64,
+
+    // --- new: dedup (Req 10) ---
+    /// Deduplication window; identical fingerprints within this window are suppressed (default: 300s)
+    pub dedup_window: Duration,
 }
 
 impl Default for AnomalyThresholds {
     fn default() -> Self {
         Self {
-            max_flow_bytes: 100_000_000, // 100 MB
+            // existing fields
+            max_flow_bytes: 100_000_000, // 100 MB (u64)
             max_flow_packets: 1_000_000, // 1M packets
             suspicious_port_threshold: 10000,
             safe_ports: vec![80, 443, 22, 53, 8080, 8443, 3306, 5432, 6379],
             suspicious_protocols: vec![47, 50, 51], // GRE, ESP, AH
             z_score_threshold: 3.0,                 // 3 Sigma rule
             seasonal_deviation_threshold: 3.0,      // Flag if >300% of expected seasonal traffic
+
+            // new: scan detection
+            scan_flow_threshold: 10_000,
+            scan_window: Duration::from_secs(300),
+            scan_cooldown: Duration::from_secs(600),
+            scan_safe_ports: vec![80, 443, 53, 8000, 8080, 8443],
+
+            // new: noise floors
+            rate_burst_min_bytes: 10_000_000, // 10 MB
+            seasonal_min_bytes: 5_000_000,    // 5 MB
+
+            // new: tracker pruning
+            tracker_ttl: Duration::from_secs(3600),
+            tracker_max_entries: 50_000,
+            prune_interval_flows: 10_000,
+
+            // new: severity mapping
+            severity_scale_base: 1.0,
+            severity_scale_step: 2.0,
+
+            // new: dedup
+            dedup_window: Duration::from_secs(300),
+        }
+    }
+}
+
+/// Parse an environment variable as type `T`, returning `default` (and logging a warning)
+/// when the variable is absent or cannot be parsed. Logs nothing on valid input.
+/// Requirement 8.3: log only when default is applied.
+fn parse_or_default<T>(name: &str, default: T) -> T
+where
+    T: std::str::FromStr + std::fmt::Display + Copy,
+{
+    match std::env::var(name) {
+        Ok(val) if !val.is_empty() => match val.parse::<T>() {
+            Ok(parsed) => parsed,
+            Err(_) => {
+                warn!("anomaly config: {name} invalid/missing, using default {default}");
+                default
+            }
+        },
+        _ => {
+            warn!("anomaly config: {name} invalid/missing, using default {default}");
+            default
+        }
+    }
+}
+
+/// Parse a comma-separated env var as `Vec<u16>`, returning `default` on missing/invalid.
+/// Logs a warning only when the default is applied (Req 8.3).
+fn parse_ports_or_default(name: &str, default: Vec<u16>) -> Vec<u16> {
+    match std::env::var(name) {
+        Ok(val) if !val.is_empty() => {
+            let parts: Vec<&str> = val.split(',').collect();
+            let parsed: Vec<u16> = parts
+                .iter()
+                .filter_map(|s| s.trim().parse::<u16>().ok())
+                .collect();
+            if parsed.len() == parts.len() {
+                parsed
+            } else {
+                let default_str: Vec<String> = default.iter().map(|p| p.to_string()).collect();
+                warn!(
+                    "anomaly config: {name} invalid/missing, using default {}",
+                    default_str.join(",")
+                );
+                default
+            }
+        }
+        _ => {
+            let default_str: Vec<String> = default.iter().map(|p| p.to_string()).collect();
+            warn!(
+                "anomaly config: {name} invalid/missing, using default {}",
+                default_str.join(",")
+            );
+            default
+        }
+    }
+}
+
+impl AnomalyThresholds {
+    /// Load thresholds from environment variables, applying documented defaults and
+    /// logging ONLY when a default is applied for a missing/invalid value (Req 8.3).
+    /// Mirrors the pattern in `Config::from_env` in `rust_engine/src/config.rs`.
+    pub fn from_env() -> Self {
+        Self {
+            // existing fields — env-configurable
+            max_flow_bytes: parse_or_default("ANOMALY_MAX_FLOW_BYTES", 100_000_000u64),
+            max_flow_packets: parse_or_default("ANOMALY_MAX_FLOW_PACKETS", 1_000_000u32),
+            suspicious_port_threshold: parse_or_default(
+                "ANOMALY_SUSPICIOUS_PORT_THRESHOLD",
+                10000u16,
+            ),
+            z_score_threshold: parse_or_default("ANOMALY_ZSCORE_THRESHOLD", 3.0f64),
+            seasonal_deviation_threshold: parse_or_default(
+                "ANOMALY_SEASONAL_DEVIATION_THRESHOLD",
+                3.0f64,
+            ),
+
+            // hardcoded defaults (no env var per spec — already in Default)
+            safe_ports: vec![80, 443, 22, 53, 8080, 8443, 3306, 5432, 6379],
+            suspicious_protocols: vec![47, 50, 51], // GRE, ESP, AH
+
+            // scan detection
+            scan_flow_threshold: parse_or_default("ANOMALY_SCAN_FLOW_THRESHOLD", 10_000usize),
+            scan_window: Duration::from_secs(parse_or_default("ANOMALY_SCAN_WINDOW_SECS", 300u64)),
+            scan_cooldown: Duration::from_secs(parse_or_default(
+                "ANOMALY_SCAN_COOLDOWN_SECS",
+                600u64,
+            )),
+            scan_safe_ports: parse_ports_or_default(
+                "ANOMALY_SCAN_SAFE_PORTS",
+                vec![80, 443, 53, 8000, 8080, 8443],
+            ),
+
+            // noise floors
+            rate_burst_min_bytes: parse_or_default(
+                "ANOMALY_RATE_BURST_MIN_BYTES",
+                10_000_000u64,
+            ),
+            seasonal_min_bytes: parse_or_default("ANOMALY_SEASONAL_MIN_BYTES", 5_000_000u64),
+
+            // tracker pruning
+            tracker_ttl: Duration::from_secs(parse_or_default("ANOMALY_TRACKER_TTL_SECS", 3600u64)),
+            tracker_max_entries: parse_or_default("ANOMALY_TRACKER_MAX_ENTRIES", 50_000usize),
+            prune_interval_flows: parse_or_default("ANOMALY_PRUNE_INTERVAL_FLOWS", 10_000u64),
+
+            // severity mapping
+            severity_scale_base: parse_or_default("ANOMALY_SEVERITY_SCALE_BASE", 1.0f64),
+            severity_scale_step: parse_or_default("ANOMALY_SEVERITY_SCALE_STEP", 2.0f64),
+
+            // dedup
+            dedup_window: Duration::from_secs(parse_or_default(
+                "ANOMALY_DEDUP_WINDOW_SECS",
+                300u64,
+            )),
         }
     }
 }
@@ -121,7 +293,7 @@ pub struct DetectedAnomaly {
     pub dst_ip: String,
     pub dst_port: u16,
     pub protocol: u8,
-    pub bytes: u32,
+    pub bytes: u64,
     pub packets: u32,
     pub severity: u8, // 1-5, 5 being most severe
     pub description: String,
@@ -639,7 +811,7 @@ mod tests {
     use super::*;
     use std::net::Ipv4Addr;
 
-    fn create_test_flow(bytes: u32, dst_port: u16, protocol: u8) -> ParsedFlow {
+    fn create_test_flow(bytes: u64, dst_port: u16, protocol: u8) -> ParsedFlow {
         ParsedFlow {
             src_ip: Ipv4Addr::new(192, 168, 1, 100),
             dst_ip: Ipv4Addr::new(8, 8, 8, 8),
@@ -647,7 +819,7 @@ mod tests {
             dst_port,
             protocol,
             bytes,
-            packets: bytes / 1500,
+            packets: (bytes / 1500) as u32,
             tcp_flags: 0,
             timestamp: 0,
             exporter: Ipv4Addr::new(10, 0, 0, 1),
@@ -837,5 +1009,397 @@ mod tests {
             scan_anomaly.unwrap().description.contains("connections"),
             "Description should mention connections count"
         );
+    }
+}
+
+/// Property 9: Config fallback resolution
+///
+/// For any environment value for a threshold setting, the resolved threshold
+/// equals the parsed value when the input is valid, and equals the documented
+/// default when the input is missing or invalid.
+///
+/// **Validates: Requirements 8.3**
+#[cfg(test)]
+mod property_tests_config_fallback {
+    use super::*;
+    use proptest::prelude::*;
+    use std::sync::Mutex;
+
+    /// Serialise all env-var tests to prevent cross-test interference.
+    /// Env vars are process-global; parallel tests that set different values
+    /// for the same key would race without this guard.
+    static ENV_MUTEX: Mutex<()> = Mutex::new(());
+
+    // ── helpers ───────────────────────────────────────────────────────────────
+
+    /// Remove a list of env vars.
+    /// SAFETY: tests hold `ENV_MUTEX`, serialising all env mutations so there
+    /// is no concurrent access to the environment from other test threads.
+    fn remove_env_vars(keys: &[&str]) {
+        for k in keys {
+            // SAFETY: guarded by ENV_MUTEX across all tests in this module.
+            unsafe { std::env::remove_var(k) };
+        }
+    }
+
+    // ── Property 9 — usize fields ────────────────────────────────────────────
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 100, ..ProptestConfig::default() })]
+
+        /// Valid ANOMALY_SCAN_FLOW_THRESHOLD → from_env() returns the parsed value.
+        #[test]
+        fn prop9_scan_flow_threshold_valid(v in 1usize..=1_000_000usize) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SCAN_FLOW_THRESHOLD", v.to_string());
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SCAN_FLOW_THRESHOLD");
+            prop_assert_eq!(t.scan_flow_threshold, v);
+        }
+
+        /// Valid ANOMALY_TRACKER_MAX_ENTRIES → from_env() returns the parsed value.
+        #[test]
+        fn prop9_tracker_max_entries_valid(v in 1usize..=500_000usize) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_TRACKER_MAX_ENTRIES", v.to_string());
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_TRACKER_MAX_ENTRIES");
+            prop_assert_eq!(t.tracker_max_entries, v);
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 100, ..ProptestConfig::default() })]
+
+        /// Valid ANOMALY_SCAN_WINDOW_SECS → from_env() returns Duration::from_secs(v).
+        #[test]
+        fn prop9_scan_window_valid(v in 1u64..=86400u64) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SCAN_WINDOW_SECS", v.to_string());
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SCAN_WINDOW_SECS");
+            prop_assert_eq!(t.scan_window, Duration::from_secs(v));
+        }
+
+        /// Valid ANOMALY_SCAN_COOLDOWN_SECS → from_env() returns Duration::from_secs(v).
+        #[test]
+        fn prop9_scan_cooldown_valid(v in 1u64..=86400u64) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SCAN_COOLDOWN_SECS", v.to_string());
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SCAN_COOLDOWN_SECS");
+            prop_assert_eq!(t.scan_cooldown, Duration::from_secs(v));
+        }
+
+        /// Valid ANOMALY_TRACKER_TTL_SECS → from_env() returns Duration::from_secs(v).
+        #[test]
+        fn prop9_tracker_ttl_valid(v in 1u64..=86400u64) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_TRACKER_TTL_SECS", v.to_string());
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_TRACKER_TTL_SECS");
+            prop_assert_eq!(t.tracker_ttl, Duration::from_secs(v));
+        }
+
+        /// Valid ANOMALY_DEDUP_WINDOW_SECS → from_env() returns Duration::from_secs(v).
+        #[test]
+        fn prop9_dedup_window_valid(v in 1u64..=86400u64) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_DEDUP_WINDOW_SECS", v.to_string());
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_DEDUP_WINDOW_SECS");
+            prop_assert_eq!(t.dedup_window, Duration::from_secs(v));
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 100, ..ProptestConfig::default() })]
+
+        /// Valid ANOMALY_RATE_BURST_MIN_BYTES → from_env() returns the parsed value.
+        #[test]
+        fn prop9_rate_burst_min_bytes_valid(v in 1u64..=100_000_000_000u64) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_RATE_BURST_MIN_BYTES", v.to_string());
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_RATE_BURST_MIN_BYTES");
+            prop_assert_eq!(t.rate_burst_min_bytes, v);
+        }
+
+        /// Valid ANOMALY_SEASONAL_MIN_BYTES → from_env() returns the parsed value.
+        #[test]
+        fn prop9_seasonal_min_bytes_valid(v in 1u64..=100_000_000_000u64) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SEASONAL_MIN_BYTES", v.to_string());
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SEASONAL_MIN_BYTES");
+            prop_assert_eq!(t.seasonal_min_bytes, v);
+        }
+
+        /// Valid ANOMALY_PRUNE_INTERVAL_FLOWS → from_env() returns the parsed value.
+        #[test]
+        fn prop9_prune_interval_flows_valid(v in 1u64..=1_000_000u64) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_PRUNE_INTERVAL_FLOWS", v.to_string());
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_PRUNE_INTERVAL_FLOWS");
+            prop_assert_eq!(t.prune_interval_flows, v);
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 100, ..ProptestConfig::default() })]
+
+        /// Valid ANOMALY_SEVERITY_SCALE_BASE → from_env() returns the parsed value.
+        /// Uses a representable f64 range that round-trips through Display/FromStr.
+        #[test]
+        fn prop9_severity_scale_base_valid(v in 0.01f64..=100.0f64) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            // Serialize via the same Display path that from_env reads back via parse::<f64>()
+            let s = v.to_string();
+            std::env::set_var("ANOMALY_SEVERITY_SCALE_BASE", &s);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SEVERITY_SCALE_BASE");
+            // Compare via the re-parsed value to avoid float representation mismatches
+            let expected: f64 = s.parse().unwrap();
+            prop_assert!((t.severity_scale_base - expected).abs() < f64::EPSILON * 1000.0,
+                "severity_scale_base mismatch: got {}, expected {}", t.severity_scale_base, expected);
+        }
+
+        /// Valid ANOMALY_SEVERITY_SCALE_STEP → from_env() returns the parsed value.
+        #[test]
+        fn prop9_severity_scale_step_valid(v in 1.01f64..=100.0f64) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            let s = v.to_string();
+            std::env::set_var("ANOMALY_SEVERITY_SCALE_STEP", &s);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SEVERITY_SCALE_STEP");
+            let expected: f64 = s.parse().unwrap();
+            prop_assert!((t.severity_scale_step - expected).abs() < f64::EPSILON * 1000.0,
+                "severity_scale_step mismatch: got {}, expected {}", t.severity_scale_step, expected);
+        }
+    }
+
+    // ── Property 9 — missing env var → documented default ────────────────────
+
+    #[test]
+    fn prop9_missing_env_vars_return_defaults() {
+        let _guard = ENV_MUTEX.lock().unwrap();
+        remove_env_vars(&[
+            "ANOMALY_SCAN_FLOW_THRESHOLD",
+            "ANOMALY_SCAN_WINDOW_SECS",
+            "ANOMALY_SCAN_COOLDOWN_SECS",
+            "ANOMALY_RATE_BURST_MIN_BYTES",
+            "ANOMALY_SEASONAL_MIN_BYTES",
+            "ANOMALY_TRACKER_TTL_SECS",
+            "ANOMALY_TRACKER_MAX_ENTRIES",
+            "ANOMALY_PRUNE_INTERVAL_FLOWS",
+            "ANOMALY_SEVERITY_SCALE_BASE",
+            "ANOMALY_SEVERITY_SCALE_STEP",
+            "ANOMALY_DEDUP_WINDOW_SECS",
+        ]);
+
+        let t = AnomalyThresholds::from_env();
+
+        assert_eq!(t.scan_flow_threshold, 10_000);
+        assert_eq!(t.scan_window, Duration::from_secs(300));
+        assert_eq!(t.scan_cooldown, Duration::from_secs(600));
+        assert_eq!(t.rate_burst_min_bytes, 10_000_000);
+        assert_eq!(t.seasonal_min_bytes, 5_000_000);
+        assert_eq!(t.tracker_ttl, Duration::from_secs(3600));
+        assert_eq!(t.tracker_max_entries, 50_000);
+        assert_eq!(t.prune_interval_flows, 10_000);
+        assert_eq!(t.severity_scale_base, 1.0);
+        assert_eq!(t.severity_scale_step, 2.0);
+        assert_eq!(t.dedup_window, Duration::from_secs(300));
+    }
+
+    // ── Property 9 — invalid env var → documented default ────────────────────
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 100, ..ProptestConfig::default() })]
+
+        /// Any non-numeric string for ANOMALY_SCAN_FLOW_THRESHOLD → default 10_000.
+        #[test]
+        fn prop9_invalid_scan_flow_threshold_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SCAN_FLOW_THRESHOLD", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SCAN_FLOW_THRESHOLD");
+            prop_assert_eq!(t.scan_flow_threshold, 10_000,
+                "Expected default 10_000 for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_SCAN_WINDOW_SECS → default 300s.
+        #[test]
+        fn prop9_invalid_scan_window_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SCAN_WINDOW_SECS", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SCAN_WINDOW_SECS");
+            prop_assert_eq!(t.scan_window, Duration::from_secs(300),
+                "Expected default 300s for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_SCAN_COOLDOWN_SECS → default 600s.
+        #[test]
+        fn prop9_invalid_scan_cooldown_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SCAN_COOLDOWN_SECS", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SCAN_COOLDOWN_SECS");
+            prop_assert_eq!(t.scan_cooldown, Duration::from_secs(600),
+                "Expected default 600s for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_RATE_BURST_MIN_BYTES → default 10_000_000.
+        #[test]
+        fn prop9_invalid_rate_burst_min_bytes_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_RATE_BURST_MIN_BYTES", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_RATE_BURST_MIN_BYTES");
+            prop_assert_eq!(t.rate_burst_min_bytes, 10_000_000,
+                "Expected default 10_000_000 for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_SEASONAL_MIN_BYTES → default 5_000_000.
+        #[test]
+        fn prop9_invalid_seasonal_min_bytes_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SEASONAL_MIN_BYTES", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SEASONAL_MIN_BYTES");
+            prop_assert_eq!(t.seasonal_min_bytes, 5_000_000,
+                "Expected default 5_000_000 for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_TRACKER_TTL_SECS → default 3600s.
+        #[test]
+        fn prop9_invalid_tracker_ttl_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_TRACKER_TTL_SECS", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_TRACKER_TTL_SECS");
+            prop_assert_eq!(t.tracker_ttl, Duration::from_secs(3600),
+                "Expected default 3600s for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_TRACKER_MAX_ENTRIES → default 50_000.
+        #[test]
+        fn prop9_invalid_tracker_max_entries_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_TRACKER_MAX_ENTRIES", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_TRACKER_MAX_ENTRIES");
+            prop_assert_eq!(t.tracker_max_entries, 50_000,
+                "Expected default 50_000 for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_PRUNE_INTERVAL_FLOWS → default 10_000.
+        #[test]
+        fn prop9_invalid_prune_interval_flows_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_PRUNE_INTERVAL_FLOWS", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_PRUNE_INTERVAL_FLOWS");
+            prop_assert_eq!(t.prune_interval_flows, 10_000,
+                "Expected default 10_000 for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_SEVERITY_SCALE_BASE → default 1.0.
+        #[test]
+        fn prop9_invalid_severity_scale_base_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SEVERITY_SCALE_BASE", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SEVERITY_SCALE_BASE");
+            prop_assert_eq!(t.severity_scale_base, 1.0,
+                "Expected default 1.0 for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_SEVERITY_SCALE_STEP → default 2.0.
+        #[test]
+        fn prop9_invalid_severity_scale_step_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_SEVERITY_SCALE_STEP", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_SEVERITY_SCALE_STEP");
+            prop_assert_eq!(t.severity_scale_step, 2.0,
+                "Expected default 2.0 for invalid input {:?}", bad);
+        }
+
+        /// Any non-numeric string for ANOMALY_DEDUP_WINDOW_SECS → default 300s.
+        #[test]
+        fn prop9_invalid_dedup_window_returns_default(
+            bad in "[a-zA-Z!@#][a-zA-Z0-9 _\\-]{0,30}"
+        ) {
+            let _guard = ENV_MUTEX.lock().unwrap();
+            std::env::set_var("ANOMALY_DEDUP_WINDOW_SECS", &bad);
+            let t = AnomalyThresholds::from_env();
+            std::env::remove_var("ANOMALY_DEDUP_WINDOW_SECS");
+            prop_assert_eq!(t.dedup_window, Duration::from_secs(300),
+                "Expected default 300s for invalid input {:?}", bad);
+        }
+    }
+
+    // ── Property 9 — empty string → documented default ───────────────────────
+
+    #[test]
+    fn prop9_empty_string_env_vars_return_defaults() {
+        let _guard = ENV_MUTEX.lock().unwrap();
+        let keys = [
+            "ANOMALY_SCAN_FLOW_THRESHOLD",
+            "ANOMALY_SCAN_WINDOW_SECS",
+            "ANOMALY_SCAN_COOLDOWN_SECS",
+            "ANOMALY_RATE_BURST_MIN_BYTES",
+            "ANOMALY_SEASONAL_MIN_BYTES",
+            "ANOMALY_TRACKER_TTL_SECS",
+            "ANOMALY_TRACKER_MAX_ENTRIES",
+            "ANOMALY_PRUNE_INTERVAL_FLOWS",
+            "ANOMALY_SEVERITY_SCALE_BASE",
+            "ANOMALY_SEVERITY_SCALE_STEP",
+            "ANOMALY_DEDUP_WINDOW_SECS",
+        ];
+        for k in keys {
+            std::env::set_var(k, "");
+        }
+
+        let t = AnomalyThresholds::from_env();
+
+        for k in keys {
+            std::env::remove_var(k);
+        }
+
+        assert_eq!(t.scan_flow_threshold, 10_000);
+        assert_eq!(t.scan_window, Duration::from_secs(300));
+        assert_eq!(t.scan_cooldown, Duration::from_secs(600));
+        assert_eq!(t.rate_burst_min_bytes, 10_000_000);
+        assert_eq!(t.seasonal_min_bytes, 5_000_000);
+        assert_eq!(t.tracker_ttl, Duration::from_secs(3600));
+        assert_eq!(t.tracker_max_entries, 50_000);
+        assert_eq!(t.prune_interval_flows, 10_000);
+        assert_eq!(t.severity_scale_base, 1.0);
+        assert_eq!(t.severity_scale_step, 2.0);
+        assert_eq!(t.dedup_window, Duration::from_secs(300));
     }
 }

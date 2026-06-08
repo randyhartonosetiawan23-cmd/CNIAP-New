@@ -352,7 +352,7 @@ impl SflowCollector {
                                                 dst_port,
                                                 protocol: ip_proto,
                                                 packets: 1,
-                                                bytes: frame_length,
+                                                bytes: frame_length as u64,
                                                 tcp_flags: 0,
                                                 timestamp: now_ts,
                                                 exporter: agent_ip,

@@ -185,6 +185,27 @@ export async function apiFetch<T>(
             requestId = errorData.meta.request_id;
           }
         }
+
+        // [2026-06-08] Codex
+        // CHANGE  : Normalise CNIAP 422 validation errors into errorMeta.errors so
+        //           callers can surface per-field error messages to the user.
+        // REASON  : CNIAP backend wraps validation details in meta.details[] (not root
+        //           errors[]). Without this, forms only see the generic "Validation Error".
+        // IMPACT  : NAS registration modal and any form that handles 422 responses.
+        // REF     : validation_exception_handler, NasBase validators in backend
+        if (response.status === 422) {
+          const metaObj = errorData?.meta as Record<string, unknown> | undefined;
+          const validationItems: unknown =
+            metaObj?.details ??      // CNIAP format: { meta: { details: [...] } }
+            errorData?.errors ??     // FastAPI default: { errors: [...] }
+            errorData?.detail;       // FastAPI simple array: { detail: [...] }
+          if (Array.isArray(validationItems) && validationItems.length > 0) {
+            const base = (typeof errorMeta === 'object' && errorMeta !== null)
+              ? (errorMeta as object)
+              : {};
+            errorMeta = { ...base, errors: validationItems };
+          }
+        }
       } catch {
         errorDetail = response.statusText || errorDetail;
       }

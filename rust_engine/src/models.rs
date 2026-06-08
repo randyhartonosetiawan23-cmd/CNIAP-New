@@ -22,7 +22,7 @@ pub struct ParsedFlow {
     pub dst_port: u16,
     pub protocol: u8,
     pub packets: u32,
-    pub bytes: u32,
+    pub bytes: u64,
     #[allow(dead_code)]
     pub tcp_flags: u8,
     pub timestamp: u32,
