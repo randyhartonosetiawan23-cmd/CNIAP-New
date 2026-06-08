@@ -32,6 +32,7 @@ from app.core.cache import cache
 from app.core.config import settings
 from app.core.db import get_async_session
 from app.core.rabbitmq import get_rabbitmq_ssl_context
+from app.core.websocket import broadcast_event
 
 logger = get_logger("radius.accounting_consumer")
 
@@ -44,6 +45,19 @@ class RadiusAccountingConsumer:
     - Auto-Disconnect oldest session upon Acct-Start (if limit exceeded)
     - Dynamic Bandwidth Split upon Acct-Start and Acct-Stop
     """
+
+    # [2026-06-08] Codex
+    # Lua script for atomic clamp-decrement on accounting.stop.
+    # Defined at class level to avoid re-creating the string on every event.
+    # Executes atomically in Redis — concurrent stop events are serialised,
+    # preventing the counter from going negative.
+    _LUA_CLAMP_DECR = (
+        "local cur = tonumber(redis.call('HGET', KEYS[1], KEYS[2])) or 0\n"
+        "if cur > 0 then\n"
+        "    return redis.call('HINCRBY', KEYS[1], KEYS[2], -1)\n"
+        "end\n"
+        "return cur\n"
+    )
 
     def __init__(self) -> None:
         self.url = settings.rabbitmq_url
@@ -236,17 +250,34 @@ class RadiusAccountingConsumer:
                     count=publisher_count,
                     routing_key=routing_key,
                 )
+                # Broadcast immediately for publisher-supplied counts too.
+                ws_payload: dict[str, Any] = {
+                    "nas_id": nas_id,
+                    "active_sessions": publisher_count,
+                    "source": "freeradius_accounting",
+                    "channel": "radius",
+                    "contract_version": "nas.telemetry.v1",
+                    "timestamp": now_iso,
+                }
+                await broadcast_event("metric.update", ws_payload, room="monitoring")
+                await broadcast_event("metric.update", ws_payload, room="dashboard")
                 return
 
-            # Otherwise use atomic increment / decrement.
+            # Atomic increment / decrement via Lua script.
+            # [2026-06-08] Codex
+            # CHANGE  : Replace read-check-decrement (TOCTOU) with a single Lua script.
+            # REASON  : Two concurrent accounting.stop events both reading count=1 would
+            #           each pass the `current > 0` guard and produce -1. Lua executes
+            #           atomically inside Redis so concurrent stop events are serialised.
+            # IMPACT  : NAS session counter correctness under burst stop events.
+            # REF     : NAS-SESSION-COUNT-GAP
             if routing_key == "accounting.start":
                 await cache.redis.hincrby(redis_key, "active_sessions", 1)
             elif routing_key == "accounting.stop":
-                # Clamp at zero — never go negative.
-                current_raw = await cache.redis.hget(redis_key, "active_sessions")
-                current = int(current_raw or 0)
-                if current > 0:
-                    await cache.redis.hincrby(redis_key, "active_sessions", -1)
+                # Lua: atomically decrement but clamp at 0.
+                await cache.redis.eval(
+                    self._LUA_CLAMP_DECR, 2, redis_key, "active_sessions"
+                )
 
             # Always refresh last_seen for start/stop/interim.
             await cache.redis.hset(redis_key, "last_seen", now_iso)
@@ -256,6 +287,26 @@ class RadiusAccountingConsumer:
                 nas_id=nas_id,
                 routing_key=routing_key,
             )
+
+            # [2026-06-08] Codex
+            # CHANGE  : Broadcast metric.update after updating Redis radius channel.
+            # REASON  : Without this broadcast the frontend only sees the new count on the
+            #           next REST poll (30–60s). Broadcasting allows the useWebSocket handler
+            #           to patch NasRow.active_sessions and setTelemetrySummary immediately.
+            # IMPACT  : NAS Active Sessions KPI card and per-row Sessions column real-time.
+            # REF     : NAS-SESSION-COUNT-GAP
+            new_count_raw = await cache.redis.hget(redis_key, "active_sessions")
+            new_count = int(new_count_raw or 0)
+            ws_payload: dict[str, Any] = {
+                "nas_id": nas_id,
+                "active_sessions": new_count,
+                "source": "freeradius_accounting",
+                "channel": "radius",
+                "contract_version": "nas.telemetry.v1",
+                "timestamp": now_iso,
+            }
+            await broadcast_event("metric.update", ws_payload, room="monitoring")
+            await broadcast_event("metric.update", ws_payload, room="dashboard")
         except Exception as e:
             # Non-critical path — never block policy evaluation.
             logger.warning(

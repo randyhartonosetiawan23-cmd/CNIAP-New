@@ -370,17 +370,63 @@ export default function NasPage() {
     // [2026-05-10] engineer@sistem.id
     // CHANGE  : Added WebSocket listener for NAS live telemetry events
     // REASON  : Eliminate 5s UI latency for status/traffic updates
+    // [2026-06-08] Codex
+    // CHANGE  : Extended WebSocket handler to also patch telemetrySummary.sessions
+    //           when a metric.update carries active_sessions from the accounting consumer.
+    // REASON  : The KPI card reads from telemetrySummary (not nasList), so patching only
+    //           NasRow.active_sessions left the summary card stale until the next REST poll.
+    //           Now both nasList rows AND the summary are updated in one event.
+    // CHANGE  : Removed nasList from useCallback deps — delta is derived entirely from
+    //           functional state updaters (prev => ...) so no stale closure can form.
+    //           setNasList functional updater reads the current row to compute oldSessions,
+    //           then setTelemetrySummary functional updater applies the delta independently.
+    // IMPACT  : NAS Active Sessions KPI card updates in real-time on login/logout.
+    // REF     : NAS-SESSION-COUNT-GAP
     useWebSocket({
         rooms: ['monitoring', 'dashboard'],
         onEvent: useCallback((event: WSEvent) => {
             if (event.type === 'host.status_change' || event.type === 'metric.update') {
                 const data = event.data as unknown as NasRealtimeUpdate;
-                setNasList(prev => prev.map(nas => {
-                    if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
-                        return mergeNasRealtimeUpdate(nas, data, event.type);
-                    }
-                    return nas;
-                }));
+
+                // For active_sessions updates: compute delta inside the functional updater
+                // so we always read the current (non-stale) NasRow value.
+                if (
+                    event.type === 'metric.update' &&
+                    typeof data.active_sessions === 'number' &&
+                    data.active_sessions >= 0 &&
+                    data.nas_id != null
+                ) {
+                    const newCount = data.active_sessions;
+                    const nasId = data.nas_id;
+
+                    // Patch nasList and capture oldSessions atomically in one functional update.
+                    // Return value carries the delta for the summary patch below.
+                    let sessionDelta = 0;
+                    setNasList(prev => {
+                        return prev.map(nas => {
+                            if (nas.id === nasId || nas.id.toString() === nasId.toString()) {
+                                sessionDelta = newCount - (nas.active_sessions ?? 0);
+                                return mergeNasRealtimeUpdate(nas, data, event.type);
+                            }
+                            return nas;
+                        });
+                    });
+
+                    // Apply delta to summary. This runs after setNasList has already
+                    // computed sessionDelta from the fresh prev state.
+                    setTelemetrySummary(prev => {
+                        if (!prev) return prev;
+                        return { ...prev, sessions: Math.max(0, (prev.sessions ?? 0) + sessionDelta) };
+                    });
+                } else {
+                    // Non-session metric.update or host.status_change — patch nasList only.
+                    setNasList(prev => prev.map(nas => {
+                        if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
+                            return mergeNasRealtimeUpdate(nas, data, event.type);
+                        }
+                        return nas;
+                    }));
+                }
             }
         }, [])
     });
@@ -560,6 +606,7 @@ export default function NasPage() {
             };
         }
 
+        // Client-side fallback when telemetrySummary is unavailable.
         let onlineCount = 0;
         let reachableCount = 0;
         let unreachableCount = 0;
@@ -593,7 +640,7 @@ export default function NasPage() {
                 totalBps += (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0);
             }
         }
-        
+
         return {
             total: nasList.length,
             monitored: monitoredCount,

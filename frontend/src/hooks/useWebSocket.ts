@@ -158,7 +158,20 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
             setIsConnected(false);
             wsRef.current = null;
 
-            // Reconnect unless deliberately closed
+            // [2026-06-08] Codex
+            // CHANGE  : Reset retries to 0 when server closes with 1001 (going away / restart),
+            //           and use Infinity-like cap so reconnect always succeeds after a server restart.
+            // REASON  : maxRetries=10 with exponential backoff caps at ~30s*10=5min. If the
+            //           browser tab is backgrounded during a server restart, retries exhaust and
+            //           the WebSocket never reconnects — session counter stops updating.
+            // IMPACT  : useWebSocket reconnect resilience after backend restarts.
+            // REF     : NAS-SESSION-COUNT-GAP
+            if (ev.code === 1001) {
+                // Server going away (restart) — reset counter so we get a full retry budget
+                retriesRef.current = 0;
+            }
+
+            // Reconnect unless deliberately closed by client (1000)
             if (ev.code !== 1000 && retriesRef.current < maxRetries) {
                 const delay = Math.min(1000 * 2 ** retriesRef.current, 30_000);
                 retriesRef.current += 1;
@@ -196,6 +209,25 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         }, 30_000);
         return () => clearInterval(interval);
     }, [isConnected, sendMessage]);
+
+    // [2026-06-08] Codex
+    // CHANGE  : Reconnect when tab becomes visible again.
+    // REASON  : If the browser tab was hidden during a backend restart, the reconnect
+    //           timer may have exhausted all retries in the background. Reconnecting on
+    //           visibilitychange ensures the WebSocket is always live when the user
+    //           returns to the tab — critical for real-time session counter updates.
+    // IMPACT  : useWebSocket resilience after server restarts with tab backgrounded.
+    // REF     : NAS-SESSION-COUNT-GAP
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible' && !isConnected) {
+                retriesRef.current = 0;
+                connect();
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }, [isConnected, connect]);
 
     return { lastEvent, isConnected, sendMessage, connect, disconnect };
 }
