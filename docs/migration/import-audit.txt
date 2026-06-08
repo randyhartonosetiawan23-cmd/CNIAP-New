@@ -1,0 +1,107 @@
+=== next/* IMPORTS ===
+frontend/src/app/apple-icon.tsx:1:import { ImageResponse } from 'next/og';
+frontend/src/app/auth/force-password-change/page.tsx:20:import Image from 'next/image';
+frontend/src/app/automation/templates/page.tsx:20:import dynamic from 'next/dynamic';
+frontend/src/app/billing/identities/[id]/page.tsx:102:                                    /* eslint-disable-next-line @next/next/no-img-element */
+frontend/src/app/billing/identities/[id]/page.tsx:12:import { useParams, useRouter } from 'next/navigation';
+frontend/src/app/billing/page.tsx:10:import { useRouter } from 'next/navigation';
+frontend/src/app/ClientRootLayout.tsx:19:import { usePathname } from "next/navigation";
+frontend/src/app/dashboard/showcase/page.tsx:10:import Link from 'next/link';
+frontend/src/app/icon.tsx:1:import { ImageResponse } from 'next/og';
+frontend/src/app/infrastructure/status/page.tsx:18:import Link from "next/link";
+frontend/src/app/ipam/page.tsx:14:import { useRouter } from "next/navigation";
+frontend/src/app/ipam/subnets/[id]/page.tsx:13:import { useParams, useRouter } from "next/navigation";
+frontend/src/app/ipam/subnets/new/page.tsx:10:import { useRouter } from "next/navigation";
+frontend/src/app/layout.tsx:14:import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+frontend/src/app/login/page.tsx:35:import Image from "next/image";
+frontend/src/app/network-map/page.tsx:9:import dynamic from 'next/dynamic';
+frontend/src/app/not-found.tsx:1:import Link from 'next/link';
+frontend/src/app/page.tsx:1:import { redirect } from 'next/navigation';
+frontend/src/app/portal/layout.tsx:6:import { Outfit } from "next/font/google";
+frontend/src/app/portal/page.tsx:20:import Link from "next/link";
+frontend/src/app/portal/register/page.tsx:10:import Link from "next/link";
+frontend/src/app/portal/reset/page.tsx:10:import { useSearchParams } from "next/navigation";
+frontend/src/app/portal/reset/page.tsx:9:import Link from "next/link";
+frontend/src/app/profile/page.tsx:343:                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+frontend/src/app/radius/guests/page.tsx:10:import { useRouter } from 'next/navigation';
+frontend/src/app/radius/nas/[id]/page.tsx:14:import { useParams, useRouter } from "next/navigation";
+frontend/src/app/radius/nas/page.tsx:42:import { useRouter, useSearchParams } from 'next/navigation';
+frontend/src/app/radius/page.tsx:4:import { useRouter, useSearchParams } from "next/navigation";
+frontend/src/app/radius/profiles/[name]/page.tsx:10:import { useParams, useRouter } from "next/navigation";
+frontend/src/app/radius/users/page.tsx:10:import { useRouter } from 'next/navigation';
+frontend/src/app/radius/users/[username]/page.tsx:10:import { useParams, useRouter } from "next/navigation";
+frontend/src/app/settings/general/page.tsx:12:import { useRouter } from "next/navigation";
+frontend/src/app/settings/general/page.tsx:240:                                // eslint-disable-next-line @next/next/no-img-element
+frontend/src/app/settings/page.tsx:35:import { useRouter } from "next/navigation";
+frontend/src/app/settings/password/page.tsx:17:import { useRouter } from "next/navigation";
+frontend/src/app/settings/system/page.tsx:26:import Link from "next/link";
+frontend/src/app/topology/page.tsx:19:import dynamic from 'next/dynamic';
+frontend/src/app/traffic/page.tsx:4:import { useSearchParams } from "next/navigation";
+frontend/src/components/charts/EnhancedCharts.tsx:1:import dynamic from 'next/dynamic';
+frontend/src/components/features/auth/AuthGuard.tsx:6:import { usePathname, useRouter } from 'next/navigation';
+frontend/src/components/features/automation/RollbackManager.tsx:11:import Link from 'next/link';
+frontend/src/components/features/map/NetworkMap.tsx:4:import dynamic from "next/dynamic";
+frontend/src/components/features/monitoring/TieredBreadcrumbs.tsx:5:import Link from "next/link";
+frontend/src/components/features/monitoring/TopConsumersWidget.tsx:14:import { useRouter } from "next/navigation";
+frontend/src/components/features/portal/PortalAuthShell.tsx:6:import Link from "next/link";
+frontend/src/components/layout/AppLogo.tsx:2:import Image from "next/image";
+frontend/src/components/layout/CommandMenu.tsx:12:import { useRouter } from "next/navigation";
+frontend/src/components/layout/PageHeader.tsx:11:import Link from 'next/link';
+frontend/src/components/layout/ScopeHeader.tsx:3:import { usePathname } from "next/navigation";
+frontend/src/components/layout/ScopeHeader.tsx:5:import Link from "next/link";
+frontend/src/components/layout/SidebarItem.tsx:17:import Link from "next/link";
+frontend/src/components/layout/Sidebar.tsx:10:import { usePathname, useSearchParams } from "next/navigation";
+frontend/src/components/ui/Avatar.tsx:4:import Image from "next/image"
+frontend/src/context/AuthContext.tsx:16:import { useRouter } from "next/navigation";
+frontend/src/context/WidgetRegistryContext.tsx:41:import dynamic from "next/dynamic";
+frontend/src/hooks/useWidgetAction.ts:5:import { useRouter } from 'next/navigation';
+frontend/src/test/setup.ts:11:// ─── Mock next/font ──────────────────────────────────────────────────────────
+frontend/src/test/setup.ts:12:vi.mock("next/font/google", () => ({
+frontend/src/test/setup.ts:4:// ─── Mock next/navigation ────────────────────────────────────────────────────
+frontend/src/test/setup.ts:5:vi.mock("next/navigation", () => ({
+
+=== next/navigation ===
+frontend/src/app/billing/identities/[id]/page.tsx:12:import { useParams, useRouter } from 'next/navigation';
+frontend/src/app/billing/page.tsx:10:import { useRouter } from 'next/navigation';
+frontend/src/app/ClientRootLayout.tsx:19:import { usePathname } from "next/navigation";
+frontend/src/app/ipam/page.tsx:14:import { useRouter } from "next/navigation";
+frontend/src/app/ipam/subnets/[id]/page.tsx:13:import { useParams, useRouter } from "next/navigation";
+frontend/src/app/ipam/subnets/new/page.tsx:10:import { useRouter } from "next/navigation";
+frontend/src/app/page.tsx:1:import { redirect } from 'next/navigation';
+frontend/src/app/portal/reset/page.tsx:10:import { useSearchParams } from "next/navigation";
+frontend/src/app/radius/guests/page.tsx:10:import { useRouter } from 'next/navigation';
+frontend/src/app/radius/nas/[id]/page.tsx:14:import { useParams, useRouter } from "next/navigation";
+frontend/src/app/radius/nas/page.tsx:42:import { useRouter, useSearchParams } from 'next/navigation';
+frontend/src/app/radius/page.tsx:4:import { useRouter, useSearchParams } from "next/navigation";
+frontend/src/app/radius/profiles/[name]/page.tsx:10:import { useParams, useRouter } from "next/navigation";
+frontend/src/app/radius/users/page.tsx:10:import { useRouter } from 'next/navigation';
+frontend/src/app/radius/users/[username]/page.tsx:10:import { useParams, useRouter } from "next/navigation";
+frontend/src/app/settings/general/page.tsx:12:import { useRouter } from "next/navigation";
+frontend/src/app/settings/page.tsx:35:import { useRouter } from "next/navigation";
+frontend/src/app/settings/password/page.tsx:17:import { useRouter } from "next/navigation";
+frontend/src/app/traffic/page.tsx:4:import { useSearchParams } from "next/navigation";
+frontend/src/components/features/auth/AuthGuard.tsx:6:import { usePathname, useRouter } from 'next/navigation';
+frontend/src/components/features/monitoring/TopConsumersWidget.tsx:14:import { useRouter } from "next/navigation";
+frontend/src/components/layout/CommandMenu.tsx:12:import { useRouter } from "next/navigation";
+frontend/src/components/layout/ScopeHeader.tsx:3:import { usePathname } from "next/navigation";
+frontend/src/components/layout/Sidebar.tsx:10:import { usePathname, useSearchParams } from "next/navigation";
+frontend/src/context/AuthContext.tsx:16:import { useRouter } from "next/navigation";
+frontend/src/hooks/useWidgetAction.ts:5:import { useRouter } from 'next/navigation';
+frontend/src/test/setup.ts:4:// ─── Mock next/navigation ────────────────────────────────────────────────────
+frontend/src/test/setup.ts:5:vi.mock("next/navigation", () => ({
+
+=== next/link ===
+frontend/src/app/dashboard/showcase/page.tsx:10:import Link from 'next/link';
+frontend/src/app/infrastructure/status/page.tsx:18:import Link from "next/link";
+frontend/src/app/not-found.tsx:1:import Link from 'next/link';
+frontend/src/app/portal/page.tsx:20:import Link from "next/link";
+frontend/src/app/portal/register/page.tsx:10:import Link from "next/link";
+frontend/src/app/portal/reset/page.tsx:9:import Link from "next/link";
+frontend/src/app/settings/system/page.tsx:26:import Link from "next/link";
+frontend/src/components/features/automation/RollbackManager.tsx:11:import Link from 'next/link';
+frontend/src/components/features/monitoring/TieredBreadcrumbs.tsx:5:import Link from "next/link";
+frontend/src/components/features/portal/PortalAuthShell.tsx:6:import Link from "next/link";
+frontend/src/components/layout/PageHeader.tsx:11:import Link from 'next/link';
+frontend/src/components/layout/ScopeHeader.tsx:5:import Link from "next/link";
+frontend/src/components/layout/SidebarItem.tsx:17:import Link from "next/link";
+=== DONE ===
