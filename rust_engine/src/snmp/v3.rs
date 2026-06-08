@@ -1,6 +1,6 @@
 use async_snmp::{
-    Auth, Client,
     v3::{AuthProtocol, PrivProtocol},
+    Auth, Client,
 };
 
 // [2026-05-16] CNIAP Enterprise - SNMP v3 Client implementation

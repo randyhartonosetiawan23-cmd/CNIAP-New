@@ -66,6 +66,10 @@
     if (!notice) return;
     notice.className = 'alert ' + (type === 'success' ? 'alert-success' : type === 'warning' ? 'alert-warning' : 'alert-danger');
     setText($('.alert-message', notice), message);
+    const iconEl = $('.alert-icon', notice);
+    if (iconEl) {
+      iconEl.textContent = type === 'success' ? '✓' : type === 'warning' ? 'i' : '!';
+    }
     notice.hidden = false;
   }
 
@@ -917,9 +921,19 @@
     updateRequiredStrength();
   }
 
+  // [DATE: 2026-06-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Hide .stat card element if the RouterOS variable is empty or not applicable.
+  // REASON  : Prevent showing empty dashboard slots (e.g. sisa waktu/kuota when unlimited).
+  // IMPACT  : Clean, modern, dynamic grid that only shows active parameters.
+  // REF     : none
   function initDataValues() {
     $$('[data-mt-value]').forEach(function (el) {
-      setText(el, decodeRouterValue(el.getAttribute('data-mt-value')));
+      const decoded = decodeRouterValue(el.getAttribute('data-mt-value'));
+      setText(el, decoded);
+      const parent = el.closest('.stat');
+      if (parent) {
+        parent.style.display = decoded ? '' : 'none';
+      }
     });
 
     const routerError = $('#routerError');

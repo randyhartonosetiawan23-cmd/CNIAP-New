@@ -91,6 +91,7 @@ impl NasIpCache {
     //           moves to lookup_addr's caller (a one-time IpAddr::from_str
     //           parse instead of a per-packet format!+insert).
     // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+    #[allow(dead_code)]
     pub fn lookup(&self, ip: &str) -> Option<i32> {
         match ip.parse::<IpAddr>() {
             Ok(addr) => self.lookup_addr(&addr),

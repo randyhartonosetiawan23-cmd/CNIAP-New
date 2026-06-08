@@ -317,7 +317,7 @@ pub async fn discover_interfaces(
     pool: &sqlx::PgPool,
     nas_id: i32,
 ) -> Result<Vec<DiscoveredInterface>, String> {
-    use async_snmp::{Client, oid};
+    use async_snmp::{oid, Client};
 
     let target = sqlx::query_as::<_, DiscoveryTarget>(
         r#"
@@ -528,8 +528,8 @@ fn discovery_value_u64(value: &async_snmp::Value) -> Option<u64> {
 
 fn async_snmp_auth_for_target(target: &NasTarget) -> async_snmp::Auth {
     use async_snmp::{
-        Auth,
         v3::{AuthProtocol, PrivProtocol},
+        Auth,
     };
 
     match target.snmp_version.to_ascii_lowercase().as_str() {
@@ -1082,10 +1082,18 @@ impl SnmpZeroCopyCodec {
     // APPROVAL    : Lead Systems Architect
     // REF         : none
     // ============================================================
-    pub fn decode_poller_response(buf: Bytes) -> HashMap<String, i64> {
+    fn decode_poller_response_inner(buf: Bytes) -> (Option<i32>, HashMap<String, i64>) {
         let mut results = HashMap::new();
+        // [2026-06-06] Codex
+        // CHANGE  : Capture request_id from the GetResponse PDU so callers can
+        //           match it against the request_id they sent.
+        // REASON  : Constant request_id (1002) across attempts and targets can
+        //           mis-map cross-target or stale responses to the wrong batch.
+        // IMPACT  : poll_single_target request_id validation; partial-sample detection.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        let mut captured_request_id: Option<i32> = None;
         if buf.len() < 20 {
-            return results;
+            return (captured_request_id, results);
         }
 
         // Helper closure to parse a BER TLV
@@ -1128,6 +1136,12 @@ impl SnmpZeroCopyCodec {
                             pos = next_pos;
                             // 4. Request ID (Integer, 0x02)
                             if let Some((0x02, len, next_pos)) = parse_tlv(&buf, pos) {
+                                // Capture request_id (4-byte big-endian) for response validation.
+                                if len == 4 && next_pos + 4 <= buf.len() {
+                                    let mut rid_bytes = [0u8; 4];
+                                    rid_bytes.copy_from_slice(&buf[next_pos..next_pos + 4]);
+                                    captured_request_id = Some(i32::from_be_bytes(rid_bytes));
+                                }
                                 pos = next_pos + len;
                                 // 5. Error Status (Integer, 0x02)
                                 if let Some((0x02, len, next_pos)) = parse_tlv(&buf, pos) {
@@ -1183,7 +1197,7 @@ impl SnmpZeroCopyCodec {
                                                     break;
                                                 }
                                             }
-                                            return results;
+                                            return (captured_request_id, results);
                                         }
                                     }
                                 }
@@ -1279,7 +1293,22 @@ impl SnmpZeroCopyCodec {
                 pos += 1;
             }
         }
+        (captured_request_id, results)
+    }
+
+    /// Backwards-compatible wrapper: returns only the varbind map.
+    /// Identical observable behaviour to the pre-refactor implementation.
+    pub fn decode_poller_response(buf: Bytes) -> HashMap<String, i64> {
+        let (_, results) = Self::decode_poller_response_inner(buf);
         results
+    }
+
+    /// Returns the request_id extracted from the GetResponse PDU and the
+    /// varbind map. Returns `None` when no parseable request_id is present
+    /// (malformed buffer, fallback flat scan path, or non-GetResponse PDU).
+    pub fn decode_poller_response_with_id(buf: Bytes) -> Option<(i32, HashMap<String, i64>)> {
+        let (id_opt, results) = Self::decode_poller_response_inner(buf);
+        id_opt.map(|id| (id, results))
     }
 
     pub fn decode_trap(buf: Bytes, src_ip: &str) -> Option<AssetHeartbeatMetrics> {
@@ -1313,7 +1342,7 @@ struct NasMetadata {
 
 // 2026-05-25 / Implement dynamic SNMP metadata discovery / Resolves static placeholder MAC/vendor/model from device via standard OIDs (sysDescr/ifPhysAddress) / rust_engine/src/snmp/mod.rs / none
 async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String> {
-    use async_snmp::{Auth, AuthProtocol, Client, PrivProtocol, oid};
+    use async_snmp::{oid, Auth, AuthProtocol, Client, PrivProtocol};
     use std::time::Duration;
 
     let auth = if target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3" {
@@ -1513,18 +1542,17 @@ impl SnmpInterfacePollerEngine {
         loop {
             ticker.tick().await;
 
-            let poll_targets = match load_interface_poll_targets(&pool, &self.credential_manager)
-                .await
-            {
-                Ok(targets) => targets,
-                Err(error) => {
-                    error!(
+            let poll_targets =
+                match load_interface_poll_targets(&pool, &self.credential_manager).await {
+                    Ok(targets) => targets,
+                    Err(error) => {
+                        error!(
                         "[snmp_interface_poller] Failed to load monitored interface targets: {}",
                         error
                     );
-                    continue;
-                },
-            };
+                        continue;
+                    },
+                };
 
             if poll_targets.is_empty() {
                 continue;
@@ -2196,6 +2224,19 @@ impl SnmpPollerEngine {
         // REF     : NAS-RUST-SNMP-STABILITY
         let mut snmp_error_reason: Option<String> = None;
 
+        // [2026-06-06] Codex
+        // CHANGE  : Track per-batch sample counters to surface partial polls as
+        //           a distinct telemetry_state ("degraded") rather than a binary
+        //           healthy/inactive outcome.
+        // REASON  : Two-state binary surface hides partial-success conditions
+        //           and misleads operators on data freshness.
+        // IMPACT  : poll_single_target v1/v2c branch, status_map, NATS payload.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        let mut batches_total: u32 = 0;
+        let mut batches_with_valid_response: u32 = 0;
+        let mut batches_with_numeric_sample: u32 = 0;
+        let mut saw_numeric_sample = false;
+
         let vendor_key = target.vendor.to_lowercase();
         let oid_catalog_cache_key = format!("snmp:oid_catalog:{}:{}", target.id, vendor_key);
         let generic_oid_catalog_cache_key = format!("snmp:oid_catalog:{}:generic", target.id);
@@ -2454,22 +2495,45 @@ impl SnmpPollerEngine {
                     // REF     : NAS-RUST-SNMP-STABILITY
                     match UdpSocket::bind("0.0.0.0:0").await {
                         Ok(socket) => {
-                            let mut saw_numeric_sample = false;
+                            // [2026-06-06] Codex
+                            // CHANGE  : Derive a unique request_id per (cycle, batch, attempt)
+                            //           so the recv-side can detect stale or cross-target
+                            //           responses via request_id mismatch.
+                            // REASON  : The previous code re-used constant 1002 for every
+                            //           request, allowing any in-flight response to be
+                            //           mis-mapped to the most recent batch/attempt.
+                            // IMPACT  : poll_single_target request_id validation contract.
+                            // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+                            let cycle_prefix: i32 = (std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .unwrap_or_default()
+                                .as_secs()
+                                as i32)
+                                & 0xFFFF;
 
                             for (batch_index, oid_batch) in
                                 oid_refs.chunks(SNMP_HEARTBEAT_OIDS_PER_REQUEST).enumerate()
                             {
+                                batches_total += 1;
+                                let mut batch_had_valid_response = false;
+                                let mut batch_had_numeric_sample = false;
                                 let batch_start = batch_index * SNMP_HEARTBEAT_OIDS_PER_REQUEST;
                                 let batch_clean_oids =
                                     &batch.clean_oids[batch_start..batch_start + oid_batch.len()];
-                                let payload = SnmpZeroCopyCodec::encode_get_request(
-                                    version_byte.unwrap_or(1),
-                                    &target.community,
-                                    1002,
-                                    oid_batch,
-                                );
+                                // payload is constructed inside the inner for-attempt loop
+                                // (see below) so each attempt carries a unique request_id.
 
                                 for attempt in 0..=request_retries {
+                                    let sent_request_id: i32 = cycle_prefix
+                                        .wrapping_mul(10_000)
+                                        .wrapping_add((batch_index as i32).wrapping_mul(100))
+                                        .wrapping_add(attempt as i32);
+                                    let payload = SnmpZeroCopyCodec::encode_get_request(
+                                        version_byte.unwrap_or(1),
+                                        &target.community,
+                                        sent_request_id,
+                                        oid_batch,
+                                    );
                                     let send_time = Instant::now();
                                     if let Err(e) = socket.send_to(&payload, target_addr).await {
                                         snmp_error_reason = Some("snmp_send_failed".to_string());
@@ -2490,14 +2554,58 @@ impl SnmpPollerEngine {
                                     )
                                     .await
                                     {
-                                        Ok(Ok((size, _))) => {
+                                        Ok(Ok((size, src_addr))) => {
+                                            // [2026-06-06] Codex
+                                            // CHANGE  : Validate the UDP source IP and the
+                                            //           request_id echoed by the agent before
+                                            //           accepting the response.
+                                            // REASON  : Constant 1002 + ephemeral port reuse
+                                            //           can deliver a stale or cross-target
+                                            //           response into the wrong batch.
+                                            // IMPACT  : poll_single_target correctness under
+                                            //           concurrent/retried polling.
+                                            // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+                                            if src_addr.ip() != target_addr.ip() {
+                                                snmp_error_reason =
+                                                    Some("snmp_response_src_mismatch".to_string());
+                                                crate::metrics::inc_snmp_poll_errors();
+                                                warn!(
+                                                    "[snmp_poller] response from unexpected source {} for target {} (sent req_id={})",
+                                                    src_addr.ip(), target.ip, sent_request_id
+                                                );
+                                                continue;
+                                            }
                                             snmp_poll_latency_ms =
                                                 send_time.elapsed().as_secs_f64() * 1000.0;
-                                            let raw_results =
-                                                SnmpZeroCopyCodec::decode_poller_response(
+                                            let parsed =
+                                                SnmpZeroCopyCodec::decode_poller_response_with_id(
                                                     Bytes::copy_from_slice(&resp_buf[..size]),
                                                 );
-                                            let mut batch_had_numeric_sample = false;
+                                            let (received_request_id, raw_results) = match parsed {
+                                                Some((id, results)) => (id, results),
+                                                None => {
+                                                    snmp_error_reason = Some(
+                                                        "snmp_response_unparseable".to_string(),
+                                                    );
+                                                    crate::metrics::inc_snmp_poll_errors();
+                                                    warn!(
+                                                        "[snmp_poller] response had no parseable request_id for {} (sent req_id={})",
+                                                        target.ip, sent_request_id
+                                                    );
+                                                    continue;
+                                                },
+                                            };
+                                            if received_request_id != sent_request_id {
+                                                snmp_error_reason =
+                                                    Some("snmp_response_id_mismatch".to_string());
+                                                crate::metrics::inc_snmp_poll_errors();
+                                                warn!(
+                                                    "[snmp_poller] response request_id mismatch for {}: sent={}, got={}",
+                                                    target.ip, sent_request_id, received_request_id
+                                                );
+                                                continue;
+                                            }
+                                            batch_had_valid_response = true;
 
                                             for (alias, val) in &raw_results {
                                                 if let Some(idx_str) = alias.strip_prefix("val_") {
@@ -2561,10 +2669,12 @@ impl SnmpPollerEngine {
                                         },
                                     }
                                 }
-                            }
-
-                            if saw_numeric_sample {
-                                snmp_error_reason = None;
+                                if batch_had_valid_response {
+                                    batches_with_valid_response += 1;
+                                }
+                                if batch_had_numeric_sample {
+                                    batches_with_numeric_sample += 1;
+                                }
                             }
                         },
                         Err(e) => {
@@ -2676,12 +2786,23 @@ impl SnmpPollerEngine {
         // REASON  : Failed or unmapped polls must surface as stale/inactive instead of healthy-looking fake telemetry.
         // IMPACT  : Rust SNMP Redis contract, queue publish gating, NAS UI freshness display.
         // REF     : NAS-RUST-SNMP-STABILITY
-        let snmp_active = !snmp_results.is_empty();
-        let snmp_reason = if snmp_active {
-            None
-        } else {
-            Some(snmp_error_reason.unwrap_or_else(|| "snmp_no_sample".to_string()))
-        };
+        // [2026-06-07] Codex
+        // CHANGE  : Derive a 3-state telemetry outcome while preserving the
+        //           non-batched SNMPv3 success path.
+        // REASON  : v1/v2c heartbeat requests now expose per-batch counters,
+        //           but SNMPv3 polling uses a separate client path. Treating
+        //           batches_total == 0 as inactive would mislabel successful
+        //           SNMPv3 samples as snmp_no_batches.
+        // IMPACT  : status_map telemetry_state, reason, NATS payload, link_status_up.
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        let (telemetry_state_str, reason_str) = derive_telemetry_state(
+            batches_total,
+            batches_with_numeric_sample,
+            batches_with_valid_response,
+            snmp_results.is_empty(),
+            snmp_error_reason,
+        );
+        let snmp_active = matches!(telemetry_state_str, "healthy" | "degraded");
         let poll_seen_at = chrono::Utc::now().to_rfc3339();
 
         let new_metrics = AssetHeartbeatMetrics {
@@ -2715,8 +2836,8 @@ impl SnmpPollerEngine {
             let status_map = serde_json::json!({
                 "status": if snmp_active { "online" } else { "snmp_unavailable" },
                 "is_snmp_active": snmp_active,
-                "telemetry_state": if snmp_active { "healthy" } else { "inactive" },
-                "reason": snmp_reason,
+                "telemetry_state": telemetry_state_str,
+                "reason": reason_str,
                 // [2026-05-25] Codex
                 // CHANGE  : Separate SNMP poll timing from the shared latency field.
                 // REASON  : ICMP remains the authoritative UI latency source; SNMP poll duration is diagnostic only.
@@ -2759,6 +2880,8 @@ impl SnmpPollerEngine {
                 "last_seen": poll_seen_at,
                 "timestamp": poll_seen_at,
                 "is_snmp_active": true,
+                "telemetry_state": telemetry_state_str,
+                "reason": reason_str,
                 "cpu_percent": cpu_dyn,
                 "memory_percent": mem_dyn,
                 "cpu_temperature": cpu_temp,
@@ -2979,6 +3102,52 @@ fn extract_oids(oid_field: &str) -> Vec<String> {
 // REASON  : Guarantee stability and code safety of the native SNMP subsystem as part of TDD standards.
 // IMPACT  : snmp/mod.rs
 // REF     : none
+
+// ---------------------------------------------------------------------------
+// [2026-06-07] Codex
+// CHANGE  : Extract the 3-state telemetry decision into a pure helper for
+//           unit testing.
+// REASON  : v1/v2c heartbeat requests now expose per-batch counters, but
+//           SNMPv3 polling uses a separate client path. Treating
+//           batches_total == 0 as inactive would mislabel successful
+//           SNMPv3 samples as snmp_no_batches.
+// IMPACT  : status_map telemetry_state, reason, NATS payload, link_status_up.
+// REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+// ---------------------------------------------------------------------------
+fn derive_telemetry_state(
+    batches_total: u32,
+    batches_with_numeric_sample: u32,
+    batches_with_valid_response: u32,
+    snmp_results_empty: bool,
+    snmp_error_reason: Option<String>,
+) -> (&'static str, String) {
+    if batches_total == 0 {
+        if snmp_results_empty {
+            (
+                "inactive",
+                snmp_error_reason.unwrap_or_else(|| "snmp_no_response".to_string()),
+            )
+        } else {
+            ("healthy", String::new())
+        }
+    } else if batches_with_numeric_sample == batches_total {
+        ("healthy", String::new())
+    } else if batches_with_numeric_sample > 0 {
+        (
+            "degraded",
+            format!(
+                "snmp_partial_sample:{}/{} valid={}",
+                batches_with_numeric_sample, batches_total, batches_with_valid_response
+            ),
+        )
+    } else {
+        (
+            "inactive",
+            snmp_error_reason.unwrap_or_else(|| "snmp_no_response".to_string()),
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3041,7 +3210,7 @@ mod tests {
         // Construct a mock BER buffer containing a Gauge32 value (0x42)
         // Format: [Type, Length, Big-Endian Bytes...]
         let mut raw_bytes = vec![0x42, 2, 0x05, 0x20]; // 0x0520 = 1312
-        // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
+                                                       // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
         raw_bytes.resize(25, 0x00);
         let results = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
         assert_eq!(results.get("val_0"), Some(&1312));
@@ -3059,6 +3228,57 @@ mod tests {
         let results = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
         assert_eq!(results.get("val_0"), Some(&1312));
         assert_eq!(results.get("val_1"), Some(&66051));
+    }
+
+    #[test]
+    fn test_decode_poller_response_with_id_positive() {
+        // Build a hand-rolled SNMPv2c GetResponse carrying request_id = 42.
+        //
+        //  30 1B                                  SEQUENCE, len 27
+        //    02 01 01                             INTEGER 1 (v2c)
+        //    04 06 70 75 62 6C 69 63              OCTET STRING "public"
+        //    a2 12                                GetResponse-PDU, len 18
+        //      02 04 00 00 00 2A                  INTEGER 42 (request_id)
+        //      02 01 00                           INTEGER 0 (error-status)
+        //      02 01 00                           INTEGER 0 (error-index)
+        //      30 0A                              SEQUENCE varbind-list, len 10
+        //        30 08                            SEQUENCE varbind, len 8
+        //          06 05 01 03 06 01 02            OID 1.3.6.1.2 (truncated for brevity)
+        //          02 01 2D                        INTEGER 45 (val_0)
+        let raw_bytes: Vec<u8> = vec![
+            0x30, 0x1B, 0x02, 0x01, 0x01, 0x04, 0x06, 0x70, 0x75, 0x62, 0x6C, 0x69, 0x63, 0xA2,
+            0x12, 0x02, 0x04, 0x00, 0x00, 0x00, 0x2A, 0x02, 0x01, 0x00, 0x02, 0x01, 0x00, 0x30,
+            0x0A, 0x30, 0x08, 0x06, 0x05, 0x01, 0x03, 0x06, 0x01, 0x02, 0x02, 0x01, 0x2D,
+        ];
+        let parsed =
+            SnmpZeroCopyCodec::decode_poller_response_with_id(Bytes::from(raw_bytes.clone()));
+        assert!(parsed.is_some(), "expected request_id to be captured");
+        let (req_id, results) = parsed.unwrap();
+        assert_eq!(req_id, 42);
+        assert_eq!(results.get("val_0"), Some(&45));
+
+        // Backwards-compat: the old wrapper must return the same varbind map.
+        let legacy = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
+        assert_eq!(legacy.get("val_0"), Some(&45));
+    }
+
+    #[test]
+    fn test_decode_poller_response_with_id_negative() {
+        // Buffer with no parseable GetResponse PDU; only fallback flat scan
+        // can match. This is the same shape used by the existing fallback test.
+        let mut raw_bytes = vec![0x42, 2, 0x05, 0x20]; // Gauge32 = 1312
+        raw_bytes.resize(25, 0x00);
+        let parsed = SnmpZeroCopyCodec::decode_poller_response_with_id(Bytes::from(raw_bytes));
+        assert!(
+            parsed.is_none(),
+            "fallback path must not fabricate a request_id"
+        );
+
+        // Old wrapper must still recover the value via the fallback scan.
+        let legacy = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(vec![
+            0x42, 2, 0x05, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ]));
+        assert_eq!(legacy.get("val_0"), Some(&1312));
     }
 
     #[test]
@@ -3116,5 +3336,52 @@ mod tests {
     #[test]
     fn test_compute_counter_delta_treats_low_previous_drop_as_reset() {
         assert_eq!(compute_counter_delta(120, 12, 32), None);
+    }
+
+    // ---- derive_telemetry_state (Phase 0.1) ----
+
+    #[test]
+    fn test_derive_telemetry_state_healthy_with_results_no_batches() {
+        // SNMPv3 non-batched success path: no per-batch counters, but results present.
+        let (state, reason) = derive_telemetry_state(0, 0, 0, false, None);
+        assert_eq!(state, "healthy");
+        assert_eq!(reason, "");
+    }
+
+    #[test]
+    fn test_derive_telemetry_state_inactive_no_batches_no_results_no_error() {
+        let (state, reason) = derive_telemetry_state(0, 0, 0, true, None);
+        assert_eq!(state, "inactive");
+        assert_eq!(reason, "snmp_no_response");
+    }
+
+    #[test]
+    fn test_derive_telemetry_state_inactive_no_batches_with_error() {
+        let (state, reason) =
+            derive_telemetry_state(0, 0, 0, true, Some("snmp_timeout".to_string()));
+        assert_eq!(state, "inactive");
+        assert_eq!(reason, "snmp_timeout");
+    }
+
+    #[test]
+    fn test_derive_telemetry_state_healthy_all_numeric() {
+        let (state, reason) = derive_telemetry_state(5, 5, 5, false, None);
+        assert_eq!(state, "healthy");
+        assert_eq!(reason, "");
+    }
+
+    #[test]
+    fn test_derive_telemetry_state_degraded_partial_numeric() {
+        let (state, reason) = derive_telemetry_state(5, 2, 4, false, None);
+        assert_eq!(state, "degraded");
+        assert_eq!(reason, "snmp_partial_sample:2/5 valid=4");
+    }
+
+    #[test]
+    fn test_derive_telemetry_state_inactive_zero_numeric_with_error() {
+        let (state, reason) =
+            derive_telemetry_state(5, 0, 0, false, Some("snmp_parse_failure".to_string()));
+        assert_eq!(state, "inactive");
+        assert_eq!(reason, "snmp_parse_failure");
     }
 }

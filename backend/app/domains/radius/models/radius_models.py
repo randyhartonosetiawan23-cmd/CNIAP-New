@@ -1011,9 +1011,14 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         back_populates="nas",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
+    # [2026-06-07] Codex
+    # CHANGE  : Prevent implicit loading of NAS interface time-series telemetry through the NAS ORM relationship.
+    # REASON  : Registry/detail NAS reads should not scan the nas_interface_telemetry hypertable; port telemetry endpoints query bounded samples explicitly.
+    # IMPACT  : Avoids accidental heavy TimescaleDB reads from generic NAS serialization while preserving explicit telemetry endpoints.
+    # REF     : NAS-REGISTRY-SYNC-RECOVERY
     interface_telemetry: list[NasInterfaceTelemetry] = Relationship(
         back_populates="nas",
-        sa_relationship_kwargs={"lazy": "selectin"},
+        sa_relationship_kwargs={"lazy": "noload"},
     )
 
     # --- VALIDATORS ---

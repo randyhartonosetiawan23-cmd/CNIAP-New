@@ -11,12 +11,12 @@
 //! - Never trust message source claims without verification
 //! - Rate limiting on incoming requests
 
-use actix_web::{Error, FromRequest, HttpRequest, dev::Payload};
+use actix_web::{dev::Payload, Error, FromRequest, HttpRequest};
 use rustls::server::WebPkiClientVerifier;
 use rustls::{RootCertStore, ServerConfig};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
-use std::future::{Ready, ready};
+use std::future::{ready, Ready};
 use std::io::BufReader;
 use std::path::Path;
 use tracing::{info, warn};
@@ -135,19 +135,18 @@ impl FromRequest for ApiKeyGuard {
         // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
         let expected_key = crate::config::Config::global().internal_api_key.as_deref();
 
-        // Collect headers into HashMap
-        let headers: std::collections::HashMap<String, String> = req
-            .headers()
-            .iter()
-            .map(|(k, v)| {
-                (
-                    k.as_str().to_lowercase(),
-                    v.to_str().unwrap_or("").to_string(),
-                )
-            })
-            .collect();
-
-        if check_api_key(&headers, expected_key.as_deref()) {
+        // [2026-06-06] Codex
+        // CHANGE  : Read the `x-api-key` header directly from actix's HeaderMap
+        //           instead of building a per-request HashMap<String, String>.
+        // REASON  : The previous code allocated N header-name lowercase Strings
+        //           and N header-value Strings, then built a HashMap with N
+        //           entries, just to do a single lookup. Protected endpoints
+        //           sit on the hot path; the allocation cost is unnecessary.
+        // IMPACT  : 0 allocations on the auth path; behaviour identical
+        //           (permissive if expected is None; constant-time XOR compare
+        //           otherwise).
+        // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+        if check_api_key_header(req.headers(), expected_key.as_deref()) {
             ready(Ok(ApiKeyGuard))
         } else {
             warn!("[security] Unauthorized access attempt to {}", req.path());
@@ -215,36 +214,44 @@ pub fn validate_envelope<T: for<'de> Deserialize<'de>>(
     Ok((message_id, typed_payload))
 }
 
-/// [ZERO TRUST] Constant-time API Key validation
-pub fn check_api_key(
-    headers: &std::collections::HashMap<String, String>,
+/// [ZERO TRUST] Constant-time API Key validation against actix's HeaderMap.
+///
+/// Performs a single direct lookup of the `x-api-key` header (case-insensitive
+/// via HeaderMap's internals) and a constant-time byte XOR comparison. No
+/// intermediate HashMap, no per-header lowercase allocation, no per-header
+/// String allocation.
+///
+/// Semantics:
+///   - If `expected` is `None`, returns `true` (dev-mode convenience; the
+///     caller is responsible for logging a warning that auth is disabled).
+///   - If `expected` is `Some`, returns `true` iff the `x-api-key` header is
+///     present and its bytes match `expected` exactly (constant-time).
+pub fn check_api_key_header(
+    headers: &actix_web::http::header::HeaderMap,
     expected: Option<&str>,
 ) -> bool {
     let Some(expected_key) = expected else {
-        // If internal key is not configured, we might deny everything OR allow everything
-        // For secure default, we allow ONLY if explicitly decided.
-        // But here, if no key set, we assume dev mode or disabled auth (warn about this)
         return true;
     };
 
-    let received_key = headers.get("x-api-key").map(|s| s.as_str());
+    let Some(received_value) = headers.get("x-api-key") else {
+        return false;
+    };
 
-    match received_key {
-        Some(k) => {
-            // Constant time compare
-            let k_bytes = k.as_bytes();
-            let e_bytes = expected_key.as_bytes();
-            if k_bytes.len() != e_bytes.len() {
-                return false;
-            }
-            let mut diff = 0;
-            for (i, &b) in k_bytes.iter().enumerate() {
-                diff |= b ^ e_bytes[i];
-            }
-            diff == 0
-        },
-        None => false,
+    let Ok(received_key) = received_value.to_str() else {
+        return false;
+    };
+
+    let k_bytes = received_key.as_bytes();
+    let e_bytes = expected_key.as_bytes();
+    if k_bytes.len() != e_bytes.len() {
+        return false;
     }
+    let mut diff: u8 = 0;
+    for (i, &b) in k_bytes.iter().enumerate() {
+        diff |= b ^ e_bytes[i];
+    }
+    diff == 0
 }
 
 /// Control message commands
@@ -676,35 +683,47 @@ mod tests {
         assert!(matches!(result, Err(ValidationResult::InvalidSource(_))));
     }
 
-    #[test]
-    fn test_check_api_key_valid() {
-        let mut headers = std::collections::HashMap::new();
-        headers.insert("x-api-key".to_string(), "supersecret123".to_string());
-
-        assert!(check_api_key(&headers, Some("supersecret123")));
+    /// Helper: build a HeaderMap with a single `x-api-key` entry.
+    fn header_with_key(value: &'static str) -> actix_web::http::header::HeaderMap {
+        let mut headers = actix_web::http::header::HeaderMap::new();
+        headers.insert(
+            actix_web::http::header::HeaderName::from_static("x-api-key"),
+            actix_web::http::header::HeaderValue::from_static(value),
+        );
+        headers
     }
 
     #[test]
-    fn test_check_api_key_invalid() {
-        let mut headers = std::collections::HashMap::new();
-        headers.insert("x-api-key".to_string(), "wrongkey".to_string());
-
-        assert!(!check_api_key(&headers, Some("supersecret123")));
+    fn test_check_api_key_header_valid() {
+        let headers = header_with_key("supersecret123");
+        assert!(check_api_key_header(&headers, Some("supersecret123")));
     }
 
     #[test]
-    fn test_check_api_key_missing_key() {
-        let headers = std::collections::HashMap::new();
-        assert!(!check_api_key(&headers, Some("supersecret123")));
+    fn test_check_api_key_header_invalid() {
+        let headers = header_with_key("wrongkey");
+        assert!(!check_api_key_header(&headers, Some("supersecret123")));
     }
 
     #[test]
-    fn test_check_api_key_not_configured() {
-        let mut headers = std::collections::HashMap::new();
-        headers.insert("x-api-key".to_string(), "wrongkey".to_string());
+    fn test_check_api_key_header_missing_key() {
+        let headers = actix_web::http::header::HeaderMap::new();
+        assert!(!check_api_key_header(&headers, Some("supersecret123")));
+    }
 
-        // If config is None, we allow (or maybe log warning in real code)
-        // Implementation says "return true" if expected is None
-        assert!(check_api_key(&headers, None));
+    #[test]
+    fn test_check_api_key_header_not_configured() {
+        // If config is None, we allow (dev-mode convenience; the caller is
+        // responsible for logging a warning that auth is disabled).
+        let headers = header_with_key("wrongkey");
+        assert!(check_api_key_header(&headers, None));
+    }
+
+    #[test]
+    fn test_check_api_key_header_length_mismatch() {
+        // Different-length keys must short-circuit to false without leaking
+        // any byte-level comparison timing.
+        let headers = header_with_key("short");
+        assert!(!check_api_key_header(&headers, Some("muchlongerkey")));
     }
 }

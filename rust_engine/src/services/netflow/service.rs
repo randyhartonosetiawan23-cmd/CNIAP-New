@@ -24,7 +24,7 @@ use netflow_parser::variable_versions::field_value::{DataNumber, FieldValue};
 use netflow_parser::variable_versions::ipfix::lookup::{IANAIPFixField, IPFixField};
 use netflow_parser::variable_versions::ttl::TtlConfig;
 use netflow_parser::{NetflowPacket, NetflowParser, V9Field};
-use sqlx::{PgPool, QueryBuilder, query_builder::Separated};
+use sqlx::{query_builder::Separated, PgPool, QueryBuilder};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;

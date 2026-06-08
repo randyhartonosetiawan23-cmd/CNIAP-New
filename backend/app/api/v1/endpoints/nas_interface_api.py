@@ -7,6 +7,7 @@ REF     : NAS-PERF-OPTIMIZATION
 
 import json
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -358,7 +359,24 @@ async def get_nas_port_stats(
         # REASON  : Redis now owns the realtime live view, while TimescaleDB remains the historical source of truth.
         # IMPACT  : Backend port stats latency and DB pressure.
         # REF     : docs/architecture/inter_service_contracts.md
-        batch_query = text("""
+        # [2026-06-07] Codex - OPT-6
+        # CHANGE  : Added 5s TTL Redis cache for the TimescaleDB fallback result.
+        # REASON  : Fallback was hit 5799x/period (86ms mean = ~500s CPU on DEV). Multiple
+        #          concurrent requests for the same NAS within 5s now share one TimescaleDB read.
+        # IMPACT  : Backend port stats latency, DB pressure on nas_interface_telemetry hypertable.
+        # REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+        fallback_cache_key = f"cniap:nas_tel_fb:{nas_id}"
+        cached_payload = await cache.get(fallback_cache_key) if cache.redis else None
+        if cached_payload:
+            tel_map = {
+                int(k): SimpleNamespace(
+                    timestamp=datetime.fromisoformat(v["timestamp"]) if v.get("timestamp") else None,
+                    **{kk: vv for kk, vv in v.items() if kk != "timestamp"},
+                )
+                for k, v in cached_payload.items()
+            }
+        else:
+            batch_query = text("""
             SELECT DISTINCT ON (interface_index)
                 interface_index,
                 throughput_in_bps,
@@ -378,12 +396,22 @@ async def get_nas_port_stats(
             ORDER BY interface_index, timestamp DESC
         """).bindparams(bindparam("indices", expanding=True))
 
-        telemetry_result = await session.execute(
-            batch_query,
-            {"nas_id": nas_id, "indices": tuple(missing_iface_indices)},
-        )
-        telemetry_rows = telemetry_result.fetchall()
-        tel_map = {row.interface_index: row for row in telemetry_rows}
+            telemetry_result = await session.execute(
+                batch_query,
+                {"nas_id": nas_id, "indices": tuple(missing_iface_indices)},
+            )
+            telemetry_rows = telemetry_result.fetchall()
+            tel_map = {row.interface_index: row for row in telemetry_rows}
+            # [2026-06-07] OPT-6: cache the result for 5s
+            if cache.redis and telemetry_rows:
+                cache_payload = {
+                    row.interface_index: {
+                        **{k: v for k, v in row._asdict().items() if k != "timestamp"},
+                        "timestamp": row.timestamp.isoformat() if row.timestamp else None,
+                    }
+                    for row in telemetry_rows
+                }
+                await cache.set(fallback_cache_key, cache_payload, ttl=5)
 
     for interface in interfaces:
         redis_metric = redis_metrics.get(interface.interface_index)

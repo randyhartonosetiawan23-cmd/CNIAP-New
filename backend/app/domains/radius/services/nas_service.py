@@ -8,11 +8,13 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import bindparam, func, or_, text
 from sqlalchemy.exc import SQLAlchemyError as SAError
+from sqlalchemy.orm import noload
 from sqlmodel import select
 from structlog import get_logger
 
 from app.core.cache import cache
 from app.core.config import settings
+from app.db.session import AsyncSessionLocal
 from app.domains.observability.models.monitoring_model import DeviceStatus
 from app.domains.observability.services.zabbix_rpc_service import zabbix_rpc_service
 from app.domains.radius.models.radius_models import Nas
@@ -164,6 +166,19 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             .outerjoin(DeviceStatus, Nas.id == DeviceStatus.nas_id)
             .outerjoin(Site, Nas.site_id == Site.id)
             .outerjoin(Rack, Nas.rack_id == Rack.id)
+            # [2026-06-07] Codex
+            # CHANGE  : Disable ORM relationship loading for NAS registry list.
+            # REASON  : Registry sync should not load per-interface Timescale telemetry rows; live metrics are overlaid from Rust/Redis and bounded channel probes.
+            # IMPACT  : NAS list latency and database pressure; detail/port telemetry endpoints remain responsible for relationship-level data.
+            # REF     : NAS-REGISTRY-SYNC-RECOVERY
+            .options(
+                noload(Nas.site),
+                noload(Nas.rack),
+                noload(Nas.room),
+                noload(Nas.endpoints),
+                noload(Nas.interface_monitors),
+                noload(Nas.interface_telemetry),
+            )
             .where(Nas.is_deleted.is_(False))
             .offset(skip)
             .limit(limit)
@@ -584,30 +599,39 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         nas_names = tuple(nas.nasname for nas in nas_items)
         flow_seen: dict[int, datetime] = {}
         dns_seen: dict[str, datetime] = {}
+        flow_probe_cutoff = datetime.now(UTC) - timedelta(minutes=30)
+        dns_probe_cutoff = datetime.now(UTC) - timedelta(hours=2)
 
         if not nas_ids:
             return
 
-        # [2026-05-26] Codex
-        # CHANGE  : Wrap flow/DNS telemetry queries in nested transactions (savepoints) and remove slow ::text cast.
-        # REASON  : Prevent telemetry timeouts/database query failures from polluting/invalidating the main session transaction (fixing PendingRollbackError and subsequent greenlet_spawn error on write operations).
-        # IMPACT  : Accurate NAS write transactions, zero telemetry-induced save/update failures.
-        # REF     : NAS-TELEMETRY-TX-ISOLATION
+        # [2026-06-07] Codex
+        # CHANGE  : Move optional flow/DNS telemetry lookups to isolated short-timeout sessions.
+        # REASON  : NAS registry sync must not wait on slow Timescale telemetry aggregates or leave the request session in PendingRollbackError.
+        # IMPACT  : NAS list/detail returns registry data promptly; flow/dns channels degrade to no sample when optional telemetry queries time out.
+        # REF     : NAS-REGISTRY-SYNC-RECOVERY
+        # [2026-06-08] Codex
+        # CHANGE  : Bound flow channel probing to recent latest-sample lookups instead of a 7-day MAX aggregate.
+        # REASON  : Channel freshness only needs minutes-scale evidence; scanning compressed 7-day flow chunks caused registry sync timeouts despite the device/time index.
+        # IMPACT  : NAS registry flow channel becomes fast and intentionally reports no sample when only old flow data exists.
+        # REF     : NAS-REGISTRY-SYNC-RECOVERY
         try:
-            async with session.begin_nested():
+            async with AsyncSessionLocal() as telemetry_session:
+                await telemetry_session.execute(text("SET LOCAL statement_timeout = '1500ms'"))
                 flow_rows = (
-                    await session.execute(
+                    await telemetry_session.execute(
                         text("""
-                            SELECT device_id, MAX(time) AS last_seen
+                            SELECT DISTINCT ON (device_id) device_id, time AS last_seen
                             FROM flow_stats_1min
                             WHERE device_id IN :nas_ids
-                              AND time > NOW() - INTERVAL '7 days'
-                            GROUP BY device_id
+                              AND time >= :cutoff
+                            ORDER BY device_id, time DESC
                         """).bindparams(bindparam("nas_ids", expanding=True)),
-                        {"nas_ids": nas_ids},
+                        {"nas_ids": nas_ids, "cutoff": flow_probe_cutoff},
                     )
                 ).mappings().all()
                 flow_seen = {int(row["device_id"]): row["last_seen"] for row in flow_rows}
+                await telemetry_session.commit()
         except Exception as e:
             logger.warning(
                 "nas.telemetry_channels.flow_query_failed",
@@ -616,20 +640,22 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             )
 
         try:
-            async with session.begin_nested():
+            async with AsyncSessionLocal() as telemetry_session:
+                await telemetry_session.execute(text("SET LOCAL statement_timeout = '1500ms'"))
                 dns_rows = (
-                    await session.execute(
+                    await telemetry_session.execute(
                         text("""
-                            SELECT nas_ip, MAX(timestamp) AS last_seen
+                            SELECT DISTINCT ON (nas_ip) nas_ip, timestamp AS last_seen
                             FROM traffic_dns_logs
                             WHERE nas_ip IN :nas_names
-                              AND timestamp > NOW() - INTERVAL '7 days'
-                            GROUP BY nas_ip
+                              AND timestamp >= :cutoff
+                            ORDER BY nas_ip, timestamp DESC
                         """).bindparams(bindparam("nas_names", expanding=True)),
-                        {"nas_names": nas_names},
+                        {"nas_names": nas_names, "cutoff": dns_probe_cutoff},
                     )
                 ).mappings().all()
                 dns_seen = {str(row["nas_ip"]): row["last_seen"] for row in dns_rows}
+                await telemetry_session.commit()
         except Exception as e:
             logger.warning(
                 "nas.telemetry_channels.dns_query_failed",

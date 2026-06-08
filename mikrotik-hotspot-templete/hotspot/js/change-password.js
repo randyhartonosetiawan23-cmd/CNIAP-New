@@ -61,6 +61,10 @@
     if (!notice) return;
     notice.className = 'alert ' + (type === 'success' ? 'alert-success' : type === 'warning' ? 'alert-warning' : 'alert-danger');
     setText($('.alert-message', notice), message);
+    const iconEl = $('.alert-icon', notice);
+    if (iconEl) {
+      iconEl.textContent = type === 'success' ? '✓' : type === 'warning' ? 'i' : '!';
+    }
     notice.hidden = false;
   }
 

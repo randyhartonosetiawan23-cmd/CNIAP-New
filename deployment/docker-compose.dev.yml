@@ -83,13 +83,11 @@ services:
     environment:
       TZ: ${TZ:-Asia/Makassar}
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
-      # [STORAGE OPTIMIZATION] Dynamic Profiling (SSD vs HDD)
-      # Controlled via variables in infrastructure.env
-      POSTGRES_SHARED_BUFFERS: ${POSTGRES_SHARED_BUFFERS:-256MB}
-      POSTGRES_EFFECTIVE_CACHE_SIZE: ${POSTGRES_EFFECTIVE_CACHE_SIZE:-768MB}
-      POSTGRES_RANDOM_PAGE_COST: ${POSTGRES_RANDOM_PAGE_COST:-1.1}
-      POSTGRES_EFFECTIVE_IO_CONCURRENCY: ${POSTGRES_EFFECTIVE_IO_CONCURRENCY:-200}
-      POSTGRES_WORK_MEM: ${POSTGRES_WORK_MEM:-16MB}
+      # [STORAGE OPTIMIZATION] Postgres tuning authoritative in `command:` below.
+      # POSTGRES_* env vars removed 2026-06-07 (were dead code: ${VAR:-default}
+      # never reached postgres because command: passes -c args directly).
+      # [2026-06-07] Codex (per user: "DEV = PROD, harus versi optimal")
+      # REF: CNIAP-DEV-SERVICE-AUDIT-2026-06-06
     # [PERF 2026-05-19] Optimized for 4-core CPU + HDD + 32GB RAM (3000-4000 devices)
     # Tuning priorities:
     # 1. HDD-friendly random_page_cost (increase from 2.5 to 4.0 for single mechanical HDD)
@@ -138,6 +136,13 @@ services:
       POOL_MODE: transaction
       MAX_CLIENT_CONN: 1000
       DEFAULT_POOL_SIZE: 50
+      # [2026-06-07] Codex - OPT-4c
+      # CHANGE  : Added MIN_POOL_SIZE: 3.
+      # REASON  : Pre-warm 3 server conns to postgres at pgbouncer startup. Mirrors OPT-4a (Rust .min_connections).
+      #          Without this, Backend cold-start queries stall on first SCRAM+SSL+pgbouncer roundtrip.
+      # IMPACT  : 3/400 = 0.75% of postgres conns always warm. Faster Backend startup. Negligible overhead.
+      # REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
+      MIN_POOL_SIZE: "3"
       # [2026-05-18] engineer@sistem.id
       # CHANGE  : Enabled client-side and server-side SSL/TLS.
       # REASON  : Dev-Prod secure parity, enforcing Zero Trust network encryption.
