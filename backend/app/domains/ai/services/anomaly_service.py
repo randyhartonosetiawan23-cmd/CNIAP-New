@@ -272,7 +272,21 @@ class AnomalyDetectionService:
         time_context: Any,
         session: AsyncSession | None = None,
     ) -> list[AnomalyEvent]:
-        """Analyze real data from Rust engine for anomalies."""
+        """Analyze real data from Rust engine for anomalies.
+
+        READ-ONLY path: this method builds ``AnomalyEvent`` *schema* objects
+        (``app.domains.ai.schemas``) for live security-posture display only.
+        It does NOT create or persist any ``AnomalyEvent`` ORM/DB rows.
+
+        AnomalyEvent DB rows are written exclusively by ``anomaly_consumer.py``
+        (the RabbitMQ push path), which is the single authoritative writer
+        (Req 11.1).  The DB read path (``_fetch_db_anomalies``) is unchanged
+        (Req 11.4).
+
+        The ``session`` parameter is retained here solely for
+        ``notification_service.create_notification()`` — a legitimate write for
+        user alerts that is unrelated to AnomalyEvent persistence.
+        """
         anomalies: list[AnomalyEvent] = []
         collectors = rust_data.get("collectors", {})
         predictions = rust_data.get("predictions", {})

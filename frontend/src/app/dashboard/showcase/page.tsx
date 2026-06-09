@@ -7,7 +7,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import Link from 'next/link';
+import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -190,7 +190,7 @@ export default function WidgetShowcasePage() {
               Complete integration with Command Palette (Cmd+K), Templates, Persistence & Mobile Support
             </p>
           </div>
-          <Link href="/dashboard/showcase/enhanced">
+          <Link to="/dashboard/showcase/enhanced">
             <Button className="gap-2 bg-blue-500 hover:bg-blue-600">
               <LayoutDashboard className="w-4 h-4" />
               Launch Enhanced

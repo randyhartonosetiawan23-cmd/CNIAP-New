@@ -155,3 +155,5 @@ export function HoneycombWidget(props: BaseWidgetProps) {
         </BaseWidget>
     );
 }
+
+export default HoneycombWidget;

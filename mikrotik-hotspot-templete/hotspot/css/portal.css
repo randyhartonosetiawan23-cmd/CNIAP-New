@@ -3,12 +3,17 @@
 /* REASON  : Comply with professional, minimalist, enterprise UI guidelines. */
 /* IMPACT  : Modernizes look & feel of all login and settings cards. */
 /* REF     : none */
+/* [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id] */
+/* CHANGE  : Enhanced visual styling, body backgrounds, active buttons, loading states. Restored radius to 6px and adjusted form/label gaps. */
+/* REASON  : Polish UI/UX spacing and styling per user request, while retaining original sharp 6px borders. */
+/* IMPACT  : Gives cleaner layout breathing room, better readability, and responsive interaction feedback. */
+/* REF     : none */
 :root {
-  --bg: #f1f5f9;
+  --bg: #f8fafc;
   --surface: #ffffff;
-  --surface-muted: #f8fafc;
+  --surface-muted: #f1f5f9;
   --text: #0f172a;
-  --text-soft: #1e293b;
+  --text-soft: #334155;
   --muted: #64748b;
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
@@ -24,9 +29,9 @@
   --whatsapp: #16a34a;
   --whatsapp-strong: #15803d;
   --radius: 6px;
-  --shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-  --shadow-soft: 0 1px 3px rgba(15, 23, 42, 0.04);
-  --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+  --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 16px -6px rgba(15, 23, 42, 0.04);
+  --shadow-soft: 0 2px 4px rgba(15, 23, 42, 0.03);
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px rgba(15, 82, 186, 0.25);
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -37,7 +42,11 @@ body {
   min-height: 100dvh;
   margin: 0;
   color: var(--text);
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(15, 82, 186, 0.05) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.03) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(15, 82, 186, 0.03) 0px, transparent 50%);
   font-size: 15px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
@@ -96,7 +105,7 @@ a:hover { text-decoration: underline; }
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 
@@ -224,12 +233,12 @@ a:hover { text-decoration: underline; }
 .form-grid,
 .form-grid--compact {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 .field {
   display: grid;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
 .field label {
@@ -532,7 +541,10 @@ a:hover { text-decoration: underline; }
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
-  transition: background .1s ease, border-color .1s ease, box-shadow .1s ease;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 .btn:hover:not(:disabled) {
   text-decoration: none;
@@ -586,6 +598,11 @@ a:hover { text-decoration: underline; }
   border-top-color: #fff;
   animation: spin .8s linear infinite;
   display: none;
+}
+.btn-secondary.loading .spinner,
+.btn-ghost.loading .spinner {
+  border-color: rgba(15, 82, 186, 0.25);
+  border-top-color: var(--primary);
 }
 .btn.loading {
   pointer-events: none;

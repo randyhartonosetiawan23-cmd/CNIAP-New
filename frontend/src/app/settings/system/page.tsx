@@ -23,7 +23,7 @@ interface SystemSetting {
     is_secret: boolean;
 }
 
-import Link from "next/link";
+import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 
 export default function SystemConfigPage() {
@@ -32,7 +32,7 @@ export default function SystemConfigPage() {
     return (
         <PageContainer>
             <div className="mb-6">
-                <Link href="/settings" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-4">
+                <Link to="/settings" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-4">
                     <ArrowLeft className="w-4 h-4 mr-2" /> Back to Settings
                 </Link>
                 <PageHeader

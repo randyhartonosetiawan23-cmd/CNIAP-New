@@ -11,7 +11,7 @@ import { Plus, Network, Server, RefreshCw, LayoutGrid, List, Activity, AlertCirc
 import { DataTable } from "@/components/ui/DataTable";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { apiFetch } from "@/lib/api-client";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/next-compat";
 import { useToast } from "@/context/ToastContext";
 
 interface Subnet {

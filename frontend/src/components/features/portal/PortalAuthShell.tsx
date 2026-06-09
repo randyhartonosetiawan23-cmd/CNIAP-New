@@ -3,7 +3,7 @@
 import { AppLogo } from "@/components/layout/AppLogo";
 import { Card, CardContent } from "@/components/ui/Card";
 import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 import React from "react";
 
 interface PortalAuthShellProps {
@@ -34,7 +34,7 @@ export function PortalAuthShell({
             <Card className="rounded-2xl shadow-2xl bg-card border border-border">
                 <CardContent className="p-6 space-y-4">
                     <Link
-                        href={backHref}
+                        to={backHref}
                         className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors"
                     >
                         <ChevronLeft className="w-3 h-3 mr-1" />

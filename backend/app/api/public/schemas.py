@@ -221,6 +221,26 @@ class PasswordChangeRequest(BaseModel):
     current_password: str = Field(..., min_length=1, max_length=255)
     new_password: str = Field(..., min_length=8, max_length=128)
 
+    # [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Added strip validators for current_password and new_password.
+    # REASON  : Defense-in-depth normalization at the backend. The root cause of persistent
+    #           Access-Reject failures for user 199611122025212059 (Meriyani) was a leading
+    #           space stored in radcheck.value (' Meriyani1996!'). The portal already trims
+    #           on submit, but this validator ensures no whitespace is ever persisted even
+    #           if the request comes from a non-updated client or direct API call.
+    # IMPACT  : PasswordChangeRequest - both password fields are always whitespace-free before
+    #           being passed to RadiusService.change_password().
+    # REF     : portal.js + change-password.js trim fixes (same session 2026-06-09).
+    @field_validator("current_password", "new_password", mode="before")
+    @classmethod
+    def strip_password_whitespace(cls, v: str) -> str:
+        """Strip leading/trailing whitespace from password fields.
+
+        Prevents accidental whitespace from copy-paste operations being stored
+        in radcheck.value, which causes 100% Access-Reject on manual entry.
+        """
+        return str(v).strip() if v is not None else v
+
     @field_validator("new_password")
     @classmethod
     def validate_new_password(cls, v: str, info: Any) -> str:

@@ -7,10 +7,10 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { CheckCircle, Loader2 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { useState } from "react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
 
 interface RegisterResult {
     status: "success" | "failed";
@@ -88,7 +88,7 @@ export default function RegisterPage() {
                     <h3 className="text-lg font-semibold text-foreground">Registration Successful</h3>
                     <p className="text-sm text-muted-foreground">{result.message}</p>
                     <Button asChild className="w-full">
-                        <Link href="/portal">Go to Login</Link>
+                        <Link to="/portal">Go to Login</Link>
                     </Button>
                 </div>
             ) : (
@@ -184,7 +184,7 @@ export default function RegisterPage() {
                     </Button>
 
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                        By continuing, you agree to the <Link href="/terms" className="text-primary hover:underline">Terms</Link> and <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
+                        By continuing, you agree to the <Link to="/terms" className="text-primary hover:underline">Terms</Link> and <Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
                     </p>
                 </form>
             )}

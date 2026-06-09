@@ -271,6 +271,45 @@ async fn flow_query(data: web::Data<AppState>) -> impl Responder {
     }
 }
 
+/// [NEW] Allow-list endpoint — returns source IPs flagged as allow-listed by
+/// operator false-positive feedback. The engine polls this on its periodic
+/// sweep timer to refresh its in-memory allow-list (Req 14.3).
+#[get("/api/v1/anomalies/allowlist")]
+async fn allowlist_ips(
+    data: web::Data<AppState>,
+    _guard: ApiKeyGuard,
+) -> impl Responder {
+    let Some(pool) = &data.db_pool else {
+        return HttpResponse::Ok().json(json!({
+            "allow_listed_ips": [],
+            "source": "db_unavailable"
+        }));
+    };
+
+    // Query Python backend DB for allow-listed source IPs.
+    // anomaly_feedback table is owned by the Python backend (FastAPI),
+    // so the Rust engine reads from the same shared PostgreSQL instance.
+    match sqlx::query_scalar::<_, String>(
+        "SELECT source_ip FROM anomaly_feedback WHERE allow_listed = true ORDER BY source_ip"
+    )
+    .fetch_all(pool)
+    .await
+    {
+        Ok(ips) => HttpResponse::Ok().json(json!({
+            "allow_listed_ips": ips,
+            "count": ips.len(),
+            "source": "anomaly_feedback"
+        })),
+        Err(e) => {
+            log::error!("allowlist_ips DB error: {}", e);
+            HttpResponse::InternalServerError().json(json!({
+                "allow_listed_ips": [],
+                "error": "db_query_failed"
+            }))
+        }
+    }
+}
+
 /// [NEW] API endpoint for recent anomalies (Shared State)
 #[get("/api/v1/anomalies/recent")]
 async fn recent_anomalies(data: web::Data<AppState>) -> impl Responder {
@@ -1235,6 +1274,7 @@ async fn main() -> std::io::Result<()> {
             .service(discover_snmp_interfaces)
             .service(flow_query)
             .service(recent_anomalies)
+            .service(allowlist_ips)
             .service(traffic_predictions)
             .service(detect_device_anomaly)
             .service(services::vpn_logger::ingest_vpn_logs)

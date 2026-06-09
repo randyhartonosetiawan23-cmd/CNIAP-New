@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+import { Navigate } from 'react-router';
 
 export default function Home() {
   // [2026-05-17] engineer@sistem.id
@@ -6,5 +6,4 @@ export default function Home() {
   // REASON  : Ensures unauthenticated users land on the login page immediately. Authenticated users will be redirected to '/dashboard' by AuthGuard on login.
   // IMPACT  : Root landing page routing.
   // REF     : none
-  redirect('/login');
-}
+  return <Navigate to='/login' replace />;}

@@ -132,7 +132,7 @@ class ResourceGuard:
                 intra_op=n_threads,
                 inter_op=1,
             )
-        except ImportError, RuntimeError:
+        except (ImportError, RuntimeError):
             ResourceGuard._threads_set = True
 
 
@@ -162,6 +162,23 @@ class MLTrainingService:
             logger.warning("ai.ml.training.deadline_exceeded")
             return False
         return True
+
+    @staticmethod
+    def _anomaly_training_filter() -> tuple:
+        """Return SQLAlchemy filter conditions that exclude resolved and
+        false-positive AnomalyEvent records from training data.
+
+        Req 12.1: exclude resolved events
+        Req 12.2: exclude false-positive events
+        Req 12.3: include non-resolved, non-false-positive events
+        Req 14.2: false-positive label excludes from training
+        """
+        from app.domains.ai.models.ai_core_models import AnomalyEvent
+
+        return (
+            AnomalyEvent.is_resolved.is_(False),
+            AnomalyEvent.is_false_positive.is_(False),
+        )
 
     async def _record_model_metrics(
         self,

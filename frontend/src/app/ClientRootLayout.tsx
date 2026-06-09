@@ -16,7 +16,7 @@ import { useLayout } from "@/context/LayoutContext";
 import { PerformancePatch } from "@/lib/patches/PerformancePatch";
 import { CommandMenu } from "@/components/layout/CommandMenu";
 import { IncidentBanner } from "@/components/layout/IncidentBanner";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/next-compat";
 import React, { Suspense } from "react";
 import { Minimize } from "lucide-react";
 import { GlobalProviders } from "@/providers/GlobalProviders";

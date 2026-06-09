@@ -6,13 +6,10 @@ import { PageContainer } from '@/components/ui/PageContainer';
 import { Card } from '@/components/ui/Card';
 import { Loader2, Globe } from 'lucide-react';
 import React, { Suspense } from 'react';
-import dynamic from 'next/dynamic';
+import { lazy as dynamic } from 'react';
 import { FeatureGuard } from '@/components/features/auth/FeatureGuard';
 
-const NetworkMap = dynamic(() => import('@/components/features/map/NetworkMap'), {
-    ssr: false,
-    loading: () => <div className="flex h-150 items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>,
-});
+const NetworkMap = dynamic(() => import('@/components/features/map/NetworkMap'));
 
 export default function NetworkMapPage() {
     return (

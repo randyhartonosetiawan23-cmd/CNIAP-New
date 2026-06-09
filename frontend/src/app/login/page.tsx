@@ -32,7 +32,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { APP_VERSION } from "@/config/app-version";
-import Image from "next/image";
+;
 
 // === TYPES ===
 type ErrorType = 'auth' | 'network' | 'validation' | 'rate_limit' | 'server';
@@ -92,7 +92,7 @@ export default function LoginPage() {
     // IMPACT  : login telemetry and terms fetch reliability
     // REF     : none
     useEffect(() => {
-        const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
+        const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
         const fetchTelemetry = async () => {
             const start = performance.now();
             try {
@@ -155,7 +155,7 @@ export default function LoginPage() {
 
         if (domain && institutionalDomains.includes(domain.toLowerCase())) {
             // Kinetic Redirect to SSO
-            const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
+            const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
             window.location.assign(`${basePath}/api/v1/auth/saml/login`);
             return;
         }
@@ -214,7 +214,7 @@ export default function LoginPage() {
             >
                 <div className="flex flex-col items-center mb-10">
                     <div className="flex items-center justify-center w-14 h-14 bg-surface-0 border border-border shadow-lg mb-5 rounded-none">
-                        <Image src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} />
+                        <img src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} />
                     </div>
                     <h1 className="text-3xl font-black text-foreground tracking-tighter leading-none mb-2.5">CNIAP</h1>
                     <p className="text-[10px] font-bold text-foreground-muted tracking-[0.25em] opacity-80">Unified Core Management Plane</p>
@@ -259,7 +259,7 @@ export default function LoginPage() {
                                             const domain = val.split('@')[1];
                                             if (domain && institutionalDomains.includes(domain.toLowerCase())) {
                                                 setIsSubmitting(true);
-                                                const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
+                                                const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
                                                 window.location.href = `${basePath}/api/v1/auth/saml/login`;
                                             }
                                         }}
@@ -346,7 +346,7 @@ export default function LoginPage() {
                                         type="button"
                                         onClick={() => {
                                             setIsSubmitting(true);
-                                            const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
+                                            const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
                                             window.location.href = `${basePath}/api/v1/auth/saml/login`;
                                         }}
                                         className="w-full h-11 bg-surface-1 border border-border hover:border-border-strong text-foreground-muted hover:text-foreground rounded-none font-bold text-[11px] tracking-widest transition-all flex items-center justify-center gap-2 hover:bg-surface-2"

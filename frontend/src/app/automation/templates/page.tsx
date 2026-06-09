@@ -17,7 +17,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import dynamic from 'next/dynamic';
+import { lazy as dynamic } from 'react';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -42,9 +42,7 @@ import { apiFetch } from '@/lib/api-client';
 
 // Dynamic import Monaco to avoid SSR issues
 const MonacoTemplateEditor = dynamic(
-    () => import('@/components/features/automation/MonacoTemplateEditor'),
-    { ssr: false, loading: () => <div className="h-96 bg-[rgba(0,0,0,0.3)] animate-pulse rounded-lg" /> }
-);
+    () => import('@/components/features/automation/MonacoTemplateEditor'));
 
 // Types
 interface ConfigTemplate {

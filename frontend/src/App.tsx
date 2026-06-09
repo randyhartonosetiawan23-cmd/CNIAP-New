@@ -1,10 +1,10 @@
-import { AppProviders } from "@/providers/AppProviders";
+import ClientRootLayout from "@/app/ClientRootLayout";
 import { AppRoutes } from "@/routes/AppRoutes";
 
 export function App() {
   return (
-    <AppProviders>
+    <ClientRootLayout>
       <AppRoutes />
-    </AppProviders>
+    </ClientRootLayout>
   );
 }

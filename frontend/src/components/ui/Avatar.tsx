@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
+
 
 import { cn } from "@/lib/utils"
 
@@ -43,8 +43,7 @@ const Avatar = React.forwardRef<HTMLSpanElement, AvatarProps>(
                 {...props}
             >
                 {src && !imageError ? (
-                    <Image
-                        src={src}
+                    <img src={src}
                         alt={alt}
                         fill
                         className="aspect-square h-full w-full object-cover"

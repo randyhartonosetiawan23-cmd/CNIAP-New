@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { CheckCircle } from "lucide-react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "react-router";
+import { useSearchParams } from "@/lib/next-compat";
 import { Suspense, useState } from "react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
 
 interface Result {
     status: "success" | "failed";
@@ -95,7 +95,7 @@ function ResetForm() {
                     <h3 className="text-lg font-semibold text-foreground">Password Updated</h3>
                     <p className="text-sm text-muted-foreground">Your password has been updated successfully.</p>
                     <Button asChild className="w-full">
-                        <Link href="/portal">Login Now</Link>
+                        <Link to="/portal">Login Now</Link>
                     </Button>
                 </div>
             ) : (

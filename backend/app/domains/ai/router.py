@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from structlog import get_logger
 
 from app.api import deps
@@ -33,6 +34,61 @@ from app.domains.identity.models.auth_types_model import Permission
 logger = get_logger("ai.router")
 
 router = APIRouter(prefix="/ai", tags=["AI & Automation"])
+
+
+# ==============================================================================
+# Request / Response Models
+# ==============================================================================
+
+
+class ResolveRequest(BaseModel):
+    """Body for the resolve-anomaly endpoint.
+
+    When ``false_positive=True`` the event is marked as a false positive and
+    per-IP feedback is recorded in the AnomalyFeedback store (Req 14.1).
+    """
+
+    false_positive: bool = False
+
+
+# ==============================================================================
+# Internal helpers
+# ==============================================================================
+
+
+async def _record_false_positive_feedback(session: Any, source_ip: str) -> None:
+    """Record a false-positive label for a source IP in the AnomalyFeedback store.
+
+    Increments false_positive_count for the IP.  Sets allow_listed=True when the
+    count reaches the threshold (3 reports).
+
+    Req 14.3: per-IP allow-listing at threshold.
+    """
+    from sqlmodel import select
+
+    from app.domains.ai.models.ai_core_models import AnomalyFeedback
+
+    ALLOW_LIST_THRESHOLD = 3
+
+    existing = await session.execute(
+        select(AnomalyFeedback).where(AnomalyFeedback.source_ip == source_ip)
+    )
+    feedback = existing.scalar_one_or_none()
+
+    if feedback is None:
+        feedback = AnomalyFeedback(
+            source_ip=source_ip,
+            false_positive_count=1,
+            allow_listed=False,
+            updated_at=datetime.now(UTC),
+        )
+        session.add(feedback)
+    else:
+        feedback.false_positive_count += 1
+        feedback.updated_at = datetime.now(UTC)
+        if feedback.false_positive_count >= ALLOW_LIST_THRESHOLD:
+            feedback.allow_listed = True
+        session.add(feedback)
 
 
 # ==============================================================================
@@ -604,11 +660,17 @@ async def resolve_anomaly(
     anomaly_id: str,
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
+    body: ResolveRequest = ResolveRequest(),
 ) -> dict[str, Any]:
     """Mark a persisted anomaly as resolved.
 
     Resolved anomalies are excluded from active_threats count
     and future action_required calculations.
+
+    When ``body.false_positive=True`` the event is also labelled as a false
+    positive and per-IP feedback is recorded in the AnomalyFeedback store
+    (incrementing ``false_positive_count``; setting ``allow_listed=True`` once
+    the count reaches the threshold of 3). Req 14.1, 14.3.
     """
     try:
         import uuid
@@ -631,6 +693,11 @@ async def resolve_anomaly(
 
         event.is_resolved = True
         event.action_taken = f"resolved_by:{current_user.username}"
+
+        if body.false_positive:
+            event.is_false_positive = True
+            await _record_false_positive_feedback(session, event.affected_entity)
+
         session.add(event)
         await session.commit()
 
@@ -638,8 +705,14 @@ async def resolve_anomaly(
             "anomaly.resolved",
             id=anomaly_id,
             by_user=current_user.username,
+            false_positive=body.false_positive,
         )
-        return {"success": True, "id": anomaly_id, "resolved_by": current_user.username}
+        return {
+            "success": True,
+            "id": anomaly_id,
+            "resolved_by": current_user.username,
+            "false_positive": body.false_positive,
+        }
 
     except HTTPException:
         raise

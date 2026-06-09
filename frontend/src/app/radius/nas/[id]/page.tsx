@@ -11,7 +11,7 @@
 // REF     : NAS-DETAIL-URL-SYNC
 
 import { useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter } from "@/lib/next-compat";
 
 export default function NasDetailRedirectPage() {
     const params = useParams();

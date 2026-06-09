@@ -203,7 +203,13 @@
     }
     return {
       username: ($('#username') && $('#username').value.trim()) || '',
-      currentPassword: ($('#currentPassword') && $('#currentPassword').value) || ''
+      // [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id]
+      // CHANGE  : Added .trim() on currentPassword read from form.
+      // REASON  : User copy-pasting old password from message/document may carry
+      //           surrounding whitespace, causing authentication failure against RADIUS.
+      // IMPACT  : getCredentialPayload - currentPassword is always whitespace-free.
+      // REF     : radcheck audit 2026-06-09 (user 199611122025212059 root cause).
+      currentPassword: ($('#currentPassword') && $('#currentPassword').value.trim()) || ''
     };
   }
 
@@ -217,6 +223,10 @@
     if (!credentials.username) {
       if (forcedChangeMode) setNotice(tr('change.error.invalidForcedSession'), 'danger');
       else setError('username', tr('change.error.usernameRequired'));
+      ok = false;
+    } else if (credentials.username.indexOf('@') !== -1) {
+      if (forcedChangeMode) setNotice(tr('change.error.invalidForcedSession'), 'danger');
+      else setError('username', tr('change.error.noEmailAllowed'));
       ok = false;
     }
     if (!credentials.currentPassword) {
@@ -273,7 +283,14 @@
         body: JSON.stringify({
           username: getCredentialPayload().username,
           current_password: getCredentialPayload().currentPassword,
-          new_password: $('#newPassword').value
+          // [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id]
+          // CHANGE  : Added .trim() on new_password before sending to backend.
+          // REASON  : Prevent saving a new password with accidental leading/trailing spaces
+          //           which would then cause future login failures identical to the root cause
+          //           discovered in the Meriyani case (user 199611122025212059).
+          // IMPACT  : changePassword POST body - new_password is always whitespace-normalized.
+          // REF     : portal.js saveRequiredChange trim fix (same session 2026-06-09).
+          new_password: $('#newPassword').value.trim()
         })
       }, REQUEST_TIMEOUT_MS);
       const payload = await response.json().catch(() => ({}));

@@ -7,7 +7,7 @@
 // REF     : RADIUS-QUOTA-MONITORING-DASHBOARD
 
 import React from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter } from "@/lib/next-compat";
 import { 
     IconShieldCheck as ShieldCheck, 
     IconClock as Clock, 

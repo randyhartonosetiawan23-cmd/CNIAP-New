@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/next-compat";
 import { WidgetStates } from "@/components/widgets/states/WidgetStates";
 
 export type TopConsumersCategory = "user" | "nas" | "group";

@@ -857,6 +857,41 @@ class Settings(BaseSettings):
     ML_IF_RETRAIN_DAYS: int = 7  # Retrain every N days
 
     # ======================================================================
+    # 16B. ANOMALY DETECTION THRESHOLDS (Req 8.4)
+    # Mirrors the Rust engine ANOMALY_* env vars used by AnomalyThresholds::from_env().
+    # These settings are exposed here so the Python AI_Pipeline can read and
+    # display or forward the same configured values without hard-coding them.
+    # ======================================================================
+
+    # [SCAN] Port-scan detection calibration (Req 1, 2, 3)
+    ANOMALY_SCAN_FLOW_THRESHOLD: int = 10000       # Flows/window before ScanPattern fires
+    ANOMALY_SCAN_WINDOW_SECS: int = 300            # Scan-count accumulation window (seconds)
+    ANOMALY_SCAN_COOLDOWN_SECS: int = 600          # Per-source cooldown after trigger (seconds)
+    ANOMALY_SCAN_SAFE_PORTS: str = "80,443,53,8000,8080,8443"  # Comma-separated safe ports
+
+    # [NOISE FLOORS] Rate-burst and seasonal minimum sizes (Req 4, 5)
+    ANOMALY_RATE_BURST_MIN_BYTES: int = 10000000   # 10 MB minimum for RateBurstAnomaly
+    ANOMALY_SEASONAL_MIN_BYTES: int = 5000000      # 5 MB minimum for SeasonalAnomaly
+
+    # [STATISTICAL] Z-score and seasonal deviation thresholds (Req 8.2)
+    ANOMALY_ZSCORE_THRESHOLD: float = 3.0          # Z-score threshold for adaptive EWMA
+    ANOMALY_SEASONAL_DEVIATION_THRESHOLD: float = 3.0  # Holt-Winters deviation threshold
+
+    # [TRACKER] Memory pruning configuration (Req 6)
+    ANOMALY_TRACKER_TTL_SECS: int = 3600           # TTL for stale tracker entries (seconds)
+    ANOMALY_TRACKER_MAX_ENTRIES: int = 50000       # LRU cap per tracker map
+
+    # [PRUNING] Amortized sweep cadence (Req 6.2)
+    ANOMALY_PRUNE_INTERVAL_FLOWS: int = 10000      # Flows between pruning sweeps
+
+    # [SEVERITY] Magnitude-scaled severity mapping parameters (Req 9)
+    ANOMALY_SEVERITY_SCALE_BASE: float = 1.0       # Ratio mapping to severity level 1
+    ANOMALY_SEVERITY_SCALE_STEP: float = 2.0       # Multiplier per severity step
+
+    # [DEDUP] Deduplication window (Req 10)
+    ANOMALY_DEDUP_WINDOW_SECS: int = 300           # Fingerprint dedup window (seconds)
+
+    # ======================================================================
     # 17. PAYMENT GATEWAY INTEGRATION (Billing Module)
     # ======================================================================
 

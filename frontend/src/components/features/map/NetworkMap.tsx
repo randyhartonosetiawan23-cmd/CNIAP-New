@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, useState, useEffect } from "react";
-import dynamic from "next/dynamic";
+import { lazy as dynamic } from "react";
 import "leaflet/dist/leaflet.css";
 import { Card } from "@/components/ui/Card";
 import { Maximize2, Minimize2, AlertCircle } from "lucide-react";
@@ -9,21 +9,13 @@ import topologyService, { type Site } from "@/services/topology-api";
 
 // Dynamically import Leaflet components to avoid SSR issues
 const MapContainer = dynamic(
-    () => import("react-leaflet").then((mod) => mod.MapContainer),
-    { ssr: false }
-);
+    () => import("react-leaflet").then((mod) => ({default: mod.MapContainer})));
 const TileLayer = dynamic(
-    () => import("react-leaflet").then((mod) => mod.TileLayer),
-    { ssr: false }
-);
+    () => import("react-leaflet").then((mod) => ({default: mod.TileLayer})));
 const Marker = dynamic(
-    () => import("react-leaflet").then((mod) => mod.Marker),
-    { ssr: false }
-);
+    () => import("react-leaflet").then((mod) => ({default: mod.Marker})));
 const Popup = dynamic(
-    () => import("react-leaflet").then((mod) => mod.Popup),
-    { ssr: false }
-);
+    () => import("react-leaflet").then((mod) => ({default: mod.Popup})));
 
 import L from "leaflet";
 

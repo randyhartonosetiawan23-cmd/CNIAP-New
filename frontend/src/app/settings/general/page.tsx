@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPut } from "@/lib/api-client";
 import { ArrowLeft, Building2, Globe, Image as ImageIcon, Mail, Phone, Save } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/next-compat";
 import { useEffect, useState } from "react";
 
 interface GeneralSettings {

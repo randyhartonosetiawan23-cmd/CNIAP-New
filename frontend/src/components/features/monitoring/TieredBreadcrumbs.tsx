@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ChevronRight, Globe, HardDrive, LayoutGrid, User, Home } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
@@ -36,7 +36,7 @@ export function TieredBreadcrumbs({
     return (
         <nav className={cn("flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900/50 border border-zinc-800 rounded-full w-fit mb-6", className)}>
             <Link 
-                href="/dashboard"
+                to="/dashboard"
                 className="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-500 hover:text-zinc-100 transition-all"
             >
                 <Home size={14} />
@@ -51,7 +51,7 @@ export function TieredBreadcrumbs({
                         transition={{ delay: idx * 0.1 }}
                     >
                         <Link
-                            href={tier.href}
+                            to={tier.href}
                             className={cn(
                                 "flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold tracking-tight transition-all",
                                 currentTier === tier.id

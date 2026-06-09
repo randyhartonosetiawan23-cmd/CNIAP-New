@@ -16,14 +16,14 @@
  */
 
 import React, { Suspense } from 'react';
-import dynamic from 'next/dynamic';
+import { lazy as dynamic } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { Card } from '@/components/ui/Card';
 import { Loader2, Share2, Network } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
-const TopologyMapV2 = dynamic(() => import('@/components/features/topology/TopologyMapV2'), { ssr: false });
+const TopologyMapV2 = dynamic(() => import('@/components/features/topology/TopologyMapV2'));
 
 export default function TopologyPage() {
     return (

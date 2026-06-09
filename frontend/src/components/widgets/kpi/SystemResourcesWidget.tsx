@@ -120,3 +120,5 @@ export function SystemResourcesWidget(props: BaseWidgetProps) {
         </ConfigurableWidget>
     );
 }
+
+export default SystemResourcesWidget;

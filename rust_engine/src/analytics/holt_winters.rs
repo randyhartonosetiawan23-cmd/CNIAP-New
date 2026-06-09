@@ -8,6 +8,7 @@
 //! - **Seasonality (St)**: The repetitive pattern (e.g., hourly campus usage)
 
 use serde::{Deserialize, Serialize};
+use std::time::Instant;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PredictionResult {
@@ -26,6 +27,9 @@ pub struct HoltWinters {
     pub gamma: f64,
     pub period: usize,
     pub sample_count: u64,
+    /// Last time this model was updated; used for TTL/LRU pruning (Req 6)
+    #[serde(skip, default = "Instant::now")]
+    pub last_updated: Instant,
 }
 
 impl HoltWinters {
@@ -40,6 +44,7 @@ impl HoltWinters {
             gamma: 0.3, // Seasonality smoothing
             period,
             sample_count: 0,
+            last_updated: Instant::now(),
         }
     }
 
@@ -52,6 +57,7 @@ impl HoltWinters {
             self.level =
                 (self.level * self.sample_count as f64 + value) / (self.sample_count as f64 + 1.0);
             self.sample_count += 1;
+            self.last_updated = Instant::now();
             return;
         }
 
@@ -72,6 +78,7 @@ impl HoltWinters {
             self.gamma * (value / self.level.max(1.0)) + (1.0 - self.gamma) * prev_seasonal;
 
         self.sample_count += 1;
+        self.last_updated = Instant::now();
     }
 
     /// Predict value at future step offset

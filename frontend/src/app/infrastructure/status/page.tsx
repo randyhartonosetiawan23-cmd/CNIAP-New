@@ -15,7 +15,7 @@ import {
     HardDrive,
     Zap
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { apiFetch } from "@/lib/api-client";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -225,21 +225,21 @@ export default function SystemStatusPage() {
                     <h3 className="text-lg font-semibold text-white mb-4">Quick Actions</h3>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <Link
-                            href="/infrastructure/zabbix"
+                            to="/infrastructure/zabbix"
                             className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
                         >
                             <Activity className="w-8 h-8 mx-auto mb-2 text-blue-400 group-hover:scale-110 transition" />
                             <p className="text-sm text-white">Zabbix Console</p>
                         </Link>
                         <Link
-                            href="/alerts"
+                            to="/alerts"
                             className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
                         >
                             <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-400 group-hover:scale-110 transition" />
                             <p className="text-sm text-white">Active Alerts</p>
                         </Link>
                         <Link
-                            href="/audit"
+                            to="/audit"
                             className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
                         >
                             <Clock className="w-8 h-8 mx-auto mb-2 text-purple-400 group-hover:scale-110 transition" />

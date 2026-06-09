@@ -39,7 +39,7 @@
 
 import React, { useEffect, useState, useCallback, useMemo, startTransition } from 'react';
 import { Filter as FilterIcon, Search as SearchIcon } from '@carbon/icons-react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from '@/lib/next-compat';
 import { apiFetch } from '@/lib/api-client';
 import { readStoredJson, writeStoredJson } from '@/lib/storage';
 import { cn } from '@/lib/utils';

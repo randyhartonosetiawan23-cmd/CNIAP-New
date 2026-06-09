@@ -99,7 +99,7 @@ async def task_daily_anomaly_digest() -> dict[str, Any]:
                 .where(
                     AnomalyEvent.timestamp >= cutoff,
                     AnomalyEvent.severity == AnomalySeverity.CRITICAL,
-                    not AnomalyEvent.is_resolved,
+                    AnomalyEvent.is_resolved.is_(False),
                 )
                 .order_by(AnomalyEvent.timestamp.desc())
                 .limit(5)

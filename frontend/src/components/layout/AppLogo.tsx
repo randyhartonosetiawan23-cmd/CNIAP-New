@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import Image from "next/image";
+;
 
 export interface AppLogoProps {
     /**
@@ -62,8 +62,7 @@ const CniapLogoComponent: React.FC<AppLogoProps> = ({
                 `}</style>
             )}
 
-            <Image
-                src={logoSrc}
+            <img src={logoSrc}
                 alt="CNIAP"
                 width={heightVal}
                 height={heightVal}

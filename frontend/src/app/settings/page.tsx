@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/Select";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageContainer } from "@/components/ui/PageContainer";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/next-compat";
 
 // ============================================================================
 // COMPONENTS

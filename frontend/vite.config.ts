@@ -27,6 +27,36 @@ export default defineConfig({
     sourcemap: false,
     emptyOutDir: true,
     cssCodeSplit: true,
-    chunkSizeWarningLimit: 900,
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/react-dom") || id.includes("node_modules/react/") || id.includes("node_modules/react-router")) {
+            return "vendor-react";
+          }
+          if (id.includes("node_modules/echarts")) {
+            return "vendor-echarts";
+          }
+          if (id.includes("node_modules/leaflet")) {
+            return "vendor-leaflet";
+          }
+          if (id.includes("node_modules/monaco-editor") || id.includes("node_modules/@monaco-editor")) {
+            return "vendor-monaco";
+          }
+          if (id.includes("node_modules/reactflow") || id.includes("node_modules/@reactflow")) {
+            return "vendor-reactflow";
+          }
+          if (id.includes("node_modules/@radix-ui")) {
+            return "vendor-radix";
+          }
+          if (id.includes("node_modules/@tanstack")) {
+            return "vendor-tanstack";
+          }
+          if (id.includes("node_modules/framer-motion")) {
+            return "vendor-framer";
+          }
+        },
+      },
+    },
   },
 });

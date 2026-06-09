@@ -8,7 +8,7 @@ import { useToast } from '@/context/ToastContext';
 import { BentoCard } from '@/components/ui/BentoCard';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import Link from 'next/link';
+import { Link } from 'react-router';
 
 export default function RollbackManager() {
     const [snapshots, setSnapshots] = useState<SnapshotResponse[]>([]);
@@ -51,7 +51,7 @@ export default function RollbackManager() {
             title="Configuration Checkpoints" 
             icon={History}
             headerAction={
-                <Link href="/automation/rollback" className="text-xs text-indigo-400 hover:text-indigo-300 font-medium">
+                <Link to="/automation/rollback" className="text-xs text-indigo-400 hover:text-indigo-300 font-medium">
                     View Full Timeline
                 </Link>
             }

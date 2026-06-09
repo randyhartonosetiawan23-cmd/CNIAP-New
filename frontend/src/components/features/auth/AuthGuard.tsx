@@ -3,7 +3,7 @@
 import { useAuth } from '@/context/AuthContext';
 import routeGovernance from '@/config/route-governance.json';
 import { Loader2 } from 'lucide-react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter } from '@/lib/next-compat';
 import { useEffect, useMemo } from 'react';
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {

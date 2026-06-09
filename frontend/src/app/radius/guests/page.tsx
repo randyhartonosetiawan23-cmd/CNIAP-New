@@ -7,7 +7,7 @@
 // REF     : none
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/next-compat';
 
 import { UserTable } from '@/components/features/radius/users/UserTable';
 import { UserBulkActions } from '@/components/features/radius/users/UserBulkActions';

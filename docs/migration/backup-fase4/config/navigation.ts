@@ -1,0 +1,521 @@
+// [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
+// CHANGE  : Removed the deprecated Portal menu from the sidebar under System Settings.
+// REASON  : User requirement to permanently delete the redundant portal editor page.
+// IMPACT  : Admin sidebar navigation.
+// REF     : none
+
+// [2026-05-25] engineer@sistem.id
+// CHANGE  : Reorganized sidebar navigation around enterprise NOC/Admin operational workflows and added shared navigation helpers.
+// REASON  : Reduce navigation scanning cost, keep route/RBAC/feature visibility in one source of truth, and support lighter sidebar rendering.
+// IMPACT  : Sidebar grouping, command menu navigation, route active-state calculation.
+// REF     : SIDEBAR-ENTERPRISE-NOC-2026-05-25
+
+import {
+    Dashboard,
+    Security,
+    Network_2,
+    UserMultiple,
+    ConnectionTwoWay,
+    Activity,
+    DocumentView,
+    Time,
+    SettingsAdjust,
+    Ticket,
+    ChartLine,
+    Mobile,
+    Map,
+    Network_4,
+    Apps,
+    InventoryManagement,
+    Location,
+    DataBase,
+    Idea,
+    Portfolio,
+    SignalStrength,
+    ConnectionReceive,
+    ReportData,
+    UserAvatar,
+    Identification,
+    Key,
+    Education,
+    Terminal,
+    Settings,
+    Layers,
+    Unlocked,
+    Notification,
+    Screen,
+    TaskComplete,
+    Chip,
+    Script
+} from "@carbon/icons-react";
+
+export interface NavItem {
+    name: string;
+    icon: React.ElementType;
+    path: string;
+    allowedRoles: string[]; // "*" means all
+    featureFlag?: string;
+    children?: NavItem[];
+    isExternal?: boolean;
+}
+
+export interface NavSection {
+    title: string | null;
+    items: NavItem[];
+}
+
+export interface NavigationCommandItem {
+    item: NavItem;
+    sectionTitle: string | null;
+    keywords: string[];
+}
+
+export interface NavigationSearchParams {
+    get(name: string): string | null;
+}
+
+const ROOT_EXACT_PATHS = new Set([
+    "/radius",
+    "/dashboard",
+    "/billing",
+    "/infrastructure",
+    "/monitoring",
+    "/analytics",
+    "/settings",
+    "/profile",
+]);
+
+export const normalizePath = (path: string) => path.replace(/\/+$/, "") || "/";
+
+export function pathMatchesNav(
+    navPath: string,
+    pathname: string,
+    searchParams: NavigationSearchParams
+): boolean {
+    const [rawBase, query] = navPath.split("?");
+    const base = normalizePath(rawBase);
+    const normalizedPathname = normalizePath(pathname);
+
+    if (ROOT_EXACT_PATHS.has(base)) {
+        if (normalizedPathname !== base) return false;
+    } else if (normalizedPathname !== base && !normalizedPathname.startsWith(`${base}/`)) {
+        return false;
+    }
+
+    if (!query) return true;
+
+    const expected = new URLSearchParams(query);
+    for (const [key, value] of expected.entries()) {
+        if (searchParams.get(key) !== value) return false;
+    }
+
+    return true;
+}
+
+export function navItemIsActive(
+    item: NavItem,
+    pathname: string,
+    searchParams: NavigationSearchParams
+): boolean {
+    return (
+        pathMatchesNav(item.path, pathname, searchParams) ||
+        (item.children?.some((child) => navItemIsActive(child, pathname, searchParams)) ?? false)
+    );
+}
+
+function hasAccess(item: NavItem, userRole: string): boolean {
+    return item.allowedRoles.includes("*") || item.allowedRoles.includes(userRole);
+}
+
+export function filterNavigationSections(
+    sections: NavSection[],
+    userRole: string,
+    isFeatureEnabled: (featureFlag: string) => boolean
+): NavSection[] {
+    const filterItem = (item: NavItem): NavItem | null => {
+        if (!hasAccess(item, userRole)) return null;
+        if (item.featureFlag && !isFeatureEnabled(item.featureFlag)) return null;
+
+        const children = item.children
+            ?.map(filterItem)
+            .filter((child): child is NavItem => child !== null);
+
+        return children ? { ...item, children } : item;
+    };
+
+    return sections
+        .map((section) => ({
+            ...section,
+            items: section.items
+                .map(filterItem)
+                .filter((item): item is NavItem => item !== null),
+        }))
+        .filter((section) => section.items.length > 0);
+}
+
+export function flattenNavigationCommands(sections: NavSection[]): NavigationCommandItem[] {
+    const seenPaths = new Set<string>();
+    const commands: NavigationCommandItem[] = [];
+
+    const collect = (item: NavItem, sectionTitle: string | null) => {
+        if (!seenPaths.has(item.path)) {
+            seenPaths.add(item.path);
+            commands.push({
+                item,
+                sectionTitle,
+                keywords: [
+                    item.name,
+                    item.path,
+                    sectionTitle ?? "",
+                    ...item.name.split(/\s+/),
+                ].filter(Boolean),
+            });
+        }
+
+        item.children?.forEach((child) => collect(child, sectionTitle));
+    };
+
+    sections.forEach((section) => {
+        section.items.forEach((item) => collect(item, section.title));
+    });
+
+    return commands;
+}
+
+export const NAVIGATION_CONFIG: NavSection[] = [
+    {
+        title: "Operations",
+        items: [
+            {
+                name: "Operations Dashboard",
+                icon: Dashboard,
+                path: "/dashboard",
+                allowedRoles: ["*"],
+            },
+            {
+                name: "Live Monitoring",
+                icon: Screen,
+                path: "/monitoring",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "Incidents & Alerts",
+                icon: Notification,
+                path: "/alerts",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "NOC Center",
+                icon: Screen,
+                path: "/noc",
+                allowedRoles: ["admin", "engineer", "operator"],
+                children: [
+                    {
+                        name: "NOC Wallboard",
+                        icon: Screen,
+                        path: "/noc/wallboard",
+                        allowedRoles: ["admin", "engineer", "operator"],
+                    },
+                ],
+            },
+        ],
+    },
+    {
+        title: "Access & Identity",
+        items: [
+            {
+                name: "RADIUS Dashboard",
+                icon: Security,
+                path: "/radius",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "NAS Inventory",
+                icon: Network_2,
+                path: "/radius/nas",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Session Center",
+                icon: ConnectionTwoWay,
+                path: "/radius/sessions",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "User Directory",
+                icon: UserMultiple,
+                path: "/radius/users",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Guest Accounts",
+                icon: Mobile,
+                path: "/radius/guests",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "RADIUS Profiles",
+                icon: Layers,
+                path: "/radius/profiles",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Policy Engine",
+                icon: Idea,
+                path: "/policy",
+                allowedRoles: ["admin", "engineer"],
+            },
+        ],
+    },
+    {
+        title: "Network",
+        items: [
+            {
+                name: "Asset Inventory",
+                icon: DataBase,
+                path: "/assets",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Network Map",
+                icon: Map,
+                path: "/network-map",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Topology",
+                icon: Network_4,
+                path: "/topology",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Discovery",
+                icon: Apps,
+                path: "/discovery",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "IP Address Mgmt",
+                icon: Location,
+                path: "/ipam",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Provisioning",
+                icon: InventoryManagement,
+                path: "/automation",
+                allowedRoles: ["admin", "engineer"],
+                children: [
+                    {
+                        name: "ZTP Profiles",
+                        icon: DocumentView,
+                        path: "/automation/ztp",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Templates",
+                        icon: Script,
+                        path: "/automation/templates",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Compliance",
+                        icon: TaskComplete,
+                        path: "/automation/compliance",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "Ansible",
+                        icon: SettingsAdjust,
+                        path: "/automation/ansible",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                ],
+            },
+        ],
+    },
+    {
+        title: "Telemetry & Analytics",
+        items: [
+            {
+                name: "Zabbix Telemetry",
+                icon: Activity,
+                path: "/infrastructure/zabbix",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "Traffic Analysis",
+                icon: ChartLine,
+                path: "/traffic",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Router Bandwidth",
+                icon: SignalStrength,
+                path: "/monitoring/router-bandwidth",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Analytics",
+                icon: ReportData,
+                path: "/analytics",
+                allowedRoles: ["admin", "engineer", "viewer"],
+                children: [
+                    {
+                        name: "Traffic Flows",
+                        icon: ConnectionReceive,
+                        path: "/analytics/flows",
+                        allowedRoles: ["admin", "engineer", "viewer"],
+                    },
+                    {
+                        name: "System Reports",
+                        icon: ReportData,
+                        path: "/analytics/reports",
+                        allowedRoles: ["admin", "engineer", "viewer"],
+                    },
+                ],
+            },
+            {
+                name: "Executive Dashboard",
+                icon: Portfolio,
+                path: "/executive",
+                allowedRoles: ["admin", "engineer", "viewer"],
+            },
+            {
+                name: "AI Insights",
+                icon: Idea,
+                path: "/ai",
+                allowedRoles: ["admin", "engineer"],
+                featureFlag: "ai.recommendations",
+            },
+        ],
+    },
+    {
+        title: "Business",
+        items: [
+            {
+                name: "Billing Dashboard",
+                icon: ReportData,
+                path: "/billing",
+                allowedRoles: ["admin", "finance", "operator"],
+            },
+            {
+                name: "Voucher Hub",
+                icon: Ticket,
+                path: "/billing/vouchers",
+                allowedRoles: ["admin", "finance", "operator"],
+            },
+            {
+                name: "Internet Subscriptions",
+                icon: SettingsAdjust,
+                path: "/billing/plans/internet",
+                allowedRoles: ["admin", "finance"],
+            },
+            {
+                name: "Academic Mgmt",
+                icon: Education,
+                path: "/academic",
+                allowedRoles: ["admin", "engineer"],
+            },
+        ],
+    },
+    {
+        title: "Administration",
+        items: [
+            {
+                name: "User Management",
+                icon: UserAvatar,
+                path: "/users",
+                allowedRoles: ["admin"],
+            },
+            {
+                name: "Access Control",
+                icon: Identification,
+                path: "/credentials",
+                allowedRoles: ["admin"],
+            },
+            {
+                name: "Device Access",
+                icon: Key,
+                path: "/infrastructure/device-access",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Security Ops",
+                icon: Security,
+                path: "/security",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "Infrastructure Tools",
+                icon: Terminal,
+                path: "/infrastructure/tools",
+                allowedRoles: ["admin", "engineer"],
+                children: [
+                    {
+                        name: "Infrastructure Overview",
+                        icon: Screen,
+                        path: "/infrastructure",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                    {
+                        name: "System Status",
+                        icon: Activity,
+                        path: "/infrastructure/status",
+                        allowedRoles: ["admin", "engineer"],
+                    },
+                ],
+            },
+            {
+                name: "Audit Logs",
+                icon: DocumentView,
+                path: "/audit",
+                allowedRoles: ["admin", "engineer"],
+            },
+            {
+                name: "System Settings",
+                icon: Settings,
+                path: "/settings",
+                allowedRoles: ["*"],
+                children: [
+                    {
+                        name: "General",
+                        icon: SettingsAdjust,
+                        path: "/settings/general",
+                        allowedRoles: ["admin"],
+                    },
+                    {
+                        name: "System",
+                        icon: Chip,
+                        path: "/settings/system",
+                        allowedRoles: ["admin"],
+                    },
+                    {
+                        name: "Features",
+                        icon: Layers,
+                        path: "/settings/features",
+                        allowedRoles: ["admin"],
+                    },
+                    {
+                        name: "Sessions",
+                        icon: Time,
+                        path: "/settings/sessions",
+                        allowedRoles: ["*"],
+                    },
+                    {
+                        name: "Password",
+                        icon: Unlocked,
+                        path: "/settings/password",
+                        allowedRoles: ["*"],
+                    },
+                    {
+                        name: "My Profile",
+                        icon: UserAvatar,
+                        path: "/profile",
+                        allowedRoles: ["*"],
+                    },
+                ],
+            },
+        ],
+    },
+];

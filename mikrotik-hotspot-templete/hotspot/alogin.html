@@ -11,7 +11,8 @@
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="shortcut icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="logo.png">
-  <link rel="stylesheet" href="css/portal.css?v=20260602-radius4">
+  <!-- [2026-06-09] / POLISH / Updated CSS version, fixed button wrapper / CNIAP-PORTAL-POLISH-01 -->
+  <link rel="stylesheet" href="css/portal.css?v=20260609">
 </head>
 <body>
   <main class="simple-page">
@@ -19,7 +20,9 @@
       <img src="logo.png" alt="Logo Politeknik Negeri Tanah Laut">
       <h1>Login berhasil</h1>
       <p>Perangkat telah terhubung. Anda akan diarahkan ke halaman status.</p>
-      <p><a class="btn btn-primary" href="status">Buka status koneksi</a></p>
+      <div class="action-row">
+        <a class="btn btn-primary" href="status">Buka status koneksi</a>
+      </div>
     </section>
   </main>
   <script>window.setTimeout(function(){ window.location.replace('status'); }, 1000);</script>

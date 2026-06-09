@@ -17,7 +17,7 @@
 "use client";
 
 import { apiFetch, setToken } from "@/lib/api-client";
-import Image from 'next/image';
+;
 import {
     AlertCircle,
     Check,
@@ -110,7 +110,7 @@ function ForcePasswordChangeContent() {
             if (response.access_token) setToken(response.access_token);
             await minTime;
             setSuccess("Credential Updated Successfully");
-            const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
+            const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
             setTimeout(() => { window.location.href = `${basePath}/dashboard`; }, 1500);
         } catch (err: unknown) {
             setError({ 
@@ -133,7 +133,7 @@ function ForcePasswordChangeContent() {
                 <div className="relative z-10 flex flex-col h-full justify-center -mt-4">
                     <div className="flex items-center gap-4 mb-16">
                         <div className="p-2.5 bg-surface-0 rounded-none border border-border shadow-sm">
-                            <Image src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} className="drop-shadow-sm brightness-150" />
+                            <img src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} className="drop-shadow-sm brightness-150" />
                         </div>
                         <span className="text-2xl font-bold text-foreground tracking-tight uppercase tracking-widest">CNIAP</span>
                     </div>

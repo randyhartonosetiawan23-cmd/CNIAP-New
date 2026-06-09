@@ -12,7 +12,7 @@
 
 import { getToken } from "@/lib/api-client";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
+const API_URL = import.meta.env.VITE_API_URL || "";
 const BASE_URL = API_URL.endsWith("/api/v1")
     ? API_URL
     : API_URL ? `${API_URL}/api/v1` : "/api/v1";

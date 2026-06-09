@@ -14,7 +14,7 @@
 "use client";
 
 import { ChevronDown } from "@carbon/icons-react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { createPortal } from "react-dom";
 import { memo, useEffect, useMemo, useState } from "react";
 import type { FocusEvent, MouseEvent } from "react";
@@ -153,7 +153,7 @@ function SidebarItemTrigger({
 
     return (
         <Link
-            href={item.path}
+            to={item.path}
             onClick={onLeafClick}
             target={item.isExternal ? "_blank" : undefined}
             rel={item.isExternal ? "noopener noreferrer" : undefined}
@@ -268,7 +268,7 @@ export const SidebarItem = memo(function SidebarItem({
                                                 className="p-0 focus:bg-transparent"
                                             >
                                                 <Link
-                                                    href={child.path}
+                                                    to={child.path}
                                                     aria-current={childActive ? "page" : undefined}
                                                     className={cn(
                                                         "flex items-center gap-2 px-2.5 py-1.75 rounded-sm transition-colors w-full text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",

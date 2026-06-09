@@ -5,8 +5,8 @@
  */
 
 // Build API URL - ensure it always ends with /api/v1 and respects the app base path.
-const APP_BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "/cniap";
-const baseUrl = process.env.NEXT_PUBLIC_API_URL || "";
+const APP_BASE_PATH = import.meta.env.VITE_BASE_PATH || "/cniap";
+const baseUrl = import.meta.env.VITE_API_URL || "";
 
 function normalizeApiBaseUrl(rawBaseUrl: string): string {
   const trimmedBaseUrl = rawBaseUrl.replace(/\/+$/, "");

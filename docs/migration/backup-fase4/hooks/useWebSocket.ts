@@ -1,0 +1,233 @@
+/**
+ * useWebSocket — Real-time WebSocket hook for CNIAP Dashboard
+ *
+ * Connects to the backend WS endpoint at /api/v1/ws with JWT auth.
+ * Supports room-based subscriptions (dashboard, alerts, monitoring).
+ * Auto-reconnects with exponential backoff.
+ *
+ * Usage:
+ *   const { lastEvent, isConnected, sendMessage } = useWebSocket({
+ *     rooms: ["dashboard", "alerts", "monitoring"],
+ *     onEvent: (event) => { console.log(event); },
+ *   });
+ */
+
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getToken } from "@/lib/api-client";
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+export interface WSEvent {
+    type: string;
+    room?: string;
+    data: Record<string, unknown>;
+    timestamp: string;
+}
+
+export interface UseWebSocketOptions {
+    /** Rooms to subscribe to on connect */
+    rooms?: string[];
+    /** Callback for every incoming event */
+    onEvent?: (event: WSEvent) => void;
+    /** Auto-connect on mount (default: true) */
+    autoConnect?: boolean;
+    /** Max reconnect attempts (default: 10) */
+    maxRetries?: number;
+}
+
+export interface UseWebSocketReturn {
+    /** Last received event */
+    lastEvent: WSEvent | null;
+    /** Whether the WebSocket is currently connected */
+    isConnected: boolean;
+    /** Send a JSON message to the server */
+    sendMessage: (message: Record<string, unknown>) => void;
+    /** Manually connect */
+    connect: () => void;
+    /** Manually disconnect */
+    disconnect: () => void;
+}
+
+// ---------------------------------------------------------------------------
+// Hook
+// ---------------------------------------------------------------------------
+
+export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketReturn {
+    const {
+        rooms = ["dashboard", "alerts", "monitoring"],
+        onEvent,
+        autoConnect = true,
+        maxRetries = 10,
+    } = options;
+
+    const [isConnected, setIsConnected] = useState(false);
+    const [lastEvent, setLastEvent] = useState<WSEvent | null>(null);
+
+    const wsRef = useRef<WebSocket | null>(null);
+    const retriesRef = useRef(0);
+    const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const onEventRef = useRef(onEvent);
+    // Keep rooms in a ref so getWsUrl has a stable identity (no re-connect on each render)
+    const roomsRef = useRef(rooms);
+
+    useEffect(() => {
+        onEventRef.current = onEvent;
+    }, [onEvent]);
+
+    useEffect(() => {
+        roomsRef.current = rooms;
+    }, [rooms]);
+
+    // Build WS URL — stable callback (reads roomsRef at call time, not via deps)
+    const getWsUrl = useCallback(() => {
+        const token = getToken();
+        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+
+        // [FLEXIBILITY] Derive host:
+        // 1. If NEXT_PUBLIC_API_URL is set to a different domain, use that host.
+        // 2. Otherwise, use the current window host (supports single-domain Traefik routing).
+        let host = window.location.host;
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+        if (apiUrl) {
+            try {
+                const urlObj = new URL(apiUrl);
+                // Only use the API host if it's explicitly a different subdomain/domain
+                if (urlObj.host !== window.location.host && !apiUrl.startsWith("/")) {
+                    host = urlObj.host;
+                }
+            } catch {
+                // Ignore invalid URL, fallback to window.location.host
+            }
+        }
+
+        const r = roomsRef.current;
+        const roomsParam = r.length > 0 ? `&rooms=${encodeURIComponent(r.join(","))}` : "";
+        return `${proto}//${host}/api/v1/ws?token=${token ?? ""}${roomsParam}`;
+    }, []);
+
+    const disconnect = useCallback(() => {
+        if (reconnectTimerRef.current) {
+            clearTimeout(reconnectTimerRef.current);
+            reconnectTimerRef.current = null;
+        }
+        if (wsRef.current) {
+            wsRef.current.close(1000, "client_disconnect");
+            wsRef.current = null;
+        }
+        setIsConnected(false);
+    }, []);
+
+    const connect = useCallback(() => {
+        // Don't connect on server or if already connected
+        if (typeof window === "undefined") return;
+        if (wsRef.current !== null && wsRef.current.readyState === WebSocket.OPEN) return;
+
+        // [SECURITY] Only connect if token exists to avoid refused connections for guests
+        if (!getToken()) return;
+
+        const url = getWsUrl();
+        const ws = new WebSocket(url);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+            setIsConnected(true);
+            retriesRef.current = 0;
+        };
+
+        ws.onmessage = (ev) => {
+            try {
+                const event: WSEvent = JSON.parse(ev.data);
+
+                // Ignore server pong frames
+                if (event.type === "pong" || event.type === "connection_established") {
+                    return;
+                }
+
+                setLastEvent(event);
+                onEventRef.current?.(event);
+            } catch {
+                // Non-JSON message, ignore
+            }
+        };
+
+        ws.onclose = (ev) => {
+            setIsConnected(false);
+            wsRef.current = null;
+
+            // [2026-06-08] Codex
+            // CHANGE  : Reset retries to 0 when server closes with 1001 (going away / restart),
+            //           and use Infinity-like cap so reconnect always succeeds after a server restart.
+            // REASON  : maxRetries=10 with exponential backoff caps at ~30s*10=5min. If the
+            //           browser tab is backgrounded during a server restart, retries exhaust and
+            //           the WebSocket never reconnects — session counter stops updating.
+            // IMPACT  : useWebSocket reconnect resilience after backend restarts.
+            // REF     : NAS-SESSION-COUNT-GAP
+            if (ev.code === 1001) {
+                // Server going away (restart) — reset counter so we get a full retry budget
+                retriesRef.current = 0;
+            }
+
+            // Reconnect unless deliberately closed by client (1000)
+            if (ev.code !== 1000 && retriesRef.current < maxRetries) {
+                const delay = Math.min(1000 * 2 ** retriesRef.current, 30_000);
+                retriesRef.current += 1;
+                reconnectTimerRef.current = setTimeout(connect, delay);
+            }
+        };
+
+        ws.onerror = () => {
+            // onclose will fire after this — reconnect handled there
+        };
+    }, [getWsUrl, maxRetries]);
+
+    const sendMessage = useCallback((message: Record<string, unknown>) => {
+        const activeWs = wsRef.current;
+        if (activeWs !== null && activeWs.readyState === WebSocket.OPEN) {
+            activeWs.send(JSON.stringify(message));
+        }
+    }, []);
+
+    // Auto-connect on mount
+    useEffect(() => {
+        if (autoConnect) {
+            connect();
+        }
+        return () => {
+            disconnect();
+        };
+    }, [autoConnect, connect, disconnect]);
+
+    // Heartbeat: send ping every 30s
+    useEffect(() => {
+        if (!isConnected) return;
+        const interval = setInterval(() => {
+            sendMessage({ type: "ping" });
+        }, 30_000);
+        return () => clearInterval(interval);
+    }, [isConnected, sendMessage]);
+
+    // [2026-06-08] Codex
+    // CHANGE  : Reconnect when tab becomes visible again.
+    // REASON  : If the browser tab was hidden during a backend restart, the reconnect
+    //           timer may have exhausted all retries in the background. Reconnecting on
+    //           visibilitychange ensures the WebSocket is always live when the user
+    //           returns to the tab — critical for real-time session counter updates.
+    // IMPACT  : useWebSocket resilience after server restarts with tab backgrounded.
+    // REF     : NAS-SESSION-COUNT-GAP
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible' && !isConnected) {
+                retriesRef.current = 0;
+                connect();
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }, [isConnected, connect]);
+
+    return { lastEvent, isConnected, sendMessage, connect, disconnect };
+}

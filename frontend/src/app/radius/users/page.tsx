@@ -7,7 +7,7 @@
 // REF     : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/next-compat';
 
 import { UserImportModal } from '@/components/features/radius/users/UserImportModal';
 import { UserTable } from '@/components/features/radius/users/UserTable';

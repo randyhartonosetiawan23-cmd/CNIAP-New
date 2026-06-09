@@ -9,7 +9,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Command } from "cmdk";
 import { LogOut, Search } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/next-compat";
 import { useAuth } from "@/context/AuthContext";
 import { useFeatures } from "@/context/FeatureContext";
 import {

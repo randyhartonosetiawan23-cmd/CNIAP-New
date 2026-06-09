@@ -14,7 +14,7 @@
 /// - Batch database writes (1000 records)
 /// - Full field extraction for V9 and IPFIX
 use crate::aggregator::{AggregationResult, FlowAggregator};
-use crate::anomaly::{DetectedAnomaly, FlowAnomalyDetector};
+use crate::anomaly::{AnomalyThresholds, DetectedAnomaly, FlowAnomalyDetector};
 use crate::models::ParsedFlow;
 use crate::nas_cache::NasIpCache;
 use crate::queue::{NatsClient, QueueClient};
@@ -94,7 +94,11 @@ impl NetflowService {
         Self {
             pool,
             port,
-            anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
+            // Task 8.1 (Req 8.5, 8.6): construct detector from env-resolved thresholds
+            // in the production path; new() keeps AnomalyThresholds::default() for tests.
+            anomaly_detector: Arc::new(FlowAnomalyDetector::with_thresholds(
+                AnomalyThresholds::from_env(),
+            )),
             queue_client: Some(queue_client),
             nats_client,
             cache_client,
@@ -401,6 +405,7 @@ impl NetflowService {
                 "bytes": anomaly.bytes,
                 "packets": anomaly.packets,
                 "severity": anomaly.severity,
+                "fingerprint": anomaly.fingerprint,
                 "description": anomaly.description,
                 "timestamp": Utc::now().to_rfc3339(),
             });

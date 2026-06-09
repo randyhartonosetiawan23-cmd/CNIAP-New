@@ -655,13 +655,14 @@ services:
         condition: service_healthy
     networks:
       - nms_bridge_2026
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.cniap-frontend.rule=Host(`cniap.dev`) || (Host(`acc.politala.ac.id`) && PathPrefix(`/cniap`))"
-      - "traefik.http.routers.cniap-frontend.entrypoints=websecure"
-      - "traefik.http.routers.cniap-frontend.tls=true"
-      - "traefik.http.routers.cniap-frontend.tls.certresolver=letsencrypt"
-      - "traefik.http.services.cniap-frontend.loadbalancer.server.port=3000"
+    # Traefik DISABLED - Vite frontend now active
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.cniap-frontend.rule=Host(`cniap.dev`) || (Host(`acc.politala.ac.id`) && PathPrefix(`/cniap`))"
+    #   - "traefik.http.routers.cniap-frontend.entrypoints=websecure"
+    #   - "traefik.http.routers.cniap-frontend.tls=true"
+    #   - "traefik.http.routers.cniap-frontend.tls.certresolver=letsencrypt"
+    #   - "traefik.http.services.cniap-frontend.loadbalancer.server.port=3000"
     # [HEALTHCHECK] Frontend - pgrep next-server process
     # healthcheck:
     #   test: [ "CMD-SHELL", "ps aux | grep -v grep | grep -q next-server || exit 1" ]
@@ -669,16 +670,41 @@ services:
     #   timeout: 10s
     #   retries: 5
     #   start_period: 60s
+  # ==================================================================
+  # 2B. FRONTEND - VITE (NEXT.JS MIGRATION)
+  # Parallel service for testing Vite+React Router build
+  # Replace "frontend" service when migration is complete
+  # ==================================================================
+  frontend-vite:
+    init: true
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile.vite
+    container_name: cniap-v2-ui-frontend-vite
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - nms_bridge_2026
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.cniap-frontend-vite.rule=Host(`cniap.dev`) || (Host(`acc.politala.ac.id`) && PathPrefix(`/cniap`))"
+      - "traefik.http.routers.cniap-frontend-vite.entrypoints=websecure"
+      - "traefik.http.routers.cniap-frontend-vite.tls=true"
+      - "traefik.http.routers.cniap-frontend-vite.tls.certresolver=letsencrypt"
+      - "traefik.http.services.cniap-frontend-vite.loadbalancer.server.port=3000"
     security_opt:
       - no-new-privileges:true
-    # [PERF] Resource limits to prevent excessive memory usage
     deploy:
       resources:
         limits:
-          cpus: "1.0" # Tuned down from 2.0 (avoid context starvation on 4-core host)
-          memory: 12G 
+          cpus: "0.1"
+          memory: 64M
         reservations:
-          memory: 4G # [UPGRADED] Increased from 2G
+          memory: 32M
 
   backend:
     <<: *backend_defaults

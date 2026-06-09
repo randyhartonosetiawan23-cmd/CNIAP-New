@@ -13,7 +13,7 @@ import {
   removeToken,
   setToken,
 } from "@/lib/api-client";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/next-compat";
 import React, {
   createContext,
   useCallback,

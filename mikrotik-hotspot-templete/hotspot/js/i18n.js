@@ -94,6 +94,7 @@
       'login.error.sessionStorageBlocked': 'Browser memblokir sessionStorage (mode privasi ketat). Aktifkan penyimpanan atau keluar dari mode incognito, lalu coba lagi.',
       'login.notice.checkFailAllowed': 'Verifikasi akun timeout tetapi login dilanjutkan sesuai konfigurasi. Hubungi ICT jika masalah berlanjut.',
       'login.error.usernameRequired': 'Username wajib diisi.',
+      'login.error.noEmailAllowed': 'Gunakan NIM/NIK/NIP/Username (jangan masukkan alamat email).',
       'login.error.usernameTooLong': 'Username terlalu panjang.',
       'login.error.passwordRequired': 'Password wajib diisi.',
       'login.error.passwordTooLong': 'Password terlalu panjang.',
@@ -170,6 +171,7 @@
       'change.error.invalidForcedSession': 'Sesi ganti password wajib tidak valid. Silakan kembali ke halaman login dan ulangi proses.',
       'change.error.missingForcedSession': 'Sesi ganti password wajib tidak ditemukan atau sudah kedaluwarsa. Silakan kembali ke halaman login dan ulangi proses.',
       'change.error.usernameRequired': 'Username wajib diisi.',
+      'change.error.noEmailAllowed': 'Gunakan NIM/NIK/NIP/Username (jangan masukkan alamat email).',
       'change.error.currentRequired': 'Password lama wajib diisi.',
       // 2026-06-03 / Add new password validation translations / Prevent 422 error display confusion / Improved error UI / none
       'change.error.newRequired': 'Password baru wajib diisi.',
@@ -273,6 +275,7 @@
       'login.error.sessionStorageBlocked': 'Browser blocks sessionStorage (strict privacy mode). Enable storage or exit incognito mode, then try again.',
       'login.notice.checkFailAllowed': 'Account verification timeout but login continues per configuration. Contact ICT if the problem persists.',
       'login.error.usernameRequired': 'Username is required.',
+      'login.error.noEmailAllowed': 'Use NIM/NIK/NIP/Username (do not enter email address).',
       'login.error.usernameTooLong': 'Username is too long.',
       'login.error.passwordRequired': 'Password is required.',
       'login.error.passwordTooLong': 'Password is too long.',
@@ -349,6 +352,7 @@
       'change.error.invalidForcedSession': 'The required password-change session is invalid. Return to the login page and repeat the process.',
       'change.error.missingForcedSession': 'The required password-change session was not found or has expired. Return to the login page and repeat the process.',
       'change.error.usernameRequired': 'Username is required.',
+      'change.error.noEmailAllowed': 'Use NIM/NIK/NIP/Username (do not enter email address).',
       'change.error.currentRequired': 'Old password is required.',
       // 2026-06-03 / Add new password validation translations / Prevent 422 error display confusion / Improved error UI / none
       'change.error.newRequired': 'New password is required.',

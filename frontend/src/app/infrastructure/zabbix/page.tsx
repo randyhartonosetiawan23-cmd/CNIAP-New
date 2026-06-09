@@ -92,7 +92,7 @@ export default function ZabbixPage() {
     const [, setLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
-    const [zabbixUrl] = useState(() => process.env.NEXT_PUBLIC_ZABBIX_URL || 'http://localhost:8080');
+    const [zabbixUrl] = useState(() => import.meta.env.VITE_ZABBIX_URL || 'http://localhost:8080');
     const { showError, showSuccess } = useToast();
     const { confirmAction } = useConfirmAction();
 

@@ -17,13 +17,13 @@
 
 import { CheckCircle, Globe, Key, Ticket, User, XCircle } from "lucide-react";
 import { AppLogo } from "@/components/layout/AppLogo";
-import Link from "next/link";
+import { Link } from "react-router";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
 
 interface Terms {
     title: string;
@@ -175,7 +175,7 @@ export default function PortalPage() {
                                     <Key className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                                 </div>
                                 <div className="text-right mt-1">
-                                    <Link href="/terms" className="text-xs text-primary hover:underline">Terms &amp; Conditions</Link>
+                                    <Link to="/terms" className="text-xs text-primary hover:underline">Terms &amp; Conditions</Link>
                                 </div>
                             </div>
                         </>
@@ -259,7 +259,7 @@ export default function PortalPage() {
 
                 <div className="text-center mb-6">
                     <Link
-                        href="/portal/register"
+                        to="/portal/register"
                         className="text-xs font-bold text-primary hover:underline"
                     >
                         Create Guest Account

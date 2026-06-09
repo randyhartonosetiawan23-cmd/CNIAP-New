@@ -91,7 +91,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         // 1. If NEXT_PUBLIC_API_URL is set to a different domain, use that host.
         // 2. Otherwise, use the current window host (supports single-domain Traefik routing).
         let host = window.location.host;
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+        const apiUrl = import.meta.env.VITE_API_URL;
         if (apiUrl) {
             try {
                 const urlObj = new URL(apiUrl);

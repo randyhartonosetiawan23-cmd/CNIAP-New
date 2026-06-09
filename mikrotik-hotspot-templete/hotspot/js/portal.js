@@ -228,17 +228,18 @@
   function submitCredentials(username, password) {
     setDestinationFields();
     const loginForm = $('#loginForm');
+    const chapForm = $('#chapForm');
 
-    if (typeof window.hexMD5 === 'function' && $('#chapForm')) {
-      const chapForm = $('#chapForm');
-      const chapId = $('#chapId') ? $('#chapId').value : '';
-      const chapChallenge = $('#chapChallenge') ? $('#chapChallenge').value : '';
-      if (isRouterValue(chapId) && isRouterValue(chapChallenge)) {
-        chapForm.elements.username.value = username;
-        chapForm.elements.password.value = window.hexMD5(chapId + password + chapChallenge);
-        chapForm.submit();
-        return;
-      }
+    // [2026-06-09] / FIX CHAP JS READ / Read CHAP credentials from window.MT_CHAP object to prevent DOM truncation / CNIAP-RADIUS-CHAP-01
+    const mtChap = window.MT_CHAP || {};
+    const chapId = mtChap.id || '';
+    const chapChallenge = mtChap.challenge || '';
+
+    if (typeof window.hexMD5 === 'function' && chapForm && isRouterValue(chapId) && isRouterValue(chapChallenge)) {
+      chapForm.elements.username.value = username;
+      chapForm.elements.password.value = window.hexMD5(chapId + password + chapChallenge);
+      chapForm.submit();
+      return;
     }
 
     if (!loginForm) return;
@@ -254,6 +255,9 @@
 
     if (!username) {
       setFieldError('username', tr('login.error.usernameRequired'));
+      ok = false;
+    } else if (username.indexOf('@') !== -1) {
+      setFieldError('username', tr('login.error.noEmailAllowed'));
       ok = false;
     } else if (username.length > 64) {
       setFieldError('username', tr('login.error.usernameTooLong'));
@@ -669,7 +673,13 @@
     }
 
     const button = $('#saveRequiredChangeBtn');
-    const next = $('#requiredNewPassword').value;
+    // [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Added .trim() on new password value before sending to backend.
+    // REASON  : Prevent storing a password with accidental leading/trailing whitespace
+    //           when user uses forced-change panel (initial login flow).
+    // IMPACT  : saveRequiredChange - new_password sent to /password/change is always trimmed.
+    // REF     : import_service.py already trims; this aligns the frontend flow.
+    const next = $('#requiredNewPassword').value.trim();
     const state = Object.assign({}, forcedChangeState);
     setBusy(button, true, tr('login.busy.saving'));
     showNotice(tr('login.notice.savingPassword'), 'warning');
@@ -781,7 +791,15 @@
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
       const username = form.elements.username.value.trim();
-      const password = form.elements.password.value;
+      // [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id]
+      // CHANGE  : Added .trim() normalization on password before login submission.
+      // REASON  : Users who copy-paste passwords (e.g. from WhatsApp) can accidentally
+      //           include leading/trailing whitespace. The space is stored literally in
+      //           the RADIUS DB (e.g. ' Meriyani1996!') causing 100% Access-Reject on
+      //           any client that types the password manually without the leading space.
+      // IMPACT  : portal.js bindLogin - submitCredentials will always send a trimmed password.
+      // REF     : radcheck table audit (2026-06-09), user 199611122025212059.
+      const password = form.elements.password.value.trim();
       if (!validateLogin(username, password)) return;
 
       persistRememberedUsername(username);
@@ -981,7 +999,13 @@
 
       const data = JSON.parse(raw);
       const username = String(data.username || '').trim();
-      const password = String(data.password || '');
+      // [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id]
+      // CHANGE  : Added .trim() on auto-login password from sessionStorage.
+      // REASON  : If change-password.js stored a password without trimming, the stored value
+      //           could carry whitespace into the auto-login flow silently.
+      // IMPACT  : checkAutoLogin - auto-submit will always use a whitespace-free password.
+      // REF     : Aligned with bindLogin trim fix (same session).
+      const password = String(data.password || '').trim();
       const expiresAt = Number(data.expires_at || 0);
 
       if (!username || !password || expiresAt < Date.now()) {

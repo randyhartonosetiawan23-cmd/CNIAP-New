@@ -1,0 +1,15 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc a1134c55d35359eb6661b34d392d79e9e9d34b23206a478329252420bbea1717 # shrinks to floor = 345002, n = 4, src_a = 1, src_b = 0
+cc 453907d7a2ba353ff84b96592bf56666c9edd1d8da7f1c169fc47ceaa7049656 # shrinks to n = 95
+cc 360e2a8cb5789fa70e6d789b9e6549bcaa3c4c2228c6aa7398670b8a780d1938 # shrinks to n_scan = 33, n_ewma = 64, n_hw = 99
+cc f5bff49d14d6dbf902c27caddbffc8bc9e510dc3e3a3f0aa902e04145a3a6fdd # shrinks to n = 165
+cc 50cd0ee6f6fb0f1d08de7baf30597cae42e6184e485ca268b5f3d906573af19d # shrinks to src_a = 19, src_b = 103, max_flow_bytes = 17698
+cc a3f2c3af3d3272b03194669b3c907117c53c1b6479667ab39a5e3b512d0bba37 # shrinks to src_a = 36, src_b = 26, max_flow_bytes = 23324
+cc 12dbcff97fc700fee55dde702e8e4f7b01dbd4089bffaa04d9e1393949a9a1ab # shrinks to n = 6, src_a = 170, src_b = 63
+cc 2446c2451fa3d428909230ddb72923886bab91099435c5894fb7a31babedbdc9 # shrinks to src_a = 3, src_b = 4, max_flow_bytes = 6607
+cc e5bc129404b8dc5a68c86bb622e910329d3be6a5c59b6fae9231edd14fbef44e # shrinks to src_a = 14, src_b = 48, max_flow_bytes = 28826

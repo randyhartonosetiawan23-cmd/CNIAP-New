@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Link } from 'react-router';
 import { FileQuestion, Home } from 'lucide-react';
 
 export default function NotFound() {
@@ -17,7 +17,7 @@ export default function NotFound() {
                 </div>
 
                 <Link
-                    href="/dashboard"
+                    to="/dashboard"
                     className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg transition-colors text-sm"
                 >
                     <Home className="w-4 h-4" />

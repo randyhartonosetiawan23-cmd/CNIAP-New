@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="shortcut icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="logo.png">
-  <link rel="stylesheet" href="css/portal.css?v=20260602-i18n">
+  <link rel="stylesheet" href="css/portal.css?v=20260609">
 </head>
 <body data-i18n-title="login.documentTitle">
   <noscript>
@@ -163,8 +163,7 @@
         <input type="hidden" name="password">
         <input type="hidden" name="dst" id="chapDstField" value="">
         <input type="hidden" name="popup" value="false">
-        <input type="hidden" id="chapId" value="$(chap-id)">
-        <input type="hidden" id="chapChallenge" value="$(chap-challenge)">
+        <!-- [2026-06-09] / FIX CHAP HTML CORRUPTION / Removed raw $(chap-id) and $(chap-challenge) from HTML value attributes to avoid truncation / Replaced with window.MT_CHAP inside script / CNIAP-RADIUS-CHAP-01 -->
       </form>
 
       <div class="divider" data-i18n="login.divider">atau</div>
@@ -268,8 +267,13 @@
       ip: '$(ip)',
       identity: '$(identity)'
     };
+    // [2026-06-09] / FIX CHAP JS INJECTION / Declared MT_CHAP variables as JS strings so RouterOS automatically escapes them / Prevents binary truncation / CNIAP-RADIUS-CHAP-01
+    window.MT_CHAP = {
+      id: '$(chap-id)',
+      challenge: '$(chap-challenge)'
+    };
   </script>
-  <script src="js/i18n.js?v=20260602-i18n"></script>
-  <script src="js/portal.js?v=20260602-i18n"></script>
+  <script src="js/i18n.js?v=20260609"></script>
+  <script src="js/portal.js?v=20260609"></script>
 </body>
 </html>

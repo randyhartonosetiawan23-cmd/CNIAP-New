@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
@@ -83,3 +83,21 @@ class AnomalyEvent(SQLModel, table=True):
     raw_event_id: str | None = Field(default=None, index=True)  # Link to Rust/Zabbix ID
     action_taken: str | None = Field(default=None)  # auto_blocked, notified, none
     is_resolved: bool = Field(default=False)
+    is_false_positive: bool = Field(default=False, index=True)  # Req 14.1: operator FP label
+    fingerprint: str | None = Field(default=None, index=True)   # Req 10.3: dedup fingerprint
+
+
+class AnomalyFeedback(SQLModel, table=True):
+    """Per-IP false-positive feedback store for the operator feedback loop.
+
+    Records how many times an operator has labeled anomalies from a source IP
+    as false positives, and whether that IP has been allow-listed.
+    """
+
+    __tablename__ = "anomaly_feedback"
+
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    source_ip: str = Field(index=True, unique=True)
+    false_positive_count: int = Field(default=0)
+    allow_listed: bool = Field(default=False, index=True)  # set when count crosses a threshold
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

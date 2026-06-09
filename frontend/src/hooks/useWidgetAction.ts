@@ -2,7 +2,7 @@
 import { useToast } from '@/context/ToastContext';
 import type { WidgetAction } from '@/types/widget';
 import { apiFetch } from '@/lib/api-client';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/next-compat';
 import { useCallback } from 'react';
 
 export const useWidgetAction = () => {

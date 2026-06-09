@@ -1,7 +1,13 @@
 import "@testing-library/jest-dom";
 import { vi } from "vitest";
 
-// ─── Mock next/navigation ────────────────────────────────────────────────────
+// ─── Mock @/lib/next-compat (replaces next/navigation) ──────────────────────
+vi.mock("@/lib/next-compat", () => ({
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+    usePathname: () => "/",
+}));
+
+// ─── Mock next/navigation (legacy compat, removed from deps) ─────────────────
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
     usePathname: () => "/",

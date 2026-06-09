@@ -8,7 +8,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ChevronRight, Home } from '@carbon/icons-react';
 import { cn } from '@/lib/utils';
-import Link from 'next/link';
+import { Link } from 'react-router';
 
 interface BreadcrumbItem {
   label: string;
@@ -42,7 +42,7 @@ export function PageHeader({
       {/* Breadcrumbs */}
       {breadcrumbs && breadcrumbs.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-zinc-600 mb-5 tracking-tight px-1">
-          <Link href="/dashboard" className="hover:text-zinc-300 transition-colors flex items-center">
+          <Link to="/dashboard" className="hover:text-zinc-300 transition-colors flex items-center">
             <Home className="w-3.5 h-3.5 mr-2" /> Dashboard
           </Link>
           {breadcrumbs.map((item, idx) => (
@@ -50,7 +50,7 @@ export function PageHeader({
               <ChevronRight className="w-3 h-3 text-zinc-800" />
               {item.href ? (
                 <Link
-                  href={item.href}
+                  to={item.href}
                   className="hover:text-zinc-300 transition-colors"
                 >
                   {item.label}

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch } from "@/lib/api-client";
 import { ArrowLeft, RefreshCw, Settings, Trash2 } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter } from "@/lib/next-compat";
 import { useCallback, useEffect, useState } from "react";
 
 interface SubnetDetail {

@@ -178,7 +178,7 @@ export default function VouchersHubPage() {
     };
 
     const handleDownload = (batchId: string) => {
-        window.open(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/v1/hotspot/vouchers/batch/${batchId}/pdf`, '_blank');
+        window.open(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/v1/hotspot/vouchers/batch/${batchId}/pdf`, '_blank');
     };
 
     // ─── Voucher Template Handlers ──────────────────────────────────────────

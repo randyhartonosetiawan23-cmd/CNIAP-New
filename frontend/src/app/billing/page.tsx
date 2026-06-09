@@ -7,7 +7,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/lib/next-compat';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { MetricCard } from '@/components/ui/MetricCard';
@@ -375,7 +375,7 @@ export default function BillingDashboard() {
                                                 variant="secondary" 
                                                 size="sm" 
                                                 className="h-7 text-[10px] gap-1 rounded border border-zinc-850 px-2.5 font-bold" 
-                                                onClick={() => window.open(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/v1/hotspot/vouchers/batch/${b.batch_id}/pdf`, '_blank')}
+                                                onClick={() => window.open(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/v1/hotspot/vouchers/batch/${b.batch_id}/pdf`, '_blank')}
                                             >
                                                 <Printer size={12} /> Slip PDF
                                             </Button>

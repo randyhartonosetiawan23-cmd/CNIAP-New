@@ -1,9 +1,11 @@
 import asyncio
 import contextlib
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import aio_pika
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import select
 from structlog import get_logger
 
 from app.core.config import settings
@@ -19,6 +21,9 @@ from app.domains.analytics.services.forensic_engine import (
 )
 
 logger = get_logger("ai.consumer")
+
+# Deduplication window in seconds — matches the Rust engine's default dedup_window (Req 10.4)
+DEDUP_WINDOW = 300
 
 
 class AnomalyConsumer:
@@ -157,8 +162,28 @@ class AnomalyConsumer:
                     raw_event_id=payload.get("event_id"),
                     # Future: action_taken=...
                 )
-                session.add(event)
-                await session.commit()
+                # Fingerprint dedup (Req 10.3, 10.4, 11.2, 11.3)
+                fp = payload.get("fingerprint")
+                if fp:
+                    existing = await session.execute(
+                        select(AnomalyEvent).where(
+                            AnomalyEvent.fingerprint == fp,
+                            AnomalyEvent.is_resolved.is_(False),
+                            AnomalyEvent.timestamp >= datetime.now(UTC) - timedelta(seconds=DEDUP_WINDOW),
+                        )
+                    )
+                    if existing.scalar_one_or_none():
+                        logger.debug("anomaly_consumer.fingerprint_dedup", fingerprint=fp)
+                        return  # suppress duplicate — skip WS notification and action executor
+                event.fingerprint = fp
+
+                try:
+                    session.add(event)
+                    await session.commit()
+                except IntegrityError:
+                    logger.debug("anomaly_consumer.already_persisted", id=str(event.id))
+                    await session.rollback()
+                    return
 
                 logger.info("anomaly_consumer.persisted", id=str(event.id))
 

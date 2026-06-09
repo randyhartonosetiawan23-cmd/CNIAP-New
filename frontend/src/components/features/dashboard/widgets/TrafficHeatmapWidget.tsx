@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import ReactECharts from 'echarts-for-react';
-import { useTheme } from 'next-themes';
+import { useTheme } from '@/context/ThemeContext';
 import { BaseWidget } from "@/components/widgets/base/BaseWidget";
 import type { BaseWidgetProps } from "@/types/widget-base";
 import { useTrafficHeatmap } from '@/hooks/useTrafficData';

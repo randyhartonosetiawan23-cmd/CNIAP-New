@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/next-compat";
 import { ChevronRight, Home, Building2, Network, Globe, Shield, Users, Settings } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 
 /**
@@ -45,7 +45,7 @@ export function ScopeHeader() {
 
     return (
         <div className="flex items-center gap-2 mb-6 text-sm text-muted-foreground animate-fade-in select-none">
-            <Link href="/dashboard" className="hover:text-primary transition-colors flex items-center gap-1 group">
+            <Link to="/dashboard" className="hover:text-primary transition-colors flex items-center gap-1 group">
                 <Home className="w-4 h-4 group-hover:scale-110 transition-transform" />
             </Link>
 
@@ -60,7 +60,7 @@ export function ScopeHeader() {
                         <ChevronRight className="w-3.5 h-3.5 opacity-40" />
 
                         <Link
-                            href={path}
+                            to={path}
                             className={cn(
                                 "flex items-center gap-1.5 transition-colors",
                                 isLast
