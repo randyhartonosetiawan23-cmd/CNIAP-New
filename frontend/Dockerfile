@@ -1,5 +1,8 @@
 # ==============================================================================
-# CAMPUS NMS - FRONTEND DOCKERFILE (Secure SDLC)
+# CAMPUS NMS - [DEPRECATED] OLD NEXT.JS DOCKERFILE
+# ==============================================================================
+# This Dockerfile is replaced by Dockerfile.vite (Vite + Nginx).
+# Kept for rollback reference. Scheduled removal: Phase 5.
 # ==============================================================================
 # Version changes are strictly prohibited. All compatibility testing and CVE
 # validation have been completed. The current implementation is verified,

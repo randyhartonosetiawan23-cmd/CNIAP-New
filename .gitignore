@@ -215,3 +215,8 @@ backups/
 
 # ML model snapshots (regenerated on retraining)
 backend/models/anomaly/*.joblib
+
+
+# Backup files (*.bak*)
+*.bak*
+*.bak.*

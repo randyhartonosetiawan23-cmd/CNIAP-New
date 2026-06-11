@@ -600,6 +600,12 @@ services:
           memory: 512M
 
   frontend:
+    # ================================================================
+    # [DEPRECATED] Old Next.js frontend — kept for dev reference
+    # MIGRATED TO: frontend-vite service (above)
+    # SCHEDULED REMOVAL: Phase 5
+    # ================================================================
+    profiles: ["legacy"]
     # [2026-05-18] engineer@sistem.id
     # CHANGE  : Lowered NODE_OPTIONS max-old-space-size from 10240 to 4096.
     # REASON  : Prevents unchecked memory leaks from ballooning RAM and causing heavy CPU thrashing.

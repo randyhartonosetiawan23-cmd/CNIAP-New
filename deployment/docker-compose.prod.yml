@@ -467,6 +467,12 @@ services:
           memory: 256M
 
   frontend:
+    # ================================================================
+    # [DEPRECATED] Old Next.js frontend — kept for rollback reference
+    # MIGRATED TO: frontend-vite service (below)
+    # SCHEDULED REMOVAL: Phase 5 (next cycle)
+    # ================================================================
+    profiles: ["legacy"]
     init: true
     build:
       context: ../frontend
@@ -509,17 +515,68 @@ services:
       restart_policy:
         condition: on-failure
         max_attempts: 3
-    # [TRAEFIK] Routing: campus-nms.politala.ac.id → frontend:3000
+    # [TRAEFIK] DISABLED — routing moved to frontend-vite below
+    # labels:
+      # - "traefik.enable=true"  # DISABLED
+      # - "traefik.http.routers.frontend.rule=Host(`campus-nms.politala.ac.id`) || Host(`acc.politala.ac.id`)"
+      # - "traefik.http.routers.frontend.entrypoints=websecure"
+      # - "traefik.http.routers.frontend.tls=true"
+      # - "traefik.http.routers.frontend.tls.certresolver=letsencrypt"
+      # - "traefik.http.routers.frontend.middlewares=security-headers@file,api-ratelimit@file,compress@file,request-id@file"
+      # - "traefik.http.services.frontend.loadbalancer.server.port=3000"
+      # - "traefik.http.services.frontend.loadbalancer.healthcheck.path=/"
+      # - "traefik.http.services.frontend.loadbalancer.healthcheck.interval=30s"
+
+  # ==================================================================
+  # FRONTEND - VITE (NGINX) — REPLACES legacy frontend
+  # ==================================================================
+  frontend-vite:
+    init: true
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile.vite
+    image: cniap-v2-prod-frontend-vite
+    container_name: cniap-v2-ui-frontend-vite-prod
+    restart: always
+    env_file:
+      - ./environments/shared/common.env
+      - ./environments/prod/frontend.env
+    environment:
+      NODE_ENV: production
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - nms_network_prod
+    healthcheck:
+      test: [ "CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000 || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.frontend.rule=Host(`campus-nms.politala.ac.id`) || Host(`acc.politala.ac.id`)"
-      - "traefik.http.routers.frontend.entrypoints=websecure"
-      - "traefik.http.routers.frontend.tls=true"
-      - "traefik.http.routers.frontend.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.frontend.middlewares=security-headers@file,api-ratelimit@file,compress@file,request-id@file"
-      - "traefik.http.services.frontend.loadbalancer.server.port=3000"
-      - "traefik.http.services.frontend.loadbalancer.healthcheck.path=/"
-      - "traefik.http.services.frontend.loadbalancer.healthcheck.interval=30s"
+      - "traefik.http.routers.frontend-vite.rule=Host(`campus-nms.politala.ac.id`) || Host(`acc.politala.ac.id`)"
+      - "traefik.http.routers.frontend-vite.entrypoints=websecure"
+      - "traefik.http.routers.frontend-vite.tls=true"
+      - "traefik.http.routers.frontend-vite.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.frontend-vite.middlewares=security-headers@file,api-ratelimit@file,compress@file,request-id@file"
+      - "traefik.http.services.frontend-vite.loadbalancer.server.port=3000"
+      - "traefik.http.services.frontend-vite.loadbalancer.healthcheck.path=/"
+      - "traefik.http.services.frontend-vite.loadbalancer.healthcheck.interval=30s"
+
 
   backend:
     <<: *backend_defaults
