@@ -199,3 +199,19 @@ mikrotik-hotspot-templete/.probe*.mjs
 # GeoIP Databases
 *.mmdb
 scratch/
+
+# ==============================================================================
+# TECH DEBT CLEANUP - GENERATED / SECRET ARTIFACTS
+# ==============================================================================
+# Backend scratch (generated during dev)
+backend/scratch/
+
+# Frontend build artifacts
+frontend/tmp/
+frontend/dev/shm/
+
+# Backup dumps (generated, not source)
+backups/
+
+# ML model snapshots (regenerated on retraining)
+backend/models/anomaly/*.joblib
