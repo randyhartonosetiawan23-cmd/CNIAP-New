@@ -3,6 +3,20 @@ import reactHooks from "eslint-plugin-react-hooks";
 
 /** @type {import('eslint').Linter.Config[]} */
 const eslintConfig = [
+  {
+    ignores: [
+      "out/**",
+      "build/**",
+      "coverage/**",
+      "**/node_modules/**",
+      "public/*.js",
+      "dist/**",
+      "dev/**",
+      "tmp/**",
+      "**/.*next*/**",
+      ".probe*.mjs"
+    ]
+  },
   ...tsPlugin.configs["flat/recommended"],
   {
     plugins: {
@@ -61,18 +75,6 @@ const eslintConfig = [
     rules: {
       "react-hooks/immutability": "off",
     }
-  },
-  {
-    ignores: [
-      "out/**",
-      "build/**",
-      "coverage/**",
-      "**/node_modules/**",
-      "public/*.js",
-      "dev/**",
-      "tmp/**",
-      "**/.*next*/**"
-    ]
   }
 ];
 
