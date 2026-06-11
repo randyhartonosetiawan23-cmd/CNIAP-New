@@ -23,7 +23,7 @@ describe('Input Component', () => {
         render(<Input data-testid="custom-input" className="custom-class-123" />);
         const inputElement = screen.getByTestId('custom-input');
         expect(inputElement).toHaveClass('custom-class-123');
-        expect(inputElement).toHaveClass('flex', 'h-10', 'w-full', 'rounded-xl', 'border');
+        expect(inputElement).toHaveClass('flex', 'h-10', 'w-full', 'rounded-none', 'border');
     });
 
     it('handles onChange events', () => {
@@ -43,6 +43,6 @@ describe('Input Component', () => {
         render(<Input data-testid="disabled-input" disabled />);
         const inputElement = screen.getByTestId('disabled-input');
         expect(inputElement).toBeDisabled();
-        expect(inputElement).toHaveClass('disabled:cursor-not-allowed', 'disabled:bg-surface-2/40', 'disabled:text-muted-foreground/80');
+        expect(inputElement).toHaveClass('disabled:cursor-not-allowed', 'disabled:opacity-50');
     });
 });

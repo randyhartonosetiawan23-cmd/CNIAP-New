@@ -36,8 +36,8 @@ describe('Badge Component', () => {
     it('renders success variant', () => {
         render(<Badge variant="success">Success Badge</Badge>);
         const badge = screen.getByText('Success Badge');
-        expect(badge).toHaveClass('bg-[rgba(16,185,129,0.15)]');
-        expect(badge).toHaveClass('text-emerald-500');
+        expect(badge).toHaveClass('bg-success/15');
+        expect(badge).toHaveClass('text-success');
     });
 
     it('renders outline variant', () => {

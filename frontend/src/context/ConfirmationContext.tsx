@@ -116,7 +116,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
                     />
 
                     {/* Dialog - Industrial Geometry */}
-                    <div className="relative w-full max-w-[440px] bg-[#0c0c0e] border border-zinc-800 shadow-2xl rounded-sm overflow-hidden">
+                    <div data-testid="confirmation-dialog" className="relative w-full max-w-[440px] bg-[#0c0c0e] border border-zinc-800 shadow-2xl rounded-sm overflow-hidden">
                         {/* Header Section */}
                         <div className="p-6 pb-2 flex items-start gap-4">
                             <div className={cn("flex-shrink-0 flex items-center justify-center w-10 h-10 border rounded-sm", config.iconBg, config.borderColor)}>

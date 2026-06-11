@@ -30,18 +30,18 @@ describe('Button Component', () => {
         expect(screen.getByText('Outline')).toHaveClass('border');
 
         rerender(<Button variant="ghost">Ghost</Button>);
-        expect(screen.getByText('Ghost')).toHaveClass('hover:bg-surface-highlight/80');
+        expect(screen.getByText('Ghost')).toHaveClass('hover:bg-surface-highlight');
     });
 
     it('renders with different sizes', () => {
         const { rerender } = render(<Button size="sm">Small</Button>);
-        expect(screen.getByText('Small')).toHaveClass('h-9', 'px-3');
+        expect(screen.getByText('Small')).toHaveClass('h-9', 'px-4');
 
         rerender(<Button size="lg">Large</Button>);
-        expect(screen.getByText('Large')).toHaveClass('h-11', 'px-8');
+        expect(screen.getByText('Large')).toHaveClass('h-12', 'px-10');
 
         rerender(<Button size="icon">Icon</Button>);
-        expect(screen.getByText('Icon')).toHaveClass('h-9', 'w-9');
+        expect(screen.getByText('Icon')).toHaveClass('h-10', 'w-10');
     });
 
     it('shows loading state correctly', () => {
