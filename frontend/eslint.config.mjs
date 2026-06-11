@@ -1,11 +1,9 @@
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import tsPlugin from "@typescript-eslint/eslint-plugin";
 import reactHooks from "eslint-plugin-react-hooks";
 
 /** @type {import('eslint').Linter.Config[]} */
 const eslintConfig = [
-  ...nextVitals,
-  ...nextTs,
+  ...tsPlugin.configs["flat/recommended"],
   {
     plugins: {
       "react-hooks": reactHooks,
@@ -16,11 +14,25 @@ const eslintConfig = [
       },
     },
     rules: {
-      "@next/next/no-img-element": "off",
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
       "no-console": ["warn", { "allow": ["warn", "error", "info"] }],
+      "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
+      "react-hooks/static-components": "error",
+      "react-hooks/use-memo": "error",
+      "react-hooks/preserve-manual-memoization": "error",
+      "react-hooks/incompatible-library": "warn",
+      "react-hooks/immutability": "error",
+      "react-hooks/globals": "error",
+      "react-hooks/refs": "error",
+      "react-hooks/set-state-in-effect": "error",
+      "react-hooks/error-boundaries": "error",
+      "react-hooks/purity": "error",
+      "react-hooks/set-state-in-render": "error",
+      "react-hooks/unsupported-syntax": "warn",
+      "react-hooks/config": "error",
+      "react-hooks/gating": "error",
       "@typescript-eslint/consistent-type-imports": "error",
       "no-restricted-imports": ["warn", {
         "patterns": [
@@ -55,7 +67,7 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "coverage/**",
-            "**/node_modules/**",
+      "**/node_modules/**",
       "public/*.js",
       "dev/**",
       "tmp/**",

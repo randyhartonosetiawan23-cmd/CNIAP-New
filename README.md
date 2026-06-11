@@ -45,9 +45,9 @@
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](./LICENSE)
 
 [![Python](https://img.shields.io/badge/Python-3.14.5-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![Rust](https://img.shields.io/badge/Rust-1.92.0_(2024_Edition)-000000?style=flat-square&logo=rust)](https://www.rust-lang.org/)
+[![Rust](https://img.shields.io/badge/Rust-1.95.0_(2024_Edition)-000000?style=flat-square&logo=rust)](https://www.rust-lang.org/)
 [![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.2.6-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-8.0.8-646CFF?style=flat-square&logo=vite)](https://vite.dev/)
 [![React](https://img.shields.io/badge/React-19.2.6-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17_%2B_TimescaleDB-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-7.4.2_(Cluster)-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
@@ -152,13 +152,13 @@ dan **Zero Trust Security** dalam satu solusi enterprise yang komprehensif denga
 | **Data Plane Core** | Rust | 1.92.0 (2024 Edition) | **Supreme Throughput & Unified Telemetry**: Wire-speed NetFlow/IPFIX, sFlow, SNMP poll/trap handling, DNS telemetry, NAS flow aggregation, collector health visibility, and rollback-safe SNMP runtime controls backed by Redis and TimescaleDB. |
 | **Control Plane Core** | Go | **1.26** (Green Tea GC) | **Execution Guard & Shield**: Instant CoA/POD Disconnects, Dynamic eBPF XDP Maps, Mass Parallel gRPC/SSH Configs, and Automated Topology Discovery. |
 | **Orchestration Core** | Python | 3.14.5 | **API Brain & L7 Orchestrator**: REST API Gateway, normalized telemetry read models, RBAC, Identity Forensics, and NAS drilldown management. |
-| **Frontend Surface** | Next.js / React | 16.2.6 / 19.2.6 | **Operator UI**: NAS table, NAS detail drilldown, traffic views, and realtime dashboard consumption from normalized backend read models. |
+| **Frontend Surface** | Vite / React | 8.0.8 / 19.2.6 | **Operator UI**: NAS table, NAS detail drilldown, traffic views, and realtime dashboard consumption from normalized backend read models. |
 
 ### Frontend
 
 | Component | Technology | Version |
 |-----------|------------|---------|
-| **Framework** | Next.js | **16.2.6** |
+| **Framework** | Vite | **8.0.8** |
 | **UI Library** | React | **19.2.6** |
 | **Styling** | Tailwind CSS | **4.3.0** |
 | **Charts** | Apache ECharts | **6.0.0** |
@@ -204,7 +204,7 @@ flowchart TD
     end
 
     subgraph Plane_Mgmt ["🏢 Management Plane"]
-        UI["🖥️ Next.js Web Frontend"]
+        UI["🖥️ Vite Web Frontend"]
         ZBX["📊 Zabbix Observer"]
     end
 
@@ -363,7 +363,7 @@ docker compose -f deployment/docker-compose.dev.yml logs -f backend
 │   ├── environments/ # Dev/Prod Env Variables
 │   └── docker-*.yml  # Orchestration Manifests
 ├── docs/             # Technical Documentation
-├── frontend/         # Dashboard (Next.js 16, Tailwind 4)
+├── frontend/         # Dashboard (Vite 8, Tailwind 4)
 ├── go_engine/        # Control Plane & Execution Guard (CoA, eBPF, DHCP)
 ├── obsidian/         # Knowledge Base & Architecture Docs (Single Source of Truth)
 ├── rust_engine/      # Unified Telemetry Core (NetFlow, SNMP, RADIUS Accounting)
