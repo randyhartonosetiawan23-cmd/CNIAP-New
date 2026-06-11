@@ -14,7 +14,6 @@ import { MetricCard } from '@/components/ui/MetricCard';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { ScrollArea } from '@/components/ui/ScrollArea';
 import { useToast } from '@/context/ToastContext';
 import { 
     getHotspotStats, 
@@ -25,31 +24,20 @@ import {
 import { 
     ReportData, 
     Renew, 
-    Download, 
     Activity, 
-    Time, 
     User, 
     CheckmarkFilled, 
-    ErrorFilled, 
-    ArrowDown, 
     ArrowUp, 
-    Timer, 
-    Identification, 
     Catalog, 
-    TrashCan, 
     Laptop, 
-    Chip, 
-    Wifi, 
     Tag, 
     Ticket, 
-    WarningFilled, 
     Add, 
     ConnectionTwoWay,
-    Mobile,
     Printer,
     ChevronRight
 } from '@carbon/icons-react';
-import { formatBytes, formatTimestamp } from '@/lib/formatters';
+import { formatTimestamp } from '@/lib/formatters';
 
 interface VoucherBatch {
     id: string;

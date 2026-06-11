@@ -99,7 +99,6 @@ export default function IdentityDetailPage() {
                         <div className="flex flex-col items-center text-center">
                             <div className="w-24 h-24 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center mb-4">
                                 {identity.avatar_url ? (
-                                    /* eslint-disable-next-line @next/next/no-img-element */
                                     <img src={identity.avatar_url} alt="" className="w-full h-full rounded-full object-cover" />
                                 ) : (
                                     <User className="w-12 h-12 text-primary" />

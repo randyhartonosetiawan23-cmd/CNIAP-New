@@ -85,6 +85,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { showSuccess, showError, showInfo } = useToast();
 
+    /* eslint-disable react-hooks/set-state-in-effect */
     React.useEffect(() => {
         if (!isOpen) return;
         setFile(null);
@@ -92,6 +93,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
         setIsDragging(false);
         setActiveTab('import');
     }, [isOpen, setActiveTab]);
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];

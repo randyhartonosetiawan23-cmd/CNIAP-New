@@ -46,7 +46,6 @@ import { cn } from "@/lib/utils";
 import { disconnectSession, disconnectUserSessions, type UserDevice } from "@/services/radius-api";
 import { useToast } from "@/context/ToastContext";
 import { useConfirmAction } from "@/hooks/useConfirmAction";
-import { useQueryClient } from "@tanstack/react-query";
 
 // [2026-05-12] Antigravity
 // CHANGE  : Removed local UserDevice duplicate; imported from radiusApi for SSoT
@@ -97,8 +96,7 @@ export default function UserForensicPage() {
     const { showSuccess, showError } = useToast();
     const { confirmAction } = useConfirmAction();
 
-    const queryClient = useQueryClient();
-    const { data: quotaUsage, isLoading: quotaUsageLoading } = useUserQuotaUsage(username);
+        const { data: quotaUsage, isLoading: quotaUsageLoading } = useUserQuotaUsage(username);
 
     const handleForceDisconnect = async (nasIp: string, sessionId: string) => {
         setActionLoading(sessionId);
@@ -281,7 +279,7 @@ export default function UserForensicPage() {
                                     ) : (
                                         (() => {
                                             // Handle both hyphenated response and snake_case backup
-                                            const usageObj = quotaUsage as any;
+                                            const usageObj = quotaUsage as Record<string, unknown>;
                                             const dailyTime = usageObj?.["Usage-Time-Daily"] ?? usageObj?.daily_time_seconds ?? 0;
                                             const dailyData = usageObj?.["Usage-Data-Daily-Total"] ?? usageObj?.daily_data_bytes ?? 0;
                                             const monthlyTime = usageObj?.["Usage-Time-Monthly"] ?? usageObj?.monthly_time_seconds ?? 0;

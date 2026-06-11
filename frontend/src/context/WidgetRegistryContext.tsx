@@ -38,7 +38,7 @@ import {
     BarChart3
 } from "lucide-react";
 
-import dynamic from "next/dynamic";
+import { lazy as dynamic } from "react";
 
 
 import { DEFAULT_DASHBOARD, ENGINEERING_DASHBOARD, NETWORK_OPS_DASHBOARD, SECURITY_OPS_DASHBOARD, NOC_OVERVIEW_DASHBOARD } from "@/config/dashboards";

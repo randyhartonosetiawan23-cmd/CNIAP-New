@@ -340,7 +340,6 @@ export default function ProfilePage() {
                                                 {mfaData && (
                                                     <div className="flex justify-center p-2 bg-white rounded-lg w-fit mx-auto">
                                                         {/* Use QR Server API for generation without client libs */}
-                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
                                                         <img
                                                             src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(mfaData.provisioning_uri)}`}
                                                             alt="MFA QR Code"

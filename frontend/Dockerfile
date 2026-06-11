@@ -71,7 +71,7 @@ FROM node:24-alpine AS runner
 
 # [Security] OCI Labels for traceability
 LABEL org.opencontainers.image.title="CNIAP Enterprise - Frontend"
-LABEL org.opencontainers.image.description="Next.js frontend for Campus Network Management System"
+LABEL org.opencontainers.image.description="Frontend for Campus Network Management System"
 LABEL org.opencontainers.image.vendor="CNIAP"
 LABEL org.opencontainers.image.version="2.3.0"
 LABEL org.opencontainers.image.licenses="MIT"

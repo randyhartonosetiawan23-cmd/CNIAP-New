@@ -36,7 +36,7 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
     loading,
     onEdit,
     onDelete,
-    onRefresh
+    onRefresh: _onRefresh
 }) => {
     const formatBps = (bps: number | null | undefined) => {
         if (bps === null || bps === undefined) return '-';

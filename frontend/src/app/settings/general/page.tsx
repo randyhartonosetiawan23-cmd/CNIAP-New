@@ -237,7 +237,6 @@ export default function GeneralSettingsPage() {
 
                         <div className="flex items-center justify-center p-8 bg-[rgba(0,0,0,0.2)] rounded-xl border border-dashed border-border">
                             {settings.logo_url ? (
-                                // eslint-disable-next-line @next/next/no-img-element
                                 <img
                                     src={settings.logo_url}
                                     alt="Logo Preview"

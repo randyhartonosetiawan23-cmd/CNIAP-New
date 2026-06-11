@@ -16,7 +16,6 @@ import {
     Search as IconSearch,
     Idea as IdeaIcon
 } from '@carbon/icons-react';
-import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 
 interface PolicyControlHeaderProps {

@@ -198,3 +198,4 @@ mikrotik-hotspot-templete/.probe*.mjs
 
 # GeoIP Databases
 *.mmdb
+scratch/

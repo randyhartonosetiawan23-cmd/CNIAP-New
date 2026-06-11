@@ -356,7 +356,7 @@ export default function RadiusUsersPage() {
     }, [users, isApiHealthy, failedLoginCount]);
 
     const availableGroups = useMemo(() => profiles.map(p => p.name), [profiles]);
-    const activeFiltersCount = useMemo(() => {
+    const _activeFiltersCount = useMemo(() => {
         let count = 0;
         if (filters.statuses.length > 0) count++;
         if (filters.groups.length > 0) count++;

@@ -1,4 +1,5 @@
-import React, { useState, KeyboardEvent, useRef } from 'react';
+import React, { useState, useRef } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { X, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';

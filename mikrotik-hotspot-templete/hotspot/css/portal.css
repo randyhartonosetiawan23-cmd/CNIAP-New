@@ -148,7 +148,6 @@ a:hover { text-decoration: underline; }
 .brand-copy { min-width: 0; }
 .brand-header img,
 .brand img,
-.simple-card > img,
 .card .brand img {
   width: 46px;
   height: 46px;
@@ -158,6 +157,18 @@ a:hover { text-decoration: underline; }
   border-radius: var(--radius);
   background: #fff;
   box-shadow: var(--shadow-soft);
+}
+/* [2026-06-09] / POLISH / Larger logo + primary ring for simple-card pages (status/logout/alogin) / CNIAP-PORTAL-POLISH-01 */
+.simple-card > img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  padding: 6px;
+  border: 1.5px solid rgba(15, 82, 186, 0.2);
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(15, 82, 186, 0.06), var(--shadow-soft);
+  margin-bottom: 16px;
 }
 .brand-header--compact { padding-bottom: 13px; }
 .brand-header--compact img { width: 44px; height: 44px; }
@@ -216,6 +227,7 @@ a:hover { text-decoration: underline; }
   line-height: 1.18;
   letter-spacing: -.018em;
 }
+.simple-card h1 { margin-top: 2px; }
 .page-heading--compact h1 { font-size: 1.3rem; }
 .page-heading p,
 .simple-card p,
@@ -711,6 +723,8 @@ a:hover { text-decoration: underline; }
 }
 .footer-note--left,
 .change-card .footer-note { text-align: left; }
+/* [2026-06-09] / POLISH / +1px top margin for footer-note on simple-card pages (status/logout) / CNIAP-PORTAL-POLISH-01 */
+.simple-card .footer-note { margin-top: 10px; }
 .helper-row {
   display: flex;
   justify-content: center;
@@ -866,22 +880,38 @@ a:hover { text-decoration: underline; }
 }
 .stat {
   min-width: 0;
-  padding: 11px;
+  padding: 11px 12px;
   border: 1px solid var(--line);
+  border-left: 3px solid rgba(15, 82, 186, 0.15);
   border-radius: var(--radius);
   background: var(--surface-muted);
+  transition: border-left-color 0.15s ease, background 0.15s ease;
+}
+.stat:hover {
+  border-left-color: var(--primary);
+  background: var(--primary-soft);
 }
 .stat span {
   display: block;
   color: var(--muted);
-  font-size: .75rem;
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
 }
 .stat strong {
   display: block;
-  margin-top: 4px;
-  color: var(--text-soft);
-  font-size: .92rem;
+  margin-top: 5px;
+  color: var(--text);
+  font-size: .94rem;
+  font-weight: 700;
   word-break: break-word;
+}
+/* [2026-06-09] / POLISH / Top separator + spacing for action-row inside simple-card / CNIAP-PORTAL-POLISH-01 */
+.simple-card .action-row {
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
 }
 .action-row { display: grid; gap: 9px; margin-top: 16px; }
 .loader {

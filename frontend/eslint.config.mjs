@@ -52,16 +52,10 @@ const eslintConfig = [
   },
   {
     ignores: [
-      ".next/**",
-      ".next-local/**",
-      ".next-e2e/**",
-      ".next-docker/**",
-      ".next-build-*/**",
       "out/**",
       "build/**",
       "coverage/**",
-      "next-env.d.ts",
-      "**/node_modules/**",
+            "**/node_modules/**",
       "public/*.js",
       "dev/**",
       "tmp/**",

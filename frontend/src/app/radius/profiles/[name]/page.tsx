@@ -25,7 +25,6 @@ import {
 } from "@carbon/icons-react";
 import { motion } from "framer-motion";
 import { useProfileAnalytics } from "@/hooks/useRadiusData";
-import { MetricCard } from "@/components/ui/MetricCard";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -70,7 +69,7 @@ export default function ProfileDetailPage() {
                     <PageHeader 
                         title={`Group Policy: ${profileName}`}
                         subtitle={`Membership flow and cumulative bandwidth metrics for profile ${profileName}.`}
-                        icon={LayoutGrid as any}
+                        icon={LayoutGrid as never}
                         breadcrumbs={[
                             { label: "Network", href: "/radius" },
                             { label: "Profiles", href: "/radius/profiles" },

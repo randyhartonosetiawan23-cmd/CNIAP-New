@@ -14,8 +14,6 @@
 /coverage
 
 # next.js
-/.next/
-/.next-docker/
 /out/
 
 # production
@@ -39,7 +37,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # Playwright
 node_modules/

@@ -1078,6 +1078,62 @@ async fn main() -> std::io::Result<()> {
             "✅ NetFlow Service (v5/v7/v9/IPFIX + Anomaly Detection) on UDP {}",
             netflow_port
         );
+
+        // ==================================================================
+        // ALLOW-LIST POLLER (Req 14.4, 14.5)
+        // ==================================================================
+        // Polls `anomaly_feedback WHERE allow_listed = true` from the shared
+        // PostgreSQL instance every 60 seconds and refreshes the engine's
+        // in-memory allow-list.  Uses the existing DB pool — no extra HTTP
+        // client or new dependency required.
+        //
+        // Failure behaviour (Req 14.5): on any DB error the refresh is simply
+        // skipped, leaving the last-good set intact.  A warn! is emitted so
+        // ops can observe repeated failures via log aggregation.
+        {
+            let poller_detector = Arc::clone(&detector_ref);
+            let poller_pool = pool.clone();
+            tokio::spawn(async move {
+                let mut interval =
+                    tokio::time::interval(std::time::Duration::from_secs(60));
+                interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+                loop {
+                    interval.tick().await;
+                    match sqlx::query_scalar::<_, String>(
+                        "SELECT source_ip \
+                         FROM anomaly_feedback \
+                         WHERE allow_listed = true \
+                         ORDER BY source_ip",
+                    )
+                    .fetch_all(&poller_pool)
+                    .await
+                    {
+                        Ok(rows) => {
+                            let new_list: std::collections::HashSet<std::net::Ipv4Addr> =
+                                rows.iter()
+                                    .filter_map(|s| s.parse::<std::net::Ipv4Addr>().ok())
+                                    .collect();
+                            let count = new_list.len();
+                            poller_detector.refresh_allow_list(new_list);
+                            log::debug!(
+                                "allow_list.refreshed count={} total_db_rows={}",
+                                count,
+                                rows.len()
+                            );
+                        },
+                        Err(e) => {
+                            // Req 14.5: keep last-good set; alert operators.
+                            log::warn!(
+                                "allow_list.poll_failed error={} — retaining last-good set",
+                                e
+                            );
+                        },
+                    }
+                }
+            });
+            info!("✅ Allow-list poller started (60s interval, Req 14.4)");
+        }
+
         Some(detector_ref)
     } else {
         None

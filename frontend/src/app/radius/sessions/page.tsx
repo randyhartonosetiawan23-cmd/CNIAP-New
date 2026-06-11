@@ -28,7 +28,6 @@ import {
 } from '@/services/hotspot-api';
 import exportService from '@/services/export-api';
 import { formatBytes, formatDuration, formatTimestamp } from '@/lib/formatters';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { FilterBar } from '@/components/features/monitoring/FilterBar';
@@ -57,10 +56,8 @@ import {
     Mobile,
     Screen,
     Portfolio,
-    WarningFilled,
     Help
 } from '@carbon/icons-react';
-import { motion, AnimatePresence } from 'framer-motion';
 
 type MainTab = 'active' | 'history' | 'auth' | 'devices';
 type ActiveSubTab = 'operations' | 'explorer' | 'audit';
@@ -115,7 +112,7 @@ export default function SessionsPage() {
     // Navigation and tabs state
     const [mainTab, setMainTab] = useState<MainTab>('active');
     const [activeSubTab, setActiveSubTab] = useState<ActiveSubTab>('operations');
-    const [lastSyncTime, setLastSyncTime] = useState<Date | undefined>(new Date());
+    const [_lastSyncTime, setLastSyncTime] = useState<Date | undefined>(new Date());
     const [loading, setLoading] = useState(false);
 
     // Session History State (radacct)

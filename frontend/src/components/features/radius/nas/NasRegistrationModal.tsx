@@ -149,6 +149,7 @@ export function NasRegistrationModal({
     const [isDirty, setIsDirty] = useState(false);
     const { activeTab, setActiveTab } = useTabs('core');
 
+    /* eslint-disable react-hooks/set-state-in-effect */
     React.useEffect(() => {
         if (!isOpen) return;
         setFormData(initialData);
@@ -162,6 +163,7 @@ export function NasRegistrationModal({
         setIsCustomType(!STANDARD_VENDORS.includes(currentType));
         setActiveTab('core');
     }, [initialData, isOpen, setActiveTab]);
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     const handleChange = (key: keyof NasCreate, value: unknown) => {
         if (key === 'type' && value === 'custom') {

@@ -38,7 +38,7 @@ export function ProfileTable({
     loading,
     onEdit,
     onDelete,
-    onRefresh
+    onRefresh: _onRefresh
 }: ProfileTableProps) {
     const formatMbps = (bps: number) => `${(bps / 1_000_000).toFixed(1)} Mbps`;
 

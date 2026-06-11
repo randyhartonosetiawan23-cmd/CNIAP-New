@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import { useToast } from '@/context/ToastContext';
 import type { WidgetAction } from '@/types/widget';
 import { apiFetch } from '@/lib/api-client';
