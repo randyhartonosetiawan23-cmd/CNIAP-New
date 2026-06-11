@@ -122,7 +122,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: timescale/timescaledb:2.23.1-pg18
+        image: timescale/timescaledb:2.27.0-pg18
         env:
           POSTGRES_USER: cniap_user
           POSTGRES_PASSWORD: cniap_password
@@ -130,11 +130,11 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U cniap_user" --health-interval 10s --health-timeout 5s --health-retries 5
       redis:
-        image: redis:8.4.0-alpine
+        image: redis:8.6.3-alpine
         ports: ["6379:6379"]
         options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
       rabbitmq:
-        image: rabbitmq:4.2-management-alpine
+        image: rabbitmq:4.3.0-management-alpine
         env:
           RABBITMQ_DEFAULT_USER: ci_user
           RABBITMQ_DEFAULT_PASS: ci_password
@@ -384,7 +384,7 @@ jobs:
           cache-dependency-path: go_engine/go.sum
 
       - name: 🔧 Tidy Dependencies
-        run: go mod tidy
+        run: go mod tidy --check
 
       - name: 🔍 Format & Vet
         run: |
@@ -504,7 +504,7 @@ jobs:
     timeout-minutes: 120  # [PERF] 321 URLs need ~90+ minutes for active scan
     services:
       postgres:
-        image: timescale/timescaledb:2.23.1-pg18
+        image: timescale/timescaledb:2.27.0-pg18
         env:
           POSTGRES_USER: cniap_user
           POSTGRES_PASSWORD: cniap_password
@@ -512,11 +512,11 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U cniap_user" --health-interval 10s --health-timeout 5s --health-retries 5
       redis:
-        image: redis:8.4.0-alpine
+        image: redis:8.6.3-alpine
         ports: ["6379:6379"]
         options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
       rabbitmq:
-        image: rabbitmq:4.2-management-alpine
+        image: rabbitmq:4.3.0-management-alpine
         env:
           RABBITMQ_DEFAULT_USER: ci_user
           RABBITMQ_DEFAULT_PASS: ci_password
