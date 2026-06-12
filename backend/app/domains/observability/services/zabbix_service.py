@@ -127,8 +127,11 @@ class ZabbixClient:
 
         # [MODERN] Use Authorization Header for Zabbix 6.4+
         headers = {}
-        if method not in {"user.login", "apiinfo.version"} and self._auth_token:
-            headers["Authorization"] = f"Bearer {self._auth_token}"
+        if method not in {"user.login", "apiinfo.version"}:
+            if not self._auth_token:
+                await self.authenticate()
+            if self._auth_token:
+                headers["Authorization"] = f"Bearer {self._auth_token}"
 
         last_error: Exception | None = None
 
@@ -383,7 +386,7 @@ class ZabbixClient:
             key = item["key_"]
             try:
                 val = float(item["lastvalue"])
-            except ValueError, TypeError:
+            except (ValueError, TypeError):
                 val = 0.0
 
             if hid not in result:
@@ -1163,7 +1166,7 @@ class ZabbixClient:
                     value = float(item.get("lastvalue", 0))
                     if value > 0:  # Filter out zero/error values
                         latency_values.append(value)
-                except ValueError, TypeError:
+                except (ValueError, TypeError):
                     continue
 
             if not latency_values:

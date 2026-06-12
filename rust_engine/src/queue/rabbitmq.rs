@@ -1,28 +1,18 @@
-//! RabbitMQ queue module for Rust Engine
-//!
-//! Responsibilities:
-//!   - Consume control messages from FastAPI
-//!   - Publish flow statistics and top talkers
-//!   - Auto-recovery connection with lapin
-//!
-//! Reference: https://docs.rs/lapin/latest/lapin/
-
-#![allow(dead_code)]
-
 use crate::utils::tls;
 use anyhow::Context as _;
 use async_rs::Runtime;
 use futures_util::stream::StreamExt;
-use lapin::{options::*, types::FieldTable, Channel, Connection, ConnectionProperties};
+use lapin::{options::*, types::FieldTable, Channel, Connection};
 use log::{error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::RwLock;
 
 const EXCHANGE_NAME: &str = "cniap.direct";
-const RECONNECT_DELAY_SECS: u64 = 5;
+const RECONNECT_BASE_DELAY_SECS: u64 = 2;
+const MAX_RECONNECT_ATTEMPTS: u32 = 10;
 
-/// Message envelope for all cross-engine messages
 #[derive(Debug, Serialize, Deserialize)]
 pub struct MessageEnvelope<T> {
     pub message_id: String,
@@ -35,7 +25,6 @@ pub struct MessageEnvelope<T> {
     pub correlation_id: Option<String>,
 }
 
-/// Queue client for RabbitMQ communication
 #[derive(Clone)]
 pub struct QueueClient {
     url: String,
@@ -44,7 +33,6 @@ pub struct QueueClient {
 }
 
 impl QueueClient {
-    /// Create a new queue client
     pub fn new(url: String) -> Self {
         Self {
             url,
@@ -53,17 +41,48 @@ impl QueueClient {
         }
     }
 
-    /// Connect to RabbitMQ with auto-recovery
     pub async fn connect(&self) -> anyhow::Result<()> {
-        info!("[queue] Connecting to RabbitMQ...");
+        if self.channel.read().await.is_some() {
+            return Ok(());
+        }
+        self.connect_with_retry(MAX_RECONNECT_ATTEMPTS).await
+    }
 
-        let make_props = || ConnectionProperties::default();
+    pub async fn ensure_connected(&self) -> anyhow::Result<()> {
+        if self.channel.read().await.is_some() {
+            return Ok(());
+        }
+        self.connect_with_retry(3).await
+    }
+
+    async fn connect_with_retry(&self, max_attempts: u32) -> anyhow::Result<()> {
+        for attempt in 1..=max_attempts {
+            if self.channel.read().await.is_some() {
+                return Ok(());
+            }
+            match self.try_connect().await {
+                Ok(_) => return Ok(()),
+                Err(e) => {
+                    if attempt == max_attempts {
+                        error!("[queue] Failed to connect after {max_attempts} attempts: {e}");
+                        return Err(e);
+                    }
+                    let delay = Duration::from_secs(RECONNECT_BASE_DELAY_SECS * attempt as u64);
+                    warn!("[queue] Connection attempt {attempt}/{max_attempts} failed, retrying in {delay:?}: {e}");
+                    tokio::time::sleep(delay).await;
+                }
+            }
+        }
+        unreachable!()
+    }
+
+    async fn try_connect(&self) -> anyhow::Result<()> {
+        info!("[queue] Connecting to RabbitMQ...");
 
         let conn = if self.url.starts_with("amqps://") {
             info!("[queue] Using AMQPS mTLS connection");
 
             let amqps_result = async {
-                // Load Certificates
                 let pfx_der = tokio::fs::read("/app/certs/rabbitmq/client.p12")
                     .await
                     .context("Failed to read RabbitMQ client PKCS12 certificate")?;
@@ -81,7 +100,7 @@ impl QueueClient {
 
                 Connection::connect_with_config(
                     &self.url,
-                    make_props(),
+                    Default::default(),
                     config,
                     Runtime::tokio_current(),
                 )
@@ -105,7 +124,7 @@ impl QueueClient {
                             "[queue] AMQPS connection failed: {}. Falling back to AMQP for development.",
                             e
                         );
-                        Connection::connect(&fallback_url, make_props())
+                        Connection::connect(&fallback_url, Default::default())
                             .await
                             .context("Failed to connect to RabbitMQ fallback (AMQP)")?
                     } else {
@@ -114,7 +133,7 @@ impl QueueClient {
                 },
             }
         } else {
-            Connection::connect(&self.url, make_props())
+            Connection::connect(&self.url, Default::default())
                 .await
                 .context("Failed to connect to RabbitMQ")?
         };
@@ -124,7 +143,6 @@ impl QueueClient {
             .await
             .context("Failed to create channel")?;
 
-        // Declare exchange
         channel
             .exchange_declare(
                 EXCHANGE_NAME.into(),
@@ -145,13 +163,11 @@ impl QueueClient {
         Ok(())
     }
 
-    /// Helper to create rustls client configuration for mTLS
     async fn create_rustls_config(&self) -> anyhow::Result<rustls::ClientConfig> {
         let cert_path = "/app/certs/rabbitmq/client.crt";
         let key_path = "/app/certs/rabbitmq/client.key";
         let ca_path = "/app/certs/rabbitmq/ca.crt";
 
-        // 1. Load CA certificates
         let mut root_store = rustls::RootCertStore::empty();
         let ca_certs = tls::load_certs(ca_path)?;
         for cert in ca_certs {
@@ -160,28 +176,27 @@ impl QueueClient {
                 .context("Failed to add CA certificate to root store")?;
         }
 
-        // 2. Load client certificate and private key
         let client_certs = tls::load_certs(cert_path)?;
         let private_key = tls::load_private_key(key_path)?;
 
-        // 3. Build config
         let config = rustls::ClientConfig::builder()
             .with_root_certificates(root_store)
             .with_client_auth_cert(client_certs, private_key)
             .context("Failed to configure client authentication")?;
         Ok(config)
     }
-    /// Publish a message to a queue
+
     pub async fn publish<T: Serialize>(
         &self,
         queue: &str,
         message_type: &str,
         payload: &T,
     ) -> anyhow::Result<()> {
+        self.ensure_connected().await?;
+
         let channel_guard = self.channel.read().await;
         let channel = channel_guard.as_ref().context("Channel not initialized")?;
 
-        // Create envelope
         let envelope = MessageEnvelope {
             message_id: uuid::Uuid::new_v4().to_string(),
             source: "rust_engine".to_string(),
@@ -192,38 +207,43 @@ impl QueueClient {
             correlation_id: None,
         };
 
-        // Serialize to JSON
         let body = serde_json::to_vec(&envelope).context("Failed to serialize message")?;
 
-        // Publish
-        channel
+        match channel
             .basic_publish(
                 EXCHANGE_NAME.into(),
                 queue.into(),
                 BasicPublishOptions::default(),
                 &body,
                 lapin::BasicProperties::default()
-                    .with_delivery_mode(2) // Persistent
+                    .with_delivery_mode(2)
                     .with_content_type("application/json".into()),
             )
             .await
-            .context("Failed to publish message")?
-            .await
-            .context("Failed to confirm publish")?;
+        {
+            Ok(confirm) => {
+                confirm.await.context("Failed to confirm publish")?;
+            },
+            Err(e) => {
+                warn!("[queue] Publish failed, resetting channel: {e}");
+                *self.channel.write().await = None;
+                return Err(e.into());
+            }
+        }
 
         info!("[queue] Published message to {}", queue);
         Ok(())
     }
 
-    /// Start consuming from a queue
     pub async fn consume<F>(&self, queue: &str, mut handler: F) -> anyhow::Result<()>
     where
         F: FnMut(Vec<u8>) -> anyhow::Result<()> + Send + 'static,
     {
+        self.ensure_connected().await?;
+
         let channel_guard = self.channel.read().await;
         let channel = channel_guard.as_ref().context("Channel not initialized")?;
 
-        // Declare queue
         channel
             .queue_declare(
                 queue.into(),
@@ -236,13 +256,11 @@ impl QueueClient {
             .await
             .context("Failed to declare queue")?;
 
-        // Set QoS
         channel
             .basic_qos(10, BasicQosOptions::default())
             .await
             .context("Failed to set QoS")?;
 
-        // Start consuming
         let mut consumer: lapin::Consumer = channel
             .basic_consume(
                 queue.into(),
@@ -255,22 +273,18 @@ impl QueueClient {
 
         info!("[queue] Started consuming from {}", queue);
 
-        // Process messages
         tokio::spawn(async move {
             while let Some(delivery) = consumer.next().await {
                 match delivery {
                     Ok(delivery) => {
-                        // Call handler
                         match handler(delivery.data.clone()) {
                             Ok(_) => {
-                                // Acknowledge
                                 if let Err(e) = delivery.ack(BasicAckOptions::default()).await {
                                     error!("[queue] Failed to ack message: {}", e);
                                 }
                             },
                             Err(e) => {
                                 error!("[queue] Handler error: {}", e);
-                                // Nack with requeue
                                 if let Err(e) = delivery
                                     .nack(BasicNackOptions {
                                         requeue: true,
@@ -293,13 +307,13 @@ impl QueueClient {
         Ok(())
     }
 
-    /// Close the connection
     pub async fn close(&self) -> anyhow::Result<()> {
         if let Some(conn) = self.connection.write().await.take() {
             conn.close(200, "Normal shutdown".into())
                 .await
                 .context("Failed to close connection")?;
         }
+        *self.channel.write().await = None;
         info!("[queue] Connection closed");
         Ok(())
     }
