@@ -63,7 +63,7 @@ import (
 
 const (
 	AppName    = "campus-nms-go-engine"
-	AppVersion = "0.9.0"
+	AppVersion = "1.0.0-RC1"
 )
 
 // authMiddleware validates X-API-Key header
@@ -85,6 +85,67 @@ func authMiddleware(next http.HandlerFunc, secretKey string) http.HandlerFunc {
 
 		next(w, r)
 	}
+}
+
+// registerHandlers registers all consumer message handlers.
+// Called once during startup and again after RabbitMQ reconnection.
+func registerHandlers(
+	consumer *queue.Consumer,
+	coaHandler *coa.Handler,
+	zabbixHandler *zabbix.Handler,
+	topoHandler *topology.Handler,
+	xdpService *xdp.XDPService,
+	cacheClient *cache.Client,
+) {
+	// CoA Handlers - RADIUS Change of Authorization (RFC 5176)
+	consumer.RegisterHandler("go.coa.requests", coaHandler.HandleDisconnect)
+	consumer.RegisterHandler("go.pod.requests", coaHandler.HandlePacketOfDisconnect)
+	consumer.RegisterHandler("go.coa.mass", coaHandler.HandleMassDisconnect)
+	consumer.RegisterHandler("go.coa.generic", coaHandler.HandleCoAGeneric)
+
+	// Zabbix Handlers - Host synchronization
+	consumer.RegisterHandler("go.zabbix.sync", func(ctx context.Context, body []byte) error {
+		result, err := zabbixHandler.Handle(ctx, body)
+		if err != nil {
+			slog.Error("Zabbix Handler error", "error", err)
+			return err
+		}
+		return cacheClient.SetCache("zabbix:result:latest", string(result), 5*time.Minute)
+	})
+	consumer.RegisterHandler("go.xdp.metrics", zabbixHandler.HandleMetrics)
+
+	// Topology Handler - LLDP crawl
+	consumer.RegisterHandler("go.topology.crawl", topoHandler.Handle)
+
+	// XDP Handlers - Kernel-level packet filtering
+	consumer.RegisterHandler("go.xdp.block_ip", func(ctx context.Context, body []byte) error {
+		var req xdp.BlockIPRequest
+		if err := json.Unmarshal(body, &req); err != nil {
+			slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
+			return fmt.Errorf("invalid XDP block request: %w", err)
+		}
+		slog.Info("XDP: Block request received", "ip", req.IP, "reason", req.Reason, "ttl_seconds", req.DurationSeconds)
+		err := xdpService.BlockIP(ctx, req)
+		if errors.Is(err, xdp.ErrXDPDisabled) {
+			slog.Debug("XDP: Block request skipped (XDP disabled)", "ip", req.IP)
+			return nil
+		}
+		return err
+	})
+	consumer.RegisterHandler("go.xdp.unblock_ip", func(ctx context.Context, body []byte) error {
+		var req xdp.BlockIPRequest
+		if err := json.Unmarshal(body, &req); err != nil {
+			slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
+			return fmt.Errorf("invalid XDP unblock request: %w", err)
+		}
+		slog.Info("XDP: Unblock request received", "ip", req.IP)
+		err := xdpService.UnblockIP(ctx, req)
+		if errors.Is(err, xdp.ErrXDPDisabled) {
+			slog.Debug("XDP: Unblock request skipped (XDP disabled)", "ip", req.IP)
+			return nil
+		}
+		return err
+	})
 }
 
 func main() {
@@ -164,10 +225,6 @@ func main() {
 
 	// CoA handler - RADIUS Change of Authorization (RFC 5176)
 	coaHandler := coa.NewHandler(publisher, cacheClient)
-	consumer.RegisterHandler("go.coa.requests", coaHandler.HandleDisconnect)
-	consumer.RegisterHandler("go.pod.requests", coaHandler.HandlePacketOfDisconnect)
-	consumer.RegisterHandler("go.coa.mass", coaHandler.HandleMassDisconnect)
-	consumer.RegisterHandler("go.coa.generic", coaHandler.HandleCoAGeneric)
 
 	// Zabbix handler - Host synchronization
 	zabbixCfg := &zabbix.Config{
@@ -182,18 +239,6 @@ func main() {
 	if err != nil {
 		slog.Warn("Zabbix handler init failed", "error", err)
 	}
-
-	consumer.RegisterHandler("go.zabbix.sync", func(ctx context.Context, body []byte) error {
-		result, err := zabbixHandler.Handle(ctx, body)
-		if err != nil {
-			slog.Error("Zabbix Handler error", "error", err)
-			return err
-		}
-		return cacheClient.SetCache("zabbix:result:latest", string(result), 5*time.Minute)
-	})
-
-	// [AUDIT-FIX] Close the XDP metrics loop - forward to Zabbix
-	consumer.RegisterHandler("go.xdp.metrics", zabbixHandler.HandleMetrics)
 
 	// [DEPRECATION] Deployer handler fully migrated to Python/Nornir.
 
@@ -215,7 +260,6 @@ func main() {
 		nats:   natsPublisher,
 	}
 	topoHandler := topology.NewHandler(cfg.SNMPCommunity, cfg.SNMPVersion, topoPublisher)
-	consumer.RegisterHandler("go.topology.crawl", topoHandler.Handle)
 
 	// ==================================================================
 	// [MIGRATED] DEVICE DISCOVERY SERVICE
@@ -295,6 +339,9 @@ func main() {
 		slog.Info("XDP Acceleration disabled by configuration")
 	}
 
+	// Register all consumer handlers before starting
+	registerHandlers(consumer, coaHandler, zabbixHandler, topoHandler, xdpService, cacheClient)
+
 	// ==================================================================
 	// START NETWORK SENTINEL (Proactive Security)
 	// ==================================================================
@@ -311,49 +358,7 @@ func main() {
 		slog.Info("Network Sentinel: Proactive security guards active", "interface", cfg.XDPInterface)
 	}
 
-	// ============================================================================
-	// XDP Handlers (Block/Unblock) - [SECURITY] Kernel-level packet filtering
-	// Integration: Python (XDPBlockIPRequest) → Go (XDPService) → eBPF Kernel
-	// ============================================================================
-	consumer.RegisterHandler("go.xdp.block_ip", func(ctx context.Context, body []byte) error {
-		// [OWASP A01:2021] Parse JSON request from Python XDPBlockIPRequest
-		var req xdp.BlockIPRequest
-		if err := json.Unmarshal(body, &req); err != nil {
-			slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
-			return fmt.Errorf("invalid XDP block request: %w", err)
-		}
-
-		slog.Info("XDP: Block request received",
-			"ip", req.IP,
-			"reason", req.Reason,
-			"ttl_seconds", req.DurationSeconds)
-
-		err := xdpService.BlockIP(ctx, req)
-		if errors.Is(err, xdp.ErrXDPDisabled) {
-			// [FIX] Permanent failure — ACK message, don't requeue.
-			// XDP is unavailable (Docker/non-kernel env). Requeuing is pointless.
-			slog.Debug("XDP: Block request skipped (XDP disabled)", "ip", req.IP)
-			return nil
-		}
-		return err
-	})
-
-	consumer.RegisterHandler("go.xdp.unblock_ip", func(ctx context.Context, body []byte) error {
-		// [OWASP A01:2021] Parse JSON request from Python XDPUnblockIPRequest
-		var req xdp.BlockIPRequest
-		if err := json.Unmarshal(body, &req); err != nil {
-			slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
-			return fmt.Errorf("invalid XDP unblock request: %w", err)
-		}
-
-		slog.Info("XDP: Unblock request received", "ip", req.IP)
-		err := xdpService.UnblockIP(ctx, req)
-		if errors.Is(err, xdp.ErrXDPDisabled) {
-			slog.Debug("XDP: Unblock request skipped (XDP disabled)", "ip", req.IP)
-			return nil
-		}
-		return err
-	})
+	// XDP handlers registered via registerHandlers() below
 
 	// ==================================================================
 	// START HTTP HEALTH SERVER
@@ -403,54 +408,9 @@ func main() {
 			activeConsumer.Stop()
 		}
 
-		// Re-create consumer and register all handlers
+		// Re-create consumer and register all handlers via shared function
 		newConsumer := queue.NewConsumer(conn)
-
-		// 1. CoA Handlers
-		newConsumer.RegisterHandler("go.coa.requests", coaHandler.HandleDisconnect)
-		newConsumer.RegisterHandler("go.pod.requests", coaHandler.HandlePacketOfDisconnect)
-		newConsumer.RegisterHandler("go.coa.mass", coaHandler.HandleMassDisconnect)
-		newConsumer.RegisterHandler("go.coa.generic", coaHandler.HandleCoAGeneric)
-
-		// 2. Zabbix Handlers
-		newConsumer.RegisterHandler("go.zabbix.sync", func(ctx context.Context, body []byte) error {
-			result, err := zabbixHandler.Handle(ctx, body)
-			if err != nil {
-				slog.Error("Zabbix Handler error", "error", err)
-				return err
-			}
-			return cacheClient.SetCache("zabbix:result:latest", string(result), 5*time.Minute)
-		})
-		newConsumer.RegisterHandler("go.xdp.metrics", zabbixHandler.HandleMetrics)
-
-		// 3. Topology Handler
-		newConsumer.RegisterHandler("go.topology.crawl", topoHandler.Handle)
-
-		// 4. XDP Handlers
-		newConsumer.RegisterHandler("go.xdp.block_ip", func(ctx context.Context, body []byte) error {
-			var req xdp.BlockIPRequest
-			if err := json.Unmarshal(body, &req); err != nil {
-				slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
-				return fmt.Errorf("invalid XDP block request: %w", err)
-			}
-			err := xdpService.BlockIP(ctx, req)
-			if errors.Is(err, xdp.ErrXDPDisabled) {
-				return nil
-			}
-			return err
-		})
-		newConsumer.RegisterHandler("go.xdp.unblock_ip", func(ctx context.Context, body []byte) error {
-			var req xdp.BlockIPRequest
-			if err := json.Unmarshal(body, &req); err != nil {
-				slog.Error("XDP: Invalid JSON payload", "error", err, "body", string(body))
-				return fmt.Errorf("invalid XDP unblock request: %w", err)
-			}
-			err := xdpService.UnblockIP(ctx, req)
-			if errors.Is(err, xdp.ErrXDPDisabled) {
-				return nil
-			}
-			return err
-		})
+		registerHandlers(newConsumer, coaHandler, zabbixHandler, topoHandler, xdpService, cacheClient)
 
 		// Start consuming
 		if err := newConsumer.Start(); err != nil {
