@@ -4,9 +4,11 @@
 //! Parses logs using Regex and batches inserts to PostgreSQL.
 
 use chrono::Utc;
+use dashmap::DashMap;
 use regex::Regex;
 use sqlx::{Pool, Postgres};
-use std::time::Instant;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
 use tracing::{debug, error, info, warn};
@@ -19,6 +21,7 @@ pub struct SyslogService {
     dns_db_pool: Pool<Postgres>,
     dhcp_db_pool: Option<Pool<Postgres>>,
     bind_address: String,
+    dns_dedup: Arc<DashMap<String, Instant>>,
 }
 
 impl SyslogService {
@@ -32,6 +35,7 @@ impl SyslogService {
             dns_db_pool,
             dhcp_db_pool,
             bind_address: format!("0.0.0.0:{}", port),
+            dns_dedup: Arc::new(DashMap::new()),
         }
     }
 
@@ -104,18 +108,32 @@ impl SyslogService {
                                 if let (Some(ip), Some(domain), Some(qtype)) =
                                     (captures.get(1), captures.get(2), captures.get(3))
                                 {
-                                    let log = DNSLog {
-                                        timestamp: Utc::now(),
-                                        nas_ip: nas_ip.clone(),
-                                        client_ip: ip.as_str().to_string(),
-                                        domain: domain.as_str().to_string(),
-                                        query_type: qtype.as_str().to_string(),
-                                        syslog_facility: None,
-                                        syslog_severity: None,
-                                    };
+                                    let dedup_key = format!("{}:{}:{}", nas_ip, ip.as_str(), domain.as_str());
+                                    let now = Instant::now();
+                                    let is_dup = self.dns_dedup.get(&dedup_key)
+                                        .map(|v| now.duration_since(*v) < Duration::from_secs(30))
+                                        .unwrap_or(false);
+                                    if is_dup {
+                                        debug!("[SYSLOG DNS] Dedup skip: {}", dedup_key);
+                                    } else {
+                                        self.dns_dedup.insert(dedup_key, now);
+                                        // Prune stale entries periodically
+                                        if self.dns_dedup.len() > 10_000 {
+                                            self.dns_dedup.retain(|_, v| now.duration_since(*v) < Duration::from_secs(60));
+                                        }
+                                        let log = DNSLog {
+                                            timestamp: Utc::now(),
+                                            nas_ip: nas_ip.clone(),
+                                            client_ip: ip.as_str().to_string(),
+                                            domain: domain.as_str().to_string(),
+                                            query_type: qtype.as_str().to_string(),
+                                            syslog_facility: None,
+                                            syslog_severity: None,
+                                        };
 
-                                    if tx.send(log).await.is_err() {
-                                        crate::metrics::inc_dns_queue_drops();
+                                        if tx.send(log).await.is_err() {
+                                            crate::metrics::inc_dns_queue_drops();
+                                        }
                                     }
                                 }
                             } else {
@@ -216,33 +234,63 @@ impl SyslogService {
         // REASON  : DEV audit showed Postgres sessions idle server-side while SQLx futures still held pool slots; duration and pool state are needed before further tuning.
         // IMPACT  : Logs only when DNS write latency exceeds 2s; no ingest/schema/API behavior change.
         // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
-        let started = Instant::now();
-        let acquire_started = Instant::now();
-        let mut conn = pool.acquire().await?;
-        let acquire_elapsed = acquire_started.elapsed();
-        let execute_started = Instant::now();
-        let result = query_builder
-            .build()
-            .persistent(false)
-            .execute(&mut *conn)
-            .await?;
-        let execute_elapsed = execute_started.elapsed();
-        let elapsed = started.elapsed();
-        if elapsed.as_secs_f64() > 2.0 {
-            warn!(
-                target: "cniap_engine::db_latency",
-                "[db_latency] writer=syslog-dns batch_size={} rows_affected={} total_ms={} acquire_ms={} execute_ms={} pool_size={} pool_idle={}",
-                batch_len,
-                result.rows_affected(),
-                elapsed.as_millis(),
-                acquire_elapsed.as_millis(),
-                execute_elapsed.as_millis(),
-                pool.size(),
-                pool.num_idle()
-            );
+        let mut backoff_ms = 100u64;
+        for attempt in 0..=3 {
+            let started = Instant::now();
+            let acquire_started = Instant::now();
+            let conn_result = pool.acquire().await;
+            let acquire_elapsed = acquire_started.elapsed();
+            let mut conn = match conn_result {
+                Ok(c) => c,
+                Err(e) => {
+                    if attempt < 3 {
+                        warn!("[SYSLOG DNS] acquire failed (attempt {}): {}, retrying in {}ms", attempt + 1, e, backoff_ms);
+                        tokio::time::sleep(Duration::from_millis(backoff_ms)).await;
+                        backoff_ms *= 2;
+                        continue;
+                    }
+                    return Err(e.into());
+                }
+            };
+            let execute_started = Instant::now();
+            let result = query_builder
+                .build()
+                .persistent(false)
+                .execute(&mut *conn)
+                .await;
+            let execute_elapsed = execute_started.elapsed();
+            let elapsed = started.elapsed();
+            match result {
+                Ok(result) => {
+                    if elapsed.as_secs_f64() > 2.0 {
+                        warn!(
+                            target: "cniap_engine::db_latency",
+                            "[db_latency] writer=syslog-dns batch_size={} rows_affected={} total_ms={} acquire_ms={} execute_ms={} pool_size={} pool_idle={}",
+                            batch_len,
+                            result.rows_affected(),
+                            elapsed.as_millis(),
+                            acquire_elapsed.as_millis(),
+                            execute_elapsed.as_millis(),
+                            pool.size(),
+                            pool.num_idle()
+                        );
+                    }
+                    debug!("Flushed DNS logs batch to DB");
+                    return Ok(());
+                }
+                Err(e) => {
+                    if attempt < 3 {
+                        warn!("[SYSLOG DNS] execute failed (attempt {}): {}, retrying in {}ms", attempt + 1, e, backoff_ms);
+                        tokio::time::sleep(Duration::from_millis(backoff_ms)).await;
+                        backoff_ms *= 2;
+                    } else {
+                        crate::metrics::inc_dns_write_errors();
+                        error!("[SYSLOG DNS] flush failed after 4 attempts: {}", e);
+                        return Err(e.into());
+                    }
+                }
+            }
         }
-
-        debug!("Flushed DNS logs batch to DB");
         Ok(())
     }
 
@@ -250,24 +298,42 @@ impl SyslogService {
     /// DHCP Writer - Persists device hostnames to device_fingerprints table
     async fn dhcp_writer(pool: Pool<Postgres>, mut rx: mpsc::Receiver<DHCPLog>) {
         while let Some(log) = rx.recv().await {
-            let result = sqlx::query(
-                r#"
-                INSERT INTO device_fingerprints (mac, hostname, last_seen)
-                VALUES ($1, $2, $3)
-                ON CONFLICT (mac) DO UPDATE 
-                SET hostname = EXCLUDED.hostname, last_seen = EXCLUDED.last_seen
-                "#,
-            )
-            .bind(&log.mac)
-            .bind(&log.hostname)
-            .bind(log.timestamp)
-            .execute(&pool)
-            .await;
-
-            if let Err(e) = result {
-                error!("Failed to upsert DHCP fingerprint for {}: {}", log.mac, e);
-            } else {
-                debug!("Upserted DHCP fingerprint for {}", log.mac);
+            let mut backoff_ms = 100u64;
+            for attempt in 0..=3u32 {
+                match sqlx::query(
+                    r#"
+                    INSERT INTO device_fingerprints (mac, hostname, last_seen)
+                    VALUES ($1, $2, $3)
+                    ON CONFLICT (mac) DO UPDATE
+                    SET hostname = EXCLUDED.hostname, last_seen = EXCLUDED.last_seen
+                    "#,
+                )
+                .bind(&log.mac)
+                .bind(&log.hostname)
+                .bind(log.timestamp)
+                .execute(&pool)
+                .await
+                {
+                    Ok(_) => {
+                        debug!("Upserted DHCP fingerprint for {}", log.mac);
+                        break;
+                    }
+                    Err(e) => {
+                        if attempt < 3 {
+                            warn!(
+                                "[SYSLOG DHCP] write failed (attempt {}): {}, retrying in {}ms",
+                                attempt + 1, e, backoff_ms
+                            );
+                            tokio::time::sleep(Duration::from_millis(backoff_ms)).await;
+                            backoff_ms *= 2;
+                        } else {
+                            error!(
+                                "[SYSLOG DHCP] write failed after 4 attempts for {}: {}",
+                                log.mac, e
+                            );
+                        }
+                    }
+                }
             }
         }
     }
