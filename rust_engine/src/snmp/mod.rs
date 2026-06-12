@@ -1559,6 +1559,8 @@ impl SnmpInterfacePollerEngine {
             }
 
             let semaphore = Arc::new(tokio::sync::Semaphore::new(self.max_concurrent_targets));
+            let target_failures: std::sync::Arc<dashmap::DashMap<String, u32>> =
+                std::sync::Arc::new(dashmap::DashMap::new());
             let total_targets = poll_targets.len();
             let jitter_window_ms = self.interval.as_millis().min(60_000) as u64;
             let mut tasks = Vec::with_capacity(poll_targets.len());
@@ -1568,6 +1570,14 @@ impl SnmpInterfacePollerEngine {
                 } else {
                     0
                 };
+                if target_failures.get(&poll_target.target.ip).map_or(0, |r| *r) >= 5 {
+                    warn!(
+                        "[snmp_interface_poller] Circuit breaker: skipping {} (5+ consecutive failures)",
+                        poll_target.target.ip
+                    );
+                    *target_failures.entry(poll_target.target.ip.clone()).or_insert(0) += 1;
+                    continue;
+                }
                 let sem_clone = semaphore.clone();
                 let cache_clone = self.cache_client.clone();
                 let pool_clone = pool.clone();
@@ -1576,6 +1586,8 @@ impl SnmpInterfacePollerEngine {
                 let request_retries = self.request_retries;
                 let cache_ttl_secs =
                     self.interval.as_secs().saturating_mul(6).clamp(300, 1800) as i64;
+                let fail_map = target_failures.clone();
+                let target_ip = poll_target.target.ip.clone();
 
                 tasks.push(tokio::spawn(async move {
                     let _permit = match sem_clone.acquire_owned().await {
@@ -1591,7 +1603,7 @@ impl SnmpInterfacePollerEngine {
                     if stagger_ms > 0 {
                         tokio::time::sleep(std::time::Duration::from_millis(stagger_ms)).await;
                     }
-                    Self::poll_single_target(
+                    let ok = Self::poll_single_target(
                         poll_target,
                         cache_clone,
                         pool_clone,
@@ -1601,6 +1613,11 @@ impl SnmpInterfacePollerEngine {
                         cache_ttl_secs,
                     )
                     .await;
+                    if ok {
+                        fail_map.insert(target_ip, 0);
+                    } else {
+                        *fail_map.entry(target_ip).or_insert(0) += 1;
+                    }
                 }));
             }
 
@@ -1616,7 +1633,7 @@ impl SnmpInterfacePollerEngine {
         request_timeout: Duration,
         request_retries: u8,
         cache_ttl_secs: i64,
-    ) {
+    ) -> bool {
         let mut samples = BTreeMap::<i32, InterfaceCounterSample>::new();
         let mut oid_lookup = HashMap::<String, (i32, InterfaceOidField)>::new();
         let mut parsed_oids = Vec::<async_snmp::Oid>::new();
@@ -1630,7 +1647,7 @@ impl SnmpInterfacePollerEngine {
         }
 
         if parsed_oids.is_empty() {
-            return;
+            return false;
         }
 
         let mut response = None;
@@ -1982,6 +1999,8 @@ impl SnmpInterfacePollerEngine {
                 );
             }
         }
+
+        !rows.is_empty()
     }
 }
 
@@ -2127,6 +2146,8 @@ impl SnmpPollerEngine {
                 // REF     : NAS-RUST-SNMP-STABILITY
                 let semaphore =
                     std::sync::Arc::new(tokio::sync::Semaphore::new(self.max_concurrent_targets));
+                let target_failures: std::sync::Arc<dashmap::DashMap<String, u32>> =
+                    std::sync::Arc::new(dashmap::DashMap::new());
                 let total_targets = target_addrs.len();
                 let jitter_window_ms = self.interval.as_millis().min(60_000) as u64;
                 let mut futures = Vec::new();
@@ -2136,6 +2157,14 @@ impl SnmpPollerEngine {
                     } else {
                         0
                     };
+                    if target_failures.get(&target.ip).map_or(0, |r| *r) >= 5 {
+                        warn!(
+                            "[snmp_poller] Circuit breaker: skipping {} (5+ consecutive failures)",
+                            target.ip
+                        );
+                        *target_failures.entry(target.ip.clone()).or_insert(0) += 1;
+                        continue;
+                    }
                     let state_clone = self.state.clone();
                     let cache_clone = self.cache_client.clone();
                     let nats_clone = self.nats_client.clone();
@@ -2143,6 +2172,8 @@ impl SnmpPollerEngine {
                     let sem_clone = semaphore.clone();
                     let request_timeout = self.request_timeout;
                     let request_retries = self.request_retries;
+                    let fail_map = target_failures.clone();
+                    let target_ip = target.ip.clone();
 
                     futures.push(tokio::spawn(async move {
                         let _permit = match sem_clone.acquire_owned().await {
@@ -2158,7 +2189,7 @@ impl SnmpPollerEngine {
                         if stagger_ms > 0 {
                             tokio::time::sleep(std::time::Duration::from_millis(stagger_ms)).await;
                         }
-                        Self::poll_single_target(
+                        let ok = Self::poll_single_target(
                             target,
                             state_clone,
                             cache_clone,
@@ -2168,6 +2199,11 @@ impl SnmpPollerEngine {
                             request_retries,
                         )
                         .await;
+                        if ok {
+                            fail_map.insert(target_ip, 0);
+                        } else {
+                            *fail_map.entry(target_ip).or_insert(0) += 1;
+                        }
                     }));
                 }
                 let _ = futures_util::future::join_all(futures).await;
@@ -2184,10 +2220,10 @@ impl SnmpPollerEngine {
         db_pool: Option<sqlx::PgPool>,
         request_timeout: Duration,
         request_retries: u8,
-    ) {
+    ) -> bool {
         let target_addr: SocketAddr = match target.addr.parse() {
             Ok(a) => a,
-            Err(_) => return,
+            Err(_) => return false,
         };
 
         // Query dynamic metadata from device (MAC, Vendor, Model, Firmware) only if not already resolved.
@@ -2930,6 +2966,8 @@ impl SnmpPollerEngine {
                 }
             }
         }
+
+        snmp_active
     }
 }
 
