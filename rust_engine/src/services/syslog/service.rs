@@ -284,7 +284,6 @@ impl SyslogService {
                         tokio::time::sleep(Duration::from_millis(backoff_ms)).await;
                         backoff_ms *= 2;
                     } else {
-                        crate::metrics::inc_dns_write_errors();
                         error!("[SYSLOG DNS] flush failed after 4 attempts: {}", e);
                         return Err(e.into());
                     }

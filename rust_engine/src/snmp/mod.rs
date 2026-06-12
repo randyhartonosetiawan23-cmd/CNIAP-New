@@ -1539,6 +1539,9 @@ impl SnmpInterfacePollerEngine {
         };
 
         let mut ticker = tokio::time::interval(self.interval);
+        let target_failures: std::sync::Arc<dashmap::DashMap<String, u32>> =
+            std::sync::Arc::new(dashmap::DashMap::new());
+
         loop {
             ticker.tick().await;
 
@@ -1559,8 +1562,6 @@ impl SnmpInterfacePollerEngine {
             }
 
             let semaphore = Arc::new(tokio::sync::Semaphore::new(self.max_concurrent_targets));
-            let target_failures: std::sync::Arc<dashmap::DashMap<String, u32>> =
-                std::sync::Arc::new(dashmap::DashMap::new());
             let total_targets = poll_targets.len();
             let jitter_window_ms = self.interval.as_millis().min(60_000) as u64;
             let mut tasks = Vec::with_capacity(poll_targets.len());
@@ -2078,6 +2079,8 @@ impl SnmpPollerEngine {
         );
 
         let mut ticker = tokio::time::interval(self.interval);
+        let target_failures: std::sync::Arc<dashmap::DashMap<String, u32>> =
+            std::sync::Arc::new(dashmap::DashMap::new());
 
         loop {
             ticker.tick().await;
@@ -2146,8 +2149,6 @@ impl SnmpPollerEngine {
                 // REF     : NAS-RUST-SNMP-STABILITY
                 let semaphore =
                     std::sync::Arc::new(tokio::sync::Semaphore::new(self.max_concurrent_targets));
-                let target_failures: std::sync::Arc<dashmap::DashMap<String, u32>> =
-                    std::sync::Arc::new(dashmap::DashMap::new());
                 let total_targets = target_addrs.len();
                 let jitter_window_ms = self.interval.as_millis().min(60_000) as u64;
                 let mut futures = Vec::new();
