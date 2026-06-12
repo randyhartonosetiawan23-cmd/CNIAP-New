@@ -1559,8 +1559,15 @@ impl SnmpInterfacePollerEngine {
             }
 
             let semaphore = Arc::new(tokio::sync::Semaphore::new(self.max_concurrent_targets));
+            let total_targets = poll_targets.len();
+            let jitter_window_ms = self.interval.as_millis().min(60_000) as u64;
             let mut tasks = Vec::with_capacity(poll_targets.len());
-            for poll_target in poll_targets {
+            for (idx, poll_target) in poll_targets.into_iter().enumerate() {
+                let stagger_ms = if total_targets > 1 && jitter_window_ms > 0 {
+                    (idx as u64 * jitter_window_ms) / total_targets as u64
+                } else {
+                    0
+                };
                 let sem_clone = semaphore.clone();
                 let cache_clone = self.cache_client.clone();
                 let pool_clone = pool.clone();
@@ -1581,6 +1588,9 @@ impl SnmpInterfacePollerEngine {
                             return;
                         },
                     };
+                    if stagger_ms > 0 {
+                        tokio::time::sleep(std::time::Duration::from_millis(stagger_ms)).await;
+                    }
                     Self::poll_single_target(
                         poll_target,
                         cache_clone,
@@ -2117,8 +2127,15 @@ impl SnmpPollerEngine {
                 // REF     : NAS-RUST-SNMP-STABILITY
                 let semaphore =
                     std::sync::Arc::new(tokio::sync::Semaphore::new(self.max_concurrent_targets));
+                let total_targets = target_addrs.len();
+                let jitter_window_ms = self.interval.as_millis().min(60_000) as u64;
                 let mut futures = Vec::new();
-                for target in target_addrs {
+                for (idx, target) in target_addrs.into_iter().enumerate() {
+                    let stagger_ms = if total_targets > 1 && jitter_window_ms > 0 {
+                        (idx as u64 * jitter_window_ms) / total_targets as u64
+                    } else {
+                        0
+                    };
                     let state_clone = self.state.clone();
                     let cache_clone = self.cache_client.clone();
                     let nats_clone = self.nats_client.clone();
@@ -2132,12 +2149,15 @@ impl SnmpPollerEngine {
                             Ok(permit) => permit,
                             Err(error) => {
                                 error!(
-                                "[snmp_interface_poller] Failed to acquire concurrency permit: {}",
+                                "[snmp_poller] Failed to acquire concurrency permit: {}",
                                 error
                             );
                                 return;
                             },
                         };
+                        if stagger_ms > 0 {
+                            tokio::time::sleep(std::time::Duration::from_millis(stagger_ms)).await;
+                        }
                         Self::poll_single_target(
                             target,
                             state_clone,
