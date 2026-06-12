@@ -1204,9 +1204,11 @@ async def delete_bandwidth_profile(
 )
 async def list_radius_groups(
     session: deps.SessionDep,
+    skip: int = 0,
+    limit: int = 100,
 ) -> StandardJSONResponse:
     """Legacy alias for listing profiles as groups."""
-    stmt = select(RadiusProfile)
+    stmt = select(RadiusProfile).offset(skip).limit(limit)
     result = await session.execute(stmt)
     profiles = result.scalars().all()
     profile_list = [RadiusProfileRead.model_validate(p) for p in profiles]
