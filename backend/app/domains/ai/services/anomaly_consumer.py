@@ -104,7 +104,8 @@ class AnomalyConsumer:
     async def _process_message(self, body: bytes) -> None:
         """Process a single anomaly message."""
         try:
-            payload = json.loads(body)
+            raw_payload = json.loads(body)
+            payload = raw_payload.get("payload", raw_payload) if isinstance(raw_payload, dict) else {}
             logger.info("anomaly_consumer.received", payload=payload)
 
             # 1. Map to ForensicContext

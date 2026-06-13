@@ -1,5 +1,5 @@
 """NATS Telemetry Consumer - CNIAP Enterprise v1.0
-Purpose: High-performance telemetry ingestion from NATS Jetstream for real-time WebSocket broadcasting.
+Purpose: High-performance telemetry ingestion from NATS Jetstream for backend processing and WebSocket broadcasting.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ class NatsTelemetryConsumer:
     def __init__(self) -> None:
         self._is_running = False
         self._consume_task: asyncio.Task | None = None
-        self.subject = "telemetry.nas.>"
+        self.subject = "telemetry.>"
 
     async def start(self) -> None:
         """Start the NATS telemetry consumer."""
@@ -91,8 +91,20 @@ class NatsTelemetryConsumer:
             subject = msg.subject
             data = json.loads(msg.data.decode())
 
-            # 1. Telemetry Updates
-            if ".update" in subject or ".trap" in subject:
+            # 1. AI anomaly events (data plane)
+            if subject.startswith("telemetry.anomaly.detected."):
+                from app.domains.ai.services.anomaly_consumer import anomaly_consumer
+
+                await anomaly_consumer._process_message(msg.data)
+
+            # 2. Flow statistics (data plane)
+            elif subject == "telemetry.flow.stats":
+                from app.domains.analytics.services.flow_stats_consumer import flow_stats_consumer
+
+                await flow_stats_consumer._process_message(msg.data)
+
+            # 3. NAS telemetry updates
+            elif ".update" in subject or ".trap" in subject:
                 channel = "trap" if ".trap" in subject else "snmp"
                 normalized_payload = _normalize_metric_payload(
                     data,
@@ -111,7 +123,7 @@ class NatsTelemetryConsumer:
                     room="dashboard",
                 )
 
-            # 2. Security Threats (from Sentinel)
+            # 4. Security Threats (from Sentinel)
             elif ".threat" in subject:
                 logger.warning("sentinel.threat_detected", data=data)
                 await broadcast_event(
@@ -125,7 +137,7 @@ class NatsTelemetryConsumer:
                     room="admin",
                 )
 
-            # 3. Topology Updates (from LLDP Crawler)
+            # 5. Topology Updates (from LLDP Crawler)
             elif ".topology" in subject:
                 await broadcast_event(
                     "topology.update",
@@ -133,7 +145,7 @@ class NatsTelemetryConsumer:
                     room="monitoring",
                 )
 
-            # 3. eBPF Metrics (from XDP)
+            # 6. eBPF Metrics (from XDP)
             elif "go.xdp.metrics" in subject:
                 await broadcast_event(
                     "xdp.metrics",

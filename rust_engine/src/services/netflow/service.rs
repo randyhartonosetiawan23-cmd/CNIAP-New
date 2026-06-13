@@ -17,7 +17,7 @@ use crate::aggregator::{AggregationResult, FlowAggregator};
 use crate::anomaly::{AnomalyThresholds, DetectedAnomaly, FlowAnomalyDetector};
 use crate::models::ParsedFlow;
 use crate::nas_cache::NasIpCache;
-use crate::queue::{NatsClient, QueueClient};
+use crate::queue::NatsClient;
 use crate::services::netflow::models::NetFlowLog;
 use chrono::Utc;
 use netflow_parser::variable_versions::field_value::{DataNumber, FieldValue};
@@ -50,7 +50,6 @@ pub struct NetflowService {
     pool: PgPool,
     port: u16,
     anomaly_detector: Arc<FlowAnomalyDetector>,
-    queue_client: Option<Arc<QueueClient>>,
     nats_client: Option<NatsClient>,
     cache_client: Option<Arc<crate::cache::CacheClient>>,
     // [2026-05-18] engineer@sistem.id
@@ -71,7 +70,6 @@ impl NetflowService {
             pool,
             port,
             anomaly_detector: Arc::new(FlowAnomalyDetector::new()),
-            queue_client: None,
             nats_client: None,
             cache_client: None,
             nas_ip_cache: None,
@@ -84,7 +82,6 @@ impl NetflowService {
     pub fn with_queue(
         pool: PgPool,
         port: u16,
-        queue_client: Arc<QueueClient>,
         nats_client: Option<NatsClient>,
         cache_client: Option<Arc<crate::cache::CacheClient>>,
         nas_ip_cache: Option<Arc<NasIpCache>>,
@@ -99,7 +96,6 @@ impl NetflowService {
             anomaly_detector: Arc::new(FlowAnomalyDetector::with_thresholds(
                 AnomalyThresholds::from_env(),
             )),
-            queue_client: Some(queue_client),
             nats_client,
             cache_client,
             nas_ip_cache,
@@ -211,7 +207,6 @@ impl NetflowService {
 
         // Clone publisher references once so the worker task below can
         // move its own clone of each Option<...> into the spawned task.
-        let queue_client = self.queue_client.clone();
         let nats_client = self.nats_client.clone();
 
         // [2026-06-06] Codex
@@ -227,10 +222,9 @@ impl NetflowService {
         let (anomaly_tx, anomaly_rx) =
             mpsc::channel::<Vec<DetectedAnomaly>>(ANOMALY_CHANNEL_BUFFER);
         {
-            let qc = queue_client.clone();
             let nc = nats_client.clone();
             tokio::spawn(async move {
-                Self::run_anomaly_publisher(anomaly_rx, qc, nc).await;
+                Self::run_anomaly_publisher(anomaly_rx, nc).await;
             });
         }
 
@@ -381,17 +375,15 @@ impl NetflowService {
     // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
     async fn run_anomaly_publisher(
         mut anomaly_rx: mpsc::Receiver<Vec<DetectedAnomaly>>,
-        queue_client: Option<Arc<QueueClient>>,
         nats_client: Option<NatsClient>,
     ) {
         while let Some(anomalies) = anomaly_rx.recv().await {
-            Self::publish_anomalies(queue_client.clone(), nats_client.clone(), anomalies).await;
+            Self::publish_anomalies(nats_client.clone(), anomalies).await;
         }
     }
 
-    /// Publish detected anomalies to RabbitMQ and NATS Jetstream
+    /// Publish detected anomalies to NATS Jetstream.
     async fn publish_anomalies(
-        queue_client: Option<Arc<QueueClient>>,
         nats_client: Option<NatsClient>,
         anomalies: Vec<DetectedAnomaly>,
     ) {
@@ -410,17 +402,7 @@ impl NetflowService {
                 "timestamp": Utc::now().to_rfc3339(),
             });
 
-            // [PATH 1] RabbitMQ (Legacy/Control Plane)
-            if let Some(qc) = &queue_client {
-                if let Err(e) = qc
-                    .publish("rust.anomaly.detected", "AnomalyDetected", &payload)
-                    .await
-                {
-                    eprintln!("[queue] Failed to publish anomaly to RabbitMQ: {}", e);
-                }
-            }
-
-            // [PATH 2] NATS Jetstream (High-Performance/Telemetry Plane)
+            // NATS Jetstream is the telemetry/data-plane path.
             if let Some(nc) = &nats_client {
                 let subject = format!(
                     "telemetry.anomaly.detected.{}",

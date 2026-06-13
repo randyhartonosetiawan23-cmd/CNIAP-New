@@ -357,7 +357,7 @@ async fn main() -> std::io::Result<()> {
         let netflow_service = std::sync::Arc::new(
             crate::services::netflow::service::NetflowService::with_queue(
                 pool.clone(), config.netflow_port,
-                Arc::new(queue_client.clone()), Some(nats_client.clone()),
+                Some(nats_client.clone()),
                 cache_client.clone(), nas_ip_cache.clone(), agg_tx, config.aggregation_window_secs,
             ),
         );
@@ -408,7 +408,7 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     // FLOW DB WRITER
     // ==================================================================
-    let queue_clone_for_db = queue_client.clone();
+    let nats_clone_for_db = nats_client.clone();
     match netflow_db_pool.clone() {
         Some(pool) => {
             tokio::spawn(async move {
@@ -418,14 +418,20 @@ async fn main() -> std::io::Result<()> {
                         log::error!("Failed to write flows: {}", e);
                     }
                     crate::metrics::inc_flows(result.unique_ips);
+                    let window_secs = match result.window_type {
+                        crate::aggregator::WindowType::Realtime => 2,
+                        crate::aggregator::WindowType::OneMinute => config.aggregation_window_secs.max(1),
+                        crate::aggregator::WindowType::FiveMinute => 300,
+                    };
                     let stats = serde_json::json!({
-                        "window": format!("{:?}", result.window_type),
-                        "unique_flows": result.unique_ips,
-                        "total_bytes": result.total_bytes,
-                        "total_packets": result.total_packets,
+                        "timestamp": chrono::Utc::now().to_rfc3339(),
+                        "flows_per_second": (result.flows.len() as u64 / window_secs) as i64,
+                        "bytes_per_second": (result.total_bytes / window_secs) as i64,
+                        "active_exporters": result.unique_ips as i64,
+                        "dropped_packets": 0,
                     });
-                    if let Err(e) = queue_clone_for_db.publish("rust.flow.stats", "FlowStats", &stats).await {
-                        log::warn!("Failed to publish stats: {}", e);
+                    if let Err(e) = nats_clone_for_db.publish("telemetry.flow.stats", &stats).await {
+                        log::warn!("Failed to publish flow stats to NATS: {}", e);
                     }
                 }
             });

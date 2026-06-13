@@ -1,4 +1,4 @@
-use async_nats::jetstream::{self, Context};
+use async_nats::jetstream::{self, stream, Context};
 use serde::Serialize;
 // [2026-05-16] engineer@sistem.id
 // CHANGE  : Removed unused `error` import from `tracing`.
@@ -38,6 +38,12 @@ impl NatsClient {
 
         let client = options.connect(&self.url).await?;
         let js = jetstream::new(client);
+        js.get_or_create_stream(stream::Config {
+            name: "TELEMETRY".to_string(),
+            subjects: vec!["telemetry.>".to_string()],
+            ..Default::default()
+        })
+        .await?;
 
         self.context = Some(js);
         info!("[nats] Connected to NATS Jetstream");
