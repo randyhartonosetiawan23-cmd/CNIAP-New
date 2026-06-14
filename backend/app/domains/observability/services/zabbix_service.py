@@ -6,7 +6,10 @@
 This service provides a secure proxy to Zabbix API.
 """
 
+import os
+import time
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -51,6 +54,8 @@ class ZabbixClient:
         self._client: httpx.AsyncClient | None = None
         self._last_health: float = 0.0
         self._health_cache: dict[str, Any] = {}
+        self._last_auth_failure: float = 0.0
+        self._auth_failure_backoff: float = 300.0
 
     async def _get_client(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -202,14 +207,29 @@ class ZabbixClient:
         logger.exception("zabbix.api.http_error", method=method)
         raise ZabbixAPIError(-1, str(last_error)) from last_error
 
+    def _load_password(self) -> str:
+        path = os.environ.get("ZABBIX_PASSWORD_FILE")
+        if path:
+            try:
+                return Path(path).read_text(encoding="utf-8").strip()
+            except OSError as exc:
+                logger.warning("zabbix.api.password_file_unreadable", path=path, error=str(exc))
+        return settings.ZABBIX_PASSWORD.get_secret_value()
+
     async def authenticate(self) -> str | None:
         """[SECURITY] Authenticate with Zabbix API."""
-        # CHANGE: Dynamically reload Zabbix credentials from application settings.
-        # REASON: The singleton client caches credentials at startup; dynamic reloading ensures updated .env values are respected immediately.
         self.user = settings.ZABBIX_USER
-        self.password = settings.ZABBIX_PASSWORD.get_secret_value()
+        self.password = self._load_password()
 
         if not self.url or not self.user:
+            return None
+        if not self.password or "[CHANGE_ME]" in self.password:
+            logger.error("zabbix.api.auth_misconfigured", user=self.user)
+            return None
+
+        now = time.monotonic()
+        if self._last_auth_failure and now - self._last_auth_failure < self._auth_failure_backoff:
+            logger.warning("zabbix.api.auth_backoff", user=self.user)
             return None
 
         try:
@@ -230,6 +250,7 @@ class ZabbixClient:
             logger.info("zabbix.api.authenticated", user=self.user)
             return self._auth_token
         except ZabbixAPIError as exc:
+            self._last_auth_failure = time.monotonic()
             logger.warning(
                 "zabbix.api.auth_failed",
                 user=self.user,

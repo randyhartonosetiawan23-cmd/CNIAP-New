@@ -288,13 +288,11 @@ class AnomalyDetectionService:
         user alerts that is unrelated to AnomalyEvent persistence.
         """
         anomalies: list[AnomalyEvent] = []
-        collectors = rust_data.get("collectors", {})
-        predictions = rust_data.get("predictions", {})
-        cache = rust_data.get("cache", {})
-        recent_anomalies_data = rust_data.get("recent_anomalies", {}).get(
-            "anomalies",
-            [],
-        )
+        collectors = rust_data.get("collectors") or {}
+        predictions = rust_data.get("predictions") or {}
+        cache = rust_data.get("cache") or {}
+        recent_anomalies = rust_data.get("recent_anomalies") or {}
+        recent_anomalies_data = recent_anomalies.get("anomalies") or []
 
         # 1. Process Anomalies detected by Rust Engine (The "Senses")
         for ra in recent_anomalies_data:

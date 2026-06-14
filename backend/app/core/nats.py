@@ -4,11 +4,12 @@ Purpose: High-performance telemetry ingestion and state synchronization.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
-import asyncio
 import nats
 from nats.js import JetStreamContext
+from nats.js.api import DeliverPolicy, RetentionPolicy, StorageType, StreamConfig
 from structlog import get_logger
 
 from app.core.config import settings
@@ -47,8 +48,14 @@ class NatsManager:
                     name="cniap-backend",
                 )
 
-                # Initialize Jetstream
+                # Initialize Jetstream and ensure the telemetry stream exists.
                 self.js = self.nc.jetstream()
+                await self.ensure_stream(
+                    "TELEMETRY",
+                    ["telemetry.>"],
+                    max_age=24 * 60 * 60,
+                    max_bytes=512 * 1024 * 1024,
+                )
                 self._connected = True
                 logger.info("nats.connected", url=settings.NATS_URL)
 
@@ -68,12 +75,67 @@ class NatsManager:
             logger.info("nats.disconnected")
         self._connected = False
 
+    async def ensure_stream(
+        self,
+        name: str,
+        subjects: list[str],
+        *,
+        max_age: float | None = None,
+        max_bytes: int | None = None,
+    ) -> None:
+        """Create a JetStream stream if it does not exist."""
+        if not self.js:
+            return
+        config = StreamConfig(
+            name=name,
+            subjects=subjects,
+            retention=RetentionPolicy.LIMITS,
+            storage=StorageType.FILE,
+            max_age=max_age,
+            max_bytes=max_bytes,
+        )
+        try:
+            await self.js.stream_info(name)
+        except Exception:
+            await self.js.add_stream(config)
+            logger.info("nats.stream.created", stream=name, subjects=subjects)
+            return
+
+        try:
+            await self.js.update_stream(config)
+        except Exception as exc:
+            logger.warning("nats.stream.update_failed", stream=name, error=str(exc))
+
     async def publish(self, subject: str, data: bytes) -> None:
         """Publish message to a NATS subject (Core NATS)."""
         await self._ensure_connected()
 
         if self.nc:
             await self.nc.publish(subject, data)
+
+    async def subscribe_jetstream(
+        self,
+        subject: str,
+        cb: Any,
+        *,
+        durable: str,
+        stream: str,
+        manual_ack: bool = True,
+    ) -> Any:
+        """Subscribe to a JetStream subject using a durable consumer."""
+        await self._ensure_connected()
+        if self.js:
+            return await self.js.subscribe(
+                subject,
+                cb=cb,
+                durable=durable,
+                stream=stream,
+                manual_ack=manual_ack,
+                deliver_policy=DeliverPolicy.NEW,
+                pending_msgs_limit=8192,
+                pending_bytes_limit=64 * 1024 * 1024,
+            )
+        return None
 
     async def subscribe(self, subject: str, cb: Any) -> Any:
         """Subscribe to a NATS subject (Core NATS) and return its lifecycle handle."""

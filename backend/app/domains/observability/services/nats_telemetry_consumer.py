@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from datetime import UTC, datetime
 import json
+from datetime import UTC, datetime
 from typing import Any
 
 from structlog import get_logger
@@ -69,9 +69,13 @@ class NatsTelemetryConsumer:
             try:
                 await nats_manager.connect()
 
-                # Subscribe to all telemetry updates. Core NATS is sufficient here because
-                # the payload is ephemeral and the WebSocket fan-out happens in-process.
-                sub = await nats_manager.subscribe(self.subject, cb=self._handle_msg)
+                sub = await nats_manager.subscribe_jetstream(
+                    self.subject,
+                    cb=self._handle_jetstream_msg,
+                    durable="backend_telemetry_processor",
+                    stream="TELEMETRY",
+                    manual_ack=True,
+                )
 
                 while self._is_running:
                     await asyncio.sleep(1)
@@ -85,76 +89,46 @@ class NatsTelemetryConsumer:
                 logger.exception("nats_telemetry_consumer.error", error=str(e))
                 await asyncio.sleep(5)  # Reconnect backoff
 
-    async def _handle_msg(self, msg: Any) -> None:
-        """Callback for incoming NATS messages."""
+    async def _handle_jetstream_msg(self, msg: Any) -> None:
+        """Callback for durable JetStream telemetry messages."""
         try:
-            subject = msg.subject
-            data = json.loads(msg.data.decode())
-
-            # 1. AI anomaly events (data plane)
-            if subject.startswith("telemetry.anomaly.detected."):
-                from app.domains.ai.services.anomaly_consumer import anomaly_consumer
-
-                await anomaly_consumer._process_message(msg.data)
-
-            # 2. Flow statistics (data plane)
-            elif subject == "telemetry.flow.stats":
-                from app.domains.analytics.services.flow_stats_consumer import flow_stats_consumer
-
-                await flow_stats_consumer._process_message(msg.data)
-
-            # 3. NAS telemetry updates
-            elif ".update" in subject or ".trap" in subject:
-                channel = "trap" if ".trap" in subject else "snmp"
-                normalized_payload = _normalize_metric_payload(
-                    data,
-                    source="rust_engine",
-                    channel=channel,
-                    subject=subject,
-                )
-                await broadcast_event(
-                    "metric.update",
-                    normalized_payload,
-                    room="monitoring",
-                )
-                await broadcast_event(
-                    "metric.update",
-                    normalized_payload,
-                    room="dashboard",
-                )
-
-            # 4. Security Threats (from Sentinel)
-            elif ".threat" in subject:
-                logger.warning("sentinel.threat_detected", data=data)
-                await broadcast_event(
-                    "security.threat",
-                    data,
-                    room="monitoring",
-                )
-                await broadcast_event(
-                    "security.threat",
-                    data,
-                    room="admin",
-                )
-
-            # 5. Topology Updates (from LLDP Crawler)
-            elif ".topology" in subject:
-                await broadcast_event(
-                    "topology.update",
-                    data,
-                    room="monitoring",
-                )
-
-            # 6. eBPF Metrics (from XDP)
-            elif "go.xdp.metrics" in subject:
-                await broadcast_event(
-                    "xdp.metrics",
-                    data,
-                    room="monitoring",
-                )
-
+            await self._handle_msg(msg)
+            await msg.ack()
         except Exception as e:
-            logger.warning("nats_telemetry_consumer.process_failed", error=str(e))
+            logger.warning(
+                "nats_telemetry_consumer.process_failed",
+                error=str(e),
+                subject=getattr(msg, "subject", None),
+            )
+            with contextlib.suppress(Exception):
+                await msg.nak()
+
+    async def _handle_msg(self, msg: Any) -> None:
+        """Process an incoming telemetry message."""
+        subject = msg.subject
+        data = json.loads(msg.data.decode())
+
+        if subject.startswith("telemetry.anomaly.detected."):
+            from app.domains.ai.services.anomaly_consumer import anomaly_consumer
+            await anomaly_consumer._process_message(msg.data)
+        elif subject == "telemetry.flow.stats":
+            from app.domains.analytics.services.flow_stats_consumer import (
+                flow_stats_consumer,
+            )
+            await flow_stats_consumer._process_message(msg.data)
+        elif ".update" in subject or ".trap" in subject:
+            channel = "trap" if ".trap" in subject else "snmp"
+            normalized_payload = _normalize_metric_payload(data, source="rust_engine", channel=channel, subject=subject)
+            await broadcast_event("metric.update", normalized_payload, room="monitoring")
+            await broadcast_event("metric.update", normalized_payload, room="dashboard")
+        elif ".threat" in subject:
+            logger.warning("sentinel.threat_detected", data=data)
+            await broadcast_event("security.threat", data, room="monitoring")
+            await broadcast_event("security.threat", data, room="admin")
+        elif ".topology" in subject:
+            await broadcast_event("topology.update", data, room="monitoring")
+        elif "go.xdp.metrics" in subject:
+            await broadcast_event("xdp.metrics", data, room="monitoring")
 
 
 # Module-level singleton
