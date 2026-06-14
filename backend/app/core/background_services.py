@@ -49,26 +49,16 @@ class BackgroundServiceManager:
 
             # 1. Start ZTP Listener (Task)
             try:
-                from app.domains.automation.services.ztp_listener import start_ztp_listener
+                from app.domains.automation.services.ztp_listener import (
+                    start_ztp_listener,
+                )
 
                 self.ztp_task = asyncio.create_task(start_ztp_listener())
                 logger.info("background_services.ztp_listener.started")
             except Exception as e:
                 logger.exception("background_services.ztp_listener.failed", error=str(e))
 
-            # 2. Start Anomaly Consumer (Service Class)
-            try:
-                from app.domains.ai.services.anomaly_consumer import anomaly_consumer
-
-                await anomaly_consumer.start()
-                logger.info("background_services.anomaly_consumer.started")
-            except Exception as e:
-                logger.exception(
-                    "background_services.anomaly_consumer.failed",
-                    error=str(e),
-                )
-
-            # 3. Start Zabbix Alert Consumer (go.zabbix.alerts queue)
+# 3. Start Zabbix Alert Consumer (go.zabbix.alerts queue)
             try:
                 from app.domains.observability.services.zabbix_alert_consumer import (
                     zabbix_alert_consumer,
@@ -82,21 +72,7 @@ class BackgroundServiceManager:
                     error=str(e),
                 )
 
-            # 4. Start Flow Stats Consumer (rust.flow.stats queue)
-            try:
-                from app.domains.analytics.services.flow_stats_consumer import (
-                    flow_stats_consumer,
-                )
-
-                await flow_stats_consumer.start()
-                logger.info("background_services.flow_stats_consumer.started")
-            except Exception as e:
-                logger.exception(
-                    "background_services.flow_stats_consumer.failed",
-                    error=str(e),
-                )
-
-            # 5. Start RADIUS Event Monitor (radacct/radpostauth polling)
+# 5. Start RADIUS Event Monitor (radacct/radpostauth polling)
             try:
                 from app.domains.radius.services.radius_event_monitor import (
                     radius_event_monitor,
@@ -176,19 +152,7 @@ class BackgroundServiceManager:
                     await self.ztp_task
                 logger.info("background_services.ztp_listener.stopped")
 
-            # 2. Stop Anomaly Consumer
-            try:
-                from app.domains.ai.services.anomaly_consumer import anomaly_consumer
-
-                await anomaly_consumer.stop()
-                logger.info("background_services.anomaly_consumer.stopped")
-            except Exception as e:
-                logger.warning(
-                    "background_services.anomaly_consumer.stop_error",
-                    error=str(e),
-                )
-
-            # 3. Stop Zabbix Alert Consumer
+# 3. Stop Zabbix Alert Consumer
             try:
                 from app.domains.observability.services.zabbix_alert_consumer import (
                     zabbix_alert_consumer,
@@ -202,21 +166,7 @@ class BackgroundServiceManager:
                     error=str(e),
                 )
 
-            # 4. Stop Flow Stats Consumer
-            try:
-                from app.domains.analytics.services.flow_stats_consumer import (
-                    flow_stats_consumer,
-                )
-
-                await flow_stats_consumer.stop()
-                logger.info("background_services.flow_stats_consumer.stopped")
-            except Exception as e:
-                logger.warning(
-                    "background_services.flow_stats_consumer.stop_error",
-                    error=str(e),
-                )
-
-            # 5. Stop RADIUS Event Monitor
+# 5. Stop RADIUS Event Monitor
             try:
                 from app.domains.radius.services.radius_event_monitor import (
                     radius_event_monitor,

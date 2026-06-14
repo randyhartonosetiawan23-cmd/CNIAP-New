@@ -466,6 +466,7 @@ services:
       # IMPACT  : Rust DB, Redis, UDP collector, and Actix futures get fixed scheduler headroom in DEV; no API/schema/contract change.
       # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
       TOKIO_WORKER_THREADS: "4"
+      RUST_LOG: "info,cniap_engine=info,tracing::span=off,sqlx::postgres::notice=error,async_snmp::client=off,async_snmp::v3=error"
     volumes:
       - *secret_volume_mount
       - /tmp/cniap-secrets-bootstrap:/run/secrets-extra:ro
@@ -927,7 +928,14 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8180:8180"
-    command: start-dev --http-port 8180 --proxy-headers xforwarded --import-realm --health-enabled=true
+    entrypoint:
+      - /bin/sh
+    command:
+      - -ec
+      - |
+        export KC_BOOTSTRAP_ADMIN_PASSWORD="$$(cat /run/secrets/keycloak_admin_password)"
+        export KC_DB_PASSWORD="$$(cat /run/secrets/postgres_password)"
+        exec /opt/keycloak/bin/kc.sh start-dev --http-port 8180 --proxy-headers xforwarded --import-realm --health-enabled=true
     volumes:
       - *secret_volume_mount
       - ./keycloak/cniap-admin-realm.json:/opt/keycloak/data/import/realm.json:ro

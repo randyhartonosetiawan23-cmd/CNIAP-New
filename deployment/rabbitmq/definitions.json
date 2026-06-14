@@ -148,15 +148,6 @@
             "arguments": {}
         },
         {
-            "name": "rust.flow.stats",
-            "vhost": "/",
-            "durable": true,
-            "auto_delete": false,
-            "arguments": {
-                "x-message-ttl": 60000
-            }
-        },
-        {
             "name": "rust.toptalkers",
             "vhost": "/",
             "durable": true,
@@ -241,14 +232,6 @@
             "destination": "rust.flow.control",
             "destination_type": "queue",
             "routing_key": "rust.flow.control",
-            "arguments": {}
-        },
-        {
-            "source": "cniap.direct",
-            "vhost": "/",
-            "destination": "rust.flow.stats",
-            "destination_type": "queue",
-            "routing_key": "rust.flow.stats",
             "arguments": {}
         },
         {

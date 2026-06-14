@@ -99,9 +99,25 @@ class NatsTelemetryConsumer:
                 "nats_telemetry_consumer.process_failed",
                 error=str(e),
                 subject=getattr(msg, "subject", None),
+                num_delivered=getattr(getattr(msg, "metadata", None), "num_delivered", None),
             )
-            with contextlib.suppress(Exception):
-                await msg.nak()
+            max_deliver = 5
+            num_delivered = getattr(getattr(msg, "metadata", None), "num_delivered", 0)
+            if num_delivered is not None and num_delivered >= max_deliver:
+                dlq_subject = "telemetry.dead_letter"
+                with contextlib.suppress(Exception):
+                    await msg.term()
+                with contextlib.suppress(Exception):
+                    await nats_manager.nc.publish(dlq_subject, msg.data)
+                logger.exception(
+                    "nats_telemetry_consumer.dead_letter",
+                    subject=getattr(msg, "subject", None),
+                    dlq_subject=dlq_subject,
+                    num_delivered=num_delivered,
+                )
+            else:
+                with contextlib.suppress(Exception):
+                    await msg.nak()
 
     async def _handle_msg(self, msg: Any) -> None:
         """Process an incoming telemetry message."""
@@ -109,13 +125,13 @@ class NatsTelemetryConsumer:
         data = json.loads(msg.data.decode())
 
         if subject.startswith("telemetry.anomaly.detected."):
-            from app.domains.ai.services.anomaly_consumer import anomaly_consumer
-            await anomaly_consumer._process_message(msg.data)
+            from app.domains.ai.services.anomaly_consumer import process_anomaly_message
+            await process_anomaly_message(msg.data)
         elif subject == "telemetry.flow.stats":
             from app.domains.analytics.services.flow_stats_consumer import (
-                flow_stats_consumer,
+                process_flow_stats_message,
             )
-            await flow_stats_consumer._process_message(msg.data)
+            await process_flow_stats_message(msg.data)
         elif ".update" in subject or ".trap" in subject:
             channel = "trap" if ".trap" in subject else "snmp"
             normalized_payload = _normalize_metric_payload(data, source="rust_engine", channel=channel, subject=subject)

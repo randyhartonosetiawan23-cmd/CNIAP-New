@@ -290,7 +290,7 @@ class FlowControlMessage(BaseModel):
 class FlowStatsMessage(BaseModel):
     """Flow collection statistics from Rust Engine to FastAPI.
 
-    Queue: rust.flow.stats
+    NATS subject: telemetry.flow.stats
     """
 
     timestamp: datetime

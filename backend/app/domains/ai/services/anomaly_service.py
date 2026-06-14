@@ -34,8 +34,6 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import httpx
-import polars as pl
-from sklearn.ensemble import IsolationForest
 from structlog import get_logger
 
 from app.domains.academic.services.time_engine import TimeEngine
@@ -571,6 +569,8 @@ class AnomalyDetectionService:
         if features is None:
             features = ["bytes_total", "duration_seconds", "packets_total"]
 
+        import polars as pl
+
         # Convert to Polars DataFrame (migrated from pandas)
         df = pl.DataFrame(usage_data)
 
@@ -611,6 +611,8 @@ class AnomalyDetectionService:
             logger.warning("anomaly.detect.persistent_fallback", error=str(e))
 
         # [FALLBACK] Stateless IsolationForest (legacy)
+        from sklearn.ensemble import IsolationForest
+
         model = IsolationForest(
             n_estimators=100,
             contamination=0.05,

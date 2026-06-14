@@ -113,7 +113,8 @@ async fn main() -> std::io::Result<()> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let config = config::Config::init();
 
-    unsafe { std::env::set_var("RUST_LOG", &config.log_level); }
+    let log_filter = format!("{},async_snmp::client=off,async_snmp::v3=error", config.log_level);
+    unsafe { std::env::set_var("RUST_LOG", &log_filter); }
     env_logger::init();
 
     let is_development = std::env::var("ENVIRONMENT")

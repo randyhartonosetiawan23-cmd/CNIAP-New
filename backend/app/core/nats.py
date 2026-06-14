@@ -9,7 +9,13 @@ from typing import Any
 
 import nats
 from nats.js import JetStreamContext
-from nats.js.api import DeliverPolicy, RetentionPolicy, StorageType, StreamConfig
+from nats.js.api import (
+    ConsumerConfig,
+    DeliverPolicy,
+    RetentionPolicy,
+    StorageType,
+    StreamConfig,
+)
 from structlog import get_logger
 
 from app.core.config import settings
@@ -125,13 +131,23 @@ class NatsManager:
         """Subscribe to a JetStream subject using a durable consumer."""
         await self._ensure_connected()
         if self.js:
+            consumer_config = ConsumerConfig(
+                deliver_policy=DeliverPolicy.NEW,
+                ack_wait=120,
+                max_deliver=5,
+                max_ack_pending=100,
+                flow_control=True,
+                idle_heartbeat=5,
+            )
             return await self.js.subscribe(
                 subject,
                 cb=cb,
                 durable=durable,
                 stream=stream,
                 manual_ack=manual_ack,
-                deliver_policy=DeliverPolicy.NEW,
+                config=consumer_config,
+                flow_control=True,
+                idle_heartbeat=5,
                 pending_msgs_limit=8192,
                 pending_bytes_limit=64 * 1024 * 1024,
             )

@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import select
 from structlog import get_logger
 
-from app.domains.ai.services.anomaly_service import ai_anomaly_service
 from app.domains.analytics.models.dashboard_model import DashboardConfig
 from app.domains.analytics.services.analytics_service import analytics_service
 from app.domains.analytics.services.scoring_service import scoring_service
@@ -25,8 +24,7 @@ logger = get_logger("analytics.dashboard")
 
 
 class DashboardService:
-    """Service for managing Dashboards and Widgets.
-    """
+    """Service for managing Dashboards and Widgets."""
 
     # =========================================================================
     # EXECUTIVE DASHBOARD (Aggregated View)
@@ -331,7 +329,11 @@ class DashboardService:
             w.id: {
                 "id": w.id,
                 "title": w.title,
-                "type": getattr(w.type, "value", w.type),  # Convert enum to string safely
+                "type": getattr(
+                    w.type,
+                    "value",
+                    w.type,
+                ),  # Convert enum to string safely
                 "description": f"{w.title} Widget",
                 "defaults": {"w": w.visual_config.grid_w, "h": w.visual_config.grid_h},
             }
@@ -505,6 +507,8 @@ class DashboardService:
     async def _fetch_security_posture(self) -> Any:
         """Fetch security posture from AI Anomaly Service."""
         try:
+            from app.domains.ai.services.anomaly_service import ai_anomaly_service
+
             return await ai_anomaly_service.analyze_security_posture()
         except Exception:
             return None

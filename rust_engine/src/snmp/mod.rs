@@ -1571,11 +1571,14 @@ impl SnmpInterfacePollerEngine {
                 } else {
                     0
                 };
-                if target_failures.get(&poll_target.target.ip).map_or(0, |r| *r) >= 5 {
-                    warn!(
-                        "[snmp_interface_poller] Circuit breaker: skipping {} (5+ consecutive failures)",
-                        poll_target.target.ip
-                    );
+                let fail_count = target_failures.get(&poll_target.target.ip).map_or(0, |r| *r);
+                if fail_count >= 5 {
+                    if fail_count == 5 || fail_count % 10 == 0 {
+                        warn!(
+                            "[snmp_interface_poller] Circuit breaker: skipping {} ({} consecutive failures)",
+                            poll_target.target.ip, fail_count
+                        );
+                    }
                     *target_failures.entry(poll_target.target.ip.clone()).or_insert(0) += 1;
                     continue;
                 }
@@ -2158,11 +2161,14 @@ impl SnmpPollerEngine {
                     } else {
                         0
                     };
-                    if target_failures.get(&target.ip).map_or(0, |r| *r) >= 5 {
-                        warn!(
-                            "[snmp_poller] Circuit breaker: skipping {} (5+ consecutive failures)",
-                            target.ip
-                        );
+                    let fail_count = target_failures.get(&target.ip).map_or(0, |r| *r);
+                    if fail_count >= 5 {
+                        if fail_count == 5 || fail_count % 10 == 0 {
+                            warn!(
+                                "[snmp_poller] Circuit breaker: skipping {} ({} consecutive failures)",
+                                target.ip, fail_count
+                            );
+                        }
                         *target_failures.entry(target.ip.clone()).or_insert(0) += 1;
                         continue;
                     }

@@ -164,7 +164,6 @@ impl FlowReader {
                     WHERE hour_bucket >= date_trunc('hour', NOW() - INTERVAL '{} hours') + INTERVAL '1 hour'
                       AND hour_bucket <= date_trunc('hour', NOW())
                 ) merged
-                GROUP BY hour_bucket, total_bytes
                 ORDER BY hour_bucket ASC
                 "#,
                 hours, hours, hours
