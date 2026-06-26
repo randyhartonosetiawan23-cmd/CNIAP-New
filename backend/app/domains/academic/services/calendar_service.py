@@ -14,6 +14,22 @@ if TYPE_CHECKING:
     )
 
 
+async def _exec_model(session, statement):
+    """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
+    if hasattr(session, "exec"):
+        return await session.exec(statement)
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r".*session\.exec\(\).*",
+            category=DeprecationWarning,
+        )
+        result = await session.execute(statement)
+    return result.scalars()
+
+
 class CalendarService:
     """Service for managing Academic Calendar Events.
     """
@@ -51,8 +67,8 @@ class CalendarService:
             AcademicCalendarEvent.start_date <= target_date,
             AcademicCalendarEvent.end_date >= target_date,
         )
-        result = await self.session.execute(statement)
-        events = list(result.scalars().all())
+        result = await _exec_model(self.session, statement)
+        events = list(result.all())
 
         if not events:
             return None

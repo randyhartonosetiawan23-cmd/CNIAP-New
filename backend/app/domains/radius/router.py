@@ -366,7 +366,7 @@ async def read_nas_list(
 
     # [DIAGNOSTIC] Log every device status
     for d in devices:
-        logger.info(
+        logger.debug(
             "nas.list.check",
             id=d.id,
             nasname=d.nasname,
@@ -376,7 +376,7 @@ async def read_nas_list(
     # Aggressive filter
     filtered = [d for d in devices if getattr(d, "is_deleted", False) is False]
 
-    logger.info(
+    logger.debug(
         "nas.list.filtered",
         count_before=len(devices),
         count_after=len(filtered),

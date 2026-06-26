@@ -141,6 +141,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         rate_limit=settings.RATE_LIMIT_ENABLED,
         secret_key_len=len(settings.SECRET_KEY.get_secret_value()),
     )
+    is_pytest = os.environ.get("CNIAP_PYTEST") == "1"
 
     # 1) Start System Scheduler (Maintenance Jobs)
     # (Moved to TaskIQ Workers)
@@ -163,7 +164,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # REASON  : Batched policy hits must be persisted periodically; defining the flusher without startup wiring leaves hit_count stale.
     # IMPACT  : Policy metrics update in bounded batches while accounting decisions remain synchronous.
     # REF     : CNIAP-DEV-CPU-OPT-2026-06-08
-    if not broker.is_worker_process and not settings.is_test:
+    if not broker.is_worker_process and not settings.is_test and not is_pytest:
         try:
             from app.domains.policy.services.policy_service import policy_service
 
@@ -173,7 +174,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
     # 4) TaskIQ broker (RabbitMQ) - hanya di main process
     # [FIX] Skip in testing to prevent deadlocks
-    if not broker.is_worker_process and not settings.is_test:
+    if not broker.is_worker_process and not settings.is_test and not is_pytest:
         try:
             await broker.startup()
             logger.info("startup.broker.success")
@@ -209,10 +210,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # 6) [DATA] Seed default data (Roles, Features, Settings, Dictionary, Plans)
     # [FIX] Skip in testing — tests manage their own data via fixtures
     # Check both settings.is_test AND CNIAP_PYTEST env var (Docker tests may not set ENVIRONMENT=testing)
-    import os as _os
-
-    _is_pytest = _os.environ.get("CNIAP_PYTEST") == "1"
-    if not settings.is_test and not _is_pytest and not broker.is_worker_process:
+    if not settings.is_test and not is_pytest and not broker.is_worker_process:
         try:
             from app.core.init_seed_data import run_all_seeds
 
@@ -227,7 +225,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # REASON  : Existing NAS records need DB0 attribution after the Rust cutover without rewriting telemetry or calling external systems.
     # IMPACT  : Development startup adds one bounded NAS inventory read and one Redis SET per NAS.
     # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
-    if settings.is_dev and not _is_pytest and not broker.is_worker_process:
+    if settings.is_dev and not is_pytest and not broker.is_worker_process:
         try:
             from app.db.session import session_scope
             from app.domains.radius.services.nas_service import nas_service
@@ -246,7 +244,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     #           One bounded query using ix_radacct_nas_active partial index.
     # IMPACT  : NAS Active Sessions KPI card, telemetry summary, per-row counts.
     # REF     : NAS-SESSION-COUNT-GAP
-    if not _is_pytest and not broker.is_worker_process:
+    if not is_pytest and not broker.is_worker_process:
         try:
             from app.db.session import session_scope
             from app.domains.radius.services.nas_service import nas_service
@@ -259,7 +257,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
     # 8) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
     # [FIX] Skip in testing to prevent background tasks from interfering/hanging
-    if not settings.is_test:
+    if not settings.is_test and not is_pytest:
         try:
             from app.core.background_services import background_services
 
@@ -299,7 +297,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # REASON  : Accounting consumers can record policy hits until shutdown; final flush must happen before Redis closes.
     # IMPACT  : Avoids losing the last interval of policy hit metrics during backend restarts.
     # REF     : CNIAP-DEV-CPU-OPT-2026-06-08
-    if not broker.is_worker_process and not settings.is_test:
+    if not broker.is_worker_process and not settings.is_test and not is_pytest:
         try:
             from app.domains.policy.services.policy_service import policy_service
 
@@ -307,9 +305,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         except Exception as e:
             logger.exception("shutdown.policy_hit_flusher.failed", error=str(e))
 
-    if not broker.is_worker_process:
+    if not broker.is_worker_process and not is_pytest:
         await broker.shutdown()
         logger.info("shutdown.broker.closed", is_worker=broker.is_worker_process)
+    elif is_pytest:
+        logger.info("shutdown.broker.skipped_in_pytest")
     else:
         logger.info(
             "shutdown.broker.skipped_in_worker",

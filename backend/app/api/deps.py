@@ -432,7 +432,7 @@ async def get_optional_user(
             if user and user.is_active and not user.is_locked and not user.is_deleted:
                 return user
 
-    except TokenError, ValueError, HTTPException:
+    except (TokenError, ValueError, HTTPException):
         # Silent fail for optional auth (specific exceptions only)
         logger.debug("optional_auth.token_validation_failed")
         return None

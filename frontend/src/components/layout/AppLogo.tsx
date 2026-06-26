@@ -67,7 +67,6 @@ const CniapLogoComponent: React.FC<AppLogoProps> = ({
                 width={heightVal}
                 height={heightVal}
                 className="object-contain shrink-0"
-                priority
             />
 
             {isLockup && (

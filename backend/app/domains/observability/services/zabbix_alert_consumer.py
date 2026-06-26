@@ -201,7 +201,7 @@ class ZabbixAlertConsumer:
                             if clock
                             else datetime.now(UTC)
                         )
-                    except ValueError, TypeError:
+                    except (ValueError, TypeError):
                         ts = datetime.now(UTC)
 
                     hostname = alert.get("hostname", alert.get("host", "unknown"))

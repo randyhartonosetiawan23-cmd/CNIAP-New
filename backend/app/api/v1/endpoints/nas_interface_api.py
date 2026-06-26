@@ -35,6 +35,8 @@ from app.domains.radius.models.nas_interface import (
 from app.domains.radius.models.radius_models import Nas
 
 router = APIRouter()
+
+read_router = APIRouter()
 logger = get_logger("api.nas_interface")
 
 # [2026-06-01] Codex
@@ -152,7 +154,7 @@ def _metric_from_redis_payload(
 # IMPACT  : Stabilizes frontend/backend authz semantics and keeps NAS interface APIs consistent with the rest of the RADIUS domain.
 # REF     : docs/architecture/inter_service_contracts.md
 
-@router.get(
+@read_router.get(
     "/{nas_id}/interfaces",
     response_model=list[NasInterfaceMonitoringRead],
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
@@ -280,7 +282,7 @@ async def delete_interface_monitoring(
     return {"message": "Interface monitoring deleted successfully"}
 
 
-@router.get(
+@read_router.get(
     "/{nas_id}/ports/stats",
     response_model=NasPortStatsResponse,
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
@@ -558,7 +560,7 @@ async def discover_nas_interfaces(
     )
 
 
-@router.get(
+@read_router.get(
     "/{nas_id}/ports/{interface_index}/analytics",
     response_model=PortAnalyticsResponse,
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],

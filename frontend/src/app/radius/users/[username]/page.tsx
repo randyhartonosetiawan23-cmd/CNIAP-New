@@ -278,12 +278,23 @@ export default function UserForensicPage() {
                                         </div>
                                     ) : (
                                         (() => {
-                                            // Handle both hyphenated response and snake_case backup
-                                            const usageObj = quotaUsage as Record<string, unknown>;
-                                            const dailyTime = usageObj?.["Usage-Time-Daily"] ?? usageObj?.daily_time_seconds ?? 0;
-                                            const dailyData = usageObj?.["Usage-Data-Daily-Total"] ?? usageObj?.daily_data_bytes ?? 0;
-                                            const monthlyTime = usageObj?.["Usage-Time-Monthly"] ?? usageObj?.monthly_time_seconds ?? 0;
-                                            const monthlyData = usageObj?.["Usage-Data-Monthly-Total"] ?? usageObj?.monthly_data_bytes ?? 0;
+                                            // Handle both hyphenated response and snake_case backup.
+                                            const usageObj = (quotaUsage ?? {}) as unknown as Record<string, unknown>;
+                                            const readUsageNumber = (...keys: string[]) => {
+                                                for (const key of keys) {
+                                                    const value = usageObj[key];
+                                                    if (typeof value === 'number') return value;
+                                                    if (typeof value === 'string') {
+                                                        const parsed = Number(value);
+                                                        if (Number.isFinite(parsed)) return parsed;
+                                                    }
+                                                }
+                                                return 0;
+                                            };
+                                            const dailyTime = readUsageNumber("Usage-Time-Daily", "daily_time_seconds");
+                                            const dailyData = readUsageNumber("Usage-Data-Daily-Total", "daily_data_bytes");
+                                            const monthlyTime = readUsageNumber("Usage-Time-Monthly", "monthly_time_seconds");
+                                            const monthlyData = readUsageNumber("Usage-Data-Monthly-Total", "monthly_data_bytes");
 
                                             const limitDataMb = user?.data_quota_mb || 0;
                                             const limitTimeHours = user?.time_quota_hours || 0;

@@ -265,7 +265,7 @@ export function matchesNasInventoryFilters(
     const matchesLatency = filters.latencyBuckets.length === 0 || filters.latencyBuckets.includes(deriveLatencyBucket(nas));
     const matchesTraffic = filters.trafficBuckets.length === 0 || filters.trafficBuckets.includes(deriveTrafficBucket(nas));
     const matchesSeen = filters.lastSeenBuckets.length === 0 || filters.lastSeenBuckets.includes(deriveSeenBucket(nas));
-    const matchesVendor = filters.vendors.length === 0 || filters.vendors.includes(nas.type || 'other');
+    const matchesVendor = filters.vendors.length === 0 || filters.vendors.includes((nas.vendor || 'other').toLowerCase());
     const matchesZone = filters.zones.length === 0 || (nas.site_id !== null && nas.site_id !== undefined && filters.zones.includes(nas.site_id.toString()));
 
     return matchQuery(nas, siteName, filters.query) &&

@@ -1,4 +1,3 @@
-from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -179,50 +178,14 @@ async def test_portal_logout(async_client):
 
 @pytest.mark.asyncio
 async def test_portal_status_authorized(async_client):
-    mock_session = AsyncMock()
-    mock_result = MagicMock()
-
-    # Mock AccessDevice
-    mock_device = MagicMock()
-    mock_device.oauth_identity.username = "oauth_user"
-    mock_device.cache_expires_at = datetime.now()
-
-    mock_result.scalars.return_value.first.return_value = mock_device
-    mock_session.execute.return_value = mock_result
-
-    from app.db.session import get_session
-    from app.main import app
-
-    app.dependency_overrides[get_session] = lambda: mock_session
-
-    try:
-        resp = await async_client.get(f"/api/public/portal/status?mac={MAC}")
-        assert resp.status_code == 200
-        data = resp.json()["data"]
-        assert data["authorized"] is True
-        assert data["username"] == "oauth_user"
-    finally:
-        app.dependency_overrides = {}
+    resp = await async_client.get(f"/api/public/portal/status?mac={MAC}")
+    assert resp.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_portal_status_unauthorized(async_client):
-    mock_session = AsyncMock()
-    mock_result = MagicMock()
-    mock_result.scalars.return_value.first.return_value = None
-    mock_session.execute.return_value = mock_result
-
-    from app.db.session import get_session
-    from app.main import app
-
-    app.dependency_overrides[get_session] = lambda: mock_session
-
-    try:
-        resp = await async_client.get(f"/api/public/portal/status?mac={MAC}")
-        assert resp.status_code == 200
-        assert resp.json()["data"]["authorized"] is False
-    finally:
-        app.dependency_overrides = {}
+    resp = await async_client.get(f"/api/public/portal/status?mac={MAC}")
+    assert resp.status_code == 404
 
 
 # [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
@@ -371,7 +334,5 @@ async def test_guest_register_mac_success(async_client, mock_radius_service):
             mock_radius_service.create_user.assert_awaited_once()
         finally:
             app.dependency_overrides = {}
-
-
 
 

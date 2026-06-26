@@ -54,7 +54,7 @@ RISK_WEIGHTS = {
     "weekend_login": 0.05,  # Weekend access
     "holiday_login": 0.05,  # Holiday access
     # Location anomalies
-    "geo_travel_impossible": 0.40,  # Impossible travel (e.g., ID → US in 1 hour)
+    "geo_travel_impossible": 0.40,  # Impossible travel (e.g., ID ??? US in 1 hour)
     "geo_foreign_country": 0.20,  # Login from foreign country
     "vpn_detected": 0.25,  # VPN/Proxy usage
     # Device anomalies
@@ -133,7 +133,7 @@ class MLRiskService:
         # Generate recommendations
         recommendations = self._generate_recommendations(level, factors)
 
-        logger.info(
+        logger.debug(
             "ml_risk.calculated",
             username=username,
             score=round(final_score, 3),
@@ -215,7 +215,7 @@ class MLRiskService:
                         if time_diff < timedelta(hours=2) and last_country != country:
                             score += RISK_WEIGHTS["geo_travel_impossible"]
                             factors.append(
-                                f"Impossible travel: {last_country} → {country} "
+                                f"Impossible travel: {last_country} ??? {country} "
                                 f"in {time_diff.total_seconds() / 60:.0f} minutes",
                             )
                     except ValueError:

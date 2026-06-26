@@ -3,7 +3,6 @@
  * Public page for hotspot login (no auth required)
  */
 
-;
 import React from "react";
 
 export default function PortalLayout({
@@ -13,7 +12,7 @@ export default function PortalLayout({
 }) {
     return (
         <div
-            className={`min-h-screen ${outfit.className}`}
+            className="min-h-screen"
             style={{ backgroundColor: "var(--color-background)" }}
         >
             {/* Ambient Background */}

@@ -21,7 +21,7 @@ class TestPrivacySettingsAPI:
         response = await auth_async_client.get("/api/v1/settings/privacy")
 
         assert response.status_code == 200
-        data = response.json()
+        data = response.json()["data"]
 
         # Verify expected fields are present
         assert "retention_enabled" in data
@@ -41,7 +41,7 @@ class TestPrivacySettingsAPI:
         response = await auth_async_client.get("/api/v1/settings/privacy/options")
 
         assert response.status_code == 200
-        data = response.json()
+        data = response.json()["data"]
 
         # Should return list of options
         assert isinstance(data, list)
@@ -67,7 +67,7 @@ class TestPrivacySettingsAPI:
     ) -> None:
         """Test that long retention periods have warning flags."""
         response = await auth_async_client.get("/api/v1/settings/privacy/options")
-        data = response.json()
+        data = response.json()["data"]
 
         # Find 2 years option and permanent
         for option in data:

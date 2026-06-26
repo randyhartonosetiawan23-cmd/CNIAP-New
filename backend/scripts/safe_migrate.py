@@ -230,6 +230,29 @@ async def _is_hypertable(conn: Any, table_name: str) -> bool:
     return bool(res.scalar())
 
 
+
+
+async def _repair_alembic_version() -> None:
+    """Remove stale rows from alembic_version to avoid multi-head upgrade errors."""
+    async with engine.connect() as conn:
+        rows = await conn.execute(text("SELECT version_num FROM alembic_version ORDER BY version_num"))
+        versions = [r[0] for r in rows.fetchall()]
+    if len(versions) <= 1:
+        return
+    logger.warning(
+        "\u26a0\ufe0f  alembic_version has %d rows \u2014 checking for stale entries\u2026",
+        len(versions),
+    )
+    result = subprocess.run(["alembic", "heads"], capture_output=True, text=True)
+    heads = [line.split()[0] for line in result.stdout.strip().split("\n") if line.strip()]
+    logger.info("\U0001f4cb Alembic heads: %s", heads)
+    stale = [v for v in versions if v not in heads]
+    if stale:
+        logger.warning("\U0001f5d1\ufe0f  Deleting stale alembic_version entries: %s", stale)
+        for v in stale:
+            async with engine.begin() as conn:
+                await conn.execute(text("DELETE FROM alembic_version WHERE version_num = :v"), {"v": v})
+        logger.info("\u2705 Stale entries removed.")
 async def ensure_hypertables() -> None:
     """[CRITICAL] Convert RADIUS accounting tables to TimescaleDB hypertables.
 
@@ -356,6 +379,7 @@ async def main() -> None:
     if alembic_tracked:
         # TRACKED: only incremental upgrade — fast, memory-safe
         logger.info("✅ DB is Alembic-tracked. Running incremental upgrade…")
+        await _repair_alembic_version()
         run_alembic_upgrade()
 
     else:

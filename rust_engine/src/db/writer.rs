@@ -83,6 +83,7 @@ impl FlowWriter {
             }
         }
 
+        crate::metrics::update_last_flow_write_time();
         info!("Wrote {} flows to {}", written, table);
         Ok(written)
     }

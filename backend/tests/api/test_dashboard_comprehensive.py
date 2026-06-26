@@ -87,7 +87,7 @@ async def test_dashboard_summary_service_error(mock_superuser):
             assert response.status_code == 200
             data = response.json()
             assert data["status"] == "success"
-            assert data["data"] == {}
+            assert data["data"]["data"] == {}
 
 
 @pytest.mark.asyncio
@@ -147,7 +147,7 @@ async def test_executive_summary_service_unavailable(mock_superuser):
             assert response.status_code == 200
             data = response.json()
             assert data["status"] == "success"
-            assert data["data"] == {}
+            assert data["data"]["data"] == {}
 
 
 @pytest.mark.asyncio

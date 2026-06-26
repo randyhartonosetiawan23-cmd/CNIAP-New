@@ -21,6 +21,7 @@ function makeNas(overrides: Partial<NasRow> = {}): NasRow {
         nasname: 'nas-1',
         shortname: 'NAS-1',
         type: 'mikrotik',
+        vendor: 'MikroTik',
         server: '10.0.0.1',
         community: 'public',
         snmp_version: 'v3',

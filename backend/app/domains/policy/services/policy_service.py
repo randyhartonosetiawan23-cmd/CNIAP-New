@@ -34,6 +34,35 @@ if TYPE_CHECKING:
 logger = get_logger("service.policy")
 
 
+async def _exec_raw(
+    session: "AsyncSession",
+    statement,
+    params: dict | None = None,
+):
+    """Execute raw SQL via connection, bypassing SQLModel ORM warning."""
+    conn = await session.connection()
+    if params is not None:
+        return await conn.execute(statement, params)
+    return await conn.execute(statement)
+
+
+async def _exec_model(session, statement):
+    """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
+    if hasattr(session, "exec"):
+        return await session.exec(statement)
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r".*session\.exec\(\).*",
+            category=DeprecationWarning,
+        )
+        result = await session.execute(statement)
+    return result.scalars()
+
+
+
 class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
     """Zero Trust Policy Engine.
 
@@ -46,8 +75,8 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
 
     async def get_by_slug(self, session: AsyncSession, slug: str) -> PolicyRule | None:
         stmt = select(PolicyRule).where(PolicyRule.slug == slug)
-        res = await session.execute(stmt)
-        return res.scalars().first()
+        res = await _exec_model(session, stmt)
+        return res.first()
 
     async def get_active_rules(
         self,
@@ -76,8 +105,8 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             )
             .order_by(PolicyRule.priority.asc())  # 1 = Highest Priority
         )
-        res = await session.execute(stmt)
-        rules = list(res.scalars().all())
+        res = await _exec_model(session, stmt)
+        rules = list(res.all())
         logger.debug("policy.get_active_rules.finish", scope=str(scope), count=len(rules))
 
         if settings.POLICY_RUNTIME_CACHE_ENABLED:
@@ -97,8 +126,8 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
                 PolicyRule.is_active.is_(True),
                 PolicyRule.is_deleted.is_(False),
             )
-            res = await session.execute(stmt)
-            active_rules = res.scalars().all()
+            res = await _exec_model(session, stmt)
+            active_rules = res.all()
 
             rules_payload = []
             for r in active_rules:
@@ -312,15 +341,15 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
                     )
 
             if exam_policy_id:
-                logger.info(
+                logger.debug(
                     "policy.evaluate.exam_override",
                     nas_ip=nas_ip,
                     policy_id=exam_policy_id,
                 )
 
                 exam_stmt = select(PolicyRule).where(PolicyRule.id == exam_policy_id)
-                res = await session.execute(exam_stmt)
-                exam_rule = res.scalars().first()
+                res = await _exec_model(session, exam_stmt)
+                exam_rule = res.first()
 
                 if exam_rule:
                     return {
@@ -387,7 +416,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
                     continue
 
                 # Normal match
-                logger.info(
+                logger.debug(
                     "policy.rule.matched",
                     rule_id=rule.id,
                     rule_name=rule.name,
@@ -433,7 +462,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             "reason": f"Matched rule: {matched_rule_info['name']}" if matched_rule_info else "No matching rules, default permit",
         }
 
-        logger.info(
+        logger.debug(
             "policy.evaluate.summary",
             scope=scope.value,
             username=context.get("User-Name"),
@@ -444,7 +473,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         return result
 
         # No rule matched - default permit
-        logger.info(
+        logger.debug(
             "policy.evaluate.summary",
             scope=scope.value,
             username=context.get("User-Name"),
@@ -693,7 +722,7 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
         """Directly increment hit counters for fallback paths and cached runtime rules."""
         from sqlalchemy import text as sql_text
 
-        await session.execute(
+        await _exec_raw(session, 
             sql_text(
                 "UPDATE policy_rules SET "
                 "hit_count = hit_count + 1, "
@@ -763,6 +792,9 @@ class PolicyService(CRUDBase[PolicyRule, PolicyRuleCreate, PolicyRuleUpdate]):
             return updated
         except Exception as e:
             await session.rollback()
+            conn = await session.connection()
+            conn.invalidate()
+            await cache.redis.delete(processing_key)
             logger.warning("policy.hit_flush.failed", error=str(e))
             return 0
 

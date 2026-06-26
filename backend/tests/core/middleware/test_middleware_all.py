@@ -64,8 +64,40 @@ class TestRateLimitMiddleware:
 
     @pytest.fixture
     def middleware(self):
-        app = MagicMock()
+        async def app(scope, receive, send):
+            response = Response(status_code=200, content=b"OK")
+            await response(scope, receive, send)
+
         return RateLimitMiddleware(app, limit=2, window=60)
+
+    async def call_middleware(self, middleware, client_host="1.2.3.4", path="/api/v1/test"):
+        messages = []
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": path,
+            "headers": [],
+            "client": (client_host, 12345) if client_host is not None else None,
+        }
+
+        async def receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message):
+            messages.append(message)
+
+        await middleware(scope, receive, send)
+        start = next(message for message in messages if message["type"] == "http.response.start")
+        body = b"".join(
+            message.get("body", b"")
+            for message in messages
+            if message["type"] == "http.response.body"
+        )
+        headers = {
+            key.decode().lower(): value.decode()
+            for key, value in start.get("headers", [])
+        }
+        return Response(content=body, status_code=start["status"], headers=headers)
 
     @pytest.fixture
     def call_next_mock(self):
@@ -76,62 +108,33 @@ class TestRateLimitMiddleware:
 
     async def test_first_request_passes(self, middleware, call_next_mock):
         """Test first request within limit passes."""
-        request = Mock(spec=Request)
-        request.client = Mock()
-        request.client.host = "1.2.3.4"
-        request.url = Mock()
-        request.url.path = "/api/v1/test"
-
-        response = await middleware.dispatch(request, call_next_mock)
+        response = await self.call_middleware(middleware)
         assert response.status_code == 200
-        assert "X-RateLimit-Limit" in response.headers
+        assert "x-ratelimit-limit" in response.headers
 
     async def test_rate_limit_exceeded(self, middleware, call_next_mock):
         """Test rate limit exceeded returns 429."""
-        request = Mock(spec=Request)
-        request.client = Mock()
-        request.client.host = "1.2.3.4"
-        request.url = Mock()
-        request.url.path = "/api/v1/test"
-
         # First 2 requests should pass
-        await middleware.dispatch(request, call_next_mock)
-        await middleware.dispatch(request, call_next_mock)
+        await self.call_middleware(middleware)
+        await self.call_middleware(middleware)
 
         # Third request should be rate limited
-        response = await middleware.dispatch(request, call_next_mock)
+        response = await self.call_middleware(middleware)
         assert response.status_code == 429
         assert b"Rate limit exceeded" in response.body
 
     async def test_different_ips_independent(self, middleware, call_next_mock):
         """Test different IPs have independent rate limits."""
-        request1 = Mock(spec=Request)
-        request1.client = Mock()
-        request1.client.host = "1.2.3.4"
-        request1.url = Mock()
-        request1.url.path = "/api/v1/test"
-
-        request2 = Mock(spec=Request)
-        request2.client = Mock()
-        request2.client.host = "5.6.7.8"
-        request2.url = Mock()
-        request2.url.path = "/api/v1/test"
-
         # Both should pass independently
-        response1 = await middleware.dispatch(request1, call_next_mock)
-        response2 = await middleware.dispatch(request2, call_next_mock)
+        response1 = await self.call_middleware(middleware, client_host="1.2.3.4")
+        response2 = await self.call_middleware(middleware, client_host="5.6.7.8")
 
         assert response1.status_code == 200
         assert response2.status_code == 200
 
     async def test_unknown_client(self, middleware, call_next_mock):
         """Test request without client info."""
-        request = Mock(spec=Request)
-        request.client = None
-        request.url = Mock()
-        request.url.path = "/api/v1/test"
-
-        response = await middleware.dispatch(request, call_next_mock)
+        response = await self.call_middleware(middleware, client_host=None)
         assert response.status_code == 200
 
 
@@ -140,8 +143,40 @@ class TestSecurityHeadersMiddleware:
 
     @pytest.fixture
     def middleware(self):
-        app = MagicMock()
+        async def app(scope, receive, send):
+            response = Response(status_code=200, headers={})
+            await response(scope, receive, send)
+
         return SecurityHeadersMiddleware(app)
+
+    async def call_middleware(self, middleware, path="/test"):
+        messages = []
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": path,
+            "headers": [],
+            "client": ("1.2.3.4", 12345),
+        }
+
+        async def receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message):
+            messages.append(message)
+
+        await middleware(scope, receive, send)
+        start = next(message for message in messages if message["type"] == "http.response.start")
+        body = b"".join(
+            message.get("body", b"")
+            for message in messages
+            if message["type"] == "http.response.body"
+        )
+        headers = {
+            key.decode().lower(): value.decode()
+            for key, value in start.get("headers", [])
+        }
+        return Response(content=body, status_code=start["status"], headers=headers)
 
     @pytest.fixture
     def call_next_mock(self):
@@ -152,8 +187,6 @@ class TestSecurityHeadersMiddleware:
 
     async def test_hsts_header_added(self, middleware, call_next_mock):
         """Test HSTS header is added when SSL enabled."""
-        request = Mock(spec=Request)
-
         # Patch underlying fields to make effective_ssl_redirect True
         with patch("app.core.middleware.security_headers.settings.SSL_ENABLED", True):
             with patch(
@@ -168,7 +201,7 @@ class TestSecurityHeadersMiddleware:
                         "app.core.middleware.security_headers.settings.SECURE_HSTS_PRELOAD",
                         True,
                     ):
-                        response = await middleware.dispatch(request, call_next_mock)
+                        response = await self.call_middleware(middleware)
                         assert "Strict-Transport-Security" in response.headers
                         assert (
                             "max-age=31536000"
@@ -184,17 +217,13 @@ class TestSecurityHeadersMiddleware:
 
     async def test_security_headers_present(self, middleware, call_next_mock):
         """Test all security headers are present."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/test"
-
         # Patch underlying fields to make effective_ssl_redirect False
         with patch("app.core.middleware.security_headers.settings.SSL_ENABLED", False):
             with patch(
                 "app.core.middleware.security_headers.settings.SECURE_SSL_REDIRECT",
                 False,
             ):
-                response = await middleware.dispatch(request, call_next_mock)
+                response = await self.call_middleware(middleware)
 
                 # Check all security headers
                 assert response.headers["X-Content-Type-Options"] == "nosniff"
@@ -210,16 +239,12 @@ class TestSecurityHeadersMiddleware:
 
     async def test_api_cache_control(self, middleware, call_next_mock):
         """Test API responses have cache control headers."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/api/v1/users"
-
         with patch("app.core.middleware.security_headers.settings.SSL_ENABLED", False):
             with patch(
                 "app.core.middleware.security_headers.settings.SECURE_SSL_REDIRECT",
                 False,
             ):
-                response = await middleware.dispatch(request, call_next_mock)
+                response = await self.call_middleware(middleware, path="/api/v1/users")
 
                 assert "Cache-Control" in response.headers
                 assert "no-store" in response.headers["Cache-Control"]
@@ -228,30 +253,22 @@ class TestSecurityHeadersMiddleware:
 
     async def test_server_header_removed(self, middleware, call_next_mock):
         """Test Server header is removed."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/test"
+        async def app_with_server(scope, receive, send):
+            response = Response(status_code=200, headers={"Server": "CustomServer/1.0"})
+            await response(scope, receive, send)
 
-        async def call_next_with_server(req):
-            return Response(status_code=200, headers={"Server": "CustomServer/1.0"})
+        middleware = SecurityHeadersMiddleware(app_with_server)
 
         with patch("app.core.middleware.security_headers.settings.SSL_ENABLED", False):
             with patch(
                 "app.core.middleware.security_headers.settings.SECURE_SSL_REDIRECT",
                 False,
             ):
-                response = await middleware.dispatch(
-                    request,
-                    AsyncMock(side_effect=call_next_with_server),
-                )
+                response = await self.call_middleware(middleware)
                 assert "Server" not in response.headers
 
     async def test_csp_header_when_enabled(self, middleware, call_next_mock):
         """Test CSP header is added when enabled."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/test"
-
         with patch(
             "app.core.middleware.security_headers.settings.SECURITY_HEADERS_ENABLED",
             True,
@@ -265,7 +282,7 @@ class TestSecurityHeadersMiddleware:
             "app.core.middleware.security_headers.settings.SECURE_SSL_REDIRECT",
             False,
         ):
-            response = await middleware.dispatch(request, call_next_mock)
+            response = await self.call_middleware(middleware)
             assert (
                 response.headers["Content-Security-Policy"]
                 == "default-src 'self'"

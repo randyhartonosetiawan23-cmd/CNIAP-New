@@ -1,4 +1,36 @@
 from datetime import UTC, datetime
+import warnings
+from collections.abc import Mapping
+
+
+async def _exec_raw(
+    session: "AsyncSession",
+    statement,
+    params: Mapping[str, object] | None = None,
+):
+    """Execute raw SQL via connection, bypassing SQLModel ORM warning."""
+    conn = await session.connection()
+    if params is not None:
+        return await conn.execute(statement, params)
+    return await conn.execute(statement)
+
+
+async def _exec_model(session, statement):
+    """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
+    if hasattr(session, "exec"):
+        return await session.exec(statement)
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r".*session\.exec\(\).*",
+            category=DeprecationWarning,
+        )
+        result = await session.execute(statement)
+    return result.scalars()
+
+
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import text
@@ -82,14 +114,8 @@ class QuotaService:
         """)
 
         # Execute
-        m_res = await session.execute(
-            monthly_stmt,
-            {"usernames": usernames, "month_start": month_start},
-        )
-        d_res = await session.execute(
-            daily_stmt,
-            {"usernames": usernames, "today_start": today_start},
-        )
+        m_res = await _exec_raw(session, monthly_stmt, {"usernames": usernames, "month_start": month_start})
+        d_res = await _exec_raw(session, daily_stmt, {"usernames": usernames, "today_start": today_start})
 
         # Map results
         results = {u: self._default_metrics() for u in usernames}
@@ -154,16 +180,10 @@ class QuotaService:
         """)
 
         # Execute
-        m_res = await session.execute(
-            monthly_stmt,
-            {"username": username, "month_start": month_start},
-        )
+        m_res = await _exec_raw(session, monthly_stmt, {"username": username, "month_start": month_start})
         m_row = m_res.one()
 
-        d_res = await session.execute(
-            daily_stmt,
-            {"username": username, "today_start": today_start},
-        )
+        d_res = await _exec_raw(session, daily_stmt, {"username": username, "today_start": today_start})
         d_row = d_res.one()
 
         # Extract values (handle None)
@@ -201,8 +221,8 @@ class QuotaService:
         active_stmt = (
             select(RadAcct.username).where(RadAcct.acctstoptime.is_(None)).distinct()
         )
-        res = await session.execute(active_stmt)
-        active_usernames = [u for u in res.scalars().all() if u]
+        res = await _exec_model(session, active_stmt)
+        active_usernames = [u for u in res.all() if u]
 
         if not active_usernames:
             return {"checked": 0, "actions_triggered": 0}
@@ -227,8 +247,8 @@ class QuotaService:
             # Fetch Identity User for Department info
             dept = None
             stmt_identity = select(AdminUser).where(AdminUser.username == username)
-            res_identity = await session.execute(stmt_identity)
-            identity_user = res_identity.scalars().first()
+            res_identity = await _exec_model(session, stmt_identity)
+            identity_user = res_identity.first()
             if identity_user:
                 dept = identity_user.department
 
@@ -248,7 +268,7 @@ class QuotaService:
 
             # 5. Execute Actions
             if decision["actions"]:
-                logger.info(
+                logger.debug(
                     "quota.enforce.triggered",
                     username=username,
                     actions=decision["actions"],
@@ -292,8 +312,8 @@ class QuotaService:
                     )
                     .order_by(RadAcct.acctstarttime.asc())
                 )
-                res = await session.execute(stmt)
-                active_sessions = res.scalars().all()
+                res = await _exec_model(session, stmt)
+                active_sessions = res.all()
                 # [2026-06-08] Codex
                 # CHANGE  : Filter stale sessions before sending CoA
                 # REASON  : radacct may have sessions with acctstoptime=NULL that are no longer
@@ -310,7 +330,7 @@ class QuotaService:
                         limit = int(limit_raw) if limit_raw.isdigit() else 1
                     else:
                         limit = int(limit_raw)
-                except ValueError, TypeError:
+                except (ValueError, TypeError):
                     limit = 1
 
                 # If we have more sessions than the limit, disconnect the oldest (first in list)
@@ -341,7 +361,7 @@ class QuotaService:
                                 calling_station_id=acct.callingstationid,
                             )
                             if ok:
-                                logger.info(
+                                logger.debug(
                                     "quota.auto_disconnect.oldest",
                                     username=username,
                                     session_id=acct.acctsessionid,
@@ -372,7 +392,7 @@ class QuotaService:
                         )
                     else:
                         profile_id = int(profile_id_raw)
-                except ValueError, TypeError:
+                except (ValueError, TypeError):
                     profile_id = None
 
                 if profile_id is None:
@@ -394,8 +414,8 @@ class QuotaService:
                 if stopping_session_id:
                     stmt = stmt.where(RadAcct.acctsessionid != stopping_session_id)
 
-                res = await session.execute(stmt)
-                active_sessions = res.scalars().all()
+                res = await _exec_raw(session, stmt)
+                active_sessions = res.all()
                 # [2026-06-08] Codex
                 # CHANGE  : Filter stale sessions before sending CoA
                 # REASON  : Same as radius_coa_disconnect_oldest - prevent stale CoA to NAS.
@@ -464,7 +484,7 @@ class QuotaService:
                                         active_sessions.append(mock_acct)
 
                         if active_sessions:
-                            logger.info(
+                            logger.debug(
                                 "quota.dynamic_split.redis_fallback_hit",
                                 username=username,
                                 count=len(active_sessions),
@@ -503,8 +523,8 @@ class QuotaService:
                 bp_stmt = select(RadiusBandwidthProfile).where(
                     RadiusBandwidthProfile.id == profile_id,
                 )
-                bp_res = await session.execute(bp_stmt)
-                bp = bp_res.scalars().first()
+                bp_res = await _exec_model(session, bp_stmt)
+                bp = bp_res.first()
 
                 if bp:
                     # Calculate split (ensure at least 1kbps if very low)
@@ -565,7 +585,7 @@ class QuotaService:
                                 )
                                 continue
 
-                    logger.info(
+                    logger.debug(
                         "quota.dynamic_split.applied",
                         username=username,
                         n_sessions=n_sessions,
@@ -581,7 +601,7 @@ class QuotaService:
 
             elif act_type == "log":
                 msg = action.get("message", "Quota Policy Triggered")
-                logger.info("quota.policy_log", username=username, message=msg)
+                logger.debug("quota.policy_log", username=username, message=msg)
 
             elif act_type == "change_group":
                 new_groups = action.get("groups", [])
@@ -626,7 +646,7 @@ class QuotaService:
                 acctterminatecause="Stale-Session-Cleanup",
             )
         )
-        res = await session.execute(stmt)
+        res = await _exec_model(session, stmt)
         count = res.rowcount
         if count > 0:
             await session.commit()

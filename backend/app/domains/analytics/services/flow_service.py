@@ -140,7 +140,7 @@ class FlowService:
             # [ZERO TRUST] Validate message structure
             stats = FlowStatsMessage(**envelope_data.get("payload", {}))
 
-            logger.info(
+            logger.debug(
                 "flow.stats.received",
                 flows_per_second=stats.flows_per_second,
                 bytes_per_second=stats.bytes_per_second,

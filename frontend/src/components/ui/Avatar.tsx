@@ -45,7 +45,6 @@ const Avatar = React.forwardRef<HTMLSpanElement, AvatarProps>(
                 {src && !imageError ? (
                     <img src={src}
                         alt={alt}
-                        fill
                         className="aspect-square h-full w-full object-cover"
                         onError={() => setImageError(true)}
                     />

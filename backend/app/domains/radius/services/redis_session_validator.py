@@ -56,7 +56,7 @@ async def filter_active_sessions_redis(
                     )
 
             if skipped > 0 or total > 0:
-                logger.info(
+                logger.debug(
                     "quota.redis_validate.summary",
                     username=username,
                     total=total,

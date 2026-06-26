@@ -16,8 +16,6 @@ from app.core.messaging import (
 )
 from pydantic import ValidationError
 
-pytestmark = pytest.mark.asyncio
-
 
 @pytest.fixture
 def sample_message():
@@ -34,17 +32,17 @@ def sample_message():
 
 @pytest.fixture
 def mock_broker():
-    with patch("app.core.messaging.broker") as mock:
-        mock.write_conn = AsyncMock()
-        mock_channel = AsyncMock()
-        mock.write_conn.channel.return_value = mock_channel
+    mock_publisher = AsyncMock()
+    mock_channel = AsyncMock()
+    mock_exchange = AsyncMock()
+    mock_channel.declare_exchange.return_value = mock_exchange
+    mock_publisher._get_channel.return_value = mock_channel
 
-        mock_exchange = AsyncMock()
-        mock_channel.declare_exchange.return_value = mock_exchange
-
-        yield mock, mock_channel, mock_exchange
+    with patch("app.core.rabbitmq.rabbitmq_publisher", mock_publisher):
+        yield mock_publisher, mock_channel, mock_exchange
 
 
+@pytest.mark.asyncio
 async def test_publish_message_success(sample_message, mock_broker):
     _, channel, exchange = mock_broker
 
@@ -74,11 +72,13 @@ async def test_publish_message_success(sample_message, mock_broker):
     assert parsed["correlation_id"] == "1234"
 
 
+@pytest.mark.asyncio
 async def test_publish_message_broker_uninitialized(sample_message):
-    with patch("app.core.messaging.broker") as mock_broker:
-        mock_broker.write_conn = None
+    mock_publisher = AsyncMock()
+    mock_publisher._get_channel.side_effect = Exception("not connected")
 
-        with pytest.raises(RuntimeError, match="Broker connection not initialized"):
+    with patch("app.core.rabbitmq.rabbitmq_publisher", mock_publisher):
+        with pytest.raises(Exception, match="not connected"):
             await _publish_message(
                 queue="test_queue",
                 message=sample_message,
@@ -88,6 +88,7 @@ async def test_publish_message_broker_uninitialized(sample_message):
             )
 
 
+@pytest.mark.asyncio
 async def test_publish_message_publish_error(sample_message, mock_broker):
     _, _channel, exchange = mock_broker
     exchange.publish.side_effect = Exception("Publish error")
@@ -102,6 +103,7 @@ async def test_publish_message_publish_error(sample_message, mock_broker):
         )
 
 
+@pytest.mark.asyncio
 async def test_send_to_go_engine(sample_message):
     with patch(
         "app.core.messaging._publish_message",
@@ -125,6 +127,7 @@ async def test_send_to_go_engine(sample_message):
         )
 
 
+@pytest.mark.asyncio
 async def test_send_to_rust_engine(sample_message):
     with patch(
         "app.core.messaging._publish_message",
@@ -148,6 +151,7 @@ async def test_send_to_rust_engine(sample_message):
         )
 
 
+@pytest.mark.asyncio
 async def test_wait_for_result_success():
     with patch("app.core.cache.cache.get") as mock_cache:
         # Simulate taking a moment to return result
@@ -157,9 +161,10 @@ async def test_wait_for_result_success():
 
         assert result == {"status": "ok"}
         assert mock_cache.call_count == 3
-        mock_cache.assert_called_with("taskiq:result:t1")
+        mock_cache.assert_called_with("taskiq:result:t1", db_index=1)
 
 
+@pytest.mark.asyncio
 async def test_wait_for_result_timeout():
     with patch("app.core.cache.cache.get") as mock_cache:
         mock_cache.return_value = None  # Always none

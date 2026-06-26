@@ -49,13 +49,17 @@ class TestRadiusService:
         assert group.groupname == "default_users"
 
     @pytest.mark.asyncio
-    async def test_create_user_duplicate_fails(self, db_session: AsyncSession) -> None:
-        """Test duplicate user creation raises ValueError."""
+    async def test_create_user_duplicate_is_idempotent(self, db_session: AsyncSession) -> None:
+        """Test duplicate user creation with identical input is idempotent."""
         user_in = RadiusUserCreate(username="dup_user", password="StrongPassword1!")
-        await radius_service.create_user(db_session, user_in, created_by="admin")
+        first = await radius_service.create_user(db_session, user_in, created_by="admin")
 
+        second = await radius_service.create_user(db_session, user_in, created_by="admin")
+        assert second.id == first.id
+
+        conflicting = RadiusUserCreate(username="dup_user", password="OtherPassword1!")
         with pytest.raises(ValueError, match="RADIUS username already registered"):
-            await radius_service.create_user(db_session, user_in, created_by="admin")
+            await radius_service.create_user(db_session, conflicting, created_by="admin")
 
     @pytest.mark.asyncio
     async def test_get_user_details(self, db_session: AsyncSession) -> None:
@@ -219,10 +223,10 @@ class TestRadiusCoAService:
     async def test_send_coa_request_async(self) -> None:
         """Test sending generic CoA request via RabbitMQ."""
         with patch(
-            "app.core.rabbitmq.rabbitmq_publisher.publish",
+            "app.domains.radius.services.radius_coa_service.send_to_go_engine",
             new_callable=AsyncMock,
-        ) as mock_pub:
-            mock_pub.return_value = True
+        ) as mock_send:
+            mock_send.return_value = "msg-1"
 
             success = await radius_coa_service.send_coa_request_async(
                 nas_ip="192.168.1.1",
@@ -232,21 +236,20 @@ class TestRadiusCoAService:
             )
 
             assert success is True
-            mock_pub.assert_called_once()
-            call_args = mock_pub.call_args
-            kwargs = call_args.kwargs
-            assert kwargs["routing_key"] == "go.coa.requests"
-            assert kwargs["message"]["nas_ip"] == "192.168.1.1"
-            assert kwargs["message"]["secret"] == "secret"
+            mock_send.assert_called_once()
+            kwargs = mock_send.call_args.kwargs
+            assert kwargs["queue"] == "go.coa.generic"
+            assert kwargs["message"].nas_ip == "192.168.1.1"
+            assert kwargs["message"].secret == "secret"
 
     @pytest.mark.asyncio
     async def test_change_bandwidth_mikrotik(self) -> None:
         """Test specific bandwidth change logic for MikroTik."""
         with patch(
-            "app.core.rabbitmq.rabbitmq_publisher.publish",
+            "app.domains.radius.services.radius_coa_service.send_to_go_engine",
             new_callable=AsyncMock,
-        ) as mock_pub:
-            mock_pub.return_value = True
+        ) as mock_send:
+            mock_send.return_value = "msg-1"
 
             await radius_coa_service.change_bandwidth(
                 nas_ip="10.0.0.1",
@@ -257,8 +260,8 @@ class TestRadiusCoAService:
                 vendor="mikrotik",
             )
 
-            payload = mock_pub.call_args.kwargs["message"]
-            attrs = payload["attributes"]
+            payload = mock_send.call_args.kwargs["message"]
+            attrs = payload.attributes
 
             # Check Vendor Attribute for MikroTik Rate-Limit (14988, 8)
             vsa = next(a for a in attrs if a.get("vendor_id") == 14988)
@@ -293,10 +296,14 @@ class TestRadiusCoAService:
         # unless we mock publish itself.
 
         with patch(
-            "app.core.rabbitmq.rabbitmq_publisher.publish",
+            "app.domains.radius.services.radius_coa_service.send_to_go_engine",
             new_callable=AsyncMock,
-        ) as mock_pub:
-            mock_pub.return_value = True
+        ) as mock_send, patch(
+            "app.domains.radius.services.redis_session_validator.filter_active_sessions_redis",
+            new_callable=AsyncMock,
+        ) as mock_filter:
+            mock_send.return_value = "msg-1"
+            mock_filter.side_effect = lambda _username, sessions: sessions
 
             count = await radius_coa_service.disconnect_user(
                 db_session,
@@ -305,16 +312,7 @@ class TestRadiusCoAService:
 
             assert count == 1
 
-            # Allow event loop to process background tasks
-            import asyncio
-
-            await asyncio.sleep(0.1)
-
-            mock_pub.assert_called_once()
-            payload = mock_pub.call_args.kwargs["message"]
-            assert payload["packet_type"] == "disconnect"
-            assert payload["nas_ip"] == "192.168.88.1"
-
-            # Verify Strong Reference (GC Protection)
-            assert len(radius_coa_service._background_tasks) >= 0
-            # Note: Task might be finished and removed by discard callback by now
+            mock_send.assert_called_once()
+            payload = mock_send.call_args.kwargs["message"]
+            assert payload.nas_ip == "192.168.88.1"
+            assert payload.username == "disconnect_target"

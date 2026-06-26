@@ -14,6 +14,7 @@ import json
 import os
 import pathlib
 import ssl
+import string
 import sys
 import types
 from contextlib import asynccontextmanager
@@ -157,7 +158,11 @@ _preload_models()
 # ---------------------------------------------------------------------------
 # Now safe to import the consumer
 # ---------------------------------------------------------------------------
-from app.domains.ai.services.anomaly_consumer import AnomalyConsumer  # noqa: E402
+from app.domains.ai.services.anomaly_consumer import (
+    AnomalyConsumer,
+    flush_anomaly_batch,
+    _anomaly_batch,
+)  # noqa: E402
 
 # Restore real ssl after all imports
 ssl.create_default_context = _real_ssl
@@ -170,7 +175,7 @@ ssl.create_default_context = _real_ssl
 _fp_strategy = st.text(
     min_size=8,
     max_size=64,
-    alphabet=st.characters(whitelist_categories=("Lu", "Ll", "Nd")),
+    alphabet=string.ascii_letters + string.digits,
 )
 
 _fingerprints_strategy = st.lists(
@@ -268,7 +273,7 @@ def _make_mock_session(fingerprints: list[str]) -> MagicMock:
     fingerprints=_fingerprints_strategy,
     extra_copies=_extra_copies_strategy,
 )
-@settings(max_examples=100)
+@settings(max_examples=100, deadline=None, database=None)
 def test_fingerprint_dedup_persists_exactly_k_rows(
     fingerprints: list[str],
     extra_copies: list[int],
@@ -280,6 +285,7 @@ def test_fingerprint_dedup_persists_exactly_k_rows(
 
     **Validates: Requirements 10.4, 11.2, 11.3**
     """
+    _anomaly_batch.clear()
     k = len(fingerprints)
     payloads = _build_payloads(fingerprints, extra_copies)
 
@@ -335,7 +341,9 @@ def test_fingerprint_dedup_persists_exactly_k_rows(
         _ae_mod.action_executor = mock_action_executor
         try:
             asyncio.run(_run_all_messages())
+            asyncio.run(flush_anomaly_batch())
         finally:
+            _anomaly_batch.clear()
             _ae_mod.action_executor = _orig_ae
 
     # Core assertion: exactly K inserts, one per distinct fingerprint

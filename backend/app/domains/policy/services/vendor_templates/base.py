@@ -140,7 +140,7 @@ class ACLTemplateBase(ABC):
         try:
             port_int = int(port)
             return 1 <= port_int <= 65535
-        except ValueError, TypeError:
+        except (ValueError, TypeError):
             return False
 
     def validate_protocol(self, protocol: str) -> str | None:

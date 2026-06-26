@@ -50,7 +50,7 @@ class ActionExecutor:
         action: ResponseAction,
         session: AsyncSession,
     ) -> bool:
-        logger.info(
+        logger.debug(
             "action.executing",
             type=action.action_type,
             desc=action.description,

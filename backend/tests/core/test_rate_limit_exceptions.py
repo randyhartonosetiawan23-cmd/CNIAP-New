@@ -28,4 +28,4 @@ def test_rate_limit_exceeded_format():
     assert data["meta"]["code"] == 429
     assert data["meta"]["type"] == "rate_limit"
     assert data["meta"]["retry_after_seconds"] == 60
-    assert "Too many failed" in data["message"]
+    assert "Too many failed" in data["detail"]

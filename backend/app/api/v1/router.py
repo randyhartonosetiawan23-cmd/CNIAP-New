@@ -146,7 +146,7 @@ api_router.include_router(
     radius_domain_router.router,
     prefix="/radius",
     tags=["Radius"],
-    dependencies=_scope_guard + get_rate_limit_dependencies("write"),
+    dependencies=_scope_guard + get_rate_limit_dependencies("read"),
 )
 # [2026-05-19] engineer@sistem.id
 # CHANGE  : Included unprotected_router for RADIUS to bypass global JWT scope guard
@@ -163,8 +163,14 @@ api_router.include_router(
 api_router.include_router(
     nas_interface_api.router,
     prefix="/radius/nas",
-    tags=["NAS Interface Monitoring"],
+    tags=["NAS Interface Monitoring (Write)"],
     dependencies=_scope_guard + get_rate_limit_dependencies("write"),
+)
+api_router.include_router(
+    nas_interface_api.read_router,
+    prefix="/radius/nas",
+    tags=["NAS Interface Monitoring (Read)"],
+    dependencies=_scope_guard + get_rate_limit_dependencies("read"),
 )
 api_router.include_router(
     radius_qos.router,

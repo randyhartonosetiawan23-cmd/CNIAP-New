@@ -10,12 +10,14 @@ Runs daily via TaskIQ scheduler to create off-site-ready PostgreSQL backups.
 
 import asyncio
 import os
+import shutil
 from pathlib import Path
 
 from structlog import get_logger
 
 from app.core.config import settings
 from app.core.taskiq_broker import broker
+from app.services.backup_service import database_backup_service
 
 logger = get_logger("task.backup")
 
@@ -39,12 +41,19 @@ async def run_daily_backup() -> dict:
 
     logger.info("backup.start", env=env, script=script)
 
-    if not _BACKUP_SCRIPT.exists():
-        logger.error("backup.script_not_found", path=script)
+    if not _BACKUP_SCRIPT.exists() or shutil.which("docker") is None:
+        logger.info(
+            "backup.shell_script_unavailable",
+            path=script,
+            docker_available=shutil.which("docker") is not None,
+        )
+        result = await database_backup_service.create_db_snapshot()
+        if result.get("status") == "success":
+            return {"success": True, "exit_code": 0, **result}
         return {
             "success": False,
             "exit_code": -1,
-            "error": f"Script not found: {script}",
+            "error": result.get("error", "Database backup failed"),
         }
 
     # Build environment for subprocess  - pass current env + ENVIRONMENT override

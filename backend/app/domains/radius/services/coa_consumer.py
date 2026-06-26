@@ -146,7 +146,7 @@ class CoAResultConsumer:
             # IMPACT  : Eliminate false-positive 'radius.coa.audit_not_found' warnings and prevent audits from getting stuck in 'SENT' status.
             # REF     : COA-AUDIT-RACE-CONDITION
             updated = False
-            for attempt in range(3):
+            for attempt in range(5):
                 async with get_async_session() as session:
                     updated = await radius_coa_service.update_request_outcome(
                         session=session,
@@ -158,10 +158,19 @@ class CoAResultConsumer:
                     if updated:
                         await session.commit()
                         break
-                if attempt < 2:
-                    await asyncio.sleep(0.1)  # 100ms / 0.1s delay to let HTTP thread commit
+                if attempt < 4:
+                    delay = 0.1 * (2 ** attempt)  # 0.1s, 0.2s, 0.4s, 0.8s
+                    await asyncio.sleep(delay)
 
-            logger.info(
+            # Post-CoA verification: check session termination after successful CoA
+            if updated and outcome == "success":
+                async with get_async_session() as verif_session:
+                    await radius_coa_service.verify_session_disconnected(
+                        session=verif_session,
+                        request_id=task_id,
+                    )
+
+            logger.debug(
                 "coa_result_consumer.processed",
                 task_id=task_id,
                 success=success,

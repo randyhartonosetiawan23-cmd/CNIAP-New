@@ -1,62 +1,46 @@
-"""Additional test to achieve 100% coverage - covering missing branch 197→201
-Testing empty X-Forwarded-For list edge case
-"""
-
-from unittest.mock import AsyncMock, Mock
+"""Additional edge case tests for ClientIPMiddleware ASGI implementation."""
 
 import pytest
 from app.core.middleware.request_validation import ClientIPMiddleware
-from fastapi import Request, Response
-from starlette.datastructures import Headers
+from fastapi import Response
+
+
+def _call_asgi(middleware, headers=None, client=("1.2.3.4", 12345)):
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/api/v1/test",
+        "headers": [(k.lower().encode(), v.encode()) for k, v in (headers or {}).items()],
+        "client": client,
+    }
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        pass
+
+    return scope, receive, send
 
 
 class TestClientIPMiddlewareEdgeCases:
-    """Additional edge case tests for 100% coverage."""
 
     @pytest.fixture
     def middleware(self):
-        """Create middleware instance."""
-        from unittest.mock import MagicMock
-
-        app = MagicMock()
+        async def app(scope, receive, send):
+            response = Response(status_code=200)
+            await response(scope, receive, send)
         return ClientIPMiddleware(app)
 
-    @pytest.fixture
-    def call_next_mock(self):
-        """Mock call_next function."""
+    async def test_x_forwarded_for_empty_after_split(self, middleware):
+        """X-Forwarded-For empty string is falsy -> falls through to client."""
+        scope, receive, send = _call_asgi(middleware, headers={"X-Forwarded-For": ""}, client=("192.168.1.1", 54321))
+        await middleware(scope, receive, send)
+        assert scope["state"]["client_ip"] == "192.168.1.1"
 
-        async def _call_next(request):
-            return Response(status_code=200)
-
-        return AsyncMock(side_effect=_call_next)
-
-    async def test_x_forwarded_for_empty_after_split(self, middleware, call_next_mock):
-        """Test X-Forwarded-For edge case: empty list after split (branch 197→201)."""
-        request = Mock(spec=Request)
-        # Edge case: X-Forwarded-For present but results in empty list after processing
-        # This shouldn't happen in practice, but we need to cover the branch
-        request.headers = Headers({"X-Forwarded-For": ""})
-        request.client = Mock()
-        request.client.host = "192.168.1.1"
-        request.state = Mock()
-
-        await middleware.dispatch(request, call_next_mock)
-
-        # Should fallback to direct connection IP since forwarded list is empty
-        assert request.state.client_ip == "192.168.1.1"
-
-    async def test_x_forwarded_for_whitespace_only(self, middleware, call_next_mock):
-        """Test X-Forwarded-For with only whitespace."""
-        request = Mock(spec=Request)
-        request.headers = Headers({"X-Forwarded-For": "   ,  ,   "})
-        request.client = Mock()
-        request.client.host = "10.0.0.1"
-        request.state = Mock()
-
-        await middleware.dispatch(request, call_next_mock)
-
-        # After stripping, should have empty strings, pick first one
-        # This tests the edge case handling
-        result_ip = request.state.client_ip
-        # Should either be empty string or fallback to direct
-        assert result_ip in ["", "10.0.0.1"]
+    async def test_x_forwarded_for_whitespace_only(self, middleware):
+        """X-Forwarded-For with only whitespace and commas."""
+        scope, receive, send = _call_asgi(middleware, headers={"X-Forwarded-For": "   ,  ,   "}, client=("10.0.0.1", 12345))
+        await middleware(scope, receive, send)
+        ip = scope["state"]["client_ip"]
+        assert ip in ["", "10.0.0.1"]

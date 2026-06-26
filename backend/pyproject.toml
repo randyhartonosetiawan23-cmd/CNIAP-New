@@ -197,6 +197,7 @@ dev = [
     # Testing
     "pytest>=9.0.2",                   # Test framework
     "pytest-asyncio>=1.3.0",           # Async test support
+    "hypothesis>=6.150.0",             # Property-based tests
     "coverage>=7.13.4",                # Code coverage
     "pytest-cov>=7.0.0",               # Coverage plugin
     "mutmut>=3.4.0",                   # Mutation testing

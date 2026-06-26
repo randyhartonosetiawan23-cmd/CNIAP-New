@@ -528,9 +528,9 @@ services:
           # IMPACT  : DEV telemetry gets scheduler headroom without changing schemas, public APIs, or production deployment settings.
           # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
           cpus: "2.0"
-          memory: 512M  # Increased from 256M
+          memory: 2G  # Increased from 1G to keep headroom for NetFlow/syslog bursts on this host
         reservations:
-          memory: 256M
+          memory: 1G
 
   # ==================================================================
   # 3B. GO AUTOMATION ENGINE
@@ -694,6 +694,12 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -sf http://127.0.0.1:3000/cniap/ > /dev/null || exit 1" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     networks:
       - nms_bridge_2026
     labels:
@@ -725,6 +731,7 @@ services:
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: "1"
+      PYTHONOPTIMIZE: "0"
       TINI_SUBREAPER: "1"
       NATS_URL: "nats://nats:4222"
       NATS_TOKEN_FILE: /run/secrets/nats_token
@@ -742,7 +749,7 @@ services:
       - ../ansible:/app/ansible:ro # Ansible playbooks & inventory
       - /app/.venv # [CRITICAL] Protect image-baked venv from bind-mount wipe
     ports:
-      - "0.0.0.0:8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -796,9 +803,13 @@ services:
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: "1"
+      PYTHONOPTIMIZE: "0"
       TINI_SUBREAPER: "1"
       PYTHONWARNINGS: "ignore::SyntaxWarning:pyeapi"
       TASKIQ_WORKER: "true"
+      BACKUP_DIR: "/backups"
+      POSTGRES_BACKUP_SERVER: "db"
+      POSTGRES_BACKUP_PORT: "5432"
     # [PERF] Optimized for dev: no --reload, limited workers
     # NOTE: Add --reload back when actively developing task functions
     command: [ "taskiq", "worker", "app.core.taskiq_broker:broker", "app.tasks.generation", "app.tasks.automation_tasks", "app.tasks.maintenance_tasks", "app.tasks.privacy_cleanup_task", "app.tasks.dns_aggregation", "app.tasks.backup_task", "app.tasks.anomaly_digest", "app.tasks.metrics_aggregation", "app.tasks.ml_training", "app.tasks.notifications", "app.tasks.radius_maintenance", "app.tasks.reports", "app.tasks.traffic_aggregation", "app.tasks.zabbix_sync", "app.tasks.academic_policy_task", "app.domains.analytics.tasks.report_tasks", "app.domains.billing.tasks.quota_tasks", "app.domains.identity.tasks", "--workers", "1", "--max-tasks-per-child", "100", "--no-configure-logging" ]
@@ -818,6 +829,7 @@ services:
       - ../certs/postgres/ca.crt:/app/root.crt:ro
       - ../certs/rabbitmq:/app/certs/rabbitmq:ro
       - ../certs/redis:/app/certs/redis:ro
+      - ../backups:/backups
       - /app/.venv # [CRITICAL] Protect image-baked venv from bind-mount wipe
     networks:
       - nms_bridge_2026
@@ -848,6 +860,7 @@ services:
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: "1"
+      PYTHONOPTIMIZE: "0"
       TINI_SUBREAPER: "1"
       PYTHONWARNINGS: "ignore::SyntaxWarning:pyeapi"
       TASKIQ_WORKER: "true"

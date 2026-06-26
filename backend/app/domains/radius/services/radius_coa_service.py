@@ -8,13 +8,29 @@ from pydantic import SecretStr
 from sqlalchemy import String, cast, select
 from structlog import get_logger
 
+
+async def _exec_model(session, statement):
+    """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
+    if hasattr(session, "exec"):
+        return await session.exec(statement)
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r".*session\.exec\(\).*",
+            category=DeprecationWarning,
+        )
+        result = await session.execute(statement)
+    return result.scalars()
+
 from app.common.schemas.messages_schema import (
     CoAAction,
     CoAGenericRequest,
     PoDRequest,
 )
 from app.core.messaging import send_to_go_engine
-from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
+from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus, CoAVerificationStatus
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -100,7 +116,7 @@ class RadiusCoAService:
             except Exception:
                 logger.exception("radius.coa.audit_insert_failed")
 
-        logger.info(
+        logger.debug(
             "radius.coa.publish",
             nas_ip=nas_ip,
             queue=queue,
@@ -116,8 +132,8 @@ class RadiusCoAService:
                 try:
                     async with get_async_session() as audit_session:
                         stmt = select(CoAAudit).where(CoAAudit.request_id == task_id)
-                        res = await audit_session.execute(stmt)
-                        audit = res.scalars().first()
+                        res = await _exec_model(audit_session, stmt)
+                        audit = res.first()
                         if audit:
                             audit.status = CoAStatus.FAILED
                             audit.error_message = str(e)
@@ -126,6 +142,50 @@ class RadiusCoAService:
                 except Exception:
                     logger.warning("radius.coa.audit_update_failed")
             logger.exception("radius.coa.publish_failed", error=str(e))
+            return False
+
+    async def verify_session_disconnected(
+        self,
+        *,
+        session: AsyncSession,
+        request_id: str,
+    ) -> bool:
+        """Post-CoA verification: look up audit, check if session actually terminated after disconnect."""
+        try:
+            from sqlalchemy import text as sa_text
+            audit = await session.execute(
+                sa_text("SELECT username, request_type FROM coa_audit WHERE request_id = :rid"),
+                {"rid": request_id},
+            )
+            row = audit.first()
+            if row is None:
+                logger.warning("radius.coa.verify.audit_not_found", request_id=request_id)
+                return False
+            username, request_type = row
+            if request_type != "disconnect":
+                return False
+            result = await session.execute(
+                sa_text(
+                    "SELECT NOT EXISTS (SELECT 1 FROM radacct WHERE username = :u AND acctstoptime IS NULL) AS terminated"
+                ),
+                {"u": username},
+            )
+            terminated = result.scalar() or False
+            verif_status = CoAVerificationStatus.VERIFIED if terminated else CoAVerificationStatus.FAILED
+            await session.execute(
+                sa_text(
+                    "UPDATE coa_audit SET verification_status = :vs, verified_at = now() WHERE request_id = :rid"
+                ),
+                {"vs": verif_status.value, "rid": request_id},
+            )
+            await session.commit()
+            logger.info(
+                "radius.coa.verify", request_id=request_id, username=username,
+                terminated=terminated,
+            )
+            return terminated
+        except Exception:
+            logger.exception("radius.coa.verify_failed", request_id=request_id)
             return False
 
     async def update_request_outcome(
@@ -149,9 +209,9 @@ class RadiusCoAService:
             status = CoAStatus.FAILED
 
         stmt = select(CoAAudit).where(CoAAudit.request_id == request_id)
-        audit = (await session.execute(stmt)).scalars().first()
+        audit = (await _exec_model(session, stmt)).first()
         if audit is None:
-            logger.warning(
+            logger.debug(
                 "radius.coa.audit_not_found",
                 request_id=request_id,
                 outcome=outcome,
@@ -164,7 +224,7 @@ class RadiusCoAService:
         audit.updated_at = datetime.now(UTC)
         await session.flush()
 
-        logger.info(
+        logger.debug(
             "radius.coa.audit_outcome",
             request_id=request_id,
             outcome=normalized,
@@ -403,8 +463,8 @@ class RadiusCoAService:
             RadAcct.username == username,
             RadAcct.acctstoptime.is_(None),
         )
-        res = await session.execute(stmt)
-        active_sessions = res.scalars().all()
+        res = await _exec_model(session, stmt)
+        active_sessions = res.all()
         active_sessions = await filter_active_sessions_redis(username, active_sessions)
 
         count = 0
@@ -495,7 +555,7 @@ class RadiusCoAService:
             )
         )
 
-        res = await session.execute(stmt)
+        res = await _exec_model(session, stmt)
         active_entries = res.all()  # Returns tuples of (RadAcct, secret, nas_type)
 
         # Filter stale sessions via Redis per-user before sending CoA

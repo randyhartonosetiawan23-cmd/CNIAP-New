@@ -39,7 +39,7 @@ interface NasFilterPanelProps {
     filters: NasInventoryFilters;
     onFiltersChange: (filters: NasInventoryFilters) => void;
     sites: { id: number; name: string }[];
-    nasList: { site_id: number | null }[];
+    nasList: { site_id: number | null; vendor: string | null }[];
 }
 
 export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, sites, nasList }: NasFilterPanelProps) {
@@ -54,6 +54,14 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
 
     const activeSiteIds = useMemo(() => {
         return new Set(nasList.map((n) => n.site_id).filter(Boolean));
+    }, [nasList]);
+
+    const vendorOptions = useMemo(() => {
+        const vendors = new Set<string>();
+        for (const n of nasList) {
+            if (n.vendor) vendors.add(n.vendor.toLowerCase());
+        }
+        return Array.from(vendors).sort();
     }, [nasList]);
 
     const toggleStatus = (status: NasInventoryStatus) => {
@@ -132,12 +140,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
         maintenance: 'Maintenance',
         unmanaged: 'Unmanaged',
     };
-    const vendorLabels: Record<string, string> = {
-        mikrotik: 'MikroTik',
-        cisco: 'Cisco',
-        ubiquiti: 'Ubiquiti',
-        generic: 'Generic',
-    };
+    const vendorLabel = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
     const healthLabels: Record<NasHealthBucket, string> = {
         healthy: 'Healthy',
         warning: 'Warning',
@@ -255,25 +258,29 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
                             <span className="text-[10px] font-bold tracking-[0.08em] uppercase">Hardware vendor</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
-                            {['mikrotik', 'cisco', 'ubiquiti', 'generic'].map((vendor) => {
-                                const active = filters.vendors.includes(vendor);
-                                return (
-                                    <button
-                                        key={vendor}
-                                        type="button"
-                                        onClick={() => toggleVendor(vendor)}
-                                        aria-pressed={active}
-                                        className={cn(
-                                            "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
-                                            active
-                                                ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
-                                                : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
-                                        )}
-                                    >
-                                        <span className="block">{vendorLabels[vendor]}</span>
-                                    </button>
-                                );
-                            })}
+                            {vendorOptions.length === 0 ? (
+                                <span className="text-[10px] text-zinc-600 col-span-2">No vendor data</span>
+                            ) : (
+                                vendorOptions.map((vendor) => {
+                                    const active = filters.vendors.includes(vendor);
+                                    return (
+                                        <button
+                                            key={vendor}
+                                            type="button"
+                                            onClick={() => toggleVendor(vendor)}
+                                            aria-pressed={active}
+                                            className={cn(
+                                                "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                                                active
+                                                    ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
+                                                    : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+                                            )}
+                                        >
+                                            <span className="block">{vendorLabel(vendor)}</span>
+                                        </button>
+                                    );
+                                })
+                            )}
                         </div>
                     </section>
 

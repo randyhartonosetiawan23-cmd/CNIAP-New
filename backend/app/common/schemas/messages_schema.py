@@ -9,13 +9,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.validators import validate_ip
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
 
 # ==============================================================================
 # Go Engine Messages
@@ -102,7 +106,7 @@ class CoAResponse(BaseModel):
     success: bool = Field(..., description="CoA operation success")
     latency_ms: float = Field(..., description="Operation latency in milliseconds")
     error: str | None = Field(None, description="Error message if failed")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=utc_now)
 
 
 class SNMPRequest(BaseModel):
@@ -259,7 +263,7 @@ class XDPBlockResponse(BaseModel):
     ip: str
     action: Literal["block", "unblock"]
     error: str | None = None
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=utc_now)
 
 
 # ==============================================================================
@@ -357,7 +361,7 @@ class MessageEnvelope(BaseModel):
     source: Literal["fastapi", "go_engine", "rust_engine", "taskiq"]
     destination: Literal["fastapi", "go_engine", "rust_engine"]
     message_type: str = Field(..., description="Message class name")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=utc_now)
     payload: dict = Field(..., description="Actual message content")
     correlation_id: str | None = Field(None, description="For request-response pairing")
 

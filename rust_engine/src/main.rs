@@ -245,10 +245,29 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     let pool_size = config.max_concurrent_connections.clamp(5, 32);
 
-    let netflow_db_pool = match sqlx::postgres::PgPoolOptions::new()
-        .max_connections(pool_size).min_connections(1)
-        .connect_with(rust_db_connect_options(&config.database_url, "flow").expect("invalid Rust flow database_url")).await
-    { Ok(pool) => Some(pool), Err(e) => { log::warn!("NetFlow DB connection failed: {}", e); None } };
+    let netflow_db_pool = {
+        let mut retry_count = 0u32;
+        let max_retries = 5u32;
+        loop {
+            match sqlx::postgres::PgPoolOptions::new()
+                .max_connections(pool_size).min_connections(1)
+                .connect_with(rust_db_connect_options(&config.database_url, "flow").expect("invalid Rust flow database_url")).await
+            {
+                Ok(pool) => { info!("NetFlow DB pool initialized after {} retries", retry_count); break Some(pool); }
+                Err(e) => {
+                    retry_count += 1;
+                    if retry_count >= max_retries {
+                        log::warn!("NetFlow DB connection failed after {} retries: {}", max_retries, e);
+                        break None;
+                    }
+                    let delay_secs = retry_count * 5;
+                    log::warn!("NetFlow DB connection attempt {} failed: {}. Retrying in {}s...", retry_count, e, delay_secs);
+                    let delay = std::time::Duration::from_secs(delay_secs as u64);
+                    std::thread::sleep(delay);
+                }
+            }
+        }
+    };
 
     let syslog_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(4)

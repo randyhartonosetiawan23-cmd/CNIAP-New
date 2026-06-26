@@ -218,7 +218,10 @@ export default function NasPage() {
     const detailId = searchParams.get('detail');
     const activeNas = useMemo(() => {
         if (!detailId || nasList.length === 0) return null;
-        return nasList.find(n => n.id.toString() === detailId) || null;
+        const byId = nasList.find(n => n.id.toString() === detailId);
+        if (byId) return byId;
+        const lowerQuery = detailId.toLowerCase();
+        return nasList.find(n => n.nasname.toLowerCase() === lowerQuery || (n.shortname && n.shortname.toLowerCase() === lowerQuery)) || null;
     }, [detailId, nasList]);
 
     const [statsState, setStatsState] = useState(() => ({ failedAuth: 0 }));
@@ -239,11 +242,11 @@ export default function NasPage() {
 
     // URL-sync handlers for NasDetailModal — open sets ?detail={id}, close clears it
     const handleOpenNasDetail = useCallback((nas: NasRow) => {
-        router.push(`/radius/nas?detail=${nas.id}`, { scroll: false });
+        router.push(`/radius/nas?detail=${nas.id}`);
     }, [router]);
 
     const handleCloseNasDetail = useCallback(() => {
-        router.push('/radius/nas', { scroll: false });
+        router.push('/radius/nas');
     }, [router]);
 
     useEffect(() => {

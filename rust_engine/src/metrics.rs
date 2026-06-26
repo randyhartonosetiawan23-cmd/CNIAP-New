@@ -13,7 +13,7 @@
 //!
 //! [OWASP A09:2021] Security Logging - metrics enable anomaly detection.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 #[cfg(test)]
 use std::sync::Mutex;
 
@@ -133,6 +133,9 @@ pub static DNS_WRITE_ERRORS: AtomicU64 = AtomicU64::new(0);
 /// SNMP target polls that failed before publishing telemetry.
 pub static SNMP_POLL_ERRORS: AtomicU64 = AtomicU64::new(0);
 
+/// Unix timestamp (seconds) of the last successful flow DB write
+pub static LAST_FLOW_WRITE_TIME: AtomicI64 = AtomicI64::new(0);
+
 /// Collector running state (for control commands)
 pub static COLLECTOR_RUNNING: AtomicBool = AtomicBool::new(true);
 
@@ -245,6 +248,29 @@ pub fn inc_snmp_poll_errors() {
     SNMP_POLL_ERRORS.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Update the last flow write timestamp to now
+pub fn update_last_flow_write_time() {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64;
+    LAST_FLOW_WRITE_TIME.store(now, Ordering::Relaxed);
+}
+
+/// Get seconds since last flow write, or None if never written
+pub fn seconds_since_last_flow_write() -> Option<u64> {
+    let last = LAST_FLOW_WRITE_TIME.load(Ordering::Relaxed);
+    if last == 0 {
+        return None;
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64;
+    let diff = now - last;
+    if diff < 0 { Some(0) } else { Some(diff as u64) }
+}
+
 /// Process-global environment-variable test serializer.
 ///
 /// Acquired by any test that **reads** `DISABLE_ANOMALIES` from the environment
@@ -296,6 +322,7 @@ pub fn get_metrics_snapshot() -> MetricsSnapshot {
         dns_queue_drops: DNS_QUEUE_DROPS.load(Ordering::Relaxed),
         dns_write_errors: DNS_WRITE_ERRORS.load(Ordering::Relaxed),
         snmp_poll_errors: SNMP_POLL_ERRORS.load(Ordering::Relaxed),
+        last_flow_write_time: LAST_FLOW_WRITE_TIME.load(Ordering::Relaxed),
         // New: anomaly observability (Req 15)
         anomaly_detections: [
             ANOMALY_DETECTIONS[0].load(Ordering::Relaxed),
@@ -335,6 +362,8 @@ pub struct MetricsSnapshot {
     pub dns_queue_drops: u64,
     pub dns_write_errors: u64,
     pub snmp_poll_errors: u64,
+    /// Unix timestamp of last successful flow write (0 = never)
+    pub last_flow_write_time: i64,
     // New: anomaly observability (Req 15)
     /// Per-type detection counts; indexed by ANOMALY_TYPE_* constants
     pub anomaly_detections: [u64; ANOMALY_TYPE_COUNT],
@@ -409,7 +438,10 @@ impl MetricsSnapshot {
              cniap_dns_write_errors_total {}\n\
              # HELP cniap_snmp_poll_errors_total SNMP poll failures\n\
              # TYPE cniap_snmp_poll_errors_total counter\n\
-             cniap_snmp_poll_errors_total {}\n",
+             cniap_snmp_poll_errors_total {}\n\
+             # HELP cniap_last_flow_write_time_seconds Unix timestamp of last flow write\n\
+             # TYPE cniap_last_flow_write_time_seconds gauge\n\
+             cniap_last_flow_write_time_seconds {}\n",
             self.packets_received,
             self.bytes_received,
             self.flows_processed,
@@ -426,6 +458,7 @@ impl MetricsSnapshot {
             self.dns_queue_drops,
             self.dns_write_errors,
             self.snmp_poll_errors,
+            self.last_flow_write_time,
         );
 
         // ── New observability series (Req 15) ─────────────────────────────────
@@ -582,6 +615,7 @@ mod tests {
             dns_queue_drops: 0,
             dns_write_errors: 0,
             snmp_poll_errors: 0,
+            last_flow_write_time: 0,
             anomaly_detections: [0; ANOMALY_TYPE_COUNT],
             anomaly_suppressions_cooldown: 0,
             anomaly_suppressions_safeport: 0,
@@ -623,6 +657,7 @@ mod tests {
             dns_queue_drops: 0,
             dns_write_errors: 0,
             snmp_poll_errors: 0,
+            last_flow_write_time: 1234567890,
             // Non-zero so assertions on value can also be checked if needed
             anomaly_detections: [1, 2, 3, 4, 5, 6],
             anomaly_suppressions_cooldown: 10,

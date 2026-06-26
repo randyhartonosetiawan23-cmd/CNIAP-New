@@ -12,7 +12,7 @@ async def test_root_endpoint(async_client: AsyncClient):
     """Test the root endpoint (/)."""
     resp = await async_client.get("/")
     assert resp.status_code == 200
-    assert "Welcome" in resp.json()["message"]
+    assert "Welcome" in resp.json()["data"]["message"]
 
 
 @pytest.mark.asyncio
@@ -35,7 +35,7 @@ async def test_deep_health_check_authorized(async_client: AsyncClient):
 
     resp = await async_client.get("/health/deep", headers=headers)
     assert resp.status_code == 200
-    data = resp.json()
+    data = resp.json()["data"]
     assert "overall" in data
     assert "dependencies" in data
     assert "database" in data["dependencies"]
@@ -52,8 +52,9 @@ async def test_deep_health_check_db_failure(async_client: AsyncClient):
     with patch("app.db.session.check_database_connection", return_value=False):
         resp = await async_client.get("/health/deep", headers=headers)
         assert resp.status_code == 200
-        assert resp.json()["dependencies"]["database"]["status"] == "unhealthy"
-        assert resp.json()["overall"] == "unhealthy"
+        data = resp.json()["data"]
+        assert data["dependencies"]["database"]["status"] == "unhealthy"
+        assert data["overall"] == "unhealthy"
 
 
 @pytest.mark.asyncio
@@ -69,8 +70,9 @@ async def test_deep_health_check_redis_failure(async_client: AsyncClient):
         mock_redis.ping.side_effect = Exception("Redis Down")
         resp = await async_client.get("/health/deep", headers=headers)
         assert resp.status_code == 200
-        assert resp.json()["dependencies"]["redis"]["status"] == "error"
-        assert "Redis Down" in resp.json()["dependencies"]["redis"]["error"]
+        data = resp.json()["data"]
+        assert data["dependencies"]["redis"]["status"] == "error"
+        assert "Redis Down" in data["dependencies"]["redis"]["error"]
 
 
 @pytest.mark.asyncio
@@ -87,5 +89,6 @@ async def test_deep_health_check_engine_failure(async_client: AsyncClient):
 
         resp = await async_client.get("/health/deep", headers=headers)
         assert resp.status_code == 200
-        assert resp.json()["dependencies"]["go_engine"]["status"] == "unhealthy"
-        assert resp.json()["dependencies"]["rust_engine"]["status"] == "unhealthy"
+        data = resp.json()["data"]
+        assert data["dependencies"]["go_engine"]["status"] == "unhealthy"
+        assert data["dependencies"]["rust_engine"]["status"] == "unhealthy"

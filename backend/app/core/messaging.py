@@ -132,19 +132,14 @@ async def _publish_message(
     # [PERF] Serialize with orjson (10x faster than json)
     body = orjson.dumps(envelope.model_dump(mode="json"))
 
-    logger.info(
-        "messaging.debug_raw_body",
-        queue=queue,
-        body=body.decode(),
-    )
-
     # [AUDIT] Log outgoing message
-    logger.info(
+    logger.debug(
         "messaging.publish",
         message_id=message_id,
         queue=queue,
         message_type=message.__class__.__name__,
         correlation_id=correlation_id,
+        payload_bytes=len(body),
     )
 
     # Get channel from rabbitmq_publisher (robust auto-reconnecting)

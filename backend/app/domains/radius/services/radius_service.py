@@ -1,4 +1,33 @@
 from datetime import UTC, datetime, timedelta
+
+async def _exec_raw(
+    session: "AsyncSession",
+    statement,
+    params: dict | None = None,
+):
+    """Execute raw SQL via connection, bypassing SQLModel ORM warning."""
+    conn = await session.connection()
+    if params is not None:
+        return await conn.execute(statement, params)
+    return await conn.execute(statement)
+
+
+async def _exec_model(session, statement):
+    """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
+    if hasattr(session, "exec"):
+        return await session.exec(statement)
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r".*session\.exec\(\).*",
+            category=DeprecationWarning,
+        )
+        result = await session.execute(statement)
+    return result.scalars()
+
+
 from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import cast, distinct, func, String, text
@@ -69,8 +98,8 @@ class RadiusService:
         - Can also have other attributes (Simultaneous-Use, etc.).
         """
         stmt = select(RadCheck).where(RadCheck.username == username)
-        res = await session.execute(stmt)
-        checks = list(res.scalars().all())
+        res = await _exec_model(session, stmt)
+        checks = list(res.all())
         return sorted(
             checks,
             key=lambda check: (
@@ -85,8 +114,8 @@ class RadiusService:
             RadCheck.username == username,
             RadCheck.attribute == RADCHECK_PASSWORD_ATTR,
         )
-        res = await session.execute(stmt)
-        return res.scalars().first() is not None
+        res = await _exec_model(session, stmt)
+        return res.first() is not None
 
     # ------------------------------------------------------------------
     # CREATE USER (Atomic)
@@ -116,7 +145,14 @@ class RadiusService:
                 # [IDEMPOTENCY] Check if the existing user matches the requested creation
                 # We check groups and basic attributes. Password is not easily checked if hashed,
                 # but if Cleartext we can.
-                matches = set(existing_user.groups) == set(user_in.groups)
+                existing_password = None
+                if existing_user.id:
+                    existing_check = await session.get(RadCheck, existing_user.id)
+                    existing_password = existing_check.value if existing_check else None
+                matches = (
+                    set(existing_user.groups) == set(user_in.groups)
+                    and existing_password == user_in.password.get_secret_value()
+                )
                 if matches:
                     logger.info(
                         "radius.create_user.idempotent_hit",
@@ -219,7 +255,7 @@ class RadiusService:
                         created_by=created_by,
                     )
                     session.add(db_check)
-                    # REPLY
+                else:
                     db_reply = RadReply(
                         username=user_in.username,
                         attribute=attr.attribute,
@@ -238,8 +274,8 @@ class RadiusService:
             # REF     : none
             from sqlalchemy import select
             meta_stmt = select(RadiusUserMetadata).where(RadiusUserMetadata.username == user_in.username)
-            meta_res = await session.execute(meta_stmt)
-            db_meta = meta_res.scalars().first()
+            meta_res = await _exec_model(session, meta_stmt)
+            db_meta = meta_res.first()
 
             if db_meta:
                 db_meta.full_name = user_in.full_name
@@ -418,7 +454,7 @@ class RadiusService:
             # Deserialize dict back to Pydantic model
             return RadiusUserRead(**cached_data)
 
-        logger.info("radius.get_user_details.db_fetch", username=username)
+        logger.debug("radius.get_user_details.db_fetch", username=username)
 
         checks = await self._get_radchecks_for_user(session, username=username)
         if not checks:
@@ -433,14 +469,14 @@ class RadiusService:
 
         # 2. Get RadUserGroup (profile)
         stmt_groups = select(RadUserGroup).where(RadUserGroup.username == username)
-        res_groups = await session.execute(stmt_groups)
-        groups = res_groups.scalars().all()
+        res_groups = await _exec_model(session, stmt_groups)
+        groups = res_groups.all()
         group_names = [g.groupname for g in groups]
 
         # 3. Get RadReply (custom reply attributes)
         stmt_reply = select(RadReply).where(RadReply.username == username)
-        res_reply = await session.execute(stmt_reply)
-        replies = res_reply.scalars().all()
+        res_reply = await _exec_model(session, stmt_reply)
+        replies = res_reply.all()
 
         # 4. Convert to RadiusAttribute (CHECK & REPLY)
         custom_attrs: list[RadiusAttribute] = []
@@ -480,8 +516,8 @@ class RadiusService:
         stmt_meta = select(RadiusUserMetadata).where(
             RadiusUserMetadata.username == username,
         )
-        res_meta = await session.execute(stmt_meta)
-        meta = res_meta.scalars().first()
+        res_meta = await _exec_model(session, stmt_meta)
+        meta = res_meta.first()
 
         # 6. [NOC-HARDENING] Operational Telemetry (Live)
         from app.domains.radius.services.quota_service import quota_service
@@ -564,7 +600,7 @@ class RadiusService:
         # model_dump(mode='json') so datetime is serialized correctly
         await cache.set(cache_key, user_read.model_dump(mode="json"), ttl=300)
 
-        logger.info("radius.get_user_details.success", username=username)
+        logger.debug("radius.get_user_details.success", username=username)
         return user_read
 
     # ------------------------------------------------------------------
@@ -618,24 +654,24 @@ class RadiusService:
 
         # 1. Fetch RadChecks (Credentials & Attributes)
         stmt_checks = select(RadCheck).where(RadCheck.username.in_(usernames))
-        res_checks = await session.execute(stmt_checks)
-        all_checks = res_checks.scalars().all()
+        res_checks = await _exec_model(session, stmt_checks)
+        all_checks = res_checks.all()
 
         # 2. Fetch RadUserGroups (Profiles)
         stmt_groups = select(RadUserGroup).where(RadUserGroup.username.in_(usernames))
-        res_groups = await session.execute(stmt_groups)
-        all_groups = res_groups.scalars().all()
+        res_groups = await _exec_model(session, stmt_groups)
+        all_groups = res_groups.all()
 
         # 3. Fetch RadReply (Reply Attributes)
         stmt_replies = select(RadReply).where(RadReply.username.in_(usernames))
-        res_replies = await session.execute(stmt_replies)
-        all_replies = res_replies.scalars().all()
+        res_replies = await _exec_model(session, stmt_replies)
+        all_replies = res_replies.all()
         # 4. Fetch Metadata
         stmt_meta = select(RadiusUserMetadata).where(
             RadiusUserMetadata.username.in_(usernames),
         )
-        res_meta = await session.execute(stmt_meta)
-        all_meta = res_meta.scalars().all()
+        res_meta = await _exec_model(session, stmt_meta)
+        all_meta = res_meta.all()
         # [2026-05-18] engineer@sistem.id
         # CHANGE  : Store both full_name and is_active in meta_map
         # REASON  : Ensure list endpoint populates the correct active/disabled status
@@ -800,7 +836,7 @@ class RadiusService:
             if user_in.groups is not None:
                 from sqlalchemy import delete
                 # Delete existing groups
-                await session.execute(
+                await _exec_raw(session, 
                     delete(RadUserGroup).where(RadUserGroup.username == username),
                 )
                 # Add new groups
@@ -823,7 +859,7 @@ class RadiusService:
 
             if user_in.bandwidth_limit_kbps is not None or user_in.upload_limit_kbps is not None:
                 # Delete old
-                await session.execute(
+                await _exec_raw(session, 
                     delete(RadReply).where(
                         RadReply.username == username,
                         RadReply.attribute == "Mikrotik-Rate-Limit",
@@ -844,7 +880,7 @@ class RadiusService:
                     )
 
             if user_in.data_quota_mb is not None:
-                await session.execute(
+                await _exec_raw(session, 
                     delete(RadCheck).where(
                         RadCheck.username == username,
                         RadCheck.attribute == "Usage-Data-Monthly-Limit",
@@ -862,7 +898,7 @@ class RadiusService:
                     )
 
             if user_in.time_quota_hours is not None:
-                await session.execute(
+                await _exec_raw(session, 
                     delete(RadCheck).where(
                         RadCheck.username == username,
                         RadCheck.attribute == "Usage-Time-Monthly-Limit",
@@ -888,8 +924,8 @@ class RadiusService:
                 stmt_meta = select(RadiusUserMetadata).where(
                     RadiusUserMetadata.username == username,
                 )
-                res_meta = await session.execute(stmt_meta)
-                db_meta = res_meta.scalars().first()
+                res_meta = await _exec_model(session, stmt_meta)
+                db_meta = res_meta.first()
 
                 if db_meta:
                     if user_in.full_name is not None:
@@ -913,13 +949,13 @@ class RadiusService:
             # 6. Update Custom Attributes if provided
             if user_in.custom_attributes is not None:
                 # 5a. Clear existing custom attributes (preserving password)
-                await session.execute(
+                await _exec_raw(session, 
                     delete(RadCheck).where(
                         RadCheck.username == username,
                         RadCheck.attribute != RADCHECK_PASSWORD_ATTR,
                     ),
                 )
-                await session.execute(
+                await _exec_raw(session, 
                     delete(RadReply).where(RadReply.username == username),
                 )
 
@@ -996,8 +1032,8 @@ class RadiusService:
                 ["Cleartext-Password", "User-Password"],
             ),
         )
-        res = await session.execute(stmt)
-        password_entries = res.scalars().all()
+        res = await _exec_model(session, stmt)
+        password_entries = res.all()
 
         try:
             if not password_entries:
@@ -1065,16 +1101,16 @@ class RadiusService:
 
         try:
             # Delete in 4 tables (RadReply, RadUserGroup, RadCheck, RadiusUserMetadata)
-            await session.execute(delete(RadReply).where(RadReply.username == username))
-            await session.execute(
+            await _exec_raw(session, delete(RadReply).where(RadReply.username == username))
+            await _exec_raw(session, 
                 delete(RadUserGroup).where(RadUserGroup.username == username),
             )
-            await session.execute(
+            await _exec_raw(session, 
                 delete(RadiusUserMetadata).where(
                     RadiusUserMetadata.username == username,
                 ),
             )
-            result = await session.execute(
+            result = await _exec_raw(session, 
                 delete(RadCheck).where(RadCheck.username == username),
             )
 
@@ -1202,7 +1238,7 @@ class RadiusService:
             stmt = stmt.group_by(text("bucket_start")).order_by(text("bucket_start"))
 
         try:
-            res = await session.execute(stmt)
+            res = await _exec_raw(session, stmt)
             rows = res.all()
         except SAError as exc:
             logger.exception("radius.usage.timeseries.db_error", username=username)
@@ -1283,7 +1319,7 @@ class RadiusService:
             stmt = stmt.where(AnalyticsDailyUsage.nas_ip == nas_ip)
 
         try:
-            res = await session.execute(stmt)
+            res = await _exec_raw(session, stmt)
             bytes_in, bytes_out, total_sessions, total_duration = res.one()
         except SAError as exc:
             logger.exception("radius.usage.total.db_error", username=username)
@@ -1369,7 +1405,7 @@ class RadiusService:
 
             stmt = stmt.group_by(bucket_expr).order_by(bucket_expr.desc()).limit(limit)
 
-            res = await session.execute(stmt)
+            res = await _exec_raw(session, stmt)
             return res.all()
 
         async def _query_from_radacct() -> list[Any]:
@@ -1403,7 +1439,7 @@ class RadiusService:
 
             stmt = stmt.group_by(bucket_expr).order_by(bucket_expr.desc()).limit(limit)
 
-            res = await session.execute(stmt)
+            res = await _exec_raw(session, stmt)
             return res.all()
 
         if granularity == "hour":
@@ -1509,7 +1545,7 @@ class RadiusService:
             params["limit"] = limit
 
             try:
-                continuous_result = await session.execute(continuous_sql, params)
+                continuous_result = await _exec_raw(session, continuous_sql, params)
                 continuous_rows = continuous_result.mappings().all()
 
                 return [
@@ -1571,8 +1607,8 @@ class RadiusService:
             .order_by(RadPostAuth.authdate.desc())
             .limit(limit)
         )
-        res = await session.execute(stmt)
-        rows = res.scalars().all()
+        res = await _exec_model(session, stmt)
+        rows = res.all()
 
         return [
             {
@@ -1636,7 +1672,7 @@ class RadiusService:
 
         stmt = stmt.order_by(text("total_bytes DESC")).limit(limit)
 
-        res = await session.execute(stmt)
+        res = await _exec_raw(session, stmt)
         rows = res.all()
 
         return [
@@ -1677,7 +1713,7 @@ class RadiusService:
             ),
         )
 
-        res = await session.execute(stats_stmt)
+        res = await _exec_raw(session, stats_stmt)
         row = res.one()
 
         from app.domains.radius.services.nas_health_service import nas_health_service
@@ -1715,13 +1751,13 @@ class RadiusService:
 
         # Count total for pagination
         count_stmt = select(func.count()).select_from(stmt.subquery())
-        total_res = await session.execute(count_stmt)
+        total_res = await _exec_raw(session, count_stmt)
         total = total_res.scalar() or 0
 
         # Fetch items
         stmt = stmt.limit(limit).offset(offset)
-        res = await session.execute(stmt)
-        items = list(res.scalars().all())
+        res = await _exec_model(session, stmt)
+        items = list(res.all())
 
         return items, total
 
@@ -1743,13 +1779,13 @@ class RadiusService:
 
         # Count total
         count_stmt = select(func.count()).select_from(stmt.subquery())
-        total_res = await session.execute(count_stmt)
+        total_res = await _exec_raw(session, count_stmt)
         total = total_res.scalar() or 0
 
         # Fetch items
         stmt = stmt.limit(limit).offset(offset)
-        res = await session.execute(stmt)
-        items = list(res.scalars().all())
+        res = await _exec_model(session, stmt)
+        items = list(res.all())
 
         return items, total
 

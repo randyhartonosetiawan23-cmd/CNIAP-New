@@ -43,8 +43,7 @@ const RangeSelector = ({ timeRange, onRangeChange }: RangeSelectorProps) => (
 );
 
 export default function TrafficHeatmapWidget(props: BaseWidgetProps) {
-    const { theme } = useTheme();
-    const isDark = theme === 'dark' || theme === 'midnight';
+    const { isDark } = useTheme();
     const [timeRange, setTimeRange] = useState<number>(168); // 168h = 7d, 24h = 1d
 
     // Fetch Real Data

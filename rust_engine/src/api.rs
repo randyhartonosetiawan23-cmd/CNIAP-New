@@ -17,11 +17,18 @@ pub struct AppState {
 
 #[get("/health")]
 pub async fn health_check() -> impl Responder {
+    let last_write = crate::metrics::LAST_FLOW_WRITE_TIME.load(std::sync::atomic::Ordering::Relaxed);
+    let age_secs = crate::metrics::seconds_since_last_flow_write();
     HttpResponse::Ok().json(json!({
         "status": "healthy",
         "service": SERVICE_NAME,
         "version": VERSION,
-        "role": "data_plane_stream_processor"
+        "role": "data_plane_stream_processor",
+        "flow_telemetry": {
+            "last_flow_write_time": last_write,
+            "last_flow_write_age_seconds": age_secs,
+            "flow_data_fresh": age_secs.map_or(false, |s| s < 600)
+        }
     }))
 }
 

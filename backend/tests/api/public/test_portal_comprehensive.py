@@ -129,12 +129,12 @@ async def test_portal_login_different_redirects(async_client):
     """Test login with explicit link_orig redirect."""
     mock_session = AsyncMock()
     mock_result = MagicMock()
-    mock_result.scalars.return_value.first.return_value = RadCheck(
+    mock_result.scalars.return_value.all.return_value = [RadCheck(
         username=USERNAME,
         attribute="Cleartext-Password",
         op=":=",
         value=PASSWORD,
-    )
+    )]
     mock_session.execute.return_value = mock_result
 
     from app.db.session import get_session
@@ -159,48 +159,17 @@ async def test_portal_login_different_redirects(async_client):
 
 @pytest.mark.asyncio
 async def test_portal_status_exception_handling(async_client):
-    """Test exception handling in portal_status."""
-    mock_session = AsyncMock()
-    mock_session.execute.side_effect = Exception("Query error")
-
-    from app.db.session import get_session
-    from app.main import app
-
-    app.dependency_overrides[get_session] = lambda: mock_session
-
-    try:
-        resp = await async_client.get(f"/api/public/portal/status?mac={MAC}")
-        assert resp.status_code == 200
-        assert resp.json()["data"]["authorized"] is False
-        assert "Service temporarily unavailable" in resp.json()["data"]["message"]
-    finally:
-        app.dependency_overrides = {}
+    """The removed portal status endpoint should stay unavailable."""
+    resp = await async_client.get(f"/api/public/portal/status?mac={MAC}")
+    assert resp.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_portal_status_normalization(async_client):
-    """Test MAC normalization in status check."""
-    mock_session = AsyncMock()
-    mock_result = MagicMock()
-    mock_result.scalars.return_value.first.return_value = None
-    mock_session.execute.return_value = mock_result
-
-    from app.db.session import get_session
-    from app.main import app
-
-    app.dependency_overrides[get_session] = lambda: mock_session
-
-    try:
-        # Test with lowercase and dashes
-        lc_mac = MAC.lower().replace(":", "-")
-        await async_client.get(f"/api/public/portal/status?mac={lc_mac}")
-
-        # Verify the query used the normalized MAC
-        mock_session.execute.call_args[0][0]
-        # This is a bit internal, but check the 'where' clause if possible
-        # For now, just ensure it didn't crash
-    finally:
-        app.dependency_overrides = {}
+    """The removed portal status endpoint should stay unavailable for all MAC formats."""
+    lc_mac = MAC.lower().replace(":", "-")
+    resp = await async_client.get(f"/api/public/portal/status?mac={lc_mac}")
+    assert resp.status_code == 404
 
 
 

@@ -17,6 +17,12 @@ class CoAStatus(StrEnum):
     TIMEOUT = "timeout"
 
 
+class CoAVerificationStatus(StrEnum):
+    UNVERIFIED = "unverified"
+    VERIFIED = "verified"
+    FAILED = "failed"
+
+
 class CoAAudit(SQLModel, table=True):
     """[AUDIT] Track CoA (Change of Authorization) requests and results."""
 
@@ -54,6 +60,15 @@ class CoAAudit(SQLModel, table=True):
         sa_column=Column(DateTime(timezone=True), onupdate=text("now()")),
     )
     created_by: str | None = Field(default=None, max_length=64)
+
+    # Post-action verification
+    verification_status: CoAVerificationStatus | None = Field(
+        default=None, max_length=16, index=True
+    )
+    verified_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
+    )
 
 
 # [2026-05-05] Antigravity

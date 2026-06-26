@@ -1,206 +1,173 @@
-"""Comprehensive Security Headers Middleware Tests - 100% Coverage
-Testing without patching Pydantic settings property
-"""
-
-from unittest.mock import AsyncMock, MagicMock, Mock
+from unittest.mock import Mock
 
 import pytest
 from app.core.middleware.security_headers import SecurityHeadersMiddleware
-from fastapi import Request, Response
+from fastapi import Response
+
+
+def _call_asgi(middleware, path="/test"):
+    messages = []
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": path,
+        "headers": [],
+        "client": ("1.2.3.4", 12345),
+    }
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        messages.append(message)
+
+    return scope, messages, receive, send
+
+
+def _extract_headers(messages):
+    start = next(m for m in messages if m["type"] == "http.response.start")
+    return {k.decode().lower(): v.decode() for k, v in start.get("headers", [])}
 
 
 class TestSecurityHeadersMiddleware:
-    """Test Security Headers Middleware OWASP compliance."""
 
     @pytest.fixture
     def middleware(self):
-        """Create middleware instance."""
-        app = MagicMock()
+        async def app(scope, receive, send):
+            response = Response(status_code=200, headers={"Server": "Apache/2.4"})
+            await response(scope, receive, send)
         return SecurityHeadersMiddleware(app)
 
-    @pytest.fixture
-    def call_next_mock(self):
-        """Mock call_next returning empty response."""
+    async def test_all_security_headers_present(self, middleware):
+        scope, messages, receive, send = _call_asgi(middleware)
+        await middleware(scope, receive, send)
+        headers = _extract_headers(messages)
 
-        async def _call_next(request):
-            return Response(status_code=200, headers={})
+        assert headers["x-content-type-options"] == "nosniff"
+        assert headers["x-frame-options"] == "DENY"
+        assert headers["x-xss-protection"] == "1; mode=block"
+        assert headers["referrer-policy"] == "strict-origin-when-cross-origin"
+        assert headers["cross-origin-opener-policy"] == "same-origin"
+        assert headers["cross-origin-resource-policy"] == "same-origin"
+        assert headers["cross-origin-embedder-policy"] == "credentialless"
+        assert headers["x-permitted-cross-domain-policies"] == "none"
+        assert "permissions-policy" in headers
 
-        return AsyncMock(side_effect=_call_next)
+    async def test_api_cache_control_headers(self, middleware):
+        scope, messages, receive, send = _call_asgi(middleware, path="/api/v1/users")
+        await middleware(scope, receive, send)
+        headers = _extract_headers(messages)
 
-    async def test_all_security_headers_present(self, middleware, call_next_mock):
-        """Test all OWASP security headers are present."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/test"
+        assert "cache-control" in headers
+        assert "no-store" in headers["cache-control"]
+        assert "no-cache" in headers["cache-control"]
+        assert headers["pragma"] == "no-cache"
+        assert headers["expires"] == "0"
 
-        response = await middleware.dispatch(request, call_next_mock)
+    async def test_non_api_no_cache_headers(self, middleware):
+        scope, messages, receive, send = _call_asgi(middleware, path="/static/logo.png")
+        await middleware(scope, receive, send)
+        headers = _extract_headers(messages)
 
-        # Core security headers should always be present
-        assert response.headers["X-Content-Type-Options"] == "nosniff"
-        assert response.headers["X-Frame-Options"] == "DENY"
-        assert response.headers["X-XSS-Protection"] == "1; mode=block"
-        assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+        assert "pragma" not in headers
+        assert "cache-control" not in headers
 
-        # Cross-Origin policies
-        assert response.headers["Cross-Origin-Opener-Policy"] == "same-origin"
-        assert response.headers["Cross-Origin-Resource-Policy"] == "same-origin"
-        assert response.headers["Cross-Origin-Embedder-Policy"] == "credentialless"
+    async def test_server_header_removal(self, middleware):
+        async def app_with_server(scope, receive, send):
+            response = Response(status_code=200, headers={"Server": "Apache/2.4"})
+            await response(scope, receive, send)
+        mw = SecurityHeadersMiddleware(app_with_server)
 
-        # PDF/Flash protection
-        assert response.headers["X-Permitted-Cross-Domain-Policies"] == "none"
+        scope, messages, receive, send = _call_asgi(mw)
+        await mw(scope, receive, send)
+        headers = _extract_headers(messages)
 
-        # Permissions Policy
-        assert "Permissions-Policy" in response.headers
+        assert "server" not in headers
 
-    async def test_api_cache_control_headers(self, middleware, call_next_mock):
-        """Test API responses have strict cache control."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/api/v1/users"
-
-        response = await middleware.dispatch(request, call_next_mock)
-
-        # API should have no-cache headers
-        assert "Cache-Control" in response.headers
-        assert "no-store" in response.headers["Cache-Control"]
-        assert "no-cache" in response.headers["Cache-Control"]
-        assert response.headers["Pragma"] == "no-cache"
-        assert response.headers["Expires"] == "0"
-
-    async def test_non_api_no_cache_headers(self, middleware, call_next_mock):
-        """Test non-API paths don't get cache control headers."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/static/logo.png"
-
-        await middleware.dispatch(request, call_next_mock)
-
-        # Non-API paths should allow caching
-        # They won't have the strict no-cache headers
-        # (Cache-Control might not be set at all for static files)
-
-    async def test_server_header_removal(self, middleware, call_next_mock):
-        """Test Server header is removed for security."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/test"
-
-        # Create call_next that returns response with Server header
-        async def call_next_with_server(req):
-            return Response(status_code=200, headers={"Server": "Apache/2.4"})
-
-        response = await middleware.dispatch(
-            request,
-            AsyncMock(side_effect=call_next_with_server),
-        )
-
-        # Server header should be removed
-        assert "Server" not in response.headers
-
-    async def test_hsts_header_with_ssl(self, middleware, call_next_mock, monkeypatch):
-        """Test HSTS header when SSL is enabled."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/test"
-
-        # Mock settings to enable SSL
+    async def test_hsts_header_with_ssl(self, monkeypatch):
         mock_settings = Mock()
         mock_settings.effective_ssl_redirect = True
         mock_settings.SECURE_HSTS_SECONDS = 31536000
         mock_settings.SECURE_HSTS_INCLUDE_SUBDOMAINS = True
         mock_settings.SECURE_HSTS_PRELOAD = False
         mock_settings.SECURITY_HEADERS_ENABLED = False
-        mock_settings.SECURITY_HEADERS_ENABLED = False
         monkeypatch.setattr(
             "app.core.middleware.security_headers.settings",
             mock_settings,
         )
 
-        # Recreate middleware to use mocked settings
-        app = MagicMock()
+        async def app(scope, receive, send):
+            response = Response(status_code=200)
+            await response(scope, receive, send)
         middleware = SecurityHeadersMiddleware(app)
 
-        response = await middleware.dispatch(request, call_next_mock)
+        scope, messages, receive, send = _call_asgi(middleware)
+        await middleware(scope, receive, send)
+        headers = _extract_headers(messages)
 
-        assert "Strict-Transport-Security" in response.headers
-        hsts = response.headers["Strict-Transport-Security"]
+        assert "strict-transport-security" in headers
+        hsts = headers["strict-transport-security"]
         assert "max-age=31536000" in hsts
         assert "includeSubDomains" in hsts
 
-    async def testcsp_header_when_enabled(
-        self,
-        middleware,
-        call_next_mock,
-        monkeypatch,
-    ):
-        """Test CSP header when security headers are enabled."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/test"
-
-        # Mock settings to enable CSP
+    async def test_csp_header_when_enabled(self, monkeypatch):
         mock_settings = Mock()
         mock_settings.effective_ssl_redirect = False
         mock_settings.SECURITY_HEADERS_ENABLED = True
         mock_settings.CSP_POLICY = (
             "default-src 'self'; script-src 'self' 'unsafe-inline'"
         )
-        mock_settings.CSP_POLICY = (
-            "default-src 'self'; script-src 'self' 'unsafe-inline'"
-        )
         monkeypatch.setattr(
             "app.core.middleware.security_headers.settings",
             mock_settings,
         )
 
-        # Recreate middleware
-        app = MagicMock()
+        async def app(scope, receive, send):
+            response = Response(status_code=200)
+            await response(scope, receive, send)
         middleware = SecurityHeadersMiddleware(app)
 
-        response = await middleware.dispatch(request, call_next_mock)
+        scope, messages, receive, send = _call_asgi(middleware)
+        await middleware(scope, receive, send)
+        headers = _extract_headers(messages)
 
-        assert "Content-Security-Policy" in response.headers
+        assert "content-security-policy" in headers
         assert (
-            response.headers["Content-Security-Policy"]
+            headers["content-security-policy"]
             == "default-src 'self'; script-src 'self' 'unsafe-inline'"
         )
 
-    async def test_hsts_with_preload(self, middleware, call_next_mock, monkeypatch):
-        """Test HSTS with preload enabled."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/test"
-
+    async def test_hsts_with_preload(self, monkeypatch):
         mock_settings = Mock()
         mock_settings.effective_ssl_redirect = True
-        mock_settings.SECURE_HSTS_SECONDS = 63072000  # 2 years
+        mock_settings.SECURE_HSTS_SECONDS = 63072000
         mock_settings.SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-        mock_settings.SECURE_HSTS_PRELOAD = True  # Enable preload
+        mock_settings.SECURE_HSTS_PRELOAD = True
         mock_settings.SECURITY_HEADERS_ENABLED = False
         monkeypatch.setattr(
             "app.core.middleware.security_headers.settings",
             mock_settings,
         )
 
-        app = MagicMock()
+        async def app(scope, receive, send):
+            response = Response(status_code=200)
+            await response(scope, receive, send)
         middleware = SecurityHeadersMiddleware(app)
 
-        response = await middleware.dispatch(request, call_next_mock)
+        scope, messages, receive, send = _call_asgi(middleware)
+        await middleware(scope, receive, send)
+        headers = _extract_headers(messages)
 
-        hsts = response.headers["Strict-Transport-Security"]
+        hsts = headers["strict-transport-security"]
         assert "preload" in hsts
 
-    async def test_permissions_policy_restrictions(self, middleware, call_next_mock):
-        """Test Permissions Policy restricts dangerous features."""
-        request = Mock(spec=Request)
-        request.url = Mock()
-        request.url.path = "/test"
+    async def test_permissions_policy_restrictions(self, middleware):
+        scope, messages, receive, send = _call_asgi(middleware)
+        await middleware(scope, receive, send)
+        headers = _extract_headers(messages)
 
-        response = await middleware.dispatch(request, call_next_mock)
-
-        permissions = response.headers["Permissions-Policy"]
-        # Should disable geolocation, microphone, camera, etc.
-        assert "geolocation=()" in permissions
-        assert "microphone=()" in permissions
-        assert "camera=()" in permissions
-        assert "payment=()" in permissions
+        pp = headers["permissions-policy"]
+        assert "geolocation=()" in pp
+        assert "microphone=()" in pp
+        assert "camera=()" in pp
+        assert "payment=()" in pp

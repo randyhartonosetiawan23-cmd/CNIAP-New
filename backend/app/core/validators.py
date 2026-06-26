@@ -271,7 +271,7 @@ def validate_port(port: int | str | None) -> bool:
     try:
         p = int(port)
         return 1 <= p <= 65535
-    except ValueError, TypeError:
+    except (ValueError, TypeError):
         return False
 
 
@@ -297,7 +297,7 @@ def validate_port_range(port_range: str) -> bool:
             and 1 <= end_port <= 65535
             and start_port <= end_port
         )
-    except ValueError, TypeError:
+    except (ValueError, TypeError):
         return False
 
 
@@ -362,7 +362,7 @@ def validate_vlan_id(vlan_id: int | str | None) -> bool:
     try:
         vid = int(vlan_id)
         return 1 <= vid <= 4094
-    except ValueError, TypeError:
+    except (ValueError, TypeError):
         return False
 
 

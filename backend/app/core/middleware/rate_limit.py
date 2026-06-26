@@ -73,7 +73,7 @@ class RateLimitMiddleware:
         count = len(timestamps)
         if count >= self.limit:
             self._fallback[client_ip] = timestamps
-            return count, 0
+            return count + 1, 0
 
         timestamps.append(now)
         self._fallback[client_ip] = timestamps
@@ -128,7 +128,7 @@ class RateLimitMiddleware:
             logger.debug("rate_limit.redis_fallback", ip=client_ip)
             count, remaining = self._check_fallback(client_ip)
 
-        if count >= self.limit:
+        if count > self.limit:
             logger.warning("rate_limit.exceeded", ip=client_ip, count=count)
             response = JSONResponse(
                 content={"error": "Rate limit exceeded"},
@@ -150,4 +150,3 @@ class RateLimitMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
-
