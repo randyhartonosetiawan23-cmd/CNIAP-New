@@ -348,6 +348,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                         target["active_sessions"] = radius_state["active_sessions"]
                     if radius_state.get("last_seen"):
                         target["radius_last_seen"] = radius_state["last_seen"]
+                    if radius_state.get("session_count_observed_at"):
+                        target["session_count_observed_at"] = radius_state["session_count_observed_at"]
                     if interface_state:
                         merge_interface_hashes([nas_id], [interface_state], channel="interfaces")
         except Exception as e:
@@ -409,9 +411,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             latency_key = self._preferred_latency_key()
             fallback_latency_key = "latency_ms" if latency_key == "icmp_latency_ms" else "icmp_latency_ms"
             now = datetime.now(UTC)
-            icmp_stale_after = timedelta(minutes=2)
-            flow_stale_after = timedelta(minutes=5)
-            radius_stale_after = timedelta(minutes=10)
+            icmp_stale_after = timedelta(seconds=settings.NAS_ICMP_STALE_AFTER_SECONDS)
+            flow_stale_after = timedelta(seconds=settings.NAS_FLOW_STALE_AFTER_SECONDS)
+            radius_stale_after = timedelta(seconds=settings.NAS_RADIUS_STALE_AFTER_SECONDS)
             states = await self._load_snmp_states(monitored_ids)
             for nas_id in monitored_ids:
                 tel = states.get(nas_id)
@@ -454,7 +456,17 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                         radius_seen_at = datetime.fromisoformat(radius_last_seen.replace("Z", "+00:00"))
                         if radius_seen_at.tzinfo is None:
                             radius_seen_at = radius_seen_at.replace(tzinfo=UTC)
-                    if radius_seen_at and now - radius_seen_at <= radius_stale_after:
+                    radius_observed_at_raw = tel.get("session_count_observed_at")
+                    radius_observed_at = None
+                    if isinstance(radius_observed_at_raw, str) and radius_observed_at_raw:
+                        radius_observed_at = datetime.fromisoformat(radius_observed_at_raw.replace("Z", "+00:00"))
+                        if radius_observed_at.tzinfo is None:
+                            radius_observed_at = radius_observed_at.replace(tzinfo=UTC)
+                    radius_fresh = bool(
+                        (radius_seen_at and now - radius_seen_at <= radius_stale_after)
+                        or (radius_observed_at and now - radius_observed_at <= radius_stale_after)
+                    )
+                    if radius_fresh:
                         sessions += int(tel.get("active_sessions") or tel.get("active_clients") or 0)
 
                     flow_last_seen = tel.get("flow_last_seen")
@@ -553,7 +565,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 channel = self._sample_channel(
                     summary.latest_seen,
                     source="rust_flow_aggregate",
-                    stale_after=timedelta(minutes=5),
+                    stale_after=timedelta(seconds=settings.NAS_FLOW_STALE_AFTER_SECONDS),
                     missing_reason="no_flow_sample",
                 )
                 summary.state = channel["state"]
@@ -673,7 +685,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 bool(getattr(nas, "is_snmp_active", False)),
                 snmp_last_seen,
                 source=self._snmp_telemetry_source(),
-                stale_after=timedelta(minutes=10),
+                stale_after=timedelta(seconds=settings.NAS_RADIUS_STALE_AFTER_SECONDS),
                 missing_reason="no_snmp_sample",
                 inactive_reason="snmp_poll_inactive",
                 disabled=disabled,
@@ -691,7 +703,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     bool(getattr(nas, "is_online", False)),
                     icmp_last_seen,
                     source="rust_icmp",
-                    stale_after=timedelta(minutes=2),
+                    stale_after=timedelta(seconds=settings.NAS_ICMP_STALE_AFTER_SECONDS),
                     missing_reason="no_icmp_sample",
                     inactive_reason="icmp_unreachable",
                     disabled=disabled,
@@ -699,7 +711,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 "flow": self._sample_channel(
                     flow_seen.get(int(nas.id)) if nas.id is not None else None,
                     source="rust_flow_aggregate",
-                    stale_after=timedelta(minutes=5),
+                    stale_after=timedelta(seconds=settings.NAS_FLOW_STALE_AFTER_SECONDS),
                     missing_reason="no_flow_sample",
                     disabled=disabled,
                 ),
@@ -714,7 +726,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     bool(getattr(nas, "is_radius_active", False)),
                     radius_last_seen,
                     source="freeradius",
-                    stale_after=timedelta(minutes=10),
+                    stale_after=timedelta(seconds=settings.NAS_RADIUS_STALE_AFTER_SECONDS),
                     missing_reason="no_radius_sample",
                     inactive_reason="radius_inactive",
                     disabled=disabled,
@@ -1012,17 +1024,15 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         return {"synced": count}
 
     async def reconcile_nas_session_counts(self, session: AsyncSession) -> dict[str, int]:
-        """[SESSION RECONCILE] Warm-up Redis radius channel from radacct on startup.
+        """[SESSION RECONCILE] Sync Redis radius channel from radacct.
 
-        # [2026-06-08] Codex
-        # CHANGE  : Added startup reconcile for active session counts per NAS.
-        # REASON  : Redis radius channel (cniap:nas:{id}:radius) is not written by
-        #           any persistent process; after restart the hash is empty and
-        #           get_nas_telemetry_summary() always returns sessions=0.
-        #           This query runs once at boot to seed the counts from radacct.
-        #           After boot, radius_accounting_consumer keeps them live via
-        #           per-event HINCRBY / Lua clamp-decrement.
-        # IMPACT  : NAS Active Sessions card, telemetry summary accuracy.
+        # [2026-06-29] Codex
+        # CHANGE  : Extended reconcile to write ALL NAS and use session_count_observed_at.
+        # REASON  : Previous version only wrote NAS with active sessions and set last_seen,
+        #           which prevented stale detection. Now writes every NAS (including 0 sessions)
+        #           with a separate session_count_observed_at field so the summary can
+        #           distinguish fresh reconcile from actual radius activity.
+        # IMPACT  : NAS Active Sessions accuracy, radius channel stale detection.
         # REF     : NAS-SESSION-COUNT-GAP
         #
         # COUNT METHOD — validated against live data:
@@ -1039,8 +1049,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             logger.warning("nas.reconcile_sessions.no_redis")
             return {"reconciled": 0}
 
-        # Single aggregated query using ix_radacct_nas_active partial index.
-        # host() strips /32 from INET → matches Nas.nasname plain-string format.
+        # 1. Get session counts from radacct
         stmt = text("""
             SELECT host(nasipaddress) AS nas_ip, COUNT(*) AS session_count
             FROM radacct
@@ -1049,31 +1058,29 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         """)
         result = await session.execute(stmt)
         rows = result.mappings().all()
+        session_by_ip = {str(row["nas_ip"]): row["session_count"] for row in rows}
 
-        # Reverse-lookup: nasname (plain IP) → nas_id
+        # 2. Get all non-deleted NAS
         nas_stmt = select(Nas.id, Nas.nasname).where(Nas.is_deleted.is_(False))
         nas_result = await session.execute(nas_stmt)
-        ip_to_id = {row.nasname: row.id for row in nas_result.all()}
+        all_nas = nas_result.all()
 
         now_iso = datetime.now(UTC).isoformat()
         reconciled = 0
-        for row in rows:
-            nas_ip = str(row["nas_ip"])
-            nas_id = ip_to_id.get(nas_ip)
-            if nas_id is None:
-                logger.warning(
-                    "nas.reconcile_sessions.no_nas_for_ip",
-                    nas_ip=nas_ip,
-                    session_count=row["session_count"],
-                )
-                continue
-            redis_key = self._canonical_channel_key(int(nas_id), "radius")
+        for nas_row in all_nas:
+            nas_id = int(nas_row.id)
+            nas_ip = nas_row.nasname
+            session_count = session_by_ip.get(nas_ip, 0)
+            redis_key = self._canonical_channel_key(nas_id, "radius")
             try:
+                # Write session count and observation timestamp.
+                # Do NOT update last_seen — that field tracks actual radius activity
+                # from radius_accounting_consumer and must not be inflated by reconcile.
                 await cache.hset(
                     redis_key,
                     mapping={
-                        "active_sessions": str(row["session_count"]),
-                        "last_seen": now_iso,
+                        "active_sessions": str(session_count),
+                        "session_count_observed_at": now_iso,
                     },
                     db_index=settings.REDIS_DB,
                 )
@@ -1087,7 +1094,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         logger.info(
             "nas.reconcile_sessions.complete",
-            nas_with_sessions=len(rows),
+            nas_total=len(all_nas),
+            nas_with_sessions_from_db=len(rows),
             reconciled=reconciled,
         )
         return {"reconciled": reconciled}

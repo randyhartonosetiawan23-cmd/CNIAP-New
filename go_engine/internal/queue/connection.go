@@ -68,7 +68,12 @@ func (c *Connection) Connect() error {
 	var err error
 
 	if strings.HasPrefix(c.url, "amqps://") {
-		tlsConfig := &tls.Config{InsecureSkipVerify: true}
+		tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12}
+
+		if os.Getenv("RABBITMQ_TLS_SKIP_VERIFY") == "true" {
+			log.Println("[queue] WARNING: RABBITMQ_TLS_SKIP_VERIFY=true; RabbitMQ certificate verification is disabled")
+			tlsConfig.InsecureSkipVerify = true
+		}
 
 		certPath := "/app/certs/rabbitmq/client.crt"
 		keyPath := "/app/certs/rabbitmq/client.key"

@@ -418,7 +418,7 @@ services:
     ports:
       - "${RADIUS_BIND_IP:-0.0.0.0}:1812:1812/udp" # [LAB] Hotspot Authentication
       - "${RADIUS_BIND_IP:-0.0.0.0}:1813:1813/udp" # [LAB] Hotspot Accounting
-      - "${RADIUS_BIND_IP:-0.0.0.0}:11812:11812/udp" # [LAB] Admin Management (Keycloak-backed)
+      - "${RADIUS_ADMIN_BIND_IP:-127.0.0.1}:11812:11812/udp" # [HARDENED] Admin Management bound locally by default; override only with firewall/VPN
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/infrastructure.env
@@ -970,6 +970,14 @@ services:
       - "traefik.http.routers.keycloak.tls.certresolver=letsencrypt"
       - "traefik.http.routers.keycloak.service=keycloak"
       - "traefik.http.services.keycloak.loadbalancer.server.port=8180"
+    # [HARDENING 2026-07-01] Add Docker healthcheck for IdP liveness.
+    # Uses bash /dev/tcp because the Keycloak image does not include curl/wget.
+    healthcheck:
+      test: [ "CMD-SHELL", "bash -ec ': >/dev/tcp/127.0.0.1/8180'" ]
+      interval: 30s
+      timeout: 5s
+      retries: 20
+      start_period: 900s
     deploy:
       resources:
         limits:

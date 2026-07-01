@@ -57,6 +57,7 @@ import {
     type NasTelemetrySummary
 } from '@/components/features/radius/nas-inventory.types';
 import {
+    deriveStandardStatus,
     formatThroughput,
     matchesNasInventoryFilters,
     normalizeNasInventoryFilters
@@ -95,16 +96,36 @@ function extractCollection<T>(payload: unknown): T[] {
 }
 
 
-function calcTrendChange(values: number[]): string {
+// [2026-06-29] Kiro
+// CHANGE  : Hardened the trend calculation against cold-start baselines and sub-unit noise.
+// REASON  : The previous logic divided by the most recent single non-zero point, so a tiny historical
+//           sample (e.g. a sub-Mbps cold-start value while the live point was already hundreds of Mbps)
+//           produced nonsensical swings such as "+11004.1%". A short above-noise baseline average plus a
+//           clamp keeps the badge meaningful for NOC scanning.
+// IMPACT  : Network Traffic and Active Sessions trend badges on the observability grid.
+// REF     : NAS-TREND-STABILITY
+function calcTrendChange(values: number[], noiseFloor = 0.1): string {
     if (values.length < 2) return '0.0';
 
     const current = values[values.length - 1];
-    if (current === 0) return '0.0';
+    const normalizedCurrent = current < noiseFloor ? 0 : current;
 
-    const reference = [...values].slice(0, -1).reverse().find((value) => value !== 0) ?? 0;
-    if (reference === 0) return '100.0';
+    // Baseline = mean of the most recent meaningful (above-noise) historical points, excluding the
+    // current sample. Averaging dampens sensitivity to a single tiny cold-start value.
+    const history = values.slice(0, -1).filter((value) => value >= noiseFloor).slice(-3);
+    if (history.length === 0) {
+        return normalizedCurrent > 0 ? '100.0' : '0.0';
+    }
 
-    return (((current - reference) / reference) * 100).toFixed(1);
+    const baseline = history.reduce((acc, value) => acc + value, 0) / history.length;
+    if (baseline < noiseFloor) {
+        return normalizedCurrent > 0 ? '100.0' : '0.0';
+    }
+
+    const pct = ((normalizedCurrent - baseline) / baseline) * 100;
+    // Clamp to a sane operational range so cold-start ramps never render as absurd percentages.
+    const clamped = Math.max(-999, Math.min(999, pct));
+    return clamped.toFixed(1);
 }
 
 function deriveFreshLiveTotals(nasList: NasRow[]): { trafficMbps: number; sessions: number } {
@@ -113,12 +134,14 @@ function deriveFreshLiveTotals(nasList: NasRow[]): { trafficMbps: number; sessio
 
     for (const nas of nasList) {
         const flowState = nas.telemetry_channels?.flow?.state;
-        const radiusState = nas.telemetry_channels?.radius?.state;
 
         if (flowState === 'healthy' || flowState === 'stale') {
             totalBps += (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
         }
-        if (radiusState === 'healthy' || radiusState === 'degraded') {
+        // [2026-06-29] Kiro: count sessions exactly like the table renders them (every enabled NAS),
+        // not gated by RADIUS channel freshness — long-lived sessions with no recent accounting packet
+        // are still active and must not be dropped from the KPI total.
+        if (nas.is_enabled) {
             totalSessions += nas.active_sessions || 0;
         }
     }
@@ -297,7 +320,7 @@ export default function NasPage() {
             // Fetch Auth Logs occasionally or on demand
             getAuthLogs({ limit: 100, start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() })
                 .then(res => {
-                    const failedCount = (res.items || []).filter((entry) => entry.reply.toLowerCase() !== 'accept').length;
+                    const failedCount = (res.items || []).filter((entry) => !entry.is_success).length;
                     setStatsState(prev => ({ ...prev, failedAuth: failedCount }));
                 })
                 .catch(() => { });
@@ -373,64 +396,25 @@ export default function NasPage() {
     // [2026-05-10] engineer@sistem.id
     // CHANGE  : Added WebSocket listener for NAS live telemetry events
     // REASON  : Eliminate 5s UI latency for status/traffic updates
-    // [2026-06-08] Codex
-    // CHANGE  : Extended WebSocket handler to also patch telemetrySummary.sessions
-    //           when a metric.update carries active_sessions from the accounting consumer.
-    // REASON  : The KPI card reads from telemetrySummary (not nasList), so patching only
-    //           NasRow.active_sessions left the summary card stale until the next REST poll.
-    //           Now both nasList rows AND the summary are updated in one event.
-    // CHANGE  : Removed nasList from useCallback deps — delta is derived entirely from
-    //           functional state updaters (prev => ...) so no stale closure can form.
-    //           setNasList functional updater reads the current row to compute oldSessions,
-    //           then setTelemetrySummary functional updater applies the delta independently.
-    // IMPACT  : NAS Active Sessions KPI card updates in real-time on login/logout.
+    // [2026-06-29] Kiro
+    // CHANGE  : Simplified the WebSocket handler to only patch the canonical NasRow; the Active Sessions
+    //           KPI is now derived from nasList (single source of truth).
+    // REASON  : Because the KPI strip reads its aggregates from nasList via useMemo, the previous approach
+    //           of delta-patching telemetrySummary.sessions — with stale-ref reads and multi-room frame
+    //           de-duplication — is no longer needed. mergeNasRealtimeUpdate writes absolute row values, so
+    //           the same event delivered to both the 'monitoring' and 'dashboard' rooms is idempotent.
+    // IMPACT  : NAS live updates; Active Sessions KPI stays accurate and consistent with the table.
     // REF     : NAS-SESSION-COUNT-GAP
     const { isConnected } = useWebSocket({
         rooms: ['monitoring', 'dashboard'],
         onEvent: useCallback((event: WSEvent) => startTransition(() => {
             if (event.type === 'host.status_change' || event.type === 'metric.update') {
                 const data = event.data as unknown as NasRealtimeUpdate;
-
-                // For active_sessions updates: compute delta inside the functional updater
-                // so we always read the current (non-stale) NasRow value.
-                if (
-                    event.type === 'metric.update' &&
-                    typeof data.active_sessions === 'number' &&
-                    data.active_sessions >= 0 &&
-                    data.nas_id != null
-                ) {
-                    const newCount = data.active_sessions;
-                    const nasId = data.nas_id;
-
-                    // Patch nasList and capture oldSessions atomically in one functional update.
-                    // Return value carries the delta for the summary patch below.
-                    let sessionDelta = 0;
-                    setNasList(prev => {
-                        return prev.map(nas => {
-                            if (nas.id === nasId || nas.id.toString() === nasId.toString()) {
-                                if (nas.active_sessions === newCount) { return nas; }
-                                sessionDelta = newCount - (nas.active_sessions ?? 0);
-                                return mergeNasRealtimeUpdate(nas, data, event.type);
-                            }
-                            return nas;
-                        });
-                    });
-
-                    // Apply delta to summary. This runs after setNasList has already
-                    // computed sessionDelta from the fresh prev state.
-                    setTelemetrySummary(prev => {
-                        if (!prev) return prev;
-                        return { ...prev, sessions: Math.max(0, (prev.sessions ?? 0) + sessionDelta) };
-                    });
-                } else {
-                    // Non-session metric.update or host.status_change — patch nasList only.
-                    setNasList(prev => prev.map(nas => {
-                        if (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString()) {
-                            return mergeNasRealtimeUpdate(nas, data, event.type);
-                        }
-                        return nas;
-                    }));
-                }
+                setNasList(prev => prev.map(nas =>
+                    (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString())
+                        ? mergeNasRealtimeUpdate(nas, data, event.type)
+                        : nas,
+                ));
             }
         }), [])
     });
@@ -481,7 +465,7 @@ export default function NasPage() {
         const currentTrafficMbps = telemetrySummary
             ? ((telemetrySummary.traffic_in_bps ?? 0) + (telemetrySummary.traffic_out_bps ?? 0)) / 1_000_000
             : fallbackTotals.trafficMbps;
-        const currentSessions = telemetrySummary?.sessions ?? fallbackTotals.sessions;
+        const currentSessions = fallbackTotals.sessions;
 
         const traffic = [...baseTelemetryTrend.traffic];
         const sessions = [...baseTelemetryTrend.sessions];
@@ -576,6 +560,18 @@ export default function NasPage() {
     const sessionsChange = useMemo(() => calcTrendChange(telemetryTrend.sessions), [telemetryTrend.sessions]);
 
     const stats = useMemo(() => {
+        // [2026-06-29] Kiro
+        // CHANGE  : Derive the Active Sessions total from nasList (single source of truth) in BOTH the
+        //           summary and fallback paths, so the KPI always equals the sum the table shows.
+        // REASON  : The backend summary gates sessions by RADIUS channel freshness, which undercounts
+        //           long-lived sessions and disagreed with the per-row Sessions column.
+        // IMPACT  : Active Sessions KPI accuracy + table consistency; live updates flow through nasList.
+        // REF     : NAS-SESSION-COUNT-GAP
+        const liveSessions = nasList.reduce(
+            (acc, n) => acc + (n.is_enabled ? (n.active_sessions || 0) : 0),
+            0,
+        );
+
         // [2026-05-18] engineer@sistem.id
         // CHANGE  : Use backend-aggregated live telemetry summary when available, falling back to client-side reduce.
         // REASON  : Optimize CPU consumption, eliminate client-side estimation latency, and ensure statistics reflect 100% of devices.
@@ -603,7 +599,7 @@ export default function NasPage() {
                 unreachable,
                 unknown,
                 degraded: telemetrySummary.degraded ?? 0,
-                sessions: telemetrySummary.sessions ?? 0,
+                sessions: liveSessions,
                 throughput: formatThroughput(trafficIn + trafficOut),
                 failedAuth: statsState.failedAuth,
                 availability: telemetrySummary.current_reachability_pct ?? telemetrySummary.availability_pct ?? ((telemetrySummary.monitored ?? (reachable + unreachable + unknown)) > 0 ? (reachable / (telemetrySummary.monitored ?? (reachable + unreachable + unknown))) * 100 : 100)
@@ -616,29 +612,32 @@ export default function NasPage() {
         let unreachableCount = 0;
         let unknownCount = 0;
         let degradedCount = 0;
-        let totalSessions = 0;
         let totalBps = 0;
         let monitoredCount = 0;
 
         for (const n of nasList) {
-            const icmpState = n.telemetry_channels?.icmp?.state;
-            const radiusState = n.telemetry_channels?.radius?.state;
             const flowState = n.telemetry_channels?.flow?.state;
 
             if (n.is_monitored) {
                 monitoredCount++;
-                if (icmpState === 'healthy') {
+                // [2026-06-29] Kiro
+                // Derive reachability from the same canonical status the table and filters use
+                // (deriveStandardStatus), so the KPI strip never contradicts the per-row Online/Offline
+                // badge. The previous logic counted a device as online only when icmp.state === 'healthy'
+                // and miscounted 'degraded' (reachable-but-slow) as unreachable, so devices that were
+                // online via the persisted is_online flag — but missing a fresh ICMP channel state —
+                // collapsed into "unknown" and produced a 0% reachability KPI next to an "Online" table.
+                const status = deriveStandardStatus(n);
+                if (status === 'offline') {
+                    unreachableCount++;
+                } else if (status === 'unmanaged') {
+                    unknownCount++;
+                } else {
+                    // operational / warning / critical → the device is reachable.
                     onlineCount++;
                     reachableCount++;
-                } else if (icmpState === 'degraded') {
-                    unreachableCount++;
-                } else {
-                    unknownCount++;
+                    if ((n.latency_ms || 0) > 100) degradedCount++;
                 }
-                if (icmpState === 'healthy' && (n.latency_ms || 0) > 100) degradedCount++;
-            }
-            if (radiusState === 'healthy' || radiusState === 'degraded') {
-                totalSessions += (n.active_sessions || 0);
             }
             if (flowState === 'healthy' || flowState === 'stale') {
                 totalBps += (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0);
@@ -654,7 +653,7 @@ export default function NasPage() {
             unreachable: unreachableCount,
             unknown: unknownCount,
             degraded: degradedCount,
-            sessions: totalSessions,
+            sessions: liveSessions,
             throughput: formatThroughput(totalBps),
             failedAuth: statsState.failedAuth,
             availability: monitoredCount > 0 ? (reachableCount / monitoredCount) * 100 : 100
@@ -665,7 +664,24 @@ export default function NasPage() {
         setIsSubmitting(true);
         try {
             if (editingNas) {
-                await apiFetch(`/radius/nas/${editingNas.id}`, { method: 'PATCH', body: JSON.stringify(formData) });
+                // [2026-06-29] Kiro
+                // CHANGE  : Strip masked/unchanged credentials from the PATCH body on edit.
+                // REASON  : NasRead returns secrets as the masked sentinel "********". Re-sending that
+                //           value on update overwrote the real RADIUS shared secret and SNMPv3 auth/priv
+                //           passwords with literal asterisks, because the backend only skips an EMPTY
+                //           secret, not the masked sentinel. Omitting unchanged credential fields lets the
+                //           backend's exclude_unset path preserve the stored values.
+                // IMPACT  : NAS edit no longer corrupts stored RADIUS/SNMPv3 credentials.
+                // REF     : backend/app/domains/radius/schemas/nas.py (NasRead masking), nas_service.update
+                const MASKED_SECRET = '********';
+                const body: Record<string, unknown> = { ...formData };
+                for (const key of ['secret', 'snmp_auth_password', 'snmp_priv_password']) {
+                    const value = body[key];
+                    if (value === undefined || value === null || value === '' || value === MASKED_SECRET) {
+                        delete body[key];
+                    }
+                }
+                await apiFetch(`/radius/nas/${editingNas.id}`, { method: 'PATCH', body: JSON.stringify(body) });
                 showSuccess('Asset updated.');
             } else {
                 await apiFetch('/radius/nas', { method: 'POST', body: JSON.stringify(formData) });

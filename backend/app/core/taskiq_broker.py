@@ -148,6 +148,7 @@ try:
         declare_queues=True,  # [RABBITMQ 4.x] Explicitly declare queues
         declare_queues_kwargs=declare_queues_kwargs,
         ssl_context=ssl_context,
+        heartbeat=settings.RABBITMQ_HEARTBEAT,
     )
 
     # [PERF] Attach Redis result backend for status/result storage

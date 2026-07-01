@@ -269,5 +269,10 @@ func buildRedisURL() string {
 		encodedPass = fmt.Sprintf(":%s@", url.QueryEscape(pass))
 	}
 
-	return fmt.Sprintf("redis://%s%s:%s/%s", encodedPass, host, port, db)
+	scheme := "redis"
+	if os.Getenv("REDIS_SSL") == "true" || os.Getenv("REDIS_SSL") == "1" {
+		scheme = "rediss"
+	}
+
+	return fmt.Sprintf("%s://%s%s:%s/%s", scheme, encodedPass, host, port, db)
 }

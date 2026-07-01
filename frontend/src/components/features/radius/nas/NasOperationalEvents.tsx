@@ -16,10 +16,10 @@ import { cn } from '@/lib/utils';
 import { useAuthLogs, useAccountingRecords } from '@/hooks/useRadiusData';
 import { type PostAuthLog, type AccountingRecord } from '@/services/radius-api';
 import { 
-    IconActivity as Activity, 
-    IconShieldCheck as ShieldCheck, 
-    IconArrowUpRight as ArrowUpRight,
-} from '@tabler/icons-react';
+    Activity, 
+    Security as ShieldCheck, 
+    ArrowUpRight,
+} from '@carbon/icons-react';
 
 interface NasOperationalEventsProps {
     nasIp?: string;
@@ -107,7 +107,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                                                                  "text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] border !normal-case",
                                                                  isAccept ? "text-emerald-500 border-emerald-500/20 bg-emerald-500/5" : "text-rose-500 border-rose-500/20 bg-rose-500/5"
                                                              )}>
-                                                                 {log.reply_category}
+                                                                 {log.reply_category === 'Access-Accept' ? 'Accept' : log.reply_category === 'Access-Reject' ? 'Reject' : log.reply_category === 'Challenge' ? 'Challenge' : log.reply_category}
                                                              </span>
                                                          </div>
                                                          <span className="text-[11px] text-zinc-500 font-medium">

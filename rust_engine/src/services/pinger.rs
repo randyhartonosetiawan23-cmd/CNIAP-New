@@ -191,10 +191,8 @@ async fn ping_single_target(
             state.is_online != is_online || state.persisted_at.elapsed() >= DB_STATUS_HEARTBEAT
         })
         .unwrap_or(true);
-    if !should_persist {
-        return;
-    }
-
+    // Always write Redis ICMP state (cheap, real-time) BEFORE the should_persist gate,
+    // so backend always sees fresh ICMP data even when DB heartbeat hasn't elapsed.
     let observed_at = chrono::Utc::now().to_rfc3339();
     if let Some(cache) = &cache_client {
         let redis_key = format!("cniap:nas:{{{}}}:icmp", target.id);
@@ -211,6 +209,11 @@ async fn ping_single_target(
                 target.id, e
             );
         }
+    }
+
+    // Gate: only persist to Postgres on state change or 5-min heartbeat
+    if !should_persist {
+        return;
     }
 
     if let Some(pool) = &db_pool {

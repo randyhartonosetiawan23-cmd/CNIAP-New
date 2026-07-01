@@ -153,7 +153,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto max-h-screen overflow-hidden rounded-none border border-zinc-800/80 bg-[#0c0c0e] p-0 shadow-lg shadow-black/60 duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2 [&>button]:hidden sm:my-8 sm:max-h-[90vh]">
+            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto max-h-screen overflow-hidden rounded-none sm:rounded border border-zinc-800/80 bg-[#0c0c0e] p-0 shadow-lg shadow-black/60 duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2 [&>button]:hidden sm:my-8 sm:max-h-[90vh]">
                 <DialogTitle className="sr-only">Infrastructure Orchestration</DialogTitle>
                 
                 {/* WinBox Title Bar */}
@@ -167,7 +167,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
                         </span>
                     </div>
                     <div className="flex items-center gap-1">
-                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group">
+                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded-[2px]">
                             <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
                         </DialogClose>
                     </div>

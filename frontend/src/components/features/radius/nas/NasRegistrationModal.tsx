@@ -62,6 +62,7 @@ import {
     Password
 } from '@carbon/icons-react';
 import { InfoTooltip } from '@/components/ui/Tooltip';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import type { NasCreate, Site } from '@/types';
 
 interface IndustrialFieldProps {
@@ -148,11 +149,18 @@ export function NasRegistrationModal({
     const [showSnmpPrivPass, setShowSnmpPrivPass] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
     const { activeTab, setActiveTab } = useTabs('core');
+    const { confirmWarning } = useConfirmAction();
 
     /* eslint-disable react-hooks/set-state-in-effect */
     React.useEffect(() => {
         if (!isOpen) return;
-        setFormData(initialData);
+        // [2026-06-29] Kiro
+        // On edit, do not prefill the masked credentials the API returns as "********". Showing them
+        // blank (with a "••••••••" placeholder) lets the operator leave them untouched to keep the
+        // stored values, or type a replacement — and avoids accidentally re-submitting the mask.
+        setFormData(isEditing
+            ? { ...initialData, secret: '', snmp_auth_password: null, snmp_priv_password: null }
+            : initialData);
         setFieldErrors({});
         setFormError('');
         setIsDirty(false);
@@ -162,7 +170,7 @@ export function NasRegistrationModal({
         const currentType = initialData.type || 'mikrotik';
         setIsCustomType(!STANDARD_VENDORS.includes(currentType));
         setActiveTab('core');
-    }, [initialData, isOpen, setActiveTab]);
+    }, [initialData, isOpen, isEditing, setActiveTab]);
     /* eslint-enable react-hooks/set-state-in-effect */
 
     const handleChange = (key: keyof NasCreate, value: unknown) => {
@@ -179,10 +187,19 @@ export function NasRegistrationModal({
     };
 
     const handleClose = () => {
+        // [2026-06-29] Kiro
+        // CHANGE  : Replace the native window.confirm with the app's branded confirmation dialog.
+        // REASON  : window.confirm is visually inconsistent with the rest of the NAS workspace (custom
+        //           dialogs/toasts) and cannot be themed. Reuse the shared confirmWarning flow for parity.
+        // IMPACT  : Discard-unsaved-changes prompt on the NAS registration/edit modal.
+        // REF     : NAS-UI-CONSISTENCY
         if (isDirty) {
-            if (window.confirm('Discard unsaved changes?')) {
-                onClose();
-            }
+            confirmWarning(
+                'Discard unsaved changes?',
+                'Your edits to this NAS registry have not been saved and will be lost.',
+                () => onClose(),
+                'Discard',
+            );
         } else {
             onClose();
         }
@@ -207,9 +224,10 @@ export function NasRegistrationModal({
         // [SNMPv3 VALIDATION]
         if (formData.snmp_version === 'v3') {
             if (!formData.snmp_security_name) errors.snmp_security_name = "Security Name required";
-            if (!formData.snmp_auth_password) errors.snmp_auth_password = "Auth Password required";
-            // Privacy is optional in some contexts (authNoPriv), but we require it for CNIAP standard
-            if (!formData.snmp_priv_password) errors.snmp_priv_password = "Privacy Password required";
+            // [2026-06-29] Kiro: passwords are write-only and shown blank on edit — only require them
+            // when registering a new NAS. On edit, a blank field means "keep the stored credential".
+            if (!isEditing && !formData.snmp_auth_password) errors.snmp_auth_password = "Auth Password required";
+            if (!isEditing && !formData.snmp_priv_password) errors.snmp_priv_password = "Privacy Password required";
         }
         
         setFieldErrors(errors);
@@ -278,7 +296,7 @@ export function NasRegistrationModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={handleClose}>
-            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto max-h-screen overflow-hidden rounded-none border border-zinc-800/80 bg-[#0c0c0e] p-0 shadow-lg shadow-black/60 duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2 [&>button]:hidden sm:my-8 sm:max-h-[90vh]">
+            <DialogContent className="w-full max-w-2xl sm:max-w-2xl mx-auto max-h-screen overflow-hidden rounded-none sm:rounded border border-zinc-800/80 bg-[#0c0c0e] p-0 shadow-lg shadow-black/60 duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-top-1/2 data-[state=open]:slide-in-from-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=closed]:slide-out-to-left-1/2 [&>button]:hidden sm:my-8 sm:max-h-[90vh]">
                 <DialogTitle className="sr-only">
                     {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add New NAS Registry'}
                 </DialogTitle>
@@ -296,7 +314,7 @@ export function NasRegistrationModal({
                         </span>
                     </div>
                     <div className="flex items-center gap-1">
-                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group">
+                        <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded-[2px]">
                             <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
                         </DialogClose>
                     </div>

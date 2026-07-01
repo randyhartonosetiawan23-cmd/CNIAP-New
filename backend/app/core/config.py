@@ -324,6 +324,10 @@ class Settings(BaseSettings):
     RABBITMQ_USER: str = "guest"
     RABBITMQ_PASS: SecretStr = SecretStr("")
     RABBITMQ_VHOST: str = "/"
+    RABBITMQ_HEARTBEAT: int = 120
+    """AMQP heartbeat interval (seconds). Default 120 = 6min timeout before drop.
+    Higher values tolerate temporary event-loop blocking (DB backup/restore).
+    RabbitMQ timeout = 3 x heartbeat interval."""
     RABBITMQ_USE_SSL: bool = False
     RABBITMQ_SSL_CACERT_FILE: str | None = None
     RABBITMQ_SSL_CERT_FILE: str | None = None
@@ -730,6 +734,23 @@ class Settings(BaseSettings):
     # [TEMPLATES] Default templates to apply to synced hosts
     ZABBIX_DEFAULT_TEMPLATE_IDS: list[str] = []  # e.g., ["10001", "10002"]
     ZABBIX_DEFAULT_HOST_GROUP_ID: str | None = None  # Default group for new hosts
+
+    # ======================================================================
+    # 12B. NAS TELEMETRY FRESHNESS THRESHOLDS
+    # ======================================================================
+
+    # [NAS ICMP] Stale threshold in seconds.
+    # Must be >= Rust pinger write interval (default 300s) to prevent flapping.
+    NAS_ICMP_STALE_AFTER_SECONDS: int = 360
+
+    # [NAS FLOW] Stale threshold for flow telemetry channel.
+    NAS_FLOW_STALE_AFTER_SECONDS: int = 300
+
+    # [NAS RADIUS] Stale threshold for radius activity channel.
+    NAS_RADIUS_STALE_AFTER_SECONDS: int = 600
+
+    # [NAS RECONCILE] Cron expression for periodic session count reconcile.
+    NAS_SESSION_RECONCILE_INTERVAL_CRON: str = "*/5 * * * *"
 
     # [WEBHOOK] Incoming webhook settings
     ZABBIX_WEBHOOK_SECRET: SecretStr | None = None  # Optional HMAC verification

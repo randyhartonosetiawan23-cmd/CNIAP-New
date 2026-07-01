@@ -12,6 +12,16 @@ use tokio::sync::RwLock;
 const EXCHANGE_NAME: &str = "cniap.direct";
 const RECONNECT_BASE_DELAY_SECS: u64 = 2;
 const MAX_RECONNECT_ATTEMPTS: u32 = 10;
+fn rabbitmq_pkcs12_password() -> String {
+    if let Ok(path) = std::env::var("RABBITMQ_PKCS12_PASSWORD_FILE") {
+        if let Ok(value) = std::fs::read_to_string(path) {
+            return value.trim().to_string();
+        }
+    }
+
+    std::env::var("RABBITMQ_PKCS12_PASSWORD").unwrap_or_else(|_| "changeit".to_string())
+}
+
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct MessageEnvelope<T> {
@@ -93,7 +103,7 @@ impl QueueClient {
                 let config = lapin::tcp::OwnedTLSConfig {
                     identity: Some(lapin::tcp::OwnedIdentity::PKCS12 {
                         der: pfx_der,
-                        password: "changeit".to_string(),
+                        password: rabbitmq_pkcs12_password(),
                     }),
                     cert_chain: Some(ca_pem),
                 };

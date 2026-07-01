@@ -239,6 +239,15 @@ export async function apiFetch<T>(
     if (!options.skipUnwrap && json && typeof json === "object" && "data" in json) {
       return json.data as T;
     }
+
+    // [COMPAT] Normalize { items, meta: { total } } -> flatten total to top level
+    if (json && typeof json === "object" && "meta" in json && !("total" in json)) {
+      const meta = json.meta as { total?: number } | undefined;
+      if (meta?.total !== undefined) {
+        json.total = meta.total;
+      }
+    }
+
     return json;
   } catch (error) {
     clearTimeout(timeoutId);

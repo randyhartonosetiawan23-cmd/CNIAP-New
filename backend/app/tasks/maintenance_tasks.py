@@ -543,3 +543,69 @@ async def run_ai_analysis_task() -> dict[str, Any]:
         except Exception as e:
             logger.exception("maintenance.ai_analysis.failed", error=str(e))
             return {"status": "failed", "error": str(e)}
+
+
+@broker.task(
+    task_name="maintenance.monitor_taskiq_dlq",
+    schedule=[{"cron": "*/15 * * * *"}],  # Every 15 minutes
+)
+async def monitor_taskiq_dlq_task() -> dict[str, Any]:
+    """Monitor persistent TaskIQ DLQ and emit structured logs.
+
+    This intentionally does not send Telegram/webhook notifications. The goal is
+    to make DLQ growth observable via existing log/Zabbix/Prometheus pipelines
+    without introducing a new notification channel or operational spam.
+    """
+    async with cache.distributed_lock(
+        "maintenance:monitor_taskiq_dlq",
+        ttl=900,
+        blocking=False,
+    ) as acquired:
+        if not acquired:
+            return {"status": "skipped", "reason": "lock_not_acquired"}
+
+        logger.info("maintenance.taskiq_dlq_monitor.started")
+        try:
+            async with get_async_session() as session:
+                table_exists = await session.scalar(
+                    text("SELECT to_regclass('public.task_dead_letter') IS NOT NULL"),
+                )
+                if not table_exists:
+                    logger.info(
+                        "maintenance.taskiq_dlq_monitor.skipped",
+                        reason="table_not_found",
+                    )
+                    return {"status": "skipped", "reason": "table_not_found"}
+
+                total = await session.scalar(text("SELECT count(*) FROM task_dead_letter"))
+                recent = await session.scalar(
+                    text(
+                        """
+                        SELECT count(*)
+                        FROM task_dead_letter
+                        WHERE failed_at >= (now() AT TIME ZONE 'UTC') - INTERVAL '15 minutes'
+                        """,
+                    ),
+                )
+                last_failed_at = await session.scalar(
+                    text("SELECT max(failed_at) FROM task_dead_letter"),
+                )
+
+            total_count = int(total or 0)
+            recent_count = int(recent or 0)
+            payload = {
+                "status": "success",
+                "total_dlq": total_count,
+                "recent_15m": recent_count,
+                "last_failed_at": last_failed_at.isoformat() if last_failed_at else None,
+            }
+
+            if total_count > 0 or recent_count > 0:
+                logger.warning("maintenance.taskiq_dlq_monitor.non_empty", **payload)
+            else:
+                logger.info("maintenance.taskiq_dlq_monitor.clean", **payload)
+
+            return payload
+        except Exception as e:
+            logger.exception("maintenance.taskiq_dlq_monitor.failed", error=str(e))
+            return {"status": "failed", "error": str(e)}

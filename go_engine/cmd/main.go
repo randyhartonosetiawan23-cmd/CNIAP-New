@@ -63,7 +63,7 @@ import (
 
 const (
 	AppName    = "campus-nms-go-engine"
-	AppVersion = "1.0.0-RC1"
+	AppVersion = "2.3.0"
 )
 
 // authMiddleware validates X-API-Key header
@@ -293,10 +293,10 @@ func main() {
 		// REASON  : The runtime now mounts secrets via *_FILE and the previous direct env lookup bypassed that path, causing auth drift after restart.
 		// IMPACT  : RADIUS accounting receiver consistency; keeps the fallback aligned with the same secret source used by config.Load().
 		// REF     : CNIAP-DEV-STABILIZATION
-		DefaultSecret:  cfg.RADIUSSecret,
-		RecordHandler:  acctHandler.HandleRecord,
-		RateLimit:      100, // Packets per second per NAS
-		Workers:        8,
+		DefaultSecret: cfg.RADIUSSecret,
+		RecordHandler: acctHandler.HandleRecord,
+		RateLimit:     100, // Packets per second per NAS
+		Workers:       8,
 	})
 
 	go func() {

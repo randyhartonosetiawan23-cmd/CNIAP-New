@@ -184,3 +184,43 @@ async def cleanup_expired_guests_task() -> dict[str, int]:
 
     logger.info("radius.guest_cleanup.completed", **stats)
     return stats
+
+
+# [2026-06-29] Codex
+# CHANGE  : Added periodic NAS session count reconcile task.
+# REASON  : Redis radius channel counts drift from radacct over time due to
+#           race conditions in HINCRBY/HINCRBY Lua clamp-decrement, and zero-
+#           session NAS entries are never seeded. This task periodically syncs
+#           active_sessions from radacct to Redis, keeping the NAS summary
+#           accurate even when radius accounting events are delayed or lost.
+# IMPACT  : NAS Active Sessions card accuracy, Redis/DB consistency.
+# REF     : NAS-SESSION-COUNT-GAP
+@broker.task(
+    task_name="radius.reconcile_nas_session_counts",
+    schedule=[
+        {
+            "cron": settings.NAS_SESSION_RECONCILE_INTERVAL_CRON,
+            "labels": {"description": "Periodic NAS Session Count Reconcile"},
+        },
+    ],
+)
+async def reconcile_nas_session_counts_task() -> dict[str, int]:
+    """[RECONCILE] Periodically sync NAS session counts from radacct to Redis.
+
+    Delegates to NasService.reconcile_nas_session_counts() which aggregates
+    open radacct rows per NAS IP and writes the canonical count to the Redis
+    radius channel (cniap:nas:{{id}}:radius) using the session_count_observed_at
+    field. This keeps session counts accurate even when radius accounting events
+    are missed or delayed.
+    """
+    logger.info("nas.reconcile_sessions.task.start")
+    # Lazy import to avoid circular dependency at module level
+    from app.domains.radius.services.nas_service import NasService
+
+    from app.domains.radius.models.radius_models import Nas
+
+    service = NasService(Nas)
+    async with get_async_session() as session:
+        result = await service.reconcile_nas_session_counts(session)
+    logger.info("nas.reconcile_sessions.task.complete", **result)
+    return result

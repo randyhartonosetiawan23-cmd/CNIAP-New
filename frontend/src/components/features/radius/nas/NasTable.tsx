@@ -400,9 +400,18 @@ export function NasTable({
                 const isPingFailed = !n.is_online;
                 const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
                 const icmpChannelState = channels?.icmp?.state;
-                let icmpState: 'healthy' | 'degraded' | 'inactive' | 'unknown' = 'healthy';
+                // [2026-06-29] Kiro
+                // CHANGE  : Honor the 'stale' ICMP channel state instead of silently defaulting to 'healthy'.
+                // REASON  : The backend marks ICMP 'stale' when the last ping sample is older than the freshness
+                //           window (2 min, _activity_channel). The previous derivation omitted 'stale' from the
+                //           accepted channel states, so a stale-but-online device fell through to the default
+                //           'healthy' and rendered a green ICMP badge that contradicted the CURRENT REACHABILITY
+                //           KPI (which counts stale ICMP as unknown). Mapping 'stale' through makes them agree.
+                // IMPACT  : NAS table ICMP badge accuracy vs. reachability summary card.
+                // REF     : backend/app/domains/radius/services/nas_service.py:_activity_channel
+                let icmpState: 'healthy' | 'degraded' | 'stale' | 'inactive' | 'unknown' = 'healthy';
                 if (!n.is_enabled) icmpState = 'inactive';
-                else if (icmpChannelState === 'healthy' || icmpChannelState === 'degraded' || icmpChannelState === 'inactive' || icmpChannelState === 'unknown') icmpState = icmpChannelState;
+                else if (icmpChannelState === 'healthy' || icmpChannelState === 'degraded' || icmpChannelState === 'stale' || icmpChannelState === 'inactive' || icmpChannelState === 'unknown') icmpState = icmpChannelState;
                 else if (isPingFailed) icmpState = 'unknown';
                 else if (isPingHigh) icmpState = 'degraded';
 
@@ -413,7 +422,7 @@ export function NasTable({
                     [
                         'ICMP',
                         icmpState,
-                        `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}${channels?.icmp?.last_seen ? ` | Last Seen: ${channels.icmp.last_seen}` : ''}${channels?.icmp?.reason ? ` | Reason: ${channels.icmp.reason}` : ''}`
+                        `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'stale' ? 'STALE (no recent ping)' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}${channels?.icmp?.last_seen ? ` | Last Seen: ${channels.icmp.last_seen}` : ''}${channels?.icmp?.reason ? ` | Reason: ${channels.icmp.reason}` : ''}`
                     ],
                     [
                         'SNMP',
@@ -516,7 +525,7 @@ export function NasTable({
                 return (
                     <div className="flex items-center gap-2 tabular-nums text-[11px] font-black justify-center">
                         {isWanAggregated && (
-                            <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.2 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter" title="Sum of tagged WAN uplink interfaces">
+                            <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.5 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter" title="Sum of tagged WAN uplink interfaces">
                                 WAN
                             </span>
                         )}

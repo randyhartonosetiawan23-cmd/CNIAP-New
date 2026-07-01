@@ -255,6 +255,52 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         except Exception as e:
             logger.exception("startup.nas_session_reconcile.failed", error=str(e))
 
+    # 7c) [SESSION RECONCILE PERIODIC] Background periodic refresh of NAS session counts.
+    # [2026-06-30] Codex
+    # CHANGE  : Added asyncio background loop as fallback when TaskIQ scheduler
+    #           does not reliably dispatch the cron task.
+    # REASON  : Without periodic refresh, NAS Active Sessions KPI drifts from
+    #           actual radacct state between backend restarts.
+    # IMPACT  : One bounded radacct query every 5 minutes in the main process.
+    # REF     : NAS-SESSION-COUNT-GAP
+    if not is_pytest and not broker.is_worker_process:
+        try:
+            from app.domains.radius.services.nas_service import nas_service
+
+            reconcile_interval = settings.NAS_SESSION_RECONCILE_INTERVAL_CRON
+            # Convert cron "*/5 * * * *" -> seconds (use 300 as fallback)
+            import re
+
+            cron_match = re.search(r'\*/(\d+)', reconcile_interval)
+            if cron_match:
+                interval_seconds = int(cron_match.group(1)) * 60
+            else:
+                interval_seconds = 300
+
+            async def _periodic_nas_reconcile_loop() -> None:
+                while True:
+                    try:
+                        await asyncio.sleep(interval_seconds)
+                        from app.db.session import session_scope
+
+                        async with session_scope() as session:
+                            result = await nas_service.reconcile_nas_session_counts(session)
+                        logger.info("periodic.nas_session_reconcile.complete", **result)
+                    except asyncio.CancelledError:
+                        logger.info("periodic.nas_session_reconcile.cancelled")
+                        break
+                    except Exception:
+                        logger.exception("periodic.nas_session_reconcile.error")
+
+            _periodic_reconcile_task = asyncio.create_task(_periodic_nas_reconcile_loop())
+            app.state._periodic_reconcile_task = _periodic_reconcile_task
+            logger.info(
+                "startup.nas_session_reconcile.periodic.started",
+                interval_seconds=interval_seconds,
+            )
+        except Exception as e:
+            logger.exception("startup.nas_session_reconcile.periodic.failed", error=str(e))
+
     # 8) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
     # [FIX] Skip in testing to prevent background tasks from interfering/hanging
     if not settings.is_test and not is_pytest:
@@ -291,6 +337,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     from app.core.background_services import background_services
 
     await background_services.stop_all()
+
+    # [2026-06-30] Codex
+    # CHANGE  : Cancel periodic NAS reconcile background task on shutdown.
+    # REASON  : Prevents stale background tasks from running after lifecycle ends.
+    # REF     : NAS-SESSION-COUNT-GAP
+    _reconcile_task = getattr(app.state, "_periodic_reconcile_task", None)
+    if _reconcile_task and not _reconcile_task.done():
+        _reconcile_task.cancel()
+        logger.info("shutdown.nas_session_reconcile.periodic.cancelled")
+
 
     # [2026-06-08] Codex
     # CHANGE  : Flush and stop policy hit batching after background consumers stop.

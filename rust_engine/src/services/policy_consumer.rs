@@ -28,6 +28,16 @@ use tracing::{error, info, warn};
 
 use crate::config::Config;
 use crate::security::{PolicyMatcher, PolicyUpdateMessage};
+fn rabbitmq_pkcs12_password() -> String {
+    if let Ok(path) = std::env::var("RABBITMQ_PKCS12_PASSWORD_FILE") {
+        if let Ok(value) = std::fs::read_to_string(path) {
+            return value.trim().to_string();
+        }
+    }
+
+    std::env::var("RABBITMQ_PKCS12_PASSWORD").unwrap_or_else(|_| "changeit".to_string())
+}
+
 
 /// Policy consumer state
 pub struct PolicyConsumer {
@@ -196,7 +206,7 @@ impl PolicyConsumer {
             let config = lapin::tcp::OwnedTLSConfig {
                 identity: Some(lapin::tcp::OwnedIdentity::PKCS12 {
                     der: pfx_der,
-                    password: "changeit".to_string(),
+                    password: rabbitmq_pkcs12_password(),
                 }),
                 cert_chain: Some(ca_pem),
             };
