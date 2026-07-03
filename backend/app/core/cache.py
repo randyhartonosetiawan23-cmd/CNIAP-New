@@ -242,7 +242,10 @@ class Cache:
             return False
 
     async def clear_pattern(self, pattern: str) -> int:
-        """[AUDIT] Clear all keys matching pattern.
+        """[AUDIT] Clear all keys matching pattern using SCAN (non-blocking).
+
+        Uses SCAN cursor-based iteration instead of KEYS to avoid blocking Redis
+        on large key spaces. Uses UNLINK for async key deletion.
 
         Args:
             pattern: Pattern to match keys (e.g., "user:*").
@@ -254,10 +257,17 @@ class Cache:
         if not self.redis:
             return 0
         try:
-            keys = await self.redis.keys(pattern)
-            if keys:
-                return await self.redis.delete(*keys)
-            return 0
+            deleted = 0
+            cursor = 0
+            while True:
+                cursor, keys = await self.redis.scan(
+                    cursor=cursor, match=pattern, count=1000,
+                )
+                if keys:
+                    deleted += await self.redis.unlink(*keys)
+                if cursor == 0:
+                    break
+            return deleted
         except RedisError as e:
             logger.exception(
                 "cache.clear_pattern.failed",

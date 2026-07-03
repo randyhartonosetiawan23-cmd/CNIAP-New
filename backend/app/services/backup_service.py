@@ -23,6 +23,22 @@ from app.core.config import settings
 
 logger = get_logger("service.database_backup")
 
+_DIRECT_BACKUP_ENABLED_VALUES = {"1", "true", "yes", "on"}
+
+
+def _direct_in_app_backup_enabled() -> bool:
+    """Return whether worker-local pg_dump backups are explicitly enabled.
+
+    Production deployments should run database backups through the host-level
+    guarded wrapper (/usr/local/bin/backup_with_guard.sh). The worker-local
+    fallback cannot coordinate with TimescaleDB compression scheduling and can
+    reintroduce backup+compression I/O contention.
+    """
+    return (
+        os.getenv("ALLOW_IN_APP_DB_BACKUP", "").strip().lower()
+        in _DIRECT_BACKUP_ENABLED_VALUES
+    )
+
 # [SEC] S108: Use configurable path instead of hardcoded /tmp
 _BACKUP_DIR_ENV = os.getenv("BACKUP_DIR")
 BACKUP_DIR = (
@@ -45,6 +61,18 @@ class DatabaseBackupService:
     async def create_db_snapshot(self) -> dict[str, Any]:
         """Create a PostgreSQL database snapshot using pg_dump.
         """
+        if not _direct_in_app_backup_enabled():
+            reason = (
+                "Direct in-app pg_dump is disabled; use "
+                "/usr/local/bin/backup_with_guard.sh on the Docker host"
+            )
+            logger.warning(
+                "backup.deferred.direct_pg_dump_disabled",
+                reason=reason,
+                backup_dir=str(BACKUP_DIR),
+            )
+            return {"status": "deferred", "reason": reason}
+
         timestamp = datetime.now(tz=UTC).strftime("%Y%m%d_%H%M%S")
         filename = f"backup_{settings.POSTGRES_DB}_{timestamp}.dump"
         filepath = BACKUP_DIR / filename

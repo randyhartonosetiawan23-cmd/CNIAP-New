@@ -12,6 +12,8 @@ from structlog import get_logger
 from app.core.cache import cache
 from app.core.taskiq_broker import broker
 from app.db.session import async_session_factory
+import asyncio
+import random
 
 logger = get_logger("task.dns_aggregation")
 
@@ -53,41 +55,64 @@ async def aggregate_dns_logs_hourly() -> dict:
             )
 
             try:
-                # Aggregate query: GROUP BY domain
-                result = await session.execute(
-                    text(
-                        """
-                        INSERT INTO traffic_dns_hourly (hour, domain, category, hit_count, unique_clients)
-                        SELECT
-                            date_trunc('hour', timestamp) as hour,
-                            domain,
-                            'Uncategorized' as category,
-                            COUNT(*) as hit_count,
-                            COUNT(DISTINCT client_ip) as unique_clients
-                        FROM traffic_dns_logs
-                        WHERE timestamp >= :start AND timestamp < :end
-                        GROUP BY date_trunc('hour', timestamp), domain
-                        ON CONFLICT DO NOTHING
-                        RETURNING id
-                    """,
-                    ),
-                    {"start": agg_start, "end": agg_end},
-                )
+                max_attempts = 2
+                for attempt in range(1, max_attempts + 1):
+                    try:
+                        # Aggregate query: GROUP BY domain
+                        result = await session.execute(
+                            text(
+                                """
+                                INSERT INTO traffic_dns_hourly (hour, domain, category, hit_count, unique_clients)
+                                SELECT
+                                    date_trunc('hour', timestamp) as hour,
+                                    domain,
+                                    'Uncategorized' as category,
+                                    COUNT(*) as hit_count,
+                                    COUNT(DISTINCT client_ip) as unique_clients
+                                FROM traffic_dns_logs
+                                WHERE timestamp >= :start AND timestamp < :end
+                                GROUP BY date_trunc('hour', timestamp), domain
+                                ON CONFLICT DO NOTHING
+                                RETURNING id
+                            """,
+                            ),
+                            {"start": agg_start, "end": agg_end},
+                        )
 
-                inserted_count = len(result.all())
-                await session.commit()
+                        inserted_count = len(result.all())
+                        await session.commit()
 
-                logger.info(
-                    "dns_aggregation.completed",
-                    domains_aggregated=inserted_count,
-                    period=agg_start.isoformat(),
-                )
+                        logger.info(
+                            "dns_aggregation.completed",
+                            domains_aggregated=inserted_count,
+                            period=agg_start.isoformat(),
+                            attempt=attempt,
+                        )
 
-                return {
-                    "status": "success",
-                    "period": agg_start.isoformat(),
-                    "domains_aggregated": inserted_count,
-                }
+                        return {
+                            "status": "success",
+                            "period": agg_start.isoformat(),
+                            "domains_aggregated": inserted_count,
+                        }
+
+                    except (TimeoutError, asyncio.TimeoutError) as e:
+                        await session.rollback()
+                        logger.warning(
+                            "dns_aggregation.timeout",
+                            attempt=attempt,
+                            max_attempts=max_attempts,
+                            error=str(e),
+                            error_type=type(e).__name__,
+                        )
+                        if attempt >= max_attempts:
+                            raise
+
+                        retry_delay = random.uniform(5.0, 15.0)
+                        logger.info(
+                            "dns_aggregation.retrying",
+                            retry_delay_seconds=round(retry_delay, 2),
+                        )
+                        await asyncio.sleep(retry_delay)
 
             except Exception as e:
                 logger.exception(

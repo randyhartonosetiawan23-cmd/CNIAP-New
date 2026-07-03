@@ -50,6 +50,12 @@ async def run_daily_backup() -> dict:
         result = await database_backup_service.create_db_snapshot()
         if result.get("status") == "success":
             return {"success": True, "exit_code": 0, **result}
+        if result.get("status") == "deferred":
+            logger.warning(
+                "backup.deferred",
+                reason=result.get("reason", "Database backup deferred"),
+            )
+            return {"success": True, "exit_code": 0, "deferred": True, **result}
         return {
             "success": False,
             "exit_code": -1,

@@ -600,8 +600,10 @@ async def monitor_taskiq_dlq_task() -> dict[str, Any]:
                 "last_failed_at": last_failed_at.isoformat() if last_failed_at else None,
             }
 
-            if total_count > 0 or recent_count > 0:
-                logger.warning("maintenance.taskiq_dlq_monitor.non_empty", **payload)
+            if recent_count > 0:
+                logger.warning("maintenance.taskiq_dlq_monitor.recent_failures", **payload)
+            elif total_count > 0:
+                logger.info("maintenance.taskiq_dlq_monitor.historical_only", **payload)
             else:
                 logger.info("maintenance.taskiq_dlq_monitor.clean", **payload)
 
