@@ -712,3 +712,164 @@ export interface HotspotDevice {
     last_seen: string;
     last_nas_ip?: string;
 }
+// ═══════════════════════════════════════════════════════════════════════════════
+// NAS OUTAGE AUDIT & SLA TYPES (Phase 1)
+// ═══════════════════════════════════════════════════════════════════════════════
+// [2026-07-03] OpenCode
+// CHANGE  : Added NAS Outage Audit types for Phase 1.
+// REASON  : Enable auditable downtime tracking, SLA calculation, service impact.
+// REF     : Phase 1 — NAS Outage Audit & SLA
+
+export type OutageStatus = 'open' | 'closed' | 'acknowledged' | 'maintenance';
+export type OutageSeverity = 'critical' | 'major' | 'minor' | 'warning';
+export type SignalSource = 'icmp' | 'snmp' | 'radius' | 'flow' | 'dns' | 'zabbix';
+
+export interface NasOutageIncident {
+    id: number;
+    nas_id: number;
+    opened_at: string;
+    closed_at: string | null;
+    duration_seconds: number | null;
+    status: OutageStatus;
+    severity: OutageSeverity;
+    primary_signal: SignalSource | null;
+    estimated_cause: string | null;
+    cause_confidence: number | null;
+    evidence_json: Record<string, unknown>;
+    correlation_id: string | null;
+    affected_sessions_count: number | null;
+    sla_impact_seconds: number | null;
+    maintenance_excluded_seconds: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface NasOutageIncidentDetail extends NasOutageIncident {
+    annotations: NasOutageAnnotation[];
+}
+
+export interface NasSlaPeriodSummary {
+    period_label: string;
+    period_hours: number;
+    total_downtime_seconds: number;
+    total_downtime_hours: number;
+    uptime_percentage: number;
+    sla_target_pct: number;
+    sla_met: boolean;
+    outage_count: number;
+    total_outage_duration_seconds: number;
+    mttr_seconds: number | null;
+    mtbf_seconds: number | null;
+    maintenance_excluded_seconds: number;
+}
+
+export interface NasSlaResponse {
+    nas_id: number;
+    nasname: string;
+    sla_target_pct: number;
+    periods: NasSlaPeriodSummary[];
+}
+
+export interface NasSlaSummaryResponse {
+    total_nas: number;
+    monitored_nas: number;
+    within_sla_24h: number;
+    within_sla_7d: number;
+    within_sla_30d: number;
+    breached_24h: number;
+    breached_7d: number;
+    breached_30d: number;
+    overall_uptime_24h: number;
+    overall_uptime_7d: number;
+    overall_uptime_30d: number;
+    sla_target_pct: number;
+}
+
+export interface NasOutageServiceImpact {
+    id: number;
+    outage_id: number;
+    service_id: number;
+    service_name: string | null;
+    impact_level: string;
+    started_at: string;
+    ended_at: string | null;
+    duration_seconds: number | null;
+}
+
+export interface NasOutageAnnotation {
+    id: number;
+    outage_id: number;
+    action: string;
+    annotation: string;
+    previous_value: string | null;
+    new_value: string | null;
+    created_by: string;
+    created_at: string;
+}
+
+export interface NasServiceStatus {
+    service_id: number;
+    service_name: string;
+    service_type: string;
+    criticality: string;
+    sla_target_pct: number;
+    overall_status: 'healthy' | 'degraded' | 'down';
+    total_dependencies: number;
+    healthy_dependencies: number;
+    degraded_dependencies: number;
+    down_dependencies: number;
+    active_outages: number;
+}
+
+export interface ServiceCatalog {
+    id: number;
+    name: string;
+    service_type: string;
+    criticality: string;
+    sla_target_pct: number;
+    description: string | null;
+    owner: string | null;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+}
+
+export type ServiceCatalogCreate = Omit<ServiceCatalog, 'id' | 'created_at' | 'updated_at'>;
+export type ServiceCatalogUpdate = Partial<ServiceCatalogCreate>;
+
+export interface NasOutageAcknowledgeRequest {
+    annotation: string;
+}
+
+export interface NasOutageResolveRequest {
+    annotation: string;
+    estimated_cause?: string;
+    cause_confidence?: number;
+}
+
+export interface NasOutageOverrideRequest {
+    annotation: string;
+    field: 'estimated_cause' | 'severity';
+    new_value: string;
+}
+
+export interface NasOutageAnnotateRequest {
+    annotation: string;
+}
+
+export interface NasOutageOpenResponse {
+    has_open_outage: boolean;
+    outage: NasOutageIncident | null;
+}
+
+export interface NasStatusEvent {
+    id: number;
+    nas_id: number;
+    signal_source: string;
+    previous_state: string | null;
+    new_state: string;
+    observed_at: string | null;
+    reason_code: string | null;
+    confidence: number | null;
+}
+

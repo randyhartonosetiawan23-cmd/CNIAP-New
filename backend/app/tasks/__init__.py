@@ -42,6 +42,7 @@ from .reports import (
 )
 from .traffic_aggregation import task_aggregate_daily_traffic
 from .zabbix_sync import sync_zabbix_metrics_task, sync_zabbix_status_task
+from .nas_outage_tasks import run_single_cycle, start_outage_detection, stop_outage_detection
 
 __all__ = [
     # Metrics aggregation
@@ -93,4 +94,8 @@ __all__ = [
     "sync_zabbix_status_task",
     # Traffic aggregation
     "task_aggregate_daily_traffic",
+    # NAS Outage Detection
+    "start_outage_detection",
+    "stop_outage_detection",
+    "run_single_cycle",
 ]

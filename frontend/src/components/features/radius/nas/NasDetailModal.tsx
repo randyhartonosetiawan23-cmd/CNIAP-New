@@ -38,7 +38,8 @@ import {
     CheckmarkFilled,
     Network_2,
     ChartLine,
-    Globe
+    Globe,
+    Task
 } from '@carbon/icons-react';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
@@ -47,6 +48,9 @@ import { type NasRow } from '../nas-inventory.types';
 import { discoverNasInterfaces } from '@/services/radius-api';
 import type { NasTelemetryChannel } from '@/types';
 import { NasOperationalEvents } from './NasOperationalEvents';
+import { NasAuditTimeline } from './NasAuditTimeline';
+import { NasSlaPanel } from './NasSlaPanel';
+import { NasServiceImpactPanel } from './NasServiceImpactPanel';
 import {
     Tooltip,
     TooltipContent,
@@ -590,7 +594,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
         { id: 'intelligence', label: 'Analytics', icon: <ChartLine size={14} /> },
         { id: 'dns', label: 'DNS', icon: <Globe size={14} /> },
         { id: 'inventory', label: 'Inventory', icon: <Catalog size={14} /> },
-        { id: 'logs', label: 'Logs', icon: <RecentlyViewed size={14} /> }
+        { id: 'logs', label: 'Logs', icon: <RecentlyViewed size={14} /> },
+        { id: 'audit-sla', label: 'Audit && SLA', icon: <Task size={14} /> }
     ];
 
     return (
@@ -1141,6 +1146,20 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
                                         nasIp={liveNas.nasname} 
                                         onViewFullLogs={() => setActiveTab('logs')}
                                     />
+                                </div>
+                            </TabPanel>
+
+                            <TabPanel value="audit-sla" activeTab={activeTab}>
+                                <div className="h-full min-h-[500px] flex flex-col pb-6 space-y-4 p-4">
+                                    <NasAuditTimeline nasId={liveNas.id} />
+
+                                    <div className="border-t border-zinc-800/50" />
+
+                                    <NasSlaPanel nasId={liveNas.id} />
+
+                                    <div className="border-t border-zinc-800/50" />
+
+                                    <NasServiceImpactPanel nasId={liveNas.id} />
                                 </div>
                             </TabPanel>
                         </div>

@@ -49,6 +49,7 @@ import { NasRegistrationModal } from '@/components/features/radius/nas/NasRegist
 import { NasImportModal } from '@/components/features/radius/nas/NasImportModal';
 import { NasControlHeader } from '@/components/features/radius/nas/NasControlHeader';
 import { NasObservabilityGrid } from '@/components/features/radius/nas/NasObservabilityGrid';
+import { getNasSlaSummary } from '@/services/nas-outage-api';
 import { NasDetailModal } from '@/components/features/radius/nas/NasDetailModal';
 import {
     DEFAULT_NAS_INVENTORY_FILTERS,
@@ -248,6 +249,20 @@ export default function NasPage() {
     }, [detailId, nasList]);
 
     const [statsState, setStatsState] = useState(() => ({ failedAuth: 0 }));
+    const [slaSummary, setSlaSummary] = useState<{
+        total_nas: number;
+        monitored_nas: number;
+        within_sla_24h: number;
+        within_sla_7d: number;
+        within_sla_30d: number;
+        breached_24h: number;
+        breached_7d: number;
+        breached_30d: number;
+        overall_uptime_24h: number;
+        overall_uptime_7d: number;
+        overall_uptime_30d: number;
+        sla_target_pct: number;
+    } | null>(null);
     const [isApiHealthy, setIsApiHealthy] = useState(true);
     const [lastSyncTime, setLastSyncTime] = useState<string>('Never');
     const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() =>
@@ -287,6 +302,15 @@ export default function NasPage() {
             setRacks(extractCollection<unknown>(racksData));
             setRooms(extractCollection<unknown>(roomsData));
         } catch { }
+    }, []);
+
+    const fetchSlaSummary = useCallback(async () => {
+        try {
+            const data = await getNasSlaSummary();
+            setSlaSummary(data);
+        } catch {
+            // SLA is non-critical; fail silently
+        }
     }, []);
 
     const fetchNas = useCallback(async (options?: { silent?: boolean }) => {
@@ -381,11 +405,12 @@ export default function NasPage() {
             await Promise.all([
                 fetchInfrastructure(),
                 fetchNas(),
-                fetchTrendData()
+                fetchTrendData(),
+                fetchSlaSummary()
             ]);
         };
         void init();
-    }, [fetchInfrastructure, fetchNas, fetchTrendData]);
+    }, [fetchInfrastructure, fetchNas, fetchTrendData, fetchSlaSummary]);
 
     // [2026-05-25] Codex
     // CHANGE  : Only accept latency updates from the ICMP-backed host.status_change event.
@@ -776,6 +801,7 @@ export default function NasPage() {
                             telemetryTrend={telemetryTrend} 
                             trafficChange={trafficChange}
                             sessionsChange={sessionsChange}
+                            slaSummary={slaSummary}
                         />
                     </section>
 

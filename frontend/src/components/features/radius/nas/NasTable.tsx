@@ -59,7 +59,8 @@ import { apiPost } from '@/lib/api-client';
 import { useToast } from '@/context/ToastContext';
 import type { NasRow } from '../nas-inventory.types';
 import {
-    formatUptime
+    formatUptime,
+    deriveSlaBadge
 } from './nas-inventory.utils';
 
 // [2026-05-19] engineer@sistem.id
@@ -585,6 +586,32 @@ export function NasTable({
                             temp === null ? "text-zinc-700" : temp > 75 ? "text-rose-400 font-bold" : temp > 55 ? "text-amber-400 font-semibold" : "text-zinc-500"
                         )}>
                             {temp !== null ? `${temp.toFixed(1)}°C` : '--'}
+                        </span>
+                    </div>
+                );
+            }
+        },
+        {
+            header: 'Outage / SLA',
+            id: 'outage_sla',
+            size: 180,
+            cell: (_n) => {
+                // Placeholder: real SLA data will come from the parent component or inline fetch.
+                // Default shows 'N/A' until outage data is loaded.
+                const slaBadge = deriveSlaBadge(null);
+                return (
+                    <div className="flex items-center gap-2 min-h-[32px]">
+                        <span className={cn(
+                            "text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border",
+                            slaBadge.color === 'success' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
+                            slaBadge.color === 'warning' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
+                            slaBadge.color === 'danger' ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' :
+                            'bg-zinc-800/40 text-zinc-500 border-zinc-800/20'
+                        )}>
+                            {slaBadge.label}
+                        </span>
+                        <span className="text-[10px] font-bold tabular-nums text-zinc-600">
+                            ---
                         </span>
                     </div>
                 );

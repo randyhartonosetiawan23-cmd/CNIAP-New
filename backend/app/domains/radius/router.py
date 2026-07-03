@@ -66,6 +66,38 @@ from app.domains.radius.schemas.radius_user import (
     RadiusUserRead,
     RadiusUserUpdate,
 )
+# [2026-07-03] OpenCode
+# CHANGE  : Added NAS Outage Audit & SLA imports.
+# REASON  : Phase 1 API endpoints for outage/SLA/service management.
+# REF     : Phase 1 — NAS Outage Audit & SLA
+from app.domains.observability.schemas.nas_outage_schema import (
+    NasOutageAcknowledgeRequest,
+    NasOutageAnnotateRequest,
+    NasOutageAnnotationRead,
+    NasOutageIncidentDetail,
+    NasOutageIncidentListResponse,
+    NasOutageIncidentRead,
+    NasOutageOpenResponse,
+    NasOutageOverrideRequest,
+    NasOutageResolveRequest,
+    NasOutageServiceImpactRead,
+    NasSlaResponse,
+    NasSlaSummaryResponse,
+    NasServiceStatusResponse,
+    ServiceCatalogCreate,
+    ServiceCatalogRead,
+    ServiceCatalogUpdate,
+    ServiceNasDependencyCreate,
+    ServiceNasDependencyRead,
+    PaginationMeta,
+)
+from app.domains.observability.services.nas_outage_service import (
+    SlaCalculator,
+    nas_outage_service,
+)
+from app.tasks.nas_outage_tasks import run_single_cycle as run_outage_detection_cycle
+
+
 from app.domains.radius.services.device_intelligence_service import (
     device_intelligence_service,
 )
@@ -2515,3 +2547,437 @@ async def list_radius_auth_logs(
         ),
         items=items,
     )
+# ═══════════════════════════════════════════════════════════════════════════════
+# NAS OUTAGE AUDIT & SLA ENDPOINTS (Phase 1)
+# ═══════════════════════════════════════════════════════════════════════════════
+# [2026-07-03] OpenCode
+# CHANGE  : Phase 1 NAS Outage Audit endpoints.
+# REASON  : Enable auditable downtime tracking, SLA calculation, service impact.
+# REF     : Phase 1 — NAS Outage Audit & SLA
+
+_sla_calculator = SlaCalculator()
+
+
+# ── Outage Incidents ─────────────────────────────────────────────────────────
+
+@router.get("/nas/{nas_id}/outages", response_model=NasOutageIncidentListResponse)
+async def list_nas_outages(
+    nas_id: int,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+) -> NasOutageIncidentListResponse:
+    """List outage incidents for a specific NAS device."""
+    from app.domains.observability.models.nas_outage_model import NasOutageIncident
+
+    count_result = await session.execute(
+        select(func.count(NasOutageIncident.id)).where(
+            NasOutageIncident.nas_id == nas_id,
+        )
+    )
+    total = count_result.scalar()
+
+    offset = (page - 1) * page_size
+    result = await session.execute(
+        select(NasOutageIncident)
+        .where(NasOutageIncident.nas_id == nas_id)
+        .order_by(NasOutageIncident.opened_at.desc())
+        .offset(offset)
+        .limit(page_size)
+    )
+    items = result.scalars().all()
+
+    return NasOutageIncidentListResponse(
+        items=[NasOutageIncidentRead.model_validate(i) for i in items],
+        pagination=PaginationMeta(
+            total=total,
+            page=page,
+            page_size=page_size,
+            total_pages=max(1, (total + page_size - 1) // page_size),
+        ),
+    )
+
+
+@router.get("/nas/{nas_id}/outages/current", response_model=NasOutageOpenResponse)
+async def get_current_nas_outage(
+    nas_id: int,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+) -> NasOutageOpenResponse:
+    """Get the current open outage (if any) for a NAS device."""
+    from app.domains.observability.models.nas_outage_model import (
+        NasOutageIncident,
+        OutageStatus,
+    )
+
+    result = await session.execute(
+        select(NasOutageIncident)
+        .where(
+            NasOutageIncident.nas_id == nas_id,
+            NasOutageIncident.status.in_([OutageStatus.OPEN, OutageStatus.ACKNOWLEDGED]),
+        )
+        .order_by(NasOutageIncident.opened_at.desc())
+        .limit(1)
+    )
+    incident = result.scalars().first()
+
+    if not incident:
+        return NasOutageOpenResponse(has_open_outage=False, outage=None)
+
+    return NasOutageOpenResponse(
+        has_open_outage=True,
+        outage=NasOutageIncidentRead.model_validate(incident),
+    )
+
+
+# ── SLA ──────────────────────────────────────────────────────────────────────
+
+@router.get("/nas/{nas_id}/sla", response_model=NasSlaResponse)
+async def get_nas_sla(
+    nas_id: int,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+) -> NasSlaResponse:
+    """Get SLA summary (24h, 7d, 30d) for a NAS device."""
+    from app.domains.radius.models import Nas
+
+    nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
+    nas = nas_result.scalars().first()
+    nasname = nas.nasname if nas else f"NAS-{nas_id}"
+
+    sla = await _sla_calculator.get_nas_sla(nas_id, nasname, session)
+    return sla
+
+
+@router.get("/nas/outages/summary", response_model=NasSlaSummaryResponse)
+async def get_nas_sla_summary(
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+) -> NasSlaSummaryResponse:
+    """Get aggregated SLA summary across all NAS devices."""
+    summary = await _sla_calculator.get_overall_summary(session)
+    return NasSlaSummaryResponse(**summary)
+
+
+# ── Service Impact ───────────────────────────────────────────────────────────
+
+@router.get("/nas/{nas_id}/service-impact", response_model=list[NasOutageServiceImpactRead])
+async def get_nas_service_impact(
+    nas_id: int,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+) -> list[NasOutageServiceImpactRead]:
+    """Get service impact records for outages on a NAS device."""
+    from app.domains.observability.models.nas_outage_model import (
+        NasOutageIncident,
+        NasOutageServiceImpact,
+        ServiceCatalog,
+    )
+
+    result = await session.execute(
+        select(NasOutageServiceImpact)
+        .join(NasOutageIncident, NasOutageServiceImpact.outage_id == NasOutageIncident.id)
+        .where(NasOutageIncident.nas_id == nas_id)
+        .order_by(NasOutageServiceImpact.started_at.desc())
+        .limit(50)
+    )
+    impacts = result.scalars().all()
+
+    enriched = []
+    for imp in impacts:
+        svc = await session.get(ServiceCatalog, imp.service_id)
+        enriched.append(NasOutageServiceImpactRead(
+            id=imp.id,
+            outage_id=imp.outage_id,
+            service_id=imp.service_id,
+            service_name=svc.name if svc else None,
+            impact_level=imp.impact_level,
+            started_at=imp.started_at,
+            ended_at=imp.ended_at,
+            duration_seconds=imp.duration_seconds,
+        ))
+
+    return enriched
+
+
+# ── Manual Actions (Acknowledge / Resolve / Override / Annotate) ────────────
+
+@router.post("/nas/outages/{outage_id}/acknowledge", response_model=NasOutageIncidentRead)
+async def acknowledge_nas_outage(
+    outage_id: int,
+    body: NasOutageAcknowledgeRequest,
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> NasOutageIncidentRead:
+    """Acknowledge an open outage incident."""
+    username = current_user.username if current_user else "admin"
+    incident = await nas_outage_service.incident_manager.acknowledge_incident(
+        outage_id, body.annotation, username, session,
+    )
+    if not incident:
+        raise HTTPException(status_code=404, detail="Outage incident not found")
+    return NasOutageIncidentRead.model_validate(incident)
+
+
+@router.post("/nas/outages/{outage_id}/resolve", response_model=NasOutageIncidentRead)
+async def resolve_nas_outage(
+    outage_id: int,
+    body: NasOutageResolveRequest,
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> NasOutageIncidentRead:
+    """Manually resolve an outage incident."""
+    username = current_user.username if current_user else "admin"
+    incident = await nas_outage_service.incident_manager.resolve_incident(
+        outage_id, body.annotation, username,
+        estimated_cause=body.estimated_cause,
+        cause_confidence=body.cause_confidence,
+        session=session,
+    )
+    if not incident:
+        raise HTTPException(status_code=404, detail="Outage incident not found")
+    return NasOutageIncidentRead.model_validate(incident)
+
+
+@router.post("/nas/outages/{outage_id}/override", response_model=NasOutageIncidentRead)
+async def override_nas_outage_field(
+    outage_id: int,
+    body: NasOutageOverrideRequest,
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> NasOutageIncidentRead:
+    """Override estimated cause or severity on an outage."""
+    username = current_user.username if current_user else "admin"
+    incident = await nas_outage_service.incident_manager.override_field(
+        outage_id, body.field, body.new_value, body.annotation, username, session,
+    )
+    if not incident:
+        raise HTTPException(status_code=404, detail="Outage incident not found")
+    return NasOutageIncidentRead.model_validate(incident)
+
+
+@router.post("/nas/outages/{outage_id}/annotate", response_model=NasOutageAnnotationRead)
+async def annotate_nas_outage(
+    outage_id: int,
+    body: NasOutageAnnotateRequest,
+    session: deps.SessionDep,
+    current_user: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> NasOutageAnnotationRead:
+    """Add a free-form annotation to an outage incident."""
+    username = current_user.username if current_user else "admin"
+    ann = await nas_outage_service.incident_manager.add_annotation(
+        outage_id, body.annotation, username, session,
+    )
+    if not ann:
+        raise HTTPException(status_code=404, detail="Outage incident not found")
+    return NasOutageAnnotationRead.model_validate(ann)
+
+
+@router.get("/nas/outages/{outage_id}/annotations", response_model=list[NasOutageAnnotationRead])
+async def list_nas_outage_annotations(
+    outage_id: int,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+) -> list[NasOutageAnnotationRead]:
+    """List all annotations for an outage incident."""
+    from app.domains.observability.models.nas_outage_model import NasOutageAnnotation
+
+    result = await session.execute(
+        select(NasOutageAnnotation)
+        .where(NasOutageAnnotation.outage_id == outage_id)
+        .order_by(NasOutageAnnotation.created_at.desc())
+    )
+    annotations = result.scalars().all()
+    return [NasOutageAnnotationRead.model_validate(a) for a in annotations]
+
+
+# ── Manual Trigger ───────────────────────────────────────────────────────────
+
+@router.post("/nas/outages/trigger-cycle")
+async def trigger_outage_detection_cycle(
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> dict:
+    """Manually trigger a single outage detection cycle."""
+    summary = await run_outage_detection_cycle()
+    return {"status": "completed", "summary": summary}
+
+
+# ── Service Catalog Management ──────────────────────────────────────────────
+
+@router.get("/services", response_model=list[ServiceCatalogRead])
+async def list_services(
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+) -> list[ServiceCatalogRead]:
+    """List all services in the service catalog."""
+    from app.domains.observability.models.nas_outage_model import ServiceCatalog
+
+    result = await session.execute(select(ServiceCatalog).order_by(ServiceCatalog.name))
+    services = result.scalars().all()
+    return [ServiceCatalogRead.model_validate(s) for s in services]
+
+
+@router.post("/services", response_model=ServiceCatalogRead, status_code=201)
+async def create_service(
+    body: ServiceCatalogCreate,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> ServiceCatalogRead:
+    """Create a new service in the service catalog."""
+    from app.domains.observability.models.nas_outage_model import ServiceCatalog
+
+    service = ServiceCatalog(**body.model_dump(exclude_unset=True))
+    session.add(service)
+    await session.commit()
+    await session.refresh(service)
+    return ServiceCatalogRead.model_validate(service)
+
+
+@router.patch("/services/{service_id}", response_model=ServiceCatalogRead)
+async def update_service(
+    service_id: int,
+    body: ServiceCatalogUpdate,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> ServiceCatalogRead:
+    """Update a service in the service catalog."""
+    from app.domains.observability.models.nas_outage_model import ServiceCatalog
+
+    service = await session.get(ServiceCatalog, service_id)
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+
+    update_data = body.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(service, key, value)
+
+    session.add(service)
+    await session.commit()
+    await session.refresh(service)
+    return ServiceCatalogRead.model_validate(service)
+
+
+@router.delete("/services/{service_id}", status_code=204)
+async def delete_service(
+    service_id: int,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> None:
+    """Delete a service from the service catalog."""
+    from app.domains.observability.models.nas_outage_model import ServiceCatalog
+
+    service = await session.get(ServiceCatalog, service_id)
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    await session.delete(service)
+    await session.commit()
+
+
+# ── Service-NAS Dependencies ─────────────────────────────────────────────────
+
+@router.post("/services/{service_id}/dependencies", response_model=ServiceNasDependencyRead, status_code=201)
+async def add_service_nas_dependency(
+    service_id: int,
+    body: ServiceNasDependencyCreate,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> ServiceNasDependencyRead:
+    """Add a NAS dependency to a service."""
+    from app.domains.observability.models.nas_outage_model import ServiceNasDependency
+
+    body.service_id = service_id
+    dep = ServiceNasDependency(**body.model_dump(exclude_unset=True))
+    session.add(dep)
+    await session.commit()
+    await session.refresh(dep)
+    return ServiceNasDependencyRead.model_validate(dep)
+
+
+@router.delete("/services/{service_id}/dependencies/{dep_id}", status_code=204)
+async def remove_service_nas_dependency(
+    service_id: int,
+    dep_id: int,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+) -> None:
+    """Remove a NAS dependency from a service."""
+    from app.domains.observability.models.nas_outage_model import ServiceNasDependency
+
+    dep = await session.get(ServiceNasDependency, dep_id)
+    if not dep or dep.service_id != service_id:
+        raise HTTPException(status_code=404, detail="Dependency not found")
+    await session.delete(dep)
+    await session.commit()
+
+
+# ── Service Status ──────────────────────────────────────────────────────────
+
+@router.get("/services/{service_id}/status", response_model=NasServiceStatusResponse)
+async def get_service_status(
+    service_id: int,
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+) -> NasServiceStatusResponse:
+    """Get current status of a service based on its NAS dependencies."""
+    status = await nas_outage_service.impact_mapper.get_service_status(service_id, session)
+    if not status:
+        raise HTTPException(status_code=404, detail="Service not found")
+    return NasServiceStatusResponse(**status)
+
+
+# ── Status Events (Debug) ───────────────────────────────────────────────────
+
+@router.get("/nas/outages/events")
+async def get_nas_status_events(
+    session: deps.SessionDep,
+    _: deps.CurrentUserDep,
+    nas_id: int = Query(None),
+    signal_source: str = Query(None),
+    limit: int = Query(100, ge=1, le=1000),
+    __: deps.PermissionChecker = Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+) -> list:
+    """Get raw status events (transition ledger) for debugging."""
+    from app.domains.observability.models.nas_outage_model import NasStatusEvent
+
+    query = select(NasStatusEvent).order_by(NasStatusEvent.observed_at.desc()).limit(limit)
+    if nas_id:
+        query = query.where(NasStatusEvent.nas_id == nas_id)
+    if signal_source:
+        query = query.where(NasStatusEvent.signal_source == signal_source)
+
+    result = await session.execute(query)
+    events = result.scalars().all()
+    return [
+        {
+            "id": e.id,
+            "nas_id": e.nas_id,
+            "signal_source": e.signal_source,
+            "previous_state": e.previous_state,
+            "new_state": e.new_state,
+            "observed_at": e.observed_at.isoformat() if e.observed_at else None,
+            "reason_code": e.reason_code,
+            "confidence": e.confidence,
+        }
+        for e in events
+    ]
+

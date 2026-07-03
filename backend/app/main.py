@@ -311,7 +311,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         except Exception as e:
             logger.exception("startup.background_services.failed", error=str(e))
 
-    # 9) [STABILITY] Pydantic 2 Model Rebuild (SQLModel Relationship Fix)
+    
+    # 8b) [NAS OUTAGE] Start periodic outage detection background task
+    # Polls Redis canonical channels for state transitions and manages incidents.
+    if not settings.is_test and not is_pytest:
+        try:
+            from app.tasks.nas_outage_tasks import start_outage_detection
+            await start_outage_detection()
+        except Exception as e:
+            logger.exception("startup.nas_outage_detection.failed", error=str(e))
+
+# 9) [STABILITY] Pydantic 2 Model Rebuild (SQLModel Relationship Fix)
     # Ensure all forward references are resolved after all modules are loaded.
     try:
         from app.domains.radius.models import Nas, NetworkEndpoint
@@ -346,6 +356,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     if _reconcile_task and not _reconcile_task.done():
         _reconcile_task.cancel()
         logger.info("shutdown.nas_session_reconcile.periodic.cancelled")
+    # [2026-07-03] OpenCode
+    # CHANGE  : Stop NAS Outage detection background task on shutdown.
+    # REASON  : Prevents stale background tasks from running after lifecycle ends.
+    # REF     : Phase 1 - NAS Outage Audit & SLA
+    try:
+        from app.tasks.nas_outage_tasks import stop_outage_detection
+        await stop_outage_detection()
+    except Exception as e:
+        logger.exception("shutdown.nas_outage_detection.failed", error=str(e))
+
+
 
 
     # [2026-06-08] Codex

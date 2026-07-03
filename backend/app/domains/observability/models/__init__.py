@@ -8,16 +8,30 @@ from .monitoring_model import (
     MetricsAggregate,
     MonitoringAlert,
 )
+from .nas_outage_model import (
+    NasOutageAnnotation,
+    NasOutageIncident,
+    NasOutageServiceImpact,
+    NasStatusEvent,
+    ServiceCatalog,
+    ServiceNasDependency,
+)
 from .notification import Notification
 
 __all__ = [
-    "AdminLoginEvent",
-    "AuditLog",
-    "AuthAttempt",
-    "DeviceMetrics",
-    "DeviceStatus",
-    "IPAccessControl",
-    "MetricsAggregate",
-    "MonitoringAlert",
-    "Notification",
+     AdminLoginEvent,
+    AuditLog,
+    AuthAttempt,
+    DeviceMetrics,
+    DeviceStatus,
+    IPAccessControl,
+    MetricsAggregate,
+    MonitoringAlert,
+    NasOutageAnnotation,
+    NasOutageIncident,
+    NasOutageServiceImpact,
+    NasStatusEvent,
+    Notification,
+    ServiceCatalog,
+    ServiceNasDependency,
 ]

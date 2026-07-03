@@ -391,3 +391,65 @@ import { readStoredJson, writeStoredJson } from '@/lib/storage';
 
 export { readStoredJson, writeStoredJson };
 
+
+
+// [2026-07-03] Phase 1: NAS Outage Audit & SLA utility functions
+// CHANGE  : Added outage/SLA formatting helpers for frontend badge/info rendering.
+// REASON  : Consistent duration formatting and semantic badge derivation across all NAS outage/SLA components.
+// IMPACT  : nas-inventory.utils.ts, NasTable, NasObservabilityGrid, NasAuditTimeline
+// REF     : docs/architecture/inter_service_contracts.md
+
+/**
+ * Format a duration in seconds to human-readable string.
+ * Examples: "2h 30m", "1d 5h", "45m 20s", "< 1m"
+ */
+export function formatDuration(seconds: number | null | undefined): string {
+    if (seconds === null || seconds === undefined || seconds < 0) return '---';
+    if (seconds === 0) return '< 1m';
+    const d = Math.floor(seconds / 86400);
+    const h = Math.floor((seconds % 86400) / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+    const parts: string[] = [];
+    if (d > 0) parts.push(`${d}d`);
+    if (h > 0) parts.push(`${h}h`);
+    if (m > 0) parts.push(`${m}m`);
+    if (s > 0 && d === 0 && h === 0) parts.push(`${s}s`);
+    return parts.join(' ') || '< 1m';
+}
+
+/**
+ * Derive color/style class for an outage status badge.
+ */
+export function deriveOutageBadge(status: string | null | undefined): { label: string; bg: string; text: string; dot: string } {
+    switch (status) {
+        case 'active':
+            return { label: 'Outage', bg: 'bg-rose-500/10', text: 'text-rose-400', dot: 'bg-rose-500 animate-pulse' };
+        case 'acknowledged':
+            return { label: 'Acknowledged', bg: 'bg-amber-500/10', text: 'text-amber-400', dot: 'bg-amber-500' };
+        case 'resolved':
+            return { label: 'Resolved', bg: 'bg-emerald-500/10', text: 'text-emerald-400', dot: 'bg-emerald-500' };
+        case 'closed':
+            return { label: 'Closed', bg: 'bg-zinc-500/10', text: 'text-zinc-400', dot: 'bg-zinc-500' };
+        default:
+            return { label: 'No Outage', bg: 'bg-zinc-800/40', text: 'text-zinc-500', dot: 'bg-zinc-600' };
+    }
+}
+
+/**
+ * Derive color/style for an SLA percentage value.
+ */
+export function deriveSlaBadge(pct: number | null | undefined, slaTarget: number = 99.9): { label: string; color: 'success' | 'warning' | 'danger' | 'neutral' } {
+    if (pct === null || pct === undefined) return { label: 'N/A', color: 'neutral' };
+    if (pct >= slaTarget) return { label: 'Met', color: 'success' };
+    if (pct >= slaTarget - 1) return { label: 'At Risk', color: 'warning' };
+    return { label: 'Violated', color: 'danger' };
+}
+
+/**
+ * Format cause estimation confidence as a percentage string.
+ */
+export function formatCauseConfidence(confidence: number | null | undefined): string {
+    if (confidence === null || confidence === undefined) return '--';
+    return `${(confidence * 100).toFixed(0)}%`;
+}

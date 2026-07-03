@@ -82,3 +82,6 @@ from app.domains.system.models import taskiq_models  # noqa: F401
 # 16. Traffic
 from app.domains.traffic.models import dns_logs  # noqa: F401
 from app.domains.traffic.models import flow_logs  # noqa: F401
+# 17. NAS Outage Audit
+from app.domains.observability.models import nas_outage_model  # noqa: F401
+

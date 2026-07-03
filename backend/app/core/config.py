@@ -838,6 +838,22 @@ class Settings(BaseSettings):
 
     # Scheduler config
     ENABLE_SCHEDULER: bool = True
+    # ======================================================================
+    # 15B. NAS OUTAGE DETECTION & AUDIT (Phase 1)
+    # ======================================================================
+
+    # [FEATURE FLAG] Master switch for NAS Outage Audit feature.
+    # When enabled, the background task polls Redis canonical channels for
+    # all monitored NAS devices, detects state transitions, and manages
+    # outage incidents with cause estimation and SLA calculation.
+    NAS_OUTAGE_AUDIT_ENABLED: bool = False
+
+    # [INTERVAL] Polling interval for Redis canonical channel detection.
+    # Controls how often the background task checks for state transitions.
+    # Minimum: 30 seconds. Lower values increase DB/Redis load.
+    NAS_OUTAGE_POLL_INTERVAL_SECONDS: int = 60
+
+
 
     # NOTE: is_dev and is_prod properties defined above at lines 127-134
 
