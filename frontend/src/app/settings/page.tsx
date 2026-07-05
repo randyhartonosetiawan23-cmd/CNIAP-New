@@ -1,3 +1,9 @@
+// [2026-07-05] [Antigravity]
+// CHANGE      : Replaced cyan theme selectors with neutral zinc, removed lucide-react icons in favor of Carbon, and used resolveNavigationRole for admin settings cards.
+// REASON      : Satisfy user requirements on page styling matching the NAS operations workspace, and ensure administrative settings are shown to all resolved admins.
+// IMPACT      : Settings page layout, styling, and RBAC visibility.
+// REF         : none
+
 "use client";
 
 import { BentoCard } from "@/components/ui/BentoCard";
@@ -10,16 +16,16 @@ import { useToast } from "@/context/ToastContext";
 import { useConfirmAction } from "@/hooks/useConfirmAction";
 import { cn } from "@/lib/utils";
 import {
-    Check,
+    Checkmark as Check,
     ChevronRight,
     Globe,
     Laptop,
     Moon,
-    Shield,
+    Security as Shield,
     Sun,
     User,
-    Settings as SettingsIcon,
-} from "lucide-react";
+    SettingsAdjust as SettingsIcon,
+} from "@carbon/icons-react";
 import { useState } from "react";
 import MfaSetupModal from "@/components/features/settings/MfaSetupModal";
 import { Button } from "@/components/ui/Button";
@@ -33,6 +39,7 @@ import {
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { useRouter } from "@/lib/next-compat";
+import { resolveNavigationRole } from "@/config/navigation";
 
 // ============================================================================
 // COMPONENTS
@@ -46,14 +53,14 @@ const ThemeSelector = () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex p-1 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] w-fit">
+            <div className="flex p-1 rounded-xl bg-zinc-950 border border-zinc-900 w-fit">
                 <Button
                     variant={mode === "dark" ? "default" : "ghost"}
                     size="sm"
                     onClick={() => setMode("dark")}
                     className={cn(
                         "rounded-lg transition-all",
-                        mode === "dark" && "shadow-lg shadow-[rgba(6,182,212,0.2)] bg-cyan-600 hover:bg-cyan-700"
+                        mode === "dark" && "bg-zinc-800 border-zinc-700 text-zinc-100 hover:bg-zinc-700 shadow-none"
                     )}
                 >
                     <Moon className="w-4 h-4 mr-2" /> Dark Mode
@@ -63,8 +70,8 @@ const ThemeSelector = () => {
                     size="sm"
                     onClick={() => setMode("light")}
                     className={cn(
-                        "rounded-lg transition-all text-slate-400 hover:text-white",
-                        mode === "light" && "shadow-lg shadow-[rgba(6,182,212,0.25)]"
+                        "rounded-lg transition-all text-zinc-400 hover:text-white",
+                        mode === "light" && "bg-zinc-800 border-zinc-700 text-zinc-100 hover:bg-zinc-700 shadow-none"
                     )}
                 >
                     <Sun className="w-4 h-4 mr-2" /> Light Mode
@@ -79,13 +86,13 @@ const ThemeSelector = () => {
                         className={cn(
                             "relative group p-4 rounded-2xl border transition-all duration-300 text-left hover:scale-[1.02]",
                             theme === t.id
-                                ? "border-[rgba(6,182,212,0.5)] ring-1 ring-[rgba(6,182,212,0.5)] shadow-lg shadow-[rgba(6,182,212,0.2)] bg-[rgba(6,182,212,0.2)]"
-                                : "border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.2)] bg-white/[0.02]"
+                                ? "border-zinc-500 ring-1 ring-zinc-500 bg-zinc-900/30"
+                                : "border-zinc-800 hover:border-zinc-700 bg-zinc-950/20"
                         )}
                     >
                         {theme === t.id && (
-                            <div className="absolute top-3 right-3 p-1 rounded-full bg-cyan-500 text-white shadow-sm">
-                                <Check className="w-3 h-3" />
+                            <div className="absolute top-3 right-3 p-1 rounded-full bg-zinc-850 border border-zinc-750 text-zinc-100 shadow-sm">
+                                <Check size={12} className="w-3 h-3" />
                             </div>
                         )}
 
@@ -97,8 +104,8 @@ const ThemeSelector = () => {
                         </div>
 
                         <div className="space-y-1">
-                            <div className="font-semibold text-sm text-slate-200">{t.name}</div>
-                            <div className="text-xs text-slate-500 truncate">{t.description}</div>
+                            <div className="font-semibold text-sm text-zinc-200">{t.name}</div>
+                            <div className="text-xs text-zinc-500 truncate">{t.description}</div>
                         </div>
                     </button>
                 ))}
@@ -116,10 +123,10 @@ const SettingRow = ({
     description?: string;
     children: React.ReactNode;
 }) => (
-    <div className="flex items-center justify-between py-4 border-b border-[rgba(255,255,255,0.05)] last:border-0 hover:bg-white/[0.02] px-2 rounded-lg transition-colors -mx-2">
+    <div className="flex items-center justify-between py-4 border-b border-zinc-900 last:border-0 hover:bg-zinc-900/10 px-2 rounded-lg transition-colors -mx-2">
         <div>
-            <p className="font-medium text-slate-200">{label}</p>
-            {description && <p className="text-sm mt-0.5 text-slate-500">{description}</p>}
+            <p className="font-medium text-zinc-200">{label}</p>
+            {description && <p className="text-sm mt-0.5 text-zinc-500">{description}</p>}
         </div>
         {children}
     </div>
@@ -136,6 +143,7 @@ export default function SettingsPage() {
     const [mfaMode, setMfaMode] = useState<"setup" | "regenerate">("setup");
     const { showError } = useToast();
     const { confirmAction } = useConfirmAction();
+    const userRole = resolveNavigationRole(user);
 
     return (
         <PageContainer className="pb-10 space-y-8">
@@ -166,13 +174,13 @@ export default function SettingsPage() {
                 <BentoCard colSpan={6} title="Account Profile" icon={User}>
                     <div className="space-y-2">
                         <SettingRow label="Username" description={user?.username || "—"}>
-                            <StatusBadge status="online" label={user?.is_superuser ? "Super Admin" : "User"} />
+                            <StatusBadge status="online" label={userRole === "admin" ? "Super Admin" : "User"} />
                         </SettingRow>
                         <SettingRow label="Email Address" description={user?.email || "—"}>
-                            <button className="text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors">Edit</button>
+                            <button className="text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors">Edit</button>
                         </SettingRow>
                         <SettingRow label="Full Name" description={user?.full_name || "—"}>
-                            <button className="text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors">Change</button>
+                            <button className="text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors">Change</button>
                         </SettingRow>
                     </div>
                 </BentoCard>
@@ -228,7 +236,7 @@ export default function SettingsPage() {
                             </SettingRow>
                         )}
                         <SettingRow label="Active Sessions" description="Manage login devices">
-                            <Button variant="link" size="sm" className="h-auto p-0 flex items-center gap-1 text-slate-400 hover:text-white">
+                            <Button variant="link" size="sm" className="h-auto p-0 flex items-center gap-1 text-zinc-400 hover:text-white">
                                 View All <ChevronRight className="w-4 h-4" />
                             </Button>
                         </SettingRow>
@@ -239,24 +247,24 @@ export default function SettingsPage() {
                 <BentoCard colSpan={12} title="Global Preferences" icon={Globe}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="space-y-4">
-                            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Language & Region</label>
+                            <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider">Language & Region</label>
                             <Select defaultValue="en">
-                                <SelectTrigger className="w-full bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)] text-slate-200">
+                                <SelectTrigger className="w-full bg-zinc-950 border-zinc-800 text-zinc-200">
                                     <SelectValue placeholder="Select language" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-slate-900 border-[rgba(255,255,255,0.1)] text-slate-200">
+                                <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
                                     <SelectItem value="en">English (US)</SelectItem>
                                     <SelectItem value="id">Bahasa Indonesia</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-4">
-                            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Timezone</label>
+                            <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider">Timezone</label>
                             <Select defaultValue="Asia/Jakarta">
-                                <SelectTrigger className="w-full bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)] text-slate-200">
+                                <SelectTrigger className="w-full bg-zinc-950 border-zinc-800 text-zinc-200">
                                     <SelectValue placeholder="Select timezone" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-slate-900 border-[rgba(255,255,255,0.1)] text-slate-200">
+                                <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
                                     <SelectItem value="Asia/Jakarta">Asia/Jakarta (GMT+7)</SelectItem>
                                     <SelectItem value="Asia/Makassar">Asia/Makassar (GMT+8)</SelectItem>
                                     <SelectItem value="Asia/Jayapura">Asia/Jayapura (GMT+9)</SelectItem>
@@ -267,12 +275,12 @@ export default function SettingsPage() {
                 </BentoCard>
 
                 {/* General Settings */}
-                {user?.is_superuser && (
+                {userRole === "admin" && (
                     <BentoCard colSpan={6} title="General Settings" icon={Globe}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="font-medium text-slate-200">Campus Information</p>
-                                <p className="text-sm text-slate-500">Name, address, contact, and branding.</p>
+                                <p className="font-medium text-zinc-200">Campus Information</p>
+                                <p className="text-sm text-zinc-500">Name, address, contact, and branding.</p>
                             </div>
                             <Button variant="outline" onClick={() => navRouter.push("/settings/general")}>
                                 Configure
@@ -281,12 +289,12 @@ export default function SettingsPage() {
                     </BentoCard>
                 )}
                 {/* System Configuration (Admin Only) */}
-                {user?.is_superuser && (
+                {userRole === "admin" && (
                     <BentoCard colSpan={6} title="System Configuration" icon={Laptop}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="font-medium text-slate-200">Core System Settings</p>
-                                <p className="text-sm text-slate-500">SMTP, Zabbix, and global configs.</p>
+                                <p className="font-medium text-zinc-200">Core System Settings</p>
+                                <p className="text-sm text-zinc-500">SMTP, Zabbix, and global configs.</p>
                             </div>
                             <Button variant="outline" onClick={() => navRouter.push("/settings/system")}>
                                 Configure
@@ -295,12 +303,12 @@ export default function SettingsPage() {
                     </BentoCard>
                 )}
                 {/* Captive Portal Editor */}
-                {user?.is_superuser && (
+                {userRole === "admin" && (
                     <BentoCard colSpan={6} title="Captive Portal" icon={Globe}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="font-medium text-slate-200">Portal Customization</p>
-                                <p className="text-sm text-slate-500">Logo, colors, terms, and auth settings.</p>
+                                <p className="font-medium text-zinc-200">Portal Customization</p>
+                                <p className="text-sm text-zinc-500">Logo, colors, terms, and auth settings.</p>
                             </div>
                             <Button variant="outline" onClick={() => navRouter.push("/settings/portal")}>
                                 Edit Portal
@@ -310,7 +318,7 @@ export default function SettingsPage() {
                 )}
             </BentoGrid>
 
-            <div className="text-center text-sm text-slate-600 pt-8 pb-4">
+            <div className="text-center text-sm text-zinc-600 pt-8 pb-4">
                 <p>CNIAP v2.0.0 • Network Intelligence & Automation for Campus at Scale</p>
             </div>
         </PageContainer>

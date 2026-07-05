@@ -38,6 +38,7 @@ import {
     useActiveSessions,
     useNasHealth
 } from "@/hooks/useRadiusData";
+import { useNasSlaSummary } from "@/hooks/useNasOutageData";
 import { useRealtime } from "@/context/RealtimeContext";
 import { type DateRange } from "@/components/ui/DateRangePicker";
 
@@ -46,6 +47,34 @@ import { type DateRange } from "@/components/ui/DateRangePicker";
 // REASON  : Resolve lint errors and align with project structure
 // IMPACT  : RADIUS Dashboard stability
 // REF     : LINT-FIX-2026
+
+function SlaCard({ label, uptime, within, total, target }: {
+    label: string;
+    uptime: number;
+    within: number;
+    total: number;
+    target: number;
+}) {
+    const met = uptime >= target;
+    const status = met ? "Met" : "Violated";
+    const statusColor = met ? "text-zinc-300" : "text-rose-400";
+
+    return (
+        <div className="rounded border border-zinc-800 bg-zinc-900/60 p-4">
+            <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-zinc-400">SLA {label}</span>
+                <span className={`text-[10px] font-bold ${statusColor}`}>{status}</span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="text-2xl font-bold tabular-nums text-zinc-100">{uptime.toFixed(2)}%</span>
+                <span className="text-[10px] text-zinc-500">target {target.toFixed(1)}%</span>
+            </div>
+            <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-500">
+                <span>{within}/{total} compliant</span>
+            </div>
+        </div>
+    );
+}
 
 export default function RadiusDashboardPage() {
     const router = useRouter();
@@ -68,6 +97,7 @@ export default function RadiusDashboardPage() {
     const { data: activeSessions, isLoading: sessionsLoading } = useActiveSessions({});
     const { data: nasHealth } = useNasHealth();
     const { pulse, clearPulse } = useRealtime();
+    const { data: slaSummary } = useNasSlaSummary();
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
@@ -263,6 +293,15 @@ export default function RadiusDashboardPage() {
                         subValue={`${lookbackDays}d Analysis`}
                     />
                 </div>
+
+                {/* SLA Compliance Summary */}
+                {slaSummary && (
+                    <div className="grid grid-cols-3 gap-4">
+                        <SlaCard label="24h" uptime={slaSummary.overall_uptime_24h} within={slaSummary.within_sla_24h} total={slaSummary.monitored_nas} target={slaSummary.sla_target_pct} />
+                        <SlaCard label="7d" uptime={slaSummary.overall_uptime_7d} within={slaSummary.within_sla_7d} total={slaSummary.monitored_nas} target={slaSummary.sla_target_pct} />
+                        <SlaCard label="30d" uptime={slaSummary.overall_uptime_30d} within={slaSummary.within_sla_30d} total={slaSummary.monitored_nas} target={slaSummary.sla_target_pct} />
+                    </div>
+                )}
 
                 {/* 5. Quick Administrative Actions */}
                 <RadiusQuickActions />

@@ -9,7 +9,7 @@
 # [Zero Trust] Network device authentication
 # ==============================================================================
 
-FROM freeradius/freeradius-server:3.2.8 AS base
+FROM freeradius/freeradius-server:3.2.10 AS base
 
 # [Security] OCI Labels for traceability
 LABEL org.opencontainers.image.title="CNIAP Enterprise - FreeRADIUS Server"

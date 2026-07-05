@@ -1,5 +1,11 @@
 "use client";
 
+// [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Reduced realtime status visual noise while preserving connectivity semantics.
+// REASON  : Header already has multiple operational controls; glowing duplicate live styling made the topbar feel placeholder-like.
+// IMPACT  : Global realtime status indicator presentation only.
+// REF     : GLOBAL-REALTIME-STATUS-POLISH-2026-07-05
+
 /**
  * RealtimeStatusDot — Minimal WebSocket connection indicator.
  *
@@ -17,7 +23,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/Tooltip";
-import { Activity, WifiOff, AlertTriangle } from "lucide-react";
+import { WifiOff, AlertTriangle } from "lucide-react";
 
 function _formatBps(bps: number): string {
     if (bps >= 1e9) return `${(bps / 1e9).toFixed(1)} Gbps`;
@@ -37,7 +43,7 @@ export function RealtimeStatusDot({
     className, 
     status: manualStatus,
     size = 'md',
-    pulse = true 
+    pulse = false 
 }: RealtimeStatusDotProps) {
     const realtime = useRealtimeDashboard();
     
@@ -51,10 +57,8 @@ export function RealtimeStatusDot({
     }[size];
 
     const containerClasses = cn(
-        "flex h-8 items-center gap-2 px-3 rounded-md border transition-all duration-300 select-none",
-        isConnected
-            ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-500 hover:bg-emerald-500/10"
-            : "border-rose-500/20 bg-rose-500/5 text-rose-500 hover:bg-rose-500/10",
+        "flex h-8 items-center gap-2 border border-border/35 bg-surface-1/35 px-3 text-zinc-400 transition-colors hover:border-border/60 hover:bg-surface-1/55 select-none",
+        isConnected ? "" : "text-rose-400",
         className,
     );
 
@@ -63,7 +67,7 @@ export function RealtimeStatusDot({
             {isConnected && pulse && (
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500" style={{ opacity: 0.6 }} />
             )}
-            <span className={cn("relative inline-flex rounded-full", sizeClasses, isConnected ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]")} />
+            <span className={cn("relative inline-flex rounded-full", sizeClasses, isConnected ? "bg-emerald-500" : "bg-rose-500")} />
         </span>
     );
 
@@ -73,10 +77,10 @@ export function RealtimeStatusDot({
             aria-label={isConnected ? "Status: online" : "Status: offline"}
         >
             {dotContent}
-            <span className="text-[10px] font-bold uppercase tracking-widest">
+            <span className="text-[10px] font-semibold">
                 {isConnected ? "Live" : "Offline"}
             </span>
-            {!manualStatus && (isConnected ? <Activity className="h-3 w-3 opacity-50" /> : <WifiOff className="h-3 w-3 opacity-50" />)}
+            {!manualStatus && !isConnected && <WifiOff className="h-3 w-3 opacity-60" />}
         </button>
     );
 
@@ -89,14 +93,14 @@ export function RealtimeStatusDot({
             <TooltipTrigger asChild>
                 {trigger}
             </TooltipTrigger>
-            <TooltipContent side="bottom" className="bg-[#111318] border-[#1f2230] p-3 text-[11px] shadow-2xl">
+            <TooltipContent side="bottom" className="border-border/50 bg-popover p-3 text-[11px] shadow-panel">
                 {isConnected ? (
                     <div className="space-y-2">
                         <div className="flex items-center justify-between gap-4">
                             <span className="font-bold uppercase tracking-wider text-emerald-500">Node Connected</span>
                             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         </div>
-                        <div className="h-px bg-[#1f2230]" />
+                        <div className="h-px bg-border/50" />
                         {flowStats ? (
                             <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                                 <span className="text-zinc-500 uppercase font-semibold text-[9px]">Flow Rate</span>

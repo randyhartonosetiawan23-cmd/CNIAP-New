@@ -11,7 +11,6 @@
 // REF     : SIDEBAR-ENTERPRISE-NOC-2026-05-25
 
 import {
-    Dashboard,
     Security,
     Network_2,
     UserMultiple,
@@ -42,7 +41,6 @@ import {
     Settings,
     Layers,
     Unlocked,
-    Notification,
     Screen,
     TaskComplete,
     Chip,
@@ -123,6 +121,48 @@ export function navItemIsActive(
     );
 }
 
+export interface NavigationUser {
+    is_superuser?: boolean;
+    role_slug?: string | null;
+    role?: string | null;
+    role_name?: string | null;
+}
+
+// 2026-07-05 / Add resolveNavigationRole helper / Map database roles/superusers correctly to navigation allowedRoles keys / Fixes missing NAS/Settings modules / none
+export function resolveNavigationRole(user: NavigationUser | null | undefined): string {
+    if (!user) return "viewer";
+    if (user.is_superuser) return "admin";
+
+    const roleSlug = user.role_slug || user.role || "";
+    if (roleSlug === "super_admin" || roleSlug === "admin") {
+        return "admin";
+    }
+    if (roleSlug === "net_ops") {
+        return "operator";
+    }
+    if (roleSlug === "helpdesk") {
+        return "operator";
+    }
+    if (roleSlug === "auditor") {
+        return "viewer";
+    }
+    if (roleSlug === "viewer") {
+        return "viewer";
+    }
+
+    const name = (user.role_name || "").toLowerCase();
+    if (name.includes("super") || name.includes("administrator") || name.includes("admin")) {
+        return "admin";
+    }
+    if (name.includes("engineer")) {
+        return "engineer";
+    }
+    if (name.includes("operator") || name.includes("operations") || name.includes("helpdesk")) {
+        return "operator";
+    }
+    return "viewer";
+}
+
 function hasAccess(item: NavItem, userRole: string): boolean {
     return item.allowedRoles.includes("*") || item.allowedRoles.includes(userRole);
 }
@@ -184,43 +224,6 @@ export function flattenNavigationCommands(sections: NavSection[]): NavigationCom
 
 export const NAVIGATION_CONFIG: NavSection[] = [
     {
-        title: "Operations",
-        items: [
-            {
-                name: "Operations Dashboard",
-                icon: Dashboard,
-                path: "/dashboard",
-                allowedRoles: ["*"],
-            },
-            {
-                name: "Live Monitoring",
-                icon: Screen,
-                path: "/monitoring",
-                allowedRoles: ["admin", "engineer", "operator"],
-            },
-            {
-                name: "Incidents & Alerts",
-                icon: Notification,
-                path: "/alerts",
-                allowedRoles: ["admin", "engineer", "operator"],
-            },
-            {
-                name: "NOC Center",
-                icon: Screen,
-                path: "/noc",
-                allowedRoles: ["admin", "engineer", "operator"],
-                children: [
-                    {
-                        name: "NOC Wallboard",
-                        icon: Screen,
-                        path: "/noc/wallboard",
-                        allowedRoles: ["admin", "engineer", "operator"],
-                    },
-                ],
-            },
-        ],
-    },
-    {
         title: "Access & Identity",
         items: [
             {
@@ -274,12 +277,6 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 name: "Asset Inventory",
                 icon: DataBase,
                 path: "/assets",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Network Map",
-                icon: Map,
-                path: "/network-map",
                 allowedRoles: ["admin", "engineer"],
             },
             {
@@ -347,12 +344,6 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 name: "Traffic Analysis",
                 icon: ChartLine,
                 path: "/traffic",
-                allowedRoles: ["admin", "engineer"],
-            },
-            {
-                name: "Router Bandwidth",
-                icon: SignalStrength,
-                path: "/monitoring/router-bandwidth",
                 allowedRoles: ["admin", "engineer"],
             },
             {

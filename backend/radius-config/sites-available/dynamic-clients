@@ -56,7 +56,7 @@ server dynamic_clients {
 		#
 		#  Check if the NAS exists in the database
 		#
-		if ("%{sql: SELECT nasname FROM nas WHERE nasname = '%{Packet-Src-IP-Address}' AND is_enabled = true AND is_deleted = false}") {
+		if ("%{sql: SELECT nasname FROM nas WHERE nasname = '%{Packet-Src-IP-Address}' AND is_deleted = false}") {
 			update control {
 				&FreeRADIUS-Client-IP-Address = "%{Packet-Src-IP-Address}"
 				&FreeRADIUS-Client-Shortname = "%{sql: SELECT shortname FROM nas WHERE nasname = '%{Packet-Src-IP-Address}'}"

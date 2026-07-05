@@ -70,6 +70,11 @@ type Config struct {
 	XDPEnabled   bool
 	XDPInterface string
 
+	// NAS Monitor settings
+	NasMonitorEnabled  bool
+	NasMonitorInterval int  // seconds
+	NasMonitorTimeout  int  // seconds
+
 	// Logging
 	LogLevel string
 
@@ -134,6 +139,11 @@ func Load() *Config {
 		// XDP
 		XDPEnabled:   getEnvBool("XDP_ENABLED", false), // Default to false for safety/compatibility
 		XDPInterface: getEnv("XDP_INTERFACE", "eth0"),
+
+		// NAS Monitor
+		NasMonitorEnabled:  getEnvBool("NAS_MONITOR_ENABLED", true),
+		NasMonitorInterval: getEnvInt("NAS_MONITOR_INTERVAL", 30),
+		NasMonitorTimeout:  getEnvInt("NAS_MONITOR_TIMEOUT", 3),
 
 		// Logging
 		LogLevel: getEnv("LOG_LEVEL", "info"),

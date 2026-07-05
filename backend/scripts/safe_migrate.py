@@ -262,77 +262,81 @@ async def ensure_hypertables() -> None:
     """
     logger.info("🔧 Checking TimescaleDB hypertables for RADIUS accounting…")
 
-    async with engine.begin() as conn:
-        # ── radacct ──────────────────────────────────────────────────────────
-        if not await _table_exists(conn, "radacct"):
-            logger.warning(
-                "⚠️  'radacct' not yet created — skipping hypertable conversion."
-            )
-        elif not await _is_hypertable(conn, "radacct"):
-            logger.info("🚀 Converting 'radacct' to hypertable…")
-            # TimescaleDB requires partition column in PK + all UNIQUE indexes.
-            await conn.execute(
-                text(
-                    "ALTER TABLE radacct"
-                    " DROP CONSTRAINT IF EXISTS radacct_pkey CASCADE;"
-                )
-            )
-            await conn.execute(
-                text(
-                    "ALTER TABLE radacct"
-                    " ADD PRIMARY KEY (radacctid, acctstarttime);"
-                )
-            )
-            await conn.execute(
-                text("DROP INDEX IF EXISTS ix_radacct_unique_session;")
-            )
-            await conn.execute(
-                text(
-                    "CREATE UNIQUE INDEX IF NOT EXISTS ix_radacct_unique_session"
-                    " ON radacct (acctuniqueid, acctstarttime);"
-                )
-            )
-            await conn.execute(
-                text(
-                    "SELECT create_hypertable("
-                    "  'radacct', 'acctstarttime', if_not_exists => TRUE"
-                    ");"
-                )
-            )
-            logger.info("✅ 'radacct' is now a hypertable.")
-        else:
-            logger.info("✅ 'radacct' is already a hypertable.")
+    try:
+      async with engine.begin() as conn:
+          # ── radacct ──────────────────────────────────────────────────────────
+          if not await _table_exists(conn, "radacct"):
+              logger.warning(
+                  "⚠️  'radacct' not yet created — skipping hypertable conversion."
+              )
+          elif not await _is_hypertable(conn, "radacct"):
+              logger.info("🚀 Converting 'radacct' to hypertable…")
+              # TimescaleDB requires partition column in PK + all UNIQUE indexes.
+              await conn.execute(
+                  text(
+                      "ALTER TABLE radacct"
+                      " DROP CONSTRAINT IF EXISTS radacct_pkey CASCADE;"
+                  )
+              )
+              await conn.execute(
+                  text(
+                      "ALTER TABLE radacct"
+                      " ADD PRIMARY KEY (radacctid, acctstarttime);"
+                  )
+              )
+              await conn.execute(
+                  text("DROP INDEX IF EXISTS ix_radacct_unique_session;")
+              )
+              await conn.execute(
+                  text(
+                      "CREATE UNIQUE INDEX IF NOT EXISTS ix_radacct_unique_session"
+                      " ON radacct (acctuniqueid, acctstarttime);"
+                  )
+              )
+              await conn.execute(
+                  text(
+                      "SELECT create_hypertable("
+                      "  'radacct', 'acctstarttime', if_not_exists => TRUE, migrate_data => TRUE"
+                      ");"
+                  )
+              )
+              logger.info("✅ 'radacct' is now a hypertable.")
+          else:
+              logger.info("✅ 'radacct' is already a hypertable.")
 
-        # ── radpostauth ───────────────────────────────────────────────────────
-        if not await _table_exists(conn, "radpostauth"):
-            logger.warning(
-                "⚠️  'radpostauth' not yet created — skipping hypertable conversion."
-            )
-        elif not await _is_hypertable(conn, "radpostauth"):
-            logger.info("🚀 Converting 'radpostauth' to hypertable…")
-            await conn.execute(
-                text(
-                    "ALTER TABLE radpostauth"
-                    " DROP CONSTRAINT IF EXISTS radpostauth_pkey CASCADE;"
-                )
-            )
-            await conn.execute(
-                text("ALTER TABLE radpostauth ADD PRIMARY KEY (id, authdate);")
-            )
-            await conn.execute(
-                text(
-                    "SELECT create_hypertable("
-                    "  'radpostauth', 'authdate', if_not_exists => TRUE"
-                    ");"
-                )
-            )
-            logger.info("✅ 'radpostauth' is now a hypertable.")
-        else:
-            logger.info("✅ 'radpostauth' is already a hypertable.")
+          # ── radpostauth ───────────────────────────────────────────────────────
+          if not await _table_exists(conn, "radpostauth"):
+              logger.warning(
+                  "⚠️  'radpostauth' not yet created — skipping hypertable conversion."
+              )
+          elif not await _is_hypertable(conn, "radpostauth"):
+              logger.info("🚀 Converting 'radpostauth' to hypertable…")
+              await conn.execute(
+                  text(
+                      "ALTER TABLE radpostauth"
+                      " DROP CONSTRAINT IF EXISTS radpostauth_pkey CASCADE;"
+                  )
+              )
+              await conn.execute(
+                  text("ALTER TABLE radpostauth ADD PRIMARY KEY (id, authdate);")
+              )
+              await conn.execute(
+                  text(
+                      "SELECT create_hypertable("
+                      "  'radpostauth', 'authdate', if_not_exists => TRUE, migrate_data => TRUE"
+                      ");"
+                  )
+              )
+              logger.info("✅ 'radpostauth' is now a hypertable.")
+          else:
+              logger.info("✅ 'radpostauth' is already a hypertable.")
 
 
-# ─────────────────────────── Main ───────────────────────────────────────────
+  # ─────────────────────────── Main ───────────────────────────────────────────
 
+
+    except Exception as exc:
+        logger.warning("Hypertable setup partially skipped: %s", exc)
 
 async def main() -> None:
     """[MAIN] Idempotent migration flow — safe for clean init & server migration.

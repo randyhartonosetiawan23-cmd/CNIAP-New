@@ -85,12 +85,8 @@ async def get_monitored_nas_ids(session: SQLModelAsyncSession) -> list[int]:
     result = await session.exec(
         select(DeviceStatus.nas_id).where(DeviceStatus.nas_id.isnot(None)).distinct()
     )
-    # .exec() returns Row objects; extract the scalar nas_id value
-    return [
-        row.nas_id if hasattr(row, "nas_id") else int(row)
-        for row in result.all()
-        if row is not None
-    ]
+    # .scalars().all() returns plain Python values, not Row tuples
+    return [int(v) for v in result.scalars().all() if v is not None]
 
 
 async def run_detection_cycle() -> dict[str, Any]:

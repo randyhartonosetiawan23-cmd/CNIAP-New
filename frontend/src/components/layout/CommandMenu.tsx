@@ -1,3 +1,9 @@
+// [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Added explicit command-menu open event for click-driven global search.
+// REASON  : Dispatching synthetic keyboard shortcuts from the header was brittle and made search feel non-functional.
+// IMPACT  : Global header search, command menu open behavior, and keyboard/mouse UX parity.
+// REF     : GLOBAL-HEADER-COMMAND-EVENT-2026-07-05
+
 // [2026-05-25] engineer@sistem.id
 // CHANGE  : Rewired command navigation to derive visible routes from NAVIGATION_CONFIG instead of a hardcoded route list.
 // REASON  : Keep sidebar and command menu as one navigation source of truth with equivalent RBAC/feature visibility.
@@ -16,6 +22,7 @@ import {
     filterNavigationSections,
     flattenNavigationCommands,
     NAVIGATION_CONFIG,
+    resolveNavigationRole,
 } from "@/config/navigation";
 import { NavIcon } from "@/components/ui/icons";
 
@@ -24,7 +31,7 @@ export function CommandMenu() {
     const router = useRouter();
     const { logout, user } = useAuth();
     const { isEnabled } = useFeatures();
-    const userRole = user?.role || user?.role_name || "admin";
+    const userRole = resolveNavigationRole(user);
 
     const navigationItems = useMemo(() => {
         const visibleSections = filterNavigationSections(
@@ -46,8 +53,13 @@ export function CommandMenu() {
                 setOpen(false);
             }
         };
+        const openCommandMenu = () => setOpen(true);
         document.addEventListener("keydown", down);
-        return () => document.removeEventListener("keydown", down);
+        document.addEventListener("cniap:open-command-menu", openCommandMenu);
+        return () => {
+            document.removeEventListener("keydown", down);
+            document.removeEventListener("cniap:open-command-menu", openCommandMenu);
+        };
     }, []);
 
     const runCommand = (command: () => void) => {

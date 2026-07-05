@@ -1,3 +1,9 @@
+// [2026-07-05] [Antigravity]
+// CHANGE      : Prepended VITE_BASE_PATH to WS url connection string.
+// REASON      : Allow routing through Traefik and Nginx proxy with correct PathPrefix.
+// IMPACT      : useWebSocket connection routing.
+// REF         : none
+
 /**
  * useWebSocket — Real-time WebSocket hook for CNIAP Dashboard
  *
@@ -106,7 +112,9 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
         const r = roomsRef.current;
         const roomsParam = r.length > 0 ? `&rooms=${encodeURIComponent(r.join(","))}` : "";
-        return `${proto}//${host}/api/v1/ws?token=${token ?? ""}${roomsParam}`;
+        const base = import.meta.env.VITE_BASE_PATH || "/cniap";
+        const cleanBase = base.replace(/\/+$/, "");
+        return `${proto}//${host}${cleanBase}/api/v1/ws?token=${token ?? ""}${roomsParam}`;
     }, []);
 
     const disconnect = useCallback(() => {

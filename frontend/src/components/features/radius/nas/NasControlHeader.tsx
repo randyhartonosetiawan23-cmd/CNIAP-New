@@ -84,45 +84,42 @@ export function NasControlHeader({
     onRefreshCadenceChange
 }: NasControlHeaderProps) {
     return (
-        <header className="sticky top-0 z-50 flex h-14 items-center justify-between border-b border-zinc-800/80 bg-zinc-950/95 px-4 shadow-[0_2px_12px_rgba(0,0,0,0.24)] backdrop-blur-sm md:px-5">
+        <header className="sticky top-0 z-50 flex h-[52px] items-center justify-between border-b border-zinc-800/50 bg-zinc-950 px-4 md:px-5">
             {/* Left: Identity & Status */}
             <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 md:w-9 md:h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded shrink-0">
-                    <IconServer size={16} className="text-zinc-400" />
+                <div className="h-9 w-9 bg-zinc-900/80 flex items-center justify-center rounded-md shrink-0">
+                    <IconServer size={16} className="text-zinc-500" />
                 </div>
-                <div className="flex flex-col justify-center min-w-0">
-                    <h1 className="text-[14px] md:text-[15px] font-bold text-zinc-200 tracking-tight leading-tight truncate">
+                <div className="flex flex-col min-w-0">
+                    <h1 className="text-[14px] font-semibold text-zinc-200 tracking-tight leading-none truncate">
                         NAS Inventory
                     </h1>
-                    <div className="hidden sm:flex items-center gap-2 mt-0.5 rounded border border-zinc-800/60 bg-zinc-900/40 px-2 py-1">
-                        <span className="text-[10px] text-zinc-500 font-medium tracking-tight truncate">
+                    <div className="hidden sm:flex items-center gap-2.5 mt-1">
+                        <span className="text-[10px] text-zinc-500 font-medium truncate">
                             RADIUS access nodes and telemetry registry
                         </span>
-                        <span className="text-zinc-800 font-bold text-[8px]">/</span>
+                        <span className="text-zinc-700/60 text-[9px] mx-0.5">|</span>
                         <div className="flex items-center gap-1.5">
                             <span className={cn(
-                                "w-1.5 h-1.5 rounded-full transition-colors duration-300",
+                                "w-1.5 h-1.5 rounded-full",
                                 isApiHealthy ? "bg-emerald-500" : "bg-rose-500"
                             )} />
-                            <span className="text-[9px] text-zinc-400 font-semibold tracking-tight">
+                            <span className="text-[10px] text-zinc-400 font-medium">
                                 {isApiHealthy ? 'API active' : 'API offline'}
                             </span>
                         </div>
-                        <span className="text-zinc-800 font-bold text-[8px]">/</span>
-                        <div className="flex items-center gap-1">
-                            <span className="text-[8px] text-zinc-500 font-bold tracking-tighter uppercase">UI</span>
-                            <span className="text-[9px] text-zinc-100 font-mono font-bold tracking-tight">{lastSyncTime}</span>
-                        </div>
+                        <span className="text-zinc-700/60 text-[9px] mx-0.5">|</span>
+                        <span className="text-[10px] text-zinc-400 font-mono tabular-nums">{lastSyncTime}</span>
                     </div>
                 </div>
             </div>
 
             {/* Right: Utility Actions */}
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
                 <button 
                     type="button"
                     onClick={onRefresh}
-                    className="inline-flex h-8 w-8 items-center justify-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 text-[11px] font-medium text-zinc-500 transition-colors hover:border-zinc-600 hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 sm:w-auto sm:px-2.5"
+                    className="inline-flex h-8 w-8 items-center justify-center gap-1.5 rounded bg-zinc-900 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 sm:w-auto sm:px-2.5"
                     title="Refresh NAS registry"
                     aria-label="Refresh NAS registry"
                 >
@@ -136,15 +133,15 @@ export function NasControlHeader({
                         onValueChange={(val) => onRefreshCadenceChange?.(val as '30' | '45' | '60')}
                     >
                         <SelectTrigger 
-                            className="h-8 w-auto min-w-[70px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold px-2 rounded focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer justify-between gap-1.5"
+                            className="h-8 w-auto min-w-[60px] bg-zinc-900 hover:bg-zinc-800 text-zinc-400 text-[11px] font-medium px-2 rounded transition-colors cursor-pointer justify-between gap-1.5"
                             title="UI refresh cadence"
                         >
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-zinc-950 border border-zinc-800 rounded min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-2xl">
-                            <SelectItem value="30" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">30s UI</SelectItem>
-                            <SelectItem value="45" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">45s UI</SelectItem>
-                            <SelectItem value="60" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">60s UI</SelectItem>
+                            <SelectItem value="30" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">30s</SelectItem>
+                            <SelectItem value="45" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">45s</SelectItem>
+                            <SelectItem value="60" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">60s</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -152,7 +149,7 @@ export function NasControlHeader({
                 <button 
                     type="button"
                     onClick={onExport}
-                    className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-500 transition-colors hover:border-zinc-600 hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
+                    className="hidden sm:inline-flex h-[30px] items-center gap-1.5 rounded bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
                     title="Export registry"
                     aria-label="Export registry"
                 >
@@ -163,7 +160,7 @@ export function NasControlHeader({
                 <button 
                     type="button"
                     onClick={onBatchImport}
-                    className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded border border-zinc-700/50 bg-zinc-800 px-2.5 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
+                    className="hidden sm:inline-flex h-[30px] items-center gap-1.5 rounded bg-zinc-800 px-2.5 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
                     title="Batch import NAS"
                     aria-label="Batch import NAS"
                 >
@@ -174,7 +171,7 @@ export function NasControlHeader({
                 <button 
                     type="button"
                     onClick={onAddNas}
-                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded bg-zinc-200 px-2.5 text-[11px] font-bold text-zinc-950 transition-colors hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 md:px-3"
+                    className="inline-flex h-[30px] items-center gap-1.5 whitespace-nowrap rounded bg-zinc-200 px-2.5 text-[11px] font-semibold text-zinc-950 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 md:px-3"
                 >
                     <Plus size={15} />
                     <span>Add NAS</span>

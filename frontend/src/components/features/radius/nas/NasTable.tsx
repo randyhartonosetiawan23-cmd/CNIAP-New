@@ -1,3 +1,9 @@
+// [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replaced loose NAS SLA table types with explicit response/period contracts.
+// REASON  : Preserve per-row SLA rendering while satisfying zero-warning TypeScript/ESLint standards.
+// IMPACT  : NasTable SLA column typing and unused aggregate SLA prop removal.
+// REF     : NAS-SLA-TYPE-SAFETY-2026-07-05
+
 // [2026-05-24] Antigravity
 // CHANGE  : Merged Telemetry and Status columns into a single "Status & Telemetry" column, separated tooltips per badge, and fixed layout wrapping.
 // REASON  : User wanted individual tooltips on each sub-badge, and preventing telemetry badges wrapping to ensure a neat NOC table grid.
@@ -57,6 +63,7 @@ import {
 import { cn, formatMacAddress } from '@/lib/utils';
 import { apiPost } from '@/lib/api-client';
 import { useToast } from '@/context/ToastContext';
+import type { NasSlaPeriodSummary, NasSlaResponse } from '@/types';
 import type { NasRow } from '../nas-inventory.types';
 import {
     formatUptime,
@@ -108,6 +115,7 @@ interface NasTableProps {
     hasActiveFilters?: boolean;
     onClearFilters?: () => void;
     onRefresh?: () => void;
+    nasSlaMap?: Map<number, NasSlaResponse>;
 }
 
 export function NasTable({
@@ -124,7 +132,8 @@ export function NasTable({
     onAddNas,
     hasActiveFilters,
     onClearFilters,
-    onRefresh
+    onRefresh,
+    nasSlaMap = new Map()
 }: NasTableProps): React.ReactElement {
 
 
@@ -199,7 +208,7 @@ export function NasTable({
             header: 'Identity',
             accessorKey: 'shortname',
             sortable: true,
-            size: 240,
+            size: 320,
             className: 'w-full',
             // [2026-06-01] Codex
             // CHANGE  : Polished the NAS identity cell with clearer name/IP hierarchy and a more readable hover target.
@@ -214,7 +223,7 @@ export function NasTable({
                     className="group/id flex w-full min-w-0 items-center gap-2 rounded-[2px] py-1.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-blue-500/40"
                 >
                     <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-blue-300">
+                        <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-blue-300" title={n.shortname || n.nasname}>
                             {n.shortname || n.nasname}
                         </span>
                         <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
@@ -595,10 +604,17 @@ export function NasTable({
             header: 'Outage / SLA',
             id: 'outage_sla',
             size: 180,
-            cell: (_n) => {
-                // Placeholder: real SLA data will come from the parent component or inline fetch.
-                // Default shows 'N/A' until outage data is loaded.
-                const slaBadge = deriveSlaBadge(null);
+            cell: (n) => {
+                // [2026-07-04] OpenCode
+                // CHANGE  : Read per-NAS SLA from nasSlaMap instead of the aggregate summary.
+                // REASON  : The aggregate summary applies the same uptime to every row.
+                // IMPACT  : Each row now shows its own 24h uptime and SLA badge.
+                // REF     : NAS-PER-ROW-SLA-FIX
+                const slaData = nasSlaMap.get(n.id);
+                const period24h = slaData?.periods?.find((p: NasSlaPeriodSummary) => p.period_label === '24h');
+                const uptime24h = period24h?.uptime_percentage ?? null;
+                const slaTarget = slaData?.sla_target_pct ?? 99.9;
+                const slaBadge = deriveSlaBadge(uptime24h, slaTarget);
                 return (
                     <div className="flex items-center gap-2 min-h-[32px]">
                         <span className={cn(
@@ -611,13 +627,13 @@ export function NasTable({
                             {slaBadge.label}
                         </span>
                         <span className="text-[10px] font-bold tabular-nums text-zinc-600">
-                            ---
+                            {uptime24h !== null ? `${uptime24h.toFixed(2)}% 24h` : '---'}
                         </span>
                     </div>
                 );
             }
         }
-    ], [siteNameById, onAnalytics, rowTrafficById]);
+    ], [siteNameById, onAnalytics, rowTrafficById, nasSlaMap]);
 
     return (
         <div className="relative bg-[#0c0c0e]">

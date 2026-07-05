@@ -1,8 +1,15 @@
+// [2026-07-05] randyhartonosetiawan23@mhs.politala.ac.id
+// CHANGE  : Integrated auto-refresh toggle into a single interactive pill and cleaned up clock layout.
+// REASON  : Match the UI design in the provided dashboard screenshot and eliminate layout noise.
+// IMPACT  : TimeRangeSelector presentation and control.
+// REF     : none
+
 'use client';
 
 import { motion } from 'framer-motion';
 import { Calendar, ChevronDown, Clock, RefreshCw, X } from 'lucide-react';
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 // =============================================================================
 // TIME RANGE OPTIONS (Enterprise standard)
@@ -157,10 +164,10 @@ export function TimeRangeSelector() {
             <div className="relative">
                 <button
                     onClick={() => setIsOpen(!isOpen)}
-                    className="flex h-8 items-center gap-2 px-3 bg-[#0a0b0e] hover:bg-[#161922] border border-[#1f2230] hover:border-zinc-700 rounded-md text-[11px] text-zinc-300 transition-all min-w-35 justify-between select-none"
+                    className="flex h-8 min-w-35 items-center justify-between gap-2 border border-border/35 bg-surface-1/35 px-3 text-[11px] text-zinc-300 transition-colors hover:border-border/60 hover:bg-surface-1/55 select-none"
                 >
                     <div className="flex items-center gap-2 overflow-hidden">
-                        <Calendar className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                        <Calendar className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                         <span className="font-semibold tracking-tight truncate">{getTimeRangeLabel()}</span>
                     </div>
                     <ChevronDown className={`w-3 h-3 transition-transform shrink-0 text-zinc-500 ${isOpen ? 'rotate-180' : ''}`} />
@@ -174,7 +181,7 @@ export function TimeRangeSelector() {
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -4 }}
                             transition={{ duration: 0.15 }}
-                            className="absolute right-0 mt-1 w-48 bg-[#111318] border border-[#1f2230] rounded-md shadow-2xl z-50 overflow-hidden py-1"
+                            className="absolute right-0 mt-1 w-48 rounded-md border border-border/50 bg-popover shadow-panel z-50 overflow-hidden py-1"
                         >
                             {TIME_RANGE_OPTIONS.map((option) => (
                                 <button
@@ -195,8 +202,8 @@ export function TimeRangeSelector() {
                                         }
                                     }}
                                     className={`w-full px-4 py-2 text-left text-[11px] flex items-center justify-between transition-colors ${timeRange === option.value
-                                        ? 'bg-blue-600/10 text-blue-400'
-                                        : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
+                                        ? 'bg-primary/10 text-primary'
+                                        : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground'
                                         }`}
                                 >
                                     <span className="font-medium">{option.label}</span>
@@ -212,7 +219,7 @@ export function TimeRangeSelector() {
             <button
                 onClick={refresh}
                 disabled={isRefreshing}
-                className="flex h-8 w-8 items-center justify-center bg-[#0a0b0e] hover:bg-[#161922] border border-[#1f2230] hover:border-zinc-700 rounded-md text-zinc-500 hover:text-zinc-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex h-8 w-8 items-center justify-center border border-border/35 bg-surface-1/35 text-zinc-500 transition-colors hover:border-border/60 hover:bg-surface-1/55 hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
                 title="Refresh data"
             >
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -226,7 +233,7 @@ export function TimeRangeSelector() {
                         initial={{ opacity: 0, scale: 0.98, y: 10 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.98, y: 10 }}
-                        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[70] w-80 bg-[#111318] border border-[#1f2230] rounded-lg shadow-2xl p-4"
+                        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[70] w-80 rounded-lg border border-border/50 bg-popover shadow-panel p-4"
                     >
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-xs font-bold uppercase tracking-[0.1em] text-zinc-400">Custom Range</h3>
@@ -242,7 +249,7 @@ export function TimeRangeSelector() {
                                     type="datetime-local"
                                     value={tempStart}
                                     onChange={(e) => setTempStart(e.target.value)}
-                                    className="w-full bg-[#0a0b0e] border border-[#1f2230] rounded px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-blue-500/50 transition-colors [color-scheme:dark]"
+                                    className="w-full rounded border border-border/60 bg-surface-1 px-3 py-2 text-xs text-foreground focus:outline-none focus:border-primary/50 transition-colors [color-scheme:dark]"
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -251,20 +258,20 @@ export function TimeRangeSelector() {
                                     type="datetime-local"
                                     value={tempEnd}
                                     onChange={(e) => setTempEnd(e.target.value)}
-                                    className="w-full bg-[#0a0b0e] border border-[#1f2230] rounded px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-blue-500/50 transition-colors [color-scheme:dark]"
+                                    className="w-full rounded border border-border/60 bg-surface-1 px-3 py-2 text-xs text-foreground focus:outline-none focus:border-primary/50 transition-colors [color-scheme:dark]"
                                 />
                             </div>
 
                             <div className="pt-2 flex gap-2">
                                 <button
                                     onClick={() => setShowCustomPicker(false)}
-                                    className="flex-1 h-8 bg-[#1f2230] hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded text-xs font-semibold transition-colors"
+                                    className="flex-1 h-8 rounded bg-secondary text-secondary-foreground transition-colors hover:bg-surface-highlight"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleCustomApply}
-                                    className="flex-1 h-8 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-bold transition-all shadow-lg shadow-blue-600/10"
+                                    className="flex-1 h-8 rounded bg-primary text-primary-foreground text-xs font-bold transition-all shadow-lg shadow-primary/10 hover:bg-primary/90"
                                 >
                                     Apply Range
                                 </button>
@@ -274,31 +281,32 @@ export function TimeRangeSelector() {
                 </>
             )}
 
-            {/* Last Updated & Info */}
-            <div className="hidden lg:flex items-center gap-1.5 text-[10px] text-zinc-600 ml-1 select-none">
-                <Clock className="w-3 h-3" />
-                <span className="font-medium uppercase tracking-tight">{formatLastUpdated()}</span>
-                
-                <div className="w-px h-3 bg-[#1f2230] mx-1" />
-
-                {autoRefresh && (
-                    <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/5 border border-emerald-500/10 text-emerald-500">
-                        <span className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="font-bold uppercase tracking-wider text-[9px]">Auto</span>
-                    </div>
-                )}
+            {/* Last Updated Timer */}
+            <div className="hidden lg:flex items-center gap-1.5 text-[10px] text-zinc-500 select-none">
+                <Clock className="w-3 h-3 text-zinc-600 shrink-0" />
+                <span className="font-semibold uppercase tracking-wider">{formatLastUpdated()}</span>
             </div>
 
-            {/* Auto Refresh Toggle */}
+            <div className="hidden lg:block w-px h-3 bg-border/50 mx-1.5" />
+
+            {/* Auto Refresh Status/Toggle */}
             <button
                 onClick={() => setAutoRefresh(!autoRefresh)}
-                className={`hidden lg:flex h-6 items-center px-2 rounded text-[9px] font-bold uppercase tracking-widest transition-all ml-1 ${autoRefresh
-                    ? 'text-emerald-500 hover:text-emerald-400'
-                    : 'text-zinc-600 hover:text-zinc-400'
-                    }`}
+                className={cn(
+                    "hidden h-8 items-center gap-1.5 border px-3 text-[10px] font-semibold transition-colors select-none lg:flex",
+                    autoRefresh
+                        ? "border-border/35 bg-surface-1/35 text-zinc-300 hover:border-border/60 hover:bg-surface-1/55"
+                        : "border-border/30 bg-transparent text-zinc-500 hover:border-border/60 hover:text-zinc-300"
+                )}
                 title={autoRefresh ? 'Disable auto-refresh' : 'Enable auto-refresh (30s)'}
             >
-                {autoRefresh ? 'On' : 'Off'}
+                <span className={cn(
+                    "w-1.5 h-1.5 rounded-full shrink-0",
+                    autoRefresh 
+                        ? "bg-emerald-500" 
+                        : "bg-zinc-600"
+                )} />
+                <span>Auto {autoRefresh ? 'on' : 'off'}</span>
             </button>
         </div>
     );

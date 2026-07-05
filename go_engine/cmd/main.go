@@ -53,6 +53,8 @@ import (
 	// "github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/deployer"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/queue"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/sentinel"
+	"github.com/nats-io/nats.go"
+	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/nasmonitor"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/topology"
 
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/utils/startup"
@@ -356,6 +358,26 @@ func main() {
 			}
 		}()
 		slog.Info("Network Sentinel: Proactive security guards active", "interface", cfg.XDPInterface)
+	}
+
+	// ==================================================================
+	// START NAS HEALTH MONITOR (Phase 2 Push Events)
+	// ==================================================================
+	if cfg.NasMonitorEnabled {
+		monCfg := nasmonitor.DefaultConfig()
+		monCfg.PingInterval = time.Duration(cfg.NasMonitorInterval) * time.Second
+		monCfg.PingTimeout = time.Duration(cfg.NasMonitorTimeout) * time.Second
+
+		var natsConn *nats.Conn
+		if natsPublisher != nil {
+			natsConn = natsPublisher.GetConn()
+		}
+
+		nasMon := nasmonitor.New(monCfg, cacheClient.GetRedis(), natsConn, logger.WithGroup("nasmonitor"))
+		go func() {
+			slog.Info("NAS Health Monitor starting", "interval", monCfg.PingInterval)
+			nasMon.Start(ctx)
+		}()
 	}
 
 	// XDP handlers registered via registerHandlers() below

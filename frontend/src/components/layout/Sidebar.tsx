@@ -23,7 +23,7 @@ import { SidebarItem } from "./SidebarItem";
 import { Button } from "@/components/ui/Button";
 import { NavIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import { filterNavigationSections, NAVIGATION_CONFIG } from "@/config/navigation";
+import { filterNavigationSections, NAVIGATION_CONFIG, resolveNavigationRole } from "@/config/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Sidebar() {
@@ -33,7 +33,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const collapsed = isSidebarCollapsed && !isMobile;
-  const userRole = user?.role || user?.role_name || "admin";
+  const userRole = resolveNavigationRole(user);
 
   const visibleSections = useMemo(
     () => filterNavigationSections(

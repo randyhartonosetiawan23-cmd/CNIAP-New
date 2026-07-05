@@ -58,7 +58,7 @@ class NatsManager:
                 self.js = self.nc.jetstream()
                 await self.ensure_stream(
                     "TELEMETRY",
-                    ["telemetry.>"],
+                    ["telemetry.>", "nas.status_changed.v1"],
                     max_age=24 * 60 * 60,
                     max_bytes=512 * 1024 * 1024,
                 )
@@ -89,9 +89,30 @@ class NatsManager:
         max_age: float | None = None,
         max_bytes: int | None = None,
     ) -> None:
-        """Create a JetStream stream if it does not exist."""
+        """Create a JetStream stream if it does not exist, or merge subjects."""
         if not self.js:
             return
+
+        try:
+            info = await self.js.stream_info(name)
+            # Merge new subjects with existing ones (never lose subjects)
+            existing = info.config.subjects or []
+            merged = list(set(existing + subjects))
+            if set(merged) != set(existing):
+                config = StreamConfig(
+                    name=name,
+                    subjects=merged,
+                    retention=info.config.retention,
+                    storage=info.config.storage,
+                    max_age=max_age or info.config.max_age,
+                    max_bytes=max_bytes or info.config.max_bytes,
+                )
+                await self.js.update_stream(config)
+                logger.info("nats.stream.subjects_merged", stream=name, subjects=merged)
+            return
+        except Exception:
+            pass
+
         config = StreamConfig(
             name=name,
             subjects=subjects,
@@ -101,16 +122,10 @@ class NatsManager:
             max_bytes=max_bytes,
         )
         try:
-            await self.js.stream_info(name)
-        except Exception:
             await self.js.add_stream(config)
             logger.info("nats.stream.created", stream=name, subjects=subjects)
-            return
-
-        try:
-            await self.js.update_stream(config)
         except Exception as exc:
-            logger.warning("nats.stream.update_failed", stream=name, error=str(exc))
+            logger.warning("nats.stream.create_failed", stream=name, error=str(exc))
 
     async def publish(self, subject: str, data: bytes) -> None:
         """Publish message to a NATS subject (Core NATS)."""

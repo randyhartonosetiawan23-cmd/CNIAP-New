@@ -45,8 +45,13 @@ from app.domains.radius.schemas.nas import (
     NasRead,
     NasUpdate,
 )
+# [2026-07-05] Antigravity
+# CHANGE  : Alias PaginationMeta from radius_logs to RadiusPaginationMeta to avoid import shadowing.
+# REASON  : The subsequent import from nas_outage_schema shadows PaginationMeta, causing validation errors.
+# IMPACT  : Radius accounting/auth log endpoints and outage incident listing.
+# REF     : PAGINATION-META-SHADOWING-FIX
 from app.domains.radius.schemas.radius_logs import (
-    PaginationMeta,
+    PaginationMeta as RadiusPaginationMeta,
     RadiusAccountingListResponse,
     RadiusAuthLogListResponse,
 )
@@ -89,7 +94,7 @@ from app.domains.observability.schemas.nas_outage_schema import (
     ServiceCatalogUpdate,
     ServiceNasDependencyCreate,
     ServiceNasDependencyRead,
-    PaginationMeta,
+    PaginationMeta as ObservabilityPaginationMeta,
 )
 from app.domains.observability.services.nas_outage_service import (
     SlaCalculator,
@@ -2499,7 +2504,7 @@ async def list_radius_accounting(
     )
 
     return RadiusAccountingListResponse(
-        meta=PaginationMeta(
+        meta=RadiusPaginationMeta(
             total=total,
             limit=limit,
             offset=offset,
@@ -2538,7 +2543,7 @@ async def list_radius_auth_logs(
     )
 
     return RadiusAuthLogListResponse(
-        meta=PaginationMeta(
+        meta=RadiusPaginationMeta(
             total=total,
             limit=limit,
             offset=offset,
@@ -2591,7 +2596,7 @@ async def list_nas_outages(
 
     return NasOutageIncidentListResponse(
         items=[NasOutageIncidentRead.model_validate(i) for i in items],
-        pagination=PaginationMeta(
+        pagination=ObservabilityPaginationMeta(
             total=total,
             page=page,
             page_size=page_size,

@@ -84,6 +84,11 @@ func (p *NatsPublisher) Publish(ctx context.Context, subject string, messageType
 	return nil
 }
 
+// GetConn returns the underlying NATS connection for direct access.
+func (p *NatsPublisher) GetConn() *nats.Conn {
+	return p.nc
+}
+
 // Close closes the NATS connection
 func (p *NatsPublisher) Close() {
 	if p.nc != nil {

@@ -296,6 +296,36 @@ class AdminUser(SQLModel, VersionedModelMixin, table=True):
         """
         return self.admin_role == AdminRole.SUPER_ADMIN
 
+    # 2026-07-05 / Add role_slug and role_name properties / Ensure proper propagation of role metadata to frontend / Prevents missing administration modules (NAS, Settings) / none
+    @property
+    def role_slug(self) -> str | None:
+        """Get role slug dynamically for serialization."""
+        if self.is_superuser:
+            return "super_admin"
+        if self.role_obj:
+            return self.role_obj.slug
+        return None
+
+    @property
+    def role_name(self) -> str | None:
+        """Get role display name dynamically for serialization."""
+        if self.is_superuser:
+            return "Super Administrator"
+        if self.role_obj:
+            return self.role_obj.name
+        return None
+
+    # 2026-07-05 / Add permissions property / Expose list of effective user permissions to Pydantic serialization / Enables frontend to disable/hide options dynamically and accurately / none
+    @property
+    def permissions(self) -> list[str]:
+        """Get effective permission list for this user."""
+        if self.is_superuser:
+            from app.domains.identity.models.auth_types_model import Permission
+            return [p.value for p in Permission]
+        if self.role_obj and self.role_obj.permissions:
+            return self.role_obj.permissions
+        return []
+
     def has_perm(self, permission: str) -> bool:
         """Check if user has specific permission (via Role).
         """

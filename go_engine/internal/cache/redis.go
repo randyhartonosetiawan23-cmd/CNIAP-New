@@ -255,6 +255,11 @@ func (c *Client) HSet(key string, values map[string]any) error {
 	return nil
 }
 
+// GetRedis returns the underlying redis.Client for direct access.
+func (c *Client) GetRedis() *redis.Client {
+	return c.rdb
+}
+
 // HGetAll retrieves all fields and values from a Redis hash
 func (c *Client) HGetAll(key string) (map[string]string, error) {
 	result, err := c.rdb.HGetAll(c.ctx, key).Result()

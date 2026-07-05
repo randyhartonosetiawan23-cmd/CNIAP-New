@@ -44,7 +44,6 @@ const IpamPage = lazy(() => import("@/app/ipam/page"));
 const IpamSubnetsIdPage = lazy(() => import("@/app/ipam/subnets/[id]/page"));
 const IpamSubnetsNewPage = lazy(() => import("@/app/ipam/subnets/new/page"));
 const MonitoringPage = lazy(() => import("@/app/monitoring/page"));
-const MonitoringRouterbandwidthPage = lazy(() => import("@/app/monitoring/router-bandwidth/page"));
 const NetworkmapPage = lazy(() => import("@/app/network-map/page"));
 const NocPage = lazy(() => import("@/app/noc/page"));
 const NocWallboardPage = lazy(() => import("@/app/noc/wallboard/page"));
@@ -118,9 +117,7 @@ export function AppRoutes() {
           <Route path="ipam" element={<IpamPage />} />
           <Route path="ipam/subnets/new" element={<IpamSubnetsNewPage />} />
           <Route path="ipam/subnets/:id" element={<IpamSubnetsIdPage />} />
-          <Route path="monitoring" element={<MonitoringPage />} />
-          <Route path="monitoring/router-bandwidth" element={<MonitoringRouterbandwidthPage />} />
-          <Route path="network-map" element={<NetworkmapPage />} />
+          <Route path="monitoring" element={<MonitoringPage />} />          <Route path="network-map" element={<NetworkmapPage />} />
           <Route path="noc" element={<NocPage />} />
           <Route path="noc/wallboard" element={<NocWallboardPage />} />
           <Route path="policy" element={<PolicyPage />} />

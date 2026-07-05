@@ -132,6 +132,20 @@ class BackgroundServiceManager:
                     error=str(e),
                 )
 
+            # 9. Start NAS Status Change Consumer (nas.status_changed.v1 - Phase 2 push)
+            try:
+                from app.domains.observability.services.nas_status_consumer import (
+                    nas_status_consumer,
+                )
+
+                await nas_status_consumer.start()
+                logger.info("background_services.nas_status_consumer.started")
+            except Exception as e:
+                logger.exception(
+                    "background_services.nas_status_consumer.failed",
+                    error=str(e),
+                )
+
             self._started = True
 
     async def stop_all(self) -> None:
@@ -207,7 +221,20 @@ class BackgroundServiceManager:
                         error=str(e),
                     )
 
-            # 8. Stop NATS Telemetry Consumer
+            # 8. Stop NAS Status Change Consumer
+            try:
+                from app.domains.observability.services.nas_status_consumer import (
+                    nas_status_consumer,
+                )
+                await nas_status_consumer.stop()
+                logger.info("background_services.nas_status_consumer.stopped")
+            except Exception as e:
+                logger.exception(
+                    "background_services.nas_status_consumer.stop_failed",
+                    error=str(e),
+                )
+
+            # 9. Stop NATS Telemetry Consumer
             try:
                 from app.domains.observability.services.nats_telemetry_consumer import (
                     nats_telemetry_consumer,

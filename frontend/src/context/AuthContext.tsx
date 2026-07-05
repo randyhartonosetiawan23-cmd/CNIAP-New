@@ -37,6 +37,8 @@ export interface User {
   department?: string;
   role_name?: string;
   role?: string;
+  role_slug?: string;
+  permissions?: string[];
   avatar_url?: string;
   mfa_enabled?: boolean;
   require_password_change?: boolean;
@@ -235,9 +237,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const cleanPath = redirectPath.startsWith("/cniap")
         ? redirectPath.substring(6)
         : (redirectPath.startsWith("/") ? redirectPath : `/${redirectPath}`);
-      router.push(cleanPath || "/dashboard");
+      router.push(cleanPath || "/radius");
     } else {
-      router.push("/dashboard");
+      router.push("/radius");
     }
   }, [router]);
 
@@ -289,9 +291,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const cleanPath = redirectPath.startsWith("/cniap")
         ? redirectPath.substring(6)
         : (redirectPath.startsWith("/") ? redirectPath : `/${redirectPath}`);
-      router.push(cleanPath || "/dashboard");
+      router.push(cleanPath || "/radius");
     } else {
-      router.push("/dashboard");
+      router.push("/radius");
     }
   }, [pendingCredentials, mfaChallenge, router]);
 

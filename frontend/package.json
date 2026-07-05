@@ -9,16 +9,13 @@
     "safari >= 13",
     "edge >= 80"
   ],
-    "scripts": {
-        "dev": "vite",
-        "build": "vite build",
-        "build:node20": "bash -lc 'unset npm_config_prefix && source ~/.nvm/nvm.sh && nvm use 20.20.0 >/dev/null && npm run build'",
-        "preview": "vite preview",
-        "lint": "eslint",
-        "type-check": "tsc --noEmit",
-        "type-check:node20": "bash -lc 'unset npm_config_prefix && source ~/.nvm/nvm.sh && nvm use 20.20.0 >/dev/null && npm run type-check'",
-        "test:unit": "vitest run",
-        "test:unit:node20": "bash -lc 'unset npm_config_prefix && source ~/.nvm/nvm.sh && nvm use 20.20.0 >/dev/null && npm run test:unit --'",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint",
+    "type-check": "tsc --noEmit",
+    "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:unit:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
@@ -115,5 +112,6 @@
     "echarts-gl": {
       "echarts": "$echarts"
     }
-  }
+  },
+  "packageManager": "pnpm@10.28.0"
 }

@@ -1,3 +1,9 @@
+// [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Tightened per-NAS SLA map typing and removed unsafe response unwrapping.
+// REASON  : Frontend lint requires zero explicit any while preserving per-row SLA accuracy.
+// IMPACT  : NasPage SLA query typing and NasTable prop contract.
+// REF     : NAS-SLA-TYPE-SAFETY-2026-07-05
+
 // [2026-05-17] engineer@sistem.id
 // CHANGE  : Symmetrized margins of the metrics panel and cleaned up redundant borders.
 // REASON  : Satisfy user request ("gap antara metric ke table iut sama besar nya dengan mteric ke header") to ensure balanced vertical spacing.
@@ -38,6 +44,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo, startTransition } from 'react';
+import { useQueries } from '@tanstack/react-query';
 import { Filter as FilterIcon, Search as SearchIcon } from '@carbon/icons-react';
 import { useRouter, useSearchParams } from '@/lib/next-compat';
 import { apiFetch } from '@/lib/api-client';
@@ -49,7 +56,6 @@ import { NasRegistrationModal } from '@/components/features/radius/nas/NasRegist
 import { NasImportModal } from '@/components/features/radius/nas/NasImportModal';
 import { NasControlHeader } from '@/components/features/radius/nas/NasControlHeader';
 import { NasObservabilityGrid } from '@/components/features/radius/nas/NasObservabilityGrid';
-import { getNasSlaSummary } from '@/services/nas-outage-api';
 import { NasDetailModal } from '@/components/features/radius/nas/NasDetailModal';
 import {
     DEFAULT_NAS_INVENTORY_FILTERS,
@@ -67,13 +73,14 @@ import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel'
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { useWebSocket, type WSEvent } from '@/hooks/useWebSocket';
-import type { NasCreate, Site } from '@/types';
+import type { NasCreate, NasSlaResponse, Site } from '@/types';
 // [2026-05-17] engineer@sistem.id
 // CHANGE  : Standardized camelCase import of '@/services/radiusApi' to kebab-case '@/services/radius-api'.
 // REASON  : Resolves compile failure due to standard filename casing in active repo.
 // IMPACT  : NAS Inventory page compile stability.
 // REF     : none
 import { exportNasXlsx, getAuthLogs, getNetworkUsageTrends, getNasTelemetrySummary } from '@/services/radius-api';
+import { getNasSla } from '@/services/nas-outage-api';
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
 
@@ -95,7 +102,6 @@ function extractCollection<T>(payload: unknown): T[] {
 
     return [];
 }
-
 
 // [2026-06-29] Kiro
 // CHANGE  : Hardened the trend calculation against cold-start baselines and sub-unit noise.
@@ -249,20 +255,31 @@ export default function NasPage() {
     }, [detailId, nasList]);
 
     const [statsState, setStatsState] = useState(() => ({ failedAuth: 0 }));
-    const [slaSummary, setSlaSummary] = useState<{
-        total_nas: number;
-        monitored_nas: number;
-        within_sla_24h: number;
-        within_sla_7d: number;
-        within_sla_30d: number;
-        breached_24h: number;
-        breached_7d: number;
-        breached_30d: number;
-        overall_uptime_24h: number;
-        overall_uptime_7d: number;
-        overall_uptime_30d: number;
-        sla_target_pct: number;
-    } | null>(null);
+    // [2026-07-04] OpenCode
+    // CHANGE  : Fetch per-NAS SLA for each monitored device instead of using aggregate summary.
+    // REASON  : The aggregate SLA summary applies the same uptime percentage to every row.
+    //           Per-NAS SLA provides individual device uptime for accurate per-row rendering.
+    // IMPACT  : NasPage, NasTable per-row SLA badge accuracy.
+    // REF     : NAS-PER-ROW-SLA-FIX
+    const nasSlaQueries = useQueries({
+        queries: (nasList ?? []).map((nas) => ({
+            queryKey: ['nas-sla', nas.id] as const,
+            queryFn: () => getNasSla(nas.id),
+            staleTime: 30_000,
+            retry: 1,
+        })),
+    });
+
+    const nasSlaMap = useMemo(() => {
+        const map = new Map<number, NasSlaResponse>();
+        nasSlaQueries.forEach((q, i) => {
+            if (q.data && nasList?.[i]) {
+                map.set(nasList[i].id, q.data);
+            }
+        });
+        return map;
+    }, [nasSlaQueries, nasList]);
+
     const [isApiHealthy, setIsApiHealthy] = useState(true);
     const [lastSyncTime, setLastSyncTime] = useState<string>('Never');
     const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() =>
@@ -302,15 +319,6 @@ export default function NasPage() {
             setRacks(extractCollection<unknown>(racksData));
             setRooms(extractCollection<unknown>(roomsData));
         } catch { }
-    }, []);
-
-    const fetchSlaSummary = useCallback(async () => {
-        try {
-            const data = await getNasSlaSummary();
-            setSlaSummary(data);
-        } catch {
-            // SLA is non-critical; fail silently
-        }
     }, []);
 
     const fetchNas = useCallback(async (options?: { silent?: boolean }) => {
@@ -405,12 +413,11 @@ export default function NasPage() {
             await Promise.all([
                 fetchInfrastructure(),
                 fetchNas(),
-                fetchTrendData(),
-                fetchSlaSummary()
+                fetchTrendData()
             ]);
         };
         void init();
-    }, [fetchInfrastructure, fetchNas, fetchTrendData, fetchSlaSummary]);
+    }, [fetchInfrastructure, fetchNas, fetchTrendData]);
 
     // [2026-05-25] Codex
     // CHANGE  : Only accept latency updates from the ICMP-backed host.status_change event.
@@ -801,7 +808,6 @@ export default function NasPage() {
                             telemetryTrend={telemetryTrend} 
                             trafficChange={trafficChange}
                             sessionsChange={sessionsChange}
-                            slaSummary={slaSummary}
                         />
                     </section>
 
@@ -874,7 +880,6 @@ export default function NasPage() {
                                 </div>
                             </div>
 
-
                             <NasBulkActions
                                 selectedCount={selectedNas.length}
                                 onAction={handleBulkAction}
@@ -896,6 +901,7 @@ export default function NasPage() {
                                     onRefresh={() => fetchNas({ silent: true })}
                                     hasActiveFilters={hasActiveFilters}
                                     onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
+                                    nasSlaMap={nasSlaMap}
                                 />
                             </div>
                         </div>

@@ -58,7 +58,7 @@ services:
     <<: *service_defaults
     init: true
     # [PERF] PostgreSQL 18: 3x AIO performance, UUIDv7, skip scan
-    image: timescale/timescaledb:2.27.0-pg18
+    image: timescale/timescaledb:2.28.0-pg18
     container_name: cniap-v2-db-timescale
     restart: unless-stopped
     env_file:
@@ -66,7 +66,7 @@ services:
       - ./environments/dev/infrastructure.env
     volumes:
       - *secret_volume_mount
-      - postgres_data_dev:/var/lib/postgresql/data
+      - postgres_data_dev:/var/lib/postgresql
       - ../backend/scripts/init-db:/docker-entrypoint-initdb.d:ro
       - ../certs/postgres:/var/lib/postgresql/certs_source:ro
     ports:
@@ -187,7 +187,7 @@ services:
     # 2. Use volatile-ttl for time-series data (auto-evict old telemetry)
     # 3. Disable AOF (HDD bottleneck, rely on Redis for cache only)
     # 4. Less frequent saves to reduce HDD I/O
-    image: redis:8.6.3-alpine
+    image: redis:8.8.0-alpine
     container_name: cniap-v2-cache-redis
     restart: unless-stopped
     entrypoint:
@@ -227,7 +227,7 @@ services:
     <<: *service_defaults
     init: true
     # [PERF] RabbitMQ 4.2.5: Native KHEP, 2x quorum queue throughput
-    image: rabbitmq:4.3.0-management-alpine
+    image: rabbitmq:4.3.2-management-alpine
     container_name: cniap-v2-broker-rabbitmq
     restart: unless-stopped
     env_file:
@@ -282,7 +282,7 @@ services:
   # ==================================================================
   nats:
     <<: *service_defaults
-    image: nats:2.14.0-alpine
+    image: nats:2.14.3-alpine
     container_name: cniap-v2-broker-nats
     restart: unless-stopped
     entrypoint:
@@ -344,7 +344,7 @@ services:
     # Zabbix server needs some caps and aggressive checks, keeping minimal hardening
     init: true
     # [PERF] Zabbix 7.4.9: PostgreSQL 18.x support, improved stability
-    image: zabbix/zabbix-server-pgsql:alpine-7.4.10
+    image: zabbix/zabbix-server-pgsql:alpine-7.4.11
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-server
     restart: unless-stopped
@@ -377,7 +377,7 @@ services:
 
   zabbix-web:
     init: true
-    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.10
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.4.11
     # NOTE: Zabbix starts by default (no profile)
     container_name: cniap-v2-monitoring-web
     restart: unless-stopped

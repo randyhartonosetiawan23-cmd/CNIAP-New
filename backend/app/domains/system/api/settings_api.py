@@ -1,3 +1,9 @@
+# [2026-07-05] [Antigravity]
+# CHANGE      : Used has_perm(Permission.SETTINGS_WRITE) instead of is_superuser to update settings.
+# REASON      : Support dynamic administrator roles and permissions instead of forcing superuser flags.
+# IMPACT      : System settings write access authorization.
+# REF         : none
+
 from typing import TYPE_CHECKING, Annotated
 
 from app.api import deps
@@ -48,10 +54,11 @@ async def update_settings_group(
     group: str,
     update: SettingsGroupUpdate,
     session: Annotated[AsyncSession, Depends(deps.get_session)],
-    current_user: deps.CurrentUserDep = None,  # Require admin
+    current_user: deps.CurrentUserDep = None,
 ) -> list[SystemSettingRead]:
     """Bulk update settings"""
-    if not current_user.is_superuser:
+    from app.domains.identity.models.auth_types_model import Permission
+    if not current_user.has_perm(Permission.SETTINGS_WRITE):
         raise HTTPException(status_code=403, detail="Admin access required")
 
     updated = await settings_service.update_bulk(

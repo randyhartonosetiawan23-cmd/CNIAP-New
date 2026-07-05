@@ -97,7 +97,7 @@ services:
   # 5. POSTGRESQL (TimescaleDB)
   # ============================================================================
   postgres:
-    image: timescale/timescaledb:2.26.3-pg18
+    image: timescale/timescaledb:2.28.0-pg18
     container_name: cniap-staging-postgres
     restart: unless-stopped
     environment:
@@ -121,7 +121,7 @@ services:
   # 6. REDIS (Cache)
   # ============================================================================
   redis:
-    image: redis:8.6.2-alpine
+    image: redis:8.8.0-alpine
     container_name: cniap-staging-redis
     restart: unless-stopped
     command: redis-server --appendonly yes
@@ -141,7 +141,7 @@ services:
   # 7. RABBITMQ (Message Queue)
   # ============================================================================
   rabbitmq:
-    image: rabbitmq:4.2.5-management-alpine
+    image: rabbitmq:4.3.2-management-alpine
     container_name: cniap-staging-rabbitmq
     restart: unless-stopped
     environment:
@@ -164,7 +164,7 @@ services:
   # 8. FREERADIUS (AAA)
   # ============================================================================
   radius:
-    image: freeradius/freeradius-server:3.2.8-alpine
+    image: freeradius/freeradius-server:3.2.10-alpine
     container_name: cniap-staging-radius
     restart: unless-stopped
     ports:
@@ -182,7 +182,7 @@ services:
   # 9. MONITORING (Zabbix Agent)
   # ============================================================================
   zabbix-agent:
-    image: zabbix/zabbix-agent2:alpine-7.4.9
+    image: zabbix/zabbix-agent2:alpine-7.4.11
     container_name: cniap-staging-zabbix-agent
     hostname: zabbix-agent-staging
     restart: unless-stopped
