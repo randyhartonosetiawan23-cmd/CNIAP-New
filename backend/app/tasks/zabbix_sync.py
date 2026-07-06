@@ -122,12 +122,12 @@ def _extract_memory_percent(
 
 @broker.task(
     task_name="observability.sync_zabbix_status",
-    # schedule=[
-    #     {
-    #         "cron": "*/5 * * * *",  # Every 5 minutes
-    #         "labels": {"description": "Sync Zabbix Host Status"},
-    #     },
-    # ],
+    schedule=[
+        {
+            "cron": "*/5 * * * *",  # Every 5 minutes
+            "labels": {"description": "Sync Zabbix Host Status"},
+        },
+    ],
 )
 async def sync_zabbix_status_task() -> dict[str, Any]:
     """Sync Zabbix Host Status to Local DB (DeviceStatus).

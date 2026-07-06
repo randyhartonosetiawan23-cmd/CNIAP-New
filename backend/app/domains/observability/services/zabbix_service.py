@@ -999,7 +999,7 @@ class ZabbixClient:
                 # [SECURITY] SNMPv3 Details (Security Level: authPriv preferred)
                 details = {
                     "version": 3,
-                    "securityname": snmp_security_name or "cniap-poller",
+                    "securityname": snmp_security_name or "public",
                     "securitylevel": 2, # 0=noAuthNoPriv, 1=authNoPriv, 2=authPriv
                 }
                 if snmp_auth_password:
@@ -1490,6 +1490,12 @@ class ZabbixIntegrationService:
                     raw_priv_pass = field_encryption.decrypt(nas.snmp_priv_password) if nas.snmp_priv_password else None
 
                     logger.info("zabbix.nas.creating_host", host=nas.nasname, name=host_name, v3=(nas.snmp_version == "v3"))
+                    # Map protocol names to integers for Zabbix API
+                    _auth_proto_map = {"MD5": 0, "SHA": 1, "SHA224": 2, "SHA256": 3, "SHA384": 4, "SHA512": 5}
+                    _priv_proto_map = {"DES": 0, "AES": 1, "AES192": 2, "AES256": 3, "AES192C": 4, "AES256C": 5}
+                    auth_proto_int = _auth_proto_map.get(getattr(nas, "snmp_auth_protocol", None) or "SHA", 1)
+                    priv_proto_int = _priv_proto_map.get(getattr(nas, "snmp_priv_protocol", None) or "AES", 1)
+
                     created = await self.client.create_host(
                         host=nas.nasname,
                         name=host_name,
@@ -1498,8 +1504,10 @@ class ZabbixIntegrationService:
                         template_ids=template_ids,
                         snmp_community=raw_community,
                         snmp_version=3 if nas.snmp_version == "v3" else 2,
-                        snmp_security_name=nas.snmp_security_name,
+                        snmp_security_name=nas.snmp_security_name or "public",
+                        snmp_auth_protocol=auth_proto_int,
                         snmp_auth_password=raw_auth_pass,
+                        snmp_priv_protocol=priv_proto_int,
                         snmp_priv_password=raw_priv_pass,
                     )
 
