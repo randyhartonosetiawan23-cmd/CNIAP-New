@@ -1041,19 +1041,6 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     except ValueError, TypeError:
                         pass
 
-            # [2026-07-06] Codex
-            # CHANGE  : Derive storage_percent from memory_percent for RAM-only MikroTik devices.
-            # REASON  : MikroTik hrStorageTable only has RAM (index 65536). The Rust poller's
-            #           clean_oid_to_row HashMap collision between memory_total and storage_total
-            #           (same OID) means only memory_percent is computed. For RAM-only devices,
-            #           storage utilization equals memory utilization.
-            # IMPACT  : NAS detail modal Storage Commitment display.
-            # REF     : NAS-STORAGE-FALLBACK-2026-07-06
-            if (
-                tel_data.get("storage_percent") is None
-                and tel_data.get("memory_percent") is not None
-            ):
-                tel_data["storage_percent"] = tel_data["memory_percent"]
 
             latency_raw = raw_tel.get(latency_key)
             if latency_raw is None:
