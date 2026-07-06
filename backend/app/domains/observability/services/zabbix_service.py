@@ -279,8 +279,8 @@ class ZabbixClient:
             return []
 
         params: dict[str, Any] = {
-            "output": ["hostid", "host", "name", "status"],
-            "selectInterfaces": ["ip"],
+            "output": ["hostid", "host", "name", "status", "available"],
+            "selectInterfaces": ["ip", "available", "error", "details"],
             "limit": limit,
         }
         if group_ids:

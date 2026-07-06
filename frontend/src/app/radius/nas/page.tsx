@@ -49,7 +49,7 @@
 
 'use client';
 
-import React, { useEffect, useState, useCallback, useMemo, startTransition } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef, startTransition } from 'react';
 import { Filter as FilterIcon, Search as SearchIcon } from '@carbon/icons-react';
 import { useRouter, useSearchParams } from '@/lib/next-compat';
 import { apiFetch } from '@/lib/api-client';
@@ -476,16 +476,47 @@ export default function NasPage() {
  return () => clearInterval(interval);
  }, [fetchNas, refreshCadence, isConnected]);
 
- // [STABLE TREND] 1h Interval to push new data points
+ const liveTelemetrySnapshot = useMemo(() => {
+ const fallbackTotals = deriveFreshLiveTotals(nasList);
+ return {
+ trafficMbps: telemetrySummary
+ ? ((telemetrySummary.traffic_in_bps ?? 0) + (telemetrySummary.traffic_out_bps ?? 0)) / 1_000_000
+ : fallbackTotals.trafficMbps,
+ sessions: fallbackTotals.sessions,
+ };
+ }, [nasList, telemetrySummary]);
+
+ const liveTelemetrySnapshotRef = useRef(liveTelemetrySnapshot);
+
  useEffect(() => {
- const interval = setInterval(() => {
+ liveTelemetrySnapshotRef.current = liveTelemetrySnapshot;
+ }, [liveTelemetrySnapshot]);
+
+ // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE : Append live NAS traffic/session snapshots to KPI sparklines at the selected refresh cadence.
+ // REASON : The previous 1-hour append interval made the graph appear stagnant while headline values updated every 30-60 seconds.
+ // IMPACT : NAS observability Network Traffic and Active Sessions sparklines; no API contract changes.
+ // REF : NAS-SPARKLINE-LIVE-CADENCE-2026-07-06
+ useEffect(() => {
+ const appendLiveTelemetryPoint = () => {
+ const { trafficMbps, sessions } = liveTelemetrySnapshotRef.current;
  setBaseTelemetryTrend(prev => ({
- traffic: [...prev.traffic, prev.traffic[prev.traffic.length - 1] || 0].slice(-24),
- sessions: [...prev.sessions, prev.sessions[prev.sessions.length - 1] || 0].slice(-24)
+ traffic: [...prev.traffic, trafficMbps].slice(-24),
+ sessions: [...prev.sessions, sessions].slice(-24),
  }));
- }, 60 * 60 * 1000); 
+ };
+
+ appendLiveTelemetryPoint();
+
+ const refreshMs = Math.max(30, Number.parseInt(refreshCadence, 10) || 30) * 1000;
+ const interval = setInterval(() => {
+ if (document.visibilityState === 'visible') {
+ appendLiveTelemetryPoint();
+ }
+ }, refreshMs);
+
  return () => clearInterval(interval);
- }, []);
+ }, [refreshCadence]);
 
  // [2026-05-18] engineer@sistem.id
  // CHANGE : Added periodic polling interval for fetchTrendData to pull fresh trend statistics from DB.

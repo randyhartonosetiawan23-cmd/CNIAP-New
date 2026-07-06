@@ -84,12 +84,19 @@ return (
  {sparklineData && sparklineData.length > 1 && (
  <div className="flex-1 h-8 max-w-[88px] relative opacity-45">
  {(() => {
- const data = sparklineData!;
- const maxVal = Math.max(...data) || 1;
- const allZero = data.every(v => v === 0);
+ // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE : Normalize KPI sparklines by recent min/max instead of zero-to-max.
+ // REASON : High baseline values (for example 2.44 Gbps or 97 sessions) made real small changes render as a visually flat line.
+ // IMPACT : NAS observability Network Traffic and Active Sessions sparkline readability only.
+ // REF : NAS-SPARKLINE-MINMAX-SCALE-2026-07-06
+ const data = sparklineData!.map(value => Number.isFinite(value) ? value : 0);
+ const minVal = Math.min(...data);
+ const maxVal = Math.max(...data);
+ const range = maxVal - minVal;
  const points = data.map((d, i) => {
  const x = (i / (data.length - 1)) * 100;
- const y = allZero ? 36 : 36 - (d / maxVal) * 32; // safe 4px margins to prevent line clipping at top/bottom
+ const normalized = range > 0 ? (d - minVal) / range : 0.5;
+ const y = 36 - normalized * 32; // safe 4px margins to prevent line clipping at top/bottom
  return `${x} ${y}`;
  }).join(' L ');
 

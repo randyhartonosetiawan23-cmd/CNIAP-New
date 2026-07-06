@@ -308,7 +308,13 @@ async def get_host(
         results = await zabbix_service.client.get_hosts(host_ids=[host_id])
         if not results:
             raise HTTPException(status_code=404, detail="Host not found")
-        return results[0]
+        host = results[0]
+        # [FIX] Extract 'available' from interface data (Zabbix 7.x stores it at interface level)
+        if not host.get("available"):
+            interfaces = host.get("interfaces", [])
+            if interfaces:
+                host["available"] = interfaces[0].get("available", "0")
+        return host
     except ZabbixAPIError as e:
         raise HTTPException(
             status_code=502,

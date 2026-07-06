@@ -676,7 +676,7 @@ export function NasTable({
  </span>
  </div>
  <div className="flex items-baseline gap-1.5 whitespace-nowrap">
- <span className={cn('font-mono text-[14px] font-semibold tabular-nums leading-none tracking-tight', slaTone.value)}>
+ <span className={cn('font-bold tabular-nums text-[12px] leading-none tracking-tight', slaTone.value)}>
  {slaDisplay.valueLabel}
  </span>
  <span className="text-[10px] font-medium text-zinc-500 leading-none">

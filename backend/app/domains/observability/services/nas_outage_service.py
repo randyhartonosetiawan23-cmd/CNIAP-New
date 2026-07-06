@@ -967,27 +967,45 @@ class SlaCalculator:
         """Compute SLA for a single time period."""
         total_seconds = int((now - since).total_seconds())
 
-        # Get closed incidents in the period
+        # [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Limit SLA downtime to critical device-level outage incidents.
+        # REASON  : SNMP/RADIUS monitoring degradations were being counted as NAS availability downtime, making all rows show the same 99.31% after a shared telemetry restart window.
+        # IMPACT  : /radius/nas/{id}/sla and /radius/nas/sla/bulk availability math; incident audit records remain unchanged.
+        # REF     : NAS-SLA-DEVICE-OUTAGE-ONLY-2026-07-06
         result = await session.execute(
             select(NasOutageIncident).where(
                 NasOutageIncident.nas_id == nas_id,
                 NasOutageIncident.status == OutageStatus.CLOSED,
+                NasOutageIncident.severity == OutageSeverity.CRITICAL,
                 NasOutageIncident.closed_at >= since,
-            )
+            ),
         )
         incidents = result.scalars().all()
 
-        # Sum downtime
-        total_downtime = sum((inc.duration_seconds or 0) for inc in incidents)
+        def _sla_duration_seconds(incident: NasOutageIncident) -> int | None:
+            return (
+                incident.sla_impact_seconds
+                if incident.sla_impact_seconds is not None
+                else incident.duration_seconds
+            )
 
-        # Count outages
+        # Sum downtime. Prefer explicit SLA impact seconds so maintenance/future
+        # policy adjustments can be reflected without altering raw duration.
+        total_downtime = sum(
+            _sla_duration_seconds(inc) or 0
+            for inc in incidents
+        )
+
+        # Count only device-level outages for availability SLA.
         outage_count = len(incidents)
 
-        # Compute MTTR (mean time to repair = average duration of resolved outages)
-        mttr: Optional[float] = None
-        resolved = [inc for inc in incidents if inc.duration_seconds is not None]
+        # Compute MTTR (mean time to repair = average duration of resolved device outages)
+        mttr: float | None = None
+        resolved = [inc for inc in incidents if _sla_duration_seconds(inc) is not None]
         if resolved:
-            mttr = sum(inc.duration_seconds for inc in resolved) / len(resolved)
+            mttr = sum(_sla_duration_seconds(inc) or 0 for inc in resolved) / len(
+                resolved,
+            )
 
         # Compute MTBF (mean time between failures)
         mtbf: Optional[float] = None
