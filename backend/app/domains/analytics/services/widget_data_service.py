@@ -6,7 +6,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import cast, func, String
+from sqlalchemy import func
 from sqlmodel import select
 from structlog import get_logger
 
@@ -383,62 +383,119 @@ class WidgetDataService:
         self,
         session: AsyncSession,
     ) -> TrafficSeriesWidget:
-        """Get traffic time series from RadAcct data (Cached 60s)."""
+        """Get traffic time series from RadAcct data (Cached 60s).
+
+        [FIX 2026-07-06] Data source changed from DeviceMetrics (ALL ZEROS since 2026-06-01)
+        to RadAcct accounting which has real traffic data (acctinputoctets/acctoutputoctets).
+        [CONTRACT 2026-07-06] Field names aligned to frontend NetworkTrafficWidget.
+        """
         cache_key = "dashboard:traffic_series"
         cached = await cache.get(cache_key)
         if cached:
             return TrafficSeriesWidget(**cached)
 
         now = datetime.now(UTC)
-        series: list[TrafficPoint] = []
+        timeseries: list[TrafficPoint] = []
 
-        from app.domains.observability.models.monitoring_model import DeviceMetrics
+        # [DATE: 2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Derive traffic buckets from RadAcct session byte-rate and bucket overlap.
+        # REASON  : RadAcct octets are cumulative per session; summing them per bucket double-counts traffic.
+        # IMPACT  : FastAPI dashboard Network Traffic widget accuracy.
+        # REF     : none
+        # Calculate traffic per 5-minute bucket over the last 2 hours (24 buckets).
+        # RADIUS semantics: acctoutputoctets ~= download to user, acctinputoctets ~= upload from user.
+        bucket_minutes = 5
+        bucket_seconds = bucket_minutes * 60
+        num_buckets = 24
+        total_window = timedelta(minutes=bucket_minutes * num_buckets)
+        window_start = now - total_window
 
-        # Aggregate traffic by hour from DeviceMetrics (SNMP/Flow) for last 24 hours
-        for i in range(24):
-            hour_start = (now - timedelta(hours=23 - i)).replace(
-                minute=0,
-                second=0,
-                microsecond=0,
-            )
-            hour_end = hour_start + timedelta(hours=1)
+        traffic_stmt = select(
+            RadAcct.acctstarttime,
+            RadAcct.acctstoptime,
+            RadAcct.acctsessiontime,
+            RadAcct.acctinputoctets,
+            RadAcct.acctoutputoctets,
+        ).where(
+            RadAcct.acctstarttime <= now,
+            func.coalesce(RadAcct.acctstoptime, now) >= window_start,
+        )
+        traffic_result = await session.execute(traffic_stmt)
+        session_rows = list(traffic_result)
 
-            # Query DeviceMetrics for aggregate speed across all interfaces
-            traffic_stmt = select(
-                func.coalesce(func.avg(DeviceMetrics.speed_in), 0).label("inbound"),
-                func.coalesce(func.avg(DeviceMetrics.speed_out), 0).label("outbound"),
-            ).where(
-                DeviceMetrics.time >= hour_start,
-                DeviceMetrics.time < hour_end,
-            )
+        window_download_bytes = 0.0
+        window_upload_bytes = 0.0
 
-            result = await session.execute(traffic_stmt)
-            row = result.one()
+        for i in range(num_buckets):
+            bucket_start = window_start + timedelta(minutes=bucket_minutes * i)
+            bucket_end = bucket_start + timedelta(minutes=bucket_minutes)
+            download_bytes = 0.0
+            upload_bytes = 0.0
 
-            # speed_in/out is already in bps
-            inbound_mbps = round(float(row.inbound or 0) / (1024 * 1024), 2)
-            outbound_mbps = round(float(row.outbound or 0) / (1024 * 1024), 2)
+            for row in session_rows:
+                session_start = row.acctstarttime
+                if session_start is None:
+                    continue
+                if session_start.tzinfo is None:
+                    session_start = session_start.replace(tzinfo=UTC)
 
-            series.append(
+                session_end = row.acctstoptime or now
+                if session_end.tzinfo is None:
+                    session_end = session_end.replace(tzinfo=UTC)
+
+                overlap_start = max(session_start, bucket_start)
+                overlap_end = min(session_end, bucket_end)
+                overlap_seconds = (overlap_end - overlap_start).total_seconds()
+                if overlap_seconds <= 0:
+                    continue
+
+                observed_seconds = float(row.acctsessiontime or 0)
+                wall_seconds = max((session_end - session_start).total_seconds(), 1.0)
+                duration_seconds = max(observed_seconds, wall_seconds, 1.0)
+
+                # acctoutputoctets is NAS-to-user traffic (download); acctinputoctets is user-to-NAS (upload).
+                download_rate_bps = max(float(row.acctoutputoctets or 0), 0.0) / duration_seconds
+                upload_rate_bps = max(float(row.acctinputoctets or 0), 0.0) / duration_seconds
+                download_bytes += download_rate_bps * overlap_seconds
+                upload_bytes += upload_rate_bps * overlap_seconds
+
+            window_download_bytes += download_bytes
+            window_upload_bytes += upload_bytes
+
+            download_mbps = round((download_bytes * 8) / (bucket_seconds * 1_000_000), 2)
+            upload_mbps = round((upload_bytes * 8) / (bucket_seconds * 1_000_000), 2)
+
+            timeseries.append(
                 TrafficPoint(
-                    timestamp=hour_start.strftime("%H:00"),
-                    inbound_mbps=inbound_mbps,
-                    outbound_mbps=outbound_mbps,
+                    timestamp=bucket_start.strftime("%H:%M"),
+                    download_mbps=download_mbps,
+                    upload_mbps=upload_mbps,
                 ),
             )
 
-        # Calculate peak values
-        peak_inbound = max((p.inbound_mbps for p in series), default=0.0)
-        peak_outbound = max((p.outbound_mbps for p in series), default=0.0)
-        total_mb = sum(
-            (p.inbound_mbps + p.outbound_mbps) * 3600 / 8 for p in series
-        )  # Convert back to MB
+        # Current = last populated bucket
+        current_download = timeseries[-1].download_mbps if timeseries else 0.0
+        current_upload = timeseries[-1].upload_mbps if timeseries else 0.0
+
+        # Peak values
+        peak_download = max((p.download_mbps for p in timeseries), default=0.0)
+        peak_upload = max((p.upload_mbps for p in timeseries), default=0.0)
+
+        # Total transferred in MB from unrounded allocated bytes to avoid display-rounding drift.
+        total_mb = (window_download_bytes + window_upload_bytes) / 1_000_000
 
         widget = TrafficSeriesWidget(
-            series=series,
-            peak_inbound_mbps=peak_inbound,
-            peak_outbound_mbps=peak_outbound,
+            timeseries=timeseries,
+            current_download_mbps=current_download,
+            current_upload_mbps=current_upload,
+            peak_download_mbps=peak_download,
+            peak_upload_mbps=peak_upload,
             total_transferred_mb=round(total_mb, 2),
+            source="radacct",
+            calculation_method="session_overlap_rate_estimate",
+            is_estimated=True,
+            sample_interval_seconds=bucket_seconds,
+            window_seconds=int(total_window.total_seconds()),
         )
 
         await cache.set(cache_key, widget.model_dump(), ttl=60)
@@ -575,21 +632,50 @@ class WidgetDataService:
             1,
         )
 
-        # Session types (real data from NAS types)
+        # [DATE: 2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Match RADIUS accounting inet NAS address to registered NAS names via PostgreSQL host().
+        # REASON  : radacct.nasipaddress::text includes /32 CIDR suffix, so text equality returned Unknown locations.
+        # IMPACT  : FastAPI dashboard sessions-summary widget, RADIUS accounting analytics.
+        # REF     : none
+        # Location breakdown by NAS shortname (real data)
         from app.domains.radius.models.radius_models import Nas
+        location_stmt = (
+            select(
+                Nas.shortname,
+                func.count().label("count"),
+            )
+            .select_from(RadAcct)
+            .join(Nas, func.host(RadAcct.nasipaddress) == Nas.nasname)
+            .where(RadAcct.acctstoptime.is_(None))
+            .group_by(Nas.shortname)
+            .order_by(func.count().desc())
+        )
+        loc_result = await session.execute(location_stmt)
+        by_location = [
+            {"name": row.shortname or f"NAS-{i+1}", "count": row.count}
+            for i, row in enumerate(loc_result)
+        ]
+        if not by_location and total_active > 0:
+            by_location = [{"name": "Unknown", "count": total_active}]
 
+        # Session types (real data from NAS types)
         session_types_stmt = (
             select(
                 Nas.type_,
                 func.count().label("count"),
             )
             .select_from(RadAcct)
-            .join(Nas, cast(RadAcct.nasipaddress, String) == Nas.nasname)
+            .join(Nas, func.host(RadAcct.nasipaddress) == Nas.nasname)
             .where(RadAcct.acctstoptime.is_(None))
             .group_by(Nas.type_)
         )
         type_result = await session.execute(session_types_stmt)
-        type_counts = {row.type_: row.count for row in type_result}
+        type_counts: dict[str, int] = {}
+        for row in type_result:
+            raw_type = row.type_
+            nas_type = raw_type.value if hasattr(raw_type, "value") else str(raw_type)
+            nas_type = nas_type.upper()
+            type_counts[nas_type] = type_counts.get(nas_type, 0) + int(row.count or 0)
 
         # Map NAS types to categories
         # MikroTik and Ubiquiti are typically WiFi
@@ -619,11 +705,7 @@ class WidgetDataService:
                 "wired": wired_count,
                 "vpn": vpn_count,
             },
-            "by_location": [
-                {"name": "Main Campus", "count": total_active * 6 // 10},
-                {"name": "Library", "count": total_active * 2 // 10},
-                {"name": "Dormitory", "count": total_active * 2 // 10},
-            ],
+            "by_location": by_location,
         }
 
     async def get_quick_stats(

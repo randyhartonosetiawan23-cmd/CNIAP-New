@@ -1,4 +1,16 @@
 // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Rebalanced global header logo, search, and right-side console controls with consistent sizing and baseline alignment.
+// REASON  : Header looked visually noisy: oversized CNIAP mark near search, duplicate Live label, uneven vertical centering, and inconsistent control heights.
+// IMPACT  : Global app shell header UI/UX, search affordance, realtime status display, and fullscreen/settings controls.
+// REF     : GLOBAL-HEADER-POLISH-2026-07-06
+
+// [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Compacted search input width, minimized search dropdown padding/fonts, limited results to 6, and set global header z-index to z-[60].
+// REASON  : User requested smaller visual footprint and resolved search dropdown clipping under page control headers on paginated tables.
+// IMPACT  : Global search bar UX, font scale, list item spacing, and stacking context stability.
+// REF     : none
+
+// [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Added global search registry actions (Users/NAS) and rich highlighted telemetry dropdown state to header search.
 // REASON  : User requirement to search across global registry tables from header and show active items with description, API status, and live time.
 // IMPACT  : Global search bar UX, redirection, and telemetry layout.
@@ -30,7 +42,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NotificationCenter } from "./NotificationCenter";
 import { Button } from "@/components/ui/Button";
 import { RealtimeStatusDot } from "@/components/ui/RealtimeStatusDot";
-import { AppLogo } from "./AppLogo";
 import { NavIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -104,7 +115,7 @@ export default function Header() {
   const isNasPriority = prioritizeNas(query);
   const dynamicItems = isNasPriority ? [nasSearchItem, userSearchItem] : [userSearchItem, nasSearchItem];
 
-  return [...dynamicItems, ...matchedPages].slice(0, 10);
+  return [...dynamicItems, ...matchedPages].slice(0, 6);
  }, [query, navigationItems]);
 
  const navigateTo = useCallback(
@@ -161,30 +172,25 @@ export default function Header() {
  };
 
  return (
-  <header className="sticky top-0 z-40 w-full border-b border-border/35 bg-surface-0/95 backdrop-blur-md">
-   <div className="mx-auto flex h-[52px] max-w-[1600px] items-center gap-4 px-4 md:px-5">
-    {/* Brand */}
-    <div className="flex items-center gap-3">
-     {isMobile && (
-      <Button
-       variant="ghost"
-       size="icon"
-       onClick={toggleSidebar}
-       className="h-8 w-8 text-muted-foreground hover:bg-surface-highlight hover:text-foreground"
-       aria-label="Toggle Navigation"
-      >
-       <Menu className="h-4.5 w-4.5" />
-      </Button>
-     )}
-     <AppLogo />
-    </div>
-
-    <div className="h-4 w-px bg-border/30" aria-hidden="true" />
+  <header className="sticky top-0 z-[60] w-full border-b border-zinc-900/80 bg-[#07080b]/95 backdrop-blur-md">
+   <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 md:px-5">
+    {/* Mobile Menu */}
+    {isMobile && (
+     <Button
+      variant="ghost"
+      size="icon"
+      onClick={toggleSidebar}
+      className="h-9 w-9 shrink-0 text-muted-foreground hover:bg-surface-highlight hover:text-foreground"
+      aria-label="Toggle Navigation"
+     >
+      <Menu className="h-4.5 w-4.5" />
+     </Button>
+    )}
 
     {/* Global Inline Search */}
-    <div className="hidden md:flex flex-1 max-w-xl relative">
+    <div className="hidden md:flex flex-1 max-w-[520px] relative">
      <div className="relative w-full">
-      <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 shrink-0 text-zinc-600" aria-hidden="true" />
+      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 shrink-0 text-zinc-600" aria-hidden="true" />
       <input
        ref={inputRef}
        type="text"
@@ -197,13 +203,13 @@ export default function Header() {
        onFocus={() => setIsOpen(true)}
        onKeyDown={handleKeyDown}
        placeholder="Search pages..."
-       className="h-8 w-full border border-border/35 bg-surface-1/35 pl-9 pr-14 text-[12px] font-medium text-foreground placeholder:text-zinc-500 transition-colors hover:border-border/60 hover:bg-surface-1/55 focus:border-primary/50 focus:bg-surface-1/70 focus:outline-none focus:ring-1 focus:ring-primary/30"
+       className="h-9 w-full rounded-none border border-zinc-900 bg-black/30 pl-9 pr-14 text-[12px] font-semibold text-zinc-200 placeholder:text-zinc-600 transition-colors hover:border-zinc-800 hover:bg-zinc-950/70 focus:border-blue-500/40 focus:bg-zinc-950 focus:outline-none focus:ring-1 focus:ring-blue-500/25"
        aria-label="Search pages and navigation"
        aria-expanded={isOpen && filtered.length > 0}
        aria-autocomplete="list"
        role="combobox"
       />
-      <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 hidden items-center gap-0.5 border border-border/35 bg-surface-2/70 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-zinc-500 lg:inline-flex" aria-hidden="true">
+      <kbd className="absolute right-2.5 top-1/2 hidden h-5 -translate-y-1/2 items-center gap-0.5 border border-zinc-800 bg-zinc-950 px-1.5 font-mono text-[9px] font-semibold text-zinc-500 lg:inline-flex" aria-hidden="true">
        <span>⌘</span><span>K</span>
       </kbd>
      </div>
@@ -227,14 +233,14 @@ export default function Header() {
            aria-selected={true}
            onMouseEnter={() => setActiveIndex(idx)}
            onClick={() => navigateTo(item.path)}
-           className="flex w-full items-start gap-3.5 px-4 py-3 text-left transition-all duration-150 bg-zinc-900 border-l-2 border-primary"
+           className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition-all duration-150 bg-zinc-900 border-l-2 border-primary"
           >
-           <div className="h-9 w-9 bg-zinc-800/80 flex items-center justify-center rounded shrink-0 border border-zinc-700/30">
-            <NavIcon icon={item.icon} size={15} className="text-zinc-300 animate-in fade-in zoom-in duration-200" />
+           <div className="h-7 w-7 bg-zinc-800/80 flex items-center justify-center rounded shrink-0 border border-zinc-700/30">
+            <NavIcon icon={item.icon} size={13} className="text-zinc-300 animate-in fade-in zoom-in duration-200" />
            </div>
            <div className="flex flex-col min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-             <span className="text-[13px] font-semibold text-zinc-100 truncate">
+             <span className="text-[12px] font-semibold text-zinc-100 truncate">
               {item.name}
              </span>
              {sectionTitle && (
@@ -243,8 +249,8 @@ export default function Header() {
               </span>
              )}
             </div>
-            <div className="flex items-center gap-2 mt-1.5 text-[10px] text-zinc-400 font-medium">
-             <span className="truncate text-zinc-400 max-w-[280px] sm:max-w-[350px]">
+            <div className="flex items-center gap-2 mt-1 text-[9px] text-zinc-400 font-medium">
+             <span className="truncate text-zinc-400 max-w-[200px] sm:max-w-[250px]">
               {meta.description}
              </span>
              <span className="text-zinc-700/60 font-medium shrink-0">|</span>
@@ -254,12 +260,12 @@ export default function Header() {
                meta.statusType === "healthy" ? "bg-emerald-500" :
                meta.statusType === "warning" ? "bg-amber-500" : "bg-rose-500"
               )} />
-              <span className="text-[10px] text-zinc-400">
+              <span className="text-[9px] text-zinc-400">
                {meta.statusText}
               </span>
              </div>
              <span className="text-zinc-700/60 font-medium shrink-0">|</span>
-             <span className="text-[10px] text-zinc-400 font-mono tabular-nums shrink-0">
+             <span className="text-[9px] text-zinc-400 font-mono tabular-nums shrink-0">
               {timeStr}
              </span>
             </div>
@@ -275,9 +281,9 @@ export default function Header() {
           aria-selected={false}
           onMouseEnter={() => setActiveIndex(idx)}
           onClick={() => navigateTo(item.path)}
-          className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[12px] transition-colors text-muted-foreground hover:bg-foreground/[0.03] hover:text-foreground"
+          className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-[11px] transition-colors text-muted-foreground hover:bg-foreground/[0.03] hover:text-foreground"
          >
-          <NavIcon icon={item.icon} size={14} className="shrink-0 opacity-60" />
+          <NavIcon icon={item.icon} size={12} className="shrink-0 opacity-60" />
           <span className="flex-1 truncate font-medium text-zinc-400">{item.name}</span>
           {sectionTitle && (
            <span className="hidden text-[9px] font-semibold tracking-wider text-zinc-600 sm:inline">
@@ -292,34 +298,33 @@ export default function Header() {
     </div>
 
     {/* Right Console Actions */}
-    <div className="ml-auto flex items-center gap-2">
+    <div className="ml-auto flex h-full items-center gap-1.5">
      <div className="hidden sm:block">
       <TimeRangeSelector />
      </div>
 
-     <div className="h-4 w-px bg-border/30" aria-hidden="true" />
+     <div className="hidden h-5 w-px bg-zinc-900 lg:block" aria-hidden="true" />
 
      {/* Telemetry Status Dot */}
-     <div className="hidden items-center gap-2 border border-border/30 bg-surface-1/40 px-2.5 py-1 text-[9px] font-semibold tracking-wider text-muted-foreground shadow-sm lg:flex">
-      <RealtimeStatusDot />
-      <span>LIVE</span>
+     <div className="hidden h-9 items-center border border-zinc-900 bg-black/25 px-3 text-[10px] font-bold tracking-tight text-zinc-400 shadow-sm lg:flex">
+      <RealtimeStatusDot className="h-auto border-0 bg-transparent px-0 hover:border-transparent hover:bg-transparent" />
      </div>
 
      <NotificationCenter />
 
-     <Button variant="ghost" size="icon" onClick={() => router.push("/settings")} className="h-8 w-8 rounded-none border border-transparent text-muted-foreground transition-colors hover:border-border/45 hover:bg-surface-highlight hover:text-foreground" aria-label="Open settings">
+     <Button variant="ghost" size="icon" onClick={() => router.push("/settings")} className="h-9 w-9 rounded-none border border-zinc-900 bg-black/20 text-zinc-500 transition-colors hover:border-zinc-800 hover:bg-zinc-950 hover:text-zinc-200" aria-label="Open settings">
       <Settings className="w-4 h-4" aria-hidden="true" />
      </Button>
 
-     <div className="h-4 w-px bg-border/30" aria-hidden="true" />
+     <div className="hidden h-5 w-px bg-zinc-900 lg:block" aria-hidden="true" />
 
      <button
       onClick={toggleTheaterMode}
       className={cn(
-       "flex h-8 items-center gap-2 rounded-none border px-3 text-[10px] font-semibold tracking-wider transition-colors",
+       "flex h-9 items-center gap-2 rounded-none border px-3 text-[10px] font-bold tracking-tight transition-colors",
        isTheaterMode
         ? "border-primary/70 bg-primary/90 text-white"
-        : "border-border/35 text-muted-foreground hover:border-border/60 hover:bg-surface-highlight hover:text-foreground"
+        : "border-zinc-900 bg-black/20 text-zinc-500 hover:border-zinc-800 hover:bg-zinc-950 hover:text-zinc-200"
       )}
       title={isTheaterMode ? "Exit Fullscreen" : "Enter Fullscreen"}
       aria-label={isTheaterMode ? "Exit Fullscreen" : "Enter Fullscreen"}

@@ -41,14 +41,31 @@ export function ActiveSessionsWidget(props: BaseWidgetProps) {
  queryKey: ["sessions-summary", props.id],
  });
 
+ // [DATE: 2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Keep zero-session data visible, clamp derived trend baseline, and surface real NAS locations.
+ // REASON  : Zero active sessions is valid telemetry; negative previous values and hidden locations mislead operators.
+ // IMPACT  : ActiveSessionsWidget operational accuracy and UX.
+ // REF     : none
+ const locationSummary = useMemo(() => {
+ if (!data?.by_location?.length) return "No active NAS location";
+ return data.by_location
+ .slice(0, 3)
+ .map((location) => `${location.name}: ${location.count}`)
+ .join(" · ");
+ }, [data]);
+
  // Transform data to KPIMetric format
  const metric: KPIMetric | undefined = useMemo(() => {
  if (!data) return undefined;
- 
+ const previousValue = Math.max(
+ 0,
+ Math.round(data.total_active * (1 - data.trend_percentage / 100)),
+ );
+
  return {
  label: 'Active Sessions',
  value: data.total_active,
- previousValue: Math.round(data.total_active * (1 - data.trend_percentage / 100)),
+ previousValue,
  unit: 'sessions',
  icon: Users,
  color: 'blue',
@@ -79,6 +96,7 @@ export function ActiveSessionsWidget(props: BaseWidgetProps) {
  >
  {(config) => (
  metric ? (
+ <div className="space-y-3">
  <EnhancedKPICard
  metric={{
  ...metric,
@@ -88,6 +106,11 @@ export function ActiveSessionsWidget(props: BaseWidgetProps) {
  showSparkline
  showTrend
  />
+ <div className="rounded-xl border border-zinc-800 bg-black/20 px-4 py-3">
+ <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Active NAS locations</p>
+ <p className="mt-1 text-xs font-medium text-zinc-200">{locationSummary}</p>
+ </div>
+ </div>
  ) : (
  <WidgetStates.Empty
  title="No session data"

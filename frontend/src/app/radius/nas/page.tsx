@@ -838,7 +838,7 @@ export default function NasPage() {
  };
 
  return (
- <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">
+ <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-0">
  {/* [2026-05-18] engineer@sistem.id
  CHANGE : Removed search/filter props from NasControlHeader — header is now identity + utility only.
  REASON : Search/filter moved to table toolbar for contextual proximity.

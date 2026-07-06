@@ -22,6 +22,12 @@ interface TrafficResponse {
  current_upload_mbps: number;
  peak_download_mbps: number;
  peak_upload_mbps: number;
+ total_transferred_mb?: number;
+ source?: "radacct" | "netflow" | string;
+ calculation_method?: string;
+ is_estimated?: boolean;
+ sample_interval_seconds?: number;
+ window_seconds?: number;
 }
 
 const COLOR_SCHEMES: Record<string, { primary: string; secondary: string; bgPrimary: string; bgSecondary: string }> = {
@@ -67,14 +73,12 @@ export function NetworkTrafficWidget(props: BaseWidgetProps) {
 
  const downloadData = data.timeseries.map(d => d.download_mbps);
  const uploadData = data.timeseries.map(d => d.upload_mbps);
- const timestamps = data.timeseries.map(d => {
- const date = new Date(d.timestamp);
- return date.toLocaleTimeString([], { 
- hour: '2-digit', 
- minute: '2-digit', 
- second: '2-digit' 
- });
- });
+ // [DATE: 2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Use backend HH:mm bucket labels directly instead of Date parsing.
+ // REASON  : Backend returns time-only labels; new Date("HH:mm") is invalid in browsers.
+ // IMPACT  : NetworkTrafficWidget chart axis accuracy.
+ // REF     : none
+ const timestamps = data.timeseries.map(d => d.timestamp);
 
  const currentDown = data.current_download_mbps;
  const currentUp = data.current_upload_mbps;
@@ -150,6 +154,14 @@ export function NetworkTrafficWidget(props: BaseWidgetProps) {
  </div>
 
  <div className="px-4 text-xs text-muted-foreground">{subtitle}</div>
+
+ <div className="mx-4 rounded-lg border border-zinc-800 bg-black/20 px-3 py-2 text-[11px] text-zinc-400">
+ <span className="font-semibold text-zinc-300">Source:</span>{" "}
+ {data.source === "netflow" ? "NetFlow/IPFIX" : "RADIUS Accounting"}
+ {data.is_estimated !== false && <span> · Estimated via session overlap</span>}
+ {data.sample_interval_seconds && <span> · Bucket {data.sample_interval_seconds}s</span>}
+ {data.total_transferred_mb !== undefined && <span> · Total {data.total_transferred_mb.toFixed(2)} MB</span>}
+ </div>
 
  {/* Chart */}
  <LineChart

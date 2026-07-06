@@ -296,25 +296,6 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const historyRefreshIntervalMs = React.useMemo(() => Math.max(refreshIntervalMs, 15 * 60 * 1000), [refreshIntervalMs]);
  const [selectedLedgerYear, setSelectedLedgerYear] = React.useState<string>(new Date().getFullYear().toString());
 
- const wanIfaces = React.useMemo(() => {
- // [2026-05-17] engineer@sistem.id
- // CHANGE : Replaced loose 'any' cast with type-safe 'unknown' in interface_info parsing.
- // REASON : Eliminate 'any' type to satisfy strict Zero-Warning Standard (Rule 11 & 12).
- // IMPACT : NasDetailModal.tsx WAN interface parsing
- const info = liveNas?.interface_info as Record<string, unknown> | undefined;
- if (!info) return [];
- 
- const tagsRegistry = (info.interface_tags as Record<string, string[]>) || {};
- const wanFromTags = Object.entries(tagsRegistry)
- .filter(([_, tags]) => tags.includes('WAN'))
- .map(([name]) => name);
- 
- if (wanFromTags.length > 0) return wanFromTags;
- 
- // Fallback to legacy list
- return Array.isArray(info.wan_interfaces) ? (info.wan_interfaces as string[]) : [];
- }, [liveNas?.interface_info]);
-
 
  // [2026-06-01] Codex
  // CHANGE : Made interface tag updates rollback on failure and surface an operator-visible toast.
@@ -400,6 +381,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const liveInterfaces = React.useMemo(() => liveNas?.interfaces ?? [], [liveNas?.interfaces]);
  const portEntries = React.useMemo(() => portStats?.ports ?? [], [portStats?.ports]);
 
+ // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE : Enriched NAS interface rows with canonical sample quality, fault counters, utilization, and physical port ordering.
+ // REASON : The interface tab must distinguish real zero traffic from missing samples and present backend-owned telemetry accurately.
+ // IMPACT : NAS Detail Interfaces tab UI, frontend data transformation, operator observability.
+ // REF : NAS-DETAIL-INTERFACE-VALIDATION-2026-07-06
  const sortedInterfaces = React.useMemo(() => {
  const overlayInterfaces = [...liveInterfaces];
  const overlayByIndex = new Map(overlayInterfaces.map((iface) => [iface.index, iface]));
@@ -407,7 +393,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
  if (portEntries.length) {
  return [...portEntries]
- .sort((a, b) => a.port_name.localeCompare(b.port_name))
+ .sort((a, b) => a.port_index - b.port_index || a.port_name.localeCompare(b.port_name))
  .map((port) => {
  const overlay = overlayByIndex.get(port.port_index) || overlayByName.get(port.port_name);
  return {
@@ -419,6 +405,13 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  traffic_in_bps: port.throughput_in_mbps !== null ? port.throughput_in_mbps * 1_000_000 : (overlay?.traffic_in_bps || 0),
  traffic_out_bps: port.throughput_out_mbps !== null ? port.throughput_out_mbps * 1_000_000 : (overlay?.traffic_out_bps || 0),
  description: overlay?.description || port.sample_reason || undefined,
+ enabled: port.enabled,
+ vlan_id: port.vlan_id,
+ errors_in: port.errors_in,
+ errors_out: port.errors_out,
+ discards_in: port.discards_in,
+ discards_out: port.discards_out,
+ bandwidth_utilization_pct: port.bandwidth_utilization_pct,
  sample_state: port.sample_state,
  sample_reason: port.sample_reason,
  observed_at: port.timestamp,
@@ -427,15 +420,37 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  }
 
  return overlayInterfaces
- .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+ .sort((a, b) => (a.index || 0) - (b.index || 0) || (a.name || '').localeCompare(b.name || ''))
  .map((iface) => ({
  ...iface,
  id: iface.name,
+ enabled: true,
+ vlan_id: null,
+ errors_in: null,
+ errors_out: null,
+ discards_in: null,
+ discards_out: null,
+ bandwidth_utilization_pct: null,
  sample_state: 'no_sample' as const,
- sample_reason: 'overlay_only',
+ sample_reason: 'live_overlay_without_canonical_sample',
  observed_at: null,
  }));
  }, [liveInterfaces, portEntries]);
+
+ const interfaceSummary = React.useMemo(() => {
+ const totalPorts = sortedInterfaces.length;
+ const freshPorts = sortedInterfaces.filter((iface) => iface.sample_state === 'fresh').length;
+ const stalePorts = sortedInterfaces.filter((iface) => iface.sample_state === 'stale').length;
+ const noSamplePorts = sortedInterfaces.filter((iface) => iface.sample_state === 'no_sample').length;
+ const totalBps = sortedInterfaces.reduce((acc, iface) => acc + (iface.traffic_in_bps || 0) + (iface.traffic_out_bps || 0), 0);
+ const totalFaults = sortedInterfaces.reduce((acc, iface) => acc + (iface.errors_in || 0) + (iface.errors_out || 0) + (iface.discards_in || 0) + (iface.discards_out || 0), 0);
+ const latestObservedAt = sortedInterfaces
+ .map((iface) => iface.observed_at)
+ .filter((value): value is string => Boolean(value))
+ .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] || null;
+
+ return { totalPorts, freshPorts, stalePorts, noSamplePorts, totalBps, totalFaults, latestObservedAt };
+ }, [sortedInterfaces]);
 
  const ledgerInterfaceOptions = React.useMemo(
  () => sortedInterfaces.filter((iface) => iface.index > 0),
@@ -559,6 +574,13 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  traffic_in_bps: number;
  traffic_out_bps: number;
  description?: string;
+ enabled?: boolean;
+ vlan_id?: number | null;
+ errors_in?: number | null;
+ errors_out?: number | null;
+ discards_in?: number | null;
+ discards_out?: number | null;
+ bandwidth_utilization_pct?: number | null;
  sample_state: 'fresh' | 'stale' | 'no_sample';
  sample_reason?: string | null;
  observed_at?: string | null;
@@ -581,29 +603,39 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  header: 'Status',
  accessorKey: 'status',
  align: 'center',
- cell: (row) => (
+ cell: (row) => {
+ const label = row.sample_state === 'fresh' ? 'Fresh' : row.sample_state === 'stale' ? 'Stale' : 'No sample';
+ const tooltip = row.sample_state === 'fresh'
+ ? `Fresh telemetry sample${row.observed_at ? ` / ${formatTime(row.observed_at)}` : ''}`
+ : row.sample_state === 'stale'
+ ? `Stale telemetry sample${row.observed_at ? ` / ${formatTime(row.observed_at)}` : ''}`
+ : row.sample_reason || 'No telemetry sample';
+ return (
  <TooltipProvider delayDuration={100}>
  <Tooltip>
  <TooltipTrigger asChild>
  <div className={cn(
- "w-1.5 h-1.5 rounded-full mx-auto",
+ "inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 text-[9px] font-black tracking-tight",
  row.sample_state === 'fresh'
- ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]"
+ ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
  : row.sample_state === 'stale'
- ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.35)]"
- : "bg-zinc-600"
+ ? "border-amber-500/20 bg-amber-500/10 text-amber-400"
+ : "border-zinc-800 bg-zinc-900/70 text-zinc-500"
+ )}>
+ <span className={cn(
+ "h-1.5 w-1.5 rounded-full",
+ row.sample_state === 'fresh' ? "bg-emerald-500" : row.sample_state === 'stale' ? "bg-amber-500" : "bg-zinc-600"
  )} />
+ {label}
+ </div>
  </TooltipTrigger>
  <TooltipContent side="top" className="bg-zinc-900 border-zinc-800 text-[9px] font-bold tracking-tight text-zinc-100">
- {row.sample_state === 'fresh'
- ? 'Fresh telemetry sample'
- : row.sample_state === 'stale'
- ? `Stale telemetry sample${row.observed_at ? ` / ${formatTime(row.observed_at)}` : ''}`
- : row.sample_reason || 'No telemetry sample'}
+ {tooltip}
  </TooltipContent>
  </Tooltip>
  </TooltipProvider>
- )
+ );
+ }
  },
  {
  header: 'Max Speed',
@@ -625,17 +657,20 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  cell: (row) => {
  const maxBps = row.speed_bps || 0;
  const activeBps = Math.max(row.traffic_in_bps || 0, row.traffic_out_bps || 0);
- const utilPct = maxBps > 0 ? Math.min(100, (activeBps / maxBps) * 100) : 0;
- const utilColor = utilPct > 80 ? 'bg-rose-500' : utilPct > 50 ? 'bg-amber-500' : 'bg-emerald-500';
+ const backendUtilPct = typeof row.bandwidth_utilization_pct === 'number' ? row.bandwidth_utilization_pct : null;
+ const computedUtilPct = maxBps > 0 ? (activeBps / maxBps) * 100 : null;
+ const rawUtilPct = backendUtilPct ?? computedUtilPct;
+ const utilPct = rawUtilPct !== null ? Math.min(100, Math.max(0, rawUtilPct)) : null;
+ const utilColor = (utilPct ?? 0) > 80 ? 'bg-rose-500' : (utilPct ?? 0) > 50 ? 'bg-amber-500' : 'bg-emerald-500';
  return (
- <div className="flex flex-col items-center gap-1 w-16 mx-auto">
+ <div className="flex w-20 flex-col items-center gap-1 mx-auto">
  <span className={cn(
  "text-[10px] font-black tabular-nums",
- utilPct > 80 ? 'text-rose-400' : utilPct > 50 ? 'text-amber-400' : 'text-emerald-400'
+ utilPct === null ? 'text-zinc-600' : utilPct > 80 ? 'text-rose-400' : utilPct > 50 ? 'text-amber-400' : 'text-emerald-400'
  )}>
- {maxBps > 0 ? `${utilPct.toFixed(0)}%` : '---'}
+ {utilPct !== null ? `${utilPct.toFixed(0)}%` : row.sample_state === 'no_sample' ? 'No sample' : 'No speed'}
  </span>
- {maxBps > 0 && (
+ {utilPct !== null && (
  <div className="h-1 w-full bg-zinc-800 rounded-full overflow-hidden">
  <div className={cn("h-full rounded-full transition-all", utilColor)} style={{ width: `${utilPct}%` }} />
  </div>
@@ -649,12 +684,36 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  accessorKey: 'traffic_in_bps',
  sortable: true,
  align: 'right',
- cell: (row) => (
+ cell: (row) => {
+ const hasCanonicalSample = row.sample_state !== 'no_sample';
+ const hasOverlayTraffic = (row.traffic_in_bps || 0) > 0 || (row.traffic_out_bps || 0) > 0;
+ if (!hasCanonicalSample && !hasOverlayTraffic) {
+ return <span className="text-[10px] font-bold text-zinc-600">No sample</span>;
+ }
+ return (
  <div className="flex flex-col items-end tabular-nums">
  <span className="text-emerald-500 font-bold leading-none mb-0.5 text-[10px]">{formatThroughput(row.traffic_in_bps)}</span>
  <span className="text-blue-500 font-bold leading-none text-[10px]">{formatThroughput(row.traffic_out_bps)}</span>
  </div>
- )
+ );
+ }
+ },
+ {
+ id: 'faults',
+ header: 'Faults',
+ accessorKey: 'errors_in',
+ align: 'right',
+ cell: (row) => {
+ const errors = (row.errors_in || 0) + (row.errors_out || 0);
+ const discards = (row.discards_in || 0) + (row.discards_out || 0);
+ const hasFaults = errors + discards > 0;
+ return (
+ <div className="flex flex-col items-end tabular-nums">
+ <span className={cn("text-[10px] font-black", hasFaults ? 'text-rose-400' : 'text-zinc-500')}>{errors}</span>
+ <span className="text-[8px] font-bold text-zinc-600">err / {discards} drop</span>
+ </div>
+ );
+ }
  },
  {
  id: 'tags',
@@ -710,14 +769,6 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
  if (!liveNas) return null;
 
- // REVERTED: Ingress (Down) = In (data.traffic_in_bps), Egress (Up) = Out (data.traffic_out_bps)
- const activeRxBps = wanIfaces.length > 0 
- ? sortedInterfaces.filter(i => wanIfaces.includes(i.name)).reduce((acc, i) => acc + (i.traffic_in_bps || 0), 0)
- : liveNas.traffic_in_bps || 0;
-
- const activeTxBps = wanIfaces.length > 0 
- ? sortedInterfaces.filter(i => wanIfaces.includes(i.name)).reduce((acc, i) => acc + (i.traffic_out_bps || 0), 0)
- : liveNas.traffic_out_bps || 0;
 
  // [2026-05-26] Codex
  // CHANGE : Normalize Rust SNMP channel diagnostics for overview rendering.
@@ -1021,7 +1072,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  type="button"
  onClick={handleDiscoverInterfaces}
  disabled={isDiscoveringInterfaces}
- className="px-2 py-1 text-[9px] font-black text-sky-400 border border-sky-500/25 bg-sky-500/10 rounded-[2px] hover:bg-sky-500/20 disabled:opacity-50"
+ className="px-2 py-1 text-[9px] font-black text-sky-400 border border-sky-500/25 bg-sky-500/10 rounded-[2px] hover:bg-sky-500/20 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60"
  >
  {isDiscoveringInterfaces ? 'Discovering...' : 'Discover via Rust'}
  </button>
@@ -1031,6 +1082,31 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  {interfaceDiscoveryMessage}
  </div>
  )}
+ <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+ <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
+ <span className="block text-[8px] font-black tracking-widest text-zinc-600">Ports</span>
+ <span className="text-sm font-black tabular-nums text-zinc-200">{interfaceSummary.totalPorts}</span>
+ </div>
+ <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
+ <span className="block text-[8px] font-black tracking-widest text-zinc-600">Fresh samples</span>
+ <span className="text-sm font-black tabular-nums text-emerald-400">{interfaceSummary.freshPorts}/{interfaceSummary.totalPorts}</span>
+ {interfaceSummary.stalePorts + interfaceSummary.noSamplePorts > 0 && (
+ <span className="ml-1 text-[9px] font-bold text-amber-500">{interfaceSummary.stalePorts} stale / {interfaceSummary.noSamplePorts} empty</span>
+ )}
+ </div>
+ <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
+ <span className="block text-[8px] font-black tracking-widest text-zinc-600">Throughput</span>
+ <span className="text-sm font-black tabular-nums text-zinc-200">{formatThroughput(interfaceSummary.totalBps)}</span>
+ </div>
+ <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
+ <span className="block text-[8px] font-black tracking-widest text-zinc-600">Fault counters</span>
+ <span className={cn("text-sm font-black tabular-nums", interfaceSummary.totalFaults > 0 ? 'text-rose-400' : 'text-zinc-200')}>{interfaceSummary.totalFaults}</span>
+ </div>
+ <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
+ <span className="block text-[8px] font-black tracking-widest text-zinc-600">Last sample</span>
+ <span className="text-[11px] font-black tabular-nums text-zinc-300">{interfaceSummary.latestObservedAt ? formatTime(interfaceSummary.latestObservedAt) : 'No data'}</span>
+ </div>
+ </div>
  <div className="bg-[#0c0c0e] border border-zinc-900 overflow-hidden rounded">
  <DataTable
  data={sortedInterfaces}
@@ -1038,6 +1114,9 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  density="compact"
  borderless
  hidePagination
+ minRows={6}
+ emptyTitle="No interface telemetry"
+ emptyDescription="Run Discover via Rust or wait for the next SNMP telemetry sample."
  />
  </div>
  </div>

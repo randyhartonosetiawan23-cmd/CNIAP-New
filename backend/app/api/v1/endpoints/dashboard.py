@@ -277,17 +277,17 @@ async def get_executive_summary(
         cache_key = "dashboard:summary"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_executive_summary(session)
         result = data.model_dump()
 
         await cache.set(cache_key, result, ttl=60)
-        return {"status": "success", "data": result}
+        return result
     except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
         logger.exception("dashboard.executive_summary.failed", error=str(e))
-        return {"status": "success", "data": {}}
+        return {}
 
 
 @router.get("/data/active-users", summary="Active Users Widget")
@@ -306,17 +306,17 @@ async def get_active_users_widget(
         cache_key = "dashboard:active_users"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_active_users_widget(session)
         result = data.model_dump()
 
         await cache.set(cache_key, result, ttl=60)
-        return {"status": "success", "data": result}
+        return result
     except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
         logger.exception("dashboard.active_users.failed", error=str(e))
-        return {"status": "success", "data": {}}
+        return {}
 
 
 @router.get("/data/sessions", summary="Sessions Widget")
@@ -335,17 +335,17 @@ async def get_sessions_widget(
         cache_key = "dashboard:sessions"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_sessions_widget(session)
         result = data.model_dump()
 
         await cache.set(cache_key, result, ttl=60)
-        return {"status": "success", "data": result}
+        return result
     except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
         logger.exception("dashboard.sessions.failed", error=str(e))
-        return {"status": "success", "data": {}}
+        return {}
 
 
 @router.get("/data/bandwidth", summary="Bandwidth Widget")
@@ -364,17 +364,17 @@ async def get_bandwidth_widget(
         cache_key = "dashboard:bandwidth"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_bandwidth_widget(session)
         result = data.model_dump()
 
         await cache.set(cache_key, result, ttl=60)
-        return {"status": "success", "data": result}
+        return result
     except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
         logger.exception("dashboard.bandwidth.failed", error=str(e))
-        return {"status": "success", "data": {}}
+        return {}
 
 
 @router.get("/data/auth-stats", summary="Authentication Stats Widget")
@@ -393,17 +393,17 @@ async def get_auth_stats_widget(
         cache_key = "dashboard:auth_stats"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_auth_stats_widget(session)
         result = data.model_dump()
 
         await cache.set(cache_key, result, ttl=60)
-        return {"status": "success", "data": result}
+        return result
     except Exception as e:
         # [SECURITY] Return empty data instead of 500 error
         logger.exception("dashboard.auth_stats.failed", error=str(e))
-        return {"status": "success", "data": {}}
+        return {}
 
 
 @router.get("/data/resource-trends", summary="Resource Trends Widget")
@@ -422,14 +422,14 @@ async def get_resource_trends(
         cache_key = "dashboard:resource_trends_final"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_global_resource_trends(session)
         await cache.set(cache_key, data, ttl=60)
-        return {"status": "success", "data": data}
+        return data
     except Exception as e:
         logger.exception("dashboard.resource_trends.failed", error=str(e))
-        return {"status": "success", "data": {"cpu": [], "memory": []}}
+        return {"cpu": [], "memory": []}
 
 
 @router.get("/data/traffic", summary="Traffic Series Widget")
@@ -448,16 +448,28 @@ async def get_traffic_widget(
         cache_key = "dashboard:traffic"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_traffic_series_widget(session)
         result = data.model_dump()
 
         await cache.set(cache_key, result, ttl=60)
-        return {"status": "success", "data": result}
+        return result
     except Exception as e:
         logger.exception("dashboard.traffic_widget.failed", error=str(e))
-        return {"status": "success", "data": {}}
+        return {
+            "timeseries": [],
+            "current_download_mbps": 0.0,
+            "current_upload_mbps": 0.0,
+            "peak_download_mbps": 0.0,
+            "peak_upload_mbps": 0.0,
+            "total_transferred_mb": 0.0,
+            "source": "radacct",
+            "calculation_method": "session_overlap_rate_estimate",
+            "is_estimated": True,
+            "sample_interval_seconds": 300,
+            "window_seconds": 7200,
+        }
 
 
 @router.get("/data/sessions-summary", summary="Sessions Summary Widget")
@@ -476,23 +488,20 @@ async def get_sessions_summary(
         cache_key = "dashboard:sessions_summary"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_sessions_summary(session)
         await cache.set(cache_key, data, ttl=15)
-        return {"status": "success", "data": data}
+        return data
     except Exception as e:
         logger.exception("dashboard.sessions_summary.failed", error=str(e))
         return {
-            "status": "success",
-            "data": {
-                "total_active": 0,
-                "peak_today": 0,
-                "avg_duration_minutes": 0,
-                "trend_percentage": 0,
-                "by_type": {"wifi": 0, "wired": 0, "vpn": 0},
-                "by_location": [],
-            },
+            "total_active": 0,
+            "peak_today": 0,
+            "avg_duration_minutes": 0,
+            "trend_percentage": 0,
+            "by_type": {"wifi": 0, "wired": 0, "vpn": 0},
+            "by_location": [],
         }
 
 
@@ -512,11 +521,11 @@ async def get_quick_stats(
         cache_key = "dashboard:quick_stats"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_quick_stats(session)
         await cache.set(cache_key, data, ttl=30)
-        return {"status": "success", "data": data}
+        return data
     except Exception as e:
         logger.exception("dashboard.quick_stats.failed", error=str(e))
         return {
@@ -577,11 +586,11 @@ async def get_alerts_feed(
         cache_key = "dashboard:alerts_feed"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_alerts_feed(session)
         await cache.set(cache_key, data, ttl=10)
-        return {"status": "success", "data": data}
+        return data
     except Exception as e:
         logger.exception("dashboard.alerts_feed.failed", error=str(e))
         return {
@@ -609,11 +618,11 @@ async def get_system_health(
         cache_key = "dashboard:system_health"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_system_health(session)
         await cache.set(cache_key, data, ttl=30)
-        return {"status": "success", "data": data}
+        return data
     except Exception as e:
         logger.exception("dashboard.system_health.failed", error=str(e))
         return {
@@ -644,11 +653,11 @@ async def get_radius_accounting(
         cache_key = "dashboard:radius_accounting"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_radius_accounting(session)
         await cache.set(cache_key, data, ttl=15)
-        return {"status": "success", "data": data}
+        return data
     except Exception as e:
         logger.exception("dashboard.radius_accounting.failed", error=str(e))
         return {
@@ -682,11 +691,11 @@ async def get_policy_compliance(
         cache_key = "dashboard:policy_compliance"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_policy_compliance(session)
         await cache.set(cache_key, data, ttl=60)
-        return {"status": "success", "data": data}
+        return data
     except Exception as e:
         logger.exception("dashboard.policy_compliance.failed", error=str(e))
         return {
@@ -870,11 +879,11 @@ async def get_threat_intelligence(
         cache_key = "dashboard:threat_intelligence"
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return {"status": "success", "data": cached_data}
+            return cached_data
 
         data = await widget_data_service.get_threat_intelligence(session)
         await cache.set(cache_key, data, ttl=30)
-        return {"status": "success", "data": data}
+        return data
     except Exception as e:
         logger.exception("dashboard.threat_intelligence.failed", error=str(e))
         return {

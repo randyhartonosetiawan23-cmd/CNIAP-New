@@ -1,3 +1,9 @@
+// [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Aligned notification trigger button with global header console control sizing.
+// REASON  : Header controls need consistent 36px height and square enterprise styling for visual balance.
+// IMPACT  : Global header notification trigger UI.
+// REF     : GLOBAL-HEADER-POLISH-2026-07-06
+
 'use client';
 
 /**
@@ -247,10 +253,10 @@ export function NotificationCenter({ className = '' }: NotificationCenterProps) 
  ref={buttonRef}
  onClick={() => isOpen ? handleClose() : handleOpen()}
  className={cn(
- "relative h-8 w-8 flex items-center justify-center rounded-md transition-all duration-200",
+ "relative flex h-9 w-9 items-center justify-center rounded-none transition-all duration-200",
  isOpen 
  ? "bg-blue-600/20 text-blue-400 border border-blue-500/30" 
- : "bg-[#0a0b0e] border border-[#1f2230] text-zinc-500 hover:text-zinc-200 hover:border-zinc-700",
+ : "bg-black/20 border border-zinc-900 text-zinc-500 hover:bg-zinc-950 hover:text-zinc-200 hover:border-zinc-800",
  className
  )}
  >

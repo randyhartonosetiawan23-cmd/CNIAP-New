@@ -1,3 +1,9 @@
+// [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Swapped sticky top-0 with dynamic sticky top-[52px] when isTheaterMode is false (or top-0 when true).
+// REASON  : Prevent page sub-header from overlapping and covering the global sticky header when scrolled.
+// IMPACT  : RADIUS Users page control header sticky positioning and layout stacking.
+// REF     : none
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Standardized header height (h-14), clean utility actions, and removed inline search/filter to match NasControlHeader.
 // REASON : User request: complete parity end-to-end between NAS and Users workspaces. Contextual search/filter is now inside the table toolbar.
@@ -16,6 +22,7 @@ import {
  UserMultiple as IconUsers
 } from '@carbon/icons-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import { useLayout } from '@/context/LayoutContext';
 
 interface UserControlHeaderProps {
  onAddUser: () => void;
@@ -40,8 +47,13 @@ export function UserControlHeader({
  refreshCadence = '30',
  onRefreshCadenceChange
 }: UserControlHeaderProps) {
+ const { isTheaterMode } = useLayout();
+
  return (
- <header className="h-14 bg-[#111113] border-b border-zinc-800/50 px-4 md:px-5 flex items-center justify-between sticky top-0 z-50 shadow-lg shadow-black/20">
+ <header className={cn(
+  "h-14 bg-[#111113] border-b border-zinc-800/50 px-4 md:px-5 flex items-center justify-between sticky z-40 shadow-lg shadow-black/20 transition-all duration-150",
+  isTheaterMode ? "top-0" : "top-[52px]"
+ )}>
  {/* Left: Identity & Status */}
  <div className="flex items-center gap-2.5 min-w-0">
  <div className="w-8 h-8 md:w-9 md:h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded shadow-inner shrink-0">

@@ -1,3 +1,9 @@
+// [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Standardized header time range controls to 36px enterprise console sizing.
+// REASON  : Header controls must align vertically with search, notification, settings, and fullscreen actions.
+// IMPACT  : Global header time range selector and refresh/status controls.
+// REF     : GLOBAL-HEADER-POLISH-2026-07-06
+
 // [2026-07-05] randyhartonosetiawan23@mhs.politala.ac.id
 // CHANGE : Integrated auto-refresh toggle into a single interactive pill and cleaned up clock layout.
 // REASON : Match the UI design in the provided dashboard screenshot and eliminate layout noise.
@@ -164,7 +170,7 @@ export function TimeRangeSelector() {
  <div className="relative">
  <button
  onClick={() => setIsOpen(!isOpen)}
- className="flex h-8 min-w-35 items-center justify-between gap-2 border border-border/35 bg-surface-1/35 px-3 text-[11px] text-zinc-300 transition-colors hover:border-border/60 hover:bg-surface-1/55 select-none"
+ className="flex h-9 min-w-35 items-center justify-between gap-2 border border-zinc-900 bg-black/20 px-3 text-[11px] font-bold text-zinc-300 transition-colors hover:border-zinc-800 hover:bg-zinc-950/70 select-none"
  >
  <div className="flex items-center gap-2 overflow-hidden">
  <Calendar className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
@@ -219,7 +225,7 @@ export function TimeRangeSelector() {
  <button
  onClick={refresh}
  disabled={isRefreshing}
- className="flex h-8 w-8 items-center justify-center border border-border/35 bg-surface-1/35 text-zinc-500 transition-colors hover:border-border/60 hover:bg-surface-1/55 hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
+ className="flex h-9 w-9 items-center justify-center border border-zinc-900 bg-black/20 text-zinc-500 transition-colors hover:border-zinc-800 hover:bg-zinc-950 hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
  title="Refresh data"
  >
  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -293,10 +299,10 @@ export function TimeRangeSelector() {
  <button
  onClick={() => setAutoRefresh(!autoRefresh)}
  className={cn(
- "hidden h-8 items-center gap-1.5 border px-3 text-[10px] font-semibold transition-colors select-none lg:flex",
+ "hidden h-9 items-center gap-1.5 border px-3 text-[10px] font-bold transition-colors select-none lg:flex",
  autoRefresh
- ? "border-border/35 bg-surface-1/35 text-zinc-300 hover:border-border/60 hover:bg-surface-1/55"
- : "border-border/30 bg-transparent text-zinc-500 hover:border-border/60 hover:text-zinc-300"
+ ? "border-zinc-900 bg-black/20 text-zinc-300 hover:border-zinc-800 hover:bg-zinc-950/70"
+ : "border-zinc-900 bg-transparent text-zinc-500 hover:border-zinc-800 hover:text-zinc-300"
  )}
  title={autoRefresh ? 'Disable auto-refresh' : 'Enable auto-refresh (30s)'}
  >

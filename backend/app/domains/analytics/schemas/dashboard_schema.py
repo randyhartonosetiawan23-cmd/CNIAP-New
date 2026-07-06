@@ -127,19 +127,34 @@ class TrafficPoint(BaseModel):
     """Single point in traffic series."""
 
     timestamp: str  # HH:MM format
-    inbound_mbps: float
-    outbound_mbps: float
+    download_mbps: float
+    upload_mbps: float
 
 
 class TrafficSeriesWidget(BaseModel):
-    """Widget: Traffic Time Series."""
+    """Widget: Traffic Time Series.
+
+    [CONTRACT 2026-07-06] Field names aligned to frontend NetworkTrafficWidget.
+    Frontend expects: timeseries, current_download_mbps, current_upload_mbps,
+    peak_download_mbps, peak_upload_mbps.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
-    series: list[TrafficPoint] = Field(..., description="Time series data points")
-    peak_inbound_mbps: float = Field(default=0.0)
-    peak_outbound_mbps: float = Field(default=0.0)
-    total_transferred_mb: float = Field(default=0.0)
+    timeseries: list[TrafficPoint] = Field(..., description="Time series data points")
+    current_download_mbps: float = Field(default=0.0, description="Current download rate (Mbps)")
+    current_upload_mbps: float = Field(default=0.0, description="Current upload rate (Mbps)")
+    peak_download_mbps: float = Field(default=0.0, description="Peak download rate (Mbps)")
+    peak_upload_mbps: float = Field(default=0.0, description="Peak upload rate (Mbps)")
+    total_transferred_mb: float = Field(default=0.0, description="Total transferred (MB)")
+    source: str = Field(default="radacct", description="Traffic source: radacct or netflow")
+    calculation_method: str = Field(
+        default="session_overlap_rate_estimate",
+        description="Method used to calculate bucket throughput",
+    )
+    is_estimated: bool = Field(default=True, description="True when traffic is estimated from accounting data")
+    sample_interval_seconds: int = Field(default=300, description="Bucket interval in seconds")
+    window_seconds: int = Field(default=7200, description="Dashboard traffic window in seconds")
 
 
 # ==============================================================================
