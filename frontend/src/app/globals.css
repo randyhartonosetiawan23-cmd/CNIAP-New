@@ -380,6 +380,15 @@
     @apply scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-800/50 hover:scrollbar-thumb-zinc-700/80;
   }
 
+  /* Hide scrollbar completely while keeping scroll functionality */
+  .scrollbar-hidden {
+    scrollbar-width: none;          /* Firefox */
+    -ms-overflow-style: none;       /* IE/Edge */
+  }
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;                  /* Chrome/Safari/Opera */
+  }
+
   /* NOC SPECIAL EFFECTS */
 
   .noc-critical-glow {

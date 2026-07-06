@@ -783,7 +783,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </div>
 
  <div className="flex flex-col h-screen sm:h-[600px] max-h-screen sm:max-h-[calc(90vh-40px)]">
- <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 shadow-sm z-10 select-none">
+ <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto scrollbar-hidden shrink-0 shadow-sm z-10 select-none">
  {navTabs.map(tab => (
  <button
  key={tab.id}
@@ -804,7 +804,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </div>
 
  <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
- <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+ <div className="flex-1 overflow-y-auto p-5 scrollbar-hidden">
 
  <TabPanel value="overview" activeTab={activeTab}>
  <div className="space-y-6 pb-6">

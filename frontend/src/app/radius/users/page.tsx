@@ -1,5 +1,11 @@
 'use client';
 
+// [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Added query parameter synchronization to sync global search queries.
+// REASON  : User requirement to filter user table when redirected from the global search.
+// IMPACT  : RADIUS Users page load and filter state.
+// REF     : none
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Overhauled RadiusUsersPage to align main layout container, real-time trend fetching, and grid workspace with NasPage NOC standards
 // REASON : User request: complete redesign to achieve NOC-grade parity with NAS workspace
@@ -7,7 +13,7 @@
 // REF : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { useRouter } from '@/lib/next-compat';
+import { useRouter, useSearchParams } from '@/lib/next-compat';
 
 import { UserImportModal } from '@/components/features/radius/users/UserImportModal';
 import { UserTable } from '@/components/features/radius/users/UserTable';
@@ -54,6 +60,7 @@ const FILTER_STORAGE_KEY = 'user-inventory-filters-v3';
 
 export default function RadiusUsersPage() {
  const router = useRouter();
+ const searchParams = useSearchParams();
  const [users, setUsers] = useState<UserWithSessions[]>([]);
  const [profiles, setProfiles] = useState<RadiusProfile[]>([]);
  const [loading, setLoading] = useState(true);
@@ -85,7 +92,16 @@ export default function RadiusUsersPage() {
  const usernamePattern = /^[a-zA-Z0-9._@-]{3,64}$/;
  
  // Storage Synchronization
- useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, filters); }, [filters]);
+   useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, filters); }, [filters]);
+
+   // Sync search parameter from URL (e.g. from global search redirection)
+   useEffect(() => {
+    const q = searchParams.get('search') || searchParams.get('query');
+    if (q !== null && q !== undefined) {
+     // eslint-disable-next-line react-hooks/set-state-in-effect
+     setFilters(prev => ({ ...prev, query: q }));
+    }
+   }, [searchParams]);
 
  const fetchData = useCallback(async (options?: { silent?: boolean }) => {
  const silent = options?.silent ?? false;

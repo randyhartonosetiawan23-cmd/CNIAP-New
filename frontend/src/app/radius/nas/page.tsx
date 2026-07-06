@@ -1,3 +1,9 @@
+// [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Added query parameter synchronization to sync global search queries.
+// REASON  : User requirement to filter NAS table when redirected from the global search.
+// IMPACT  : NAS Inventory page load and filter state.
+// REF     : none
+
 // [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE : Tightened per-NAS SLA map typing and removed unsafe response unwrapping.
 // REASON : Frontend lint requires zero explicit any while preserving per-row SLA accuracy.
@@ -312,6 +318,19 @@ export default function NasPage() {
  useEffect(() => {
  writeStoredJson(FILTER_STORAGE_KEY, normalizeNasInventoryFilters(inventoryFilters));
  }, [inventoryFilters]);
+
+ // [2026-07-15] [engineer@sistem.id]
+ // CHANGE : Added URL query param synchronization for global search filters.
+ // REASON : Enables deep-linking into specific search results from external notification/dashboards.
+ // IMPACT : Search filter state consistency.
+ // REF : NAS-SEARCH-SYNC
+ useEffect(() => {
+   const q = searchParams.get('search') || searchParams.get('query');
+   if (q !== null && q !== undefined) {
+     // eslint-disable-next-line react-hooks/set-state-in-effect
+     setInventoryFilters(prev => ({ ...prev, query: q }));
+   }
+ }, [searchParams]);
 
  const fetchInfrastructure = useCallback(async () => {
  try {
