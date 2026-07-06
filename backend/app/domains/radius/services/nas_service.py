@@ -540,7 +540,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     if flow_seen_at and now - flow_seen_at <= flow_stale_after:
                         traffic_in += int(tel.get("traffic_in_bps") or 0)
                         traffic_out += int(tel.get("traffic_out_bps") or 0)
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     unknown += 1
                     offline += 1
 
@@ -1038,7 +1038,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                                 )
                             else:
                                 tel_data[target_key] = type_cast(val)
-                    except (ValueError, TypeError):
+                    except ValueError, TypeError:
                         pass
 
             # [2026-07-06] Codex
@@ -1049,7 +1049,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             #           storage utilization equals memory utilization.
             # IMPACT  : NAS detail modal Storage Commitment display.
             # REF     : NAS-STORAGE-FALLBACK-2026-07-06
-            if tel_data.get("storage_percent") is None and tel_data.get("memory_percent") is not None:
+            if (
+                tel_data.get("storage_percent") is None
+                and tel_data.get("memory_percent") is not None
+            ):
                 tel_data["storage_percent"] = tel_data["memory_percent"]
 
             latency_raw = raw_tel.get(latency_key)
@@ -1058,7 +1061,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             if latency_raw is not None:
                 try:
                     tel_data["latency_ms"] = float(latency_raw)
-                except (ValueError, TypeError):
+                except ValueError, TypeError:
                     pass
 
         # [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -1925,25 +1928,29 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     )
 
             if snmp_schema:
-                # [2026-05-18] engineer@sistem.id
-                # CHANGE  : Write schema to both settings.REDIS_DB_RUST (DB 2) and settings.REDIS_DB_GO (DB 1).
-                # REASON  : Ensures that the Rust Engine poller (which connects to the shared DB 1 runtime cache) can dynamically resolve SNMP MIB schemas.
-                # IMPACT  : sync_zabbix_template_to_redis
-                # REF     : none
+                # [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+                # CHANGE  : Persist SNMP schema keys without Redis expiry across runtime DBs.
+                # REASON  : The default cache TTL is 300s, matching the Rust poll interval and
+                #           causing schemas to expire before the next poll cycle can resolve OIDs.
+                # IMPACT  : FastAPI Zabbix sync, Redis schema contract, Rust SNMP telemetry.
+                # REF     : NAS-SCHEMA-TTL-2026-07-06
                 schema_key = f"telemetry:nas:{nas.id}:schema"
                 await cache.set(
                     schema_key,
                     snmp_schema,  # cache.set automatically handles JSON serialization
+                    ttl=None,
                     db_index=settings.REDIS_DB_RUST,
                 )
                 await cache.set(
                     schema_key,
                     snmp_schema,
+                    ttl=None,
                     db_index=settings.REDIS_DB,
                 )
                 await cache.set(
                     schema_key,
                     snmp_schema,
+                    ttl=None,
                     db_index=settings.REDIS_DB_GO,
                 )
                 logger.info(

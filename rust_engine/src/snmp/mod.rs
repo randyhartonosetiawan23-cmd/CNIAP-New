@@ -143,13 +143,14 @@ static OID_CATALOG_CACHE: OnceLock<LocalCache<String, Vec<OidCatalogRow>>> = Onc
 // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
 static PARSED_OID_BATCH_CACHE: OnceLock<LocalCache<String, Arc<ParsedOidBatch>>> = OnceLock::new();
 
-/// Pre-parsed OID batch: the cleaned OID list and the cleaned-OID -> row
-/// lookup map. The Arc allows the batch to be shared with cheap clones
-/// inside the poll task after a cache hit.
+/// Pre-parsed OID batch: unique cleaned OIDs and cleaned-OID -> rows
+/// lookup map. Multiple metric rows can legitimately share the same
+/// OID (for example MikroTik RAM-backed memory_total/storage_total),
+/// so the lookup stores all rows instead of allowing HashMap overwrite.
 #[derive(Debug, Clone)]
 struct ParsedOidBatch {
     clean_oids: Vec<String>,
-    clean_oid_to_row: HashMap<String, OidCatalogRow>,
+    clean_oid_to_rows: HashMap<String, Vec<OidCatalogRow>>,
 }
 
 // [2026-06-06] Codex
@@ -2425,20 +2426,28 @@ impl SnmpPollerEngine {
                 if let Some(cached) = get_parsed_oid_batch_cache().get(&batch_cache_key) {
                     cached
                 } else {
-                    let mut clean_oid_to_row = HashMap::new();
+                    let mut clean_oid_to_rows: HashMap<String, Vec<OidCatalogRow>> = HashMap::new();
                     let mut clean_oids = Vec::new();
 
+                    // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+                    // CHANGE  : Preserve every metric row that maps to the same cleaned OID.
+                    // REASON  : MikroTik exposes memory_total and storage_total on the same
+                    //           hrStorageSize OID; the previous HashMap insert overwrote one row.
+                    // IMPACT  : Rust SNMP poller, NAS memory/storage telemetry contracts.
+                    // REF     : NAS-DUPLICATE-OID-2026-07-06
                     for row in &oid_rows {
                         let extracted = extract_oids(&row.oid);
                         for clean in extracted {
-                            clean_oids.push(clean.clone());
-                            clean_oid_to_row.insert(clean, row.clone());
+                            if !clean_oid_to_rows.contains_key(&clean) {
+                                clean_oids.push(clean.clone());
+                            }
+                            clean_oid_to_rows.entry(clean).or_default().push(row.clone());
                         }
                     }
 
                     let new_batch = Arc::new(ParsedOidBatch {
                         clean_oids,
-                        clean_oid_to_row,
+                        clean_oid_to_rows,
                     });
                     get_parsed_oid_batch_cache().insert(batch_cache_key, new_batch.clone());
                     new_batch
@@ -2483,28 +2492,30 @@ impl SnmpPollerEngine {
                                                 send_time.elapsed().as_secs_f64() * 1000.0;
                                             for (res_oid, res_val) in results {
                                                 let res_oid_clean = res_oid.trim_start_matches('.');
-                                                if let Some(row) = batch
-                                                    .clean_oid_to_row
+                                                if let Some(rows) = batch
+                                                    .clean_oid_to_rows
                                                     .iter()
                                                     .find(|(k, _)| {
                                                         let k_clean = k.trim_start_matches('.');
                                                         res_oid_clean.contains(k_clean)
                                                             || k_clean.contains(res_oid_clean)
                                                     })
-                                                    .map(|(_, r)| r)
+                                                    .map(|(_, rows)| rows)
                                                 {
-                                                    if let Some(z_key) = &row.zabbix_key {
-                                                        trapper_batch.push(TrapperData {
-                                                            host: target.short_name.clone(),
-                                                            key: z_key.clone(),
-                                                            value: res_val.clone(),
-                                                        });
-                                                    }
-                                                    if let Ok(num_val) = res_val.parse::<i64>() {
-                                                        snmp_results.insert(
-                                                            row.metric_name.clone(),
-                                                            num_val,
-                                                        );
+                                                    for row in rows {
+                                                        if let Some(z_key) = &row.zabbix_key {
+                                                            trapper_batch.push(TrapperData {
+                                                                host: target.short_name.clone(),
+                                                                key: z_key.clone(),
+                                                                value: res_val.clone(),
+                                                            });
+                                                        }
+                                                        if let Ok(num_val) = res_val.parse::<i64>() {
+                                                            snmp_results.insert(
+                                                                row.metric_name.clone(),
+                                                                num_val,
+                                                            );
+                                                        }
                                                     }
                                                 }
                                             }
@@ -2675,26 +2686,28 @@ impl SnmpPollerEngine {
                                                     if let Ok(idx) = idx_str.parse::<usize>() {
                                                         if idx < batch_clean_oids.len() {
                                                             let clean_oid = &batch_clean_oids[idx];
-                                                            if let Some(row) = batch
-                                                                .clean_oid_to_row
+                                                            if let Some(rows) = batch
+                                                                .clean_oid_to_rows
                                                                 .get(clean_oid)
                                                             {
-                                                                if let Some(z_key) = &row.zabbix_key
-                                                                {
-                                                                    trapper_batch.push(
-                                                                        TrapperData {
-                                                                            host: target
-                                                                                .short_name
-                                                                                .clone(),
-                                                                            key: z_key.clone(),
-                                                                            value: val.to_string(),
-                                                                        },
+                                                                for row in rows {
+                                                                    if let Some(z_key) = &row.zabbix_key
+                                                                    {
+                                                                        trapper_batch.push(
+                                                                            TrapperData {
+                                                                                host: target
+                                                                                    .short_name
+                                                                                    .clone(),
+                                                                                key: z_key.clone(),
+                                                                                value: val.to_string(),
+                                                                            },
+                                                                        );
+                                                                    }
+                                                                    snmp_results.insert(
+                                                                        row.metric_name.clone(),
+                                                                        *val,
                                                                     );
                                                                 }
-                                                                snmp_results.insert(
-                                                                    row.metric_name.clone(),
-                                                                    *val,
-                                                                );
                                                                 batch_had_numeric_sample = true;
                                                             }
                                                         }
@@ -3110,15 +3123,18 @@ impl SnmpTrapReceiverEngine {
     }
 }
 
-// [2026-05-18] engineer@sistem.id
-// CHANGE  : Helper to normalize verbose Zabbix metric names into canonical lowercase database metric keys.
-// REASON  : Zabbix templates contain dynamic verbose names (e.g. "System Uptime") which fail string matches in mod.rs and cause fallback uptime calculation.
-// IMPACT  : SnmpPoller metric matching
-// REF     : none
+// [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Prioritize temperature classification before CPU keyword matching.
+// REASON  : Zabbix keys such as sensor.temp.cpu[...] contain both temp and cpu;
+//           CPU-first matching misclassified temperature as cpu_load.
+// IMPACT  : Rust SNMP poller metric normalization and NAS CPU/temperature telemetry.
+// REF     : NAS-TEMP-CPU-MAPPING-2026-07-06
 fn map_zabbix_metric_name(name: &str, key: &str) -> String {
     let name_lower = name.to_lowercase();
     let key_lower = key.to_lowercase();
-    if name_lower.contains("cpu") || key_lower.contains("cpu") {
+    if name_lower.contains("temp") || key_lower.contains("temp") {
+        "temperature".to_string()
+    } else if name_lower.contains("cpu") || key_lower.contains("cpu") {
         "cpu_load".to_string()
     } else if name_lower.contains("memory") || key_lower.contains("memory") {
         if name_lower.contains("total") || key_lower.contains("total") {
@@ -3126,8 +3142,6 @@ fn map_zabbix_metric_name(name: &str, key: &str) -> String {
         } else {
             "memory_used".to_string()
         }
-    } else if name_lower.contains("temp") || key_lower.contains("temp") {
-        "temperature".to_string()
     } else if name_lower.contains("uptime") || key_lower.contains("uptime") {
         "uptime".to_string()
     } else if name_lower.contains("storage") || key_lower.contains("storage") {
