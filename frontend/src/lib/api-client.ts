@@ -68,9 +68,14 @@ export function removeToken(): void {
 /**
  * [OWASP A7] Parse JWT payload (client-side checks only)
  */
+// [2026-07-06] OpenCode
+// CHANGE  : Added optional iat claim typing to the client-side JWT payload parser.
+// REASON  : The credentials page derives issuedAt from token.iat, and type-checking failed because the parser type omitted that claim.
+// IMPACT  : Frontend API client typings, credentials page token metadata, and type-check stability.
+// REF     : FRONTEND-TYPE-CHECK-FIX-2026-07-06
 export function parseJwtPayload(
   token: string
-): { exp?: number; sub?: string } | null {
+): { exp?: number; sub?: string; iat?: number } | null {
   try {
     const parts = token.split(".");
     if (parts.length !== 3) return null;

@@ -10,6 +10,12 @@
 // IMPACT  : Sidebar grouping, command menu navigation, route active-state calculation.
 // REF     : SIDEBAR-ENTERPRISE-NOC-2026-05-25
 
+// [2026-07-05] Antigravity
+// CHANGE  : Remove unused Map and SignalStrength icon imports.
+// REASON  : Adhere to strict zero-warning linting standards.
+// IMPACT  : Clean configuration compile.
+// REF     : LINT-CLEANUP
+
 import {
     Security,
     Network_2,
@@ -22,7 +28,6 @@ import {
     Ticket,
     ChartLine,
     Mobile,
-    Map,
     Network_4,
     Apps,
     InventoryManagement,
@@ -30,7 +35,6 @@ import {
     DataBase,
     Idea,
     Portfolio,
-    SignalStrength,
     ConnectionReceive,
     ReportData,
     UserAvatar,

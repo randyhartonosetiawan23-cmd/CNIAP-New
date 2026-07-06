@@ -307,7 +307,7 @@ export const WidgetTheme = {
       fontSize: '0.75rem',       // 12px
       fontWeight: '500',
       lineHeight: '1rem',
-      textTransform: 'uppercase',
+      textTransform: 'none',
       letterSpacing: '0.05em',
     },
   },

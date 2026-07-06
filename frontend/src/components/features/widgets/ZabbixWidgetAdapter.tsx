@@ -11,8 +11,8 @@ import { ZabbixGraphWidget } from '@/components/features/monitoring/ZabbixGraphW
 import type { BaseWidgetProps } from '@/types/widget-base';
 
 export function ZabbixWidgetAdapter(props: BaseWidgetProps) {
-    // Adapter merely routes the standardized props to the specialized component
-    return <ZabbixGraphWidget {...props} />;
+ // Adapter merely routes the standardized props to the specialized component
+ return <ZabbixGraphWidget {...props} />;
 }
 
 export default ZabbixWidgetAdapter;

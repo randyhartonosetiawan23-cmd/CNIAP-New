@@ -11,30 +11,30 @@ import { Charts } from "@/components/charts/EnhancedCharts";
 // =============================================================================
 
 interface DataPoint {
-    timestamp: number;
-    value: number;
+ timestamp: number;
+ value: number;
 }
 
 interface Series {
-    key: string;
-    name: string;
-    data: DataPoint[];
+ key: string;
+ name: string;
+ data: DataPoint[];
 }
 
 interface GraphData {
-    host_id: string;
-    period_hours: number;
-    series: Series[];
-    generated_at: string;
+ host_id: string;
+ period_hours: number;
+ series: Series[];
+ generated_at: string;
 }
 
 interface MetricChartProps {
-    hostId: string;
-    title?: string;
-    itemKeys?: string[];
-    periodHours?: number;
-    height?: number;
-    className?: string;
+ hostId: string;
+ title?: string;
+ itemKeys?: string[];
+ periodHours?: number;
+ height?: number;
+ className?: string;
 }
 
 // =============================================================================
@@ -42,12 +42,12 @@ interface MetricChartProps {
 // =============================================================================
 
 const CHART_COLORS = [
-    "#10b981", // Green
-    "#3b82f6", // Blue
-    "#f59e0b", // Amber
-    "#ef4444", // Red
-    "#8b5cf6", // Purple
-    "#06b6d4", // Cyan
+ "#10b981", // Green
+ "#3b82f6", // Blue
+ "#f59e0b", // Amber
+ "#ef4444", // Red
+ "#8b5cf6", // Purple
+ "#06b6d4", // Cyan
 ];
 
 // =============================================================================
@@ -55,10 +55,10 @@ const CHART_COLORS = [
 // =============================================================================
 
 const PERIODS = [
-    { label: "1H", hours: 1 },
-    { label: "6H", hours: 6 },
-    { label: "24H", hours: 24 },
-    { label: "7D", hours: 168 },
+ { label: "1H", hours: 1 },
+ { label: "6H", hours: 6 },
+ { label: "24H", hours: 24 },
+ { label: "7D", hours: 168 },
 ];
 
 // =============================================================================
@@ -75,134 +75,134 @@ const PERIODS = [
  * @param periodHours - Initial time period in hours
  */
 export function MetricChart({
-    hostId,
-    title = "Host Metrics",
-    itemKeys,
-    periodHours = 24,
-    height = 300,
-    className = "",
+ hostId,
+ title = "Host Metrics",
+ itemKeys,
+ periodHours = 24,
+ height = 300,
+ className = "",
 }: MetricChartProps) {
-    const [data, setData] = useState<GraphData | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [selectedPeriod, setSelectedPeriod] = useState(periodHours);
+ const [data, setData] = useState<GraphData | null>(null);
+ const [loading, setLoading] = useState(true);
+ const [error, setError] = useState<string | null>(null);
+ const [selectedPeriod, setSelectedPeriod] = useState(periodHours);
 
-    const fetchData = useCallback(async () => {
-        setLoading(true);
-        setError(null);
+ const fetchData = useCallback(async () => {
+ setLoading(true);
+ setError(null);
 
-        try {
-            let url = `/zabbix/hosts/${hostId}/graphs?period_hours=${selectedPeriod}`;
-            if (itemKeys && itemKeys.length > 0) {
-                url += `&item_keys=${encodeURIComponent(itemKeys.join(","))}`;
-            }
+ try {
+ let url = `/zabbix/hosts/${hostId}/graphs?period_hours=${selectedPeriod}`;
+ if (itemKeys && itemKeys.length > 0) {
+ url += `&item_keys=${encodeURIComponent(itemKeys.join(","))}`;
+ }
 
-            const graphData = await apiFetch<GraphData>(url);
-            setData(graphData);
-        } catch {
-            setError("Failed to load data");
-        } finally {
-            setLoading(false);
-        }
-    }, [hostId, selectedPeriod, itemKeys]);
+ const graphData = await apiFetch<GraphData>(url);
+ setData(graphData);
+ } catch {
+ setError("Failed to load data");
+ } finally {
+ setLoading(false);
+ }
+ }, [hostId, selectedPeriod, itemKeys]);
 
-    useEffect(() => {
-        const initialTimer = setTimeout(() => {
-            void fetchData();
-        }, 0);
-        return () => clearTimeout(initialTimer);
-    }, [fetchData]);
+ useEffect(() => {
+ const initialTimer = setTimeout(() => {
+ void fetchData();
+ }, 0);
+ return () => clearTimeout(initialTimer);
+ }, [fetchData]);
 
-    // Transform data for ECharts
-    const chartData = data?.series.length
-        ? data.series[0].data.map((point, index) => {
-            const result: Record<string, number | string> = {
-                time: new Date(point.timestamp).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                }),
-            };
+ // Transform data for ECharts
+ const chartData = data?.series.length
+ ? data.series[0].data.map((point, index) => {
+ const result: Record<string, number | string> = {
+ time: new Date(point.timestamp).toLocaleTimeString([], {
+ hour: "2-digit",
+ minute: "2-digit",
+ }),
+ };
 
-            data.series.forEach((series) => {
-                const seriesPoint = series.data[index];
-                if (seriesPoint) {
-                    result[series.key] = Math.round(seriesPoint.value * 100) / 100;
-                }
-            });
+ data.series.forEach((series) => {
+ const seriesPoint = series.data[index];
+ if (seriesPoint) {
+ result[series.key] = Math.round(seriesPoint.value * 100) / 100;
+ }
+ });
 
-            return result;
-        })
-        : [];
+ return result;
+ })
+ : [];
 
-    const xAxisLabels = chartData.map(d => d.time as string);
-    const lineSeries = data?.series.map((series, index) => ({
-        name: series.name,
-        data: chartData.map(d => d[series.key] as number),
-        color: CHART_COLORS[index % CHART_COLORS.length],
-        smooth: true,
-    })) || [];
+ const xAxisLabels = chartData.map(d => d.time as string);
+ const lineSeries = data?.series.map((series, index) => ({
+ name: series.name,
+ data: chartData.map(d => d[series.key] as number),
+ color: CHART_COLORS[index % CHART_COLORS.length],
+ smooth: true,
+ })) || [];
 
-    return (
-        <Card className={`p-4 ${className}`}>
-            <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+ return (
+ <Card className={`p-4 ${className}`}>
+ <div className="flex items-center justify-between mb-4">
+ <h3 className="text-lg font-semibold text-foreground">{title}</h3>
 
-                <div className="flex gap-1">
-                    {PERIODS.map((period) => (
-                        <button
-                            key={period.hours}
-                            onClick={() => setSelectedPeriod(period.hours)}
-                            className={`px-2 py-1 text-xs rounded transition-colors ${selectedPeriod === period.hours
-                                ? "bg-primary text-white"
-                                : "bg-background-secondary text-foreground-muted hover:bg-background-tertiary"
-                                }`}
-                        >
-                            {period.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
+ <div className="flex gap-1">
+ {PERIODS.map((period) => (
+ <button
+ key={period.hours}
+ onClick={() => setSelectedPeriod(period.hours)}
+ className={`px-2 py-1 text-xs rounded transition-colors ${selectedPeriod === period.hours
+ ? "bg-primary text-white"
+ : "bg-background-secondary text-foreground-muted hover:bg-background-tertiary"
+ }`}
+ >
+ {period.label}
+ </button>
+ ))}
+ </div>
+ </div>
 
-            {loading ? (
-                <div
-                    className="flex items-center justify-center"
-                    style={{ height }}
-                >
-                    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
-                </div>
-            ) : error ? (
-                <div
-                    className="flex items-center justify-center text-warning"
-                    style={{ height }}
-                >
-                    {error}
-                </div>
-            ) : chartData.length > 0 ? (
-                <Charts.Line
-                    xAxis={xAxisLabels}
-                    data={lineSeries}
-                    height={height}
-                    showGrid={true}
-                    showLegend={true}
-                />
-            ) : (
-                <div style={{ height }} className="flex items-center justify-center">
-                    <WidgetStates.Empty
-                        variant="no-data"
-                        title="No Metric Data"
-                        message="No metrics gathered for this period."
-                        help="Check Zabbix agent status and time range."
-                    />
-                </div>
-            )}
+ {loading ? (
+ <div
+ className="flex items-center justify-center"
+ style={{ height }}
+ >
+ <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
+ </div>
+ ) : error ? (
+ <div
+ className="flex items-center justify-center text-warning"
+ style={{ height }}
+ >
+ {error}
+ </div>
+ ) : chartData.length > 0 ? (
+ <Charts.Line
+ xAxis={xAxisLabels}
+ data={lineSeries}
+ height={height}
+ showGrid={true}
+ showLegend={true}
+ />
+ ) : (
+ <div style={{ height }} className="flex items-center justify-center">
+ <WidgetStates.Empty
+ variant="no-data"
+ title="No Metric Data"
+ message="No metrics gathered for this period."
+ help="Check Zabbix agent status and time range."
+ />
+ </div>
+ )}
 
-            {data && (
-                <div className="mt-2 text-xs text-foreground-muted text-right">
-                    Updated: {new Date(data.generated_at).toLocaleString()}
-                </div>
-            )}
-        </Card>
-    );
+ {data && (
+ <div className="mt-2 text-xs text-foreground-muted text-right">
+ Updated: {new Date(data.generated_at).toLocaleString()}
+ </div>
+ )}
+ </Card>
+ );
 }
 
 export default MetricChart;

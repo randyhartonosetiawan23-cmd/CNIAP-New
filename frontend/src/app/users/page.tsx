@@ -1,352 +1,490 @@
+// [2026-07-05] OpenCode
+// CHANGE : Full redesign of Users page to match NAS Operational Workspace pattern.
+// REASON : Align user management with enterprise NOC layout reference (KPI strip, contextual toolbar, filter panel, bulk actions, tabbed detail modal).
+// IMPACT : Users page layout, toolbar, table, detail modal, bulk actions.
+// REF : USERS-NOC-ALIGN-2026-07-05
+
 'use client';
 
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Column } from '@/components/ui/DataTable';
 import { DataTable } from '@/components/ui/DataTable';
-import { Modal } from '@/components/ui/Modal';
-import type { FilterConfig } from '@/components/ui/SearchFilter';
-import { SearchFilter } from '@/components/ui/SearchFilter';
+import { UserFormModal } from '@/components/features/users/UserFormModal';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import type { User, UserCreate, UserUpdate } from '@/types';
-import { apiFetch } from '@/lib/api-client';
-import { Shield, UserCircle2, Plus, Users as UsersIcon } from 'lucide-react';
-import React, { useCallback, useEffect, useState } from 'react';
+import { apiFetch, extractCollection } from '@/lib/api-client';
+import { Security, UserAvatar, Add, UserMultiple as UsersIcon, Renew as Refresh, Filter as FilterIcon } from '@carbon/icons-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Checkbox } from '@/components/ui/Checkbox';
-import { PageHeader } from "@/components/layout/PageHeader";
-import { PageContainer } from '@/components/ui/PageContainer';
-import { Card, CardContent } from "@/components/ui/Card";
+import { cn } from '@/lib/utils';
+
+import { UsersObservabilityGrid } from '@/components/features/users/UsersObservabilityGrid';
+import { UsersFilterPanel, DEFAULT_USERS_FILTERS, type UsersFilters } from '@/components/features/users/UsersFilterPanel';
+import { UsersBulkActions } from '@/components/features/users/UsersBulkActions';
+import { UserDetailModal } from '@/components/features/users/UserDetailModal';
 
 export default function UsersPage() {
-    const { showSuccess, showError } = useToast();
-    const { confirmDelete } = useConfirmAction();
-    const [users, setUsers] = useState<User[]>([]);
+ const { showSuccess, showError } = useToast();
+ const { confirmDelete } = useConfirmAction();
+ const [users, setUsers] = useState<User[]>([]);
+ const [loading, setLoading] = useState(true);
 
-    const [loading, setLoading] = useState(true);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingUser, setEditingUser] = useState<User | null>(null);
+ // Modal state
+ const [isModalOpen, setIsModalOpen] = useState(false);
+ const [editingUser, setEditingUser] = useState<User | null>(null);
+ const [detailUser, setDetailUser] = useState<User | null>(null);
 
-    // Search/Filter State
-    const [searchQuery, setSearchQuery] = useState('');
-    const [statusFilter, setStatusFilter] = useState<string>('');
-    const [roleFilter, setRoleFilter] = useState<string>('');
+ // Filter state
+ const [inventoryFilters, setInventoryFilters] = useState<UsersFilters>(DEFAULT_USERS_FILTERS);
+ const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
 
-    // Form State
-    const [formData, setFormData] = useState<UserCreate>({
-        username: '',
-        email: '',
-        password: '',
-        full_name: '',
-        is_active: true
-    });
+ // Selection state
+ const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
+ const [isRefreshing, setIsRefreshing] = useState(false);
 
-    const fetchUsers = useCallback(async () => {
-        setLoading(true);
-        try {
-            const data = await apiFetch<User[]>('/users/');
-            setUsers(data);
-        } catch (error) {
-            showError('Failed to load users', (error as Error).message);
-        } finally {
-            setLoading(false);
-        }
-    }, [showError]);
+ // Form state managed by UserFormModal
 
-    useEffect(() => {
-        const initialTimer = setTimeout(() => {
-            void fetchUsers();
-        }, 0);
-        return () => clearTimeout(initialTimer);
-    }, [fetchUsers]);
+ // ── Data Fetching ──────────────────────────────────────────────────────
+ const fetchUsers = useCallback(async () => {
+ setLoading(true);
+ try {
+ const data = await apiFetch<User[]>('/users/');
+ setUsers(extractCollection<User>(data));
+ } catch (error) {
+ showError('Failed to load users', (error as Error).message);
+ } finally {
+ setLoading(false);
+ }
+ }, [showError]);
 
-    // Filter users locally
-    const filteredUsers = users.filter(user => {
-        const matchesSearch =
-            user.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (user.full_name?.toLowerCase().includes(searchQuery.toLowerCase()));
+ useEffect(() => {
+ void fetchUsers();
+ }, [fetchUsers]);
 
-        const matchesStatus = !statusFilter ||
-            (statusFilter === 'active' && user.is_active) ||
-            (statusFilter === 'inactive' && !user.is_active);
+ const handleRefresh = useCallback(async () => {
+ setIsRefreshing(true);
+ try {
+ await fetchUsers();
+ } finally {
+ setIsRefreshing(false);
+ }
+ }, [fetchUsers]);
 
-        const matchesRole = !roleFilter ||
-            (roleFilter === 'superadmin' && user.is_superuser) ||
-            (roleFilter === 'user' && !user.is_superuser);
+ // ── Derived Data ───────────────────────────────────────────────────────
+ const stats = useMemo(() => {
+ const total = users.length;
+ const active = users.filter(u => u.is_active).length;
+ const inactive = total - active;
+ const superAdmins = users.filter(u => u.is_superuser).length;
+ return { total, active, inactive, superAdmins };
+ }, [users]);
 
-        return matchesSearch && matchesStatus && matchesRole;
-    });
+ const filteredUsers = useMemo(() => {
+ return users.filter(user => {
+ const matchesSearch =
+ user.username.toLowerCase().includes(inventoryFilters.query.toLowerCase()) ||
+ user.email.toLowerCase().includes(inventoryFilters.query.toLowerCase()) ||
+ (user.full_name?.toLowerCase().includes(inventoryFilters.query.toLowerCase()));
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        try {
-            if (editingUser) {
-                // Update
-                const payload: UserUpdate = { ...formData };
-                if (!payload.password) delete payload.password;
+ const matchesStatus =
+ inventoryFilters.statuses.length === 0 ||
+ inventoryFilters.statuses.some(s =>
+ (s === 'active' && user.is_active) ||
+ (s === 'inactive' && !user.is_active)
+ );
 
-                await apiFetch(`/users/${editingUser.id}`, {
-                    method: 'PATCH',
-                    body: JSON.stringify(payload)
-                });
-                showSuccess('User updated', `${formData.username} has been updated`);
-            } else {
-                // Create
-                await apiFetch('/users/', {
-                    method: 'POST',
-                    body: JSON.stringify(formData)
-                });
-                showSuccess('User created', `${formData.username} has been created`);
-            }
-            setIsModalOpen(false);
-            fetchUsers();
-            resetForm();
-        } catch (error) {
-            showError('Operation failed', (error as Error).message);
-        }
-    };
+ const matchesRole =
+ inventoryFilters.roles.length === 0 ||
+ inventoryFilters.roles.some(r =>
+ (r === 'superadmin' && user.is_superuser) ||
+ (r === 'admin' && !user.is_superuser && user.role_name?.toLowerCase().includes('admin')) ||
+ (r === 'operator' && user.role_name?.toLowerCase().includes('operator')) ||
+ (r === 'viewer' && user.role_name?.toLowerCase().includes('viewer'))
+ );
 
-    const handleDelete = (user: User) => {
-        confirmDelete(
-            user.username,
-            async () => {
-                try {
-                    await apiFetch(`/users/${user.id}`, { method: 'DELETE' });
-                    showSuccess('User deleted', `${user.username} has been removed`);
-                    void fetchUsers();
-                } catch (error) {
-                    showError('Failed to delete user', (error as Error).message);
-                }
-            }
-        );
-    };
+ return matchesSearch && matchesStatus && matchesRole;
+ });
+ }, [users, inventoryFilters]);
 
-    const openCreate = () => {
-        setEditingUser(null);
-        resetForm();
-        setIsModalOpen(true);
-    };
+ const hasActiveFilters = useMemo(() => {
+ return inventoryFilters.statuses.length > 0 || inventoryFilters.roles.length > 0;
+ }, [inventoryFilters]);
 
-    const openEdit = (user: User) => {
-        setEditingUser(user);
-        setFormData({
-            username: user.username,
-            email: user.email,
-            full_name: user.full_name || '',
-            password: '',
-            is_active: user.is_active
-        });
-        setIsModalOpen(true);
-    };
+ // ── Actions ────────────────────────────────────────────────────────────
+ const handleBulkAction = useCallback(async (action: 'activate' | 'deactivate' | 'delete') => {
+ if (action === 'delete') {
+ confirmDelete(
+ `${selectedUsers.length} user(s)`,
+ async () => {
+ try {
+ await Promise.all(selectedUsers.map(u =>
+ apiFetch(`/users/${u.id}`, { method: 'DELETE' })
+ ));
+ showSuccess('Batch delete complete.', `${selectedUsers.length} users deleted.`);
+ setSelectedUsers([]);
+ void fetchUsers();
+ } catch {
+ showError('Deletion failed.');
+ }
+ }
+ );
+ return;
+ }
 
-    const resetForm = () => {
-        setFormData({
-            username: '',
-            email: '',
-            password: '',
-            full_name: '',
-            is_active: true
-        });
-    };
+ setIsRefreshing(true);
+ try {
+ await Promise.all(selectedUsers.map(u =>
+ apiFetch(`/users/${u.id}`, {
+ method: 'PATCH',
+ body: JSON.stringify({ is_active: action === 'activate' })
+ })
+ ));
+ showSuccess(`Batch ${action} complete.`, `${selectedUsers.length} users updated.`);
+ setSelectedUsers([]);
+ void fetchUsers();
+ } catch {
+ showError('Batch operation failed.');
+ } finally {
+ setIsRefreshing(false);
+ }
+ }, [selectedUsers, confirmDelete, showSuccess, showError, fetchUsers]);
 
-    const clearAllFilters = () => {
-        setSearchQuery('');
-        setStatusFilter('');
-        setRoleFilter('');
-    };
+ // ── Form Handlers ──────────────────────────────────────────────────────
+ const handleSubmit = async (data: UserCreate | UserUpdate) => {
+ try {
+ if (editingUser) {
+ await apiFetch(`/users/${editingUser.id}`, {
+ method: 'PATCH',
+ body: JSON.stringify(data)
+ });
+ showSuccess('User updated', `${data.username || editingUser.username} has been updated`);
+ } else {
+ await apiFetch('/users/', {
+ method: 'POST',
+ body: JSON.stringify(data)
+ });
+ showSuccess('User created', `${data.username} has been created`);
+ }
+ void fetchUsers();
+ resetForm();
+ } catch (error) {
+ showError('Operation failed', (error as Error).message);
+ throw error; // Re-throw so UserFormModal can handle it
+ }
+ };
 
-    const columns: Column<User>[] = [
-        {
-            header: 'User',
-            cell: (u: User) => (
-                <div className="flex items-center gap-3">
-                    <div
-                        className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-[rgba(6,182,212,0.2)]"
-                    >
-                        {u.username.substring(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                        <p className="font-medium text-slate-200">
-                            {u.username}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                            {u.email}
-                        </p>
-                    </div>
-                </div>
-            )
-        },
-        { header: 'Full Name', accessorKey: 'full_name' },
-        {
-            header: 'Status',
-            cell: (u: User) => (
-                <StatusBadge
-                    status={u.is_active ? 'active' : 'inactive'}
-                    size="sm"
-                    pulse={u.is_active}
-                />
-            )
-        },
-        {
-            header: 'Role',
-            cell: (u: User) => (
-                <div className="flex items-center gap-2">
-                    {u.is_superuser ? (
-                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs font-medium">
-                            <Shield className="w-3 h-3" />
-                            <span>Super Admin</span>
-                        </div>
-                    ) : (
-                        <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-                            <UserCircle2 className="w-3.5 h-3.5" />
-                            <span>{u.role_name || 'User'}</span>
-                        </div>
-                    )}
-                </div>
-            )
-        }
-    ];
+ const handleDelete = (user: User) => {
+ confirmDelete(
+ user.username,
+ async () => {
+ try {
+ await apiFetch(`/users/${user.id}`, { method: 'DELETE' });
+ showSuccess('User deleted', `${user.username} has been removed`);
+ void fetchUsers();
+ } catch (error) {
+ showError('Failed to delete user', (error as Error).message);
+ }
+ }
+ );
+ };
 
-    const filterConfigs: FilterConfig[] = [
-        {
-            key: 'status',
-            label: 'Status',
-            options: [
-                { label: 'Active', value: 'active' },
-                { label: 'Inactive', value: 'inactive' },
-            ],
-        },
-        {
-            key: 'role',
-            label: 'Role',
-            options: [
-                { label: 'Super Admin', value: 'superadmin' },
-                { label: 'Regular User', value: 'user' },
-            ],
-        },
-    ];
+ const openCreate = () => {
+ setEditingUser(null);
+ setIsModalOpen(true);
+ };
 
-    return (
-        <PageContainer>
-            <PageHeader
-                title="User Management"
-                subtitle="Manage administrator accounts, roles, and system access permissions."
-                icon={UsersIcon}
-                breadcrumbs={[
-                    { label: "Settings", href: "/settings" },
-                    { label: "Users" }
-                ]}
-                actions={
-                    <Button onClick={openCreate} className="gap-2 shadow-lg shadow-[rgba(6,182,212,0.2)]">
-                        <Plus size={16} />
-                        Create User
-                    </Button>
-                }
-            />
+ const openEdit = (user: User) => {
+ setEditingUser(user);
+ setIsModalOpen(true);
+ };
 
-            <Card className="border-0 bg-transparent shadow-none glass-card p-1">
-                <CardContent className="p-0">
-                    <DataTable
-                        title="Admin Users"
-                        data={filteredUsers}
-                        columns={columns}
-                        loading={loading}
-                        onRefresh={fetchUsers}
-                        onCreate={openCreate}
-                        onEdit={openEdit}
-                        onDelete={handleDelete}
-                        totalCount={users.length}
-                        emptyIcon={<UserCircle2 className="w-10 h-10 text-slate-500" />}
-                        emptyTitle="No users found"
-                        emptyDescription="Create your first admin user to get started"
-                        searchComponent={
-                            <SearchFilter
-                                searchPlaceholder="Search users..."
-                                searchValue={searchQuery}
-                                onSearchChange={setSearchQuery}
-                                filters={filterConfigs}
-                                filterValues={{ status: statusFilter, role: roleFilter }}
-                                onFilterChange={(key, val) => {
-                                    if (key === 'status') setStatusFilter(val as string);
-                                    if (key === 'role') setRoleFilter(val as string);
-                                }}
-                                onClearAll={clearAllFilters}
-                            />
-                        }
-                    />
-                </CardContent>
-            </Card>
+ const resetForm = () => {
+ // Form state is managed by UserFormModal
+ };
 
-            <Modal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                title={editingUser ? 'Edit User' : 'Create New User'}
-            >
-                <form onSubmit={handleSubmit} className="space-y-5">
-                    <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Username <span className="text-rose-500">*</span></label>
-                        <Input
-                            required
-                            value={formData.username}
-                            onChange={e => setFormData({ ...formData, username: e.target.value })}
-                            className="bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)]"
-                        />
-                        {!editingUser && <p className="text-[10px] text-slate-500">Unique identifier for login.</p>}
-                    </div>
+ // ── Table Columns ──────────────────────────────────────────────────────
+ const columns: Column<User>[] = [
+ {
+ header: 'Identity',
+ accessorKey: 'username',
+ sortable: true,
+ size: 300,
+ cell: (u: User) => (
+ <button
+ type="button"
+ onClick={() => setDetailUser(u)}
+ title={`Open details for ${u.username}`}
+ className="group/id flex w-full min-w-0 items-center gap-2 rounded-[2px] py-1.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-blue-500/40"
+ >
+ <div className="h-8 w-8 rounded border border-zinc-700 bg-zinc-800/80 flex items-center justify-center text-[10px] font-bold text-zinc-300 font-mono shrink-0">
+ {u.username.substring(0, 2).toUpperCase()}
+ </div>
+ <div className="flex min-w-0 flex-col gap-0.5">
+ <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-blue-300" title={u.username}>
+ {u.username}
+ </span>
+ <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
+ {u.email}
+ </span>
+ </div>
+ </button>
+ )
+ },
+ {
+ header: 'Full Name',
+ accessorKey: 'full_name',
+ sortable: true,
+ size: 180,
+ cell: (u: User) => (
+ <span className="text-[11px] text-zinc-400 font-medium">
+ {u.full_name || '---'}
+ </span>
+ )
+ },
+ {
+ header: 'Status',
+ accessorKey: 'is_active',
+ sortable: true,
+ size: 120,
+ cell: (u: User) => (
+ <div className={cn(
+ "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-semibold border",
+ u.is_active
+ ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+ : "bg-zinc-800 text-zinc-500 border-zinc-800"
+ )}>
+ <div className={cn("w-1.5 h-1.5 rounded-full", u.is_active ? "bg-emerald-400" : "bg-zinc-600")} />
+ {u.is_active ? 'Active' : 'Inactive'}
+ </div>
+ )
+ },
+ {
+ header: 'Role',
+ accessorKey: 'is_superuser',
+ sortable: true,
+ size: 160,
+ cell: (u: User) => {
+ if (u.is_superuser) {
+ return (
+ <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-bold">
+ <Security size={11} />
+ <span>Super Admin</span>
+ </div>
+ );
+ }
+ return (
+ <span className="text-[11px] text-zinc-400 font-medium">
+ {u.role_name || 'User'}
+ </span>
+ );
+ }
+ },
+ {
+ header: 'Department',
+ accessorKey: 'department',
+ size: 140,
+ cell: (u: User) => (
+ <span className="text-[11px] text-zinc-500 font-medium">
+ {u.department || '---'}
+ </span>
+ )
+ }
+ ];
 
-                    <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Email <span className="text-rose-500">*</span></label>
-                        <Input
-                            type="email"
-                            required
-                            value={formData.email}
-                            onChange={e => setFormData({ ...formData, email: e.target.value })}
-                            className="bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)]"
-                        />
-                    </div>
+ // ── Render ─────────────────────────────────────────────────────────────
+ return (
+ <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">
+ {/* Header */}
+ <header className="sticky top-0 z-50 flex h-[52px] items-center justify-between border-b border-zinc-800/50 bg-zinc-950 px-4 md:px-5">
+ <div className="flex items-center gap-2.5 min-w-0">
+ <div className="h-9 w-9 bg-zinc-900/80 flex items-center justify-center rounded-md shrink-0">
+ <UsersIcon size={16} className="text-zinc-500" />
+ </div>
+ <div className="flex flex-col min-w-0">
+ <h1 className="text-[14px] font-semibold text-zinc-200 tracking-tight leading-none truncate">
+ User Management
+ </h1>
+ <div className="hidden sm:flex items-center gap-2.5 mt-1">
+ <span className="text-[10px] text-zinc-500 font-medium truncate">
+ Administrator accounts, roles, and system access permissions
+ </span>
+ <span className="text-zinc-700/60 text-[9px] mx-0.5">|</span>
+ <div className="flex items-center gap-1.5">
+ <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+ <span className="text-[10px] text-zinc-400 font-medium">Registry Active</span>
+ </div>
+ <span className="text-zinc-700/60 text-[9px] mx-0.5">|</span>
+ <span className="text-[10px] text-zinc-400 font-mono tabular-nums">{users.length} accounts</span>
+ </div>
+ </div>
+ </div>
+ <div className="flex items-center gap-1 shrink-0">
+ <button
+ type="button"
+ onClick={handleRefresh}
+ className="inline-flex h-8 w-8 items-center justify-center gap-1.5 rounded bg-zinc-900 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 sm:w-auto sm:px-2.5"
+ title="Refresh user registry"
+ aria-label="Refresh user registry"
+ >
+ <Refresh size={15} className={cn(isRefreshing && "animate-spin [animation-direction:reverse]")} />
+ <span className="hidden md:inline">Refresh</span>
+ </button>
+ <button
+ type="button"
+ onClick={openCreate}
+ className="inline-flex h-[30px] items-center gap-1.5 whitespace-nowrap rounded bg-zinc-200 px-2.5 text-[11px] font-semibold text-zinc-950 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 md:px-3"
+ >
+ <Add size={15} />
+ <span>Create User</span>
+ </button>
+ </div>
+ </header>
 
-                    <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Full Name</label>
-                        <Input
-                            value={formData.full_name}
-                            onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                            className="bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)]"
-                        />
-                    </div>
+ {/* Main Content */}
+ <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-zinc-950">
+ <div className="flex flex-col min-h-full">
+ {/* KPI Strip */}
+ <section className="bg-zinc-950 border-b border-zinc-800/50">
+ <UsersObservabilityGrid
+ total={stats.total}
+ active={stats.active}
+ inactive={stats.inactive}
+ superAdmins={stats.superAdmins}
+ />
+ </section>
 
-                    <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{editingUser ? 'New Password' : 'Password'} {!editingUser && <span className="text-rose-500">*</span>}</label>
-                        <Input
-                            type="password"
-                            required={!editingUser}
-                            minLength={8}
-                            value={formData.password}
-                            onChange={e => setFormData({ ...formData, password: e.target.value })}
-                            className="bg-[rgba(2,6,23,0.5)] border-[rgba(255,255,255,0.1)]"
-                        />
-                        {!editingUser && <p className="text-[10px] text-slate-500">Min 8 chars. Secured with Argon2id.</p>}
-                    </div>
-                    <div className="pt-2">
-                        <Checkbox
-                            checked={formData.is_active}
-                            onCheckedChange={(checked: boolean) => setFormData({ ...formData, is_active: checked })}
-                            label="Active Account"
-                        />
-                    </div>
+ {/* Filter Panel */}
+ <UsersFilterPanel
+ isOpen={isFilterPanelOpen}
+ onClose={() => setIsFilterPanelOpen(false)}
+ filters={inventoryFilters}
+ onFiltersChange={setInventoryFilters}
+ users={users}
+ />
 
-                    <div className="pt-4">
-                        <Button
-                            type="submit"
-                            variant="default" // primary-glow replacement
-                            className="w-full shadow-lg shadow-[rgba(6,182,212,0.2)]"
-                        >
-                            {editingUser ? 'Update User' : 'Create User'}
-                        </Button>
-                    </div>
-                </form>
-            </Modal>
-        </PageContainer>
-    );
+ {/* Table Toolbar */}
+ <div className="flex flex-col gap-3 border-b border-zinc-800 bg-zinc-950/95 px-3 py-2.5 backdrop-blur-sm sm:flex-row sm:items-center">
+ <div className="hidden w-44 shrink-0 flex-col lg:flex">
+ <span className="text-[10px] font-bold tracking-[0.08em] text-zinc-500">Registry controls</span>
+ <span className="text-[10px] text-zinc-600 tabular-nums">{filteredUsers.length}/{users.length} users visible</span>
+ </div>
+
+ <div className="relative flex-1 min-w-0 group">
+ <input
+ id="users-table-search"
+ type="search"
+ placeholder="Search username, email, or name"
+ className="h-9 w-full rounded border border-zinc-800 bg-zinc-900 px-3 text-[12px] text-zinc-200 transition-colors placeholder:text-zinc-600 focus:border-zinc-600 focus:bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+ value={inventoryFilters.query}
+ onChange={(e) => setInventoryFilters({ ...inventoryFilters, query: e.target.value })}
+ />
+ </div>
+
+ <div className="flex items-center gap-2 shrink-0">
+ <button
+ type="button"
+ onClick={() => setIsFilterPanelOpen((open) => !open)}
+ className={cn(
+ "relative flex h-9 shrink-0 items-center gap-1.5 rounded border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ isFilterPanelOpen
+ ? "bg-zinc-800 border-zinc-600 text-zinc-100"
+ : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
+ )}
+ title="Advanced filters"
+ aria-expanded={isFilterPanelOpen}
+ >
+ <FilterIcon size={13} />
+ <span>Filter</span>
+ {hasActiveFilters && (
+ <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
+ {inventoryFilters.statuses.length + inventoryFilters.roles.length}
+ </span>
+ )}
+ </button>
+
+ {hasActiveFilters && (
+ <button
+ type="button"
+ onClick={() => setInventoryFilters(DEFAULT_USERS_FILTERS)}
+ className="h-9 rounded border border-zinc-800 bg-zinc-950 px-3 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-zinc-700 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+ >
+ Reset
+ </button>
+ )}
+
+ <span className="hidden whitespace-nowrap text-[10px] font-bold tabular-nums text-zinc-500 sm:inline">
+ {filteredUsers.length} user{filteredUsers.length !== 1 ? 's' : ''}
+ </span>
+ </div>
+ </div>
+
+ {/* Bulk Actions */}
+ <UsersBulkActions
+ selectedCount={selectedUsers.length}
+ onAction={handleBulkAction}
+ onClear={() => setSelectedUsers([])}
+ loading={isRefreshing}
+ />
+
+ {/* Table */}
+ <div className="border-t border-zinc-800/30 overflow-x-auto">
+ <DataTable
+ data={filteredUsers}
+ columns={columns}
+ loading={loading}
+ onEdit={openEdit}
+ onDelete={handleDelete}
+ enableRowSelection
+ _selectedRows={selectedUsers}
+ onSelectionChange={setSelectedUsers}
+ density="compact"
+ hidePagination={true}
+ borderless
+ pageSize={10}
+ minRows={10}
+ emptyIcon={<UsersIcon className="w-8 h-8 text-zinc-700" />}
+ emptyTitle={hasActiveFilters ? "No users match current filters" : "No users registered"}
+ emptyDescription={hasActiveFilters ? "Try adjusting or clearing your active filters" : "Create your first admin user to get started"}
+ emptyAction={hasActiveFilters ? (
+ <button
+ type="button"
+ onClick={() => setInventoryFilters(DEFAULT_USERS_FILTERS)}
+ className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
+ >
+ Clear filters
+ </button>
+ ) : (
+ <button
+ type="button"
+ onClick={openCreate}
+ className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
+ >
+ Create User
+ </button>
+ )}
+ />
+ </div>
+ </div>
+ </main>
+
+ {/* Detail Modal */}
+ <UserDetailModal
+ user={detailUser}
+ onClose={() => setDetailUser(null)}
+ />
+
+ {/* Create/Edit Modal */}
+ <UserFormModal
+ isOpen={isModalOpen}
+ onClose={() => {
+ setIsModalOpen(false);
+ resetForm();
+ }}
+ onSubmit={handleSubmit}
+ editingUser={editingUser}
+ />
+ </div>
+ );
 }

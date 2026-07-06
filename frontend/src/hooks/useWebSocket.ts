@@ -148,7 +148,18 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
         ws.onmessage = (ev) => {
             try {
-                const event: WSEvent = JSON.parse(ev.data);
+                const parsed = JSON.parse(ev.data);
+                // [2026-07-05] Antigravity
+                // CHANGE  : Normalize incoming WebSocket payload event/type key mapping.
+                // REASON  : FastAPI backend sends 'event' while Rust engine and frontend hooks expect 'type'.
+                // IMPACT  : Ensures onEvent hooks and RealtimeContext successfully match all real-time events.
+                // REF     : none
+                const event: WSEvent = {
+                    type: parsed.type || parsed.event || "",
+                    room: parsed.room,
+                    data: parsed.data || {},
+                    timestamp: parsed.timestamp || new Date().toISOString(),
+                };
 
                 // Ignore server pong frames
                 if (event.type === "pong" || event.type === "connection_established") {

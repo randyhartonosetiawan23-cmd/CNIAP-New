@@ -85,6 +85,20 @@ export async function getNasSla(nasId: number): Promise<NasSlaResponse> {
 }
 
 /**
+ * [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+ * CHANGE  : Added bulk per-NAS SLA client for NAS inventory table.
+ * REASON  : Avoid one HTTP request per NAS row and keep Outage/SLA cells stable under scale.
+ * IMPACT  : /radius/nas SLA loading behavior.
+ * REF     : NAS-SLA-BULK-2026-07-06
+ */
+export async function getNasSlaBulk(nasIds?: number[]): Promise<NasSlaResponse[]> {
+    const sp = new URLSearchParams();
+    nasIds?.forEach((id) => sp.append("nas_ids", id.toString()));
+    const qs = sp.toString();
+    return apiFetch<NasSlaResponse[]>(`/radius/nas/sla/bulk${qs ? `?${qs}` : ""}`);
+}
+
+/**
  * Get aggregated SLA summary across all NAS devices.
  * GET /radius/nas/outages/summary
  */

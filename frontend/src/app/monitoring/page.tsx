@@ -13,42 +13,42 @@ import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadc
  * This page auto-forces Theater Mode and selects the Engineering tab
  */
 function NOCController() {
-    const { setTheaterMode, isTheaterMode } = useLayout();
-    const { switchDashboard, dashboards } = useWidgetRegistry();
+ const { setTheaterMode, isTheaterMode } = useLayout();
+ const { switchDashboard, dashboards } = useWidgetRegistry();
 
-    useEffect(() => {
-        // Enforce theater mode on mount
-        setTheaterMode(true);
+ useEffect(() => {
+ // Enforce theater mode on mount
+ setTheaterMode(true);
 
-        // Auto-switch to engineering tab if it exists
-        const engTab = dashboards.find(d => d.id === 'ops-engineering');
-        if (engTab) {
-            switchDashboard(engTab.id);
-        }
+ // Auto-switch to engineering tab if it exists
+ const engTab = dashboards.find(d => d.id === 'ops-engineering');
+ if (engTab) {
+ switchDashboard(engTab.id);
+ }
 
-        // Cleanup: Exit theater mode when leaving this view
-        return () => {
-            setTheaterMode(false);
-        };
-    }, [dashboards, setTheaterMode, switchDashboard]);
+ // Cleanup: Exit theater mode when leaving this view
+ return () => {
+ setTheaterMode(false);
+ };
+ }, [dashboards, setTheaterMode, switchDashboard]);
 
-    return (
-        <PageContainer noPadding={isTheaterMode}>
-            {!isTheaterMode && (
-                <TieredBreadcrumbs currentTier="global" className="mb-4" />
-            )}
-            <DashboardGrid 
-                title="Engineering Monitoring"
-                subtitle="Critical infrastructure status and network performance monitoring."
-            />
-        </PageContainer>
-    );
+ return (
+ <PageContainer noPadding={isTheaterMode}>
+ {!isTheaterMode && (
+ <TieredBreadcrumbs currentTier="global" className="mb-4" />
+ )}
+ <DashboardGrid 
+ title="Engineering Monitoring"
+ subtitle="Critical infrastructure status and network performance monitoring."
+ />
+ </PageContainer>
+ );
 }
 
 export default function MonitoringPage() {
-    return (
-        <WidgetRegistryProvider>
-            <NOCController />
-        </WidgetRegistryProvider>
-    );
+ return (
+ <WidgetRegistryProvider>
+ <NOCController />
+ </WidgetRegistryProvider>
+ );
 }

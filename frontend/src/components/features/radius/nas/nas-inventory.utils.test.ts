@@ -1,197 +1,197 @@
 // [2026-05-31] Codex
-// CHANGE  : Added regression coverage for NAS inventory bucket derivation and multi-group filtering.
-// REASON  : The NAS module now derives additional operational buckets from canonical telemetry channels, and those mappings must remain stable.
-// IMPACT  : NAS inventory utils, filter panel, and list-level filtering behavior.
-// REF     : frontend/src/components/features/radius/nas/nas-inventory.utils.ts, frontend/src/app/radius/nas/page.tsx
+// CHANGE : Added regression coverage for NAS inventory bucket derivation and multi-group filtering.
+// REASON : The NAS module now derives additional operational buckets from canonical telemetry channels, and those mappings must remain stable.
+// IMPACT : NAS inventory utils, filter panel, and list-level filtering behavior.
+// REF : frontend/src/components/features/radius/nas/nas-inventory.utils.ts, frontend/src/app/radius/nas/page.tsx
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NasRow, NasInventoryFilters } from '../nas-inventory.types';
 import {
-    deriveAuthBucket,
-    derivePollingBucket,
-    matchesNasInventoryFilters,
-    normalizeNasInventoryFilters,
+ deriveAuthBucket,
+ derivePollingBucket,
+ matchesNasInventoryFilters,
+ normalizeNasInventoryFilters,
 } from './nas-inventory.utils';
 
 const NOW = '2026-05-31T12:00:00.000Z';
 
 function makeNas(overrides: Partial<NasRow> = {}): NasRow {
-    return {
-        id: 1,
-        nasname: 'nas-1',
-        shortname: 'NAS-1',
-        type: 'mikrotik',
-        vendor: 'MikroTik',
-        server: '10.0.0.1',
-        community: 'public',
-        snmp_version: 'v3',
-        snmp_security_name: 'secName',
-        snmp_auth_protocol: 'SHA',
-        snmp_priv_protocol: 'AES',
-        description: 'Core NAS',
-        comment: 'Operational device',
-        tags: ['core'],
-        is_enabled: true,
-        is_monitored: true,
-        is_online: true,
-        has_secret: true,
-        is_radius_active: true,
-        last_radius_seen: NOW,
-        last_seen: NOW,
-        site_id: 42,
-        latency_ms: 12,
-        traffic_in_bps: 1_000_000,
-        traffic_out_bps: 500_000,
-        cpu_percent: 10,
-        memory_percent: 20,
-        cpu_temperature: 45,
-        telemetry_channels: {
-            snmp: { state: 'healthy', last_seen: NOW },
-            icmp: { state: 'healthy', last_seen: NOW },
-            flow: { state: 'healthy', last_seen: NOW },
-            radius: { state: 'healthy', last_seen: NOW },
-            dns: { state: 'healthy', last_seen: NOW },
-        } as NasRow['telemetry_channels'],
-        ...overrides,
-    } as NasRow;
+ return {
+ id: 1,
+ nasname: 'nas-1',
+ shortname: 'NAS-1',
+ type: 'mikrotik',
+ vendor: 'MikroTik',
+ server: '10.0.0.1',
+ community: 'public',
+ snmp_version: 'v3',
+ snmp_security_name: 'secName',
+ snmp_auth_protocol: 'SHA',
+ snmp_priv_protocol: 'AES',
+ description: 'Core NAS',
+ comment: 'Operational device',
+ tags: ['core'],
+ is_enabled: true,
+ is_monitored: true,
+ is_online: true,
+ has_secret: true,
+ is_radius_active: true,
+ last_radius_seen: NOW,
+ last_seen: NOW,
+ site_id: 42,
+ latency_ms: 12,
+ traffic_in_bps: 1_000_000,
+ traffic_out_bps: 500_000,
+ cpu_percent: 10,
+ memory_percent: 20,
+ cpu_temperature: 45,
+ telemetry_channels: {
+ snmp: { state: 'healthy', last_seen: NOW },
+ icmp: { state: 'healthy', last_seen: NOW },
+ flow: { state: 'healthy', last_seen: NOW },
+ radius: { state: 'healthy', last_seen: NOW },
+ dns: { state: 'healthy', last_seen: NOW },
+ } as NasRow['telemetry_channels'],
+ ...overrides,
+ } as NasRow;
 }
 
 beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(NOW));
+ vi.useFakeTimers();
+ vi.setSystemTime(new Date(NOW));
 });
 
 afterEach(() => {
-    vi.useRealTimers();
+ vi.useRealTimers();
 });
 
 describe('NAS inventory bucket derivation', () => {
-    it('prefers SNMP channel state when deriving polling freshness', () => {
-        expect(derivePollingBucket(makeNas())).toBe('fresh');
-        expect(
-            derivePollingBucket(
-                makeNas({
-                    telemetry_channels: {
-                        snmp: { state: 'inactive', last_seen: NOW },
-                        icmp: { state: 'healthy', last_seen: NOW },
-                        flow: { state: 'healthy', last_seen: NOW },
-                        radius: { state: 'healthy', last_seen: NOW },
-                        dns: { state: 'healthy', last_seen: NOW },
-                    } as NasRow['telemetry_channels'],
-                }),
-            ),
-        ).toBe('expired');
-    });
+ it('prefers SNMP channel state when deriving polling freshness', () => {
+ expect(derivePollingBucket(makeNas())).toBe('fresh');
+ expect(
+ derivePollingBucket(
+ makeNas({
+ telemetry_channels: {
+ snmp: { state: 'inactive', last_seen: NOW },
+ icmp: { state: 'healthy', last_seen: NOW },
+ flow: { state: 'healthy', last_seen: NOW },
+ radius: { state: 'healthy', last_seen: NOW },
+ dns: { state: 'healthy', last_seen: NOW },
+ } as NasRow['telemetry_channels'],
+ }),
+ ),
+ ).toBe('expired');
+ });
 
-    it('derives auth posture from SNMPv3 and radius secret activity', () => {
-        expect(deriveAuthBucket(makeNas())).toBe('secure');
-        expect(
-            deriveAuthBucket(
-                makeNas({
-                    snmp_version: 'v2c',
-                    snmp_security_name: null,
-                    snmp_auth_protocol: null,
-                    snmp_priv_protocol: null,
-                }),
-            ),
-        ).toBe('legacy');
-        expect(
-            deriveAuthBucket(
-                makeNas({
-                    snmp_version: 'v3',
-                    snmp_security_name: null,
-                    snmp_auth_protocol: null,
-                    snmp_priv_protocol: null,
-                    community: null,
-                    has_secret: true,
-                    is_radius_active: true,
-                    last_radius_seen: NOW,
-                }),
-            ),
-        ).toBe('mixed');
-        expect(deriveAuthBucket(makeNas({ is_monitored: false }))).toBe('unknown');
-    });
+ it('derives auth posture from SNMPv3 and radius secret activity', () => {
+ expect(deriveAuthBucket(makeNas())).toBe('secure');
+ expect(
+ deriveAuthBucket(
+ makeNas({
+ snmp_version: 'v2c',
+ snmp_security_name: null,
+ snmp_auth_protocol: null,
+ snmp_priv_protocol: null,
+ }),
+ ),
+ ).toBe('legacy');
+ expect(
+ deriveAuthBucket(
+ makeNas({
+ snmp_version: 'v3',
+ snmp_security_name: null,
+ snmp_auth_protocol: null,
+ snmp_priv_protocol: null,
+ community: null,
+ has_secret: true,
+ is_radius_active: true,
+ last_radius_seen: NOW,
+ }),
+ ),
+ ).toBe('mixed');
+ expect(deriveAuthBucket(makeNas({ is_monitored: false }))).toBe('unknown');
+ });
 });
 
 describe('NAS inventory filter matching', () => {
-    it('matches a NAS row when all active bucket filters align', () => {
-        const filters: NasInventoryFilters = {
-            query: 'core',
-            vendors: ['mikrotik'],
-            statuses: ['operational'],
-            zones: ['42'],
-            healthStates: ['healthy'],
-            pollingStates: ['fresh'],
-            authStates: ['secure'],
-            latencyBuckets: ['low'],
-            trafficBuckets: ['light'],
-            lastSeenBuckets: ['fresh'],
-        };
+ it('matches a NAS row when all active bucket filters align', () => {
+ const filters: NasInventoryFilters = {
+ query: 'core',
+ vendors: ['mikrotik'],
+ statuses: ['operational'],
+ zones: ['42'],
+ healthStates: ['healthy'],
+ pollingStates: ['fresh'],
+ authStates: ['secure'],
+ latencyBuckets: ['low'],
+ trafficBuckets: ['light'],
+ lastSeenBuckets: ['fresh'],
+ };
 
-        expect(matchesNasInventoryFilters(makeNas(), 'Main Site', filters)).toBe(true);
-    });
+ expect(matchesNasInventoryFilters(makeNas(), 'Main Site', filters)).toBe(true);
+ });
 
-    it('rejects a NAS row when one canonical bucket does not match', () => {
-        const filters: NasInventoryFilters = {
-            query: 'core',
-            vendors: ['mikrotik'],
-            statuses: ['operational'],
-            zones: ['42'],
-            healthStates: ['healthy'],
-            pollingStates: ['fresh'],
-            authStates: ['legacy'],
-            latencyBuckets: ['low'],
-            trafficBuckets: ['light'],
-            lastSeenBuckets: ['fresh'],
-        };
+ it('rejects a NAS row when one canonical bucket does not match', () => {
+ const filters: NasInventoryFilters = {
+ query: 'core',
+ vendors: ['mikrotik'],
+ statuses: ['operational'],
+ zones: ['42'],
+ healthStates: ['healthy'],
+ pollingStates: ['fresh'],
+ authStates: ['legacy'],
+ latencyBuckets: ['low'],
+ trafficBuckets: ['light'],
+ lastSeenBuckets: ['fresh'],
+ };
 
-        expect(matchesNasInventoryFilters(makeNas(), 'Main Site', filters)).toBe(false);
-    });
+ expect(matchesNasInventoryFilters(makeNas(), 'Main Site', filters)).toBe(false);
+ });
 });
 
 
 describe('NAS inventory filter normalization', () => {
-    it('fills newly added filter groups when persisted storage is from an older shape', () => {
-        expect(
-            normalizeNasInventoryFilters({
-                query: 'core',
-                vendors: ['mikrotik'],
-                statuses: ['operational'],
-                zones: ['42'],
-            }),
-        ).toEqual({
-            query: 'core',
-            vendors: ['mikrotik'],
-            statuses: ['operational'],
-            zones: ['42'],
-            healthStates: [],
-            pollingStates: [],
-            authStates: [],
-            latencyBuckets: [],
-            trafficBuckets: [],
-            lastSeenBuckets: [],
-        });
-    });
+ it('fills newly added filter groups when persisted storage is from an older shape', () => {
+ expect(
+ normalizeNasInventoryFilters({
+ query: 'core',
+ vendors: ['mikrotik'],
+ statuses: ['operational'],
+ zones: ['42'],
+ }),
+ ).toEqual({
+ query: 'core',
+ vendors: ['mikrotik'],
+ statuses: ['operational'],
+ zones: ['42'],
+ healthStates: [],
+ pollingStates: [],
+ authStates: [],
+ latencyBuckets: [],
+ trafficBuckets: [],
+ lastSeenBuckets: [],
+ });
+ });
 
-    it('drops invalid persisted values instead of propagating unsafe state', () => {
-        expect(
-            normalizeNasInventoryFilters({
-                query: 42,
-                vendors: ['mikrotik', 99],
-                pollingStates: 'fresh',
-                authStates: [null, 'secure'],
-            }),
-        ).toEqual({
-            query: '',
-            vendors: ['mikrotik'],
-            statuses: [],
-            zones: [],
-            healthStates: [],
-            pollingStates: [],
-            authStates: ['secure'],
-            latencyBuckets: [],
-            trafficBuckets: [],
-            lastSeenBuckets: [],
-        });
-    });
+ it('drops invalid persisted values instead of propagating unsafe state', () => {
+ expect(
+ normalizeNasInventoryFilters({
+ query: 42,
+ vendors: ['mikrotik', 99],
+ pollingStates: 'fresh',
+ authStates: [null, 'secure'],
+ }),
+ ).toEqual({
+ query: '',
+ vendors: ['mikrotik'],
+ statuses: [],
+ zones: [],
+ healthStates: [],
+ pollingStates: [],
+ authStates: ['secure'],
+ latencyBuckets: [],
+ trafficBuckets: [],
+ lastSeenBuckets: [],
+ });
+ });
 });

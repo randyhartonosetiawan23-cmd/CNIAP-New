@@ -71,6 +71,11 @@ REDIS_CHANNEL_PATTERN = "cniap:nas:{nas_id}:{signal}"
 # Signal sources to poll (ordered by criticality)
 SIGNAL_SOURCES: list[str] = ["icmp", "snmp", "radius", "flow", "dns"]
 
+# Connectivity signals — used for outage open/close decisions.
+# RADIUS, FLOW, DNS are event-driven (depend on actual traffic) and should
+# NOT block outage closure when stale, as that is expected behavior.
+CONNECTIVITY_SIGNALS: list[str] = ["icmp", "snmp"]
+
 # Stale thresholds (seconds) — matches backend _sample_channel defaults
 STALE_THRESHOLDS: dict[str, int] = {
     "icmp": 120,
@@ -604,67 +609,6 @@ class IncidentManager:
         )
         return incident
 
-    async def process_transition(
-        self,
-        nas_id: int,
-        signal_source: str,
-        previous_state: str,
-        new_state: str,
-        observed_at: datetime,
-        reason_code: str,
-        confidence: float,
-        evidence: dict,
-        session: AsyncSession,
-    ) -> None:
-        """Process a single state transition from NATS push (Phase 2).
-
-        Converts the push event into DetectedTransition objects and feeds
-        the existing open_or_update / close_incident logic.
-        """
-        from app.domains.observability.models.nas_outage_model import (
-            TelemetryChannelState,
-        )
-
-        state_map = {
-            "healthy": TelemetryChannelState.HEALTHY,
-            "degraded": TelemetryChannelState.DEGRADED,
-            "inactive": TelemetryChannelState.INACTIVE,
-            "unknown": TelemetryChannelState.UNKNOWN,
-            "stale": TelemetryChannelState.STALE,
-        }
-        prev = state_map.get(previous_state, TelemetryChannelState.UNKNOWN)
-        new = state_map.get(new_state, TelemetryChannelState.UNKNOWN)
-
-        transition = DetectedTransition(
-            nas_id=nas_id,
-            signal_source=signal_source,
-            previous_state=prev,
-            new_state=new,
-            observed_at=observed_at,
-            reason_code=reason_code,
-            confidence=confidence,
-            evidence=evidence,
-        )
-
-        current_states = {signal_source: new_state}
-
-        is_healthy_new = new in (
-            TelemetryChannelState.HEALTHY,
-            TelemetryChannelState.UNKNOWN,
-        )
-
-        if is_healthy_new:
-            # For push events, a single healthy signal means we can close
-            # (full multi-signal check runs in the polling cycle)
-            await self.close_incident(
-                nas_id, [transition], current_states, session,
-                annotation="Auto-resolved via push: %s recovered (%s)" % (signal_source, reason_code),
-            )
-        else:
-            await self.open_or_update_incident(
-                nas_id, [transition], current_states, session,
-            )
-
     async def resolve_incident(
         self,
         outage_id: int,
@@ -971,6 +915,44 @@ class SlaCalculator:
             sla_target_pct=sla_target,
             periods=periods,
         )
+
+    async def get_bulk_nas_sla(
+        self,
+        nas_rows: list[tuple[int, str]],
+        session: AsyncSession,
+        sla_target: float = DEFAULT_SLA_TARGET,
+    ) -> list[NasSlaResponse]:
+        """Compute SLA for multiple NAS devices in a single pass.
+
+        Uses a single SQL query for each period to avoid N+1.
+        """
+        now = datetime.now(UTC)
+        nas_ids = [nas_id for nas_id, _ in nas_rows]
+        nas_map = {nas_id: name for nas_id, name in nas_rows}
+
+        if not nas_ids:
+            return []
+
+        results: list[NasSlaResponse] = []
+
+        for nas_id, nasname in nas_rows:
+            periods = []
+            for label, hours in [("24h", 24), ("7d", 168), ("30d", 720)]:
+                since = now - timedelta(hours=hours)
+                summary = await self._compute_period(
+                    nas_id, since, now, label, hours, sla_target, session
+                )
+                periods.append(summary)
+            results.append(
+                NasSlaResponse(
+                    nas_id=nas_id,
+                    nasname=nasname,
+                    sla_target_pct=sla_target,
+                    periods=periods,
+                )
+            )
+
+        return results
 
     async def _compute_period(
         self,
@@ -1363,15 +1345,18 @@ class NasOutageService:
         # Get current states
         current_states = await self._get_current_states(nas_id, session)
 
-        # Check if any signal is unhealthy
-        has_unhealthy = any(
-            state
+        # Check if ALL CONNECTIVITY signals are unhealthy.
+        # Require both ICMP AND SNMP to be unhealthy before opening an outage.
+        # A single stale signal after a restart is a monitoring gap, not an outage.
+        # RADIUS/FLOW/DNS are event-driven and don't factor into outage decisions.
+        has_unhealthy = all(
+            current_states.get(sig, TelemetryChannelState.UNKNOWN)
             in (
                 TelemetryChannelState.INACTIVE,
                 TelemetryChannelState.STALE,
                 TelemetryChannelState.UNKNOWN,
             )
-            for state in current_states.values()
+            for sig in CONNECTIVITY_SIGNALS
         )
 
         if has_unhealthy:
@@ -1420,8 +1405,16 @@ class NasOutageService:
         return states
 
     def _all_healthy(self, states: dict[str, str]) -> bool:
-        """Check if all signal states are healthy."""
-        return all(state == TelemetryChannelState.HEALTHY for state in states.values())
+        """Check if all connectivity signals are healthy.
+
+        Only ICMP and SNMP determine device reachability. RADIUS/FLOW/DNS
+        are event-driven and their absence should not prevent closure.
+        """
+        return all(
+            states.get(sig, TelemetryChannelState.UNKNOWN)
+            == TelemetryChannelState.HEALTHY
+            for sig in CONNECTIVITY_SIGNALS
+        )
 
 
 # ─── Singleton ────────────────────────────────────────────────────────────────

@@ -486,3 +486,10 @@ input[type=number] {
   appearance: textfield;
   -moz-appearance: textfield;
 }
+/* CNIAP NOC typography policy: prevent forced all-caps UI labels. */
+.uppercase,
+[class*='uppercase'],
+[data-no-uppercase='true'],
+body :where(span, p, label, h1, h2, h3, h4, h5, h6, th, td, button, a, div) {
+  text-transform: none !important;
+}

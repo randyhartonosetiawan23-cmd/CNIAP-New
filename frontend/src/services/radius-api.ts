@@ -874,3 +874,27 @@ export async function importUsersBulk(file: File, skipDuplicates = true) {
     }, 300000);
 }
 
+// [2026-07-05] engineer@sistem.id
+// CHANGE  : Added exportRadiusUsersXlsx function to download the user list in Excel format from the backend.
+// REASON  : User request to implement robust user export functionality connecting to backend export endpoint.
+// IMPACT  : RADIUS Users export action.
+// REF     : NOC-OPERATIONAL-REDSIGN
+export async function exportRadiusUsersXlsx() {
+    const response = await apiFetch<Blob>('/export/users?format=xlsx', {
+        responseType: 'blob'
+    });
+    const url = window.URL.createObjectURL(response);
+    const a = document.createElement('a');
+    a.href = url;
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 16);
+    a.download = `radius_users_export_${timestamp}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+
+    setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    }, 150);
+}
+
+

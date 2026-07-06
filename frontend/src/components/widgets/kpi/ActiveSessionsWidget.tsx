@@ -18,87 +18,87 @@ import { ConfigurableWidget } from "@/components/widgets/config/ConfigurableWidg
 import { WidgetStates } from "@/components/widgets/states/WidgetStates";
 
 interface SessionStats {
-    total_active: number;
-    peak_today: number;
-    avg_duration_minutes: number;
-    trend_percentage: number;
-    by_type: {
-        wifi: number;
-        wired: number;
-        vpn: number;
-    };
-    by_location: {
-        name: string;
-        count: number;
-    }[];
-    history?: number[]; // Sparkline data (last 10 data points)
+ total_active: number;
+ peak_today: number;
+ avg_duration_minutes: number;
+ trend_percentage: number;
+ by_type: {
+ wifi: number;
+ wired: number;
+ vpn: number;
+ };
+ by_location: {
+ name: string;
+ count: number;
+ }[];
+ history?: number[]; // Sparkline data (last 10 data points)
 }
 
 export function ActiveSessionsWidget(props: BaseWidgetProps) {
-    const { data, state, refresh } = useWidgetData<SessionStats>({
-        fetchFn: () => apiFetch<SessionStats>("/dashboard/data/sessions-summary"),
-        refreshInterval: props.config?.refreshInterval || 15,
-        queryKey: ["sessions-summary", props.id],
-    });
+ const { data, state, refresh } = useWidgetData<SessionStats>({
+ fetchFn: () => apiFetch<SessionStats>("/dashboard/data/sessions-summary"),
+ refreshInterval: props.config?.refreshInterval || 15,
+ queryKey: ["sessions-summary", props.id],
+ });
 
-    // Transform data to KPIMetric format
-    const metric: KPIMetric | undefined = useMemo(() => {
-        if (!data) return undefined;
-        
-        return {
-            label: 'Active Sessions',
-            value: data.total_active,
-            previousValue: Math.round(data.total_active * (1 - data.trend_percentage / 100)),
-            unit: 'sessions',
-            icon: Users,
-            color: 'blue',
-            sparklineData: data.history || [],
-            target: data.peak_today,
-            subtitle: `${data.by_type?.wifi || 0} WiFi, ${data.by_type?.wired || 0} Wired, ${data.by_type?.vpn || 0} VPN`,
-        };
-    }, [data]);
+ // Transform data to KPIMetric format
+ const metric: KPIMetric | undefined = useMemo(() => {
+ if (!data) return undefined;
+ 
+ return {
+ label: 'Active Sessions',
+ value: data.total_active,
+ previousValue: Math.round(data.total_active * (1 - data.trend_percentage / 100)),
+ unit: 'sessions',
+ icon: Users,
+ color: 'blue',
+ sparklineData: data.history || [],
+ target: data.peak_today,
+ subtitle: `${data.by_type?.wifi || 0} WiFi, ${data.by_type?.wired || 0} Wired, ${data.by_type?.vpn || 0} VPN`,
+ };
+ }, [data]);
 
-    const resolveColorScheme = (scheme?: string): KPIMetric['color'] | undefined => {
-        const allowed: KPIMetric['color'][] = ['blue', 'green', 'red', 'amber', 'purple', 'cyan'];
-        return allowed.includes(scheme as KPIMetric['color']) ? (scheme as KPIMetric['color']) : undefined;
-    };
+ const resolveColorScheme = (scheme?: string): KPIMetric['color'] | undefined => {
+ const allowed: KPIMetric['color'][] = ['blue', 'green', 'red', 'amber', 'purple', 'cyan'];
+ return allowed.includes(scheme as KPIMetric['color']) ? (scheme as KPIMetric['color']) : undefined;
+ };
 
-    return (
-        <ConfigurableWidget
-            id={props.id}
-            widgetId={props.id}
-            widgetType="kpi"
-            title={props.config?.title || "Active Sessions"}
-            state={state}
-            onRefresh={refresh}
-            defaultConfig={{
-                timeRange: { label: 'Last 15 minutes', value: '15m', duration: 900 },
-                refreshInterval: 15,
-                colorScheme: 'blue',
-            }}
-        >
-            {(config) => (
-                metric ? (
-                    <EnhancedKPICard
-                        metric={{
-                            ...metric,
-                            color: resolveColorScheme(config.colorScheme) || 'blue',
-                        }}
-                        variant="detailed"
-                        showSparkline
-                        showTrend
-                    />
-                ) : (
-                    <WidgetStates.Empty
-                        title="No session data"
-                        message="Session metrics are not available for the selected scope."
-                        help="Verify the RADIUS/AAA data source and time range."
-                        tips={["Check collector connectivity.", "Expand the time range to include recent activity."]}
-                    />
-                )
-            )}
-        </ConfigurableWidget>
-    );
+ return (
+ <ConfigurableWidget
+ id={props.id}
+ widgetId={props.id}
+ widgetType="kpi"
+ title={props.config?.title || "Active Sessions"}
+ state={state}
+ onRefresh={refresh}
+ defaultConfig={{
+ timeRange: { label: 'Last 15 minutes', value: '15m', duration: 900 },
+ refreshInterval: 15,
+ colorScheme: 'blue',
+ }}
+ >
+ {(config) => (
+ metric ? (
+ <EnhancedKPICard
+ metric={{
+ ...metric,
+ color: resolveColorScheme(config.colorScheme) || 'blue',
+ }}
+ variant="detailed"
+ showSparkline
+ showTrend
+ />
+ ) : (
+ <WidgetStates.Empty
+ title="No session data"
+ message="Session metrics are not available for the selected scope."
+ help="Verify the RADIUS/AAA data source and time range."
+ tips={["Check collector connectivity.", "Expand the time range to include recent activity."]}
+ />
+ )
+ )}
+ </ConfigurableWidget>
+ );
 }
 
 export default ActiveSessionsWidget;

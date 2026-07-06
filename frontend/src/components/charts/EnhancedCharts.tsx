@@ -2,9 +2,9 @@ import { lazy as dynamic } from 'react';
 
 // Export types from the client implementation
 export type {
-    LineChartData,
-    BarChartData,
-    PieChartData,
+ LineChartData,
+ BarChartData,
+ PieChartData,
 } from './EnhancedChartsClient';
 
 // Dynamically import chart components with SSR disabled to optimize bundle size
@@ -15,9 +15,9 @@ export const GaugeChart = dynamic(() => import('./EnhancedChartsClient').then(m 
 export const BaseChart = dynamic(() => import('./EnhancedChartsClient').then(m => ({default: m.Charts.Base})));
 
 export const Charts = {
-    Line: LineChart,
-    Bar: BarChart,
-    Pie: PieChart,
-    Gauge: GaugeChart,
-    Base: BaseChart,
+ Line: LineChart,
+ Bar: BarChart,
+ Pie: PieChart,
+ Gauge: GaugeChart,
+ Base: BaseChart,
 };

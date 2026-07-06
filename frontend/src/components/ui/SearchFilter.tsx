@@ -1,265 +1,239 @@
+// [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE : Refactored SearchFilter to match the enterprise NOC design tokens (Carbon icons, rounded corners, height h-9, color palette).
+// REASON : User requested exact visual and behavior parity across admin pages. Deprecated Lucide icons and soft rounded-xl borders.
+// IMPACT : Clean, high-density search and filter bar for the Users page.
+// REF : none
+
 "use client";
 
-import { ChevronDown, Filter, Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-
-// ==============================================================================
-// TYPES
-// ==============================================================================
+import { 
+ ChevronDown, 
+ Filter, 
+ Search, 
+ Close 
+} from "@carbon/icons-react";
+import React, { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 export interface FilterOption {
-    label: string;
-    value: string;
+ label: string;
+ value: string;
 }
 
 export interface FilterConfig {
-    key: string;
-    label: string;
-    options: FilterOption[];
-    type?: "select" | "multi-select";
+ key: string;
+ label: string;
+ options: FilterOption[];
+ type?: "select" | "multi-select";
 }
 
 export interface SearchFilterProps {
-    searchPlaceholder?: string;
-    searchValue: string;
-    onSearchChange: (value: string) => void;
-    filters?: FilterConfig[];
-    filterValues?: Record<string, string | string[]>;
-    onFilterChange?: (key: string, value: string | string[]) => void;
-    onClearAll?: () => void;
-    debounceMs?: number;
+ searchPlaceholder?: string;
+ searchValue: string;
+ onSearchChange: (value: string) => void;
+ filters?: FilterConfig[];
+ filterValues?: Record<string, string | string[]>;
+ onFilterChange?: (key: string, value: string | string[]) => void;
+ onClearAll?: () => void;
+ debounceMs?: number;
 }
-
-// ==============================================================================
-// DEBOUNCE HOOK
-// ==============================================================================
 
 function useDebouncedValue<T>(value: T, delay: number): T {
-    const [debouncedValue, setDebouncedValue] = useState(value);
+ const [debouncedValue, setDebouncedValue] = useState(value);
 
-    useEffect(() => {
-        const timer = setTimeout(() => setDebouncedValue(value), delay);
-        return () => clearTimeout(timer);
-    }, [value, delay]);
+ useEffect(() => {
+ const timer = setTimeout(() => setDebouncedValue(value), delay);
+ return () => clearTimeout(timer);
+ }, [value, delay]);
 
-    return debouncedValue;
+ return debouncedValue;
 }
 
-// ==============================================================================
-// COMPONENT
-// ==============================================================================
-
-/**
- * SearchFilter Component.
- *
- * Combines a search input with multiple dropdown filters.
- *
- * @param onSearchChange - Callback for search input
- * @param filters - Configuration for filter dropdowns
- * @param filterValues - Current filter state
- */
 export function SearchFilter({
-    searchPlaceholder = "Search...",
-    searchValue,
-    onSearchChange,
-    filters = [],
-    filterValues = {},
-    onFilterChange,
-    onClearAll,
-    debounceMs = 300,
+ searchPlaceholder = "Search...",
+ searchValue,
+ onSearchChange,
+ filters = [],
+ filterValues = {},
+ onFilterChange,
+ onClearAll,
+ debounceMs = 300,
 }: SearchFilterProps) {
-    const [localSearch, setLocalSearch] = useState(searchValue);
-    const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-    const dropdownRef = useRef<HTMLDivElement>(null);
+ const [localSearch, setLocalSearch] = useState(searchValue);
+ const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+ const dropdownRef = useRef<HTMLDivElement>(null);
 
-    // Debounce search
-    const debouncedSearch = useDebouncedValue(localSearch, debounceMs);
+ const debouncedSearch = useDebouncedValue(localSearch, debounceMs);
 
-    useEffect(() => {
-        if (debouncedSearch !== searchValue) {
-            onSearchChange(debouncedSearch);
-        }
-    }, [debouncedSearch, searchValue, onSearchChange]);
+ useEffect(() => {
+ if (debouncedSearch !== searchValue) {
+ onSearchChange(debouncedSearch);
+ }
+ }, [debouncedSearch, searchValue, onSearchChange]);
 
-    // Close dropdown on outside click
-    useEffect(() => {
-        function handleClickOutside(event: MouseEvent) {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setOpenDropdown(null);
-            }
-        }
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+ useEffect(() => {
+ function handleClickOutside(event: MouseEvent) {
+ if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+ setOpenDropdown(null);
+ }
+ }
+ document.addEventListener("mousedown", handleClickOutside);
+ return () => document.removeEventListener("mousedown", handleClickOutside);
+ }, []);
 
-    const hasActiveFilters =
-        localSearch.length > 0 ||
-        Object.values(filterValues).some((v) =>
-            Array.isArray(v) ? v.length > 0 : v !== ""
-        );
+ const hasActiveFilters =
+ localSearch.length > 0 ||
+ Object.values(filterValues).some((v) =>
+ Array.isArray(v) ? v.length > 0 : v !== ""
+ );
 
-    const handleClearAll = () => {
-        setLocalSearch("");
-        onClearAll?.();
-    };
+ const handleClearAll = () => {
+ setLocalSearch("");
+ onClearAll?.();
+ };
 
-    return (
-        <div className="flex flex-wrap items-center gap-3">
-            {/* Search Input */}
-            <div className="relative flex-1 min-w-50 max-w-md">
-                <Search
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
-                    style={{ color: "var(--color-foreground-muted)" }}
-                />
-                <input
-                    type="text"
-                    value={localSearch}
-                    onChange={(e) => setLocalSearch(e.target.value)}
-                    placeholder={searchPlaceholder}
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl border outline-none transition-all text-sm focus:ring-2 focus:ring-(--color-primary)/20 focus:border-(--color-primary) placeholder-zinc-400"
-                    style={{
-                        backgroundColor: "var(--color-input)",
-                        borderColor: "var(--color-border)",
-                        color: "var(--color-foreground)",
-                    }}
-                />
-                {localSearch && (
-                    <button
-                        onClick={() => setLocalSearch("")}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-[rgba(255,255,255,0.1)] transition-colors"
-                    >
-                        <X className="w-3 h-3" style={{ color: "var(--color-foreground-muted)" }} />
-                    </button>
-                )}
-            </div>
+ return (
+ <div className="flex flex-wrap items-center gap-2 w-full">
+ {/* Search Input */}
+ <div className="relative flex-1 min-w-0 max-w-md group">
+ <Search
+ className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-zinc-300 transition-colors"
+ size={14}
+ />
+ <input
+ type="search"
+ value={localSearch}
+ onChange={(e) => setLocalSearch(e.target.value)}
+ placeholder={searchPlaceholder}
+ className="h-9 w-full rounded border border-zinc-800 bg-zinc-900 pl-7 pr-7 text-[12px] text-zinc-200 transition-colors placeholder:text-zinc-650 focus:border-zinc-650 focus:bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+ />
+ {localSearch && (
+ <button
+ onClick={() => setLocalSearch("")}
+ className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300 transition-colors"
+ type="button"
+ >
+ <Close size={14} />
+ </button>
+ )}
+ </div>
 
-            {/* Filter Dropdowns */}
-            {filters.length > 0 && (
-                <div className="flex items-center gap-2" ref={dropdownRef}>
-                    {filters.map((filter) => {
-                        const currentValue = filterValues[filter.key];
-                        const selectedOption = filter.options.find((o) => o.value === currentValue);
-                        const isOpen = openDropdown === filter.key;
+ {/* Filter Dropdowns */}
+ {filters.length > 0 && (
+ <div className="flex items-center gap-2" ref={dropdownRef}>
+ {filters.map((filter) => {
+ const currentValue = filterValues[filter.key];
+ const selectedOption = filter.options.find((o) => o.value === currentValue);
+ const isOpen = openDropdown === filter.key;
+ const hasVal = currentValue !== undefined && currentValue !== "";
 
-                        return (
-                            <div key={filter.key} className="relative">
-                                <button
-                                    onClick={() => setOpenDropdown(isOpen ? null : filter.key)}
-                                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm transition-all hover:border-(--color-primary)"
-                                    style={{
-                                        backgroundColor: currentValue
-                                            ? "var(--color-primary-glow)"
-                                            : "var(--color-background-secondary)",
-                                        borderColor: currentValue
-                                            ? "var(--color-primary)"
-                                            : "var(--color-border)",
-                                        color: "var(--color-foreground)",
-                                    }}
-                                >
-                                    <Filter className="w-3.5 h-3.5" style={{ color: "var(--color-foreground-muted)" }} />
-                                    <span>{selectedOption?.label || filter.label}</span>
-                                    <ChevronDown
-                                        className={`w-3.5 h-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
-                                        style={{ color: "var(--color-foreground-muted)" }}
-                                    />
-                                </button>
+ return (
+ <div key={filter.key} className="relative">
+ <button
+ onClick={() => setOpenDropdown(isOpen ? null : filter.key)}
+ type="button"
+ className={cn(
+ "relative flex h-9 shrink-0 items-center gap-1.5 rounded border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ isOpen || hasVal
+ ? "bg-zinc-800 border-zinc-600 text-zinc-100"
+ : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
+ )}
+ >
+ <Filter size={14} />
+ <span>{selectedOption?.label || filter.label}</span>
+ <ChevronDown
+ className={cn("transition-transform duration-150", isOpen && "rotate-180")}
+ size={14}
+ />
+ </button>
 
-                                {/* Dropdown Menu */}
-                                {isOpen && (
-                                    <div
-                                        className="absolute top-full left-0 mt-1 min-w-40 rounded-xl border shadow-lg z-50 py-1 animate-fade-in"
-                                        style={{
-                                            backgroundColor: "var(--color-card)",
-                                            borderColor: "var(--color-border)",
-                                        }}
-                                    >
-                                        {/* Clear option */}
-                                        {currentValue && (
-                                            <button
-                                                onClick={() => {
-                                                    onFilterChange?.(filter.key, "");
-                                                    setOpenDropdown(null);
-                                                }}
-                                                className="w-full px-3 py-2 text-left text-sm hover:bg-[rgba(255,255,255,0.05)] transition-colors flex items-center gap-2"
-                                                style={{ color: "var(--color-danger)" }}
-                                            >
-                                                <X className="w-3 h-3" />
-                                                Clear
-                                            </button>
-                                        )}
-                                        {filter.options.map((option) => (
-                                            <button
-                                                key={option.value}
-                                                onClick={() => {
-                                                    onFilterChange?.(filter.key, option.value);
-                                                    setOpenDropdown(null);
-                                                }}
-                                                className={`w-full px-3 py-2 text-left text-sm hover:bg-[rgba(255,255,255,0.05)] transition-colors ${currentValue === option.value ? "bg-[rgba(255,255,255,0.1)]" : ""
-                                                    }`}
-                                                style={{ color: "var(--color-foreground)" }}
-                                            >
-                                                {option.label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
+ {/* Dropdown Menu */}
+ {isOpen && (
+ <div
+ className="absolute top-full left-0 mt-1 min-w-[160px] rounded border border-zinc-800 bg-zinc-950 shadow-2xl z-50 py-1"
+ >
+ {/* Clear option */}
+ {hasVal && (
+ <button
+ onClick={() => {
+ onFilterChange?.(filter.key, "");
+ setOpenDropdown(null);
+ }}
+ type="button"
+ className="w-full px-3 py-1.5 text-left text-[11px] font-semibold text-rose-450 hover:bg-zinc-900 transition-colors flex items-center gap-1.5"
+ >
+ <Close size={13} />
+ <span>Clear</span>
+ </button>
+ )}
+ {filter.options.map((option) => (
+ <button
+ key={option.value}
+ onClick={() => {
+ onFilterChange?.(filter.key, option.value);
+ setOpenDropdown(null);
+ }}
+ type="button"
+ className={cn(
+ "w-full px-3 py-1.5 text-left text-[11px] transition-colors",
+ currentValue === option.value
+ ? "bg-zinc-850 text-zinc-100 font-bold"
+ : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+ )}
+ >
+ {option.label}
+ </button>
+ ))}
+ </div>
+ )}
+ </div>
+ );
+ })}
+ </div>
+ )}
 
-            {/* Clear All Button */}
-            {hasActiveFilters && (
-                <button
-                    onClick={handleClearAll}
-                    className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-xl transition-colors hover:bg-[rgba(255,255,255,0.05)]"
-                    style={{ color: "var(--color-foreground-muted)" }}
-                >
-                    <X className="w-3.5 h-3.5" />
-                    Clear all
-                </button>
-            )}
-        </div>
-    );
+ {/* Clear All Button */}
+ {hasActiveFilters && (
+ <button
+ onClick={handleClearAll}
+ type="button"
+ className="flex h-9 items-center gap-1 px-3 text-[11px] font-semibold rounded border border-zinc-800 bg-zinc-950 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200 transition-colors"
+ >
+ <Close size={13} />
+ <span>Reset</span>
+ </button>
+ )}
+ </div>
+ );
 }
-
-// ==============================================================================
-// STATUS FILTER PILLS
-// ==============================================================================
 
 interface StatusPillsProps {
-    options: { label: string; value: string; count?: number }[];
-    value: string;
-    onChange: (value: string) => void;
+ options: { label: string; value: string; count?: number }[];
+ value: string;
+ onChange: (value: string) => void;
 }
 
 export function StatusPills({ options, value, onChange }: StatusPillsProps) {
-    return (
-        <div className="flex items-center gap-2 flex-wrap">
-            {options.map((option) => (
-                <button
-                    key={option.value}
-                    onClick={() => onChange(option.value)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${value === option.value
-                        ? "border-(--color-primary) bg-(--color-primary-glow)"
-                        : "border-(--color-border) hover:border-(--color-primary)"
-                        }`}
-                    style={{
-                        color:
-                            value === option.value
-                                ? "var(--color-primary)"
-                                : "var(--color-foreground-muted)",
-                        backgroundColor:
-                            value === option.value ? "var(--color-primary-glow)" : "transparent",
-                    }}
-                >
-                    {option.label}
-                    {option.count !== undefined && (
-                        <span className="ml-1.5 opacity-60">({option.count})</span>
-                    )}
-                </button>
-            ))}
-        </div>
-    );
+ return (
+ <div className="flex items-center gap-2 flex-wrap">
+ {options.map((option) => (
+ <button
+ key={option.value}
+ onClick={() => onChange(option.value)}
+ type="button"
+ className={cn(
+ "px-3 py-1 rounded text-[11px] font-semibold transition-all border",
+ value === option.value
+ ? "border-blue-500/50 bg-blue-500/10 text-blue-400"
+ : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+ )}
+ >
+ {option.label}
+ {option.count !== undefined && (
+ <span className="ml-1.5 opacity-60">({option.count})</span>
+ )}
+ </button>
+ ))}
+ </div>
+ );
 }

@@ -6,9 +6,9 @@ import { useFeatures } from '@/context/FeatureContext';
 import type { FeatureFlag } from '@/config/features';
 
 interface FeatureGuardProps {
-  feature: FeatureFlag;
-  children: ReactNode;
-  fallback?: ReactNode;
+ feature: FeatureFlag;
+ children: ReactNode;
+ fallback?: ReactNode;
 }
 
 /**
@@ -16,15 +16,15 @@ interface FeatureGuardProps {
  * Optionally renders a fallback component if disabled.
  */
 export const FeatureGuard: React.FC<FeatureGuardProps> = ({
-  feature,
-  children,
-  fallback = null
+ feature,
+ children,
+ fallback = null
 }) => {
-  const { isEnabled } = useFeatures();
+ const { isEnabled } = useFeatures();
 
-  if (!isEnabled(feature)) {
-    return <>{fallback}</>;
-  }
+ if (!isEnabled(feature)) {
+ return <>{fallback}</>;
+ }
 
-  return <>{children}</>;
+ return <>{children}</>;
 };
