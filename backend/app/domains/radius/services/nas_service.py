@@ -1912,17 +1912,27 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 )
                 return False
 
-            # 3. Filter for SNMP-capable items having OIDs
+            # 3. Filter for SNMP-capable items having simple GET OIDs
+            # [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE  : Exclude walk OIDs from Redis schema to prevent SNMP poller overload.
+            # REASON  : Walk OIDs produce 50+ extracted OIDs per poll cycle. The Rust poller
+            #           sends OIDs in small batches; walk-heavy schemas cause timeouts and
+            #           missing cpu/temperature metrics on affected NAS.
+            # IMPACT  : Redis telemetry schema contract, Rust SNMP poll batch size.
+            # REF     : NAS-WALK-FILTER-2026-07-06
             snmp_schema = []
             for item in items:
                 oid = item.get("snmp_oid")
                 if oid and oid.strip():
+                    oid_val = oid.strip()
+                    if oid_val.lower().startswith("walk[") or oid_val.lower().startswith("walk("):
+                        continue
                     snmp_schema.append(
                         {
                             "itemid": item["itemid"],
                             "name": item["name"],
                             "key": item["key_"],
-                            "oid": oid.strip(),
+                            "oid": oid_val,
                             "units": item.get("units", ""),
                         },
                     )
