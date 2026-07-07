@@ -898,3 +898,21 @@ export async function exportRadiusUsersXlsx() {
 }
 
 
+// [2026-07-07] randyhartonosetiawan23@mhs.politala.ac.id
+// CHANGE  : Add CSV/JSON export function for monthly NAS interface analytics.
+// REASON  : Operators need to download monthly usage data for billing and offline analysis.
+// IMPACT  : Frontend radius-api client, NAS detail export button.
+// REF     : NAS-INTERFACE-MONTHLY-EXPORT-2026-07-07
+export async function exportNasPortAnalytics(
+  nasId: number,
+  interfaceIndex: number,
+  format: 'csv' | 'json' = 'csv',
+  window: string = '365 days',
+): Promise<Blob> {
+  const params = new URLSearchParams({ format, window });
+  return apiFetch<Blob>(
+    `/radius/nas/${nasId}/ports/${interfaceIndex}/analytics/export?${params.toString()}`,
+    { responseType: 'blob' },
+  );
+}
+

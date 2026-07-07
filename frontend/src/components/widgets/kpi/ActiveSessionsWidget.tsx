@@ -94,8 +94,19 @@ export function ActiveSessionsWidget(props: BaseWidgetProps) {
  colorScheme: 'blue',
  }}
  >
- {(config) => (
- metric ? (
+ {(config, widgetState) => (
+ widgetState.status === 'loading' ? (
+ <div className="p-6">
+ <div className="text-xs text-muted-foreground animate-pulse">Loading session data...</div>
+ </div>
+ ) : widgetState.status === 'error' ? (
+ <WidgetStates.Empty
+ title="Session data unavailable"
+ message={widgetState.error?.message || "Failed to fetch session data."}
+ help="Check RADIUS/AAA data source connectivity."
+ tips={["Verify RADIUS server status.", "Check database connectivity."]}
+ />
+ ) : metric ? (
  <div className="space-y-3">
  <EnhancedKPICard
  metric={{

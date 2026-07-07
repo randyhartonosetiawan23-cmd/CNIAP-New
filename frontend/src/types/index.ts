@@ -183,6 +183,9 @@ export interface NasPortMetric {
     port_name: string;
     vlan_id: number | null;
     enabled: boolean;
+    status: string | null;
+    admin_status: string | null;
+    speed_bps: number | null;
     throughput_in_mbps: number | null;
     throughput_out_mbps: number | null;
     errors_in: number | null;
@@ -308,12 +311,21 @@ export interface Nas {
     interfaces: Array<{
         name: string;
         index: number;
-        status: string;          // 'up' | 'down'
+        status: string;          // e.g. 'up' | 'down' | 'not_present'
+        admin_status?: string | null;
         speed_bps: number;       // Physical port max speed
         traffic_in_bps: number;
         traffic_out_bps: number;
         packets_in?: number;
         packets_out?: number;
+        observed_at?: string | null;
+        sample_state?: NasPortSampleState;
+        sample_reason?: string | null;
+        errors_in?: number | null;
+        errors_out?: number | null;
+        discards_in?: number | null;
+        discards_out?: number | null;
+        bandwidth_utilization_pct?: number | null;
         description?: string;    // Interface description from SNMP ifDescr
         mac_address?: string;    // Per-interface MAC address
     }> | null;

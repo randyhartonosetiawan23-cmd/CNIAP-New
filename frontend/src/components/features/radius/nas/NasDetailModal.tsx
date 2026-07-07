@@ -18,6 +18,19 @@
 
 "use client";
 
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-07-07] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Separate NAS interface link status from telemetry freshness and clarify monthly ledger provenance.
+// REASON      : Operators must not see a fresh sample as proof that a physical interface is operationally up.
+// RISK        : Visual semantics change in the NAS detail interface table.
+// MITIGATION  : Revert this file if operator workflow regressions are observed.
+// TESTING     : Targeted ESLint, TypeScript check, Vite build, live API validation.
+// APPROVAL    : pending reviewer
+// REF         : NAS-DETAIL-INTERFACE-VALIDITY-2026-07-07
+// ============================================================
+
 import React from 'react';
 import { cn, formatMacAddress } from '@/lib/utils';
 import { apiFetch } from '@/lib/api-client';
@@ -44,7 +57,7 @@ import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { NasDnsForensics } from './NasDnsForensics';
 import { type NasRow } from '../nas-inventory.types';
-import { discoverNasInterfaces } from '@/services/radius-api';
+import { discoverNasInterfaces, exportNasPortAnalytics } from '@/services/radius-api';
 import { getZabbixHost, type ZabbixHost } from '@/services/zabbix-api';
 import type { Nas, NasTelemetryChannel } from '@/types';
 import { NasOperationalEvents } from './NasOperationalEvents';
@@ -182,6 +195,8 @@ type TrafficIntelligenceDisplay = {
  egressBps: number;
  sourceLabel: string;
  sourceDetail: string;
+ ingressLabel: string;
+ egressLabel: string;
 };
 
 export function deriveTrafficIntelligenceDisplay(nas: Nas | null): TrafficIntelligenceDisplay {
@@ -191,20 +206,32 @@ export function deriveTrafficIntelligenceDisplay(nas: Nas | null): TrafficIntell
  egressBps: 0,
  sourceLabel: 'No data',
  sourceDetail: 'No NAS payload available.',
+ ingressLabel: 'Ingress (Rx)',
+ egressLabel: 'Egress (Tx)',
  };
  }
 
  const interfaces = Array.isArray(nas.interfaces) ? nas.interfaces : [];
  const hasInterfaceSamples = interfaces.length > 0;
- const interfaceIn = interfaces.reduce((acc, iface) => acc + Number(iface?.traffic_in_bps || 0), 0);
- const interfaceOut = interfaces.reduce((acc, iface) => acc + Number(iface?.traffic_out_bps || 0), 0);
+ const interfaceInfo = (nas.interface_info as Record<string, unknown>) || {};
+ const wanInterfaces = Array.isArray(interfaceInfo.wan_interfaces) ? interfaceInfo.wan_interfaces as string[] : [];
+ const scopedInterfaces = wanInterfaces.length > 0
+ ? interfaces.filter((iface) => wanInterfaces.includes(iface.name))
+ : interfaces;
+ const hasWanScope = wanInterfaces.length > 0 && scopedInterfaces.length > 0;
+ const interfaceIn = scopedInterfaces.reduce((acc, iface) => acc + Number(iface?.traffic_in_bps || 0), 0);
+ const interfaceOut = scopedInterfaces.reduce((acc, iface) => acc + Number(iface?.traffic_out_bps || 0), 0);
 
  if (hasInterfaceSamples && (interfaceIn > 0 || interfaceOut > 0)) {
  return {
  ingressBps: interfaceIn,
  egressBps: interfaceOut,
- sourceLabel: 'SNMP interface aggregate',
- sourceDetail: `${interfaces.length} interfaces sampled`,
+ sourceLabel: hasWanScope ? 'SNMP WAN aggregate' : 'SNMP interface aggregate',
+ sourceDetail: hasWanScope
+ ? `${scopedInterfaces.length} WAN interfaces sampled · Ingress=Down / Egress=Up`
+ : `${scopedInterfaces.length} interfaces sampled · device-centric Rx/Tx, not Internet Down/Up`,
+ ingressLabel: hasWanScope ? 'Ingress (Down)' : 'Ingress (Rx)',
+ egressLabel: hasWanScope ? 'Egress (Up)' : 'Egress (Tx)',
  };
  }
 
@@ -212,7 +239,9 @@ export function deriveTrafficIntelligenceDisplay(nas: Nas | null): TrafficIntell
  ingressBps: Number(nas.traffic_in_bps || 0),
  egressBps: Number(nas.traffic_out_bps || 0),
  sourceLabel: 'Flow snapshot',
- sourceDetail: 'Redis flow hash fallback',
+ sourceDetail: 'Redis flow hash fallback · device-centric direction',
+ ingressLabel: 'Ingress (Rx)',
+ egressLabel: 'Egress (Tx)',
  };
 }
 
@@ -260,9 +289,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const liveNas = React.useMemo(() => {
  if (!nas) return null;
  const canonicalNas = detailedNas ?? nas;
+ // [2026-07-07] FIX: nas (list prop) is the base, detailedNas (fresh fetch) overrides it.
+ // Previous order overwrote fresh detail data with stale list data.
  return {
- ...canonicalNas,
  ...nas,
+ ...canonicalNas,
  interface_info: localInterfaceInfo
  };
  }, [nas, detailedNas, localInterfaceInfo]);
@@ -353,8 +384,19 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const { data: flowSummary } = useNasFlowSummary(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 24, refreshIntervalMs);
  const { data: portStats, refetch: refetchPortStats } = useNasPortStats(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 1, refreshIntervalMs);
  const { data: coaMetrics } = useCoAMetrics(24);
+
+ // [2026-07-07] FIX: Force refetch port stats when NAS ID becomes available.
+ // The useNasPortStats hook may not fire on initial mount due to liveNas being null
+ // on first render. This ensures data is fetched as soon as the NAS ID is known.
+ React.useEffect(() => {
+   if (liveNas?.id && liveNas.id > 0) {
+     void refetchPortStats();
+   }
+ }, [liveNas?.id, refetchPortStats]);
+
  const [isDiscoveringInterfaces, setIsDiscoveringInterfaces] = React.useState(false);
  const [interfaceDiscoveryMessage, setInterfaceDiscoveryMessage] = React.useState<string | null>(null);
+  const [isExporting, setIsExporting] = React.useState(false);
 
  const handleDiscoverInterfaces = async () => {
  if (!liveNas?.id || isDiscoveringInterfaces) return;
@@ -372,6 +414,13 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  setIsDiscoveringInterfaces(false);
  }
  };
+
+  // [2026-07-07] randyhartonosetiawan23@mhs.politala.ac.id
+  // CHANGE  : Add CSV export handler for monthly ledger data.
+  // REASON  : Operators need to download monthly interface usage for billing/audit.
+  // IMPACT  : NasDetailModal monthly ledger, CSV export download.
+  // REF     : NAS-INTERFACE-MONTHLY-EXPORT-2026-07-07
+
 
  // [2026-06-01] Codex
  // CHANGE : Prefer canonical backend port stats for the interface tab, with overlay fallback for fields the backend does not yet own.
@@ -400,8 +449,9 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  id: `${port.port_index}:${port.port_name}`,
  name: port.port_name,
  index: port.port_index,
- status: overlay?.status || (port.sample_state === 'stale' ? 'stale' : port.sample_state === 'no_sample' ? 'unknown' : 'up'),
- speed_bps: overlay?.speed_bps || 0,
+ status: port.status || overlay?.status || 'unknown',
+ admin_status: port.admin_status || overlay?.admin_status || null,
+ speed_bps: port.speed_bps || overlay?.speed_bps || 0,
  traffic_in_bps: port.throughput_in_mbps !== null ? port.throughput_in_mbps * 1_000_000 : (overlay?.traffic_in_bps || 0),
  traffic_out_bps: port.throughput_out_mbps !== null ? port.throughput_out_mbps * 1_000_000 : (overlay?.traffic_out_bps || 0),
  description: overlay?.description || port.sample_reason || undefined,
@@ -424,6 +474,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  .map((iface) => ({
  ...iface,
  id: iface.name,
+ admin_status: iface.admin_status || null,
  enabled: true,
  vlan_id: null,
  errors_in: null,
@@ -476,6 +527,29 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  () => ledgerInterfaceOptions.find((iface) => iface.name === resolvedSelectedLedgerIface) || null,
  [ledgerInterfaceOptions, resolvedSelectedLedgerIface],
  );
+
+  const handleExportMonthly = React.useCallback(async () => {
+    if (!liveNas?.id || !selectedLedgerInterface || isExporting) return;
+    setIsExporting(true);
+    try {
+      const blob = await exportNasPortAnalytics(liveNas.id, selectedLedgerInterface.index, 'csv', '365 days');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nas_${liveNas.shortname || liveNas.nasname}_${selectedLedgerInterface.name}_monthly_usage.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      showError(
+        'Export failed',
+        error instanceof Error ? error.message : 'Monthly usage export could not be completed.',
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  }, [liveNas, selectedLedgerInterface, isExporting, showError]);
 
  const { data: portAnalytics } = useNasPortAnalytics(
  liveNas?.id && liveNas.id > 0 ? liveNas.id : 0,
@@ -570,6 +644,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  name: string;
  index: number;
  status: string;
+ admin_status?: string | null;
  speed_bps: number;
  traffic_in_bps: number;
  traffic_out_bps: number;
@@ -604,27 +679,53 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  accessorKey: 'status',
  align: 'center',
  cell: (row) => {
- const label = row.sample_state === 'fresh' ? 'Fresh' : row.sample_state === 'stale' ? 'Stale' : 'No sample';
- const tooltip = row.sample_state === 'fresh'
- ? `Fresh telemetry sample${row.observed_at ? ` / ${formatTime(row.observed_at)}` : ''}`
+ const normalizedStatus = String(row.status || 'unknown').toLowerCase();
+ const normalizedAdmin = String(row.admin_status || '').toLowerCase();
+ const linkState = row.sample_state !== 'fresh'
+ ? row.sample_state
+ : !row.enabled || normalizedAdmin === 'down'
+ ? 'admin_down'
+ : normalizedStatus;
+ const label = linkState === 'up'
+ ? 'Up'
+ : linkState === 'down'
+ ? 'Down'
+ : linkState === 'not_present'
+ ? 'Not present'
+ : linkState === 'admin_down'
+ ? 'Admin down'
+ : linkState === 'stale'
+ ? 'Stale'
+ : linkState === 'no_sample'
+ ? 'No sample'
+ : 'Unknown';
+ const tone = linkState === 'up'
+ ? 'success'
+ : linkState === 'down'
+ ? 'danger'
+ : linkState === 'admin_down' || linkState === 'stale'
+ ? 'warning'
+ : 'muted';
+ const sampleLabel = row.sample_state === 'fresh'
+ ? `fresh${row.observed_at ? ` / ${formatTime(row.observed_at)}` : ''}`
  : row.sample_state === 'stale'
- ? `Stale telemetry sample${row.observed_at ? ` / ${formatTime(row.observed_at)}` : ''}`
- : row.sample_reason || 'No telemetry sample';
+ ? `stale${row.observed_at ? ` / ${formatTime(row.observed_at)}` : ''}`
+ : row.sample_reason || 'no telemetry sample';
+ const tooltip = `Link: ${normalizedStatus || 'unknown'} / Admin: ${normalizedAdmin || 'unknown'} / Telemetry: ${sampleLabel}`;
  return (
  <TooltipProvider delayDuration={100}>
  <Tooltip>
  <TooltipTrigger asChild>
  <div className={cn(
  "inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 text-[9px] font-black tracking-tight",
- row.sample_state === 'fresh'
- ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
- : row.sample_state === 'stale'
- ? "border-amber-500/20 bg-amber-500/10 text-amber-400"
- : "border-zinc-800 bg-zinc-900/70 text-zinc-500"
+ tone === 'success' && "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
+ tone === 'danger' && "border-rose-500/20 bg-rose-500/10 text-rose-400",
+ tone === 'warning' && "border-amber-500/20 bg-amber-500/10 text-amber-400",
+ tone === 'muted' && "border-zinc-800 bg-zinc-900/70 text-zinc-500",
  )}>
  <span className={cn(
  "h-1.5 w-1.5 rounded-full",
- row.sample_state === 'fresh' ? "bg-emerald-500" : row.sample_state === 'stale' ? "bg-amber-500" : "bg-zinc-600"
+ tone === 'success' ? "bg-emerald-500" : tone === 'danger' ? "bg-rose-500" : tone === 'warning' ? "bg-amber-500" : "bg-zinc-600"
  )} />
  {label}
  </div>
@@ -680,7 +781,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  }
  },
  {
- header: 'Throughput (↓/↑)',
+ header: 'Throughput (In/Out)',
  accessorKey: 'traffic_in_bps',
  sortable: true,
  align: 'right',
@@ -1039,7 +1140,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <ArrowDownLeft size={24} className="text-emerald-500" />
  </div>
  <div className="flex items-center justify-between mb-2">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Ingress (Down)</span>
+ <span className="text-[10px] font-bold text-zinc-500 tracking-tight">{trafficIntelligence.ingressLabel}</span>
  </div>
  <div className="text-2xl font-black text-zinc-100 tabular-nums tracking-tight">
  {formatThroughput(trafficIntelligence.ingressBps)}
@@ -1050,7 +1151,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <ArrowUpRight size={24} className="text-blue-500" />
  </div>
  <div className="flex items-center justify-between mb-2">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Egress (Up)</span>
+ <span className="text-[10px] font-bold text-zinc-500 tracking-tight">{trafficIntelligence.egressLabel}</span>
  </div>
  <div className="text-2xl font-black text-zinc-100 tabular-nums tracking-tight">
  {formatThroughput(trafficIntelligence.egressBps)}
@@ -1125,7 +1226,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <div className="flex items-center justify-between">
  <div className="flex flex-col gap-0.5">
  <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Historical Monthly Usage</h4>
- <span className="text-[9px] font-bold text-zinc-600 tracking-tight">Canonical Interface Ledger</span>
+ <span className="text-[9px] font-bold text-zinc-600 tracking-tight">TimescaleDB SNMP counter-delta telemetry · available data only</span>
  </div>
  <div className="flex items-center gap-2">
  <Select value={effectiveSelectedLedgerYear} onValueChange={setSelectedLedgerYear}>
@@ -1154,6 +1255,17 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </SelectContent>
  </Select>
  </div>
+ </div>
+ <div className="flex items-center gap-2 shrink-0">
+ <button
+   type="button"
+   onClick={handleExportMonthly}
+   disabled={isExporting || !selectedLedgerInterface}
+   className="h-7 px-2.5 bg-zinc-900/50 border border-zinc-800 rounded text-[10px] font-bold text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+ >
+   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+   {isExporting ? 'Exporting...' : 'Export CSV'}
+ </button>
  </div>
 
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

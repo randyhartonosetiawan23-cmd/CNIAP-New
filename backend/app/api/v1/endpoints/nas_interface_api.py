@@ -5,12 +5,15 @@ IMPACT  : NAS management UI, Rust SNMP poller, telemetry pipeline
 REF     : NAS-PERF-OPTIMIZATION
 """
 
+import csv
+import io
 import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy import and_, bindparam, select, text
 from structlog import get_logger
 
@@ -129,6 +132,9 @@ def _metric_from_redis_payload(
             port_name=str(payload.get("name") or interface.interface_name or f"if-{interface.interface_index}"),
             vlan_id=interface.vlan_id,
             enabled=interface.is_enabled,
+            status=payload.get("status"),
+            admin_status=payload.get("admin_status"),
+            speed_bps=payload.get("speed_bps") or interface.if_speed_bps,
             throughput_in_mbps=throughput_in_mbps,
             throughput_out_mbps=throughput_out_mbps,
             errors_in=payload.get("errors_in"),
@@ -435,6 +441,7 @@ async def get_nas_port_stats(
                 port_name=interface.interface_name or f"if-{interface.interface_index}",
                 vlan_id=interface.vlan_id,
                 enabled=interface.is_enabled,
+                speed_bps=interface.if_speed_bps,
                 throughput_in_mbps=throughput_in_mbps,
                 throughput_out_mbps=throughput_out_mbps,
                 errors_in=row.errors_in,
@@ -461,6 +468,7 @@ async def get_nas_port_stats(
                 port_name=interface.interface_name or f"if-{interface.interface_index}",
                 vlan_id=interface.vlan_id,
                 enabled=interface.is_enabled,
+                speed_bps=interface.if_speed_bps,
                 sample_state="no_sample",
                 sample_reason="no_telemetry_sample",
             )
@@ -477,6 +485,18 @@ async def get_nas_port_stats(
     )
 
 
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-07-07] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Fixed NAS port analytics interval casts and enriched port stats with SNMP status metadata.
+# REASON      : Monthly interface usage endpoint returned 500, and UI could mislabel fresh samples as operationally up.
+# RISK        : Additive response fields and SQL cast changes affect the NAS detail interface contract.
+# MITIGATION  : Revert this endpoint file if validation fails; existing auth and query presets are unchanged.
+# TESTING     : py_compile, ruff, live /ports/stats and /ports/{idx}/analytics validation.
+# APPROVAL    : pending reviewer
+# REF         : NAS-DETAIL-INTERFACE-VALIDITY-2026-07-07
+# ============================================================
 # [2026-05-21] Codex
 # CHANGE  : Replace discovery placeholder with Rust SNMP discovery persistence.
 # REASON  : NAS interface monitoring config must be created from live Rust discovery
@@ -598,47 +618,82 @@ async def get_port_analytics(
 
     interval, window = _validate_port_analytics_preset(interval, window)
 
-    # [2026-06-01] Codex
-    # CHANGE  : Route long-range daily NAS interface analytics through the daily continuous aggregate.
-    # REASON  : The raw interface hypertable only keeps 30 days of detail, so 365-day ledger reads must use the materialized day bucket.
-    # IMPACT  : NAS port analytics latency, Timescale read pressure, and long-range history accuracy.
-    # REF     : docs/architecture/inter_service_contracts.md
-    if interval == "1d":
-        analytics_query = text("""
+    # [2026-07-07] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Calculate interface usage from SNMP counter deltas instead of avg_bps multiplied by a full bucket.
+    # REASON  : avg_bps * 86400 over-counts partial days; ifIn/ifOut counter deltas are the valid source for transferred bytes.
+    # IMPACT  : NAS interface monthly ledger accuracy, backend analytics query, and UI totals.
+    # REF     : NAS-DETAIL-INTERFACE-VALIDITY-2026-07-07
+    interval_deltas = {
+        "5m": timedelta(minutes=5),
+        "15m": timedelta(minutes=15),
+        "1h": timedelta(hours=1),
+        "6h": timedelta(hours=6),
+        "1d": timedelta(days=1),
+        "24 hours": timedelta(hours=24),
+        "7 days": timedelta(days=7),
+        "30 days": timedelta(days=30),
+        "365 days": timedelta(days=365),
+    }
+    interval_delta = interval_deltas[interval]
+    window_delta = interval_deltas[window]
+    analytics_query = text("""
+        WITH ordered AS (
             SELECT
-                day_bucket AS interval_bucket,
-                avg_in_bps,
-                avg_out_bps,
-                86400 AS bucket_seconds,
-                peak_utilization_pct AS peak_util
-            FROM nas_interface_daily_stats
-            WHERE nas_id = :nas_id
-              AND interface_index = :iface_idx
-              AND day_bucket >= NOW() - (:window::interval)
-            ORDER BY day_bucket ASC
-        """)
-    else:
-        # Use TimescaleDB native time_bucket function to aggregate historical data
-        analytics_query = text("""
-            SELECT
-                time_bucket(:interval::interval, timestamp) AS interval_bucket,
-                AVG(throughput_in_bps) AS avg_in_bps,
-                AVG(throughput_out_bps) AS avg_out_bps,
-                EXTRACT(EPOCH FROM (:interval::interval)) AS bucket_seconds,
-                MAX(bandwidth_utilization_pct) AS peak_util
+                timestamp,
+                if_in_octets,
+                if_out_octets,
+                bandwidth_utilization_pct,
+                LAG(timestamp) OVER (ORDER BY timestamp) AS previous_timestamp,
+                LAG(if_in_octets) OVER (ORDER BY timestamp) AS previous_in_octets,
+                LAG(if_out_octets) OVER (ORDER BY timestamp) AS previous_out_octets
             FROM nas_interface_telemetry
             WHERE nas_id = :nas_id
               AND interface_index = :iface_idx
-              AND timestamp >= NOW() - (:window::interval)
-            GROUP BY interval_bucket
-            ORDER BY interval_bucket ASC
-        """)
+              AND timestamp >= NOW() - CAST(:window_delta AS interval)
+              AND if_in_octets IS NOT NULL
+              AND if_out_octets IS NOT NULL
+            ORDER BY timestamp ASC
+        ), deltas AS (
+            SELECT
+                time_bucket(CAST(:interval_delta AS interval), timestamp) AS interval_bucket,
+                CASE
+                    WHEN previous_in_octets IS NOT NULL AND if_in_octets >= previous_in_octets
+                    THEN if_in_octets - previous_in_octets
+                    ELSE 0
+                END AS bytes_in,
+                CASE
+                    WHEN previous_out_octets IS NOT NULL AND if_out_octets >= previous_out_octets
+                    THEN if_out_octets - previous_out_octets
+                    ELSE 0
+                END AS bytes_out,
+                GREATEST(EXTRACT(EPOCH FROM (timestamp - previous_timestamp)), 0) AS elapsed_seconds,
+                bandwidth_utilization_pct
+            FROM ordered
+            WHERE previous_timestamp IS NOT NULL
+        )
+        SELECT
+            interval_bucket,
+            COALESCE(SUM(bytes_in), 0) AS total_bytes_in,
+            COALESCE(SUM(bytes_out), 0) AS total_bytes_out,
+            CASE WHEN COALESCE(SUM(elapsed_seconds), 0) > 0
+                THEN COALESCE(SUM(bytes_in), 0) * 8.0 / SUM(elapsed_seconds)
+                ELSE 0
+            END AS avg_in_bps,
+            CASE WHEN COALESCE(SUM(elapsed_seconds), 0) > 0
+                THEN COALESCE(SUM(bytes_out), 0) * 8.0 / SUM(elapsed_seconds)
+                ELSE 0
+            END AS avg_out_bps,
+            MAX(bandwidth_utilization_pct) AS peak_util
+        FROM deltas
+        GROUP BY interval_bucket
+        ORDER BY interval_bucket ASC
+    """)
 
     result = await session.execute(
         analytics_query,
         {
-            "interval": interval,
-            "window": window,
+            "interval_delta": interval_delta,
+            "window_delta": window_delta,
             "nas_id": nas_id,
             "iface_idx": interface_index,
         },
@@ -652,14 +707,14 @@ async def get_port_analytics(
     sum_bytes_out = 0
 
     for row in rows:
-        # Convert bps to mbps
-        avg_in_mbps = (row.avg_in_bps or 0.0) / 1_000_000
-        avg_out_mbps = (row.avg_out_bps or 0.0) / 1_000_000
+        avg_in_bps = float(row.avg_in_bps or 0.0)
+        avg_out_bps = float(row.avg_out_bps or 0.0)
+        peak_util = float(row.peak_util or 0.0)
+        bytes_in = int(row.total_bytes_in or 0)
+        bytes_out = int(row.total_bytes_out or 0)
 
-        # Calculate approximate bytes transferred during this interval window
-        # avg speed (bytes/sec) * duration (sec)
-        bytes_in = int((row.avg_in_bps or 0.0) / 8 * row.bucket_seconds)
-        bytes_out = int((row.avg_out_bps or 0.0) / 8 * row.bucket_seconds)
+        avg_in_mbps = avg_in_bps / 1_000_000
+        avg_out_mbps = avg_out_bps / 1_000_000
 
         dp = PortAnalyticsDataPoint(
             timestamp=row.interval_bucket,
@@ -667,7 +722,7 @@ async def get_port_analytics(
             avg_throughput_out_mbps=round(avg_out_mbps, 2),
             total_bytes_in=bytes_in,
             total_bytes_out=bytes_out,
-            peak_utilization_pct=round(row.peak_util or 0.0, 2),
+            peak_utilization_pct=round(peak_util, 2),
         )
         data_points.append(dp)
 
@@ -689,3 +744,330 @@ async def get_port_analytics(
         summary_total_bytes_in=sum_bytes_in,
         summary_total_bytes_out=sum_bytes_out,
     )
+
+
+
+# [2026-07-07] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Add CSV export endpoint for monthly NAS interface analytics.
+# REASON  : Operators need to export monthly usage data for billing and offline analysis.
+# IMPACT  : Backend CSV export, NAS interface analytics, frontend download button.
+# REF     : NAS-INTERFACE-MONTHLY-EXPORT-2026-07-07
+@read_router.get(
+    "/{nas_id}/ports/{interface_index}/analytics/export",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def export_monthly_analytics(
+    nas_id: int,
+    interface_index: int,
+    session: SessionDep,
+    format: Annotated[Literal["csv", "json"], Query(description="Export format")] = "csv",
+    window: Annotated[str, Query(description="Historical time window")] = "365 days",
+) -> Any:
+    """Export monthly NAS interface analytics as CSV or JSON file."""
+    nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
+    nas = nas_result.scalar_one_or_none()
+    if not nas:
+        raise HTTPException(status_code=404, detail="NAS not found")
+
+    iface_result = await session.execute(
+        select(NasInterfaceMonitoring).where(
+            and_(
+                NasInterfaceMonitoring.nas_id == nas_id,
+                NasInterfaceMonitoring.interface_index == interface_index,
+            ),
+        ),
+    )
+    iface = iface_result.scalar_one_or_none()
+    if not iface:
+        raise HTTPException(status_code=404, detail="Interface monitoring configuration not found")
+
+    window_delta = {
+        "24 hours": timedelta(hours=24),
+        "7 days": timedelta(days=7),
+        "30 days": timedelta(days=30),
+        "365 days": timedelta(days=365),
+    }.get(window, timedelta(days=365))
+
+    # [2026-07-07] Fixed: deltas CTE computes per-row, outer SELECT does GROUP BY
+    analytics_query = text("""
+        WITH ordered AS (
+            SELECT
+                timestamp,
+                if_in_octets,
+                if_out_octets,
+                bandwidth_utilization_pct,
+                LAG(timestamp) OVER (ORDER BY timestamp) AS previous_timestamp,
+                LAG(if_in_octets) OVER (ORDER BY timestamp) AS previous_in_octets,
+                LAG(if_out_octets) OVER (ORDER BY timestamp) AS previous_out_octets
+            FROM nas_interface_telemetry
+            WHERE nas_id = :nas_id
+              AND interface_index = :iface_idx
+              AND timestamp >= NOW() - CAST(:window_delta AS interval)
+              AND if_in_octets IS NOT NULL
+              AND if_out_octets IS NOT NULL
+            ORDER BY timestamp ASC
+        ), deltas AS (
+            SELECT
+                time_bucket(CAST('1 day' AS interval), timestamp) AS interval_bucket,
+                CASE
+                    WHEN previous_in_octets IS NOT NULL AND if_in_octets >= previous_in_octets
+                    THEN if_in_octets - previous_in_octets
+                    ELSE 0
+                END AS bytes_in,
+                CASE
+                    WHEN previous_out_octets IS NOT NULL AND if_out_octets >= previous_out_octets
+                    THEN if_out_octets - previous_out_octets
+                    ELSE 0
+                END AS bytes_out,
+                CASE WHEN COALESCE(EXTRACT(EPOCH FROM (timestamp - previous_timestamp)), 0) > 0
+                    THEN COALESCE(
+                        CASE WHEN previous_in_octets IS NOT NULL AND if_in_octets >= previous_in_octets
+                            THEN (if_in_octets - previous_in_octets) * 8.0
+                            ELSE 0
+                        END, 0) / GREATEST(EXTRACT(EPOCH FROM (timestamp - previous_timestamp)), 1)
+                    ELSE 0
+                END AS avg_in_bps,
+                CASE WHEN COALESCE(EXTRACT(EPOCH FROM (timestamp - previous_timestamp)), 0) > 0
+                    THEN COALESCE(
+                        CASE WHEN previous_out_octets IS NOT NULL AND if_out_octets >= previous_out_octets
+                            THEN (if_out_octets - previous_out_octets) * 8.0
+                            ELSE 0
+                        END, 0) / GREATEST(EXTRACT(EPOCH FROM (timestamp - previous_timestamp)), 1)
+                    ELSE 0
+                END AS avg_out_bps,
+                bandwidth_utilization_pct
+            FROM ordered
+            WHERE previous_timestamp IS NOT NULL
+        )
+        SELECT
+            interval_bucket,
+            COALESCE(SUM(bytes_in), 0) AS bytes_in,
+            COALESCE(SUM(bytes_out), 0) AS bytes_out,
+            CASE WHEN COALESCE(SUM(CASE WHEN avg_in_bps > 0 THEN 1 ELSE 0 END), 0) > 0
+                THEN SUM(CASE WHEN avg_in_bps > 0 THEN avg_in_bps ELSE 0 END) / SUM(CASE WHEN avg_in_bps > 0 THEN 1 ELSE 0 END)
+                ELSE 0
+            END AS avg_in_bps,
+            CASE WHEN COALESCE(SUM(CASE WHEN avg_out_bps > 0 THEN 1 ELSE 0 END), 0) > 0
+                THEN SUM(CASE WHEN avg_out_bps > 0 THEN avg_out_bps ELSE 0 END) / SUM(CASE WHEN avg_out_bps > 0 THEN 1 ELSE 0 END)
+                ELSE 0
+            END AS avg_out_bps,
+            MAX(bandwidth_utilization_pct) AS peak_util
+        FROM deltas
+        GROUP BY interval_bucket
+        ORDER BY interval_bucket ASC
+    """)
+
+    result = await session.execute(
+        analytics_query,
+        {
+            "window_delta": window_delta,
+            "nas_id": nas_id,
+            "iface_idx": interface_index,
+        },
+    )
+    rows = result.fetchall()
+
+    iface_name = iface.interface_name or f"if{interface_index}"
+    nas_name = nas.shortname or nas.nasname.replace(".", "_")
+    timestamp_str = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+    filename = f"nas_{nas_name}_{iface_name}_monthly_{timestamp_str}"
+
+    if format == "json":
+        data_points = []
+        for row in rows:
+            data_points.append({
+                "timestamp": row.interval_bucket.isoformat() if row.interval_bucket else None,
+                "bytes_in": int(row.bytes_in or 0),
+                "bytes_out": int(row.bytes_out or 0),
+                "avg_throughput_in_mbps": round(float(row.avg_in_bps or 0) / 1_000_000, 2),
+                "avg_throughput_out_mbps": round(float(row.avg_out_bps or 0) / 1_000_000, 2),
+                "peak_utilization_pct": round(float(row.peak_util or 0), 2),
+            })
+
+        import json as json_mod
+        content = json_mod.dumps({
+            "nas_id": nas_id,
+            "nas_name": nas.nasname,
+            "interface_index": interface_index,
+            "interface_name": iface_name,
+            "window": window,
+            "exported_at": datetime.now(UTC).isoformat(),
+            "data": data_points,
+        }, indent=2)
+
+        return StreamingResponse(
+            iter([content]),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{filename}.json"'},
+        )
+
+    # CSV format
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "timestamp", "bytes_in", "bytes_out",
+        "avg_throughput_in_mbps", "avg_throughput_out_mbps",
+        "peak_utilization_pct",
+    ])
+
+    for row in rows:
+        writer.writerow([
+            row.interval_bucket.isoformat() if row.interval_bucket else "",
+            int(row.bytes_in or 0),
+            int(row.bytes_out or 0),
+            round(float(row.avg_in_bps or 0) / 1_000_000, 2),
+            round(float(row.avg_out_bps or 0) / 1_000_000, 2),
+            round(float(row.peak_util or 0), 2),
+        ])
+
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}.csv"'},
+    )
+
+
+# [2026-07-07] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Add endpoint to refresh monthly stats from raw telemetry (for scheduler).
+# REASON  : Monthly aggregates must be updated periodically to include new data.
+# IMPACT  : Backend scheduler, nas_interface_monthly_stats freshness.
+# REF     : NAS-INTERFACE-MONTHLY-STATS-2026-07-07
+@router.post(
+    "/monthly-stats/refresh",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
+)
+async def refresh_monthly_stats(
+    session: SessionDep,
+) -> Any:
+    """Refresh nas_interface_monthly_stats from raw telemetry counter-delta.
+
+    Computes monthly aggregates for all (nas_id, interface_index, month) buckets
+    from raw nas_interface_telemetry and upserts into nas_interface_monthly_stats.
+    """
+    # Find distinct (nas_id, interface_index, year_month) from raw telemetry
+    month_rows = await session.execute(text("""
+        SELECT DISTINCT
+            nas_id,
+            interface_index,
+            EXTRACT(YEAR FROM timestamp)::int AS yr,
+            EXTRACT(MONTH FROM timestamp)::int AS mo
+        FROM nas_interface_telemetry
+        WHERE if_in_octets IS NOT NULL OR if_out_octets IS NOT NULL
+        ORDER BY nas_id, interface_index, yr, mo
+    """))
+    months = month_rows.fetchall()
+    updated_count = 0
+
+    for nas_id, iface_idx, yr, mo in months:
+        result = await session.execute(text("""
+            WITH ordered AS (
+                SELECT
+                    timestamp,
+                    if_in_octets,
+                    if_out_octets,
+                    bandwidth_utilization_pct,
+                    throughput_in_bps,
+                    throughput_out_bps,
+                    LAG(timestamp) OVER (ORDER BY timestamp) AS previous_timestamp,
+                    LAG(if_in_octets) OVER (ORDER BY timestamp) AS previous_in_octets,
+                    LAG(if_out_octets) OVER (ORDER BY timestamp) AS previous_out_octets
+                FROM nas_interface_telemetry
+                WHERE nas_id = :nas_id
+                  AND interface_index = :iface_idx
+                  AND EXTRACT(YEAR FROM timestamp) = :yr
+                  AND EXTRACT(MONTH FROM timestamp) = :mo
+                  AND (if_in_octets IS NOT NULL OR if_out_octets IS NOT NULL)
+                ORDER BY timestamp ASC
+            ), deltas AS (
+                SELECT
+                    CASE
+                        WHEN previous_in_octets IS NOT NULL AND if_in_octets >= previous_in_octets
+                        THEN if_in_octets - previous_in_octets
+                        ELSE 0
+                    END AS bytes_in,
+                    CASE
+                        WHEN previous_out_octets IS NOT NULL AND if_out_octets >= previous_out_octets
+                        THEN if_out_octets - previous_out_octets
+                        ELSE 0
+                    END AS bytes_out,
+                    throughput_in_bps,
+                    throughput_out_bps,
+                    bandwidth_utilization_pct
+                FROM ordered
+                WHERE previous_timestamp IS NOT NULL
+            )
+            SELECT
+                COALESCE(SUM(bytes_in), 0) AS total_in,
+                COALESCE(SUM(bytes_out), 0) AS total_out,
+                CASE WHEN COUNT(*) > 0 THEN AVG(throughput_in_bps) / 1000000.0 ELSE 0 END AS avg_in_mbps,
+                CASE WHEN COUNT(*) > 0 THEN AVG(throughput_out_bps) / 1000000.0 ELSE 0 END AS avg_out_mbps,
+                COALESCE(MAX(throughput_in_bps), 0) / 1000000.0 AS peak_in_mbps,
+                COALESCE(MAX(throughput_out_bps), 0) / 1000000.0 AS peak_out_mbps,
+                COALESCE(AVG(bandwidth_utilization_pct), 0) AS avg_util,
+                COALESCE(MAX(bandwidth_utilization_pct), 0) AS peak_util,
+                COUNT(*) AS sample_count
+            FROM deltas
+        """), {"nas_id": nas_id, "iface_idx": iface_idx, "yr": yr, "mo": mo})
+        stats = result.fetchone()
+
+        if stats and (int(stats.total_in) > 0 or int(stats.total_out) > 0 or int(stats.sample_count) > 0):
+            await session.execute(text("""
+                INSERT INTO nas_interface_monthly_stats (
+                    nas_id, interface_index, year, month,
+                    total_bytes_in, total_bytes_out,
+                    avg_throughput_in_mbps, avg_throughput_out_mbps,
+                    peak_throughput_in_mbps, peak_throughput_out_mbps,
+                    avg_utilization_pct, peak_utilization_pct,
+                    sample_count, source, computed_at
+                ) VALUES (
+                    :nas_id, :iface_idx, :yr, :mo,
+                    :total_in, :total_out,
+                    :avg_in, :avg_out,
+                    :peak_in, :peak_out,
+                    :avg_util, :peak_util,
+                    :sample_count, 'counter_delta', NOW()
+                )
+                ON CONFLICT (nas_id, interface_index, year, month)
+                DO UPDATE SET
+                    total_bytes_in = EXCLUDED.total_bytes_in,
+                    total_bytes_out = EXCLUDED.total_bytes_out,
+                    avg_throughput_in_mbps = EXCLUDED.avg_throughput_in_mbps,
+                    avg_throughput_out_mbps = EXCLUDED.avg_throughput_out_mbps,
+                    peak_throughput_in_mbps = EXCLUDED.peak_throughput_in_mbps,
+                    peak_throughput_out_mbps = EXCLUDED.peak_throughput_out_mbps,
+                    avg_utilization_pct = EXCLUDED.avg_utilization_pct,
+                    peak_utilization_pct = EXCLUDED.peak_utilization_pct,
+                    sample_count = EXCLUDED.sample_count,
+                    computed_at = NOW()
+            """), {
+                "nas_id": nas_id,
+                "iface_idx": iface_idx,
+                "yr": yr,
+                "mo": mo,
+                "total_in": int(stats.total_in),
+                "total_out": int(stats.total_out),
+                "avg_in": round(float(stats.avg_in_mbps), 2),
+                "avg_out": round(float(stats.avg_out_mbps), 2),
+                "peak_in": round(float(stats.peak_in_mbps), 2),
+                "peak_out": round(float(stats.peak_out_mbps), 2),
+                "avg_util": round(float(stats.avg_util), 2),
+                "peak_util": round(float(stats.peak_util), 2),
+                "sample_count": int(stats.sample_count),
+            })
+            updated_count += 1
+
+    await session.execute(text("""
+        UPDATE nas_interface_monthly_stats m
+        SET interface_name = mon.interface_name
+        FROM nas_interface_monitoring mon
+        WHERE m.nas_id = mon.nas_id
+          AND m.interface_index = mon.interface_index
+          AND m.interface_name IS NULL
+    """))
+
+    return {
+        "message": f"Monthly stats refresh complete. {updated_count} buckets updated.",
+        "buckets_refreshed": updated_count,
+        "timestamp": datetime.now(UTC).isoformat(),
+    }

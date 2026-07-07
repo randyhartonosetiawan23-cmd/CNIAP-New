@@ -122,8 +122,20 @@ export function NetworkTrafficWidget(props: BaseWidgetProps) {
  height: 320,
  }}
  >
- {(config) => (
- data && data.timeseries && data.timeseries.length > 0 ? (
+ {(config, widgetState) => (
+ widgetState.status === 'loading' ? (
+ <div className="h-64 flex items-center justify-center">
+ <div className="text-xs text-muted-foreground animate-pulse">Loading traffic data...</div>
+ </div>
+ ) : widgetState.status === 'error' ? (
+ <div className="h-64">
+ <WidgetStates.Error
+ title="Traffic data unavailable"
+ error={widgetState.error?.message || "Failed to fetch traffic data."}
+ retry={refresh}
+ />
+ </div>
+ ) : data && data.timeseries && data.timeseries.length > 0 ? (
  <div className="space-y-3">
  {/* Stats Summary */}
  <div className="grid grid-cols-2 gap-3 px-4">

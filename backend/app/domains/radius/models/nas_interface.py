@@ -145,6 +145,22 @@ class PortMetrics(SQLModel):
     vlan_id: int | None = None
     enabled: bool
 
+    # ============================================================
+    # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-07-07] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Added optional SNMP link status, admin status, and speed metadata to port metrics.
+    # REASON      : NAS detail must not infer operational link state from telemetry freshness alone.
+    # RISK        : Additive API fields may be ignored by old clients; no existing field is removed.
+    # MITIGATION  : Roll back these optional fields and frontend fallback logic if consumers regress.
+    # TESTING     : py_compile, ruff, live /ports/stats contract validation, frontend type-check/build.
+    # APPROVAL    : pending reviewer
+    # REF         : NAS-DETAIL-INTERFACE-VALIDITY-2026-07-07
+    # ============================================================
+    status: str | None = Field(default=None, description="Normalized SNMP ifOperStatus/link state")
+    admin_status: str | None = Field(default=None, description="Normalized SNMP ifAdminStatus/admin state")
+    speed_bps: int | None = Field(default=None, description="Interface speed in bits per second")
+
     # [2026-06-01] Codex
     # CHANGE  : Allow port telemetry responses to represent stale or missing samples without fabricating zero values.
     # REASON  : NAS detail consumers must distinguish real measured zero from the absence of interface telemetry.
@@ -217,6 +233,69 @@ class PortAnalyticsDataPoint(SQLModel):
     total_bytes_in: int
     total_bytes_out: int
     peak_utilization_pct: float
+
+
+
+
+
+class NasInterfaceMonthlyStats(SQLModel, table=True):
+    """[2026-07-07] randyhartonosetiawan23@mhs.politala.ac.id
+    CHANGE  : Persisted monthly aggregate for NAS interface telemetry.
+    REASON  : Monthly analytics must be computed once and stored, not recomputed from raw telemetry per-request.
+    IMPACT  : NAS interface monthly ledger, backend analytics performance, data durability.
+    REF     : NAS-INTERFACE-MONTHLY-STATS-2026-07-07
+    """
+
+    __tablename__ = "nas_interface_monthly_stats"
+
+    id: int | None = Field(default=None, primary_key=True)
+    nas_id: int = Field(foreign_key="nas.id", ondelete="CASCADE", index=True)
+    interface_index: int = Field(description="SNMP ifIndex")
+    interface_name: str | None = Field(default=None, max_length=64, description="ifDescr")
+    year: int = Field(description="Bucket year")
+    month: int = Field(description="Bucket month 1-12")
+
+    total_bytes_in: int = Field(default=0, description="Total ingress bytes (counter delta)")
+    total_bytes_out: int = Field(default=0, description="Total egress bytes (counter delta)")
+    avg_throughput_in_mbps: float = Field(default=0.0)
+    avg_throughput_out_mbps: float = Field(default=0.0)
+    peak_throughput_in_mbps: float = Field(default=0.0)
+    peak_throughput_out_mbps: float = Field(default=0.0)
+    avg_utilization_pct: float = Field(default=0.0)
+    peak_utilization_pct: float = Field(default=0.0)
+
+    sample_count: int = Field(default=0, description="Number of raw samples in this bucket")
+    first_sample_at: datetime | None = Field(default=None)
+    last_sample_at: datetime | None = Field(default=None)
+
+    source: str = Field(default="counter_delta")
+    computed_at: datetime = Field(default_factory=datetime.utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("nas_id", "interface_index", "year", "month", name="uq_nas_interface_monthly"),
+    )
+
+
+class NasInterfaceMonthlyStatsRead(SQLModel):
+    """Read schema for monthly stats."""
+    nas_id: int
+    interface_index: int
+    interface_name: str | None = None
+    year: int
+    month: int
+    total_bytes_in: int
+    total_bytes_out: int
+    avg_throughput_in_mbps: float
+    avg_throughput_out_mbps: float
+    peak_throughput_in_mbps: float
+    peak_throughput_out_mbps: float
+    avg_utilization_pct: float
+    peak_utilization_pct: float
+    sample_count: int
+    first_sample_at: datetime | None = None
+    last_sample_at: datetime | None = None
+    source: str = "counter_delta"
+    computed_at: datetime
 
 
 class PortAnalyticsResponse(SQLModel):
