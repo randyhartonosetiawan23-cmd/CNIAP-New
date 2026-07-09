@@ -8,6 +8,7 @@
 
 use crate::aggregator::{AggregationResult, FlowAggregator};
 use crate::models::ParsedFlow;
+use crate::nas_cache::NasIpCache;
 // [2026-06-06] Codex
 // CHANGE  : Drop the now-unused `use bytes::Bytes;` import.
 // REASON  : The sFlow hot path switched from Bytes::copy_from_slice to
@@ -15,6 +16,7 @@ use crate::models::ParsedFlow;
 // IMPACT  : Removes a cargo warning; no behavioural change.
 // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
 use std::net::Ipv4Addr;
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
@@ -62,11 +64,17 @@ pub struct SflowCollector {
     port: u16,
     /// Sends AggregationResult from the internal FlowAggregator to the global DB writer.
     agg_tx: mpsc::Sender<AggregationResult>,
+    #[allow(dead_code)]
+    nas_cache: Option<Arc<NasIpCache>>,
 }
 
 impl SflowCollector {
-    pub fn new(port: u16, agg_tx: mpsc::Sender<AggregationResult>) -> Self {
-        Self { port, agg_tx }
+    pub fn new(
+        port: u16,
+        agg_tx: mpsc::Sender<AggregationResult>,
+        nas_cache: Option<Arc<NasIpCache>>,
+    ) -> Self {
+        Self { port, agg_tx, nas_cache }
     }
 
     /// Start the sFlow collector loop.

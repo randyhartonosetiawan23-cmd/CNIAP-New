@@ -382,7 +382,8 @@ services:
     container_name: cniap-v2-monitoring-web
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8081:8080" # Monitoring UI - localhost only
+      # 2026-07-09 · CHANGE · Bound Zabbix web port to 0.0.0.0 · REASON · Allow access via 10.200.0.254 · IMPACT · Zabbix UI accessible from external network
+      - "0.0.0.0:8081:8080" # Monitoring UI
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/zabbix.env
@@ -763,10 +764,8 @@ services:
       - nms_bridge_2026
     labels:
       - "traefik.enable=true"
-      # [2026-05-11] AI-ASSISTANT
-      # CHANGE  : Expanded routing rules for Hotspot & local direct IP access
-      # REASON  : Allow captive portal users (via Traefik) and direct IP diagnostics
-      - "traefik.http.routers.cniap-backend.rule=Host(`api.cniap.dev`) || Host(`acc.politala.ac.id`) || Host(`10.200.0.254`)"
+      # 2026-07-09 · CHANGE · Restricted CNIAP backend routing to /api and /health prefixes · REASON · Prevent routing conflicts with NetBird on the same domain · IMPACT · NetBird UI and API requests no longer intercepted by CNIAP backend
+      - "traefik.http.routers.cniap-backend.rule=(Host(`api.cniap.dev`) || Host(`acc.politala.ac.id`) || Host(`10.200.0.254`)) && (PathPrefix(`/api`) || PathPrefix(`/health`))"
       - "traefik.http.routers.cniap-backend.entrypoints=web,websecure"
       - "traefik.http.routers.cniap-backend.tls=true"
       - "traefik.http.routers.cniap-backend.tls.certresolver=letsencrypt"

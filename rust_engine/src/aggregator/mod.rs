@@ -135,7 +135,7 @@ pub struct FlowAggregator {
     // IMPACT  : Realtime telemetry Redis lookups fall to O(unknown exporters)
     //           instead of O(exporters). No contract or schema change.
     // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
-    bucket_realtime: HashMap<std::net::Ipv4Addr, (Option<i32>, u64)>, // exporter -> (nas_id, bytes)
+    bucket_realtime: HashMap<std::net::Ipv4Addr, (Option<i32>, u64, u64)>, // exporter -> (nas_id, in_bytes, out_bytes)
     realtime_start: std::time::Instant,
     output_tx: mpsc::Sender<AggregationResult>,
     cache_client: Option<Arc<crate::cache::CacheClient>>,
@@ -209,11 +209,30 @@ impl FlowAggregator {
                         let entry = self
                             .bucket_realtime
                             .entry(flow.exporter)
-                            .or_insert((flow.nas_id, 0));
+                            .or_insert((flow.nas_id, 0, 0));
                         if entry.0.is_none() && flow.nas_id.is_some() {
                             entry.0 = flow.nas_id;
                         }
-                        entry.1 += flow.bytes as u64;
+
+                        let is_private = |ip: &std::net::Ipv4Addr| {
+                            let o = ip.octets();
+                            o[0] == 10
+                                || (o[0] == 172 && (o[1] & 0xF0) == 16)
+                                || (o[0] == 192 && o[1] == 168)
+                        };
+
+                        let src_private = is_private(&flow.src_ip);
+                        let dst_private = is_private(&flow.dst_ip);
+                        let bytes = flow.bytes as u64;
+
+                        if src_private && !dst_private {
+                            entry.2 += bytes; // outbound
+                        } else if dst_private && !src_private {
+                            entry.1 += bytes; // inbound
+                        } else {
+                            // Ambiguous/private-to-private/public-to-public: preserve total as outbound.
+                            entry.2 += bytes;
+                        }
                     }
                     debug!("Processed {} flows in aggregator", flows.len());
                 }
@@ -314,20 +333,21 @@ impl FlowAggregator {
         // Known exporters (nas_id already on the bucket entry) skip the Redis
         // round-trip entirely; unknown exporters fall back to the legacy
         // DB0-namespaced lookup, then legacy prefix.
-        let mut known: Vec<(String, u64)> = Vec::new();
-        let mut unknown: Vec<(std::net::Ipv4Addr, u64)> = Vec::new();
+        let mut known: Vec<(String, u64, u64)> = Vec::new();
+        let mut unknown: Vec<(std::net::Ipv4Addr, u64, u64)> = Vec::new();
         let drained_items = self.bucket_realtime.drain().collect::<Vec<_>>();
 
-        for (exporter, (nas_id, bytes)) in drained_items {
-            let bps = ((bytes * 8) as f64 / elapsed) as u64;
+        for (exporter, (nas_id, in_bytes, out_bytes)) in drained_items {
+            let in_bps = ((in_bytes * 8) as f64 / elapsed) as u64;
+            let out_bps = ((out_bytes * 8) as f64 / elapsed) as u64;
             match nas_id {
-                Some(id) => known.push((id.to_string(), bps)),
-                None => unknown.push((exporter, bps)),
+                Some(id) => known.push((id.to_string(), in_bps, out_bps)),
+                None => unknown.push((exporter, in_bps, out_bps)),
             }
         }
 
         let mut lookup_futures = Vec::new();
-        for (exporter, bps) in unknown {
+        for (exporter, in_bps, out_bps) in unknown {
             let exporter_ip = exporter.to_string();
             let lookup_keys = [
                 format!("cniap:nas:lookup:ip:{}", exporter_ip),
@@ -343,10 +363,10 @@ impl FlowAggregator {
             lookup_futures.push(async move {
                 for lookup_key in lookup_keys {
                     if let Ok(Some(nas_id)) = cache_clone.get::<i32>(&lookup_key).await {
-                        return Some((nas_id.to_string(), bps));
+                        return Some((nas_id.to_string(), in_bps, out_bps));
                     }
                     if let Ok(Some(nas_id)) = cache_clone.get::<String>(&lookup_key).await {
-                        return Some((nas_id, bps));
+                        return Some((nas_id, in_bps, out_bps));
                     }
                 }
                 None
@@ -354,21 +374,30 @@ impl FlowAggregator {
         }
 
         // 2. Resolve unknown NAS IDs concurrently and merge with known set.
-        // bps is already carried into each lookup future; the merge just
-        // concatenates the resolved (id, bps) pairs with the known set.
+        // in_bps/out_bps are already carried into each lookup future; the merge
+        // just concatenates the resolved (id, in_bps, out_bps) pairs with the known set.
         let resolved_nas = futures_util::future::join_all(lookup_futures).await;
-        let mut resolved: Vec<(String, u64)> = known;
+        let mut resolved: Vec<(String, u64, u64)> = known;
         resolved.extend(resolved_nas.into_iter().flatten());
 
         // 3. Batch HSET updates into a single pipeline
         let mut pipeline_updates = Vec::new();
+        let mut flow_keys: Vec<String> = Vec::new();
         let observed_at = chrono::Utc::now().to_rfc3339();
-        for (nas_id, bps) in resolved.into_iter() {
+        for (nas_id, in_bps, out_bps) in resolved.into_iter() {
             let flows_key = format!("cniap:nas:{{{}}}:flow", nas_id);
+            if !flow_keys.contains(&flows_key) {
+                flow_keys.push(flows_key.clone());
+            }
+            pipeline_updates.push((
+                flows_key.clone(),
+                "traffic_in_bps".to_string(),
+                in_bps.to_string(),
+            ));
             pipeline_updates.push((
                 flows_key.clone(),
                 "traffic_out_bps".to_string(),
-                bps.to_string(),
+                out_bps.to_string(),
             ));
             pipeline_updates.push((flows_key, "last_seen".to_string(), observed_at.clone()));
         }
@@ -379,6 +408,11 @@ impl FlowAggregator {
             tokio::spawn(async move {
                 if let Err(e) = cache_clone.hset_pipeline(pipeline_updates).await {
                     tracing::error!("Failed to execute telemetry hset pipeline: {}", e);
+                }
+                for key in flow_keys {
+                    if let Err(e) = cache_clone.expire(&key, 300).await {
+                        tracing::warn!("Failed to set TTL on flow key {}: {}", key, e);
+                    }
                 }
             });
         }

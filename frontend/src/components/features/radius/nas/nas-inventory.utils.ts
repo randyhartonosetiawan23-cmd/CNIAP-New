@@ -285,6 +285,11 @@ export function deriveTrafficBucket(nas: NasRow): NasTrafficBucket {
  const egress = typeof nas.traffic_out_bps === 'number' ? nas.traffic_out_bps : null;
  if (ingress === null && egress === null) return 'unknown';
  const bps = (ingress ?? 0) + (egress ?? 0);
+ // [2026-07-07] CNIAP-FRONTEND-FLOW-STABILITY-2026-07-07
+ // CHANGE  : Only show 'light' traffic when flow channel is healthy.
+ // REASON  : Stale flow data should not be classified as active traffic.
+ // IMPACT  : NAS inventory traffic bucket accuracy.
+ // REF     : CNIAP-FRONTEND-FLOW-STABILITY-2026-07-07
  if (bps === 0) return getChannelState(nas, 'flow') === 'healthy' ? 'light' : 'unknown';
  const mbps = bps / 1000000;
  if (mbps < 10) return 'light';

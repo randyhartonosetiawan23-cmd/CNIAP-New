@@ -2788,7 +2788,13 @@ impl SnmpPollerEngine {
         // REASON  : A missing vendor OID is not equivalent to a measured zero and must remain visible to operators.
         // IMPACT  : Rust SNMP state accuracy and NAS no-data presentation.
         // REF     : NAS-TELEMETRY-ACCURACY
-        let cpu_dyn = snmp_results.get("cpu_load").map(|&value| value as f64);
+        // [2026-07-07] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Normalize SNMP CPU utilization before publishing Redis/NATS telemetry.
+        // REASON  : Some MikroTik OID mappings can return raw or mismatched samples above 100%; invalid live CPU must stay nullable so FastAPI can use verified DB/Zabbix fallback instead of showing impossible percentages.
+        // IMPACT  : Rust SNMP Redis contract, NATS telemetry updates, NAS detail/list frontend CPU display.
+        // REF     : NAS-SNMP-CPU-TEMP-STABILITY-2026-07-07
+        let cpu_dyn =
+            normalize_cpu_percent(snmp_results.get("cpu_load").map(|&value| value as f64));
         let mem_dyn = snmp_results
             .get("memory_used")
             .zip(snmp_results.get("memory_total"))
@@ -3155,6 +3161,10 @@ fn map_zabbix_metric_name(name: &str, key: &str) -> String {
     }
 }
 
+fn normalize_cpu_percent(value: Option<f64>) -> Option<f64> {
+    value.filter(|sample| sample.is_finite() && (0.0..=100.0).contains(sample))
+}
+
 fn extract_oids(oid_field: &str) -> Vec<String> {
     let mut oids = Vec::new();
     if let Some(start) = oid_field.find('[') {
@@ -3230,6 +3240,21 @@ fn derive_telemetry_state(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_normalize_cpu_percent_accepts_contract_range() {
+        assert_eq!(normalize_cpu_percent(Some(0.0)), Some(0.0));
+        assert_eq!(normalize_cpu_percent(Some(42.5)), Some(42.5));
+        assert_eq!(normalize_cpu_percent(Some(100.0)), Some(100.0));
+    }
+
+    #[test]
+    fn test_normalize_cpu_percent_rejects_invalid_samples() {
+        assert_eq!(normalize_cpu_percent(Some(-0.1)), None);
+        assert_eq!(normalize_cpu_percent(Some(430.0)), None);
+        assert_eq!(normalize_cpu_percent(Some(f64::NAN)), None);
+        assert_eq!(normalize_cpu_percent(None), None);
+    }
 
     #[test]
     fn test_extract_oids_single() {

@@ -9,7 +9,9 @@
 //           a plain &[u8] slice; the import is no longer referenced.
 // IMPACT  : Removes a cargo warning; no behavioural change.
 // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
+use crate::models::ParsedFlow;
 use parking_lot::RwLock; // [PERF] parking_lot::RwLock doesn't poison and is faster
+use tokio::sync::mpsc;
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
 use std::sync::OnceLock;
@@ -80,11 +82,13 @@ impl Default for IpfixTemplateCache {
 
 pub struct IpfixCollector {
     port: u16,
+    #[allow(dead_code)]
+    flow_tx: mpsc::Sender<Vec<ParsedFlow>>,
 }
 
 impl IpfixCollector {
-    pub fn new(port: u16) -> Self {
-        Self { port }
+    pub fn new(port: u16, flow_tx: mpsc::Sender<Vec<ParsedFlow>>) -> Self {
+        Self { port, flow_tx }
     }
 
     /// Parse a variable-length integer from IPFIX field data

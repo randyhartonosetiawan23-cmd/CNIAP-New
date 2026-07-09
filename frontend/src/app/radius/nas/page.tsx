@@ -154,7 +154,9 @@ function deriveFreshLiveTotals(nasList: NasRow[]): { trafficMbps: number; sessio
  for (const nas of safeList) {
  const flowState = nas.telemetry_channels?.flow?.state;
 
- if (flowState === 'healthy' || flowState === 'stale') {
+ // [2026-07-07] CNIAP-FRONTEND-FLOW-STABILITY-2026-07-07
+ // Only count healthy flow channel in live totals (stale data excluded)
+ if (flowState === 'healthy') {
  totalBps += (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
  }
  // [2026-06-29] Kiro: count sessions exactly like the table renders them (every enabled NAS),
@@ -738,7 +740,9 @@ export default function NasPage() {
  if ((n.latency_ms || 0) > 100) degradedCount++;
  }
  }
- if (flowState === 'healthy' || flowState === 'stale') {
+ // [2026-07-07] CNIAP-FRONTEND-FLOW-STABILITY-2026-07-07
+ // Only count healthy flow channel in live totals (stale data excluded)
+ if (flowState === 'healthy') {
  totalBps += (n.traffic_in_bps || 0) + (n.traffic_out_bps || 0);
  }
  }

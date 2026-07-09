@@ -78,6 +78,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 DeviceStatus.is_radius_active,
                 DeviceStatus.last_radius_seen,
                 DeviceStatus.cpu_percent,
+                DeviceStatus.cpu_temperature,
                 DeviceStatus.memory_percent,
                 DeviceStatus.uptime_seconds,
                 DeviceStatus.active_clients.label("active_sessions"),
@@ -151,6 +152,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 DeviceStatus.is_radius_active,
                 DeviceStatus.last_radius_seen,
                 DeviceStatus.cpu_percent,
+                DeviceStatus.cpu_temperature,
                 DeviceStatus.memory_percent,
                 DeviceStatus.uptime_seconds,
                 DeviceStatus.active_clients.label("active_sessions"),
@@ -376,11 +378,33 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     radius_state = channel_hashes[base + 1] or {}
                     interface_state = channel_hashes[base + 2] or {}
                     target = states.setdefault(nas_id, {})
-                    for field in ("traffic_in_bps", "traffic_out_bps"):
-                        if field in flow_state:
-                            target[field] = flow_state[field]
-                    if flow_state.get("last_seen"):
-                        target["flow_last_seen"] = flow_state["last_seen"]
+                    # [2026-07-07] CNIAP-NAS-FLOW-STABILITY-2026-07-07
+                    # CHANGE  : Gate Redis flow hash bps by flow_last_seen freshness.
+                    # REASON  : Stale Redis flow data (e.g. 20+ hours old) was surfaced
+                    #           as live traffic. The Redis hash has no TTL, so we must
+                    #           check freshness in application before overriding backend state.
+                    # IMPACT  : NAS inventory traffic display, KPI totals, flow channel.
+                    # REF     : CNIAP-NAS-FLOW-STABILITY-2026-07-07
+                    flow_last_seen_raw = flow_state.get("last_seen")
+                    flow_fresh = False
+                    if flow_last_seen_raw:
+                        try:
+                            _seen = __import__("datetime").datetime.fromisoformat(
+                                flow_last_seen_raw.replace("Z", "+00:00")
+                            )
+                            if _seen.tzinfo is None:
+                                _seen = _seen.replace(tzinfo=__import__("datetime").timezone.utc)
+                            flow_fresh = (
+                                __import__("datetime").datetime.now(__import__("datetime").timezone.utc) - _seen
+                            ).total_seconds() < settings.NAS_FLOW_STALE_AFTER_SECONDS
+                        except (ValueError, TypeError):
+                            flow_fresh = False
+                    if flow_fresh:
+                        for field in ("traffic_in_bps", "traffic_out_bps"):
+                            if field in flow_state:
+                                target[field] = flow_state[field]
+                    if flow_last_seen_raw:
+                        target["flow_last_seen"] = flow_last_seen_raw
                     if radius_state.get("active_sessions") is not None:
                         target["active_sessions"] = radius_state["active_sessions"]
                     if radius_state.get("last_seen"):
@@ -694,6 +718,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             state="inactive",
             reason="no_flow_sample",
         )
+        # [2026-07-07] CNIAP-NAS-FLOW-STABILITY-2026-07-07
+        # CHANGE  : Add statement_timeout to prevent long-running flow summary
+        #           queries from blocking the request session on large hypertables.
+        # REASON  : flow_stats_1min can have millions of rows per device; scanning
+        #           old chunks causes request timeouts.
+        # IMPACT  : NAS flow summary endpoint responsiveness.
+        # REF     : CNIAP-NAS-FLOW-STABILITY-2026-07-07
+        await session.execute(text("SET LOCAL statement_timeout = '3000ms'"))
         totals_query = text("""
             SELECT
                 MAX(time) AS latest_seen,
@@ -789,7 +821,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         nas_names = tuple(nas.nasname for nas in nas_items)
         flow_seen: dict[int, datetime] = {}
         dns_seen: dict[str, datetime] = {}
-        flow_probe_cutoff = datetime.now(UTC) - timedelta(minutes=30)
+        # [2026-07-07] CNIAP-NAS-FLOW-STABILITY-2026-07-07
+        # CHANGE  : Reduce flow channel probe window from 30min to 5min.
+        # REASON  : Channel freshness is about current liveness, not historical
+        #           data. A 5-minute window is sufficient and avoids scanning
+        #           older chunks in the hypertable.
+        # IMPACT  : NAS list/detail flow channel probe query performance.
+        # REF     : CNIAP-NAS-FLOW-STABILITY-2026-07-07
+        flow_probe_cutoff = datetime.now(UTC) - timedelta(minutes=5)
         dns_probe_cutoff = datetime.now(UTC) - timedelta(hours=2)
 
         if not nas_ids:
@@ -1057,6 +1096,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "snmp_poll_latency_ms": None,
             "snmp_error_reason": None,
             "cpu_percent": row["cpu_percent"],
+            # [2026-07-07] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE  : Seed CPU temperature from device_status before applying live Redis overlays.
+            # REASON  : Rust SNMP can temporarily omit temperature; API must keep the last verified Zabbix/DB value instead of returning null.
+            # IMPACT  : NAS detail/list API, frontend CPU temperature display, SNMP Redis fallback behavior.
+            # REF     : NAS-SNMP-CPU-TEMP-STABILITY-2026-07-07
+            "cpu_temperature": row["cpu_temperature"],
             "memory_percent": row["memory_percent"],
             "storage_percent": None,
             "uptime_seconds": row["uptime_seconds"],
@@ -1136,6 +1181,21 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                                 tel_data[target_key] = datetime.fromisoformat(
                                     val.replace("Z", "+00:00"),
                                 )
+                            # [2026-07-07] [randyhartonosetiawan23@mhs.politala.ac.id]
+                            # CHANGE  : Reject impossible Redis CPU values and normalize MikroTik deci-Celsius temperature samples.
+                            # REASON  : Rust SNMP live Redis values can temporarily expose raw/wrong OID data (for example CPU > 100%), which must not override verified DB/Zabbix fallbacks in operator UI.
+                            # IMPACT  : NAS API overlay contract, Redis SNMP integration, frontend NAS detail/list telemetry stability.
+                            # REF     : NAS-SNMP-CPU-TEMP-STABILITY-2026-07-07
+                            elif target_key == "cpu_percent":
+                                cpu_value = float(val)
+                                if 0.0 <= cpu_value <= 100.0:
+                                    tel_data[target_key] = cpu_value
+                            elif target_key == "cpu_temperature":
+                                temperature_value = float(val)
+                                if 200.0 < temperature_value < 2000.0:
+                                    temperature_value /= 10.0
+                                if -20.0 <= temperature_value <= 150.0:
+                                    tel_data[target_key] = temperature_value
                             else:
                                 tel_data[target_key] = type_cast(val)
                     except (ValueError, TypeError):

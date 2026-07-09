@@ -82,6 +82,7 @@ mod utils;
 mod websocket;
 
 use crate::api::AppState;
+use crate::models::ParsedFlow;
 use crate::websocket::{ws_handler, ws_stats, WebSocketHub};
 use aggregator::AggregationResult;
 use db::{FlowReader, FlowWriter};
@@ -220,27 +221,6 @@ async fn main() -> std::io::Result<()> {
     let (agg_tx, mut agg_rx) = mpsc::channel::<AggregationResult>(100);
 
     // ==================================================================
-    // IPFIX COLLECTOR
-    // ==================================================================
-    let ipfix_port = config.ipfix_port;
-    let ipfix_collector = crate::ipfix::IpfixCollector::new(ipfix_port);
-    tokio::spawn(async move {
-        if let Err(e) = ipfix_collector.start().await { log::error!("IPFIX collector error: {}", e); }
-    });
-    info!("IPFIX collector started on UDP {}", ipfix_port);
-
-    // ==================================================================
-    // sFlow COLLECTOR
-    // ==================================================================
-    let sflow_port = config.sflow_port;
-    let sflow_agg_tx = agg_tx.clone();
-    tokio::spawn(async move {
-        let collector = crate::sflow::SflowCollector::new(sflow_port, sflow_agg_tx);
-        if let Err(e) = collector.start().await { log::error!("sFlow collector error: {}", e); }
-    });
-    info!("sFlow collector started on UDP {}", sflow_port);
-
-    // ==================================================================
     // DB POOLS (6 dedicated pools per service)
     // ==================================================================
     let pool_size = config.max_concurrent_connections.clamp(5, 32);
@@ -369,6 +349,59 @@ async fn main() -> std::io::Result<()> {
         log::warn!("[nas_cache] Redis unavailable -- NAS lookup disabled");
         None
     };
+
+    // ==================================================================
+    // DEFERRED COLLECTORS (IPFIX + sFlow)
+    // ==================================================================
+    // [2026-07-07] CNIAP-RUST-IPFIX-FLOW-FIX-2026-07-07
+    // CHANGE  : Start IPFIX collector with internal FlowAggregator.
+    // REASON  : IPFIX needs its own FlowAggregator channel that sends
+    //           ParsedFlow vecs internally, then outputs AggregationResult
+    //           to the global DB writer via agg_tx.
+    // IMPACT  : IPFIX flows (UDP 4739) now persist to TimescaleDB.
+    // REF     : CNIAP-RUST-IPFIX-FLOW-FIX-2026-07-07
+    {
+        let ipfix_port = config.ipfix_port;
+        let ipfix_agg_tx = agg_tx.clone();
+        let ipfix_cache = cache_client.clone();
+        tokio::spawn(async move {
+            // Create internal flow channel (ParsedFlow -> FlowAggregator -> AggregationResult -> DB writer)
+            let (ipfix_flow_tx, ipfix_flow_rx) = mpsc::channel::<Vec<ParsedFlow>>(1000);
+            let aggregator_tx = ipfix_agg_tx;
+            let short_window_secs = config.aggregation_window_secs;
+            let long_window_secs = short_window_secs.saturating_mul(5).min(900);
+            let cache_clone = ipfix_cache.clone();
+            tokio::spawn(async move {
+                let mut aggregator = crate::aggregator::FlowAggregator::with_windows(
+                    aggregator_tx,
+                    short_window_secs,
+                    long_window_secs,
+                    cache_clone,
+                );
+                aggregator.run(ipfix_flow_rx).await;
+            });
+            let collector = crate::ipfix::IpfixCollector::new(ipfix_port, ipfix_flow_tx);
+            if let Err(e) = collector.start().await { log::error!("IPFIX collector error: {}", e); }
+        });
+        info!("IPFIX collector started on UDP {}", config.ipfix_port);
+    }
+
+    // [2026-07-07] CNIAP-RUST-SFLOW-NAS-FIX-2026-07-07
+    // CHANGE  : Pass NasIpCache to sFlow collector for agent IP -> nas_id resolution.
+    // REASON  : sFlow flows previously had nas_id=None, resulting in device_id=0
+    //           in TimescaleDB and no Redis realtime attribution.
+    // IMPACT  : sFlow flows now correctly attributed to NAS devices.
+    // REF     : CNIAP-RUST-SFLOW-NAS-FIX-2026-07-07
+    {
+        let sflow_port = config.sflow_port;
+        let sflow_agg_tx = agg_tx.clone();
+        let sflow_nas_cache = nas_ip_cache.clone();
+        tokio::spawn(async move {
+            let collector = crate::sflow::SflowCollector::new(sflow_port, sflow_agg_tx, sflow_nas_cache);
+            if let Err(e) = collector.start().await { log::error!("sFlow collector error: {}", e); }
+        });
+        info!("sFlow collector started on UDP {}", sflow_port);
+    }
 
     // ==================================================================
     // NETFLOW SERVICE (v5/v7/v9/IPFIX + Anomaly Detection)
