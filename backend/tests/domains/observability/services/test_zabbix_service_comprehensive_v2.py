@@ -49,7 +49,12 @@ class TestZabbixClient:
         zabbix_client_instance._auth_token = None
         mock_client_call.return_value = "new-token"
 
-        token = await zabbix_client_instance.authenticate()
+        with (
+            patch("app.domains.observability.services.zabbix_service.settings") as mock_settings,
+            patch.object(zabbix_client_instance, "_load_password", return_value="pwd"),
+        ):
+            mock_settings.ZABBIX_USER = "user"
+            token = await zabbix_client_instance.authenticate()
 
         assert token == "new-token"
         assert zabbix_client_instance._auth_token == "new-token"
@@ -147,15 +152,19 @@ class TestZabbixIntegrationService:
                 mock_connection = AsyncMock()
                 mock_connect.return_value = mock_connection
 
-                # Channel creation
+                # Channel + exchange (code uses channel.declare_exchange + exchange.publish)
                 mock_channel = AsyncMock()
                 mock_connection.channel.return_value = mock_channel
 
+                mock_exchange = AsyncMock()
+                mock_channel.declare_exchange.return_value = mock_exchange
+
                 await zabbix_service.sync_host(nas_id=1, nas_data={"ip": "1.2.3.4"})
 
-                mock_channel.default_exchange.publish.assert_awaited_once()
-                call_kwargs = mock_channel.default_exchange.publish.call_args.kwargs
-                assert call_kwargs["routing_key"] == "go.zabbix.sync"
+                # Code uses exchange.publish, not channel.default_exchange.publish
+                mock_exchange.publish.assert_awaited_once()
+                call_args = mock_exchange.publish.call_args
+                assert call_args.kwargs["routing_key"] == "go.zabbix.sync"
 
     @pytest.mark.asyncio
     async def test_import_hosts_to_nas(self):

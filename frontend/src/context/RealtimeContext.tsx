@@ -120,11 +120,19 @@ export function reducer(state: RealtimeState, action: RealtimeAction): RealtimeS
  return { ...state, isConnected: true };
  case "DISCONNECTED":
  return { ...state, isConnected: false };
- case "ALERT":
- return {
- ...state,
- alerts: [action.alert, ...state.alerts].slice(0, 50),
- };
+ case "ALERT": {
+   // Dedup: if alert with same id exists, update it; otherwise prepend
+   const existingIndex = state.alerts.findIndex((a) => a.id === action.alert.id);
+   if (existingIndex >= 0) {
+     const updated = [...state.alerts];
+     updated[existingIndex] = { ...updated[existingIndex], ...action.alert };
+     return { ...state, alerts: updated };
+   }
+   return {
+     ...state,
+     alerts: [action.alert, ...state.alerts].slice(0, 50),
+   };
+ }
  case "FLOW_STATS":
  return { ...state, flowStats: action.stats };
  case "ANOMALY_DETECTED":

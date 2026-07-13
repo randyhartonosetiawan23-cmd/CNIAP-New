@@ -8,6 +8,7 @@ IMPACT  : backend.observability
 
 import json
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from structlog import get_logger
@@ -27,6 +28,21 @@ class ZabbixRPCService:
         Args:
             hosts: List of host specifications (ip, name, community, etc.)
         """
+        # [2026-07-11] Resolve template names to IDs before sending to Go.
+        # Go Engine host.create requires template IDs, not names.
+        from app.domains.observability.services.zabbix_service import zabbix_service
+
+        for host in hosts:
+            if "templates" in host and host["templates"]:
+                resolved_ids = []
+                for t_name in host["templates"]:
+                    tid = await zabbix_service.client.get_template_by_name(t_name)
+                    if tid:
+                        resolved_ids.append(tid)
+                    else:
+                        logger.warning("zabbix.rpc.template_not_found", name=t_name, host=host.get("host"))
+                host["templates"] = resolved_ids
+
         request_id = str(uuid.uuid4())
         payload = {
             "request_id": request_id,
@@ -35,9 +51,19 @@ class ZabbixRPCService:
         }
 
         try:
+            # [2026-07-11] Wrap in envelope (Go consumer expects {message_id, source, payload, ...})
+            envelope = {
+                "message_id": str(uuid.uuid4()),
+                "source": "backend.zabbix_rpc",
+                "destination": "go_engine",
+                "message_type": "host_sync_event",
+                "timestamp": datetime.now(UTC).isoformat(),
+                "payload": payload,
+            }
             await rabbitmq_publisher.publish(
-                payload,
+                envelope,
                 routing_key="go.zabbix.sync",
+                exchange_name="cniap.direct",
             )
             logger.info("zabbix.rpc.sync_triggered", count=len(hosts), request_id=request_id)
             return True

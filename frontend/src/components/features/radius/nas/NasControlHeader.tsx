@@ -1,3 +1,9 @@
+// [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Aligned the NAS header icon geometry with the NAS baseline radius scale.
+// REASON  : The page header used a softer rounded-md icon block while the NAS baseline uses flat technical rounded controls.
+// IMPACT  : NAS inventory header geometry only.
+// REF     : NAS-UI-BASELINE-2026-07-12
+
 // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Converted NAS page control header back to normal document flow and kept 56px enterprise control height.
 // REASON  : Sticky sub-header overlaid the observability cards, hiding KPI titles and making the first row look clipped.
@@ -94,7 +100,7 @@ export function NasControlHeader({
  <header className="relative z-10 flex h-14 items-center justify-between border-b border-zinc-800/50 bg-zinc-950 px-4 md:px-5 mb-0.5">
  {/* Left: Identity & Status */}
  <div className="flex items-center gap-2.5 min-w-0">
- <div className="h-9 w-9 bg-zinc-900/80 flex items-center justify-center rounded-md shrink-0">
+ <div className="h-9 w-9 bg-zinc-900/80 flex items-center justify-center rounded shrink-0">
  <IconServer size={16} className="text-zinc-500" />
  </div>
  <div className="flex flex-col min-w-0">

@@ -10,14 +10,15 @@ WORKDIR /app
 
 RUN apk add --no-cache libc6-compat
 RUN corepack enable
-ENV PNPM_HOME=/pnpm PATH=$PNPM_HOME:$PATH
+ENV PNPM_HOME=/pnpm
+ENV PATH=/pnpm:$PATH
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN pnpm install --no-frozen-lockfile --prod=false
 
 COPY . .
 ENV NODE_OPTIONS="--max-old-space-size=1024"
-RUN npx vite build
+RUN pnpm exec vite build
 
 # Stage 2: Serve
 FROM nginx:alpine

@@ -41,6 +41,28 @@ class MonitoringService:
         "Warning": AlertSeverity.WARNING,
         "Information": AlertSeverity.INFO,
         "Not classified": AlertSeverity.INFO,
+        "disaster": AlertSeverity.CRITICAL,
+        "high": AlertSeverity.HIGH,
+        "average": AlertSeverity.MEDIUM,
+        "medium": AlertSeverity.MEDIUM,
+        "warning": AlertSeverity.WARNING,
+        "information": AlertSeverity.INFO,
+        "info": AlertSeverity.INFO,
+        "not classified": AlertSeverity.INFO,
+        "5": AlertSeverity.CRITICAL,
+        "4": AlertSeverity.HIGH,
+        "3": AlertSeverity.MEDIUM,
+        "2": AlertSeverity.WARNING,
+        "1": AlertSeverity.INFO,
+        "0": AlertSeverity.INFO,
+    }
+
+    SEVERITY_TO_INT: ClassVar[dict[AlertSeverity, int]] = {
+        AlertSeverity.INFO: 1,
+        AlertSeverity.WARNING: 2,
+        AlertSeverity.MEDIUM: 3,
+        AlertSeverity.HIGH: 4,
+        AlertSeverity.CRITICAL: 5,
     }
 
     # ==========================================================================
@@ -196,10 +218,21 @@ class MonitoringService:
 
         Creates new alert for PROBLEM status, or resolves for OK status.
         """
-        # Map Zabbix severity
-        alert_severity = self.ZABBIX_SEVERITY_MAP.get(severity, AlertSeverity.INFO)
+        # [2026-07-11] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Normalize webhook severity/status and broadcast realtime alert events.
+        # REASON  : Zabbix webhook macros can send lowercase/numeric values; persisted alerts must update frontend immediately.
+        # IMPACT  : Zabbix webhook persistence and WebSocket alert delivery.
+        # REF     : none
+        normalized_severity = str(severity or "Information").strip()
+        alert_severity = self.ZABBIX_SEVERITY_MAP.get(
+            normalized_severity,
+            self.ZABBIX_SEVERITY_MAP.get(normalized_severity.lower(), AlertSeverity.INFO),
+        )
+        status_token = str(status or "PROBLEM").strip().upper()
+        is_problem = status_token in {"PROBLEM", "1", "TRUE"}
+        severity_int = self.SEVERITY_TO_INT.get(alert_severity, 1)
 
-        if status == "PROBLEM":
+        if is_problem:
             # Check if alert already exists
             existing = await self._get_alert_by_external_id(
                 session,
@@ -214,10 +247,14 @@ class MonitoringService:
                 session.add(existing)
                 await session.commit()
                 await session.refresh(existing)
+                from app.core.websocket import notify_alert, notify_zabbix_problem
+
+                await notify_zabbix_problem(event_id, host, trigger_name, severity_int)
+                await notify_alert(str(existing.id), alert_severity.value, trigger_name, host)
                 return existing
 
             # Create new alert
-            return await self.create_alert(
+            alert = await self.create_alert(
                 session,
                 host=host,
                 title=trigger_name,
@@ -231,6 +268,11 @@ class MonitoringService:
                     "zabbix_severity": severity,
                 },
             )
+            from app.core.websocket import notify_alert, notify_zabbix_problem
+
+            await notify_zabbix_problem(event_id, host, trigger_name, severity_int)
+            await notify_alert(str(alert.id), alert_severity.value, trigger_name, host)
+            return alert
         # OK status = resolve alert
         existing = await self._get_alert_by_external_id(
             session,
@@ -247,6 +289,10 @@ class MonitoringService:
             session.add(existing)
             await session.commit()
             await session.refresh(existing)
+            from app.core.websocket import notify_alert, notify_zabbix_problem
+
+            await notify_zabbix_problem(event_id, host, trigger_name, severity_int, resolved=True)
+            await notify_alert(str(existing.id), alert_severity.value, trigger_name, host, resolved=True)
             return existing
 
         # Return placeholder if not found

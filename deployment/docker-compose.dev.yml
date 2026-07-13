@@ -322,9 +322,14 @@ services:
     env_file:
       - ./environments/shared/common.env
       - ./environments/dev/zabbix.env
+    # [DATE: 2026-07-13] [Antigravity]
+    # CHANGE  : Modified volume mount path from /var/lib/postgresql/data to /var/lib/postgresql
+    # REASON  : Postgres 18+ strict directory check requires volume mount on parent directory rather than data directory directly to avoid "unused mount/volume" crash loop.
+    # IMPACT  : Zabbix DB initializes and runs normally.
+    # REF     : none
     volumes:
       - *secret_volume_mount
-      - zabbix_db_data_dev:/var/lib/postgresql/data
+      - zabbix_db_data_dev:/var/lib/postgresql
     networks:
       - nms_bridge_2026
     healthcheck:
@@ -994,10 +999,6 @@ volumes:
   rabbitmq_data_dev:
   pgadmin_data_dev:
   zabbix_db_data_dev:
-  frontend_node_modules_dev:
-  frontend_next_cache_dev:
-  frontend_pnpm_store_dev:
-
 
 networks:
   nms_bridge_2026:

@@ -87,7 +87,7 @@ function NasTelemetryBadge({ label, state, title }: { label: string; state: NasT
  <span
  title={title}
  className={cn(
- 'px-1.5 py-0.5 text-[8px] font-black tracking-tight border rounded-[2px] whitespace-nowrap',
+ 'px-1.5 py-0.5 text-[8px] font-semibold tracking-tight border rounded whitespace-nowrap',
  state === 'healthy' && 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
  state === 'degraded' && 'text-amber-400 border-amber-500/30 bg-amber-500/10',
  state === 'stale' && 'text-sky-400 border-sky-500/25 bg-sky-500/10',
@@ -266,7 +266,7 @@ export function NasTable({
  type="button"
  onClick={() => onAnalytics(n)}
  title={`Open analytics for ${n.shortname || n.nasname}`}
- className="group/id flex w-full min-w-0 items-center gap-2 rounded-[2px] py-1.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-blue-500/40"
+ className="group/id flex w-full min-w-0 items-center gap-2 rounded py-1.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-blue-500/40"
  >
  <div className="flex min-w-0 flex-col gap-0.5">
  <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-blue-300" title={n.shortname || n.nasname}>
@@ -579,7 +579,7 @@ export function NasTable({
  const isWanAggregated = traffic.wanAggregated;
 
  return (
- <div className="flex items-center gap-2 tabular-nums text-[11px] font-black justify-center">
+ <div className="flex items-center gap-2 tabular-nums text-[11px] font-semibold justify-center">
  {isWanAggregated && (
  <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.5 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter" title="Sum of tagged WAN uplink interfaces">
  WAN
@@ -587,11 +587,11 @@ export function NasTable({
  )}
  <div className="flex items-center gap-3">
  <div className="flex flex-col items-end">
- <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Ingress</span>
+ <span className="text-zinc-300 text-[8px] font-semibold tracking-tight opacity-50">Ingress</span>
  <span className={cn("leading-none whitespace-nowrap", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>{formatBandwidth(rxBps)}</span>
  </div>
  <div className="flex flex-col items-end">
- <span className="text-zinc-300 text-[8px] font-black tracking-tight opacity-50">Egress</span>
+ <span className="text-zinc-300 text-[8px] font-semibold tracking-tight opacity-50">Egress</span>
  <span className={cn("leading-none whitespace-nowrap", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>{formatBandwidth(txBps)}</span>
  </div>
  </div>
@@ -610,7 +610,7 @@ export function NasTable({
  const hasLat = typeof n.latency_ms === 'number' && n.is_enabled;
  return (
  <span className={cn(
- "font-black tabular-nums text-[12px] whitespace-nowrap",
+ "font-semibold tabular-nums text-[12px] whitespace-nowrap",
  !n.is_enabled ? 'text-zinc-500' : lat > 100 ? 'text-rose-400' : lat > 50 ? 'text-amber-400' : 'text-emerald-400'
  )}>
  {hasLat ? `${lat.toFixed(3)} ms` : '--'}
@@ -693,7 +693,7 @@ export function NasTable({
  ], [siteNameById, onAnalytics, rowTrafficById, nasSlaMap]);
 
  return (
- <div className="relative bg-[#0c0c0e]">
+ <div className="relative bg-zinc-950">
 
  <DataTable<NasRow>
  data={data}
@@ -758,7 +758,7 @@ export function NasTable({
  ref={clearBtnRef}
  type="button"
  onClick={onClearFilters}
- className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
+ className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all"
  >
  Clear filters
  </button>
@@ -766,7 +766,7 @@ export function NasTable({
  <button
  type="button"
  onClick={() => onAddNas?.()}
- className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
+ className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all"
  >
  Add NAS
  </button>
@@ -776,7 +776,7 @@ export function NasTable({
  emptyTitle={hasActiveFilters ? "No NAS matches current filters" : "No NAS registered"}
  emptyDescription={hasActiveFilters ? "Try adjusting or clearing your active filters" : "Infrastructure registry is currently empty"}
  footer={(table) => (
- <td colSpan={11} className="px-4 py-3 bg-[#0f0f11] border-t border-zinc-800/50">
+ <td colSpan={11} className="px-4 py-3 bg-zinc-950 border-t border-zinc-800/50">
  {data.length > 0 && (
  <div className="flex items-center justify-between">
  <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">

@@ -117,17 +117,23 @@ async def receive_webhook(
 
 
 async def _dispatch_zabbix(payload: dict[str, Any]) -> None:
-    """Dispatch Zabbix alert webhook → alert email + Telegram."""
+    """Dispatch Zabbix alert webhook → monitoring_alerts + WebSocket + email + Telegram."""
     from app.tasks.notifications import send_alert_email_task, send_telegram_alert_task
 
     event = payload.get("event", "alert")
     host = payload.get("host") or payload.get("hostname") or "unknown"
     severity = (payload.get("severity") or "warning").lower()
+    status_raw = payload.get("status") or payload.get("value") or "PROBLEM"
+    status_token = str(status_raw).strip().upper()
+    status_val = "PROBLEM" if status_token in {"PROBLEM", "1", "TRUE"} else "OK"
     trigger_name = payload.get("trigger") or payload.get("name") or event
+    event_id = payload.get("event_id") or payload.get("eventId") or ""
+    trigger_id = payload.get("trigger_id") or payload.get("triggerId") or ""
+    host_ip = payload.get("host_ip") or payload.get("ip") or None
     details = {
-        "trigger_id": payload.get("trigger_id"),
-        "event_id": payload.get("event_id"),
-        "status": payload.get("status"),
+        "trigger_id": trigger_id,
+        "event_id": event_id,
+        "status": status_val,
         "value": payload.get("value"),
         "url": payload.get("url"),
     }
@@ -137,7 +143,29 @@ async def _dispatch_zabbix(payload: dict[str, Any]) -> None:
         host=host,
         severity=severity,
         trigger=trigger_name,
+        status=status_val,
     )
+
+    # [2026-07-11] Persist to monitoring_alerts + push WebSocket
+    try:
+        from app.core.db import async_session_factory
+        from app.domains.observability.services.monitoring_service import monitoring_service
+
+        async with async_session_factory() as session:
+            alert = await monitoring_service.handle_zabbix_webhook(
+                session=session,
+                event_id=str(event_id),
+                trigger_id=str(trigger_id),
+                trigger_name=trigger_name,
+                host=host,
+                host_ip=host_ip,
+                severity=severity,
+                status=status_val,
+                event_time=payload.get("event_time") or payload.get("timestamp") or "",
+            )
+            logger.info("webhook.zabbix.alert_persisted", alert_id=alert.id if alert else None, host=host)
+    except Exception:
+        logger.exception("webhook.zabbix.persist_failed", host=host)
 
     # Send email alert to configured admin recipients
     admin_recipients = settings.FIRST_SUPERUSER_EMAIL

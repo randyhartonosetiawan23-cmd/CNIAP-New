@@ -216,6 +216,15 @@ func (c *Client) CreateHost(host *Host) (string, error) {
 		params["macros"] = host.Macros
 	}
 
+	// [2026-05-16] Templates support for host.create
+	if len(host.Templates) > 0 {
+		templates := make([]map[string]string, 0, len(host.Templates))
+		for _, tplID := range host.Templates {
+			templates = append(templates, map[string]string{"templateid": tplID})
+		}
+		params["templates"] = templates
+	}
+
 	result, err := c.call("host.create", params)
 	if err != nil {
 		return "", err

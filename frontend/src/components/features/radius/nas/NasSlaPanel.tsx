@@ -1,3 +1,9 @@
+// [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Restyled NAS SLA cards to the dense enterprise NAS baseline.
+// REASON  : The Phase 1 SLA cards used oversized typography and rounded card styling inconsistent with the NAS detail surface.
+// IMPACT  : NAS detail SLA readability, card density, and visual consistency.
+// REF     : NAS-UI-BASELINE-2026-07-12
+
 /**
  * NAS SLA Panel — Phase 1
  * 
@@ -32,9 +38,9 @@ function slaColor(pct: number, target: number): string {
 }
 
 function slaBgColor(pct: number, target: number): string {
- if (pct >= target) return 'bg-emerald-500/10 border-emerald-500/20';
- if (pct >= target - 0.5) return 'bg-amber-500/10 border-amber-500/20';
- return 'bg-rose-500/10 border-rose-500/20';
+ if (pct >= target) return 'bg-zinc-950 border-emerald-500/25';
+ if (pct >= target - 0.5) return 'bg-zinc-950 border-amber-500/25';
+ return 'bg-zinc-950 border-rose-500/25';
 }
 
 // ─── Props ─────────────────────────────────────────────────────────────────
@@ -62,13 +68,13 @@ function SlaPeriodCard({
 }) {
  return (
  <div className={cn(
- 'border rounded-lg p-3',
+ 'border rounded p-3',
  slaBgColor(period.uptime_percentage, target),
  )}>
  <div className="flex items-center justify-between mb-2">
- <span className="text-sm font-medium text-zinc-200">{period.period_label}</span>
+ <span className="text-[11px] font-semibold text-zinc-200">{period.period_label}</span>
  <span className={cn(
- 'text-xs px-1.5 py-0.5 rounded font-mono',
+ 'text-[10px] px-1.5 py-0.5 rounded font-mono',
  period.sla_met
  ? 'bg-emerald-500/20 text-emerald-300'
  : 'bg-rose-500/20 text-rose-300',
@@ -77,13 +83,13 @@ function SlaPeriodCard({
  </span>
  </div>
 
- <div className="text-2xl font-bold font-mono mb-1">
+ <div className="text-xl font-bold font-mono mb-1">
  <span className={slaColor(period.uptime_percentage, target)}>
  {period.uptime_percentage.toFixed(2)}%
  </span>
  </div>
 
- <div className="space-y-1 text-xs text-zinc-400">
+ <div className="space-y-1 text-[10px] text-zinc-400">
  <div className="flex justify-between">
  <span>Target</span>
  <span className="text-zinc-300">{target.toFixed(1)}%</span>
@@ -120,7 +126,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
  if (isLoading) {
  return (
- <div className="text-sm text-zinc-500 p-4 text-center">
+ <div className="text-[11px] text-zinc-500 p-4 text-center">
  Loading SLA data...
  </div>
  );
@@ -128,7 +134,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
  if (error) {
  return (
- <div className="text-sm text-rose-400 p-4 text-center">
+ <div className="text-[11px] text-rose-400 p-4 text-center">
  Failed to load SLA data.
  </div>
  );
@@ -136,7 +142,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
  if (!data || data.periods.length === 0) {
  return (
- <div className="text-sm text-zinc-500 p-6 text-center border border-dashed border-zinc-700/50 rounded-lg">
+ <div className="text-[11px] text-zinc-500 p-6 text-center border border-dashed border-zinc-700/50 rounded">
  No SLA data available yet. Data will be calculated after outage incidents are recorded.
  </div>
  );
@@ -146,10 +152,10 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
  <div className="space-y-3">
  {/* Header */}
  <div className="flex items-center justify-between">
- <h3 className="text-sm font-medium text-zinc-200">
+ <h3 className="text-[11px] font-semibold text-zinc-200">
  SLA Performance
  </h3>
- <span className="text-xs text-zinc-500">
+ <span className="text-[10px] text-zinc-500">
  Target: {data.sla_target_pct.toFixed(1)}%
  </span>
  </div>

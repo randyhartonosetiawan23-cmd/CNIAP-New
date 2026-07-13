@@ -228,7 +228,7 @@ func (h *Handler) syncHosts(_ context.Context, req *SyncRequest) (SyncResponse, 
 		// [2026-05-16] Antigravity
 		// CHANGE  : Removed skip on existing host.
 		// REASON  : Ensure host configuration (especially SNMP version) is synchronized even if host already exists in Zabbix.
-		existingHost, exists := existingMap[spec.Name]
+		existingHost, exists := existingMap[spec.Host]
 
 		// Ensure groups exist
 		groups := make([]Group, 0, len(spec.Groups))
@@ -300,13 +300,14 @@ func (h *Handler) syncHosts(_ context.Context, req *SyncRequest) (SyncResponse, 
 		} else {
 			// Create new host
 			host := &Host{
-				Host:       spec.Name,
+				Host:       spec.Host,
 				Name:       spec.Name,
 				Groups:     groups,
 				Interfaces: []Interface{iface},
 				Macros: []Macro{
 					{Macro: "{$SNMP_COMMUNITY}", Value: spec.Community},
 				},
+				Templates: spec.Templates,
 			}
 
 			_, err := h.client.CreateHost(host)

@@ -58,15 +58,46 @@ async def test_health_check_failure(mock_zabbix_settings, respx_mock):
 
 
 @pytest.mark.asyncio
-async def test_call_retry_success(mock_zabbix_settings, respx_mock):
-    # Fail once, then succeed
-    route = respx_mock.post("http://zabbix/api_jsonrpc.php")
-    route.side_effect = [Response(500), Response(200, json={"result": "ok"})]
+async def test_call_retry_success(mock_zabbix_settings):
+    # Fail once, then succeed — mock httpx.AsyncClient.post directly
+    # to avoid respx 0.23.1 StopIteration bug on Python 3.14.
+    import httpx
+    from unittest.mock import AsyncMock, MagicMock
 
     client = ZabbixClient()
-    res = await client._call("test.method")
-    assert res == "ok"
-    assert route.call_count == 2
+
+    resp_ok = MagicMock()
+    resp_ok.status_code = 200
+    resp_ok.json.return_value = {"result": "ok"}
+    resp_ok.raise_for_status = MagicMock()
+
+    resp_err = MagicMock()
+    resp_err.status_code = 500
+    resp_err.raise_for_status.side_effect = httpx.HTTPStatusError(
+        "Server Error", request=MagicMock(), response=resp_err
+    )
+
+    with patch.object(client, "_get_client") as mock_get:
+        mock_http = AsyncMock()
+        _call_n = 0
+        async def _post_side_effect(*args, **kwargs):
+            nonlocal _call_n
+            _call_n += 1
+            if _call_n == 1:
+                resp_err.raise_for_status.side_effect = httpx.HTTPStatusError(
+                    "Server Error", request=MagicMock(), response=resp_err
+                )
+                return resp_err
+            return resp_ok
+        mock_http.post = AsyncMock(side_effect=_post_side_effect)
+        mock_get.return_value = mock_http
+        mock_http.__aenter__ = AsyncMock(return_value=mock_http)
+        mock_http.__aexit__ = AsyncMock(return_value=False)
+
+        res = await client._call("test.method")
+        assert res == "ok"
+        # 3 calls: 2 for authenticate() (fail + retry) + 1 for actual _call
+        assert mock_http.post.call_count == 3
 
 
 @pytest.mark.asyncio

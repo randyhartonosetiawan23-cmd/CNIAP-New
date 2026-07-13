@@ -4,13 +4,17 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CNIAP - Alerts Center
  * ═══════════════════════════════════════════════════════════════════════════
- * 
+ *
  * Unified alert management combining:
  * - Zabbix problems (infrastructure)
+ * - Monitoring alerts (persisted by backend consumer)
  * - RADIUS session anomalies
  * - Traffic anomalies
- * - Custom monitoring alerts
- * 
+ *
+ * Deduplication: Zabbix problems that have a matching monitoring alert
+ * (by external_id = eventid) are shown only from the monitoring source,
+ * since monitoring alerts have richer status (ack, resolved, AI insight).
+ *
  * @module pages/alerts
  * @author CNIAP Team
  */
@@ -59,6 +63,7 @@ interface ZabbixProblem {
 
 interface MonitoringAlert {
  id: number;
+ external_id?: string;
  title: string;
  severity: string;
  status: string;
@@ -166,11 +171,26 @@ export default function AlertsPage() {
  apiFetch<MonitoringAlert[]>('/monitoring/alerts?limit=100').catch(() => []),
  ]);
 
+ // Build a Set of Zabbix event IDs already present in monitoring alerts.
+ // monitoring_alerts.external_id stores the Zabbix event_id.
+ // These monitoring alerts have richer status (ack, resolved, AI insight),
+ // so we prefer them over raw Zabbix problems.
+ const monitoringExternalIds = new Set<string>();
+ (monitoringAlerts || []).forEach((a) => {
+ if (a.external_id) {
+ monitoringExternalIds.add(a.external_id);
+ }
+ });
+
  // Unify alerts from all sources
  const unified: UnifiedAlert[] = [];
 
- // Zabbix problems
+ // Zabbix problems — skip those already in monitoring alerts
  (zabbixProblems || []).forEach((p) => {
+ if (monitoringExternalIds.has(p.eventid)) {
+ // This problem is already persisted as a monitoring alert; skip
+ return;
+ }
  unified.push({
  id: `zabbix-${p.eventid}`,
  source: 'zabbix',
@@ -183,7 +203,7 @@ export default function AlertsPage() {
  });
  });
 
- // Monitoring alerts
+ // Monitoring alerts (includes persisted Zabbix alerts + custom internal alerts)
  (monitoringAlerts || []).forEach((a) => {
  unified.push({
  id: `monitoring-${a.id}`,

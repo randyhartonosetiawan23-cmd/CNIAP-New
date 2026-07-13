@@ -1,3 +1,9 @@
+// [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Reduced decorative bulk-action chrome for the NAS enterprise baseline.
+// REASON  : The fixed bulk bar used glass/shadow emphasis that competed with primary workspace data.
+// IMPACT  : NAS bulk action bar surface treatment only.
+// REF     : NAS-UI-BASELINE-2026-07-12
+
 // [2026-05-17] engineer@sistem.id
 // CHANGE : Standardized border radius of modal dialogs, inputs, checkboxes, panels, buttons, and badges from rounded-sm/rounded-t-sm to rounded/rounded-t.
 // REASON : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
@@ -54,7 +60,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
  return (
  <>
  {selectedCount > 0 && (
- <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800/70 bg-zinc-950/96 shadow-[0_-12px_32px_rgba(0,0,0,0.45)] backdrop-blur-sm">
+ <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800 bg-zinc-950">
  <div className="flex flex-col gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
  <div className="flex items-start gap-3 min-w-0" aria-live="polite">
  <div className="flex items-center justify-center w-9 h-9 shrink-0 rounded border border-emerald-500/20 bg-emerald-500/5 text-emerald-400">
@@ -66,7 +72,7 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
  </div>
  <div className="min-w-0">
  <div className="flex items-center gap-2 flex-wrap">
- <span className="font-mono text-[14px] font-black text-zinc-100 tabular-nums tracking-tighter">
+ <span className="font-mono text-[14px] font-semibold text-zinc-100 tabular-nums tracking-tighter">
  {selectedCount.toString().padStart(2, '0')}
  </span>
  <span className="text-[10px] font-bold tracking-[0.08em] text-zinc-400">

@@ -151,7 +151,18 @@ class ZabbixClient:
 
                 # [RESILIENCE] Circuit breaker — fail fast when Zabbix is unreachable
                 async with zabbix_breaker:
-                    logger.debug("zabbix.api.request", method=method, payload=payload)
+                    # [2026-07-11] [randyhartonosetiawan23@mhs.politala.ac.id]
+                    # CHANGE  : Redact Zabbix login password from JSON-RPC debug payloads.
+                    # REASON  : user.login params include a plaintext password and must never be emitted to logs.
+                    # IMPACT  : Zabbix API client observability logs only; request payload remains unchanged.
+                    # REF     : none
+                    safe_payload = payload
+                    if method == "user.login":
+                        safe_payload = {
+                            **payload,
+                            "params": {**payload.get("params", {}), "password": "***REDACTED***"},
+                        }
+                    logger.debug("zabbix.api.request", method=method, payload=safe_payload)
                     response = await client.post(
                         self.url,
                         json=payload,
@@ -169,11 +180,16 @@ class ZabbixClient:
                     if data_msg:
                         message = f"{message}: {data_msg}"
 
-                    # [RECOVERY] Handle session expiration (-32602)
-                    if code == -32602 and method not in {
-                        "user.login",
-                        "apiinfo.version",
-                    }:
+                    # [FIX 2026-07-11] Only treat -32602 + "Not authorized" as session invalid.
+                    # Zabbix 7.4 uses -32602 for ALL param validation errors (including
+                    # missing operations, invalid conditions, etc.). Blindly retrying on
+                    # ALL -32602 causes infinite re-auth loops.
+                    if (
+                        code == -32602
+                        and data_msg
+                        and "Not authorized" in str(data_msg)
+                        and method not in {"user.login", "apiinfo.version"}
+                    ):
                         logger.warning("zabbix.api.session_invalid", method=method)
                         self._auth_token = None
                         await self.authenticate()
@@ -1535,7 +1551,7 @@ class ZabbixIntegrationService:
         import json
         from uuid import uuid4
 
-        from aio_pika import Message, connect_robust
+        from aio_pika import Message, connect_robust, ExchangeType
 
         from app.core.config import settings
 
@@ -1558,7 +1574,7 @@ class ZabbixIntegrationService:
                 await channel.declare_queue(queue_name, durable=True)
 
                 # Construct Payload
-                payload = {"action": "sync_host", "nas_id": nas_id, "data": nas_data}
+                payload = {"action": "sync_hosts", "hosts": [nas_data]}
 
                 # Construct Envelope (Required by Go Engine Consumer)
                 envelope = {
@@ -1576,7 +1592,12 @@ class ZabbixIntegrationService:
                     delivery_mode=2,  # Persistent
                 )
 
-                await channel.default_exchange.publish(
+                exchange = await channel.declare_exchange(
+                    "cniap.direct",
+                    type=ExchangeType.DIRECT,
+                    durable=True,
+                )
+                await exchange.publish(
                     message,
                     routing_key=queue_name,
                 )

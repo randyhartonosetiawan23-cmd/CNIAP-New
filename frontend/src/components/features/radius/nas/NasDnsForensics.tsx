@@ -143,7 +143,7 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
  
  <div className="grid grid-cols-3 gap-6">
  {/* Top Domains Card Skeleton */}
- <div className="col-span-2 p-5 bg-zinc-900/10 border border-zinc-800/50 rounded-[3px] space-y-4">
+ <div className="col-span-2 p-5 bg-zinc-950 border border-zinc-800 rounded space-y-4">
  <div className="h-2 w-1/3 bg-zinc-800 rounded" />
  <div className="space-y-3 pt-2">
  <div className="h-6 bg-zinc-900/40 rounded w-full" />
@@ -152,7 +152,7 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
  </div>
  </div>
  {/* Query Density Card Skeleton */}
- <div className="col-span-1 p-5 bg-zinc-900/10 border border-zinc-800/50 rounded-[3px] space-y-4">
+ <div className="col-span-1 p-5 bg-zinc-950 border border-zinc-800 rounded space-y-4">
  <div className="h-2 w-1/2 bg-zinc-800 rounded" />
  <div className="space-y-3 pt-2">
  <div className="h-6 bg-zinc-900/40 rounded w-full" />
@@ -163,7 +163,7 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
  </div>
  
  {/* DNS Log Stream Skeleton */}
- <div className="p-5 bg-zinc-900/10 border border-zinc-800/50 rounded-[3px] space-y-4">
+ <div className="p-5 bg-zinc-950 border border-zinc-800 rounded space-y-4">
  <div className="h-2.5 w-1/4 bg-zinc-800 rounded" />
  <div className="space-y-2 pt-2">
  <div className="h-8 bg-zinc-900/30 rounded w-full" />
@@ -192,7 +192,7 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
  </div>
  <div className="flex items-center gap-2">
  {/* Horizon Selector */}
- <div className="flex items-center gap-0.5 bg-zinc-900/10 px-1.5 py-0.5 rounded-[3px] border border-zinc-800/50">
+ <div className="flex items-center gap-0.5 bg-zinc-900/10 px-1.5 py-0.5 rounded border border-zinc-800/50">
  <span className="text-[8px] font-bold text-zinc-600 tracking-wider pr-1">Window:</span>
  {(['1h', '1d', '1w', '1m', '1y'] as const).map((t) => (
  <button
@@ -288,7 +288,7 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
  </div>
 
  {/* Domain List */}
- <div className="bg-[#0c0c0e] border border-zinc-800/50 overflow-y-auto custom-scrollbar flex-1 rounded-[3px]">
+ <div className="bg-zinc-950 border border-zinc-800/50 overflow-y-auto custom-scrollbar flex-1 rounded">
  {filteredDomains.length === 0 ? (
  <div className="flex items-center justify-center py-12 text-zinc-700 text-[11px] font-bold">
  No domains match &quot;{searchQuery}&quot;
@@ -339,7 +339,7 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
 
  {/* ── Subdomain Drill-down ── */}
  {isExpanded && hasSubs && (
- <div className="ml-5 mr-2 mb-2 bg-zinc-900/10 border border-zinc-800/50 rounded overflow-hidden">
+ <div className="ml-5 mr-2 mb-2 bg-zinc-950 border border-zinc-800 rounded overflow-hidden">
  <div className="px-3 py-1.5 border-b border-zinc-800/50 flex items-center gap-2">
  <Globe size={10} className="text-sky-600" />
  <span className="text-[10.5px] font-bold text-zinc-500 tracking-tight">Subdomain Breakdown</span>
@@ -392,10 +392,10 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
  </div>
 
  {/* Log Table */}
- <div className="bg-[#0c0c0e] border border-zinc-800/50 flex flex-col flex-1 rounded-[3px] overflow-hidden">
+ <div className="bg-zinc-950 border border-zinc-800/50 flex flex-col flex-1 rounded overflow-hidden">
  <div className="flex-1 overflow-y-auto custom-scrollbar">
  <table className="w-full text-left text-[11px] border-collapse">
- <thead className="sticky top-0 bg-[#111113] border-b border-zinc-800 z-10">
+ <thead className="sticky top-0 bg-zinc-900 border-b border-zinc-800 z-10">
  <tr>
  <th className="px-3 py-2 font-bold text-zinc-400 tracking-tight text-[10px] w-20">Time</th>
  <th className="px-3 py-2 font-bold text-zinc-400 tracking-tight text-[10px] w-24">

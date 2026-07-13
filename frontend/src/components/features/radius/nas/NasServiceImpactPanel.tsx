@@ -1,3 +1,9 @@
+// [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Restyled NAS service impact records to match the NAS detail baseline.
+// REASON  : The service impact list used Phase 1 rounded/tinted card styling that looked detached from the surrounding modal.
+// IMPACT  : NAS detail service-impact readability and visual consistency.
+// REF     : NAS-UI-BASELINE-2026-07-12
+
 /**
  * NAS Service Impact Panel — Phase 1
  * 
@@ -30,12 +36,12 @@ function formatTimestamp(ts: string | null | undefined): string {
 
 function impactColor(level: string): string {
  switch (level) {
- case 'critical': return 'text-rose-400 bg-rose-500/10 border-rose-500/20';
- case 'high': return 'text-orange-400 bg-orange-500/10 border-orange-500/20';
- case 'medium': return 'text-amber-400 bg-amber-500/10 border-amber-500/20';
- case 'low': return 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20';
- case 'none': return 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20';
- default: return 'text-zinc-400 bg-zinc-500/10 border-zinc-500/20';
+ case 'critical': return 'text-rose-400 bg-zinc-950 border-rose-500/25';
+ case 'high': return 'text-orange-400 bg-zinc-950 border-orange-500/25';
+ case 'medium': return 'text-amber-400 bg-zinc-950 border-amber-500/25';
+ case 'low': return 'text-yellow-400 bg-zinc-950 border-yellow-500/25';
+ case 'none': return 'text-zinc-500 bg-zinc-950 border-zinc-700/50';
+ default: return 'text-zinc-400 bg-zinc-950 border-zinc-800';
  }
 }
 
@@ -52,7 +58,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
  if (isLoading) {
  return (
- <div className="text-sm text-zinc-500 p-4 text-center">
+ <div className="text-[11px] text-zinc-500 p-4 text-center">
  Loading service impact data...
  </div>
  );
@@ -60,7 +66,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
  if (error) {
  return (
- <div className="text-sm text-rose-400 p-4 text-center">
+ <div className="text-[11px] text-rose-400 p-4 text-center">
  Failed to load service impact data.
  </div>
  );
@@ -70,7 +76,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
  if (impacts.length === 0) {
  return (
- <div className="text-sm text-zinc-500 p-6 text-center border border-dashed border-zinc-700/50 rounded-lg">
+ <div className="text-[11px] text-zinc-500 p-6 text-center border border-dashed border-zinc-700/50 rounded">
  No service impact records for this device. Service impacts are created automatically when
  an outage is detected and service dependencies are configured.
  </div>
@@ -81,7 +87,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
  <div className="space-y-3">
  {/* Header */}
  <div className="flex items-center justify-between">
- <h3 className="text-sm font-medium text-zinc-200">
+ <h3 className="text-[11px] font-semibold text-zinc-200">
  Service Impact
  <span className="text-zinc-500 ml-1">({impacts.length})</span>
  </h3>
@@ -93,19 +99,19 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
  <div
  key={impact.id}
  className={cn(
- 'border rounded-lg p-3',
+ 'border rounded p-3',
  impactColor(impact.impact_level),
  )}
  >
  <div className="flex items-center justify-between mb-1">
- <span className="text-sm font-medium text-zinc-200">
+ <span className="text-[11px] font-semibold text-zinc-200">
  {impact.service_name || `Service #${impact.service_id}`}
  </span>
- <span className="text-xs font-mono">
+ <span className="text-[10px] font-mono">
  {impact.impact_level}
  </span>
  </div>
- <div className="grid grid-cols-2 gap-1 text-xs text-zinc-400">
+ <div className="grid grid-cols-2 gap-1 text-[10px] text-zinc-400">
  <div>
  Started: <span className="text-zinc-300">
  {formatTimestamp(impact.started_at)}

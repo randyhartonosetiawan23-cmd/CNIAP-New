@@ -186,8 +186,8 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
 
  return (
  <>
- <div className="fixed inset-0 z-[59] bg-black/40 backdrop-blur-[1px]" onClick={onClose} />
- <aside className="fixed right-0 top-[80px] z-[60] flex h-[calc(100vh-80px)] w-80 flex-col border-l border-zinc-800/80 bg-zinc-950 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+ <div className="fixed inset-0 z-[59] bg-zinc-950/80" onClick={onClose} />
+ <aside className="fixed right-0 top-[80px] z-[60] flex h-[calc(100vh-80px)] w-80 flex-col border-l border-zinc-800/80 bg-zinc-950 shadow-xl">
  <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-zinc-800/60">
  <div className="min-w-0">
  <div className="flex items-center gap-2 text-zinc-400">
@@ -239,7 +239,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => toggleStatus(status)}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
  active
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
@@ -270,7 +270,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => toggleVendor(vendor)}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
  active
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
@@ -304,7 +304,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
  active
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
@@ -340,7 +340,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
  active
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
@@ -376,7 +376,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
  active
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
@@ -412,7 +412,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
  active
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
@@ -448,7 +448,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
  active
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
@@ -484,7 +484,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
  active
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
@@ -520,7 +520,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => toggleSite(site.id.toString())}
  aria-pressed={active}
  className={cn(
- "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-colors rounded active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
  active
  ? "bg-blue-500/5 border-blue-500/20 text-blue-400"
  : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200"

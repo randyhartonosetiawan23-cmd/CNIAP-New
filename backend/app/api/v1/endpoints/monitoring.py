@@ -1,12 +1,14 @@
 from datetime import UTC, datetime, timedelta
-from typing import Any
+import hmac
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Header, HTTPException, status
 from pydantic import BaseModel, Field
 from structlog import get_logger
 
 from app.api.deps import CurrentUserDep, SessionDep
+from app.core.config import settings
 from app.core.rate_limit import get_rate_limit_dependencies
 from app.core.upstream import require_service
 from app.domains.observability.models.monitoring_model import (
@@ -86,12 +88,22 @@ class AcknowledgeRequest(BaseModel):
 async def receive_zabbix_webhook(
     session: SessionDep,
     payload: ZabbixWebhookPayload,
+    x_webhook_secret: Annotated[str | None, Header(alias="X-Webhook-Secret")] = None,
 ) -> dict[str, Any]:
     """Receive and process Zabbix webhook alert.
 
-    This endpoint is called by Zabbix when a trigger fires or recovers.
-    No authentication required for webhook (should be IP-restricted in production).
+    [2026-07-11] [randyhartonosetiawan23@mhs.politala.ac.id]
+    CHANGE  : Require configured shared-secret authentication on legacy Zabbix webhook endpoint.
+    REASON  : Prevent unauthenticated alert injection; generic webhook endpoint already supports the same header.
+    IMPACT  : Legacy monitoring webhook callers must send X-Webhook-Secret when a secret is configured.
+    REF     : none
     """
+    configured_secret = settings.ZABBIX_WEBHOOK_SECRET or settings.WEBHOOK_SECRET
+    if configured_secret:
+        expected = configured_secret.get_secret_value()
+        if not x_webhook_secret or not hmac.compare_digest(x_webhook_secret, expected):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid webhook secret")
+
     try:
         alert = await monitoring_service.handle_zabbix_webhook(
             session,

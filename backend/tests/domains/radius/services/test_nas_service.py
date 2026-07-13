@@ -33,6 +33,10 @@ def mock_zabbix_all():
             "app.domains.observability.services.zabbix_service.zabbix_service.ensure_host_registered",
             new_callable=AsyncMock,
         ),
+        patch(
+            "app.domains.radius.services.nas_service.nas_service._sync_to_external_engines",
+            new_callable=AsyncMock,
+        ),
     ):
         yield
 

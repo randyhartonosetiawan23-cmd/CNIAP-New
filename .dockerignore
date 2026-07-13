@@ -1,0 +1,14 @@
+go_engine/
+rust_engine/
+backend/
+deployment/
+secrets/
+docs/
+*.md
+.git/
+.gitlab-ci.yml
+*.py
+*.sql
+*.toml
+*.lock
+*.bak_*

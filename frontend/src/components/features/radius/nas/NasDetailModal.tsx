@@ -1,3 +1,9 @@
+// [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Standardized NAS detail modal chrome, width, tab copy, and reduced decorative motion.
+// REASON  : NAS page will be the visual baseline; the previous detail modal was cramped and visually inconsistent across tabs.
+// IMPACT  : NAS detail modal presentation, tab readability, and operator scan ergonomics.
+// REF     : NAS-UI-BASELINE-2026-07-12
+
 // [2026-05-17] engineer@sistem.id
 // CHANGE : Standardized border radius of modal dialogs, inputs, checkboxes, panels, buttons, and badges from rounded-sm/rounded-t-sm to rounded/rounded-t.
 // REASON : Satisfy "coba ke 2" (attempt 2 / round 2) design request for 4px level 2 rounding.
@@ -122,9 +128,9 @@ function TelemetryChannelPlate({ label, channel }: { label: string; channel?: Na
  return (
  <div className="min-h-[66px] rounded border border-zinc-900/80 bg-zinc-950/50 p-2.5">
  <div className="flex items-center justify-between gap-2">
- <span className="text-[9px] font-black tracking-[0.08em] text-zinc-500">{label}</span>
+ <span className="text-[9px] font-semibold tracking-[0.08em] text-zinc-500">{label}</span>
  <span className={cn(
- 'px-1.5 py-0.5 text-[8px] font-black border rounded-[2px]',
+ 'px-1.5 py-0.5 text-[8px] font-semibold border rounded',
  state === 'healthy' && 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10',
  state === 'degraded' && 'text-amber-400 border-amber-500/25 bg-amber-500/10',
  state === 'stale' && 'text-sky-400 border-sky-500/25 bg-sky-500/10',
@@ -601,7 +607,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  type="button"
  onClick={() => handleUpdateInterfaceTags(name, tag)}
  className={cn(
- "px-1.5 py-0.5 rounded-[2px] text-[8px] font-black tracking-tighter border transition-all hover:brightness-125",
+ "px-1.5 py-0.5 rounded text-[8px] font-semibold tracking-tighter border transition-all hover:brightness-125",
  tag === 'WAN' ? "bg-sky-500/10 text-sky-400 border-sky-500/20" :
  tag === 'Local/LAN' ? "bg-zinc-800/40 text-zinc-500 border-zinc-700/30" :
  tag.startsWith('VLAN') ? "bg-purple-500/10 text-purple-400 border-purple-500/20" :
@@ -623,7 +629,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  key={role}
  type="button"
  onClick={() => handleUpdateInterfaceTags(name, role)}
- className="text-[7px] font-bold text-zinc-500 hover:text-zinc-300 border border-zinc-800 px-1 rounded-[2px] hover:bg-zinc-900 transition-colors"
+ className="text-[7px] font-bold text-zinc-500 hover:text-zinc-300 border border-zinc-800 px-1 rounded hover:bg-zinc-900 transition-colors"
  >
  +{role}
  </button>
@@ -717,7 +723,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <Tooltip>
  <TooltipTrigger asChild>
  <div className={cn(
- "inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 text-[9px] font-black tracking-tight",
+ "inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 text-[9px] font-semibold tracking-tight",
  tone === 'success' && "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
  tone === 'danger' && "border-rose-500/20 bg-rose-500/10 text-rose-400",
  tone === 'warning' && "border-amber-500/20 bg-amber-500/10 text-amber-400",
@@ -766,7 +772,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  return (
  <div className="flex w-20 flex-col items-center gap-1 mx-auto">
  <span className={cn(
- "text-[10px] font-black tabular-nums",
+ "text-[10px] font-semibold tabular-nums",
  utilPct === null ? 'text-zinc-600' : utilPct > 80 ? 'text-rose-400' : utilPct > 50 ? 'text-amber-400' : 'text-emerald-400'
  )}>
  {utilPct !== null ? `${utilPct.toFixed(0)}%` : row.sample_state === 'no_sample' ? 'No sample' : 'No speed'}
@@ -810,7 +816,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const hasFaults = errors + discards > 0;
  return (
  <div className="flex flex-col items-end tabular-nums">
- <span className={cn("text-[10px] font-black", hasFaults ? 'text-rose-400' : 'text-zinc-500')}>{errors}</span>
+ <span className={cn("text-[10px] font-semibold", hasFaults ? 'text-rose-400' : 'text-zinc-500')}>{errors}</span>
  <span className="text-[8px] font-bold text-zinc-600">err / {discards} drop</span>
  </div>
  );
@@ -890,18 +896,18 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  { id: 'dns', label: 'DNS', icon: <Globe size={14} /> },
  { id: 'inventory', label: 'Inventory', icon: <Catalog size={14} /> },
  { id: 'logs', label: 'Logs', icon: <RecentlyViewed size={14} /> },
- { id: 'audit-sla', label: 'Audit && SLA', icon: <Task size={14} /> }
+ { id: 'audit-sla', label: 'Audit & SLA', icon: <Task size={14} /> }
  ];
 
  return (
  <Dialog open={!!liveNas} onOpenChange={onClose}>
- <DialogContent aria-describedby={undefined} className="w-full max-w-2xl sm:max-w-2xl mx-auto bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-lg shadow-black/60 rounded-none sm:rounded [&>button]:hidden sm:my-8 max-h-screen sm:max-h-[90vh]">
+ <DialogContent aria-describedby={undefined} className="w-full max-w-none sm:w-[calc(100vw-32px)] xl:w-[1120px] mx-auto bg-zinc-950 border border-zinc-800 p-0 overflow-hidden shadow-none rounded-none sm:rounded [&>button]:hidden sm:my-6 max-h-screen sm:max-h-[calc(100vh-48px)]">
  <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
- <div className="bg-[#17171b] px-4 py-2 flex items-center justify-between border-b border-zinc-900 select-none">
+ <div className="bg-zinc-950 px-4 py-2 flex items-center justify-between border-b border-zinc-800 select-none">
  <div className="flex items-center gap-2">
  <div className={cn(
- "w-5 h-5 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner",
- liveNas.is_online ? "bg-emerald-600/20 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/20 border-rose-500/30 text-rose-400 animate-pulse" : "bg-zinc-800"
+ "w-5 h-5 flex items-center justify-center text-zinc-400 rounded border border-zinc-700/50 shadow-inner",
+ liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/25 text-rose-400" : "bg-zinc-900"
  )}>
  <Information size={14} />
  </div>
@@ -910,7 +916,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </span>
  </div>
  <div className="flex items-center gap-3">
- <div className="flex items-center gap-1 bg-zinc-950/80 px-1.5 py-0.5 rounded-[2px] border border-zinc-800/80 shadow-inner">
+ <div className="flex items-center gap-1 bg-zinc-950/80 px-1.5 py-0.5 rounded border border-zinc-800/80 shadow-inner">
  <span className="text-[8px] font-bold text-zinc-500 px-1">UI:</span>
  {(['30', '45', '60'] as const).map(mode => (
  <button
@@ -918,7 +924,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  type="button"
  onClick={() => setRefreshMode(mode)}
  className={cn(
- "px-1.5 py-0.5 rounded-[2px] text-[8px] font-bold transition-all",
+ "px-1.5 py-0.5 rounded text-[8px] font-bold transition-all",
  refreshMode === mode 
  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" 
  : "text-zinc-500 hover:text-zinc-300"
@@ -928,23 +934,23 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </button>
  ))}
  </div>
- <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded-[2px]">
+ <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded">
  <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
  </DialogClose>
  </div>
  </div>
 
- <div className="flex flex-col h-screen sm:h-[600px] max-h-screen sm:max-h-[calc(90vh-40px)]">
- <div className="bg-[#131316] border-b border-zinc-800/80 px-6 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto scrollbar-hidden shrink-0 shadow-sm z-10 select-none">
+ <div className="flex flex-col h-[calc(100vh-40px)] sm:h-[calc(100vh-96px)] xl:h-[760px] max-h-screen">
+ <div className="bg-zinc-950 border-b border-zinc-800 px-5 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto scrollbar-hidden shrink-0 shadow-none z-10 select-none">
  {navTabs.map(tab => (
  <button
  key={tab.id}
  onClick={() => setActiveTab(tab.id)}
  className={cn(
- "flex items-center gap-2.5 px-4 text-[11px] font-bold tracking-wide transition-colors rounded-t shrink-0 relative outline-none select-none",
+ "flex items-center gap-2.5 px-4 text-[11px] font-semibold tracking-tight transition-colors rounded-t shrink-0 relative outline-none select-none focus-visible:ring-2 focus-visible:ring-blue-500/50",
  activeTab === tab.id
- ? "bg-[#0c0c0e] border border-zinc-800 border-b-transparent text-zinc-100 h-[32px] z-20 -mb-[1px]"
- : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/20 h-[32px] -mb-[1px]"
+ ? "bg-zinc-900 border border-zinc-700 border-b-zinc-900 text-zinc-100 h-[32px] z-20 -mb-[1px]"
+ : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/60 h-[32px] -mb-[1px]"
  )}
  >
  <span className={cn("transition-colors", activeTab === tab.id ? "text-zinc-100" : "text-zinc-600")}>
@@ -1039,7 +1045,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <div className="flex items-center justify-between mb-1">
  <span className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Telemetry &amp; Integration</span>
  <span className={cn(
- "text-[8px] font-black tracking-widest px-2 py-0.5 rounded-[2px] border",
+ "text-[8px] font-semibold tracking-widest px-2 py-0.5 rounded border",
  liveNas.snmp_version === 'v3'
  ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
  : 'text-zinc-500 bg-zinc-800/50 border-zinc-700/30'
@@ -1124,10 +1130,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <div className="flex items-center gap-2">
  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
  <span className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Traffic Intelligence</span>
- <span className="text-[8px] font-bold tracking-widest text-zinc-500 border border-zinc-800 bg-zinc-900/60 rounded-[2px] px-1.5 py-0.5 uppercase">{trafficIntelligence.sourceLabel}</span>
+ <span className="text-[8px] font-bold tracking-widest text-zinc-500 border border-zinc-800 bg-zinc-900/60 rounded px-1.5 py-0.5 uppercase">{trafficIntelligence.sourceLabel}</span>
  </div>
  {liveNas.last_seen && (
- <div className="flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded-[2px]">
+ <div className="flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded">
  <RecentlyViewed size={10} className="text-zinc-500" />
  <span className="text-[9px] font-bold text-zinc-500">Updated {format(new Date(liveNas.last_seen), 'HH:mm:ss')}</span>
  </div>
@@ -1142,7 +1148,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <div className="flex items-center justify-between mb-2">
  <span className="text-[10px] font-bold text-zinc-500 tracking-tight">{trafficIntelligence.ingressLabel}</span>
  </div>
- <div className="text-2xl font-black text-zinc-100 tabular-nums tracking-tight">
+ <div className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
  {formatThroughput(trafficIntelligence.ingressBps)}
  </div>
  </div>
@@ -1153,7 +1159,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <div className="flex items-center justify-between mb-2">
  <span className="text-[10px] font-bold text-zinc-500 tracking-tight">{trafficIntelligence.egressLabel}</span>
  </div>
- <div className="text-2xl font-black text-zinc-100 tabular-nums tracking-tight">
+ <div className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
  {formatThroughput(trafficIntelligence.egressBps)}
  </div>
  </div>
@@ -1173,7 +1179,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  type="button"
  onClick={handleDiscoverInterfaces}
  disabled={isDiscoveringInterfaces}
- className="px-2 py-1 text-[9px] font-black text-sky-400 border border-sky-500/25 bg-sky-500/10 rounded-[2px] hover:bg-sky-500/20 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60"
+ className="px-2 py-1 text-[9px] font-semibold text-sky-400 border border-sky-500/25 bg-sky-500/10 rounded hover:bg-sky-500/20 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60"
  >
  {isDiscoveringInterfaces ? 'Discovering...' : 'Discover via Rust'}
  </button>
@@ -1185,27 +1191,27 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  )}
  <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
  <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
- <span className="block text-[8px] font-black tracking-widest text-zinc-600">Ports</span>
- <span className="text-sm font-black tabular-nums text-zinc-200">{interfaceSummary.totalPorts}</span>
+ <span className="block text-[8px] font-semibold tracking-widest text-zinc-600">Ports</span>
+ <span className="text-sm font-semibold tabular-nums text-zinc-200">{interfaceSummary.totalPorts}</span>
  </div>
  <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
- <span className="block text-[8px] font-black tracking-widest text-zinc-600">Fresh samples</span>
- <span className="text-sm font-black tabular-nums text-emerald-400">{interfaceSummary.freshPorts}/{interfaceSummary.totalPorts}</span>
+ <span className="block text-[8px] font-semibold tracking-widest text-zinc-600">Fresh samples</span>
+ <span className="text-sm font-semibold tabular-nums text-emerald-400">{interfaceSummary.freshPorts}/{interfaceSummary.totalPorts}</span>
  {interfaceSummary.stalePorts + interfaceSummary.noSamplePorts > 0 && (
  <span className="ml-1 text-[9px] font-bold text-amber-500">{interfaceSummary.stalePorts} stale / {interfaceSummary.noSamplePorts} empty</span>
  )}
  </div>
  <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
- <span className="block text-[8px] font-black tracking-widest text-zinc-600">Throughput</span>
- <span className="text-sm font-black tabular-nums text-zinc-200">{formatThroughput(interfaceSummary.totalBps)}</span>
+ <span className="block text-[8px] font-semibold tracking-widest text-zinc-600">Throughput</span>
+ <span className="text-sm font-semibold tabular-nums text-zinc-200">{formatThroughput(interfaceSummary.totalBps)}</span>
  </div>
  <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
- <span className="block text-[8px] font-black tracking-widest text-zinc-600">Fault counters</span>
- <span className={cn("text-sm font-black tabular-nums", interfaceSummary.totalFaults > 0 ? 'text-rose-400' : 'text-zinc-200')}>{interfaceSummary.totalFaults}</span>
+ <span className="block text-[8px] font-semibold tracking-widest text-zinc-600">Fault counters</span>
+ <span className={cn("text-sm font-semibold tabular-nums", interfaceSummary.totalFaults > 0 ? 'text-rose-400' : 'text-zinc-200')}>{interfaceSummary.totalFaults}</span>
  </div>
  <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
- <span className="block text-[8px] font-black tracking-widest text-zinc-600">Last sample</span>
- <span className="text-[11px] font-black tabular-nums text-zinc-300">{interfaceSummary.latestObservedAt ? formatTime(interfaceSummary.latestObservedAt) : 'No data'}</span>
+ <span className="block text-[8px] font-semibold tracking-widest text-zinc-600">Last sample</span>
+ <span className="text-[11px] font-semibold tabular-nums text-zinc-300">{interfaceSummary.latestObservedAt ? formatTime(interfaceSummary.latestObservedAt) : 'No data'}</span>
  </div>
  </div>
  <div className="bg-[#0c0c0e] border border-zinc-900 overflow-hidden rounded">
@@ -1308,20 +1314,20 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <div className="space-y-8 pb-6">
  <div className="grid grid-cols-4 gap-4 p-4 bg-black/40 border border-zinc-900 rounded">
  <div className="space-y-1">
- <span className="text-[9px] font-black text-zinc-500 tracking-tight block">Total Auth Sessions</span>
- <span className="text-sm font-black text-zinc-200 tabular-nums">{analytics?.total_sessions?.toLocaleString() || '---'}</span>
+ <span className="text-[9px] font-semibold text-zinc-500 tracking-tight block">Total Auth Sessions</span>
+ <span className="text-sm font-semibold text-zinc-200 tabular-nums">{analytics?.total_sessions?.toLocaleString() || '---'}</span>
  </div>
  <div className="space-y-1">
- <span className="text-[9px] font-black text-zinc-500 tracking-tight block">Cumulative Identities</span>
- <span className="text-sm font-black text-zinc-200 tabular-nums">{analytics?.unique_users?.toLocaleString() || '---'}</span>
+ <span className="text-[9px] font-semibold text-zinc-500 tracking-tight block">Cumulative Identities</span>
+ <span className="text-sm font-semibold text-zinc-200 tabular-nums">{analytics?.unique_users?.toLocaleString() || '---'}</span>
  </div>
  <div className="space-y-1">
- <span className="text-[9px] font-black text-zinc-500 tracking-tight block">Policy Success</span>
- <span className="text-sm font-black text-emerald-500 tabular-nums">{coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : '---'}</span>
+ <span className="text-[9px] font-semibold text-zinc-500 tracking-tight block">Policy Success</span>
+ <span className="text-sm font-semibold text-emerald-500 tabular-nums">{coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : '---'}</span>
  </div>
  <div className="space-y-1">
- <span className="text-[9px] font-black text-zinc-500 tracking-tight block">Avg CoA Latency</span>
- <span className="text-sm font-black text-zinc-300 tabular-nums">{coaMetrics ? `${coaMetrics.avg_latency_ms.toFixed(0)}ms` : '---'}</span>
+ <span className="text-[9px] font-semibold text-zinc-500 tracking-tight block">Avg CoA Latency</span>
+ <span className="text-sm font-semibold text-zinc-300 tabular-nums">{coaMetrics ? `${coaMetrics.avg_latency_ms.toFixed(0)}ms` : '---'}</span>
  </div>
  </div>
 
@@ -1330,32 +1336,32 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Rust Flow Summary</h4>
  <a
  href={`/traffic?nas=${encodeURIComponent(liveNas.nasname)}`}
- className="text-[9px] font-black text-sky-400 hover:text-sky-300"
+ className="text-[9px] font-semibold text-sky-400 hover:text-sky-300"
  >
  Traffic drilldown
  </a>
  </div>
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
  <div className="p-3 border border-zinc-900 bg-black/30 rounded">
- <span className="block text-[8px] font-black text-zinc-600">Window bytes</span>
- <span className="text-sm font-black text-zinc-100 tabular-nums">{flowSummary ? formatBytes(flowSummary.bytes) : '---'}</span>
+ <span className="block text-[8px] font-semibold text-zinc-600">Window bytes</span>
+ <span className="text-sm font-semibold text-zinc-100 tabular-nums">{flowSummary ? formatBytes(flowSummary.bytes) : '---'}</span>
  </div>
  <div className="p-3 border border-zinc-900 bg-black/30 rounded">
- <span className="block text-[8px] font-black text-zinc-600">Aggregated flows</span>
- <span className="text-sm font-black text-zinc-100 tabular-nums">{flowSummary?.flows.toLocaleString() || '---'}</span>
+ <span className="block text-[8px] font-semibold text-zinc-600">Aggregated flows</span>
+ <span className="text-sm font-semibold text-zinc-100 tabular-nums">{flowSummary?.flows.toLocaleString() || '---'}</span>
  </div>
  <div className="p-3 border border-zinc-900 bg-black/30 rounded">
- <span className="block text-[8px] font-black text-zinc-600">Latest flow</span>
- <span className="text-[10px] font-black text-zinc-300">{flowSummary?.latest_seen ? formatTime(flowSummary.latest_seen) : flowSummary?.reason || 'No sample'}</span>
+ <span className="block text-[8px] font-semibold text-zinc-600">Latest flow</span>
+ <span className="text-[10px] font-semibold text-zinc-300">{flowSummary?.latest_seen ? formatTime(flowSummary.latest_seen) : flowSummary?.reason || 'No sample'}</span>
  </div>
  </div>
  <div className="border border-zinc-900 bg-black/30 rounded p-3">
- <span className="block text-[8px] font-black text-zinc-600 mb-2">Top destinations</span>
+ <span className="block text-[8px] font-semibold text-zinc-600 mb-2">Top destinations</span>
  <div className="flex flex-wrap gap-1.5">
  {(flowSummary?.top_destinations || []).length === 0 ? (
  <span className="text-[9px] font-bold text-zinc-500">No flow aggregate for this NAS window.</span>
  ) : flowSummary?.top_destinations.map(peer => (
- <span key={peer.ip} className="px-2 py-1 text-[9px] font-bold text-zinc-300 bg-zinc-900/60 border border-zinc-800 rounded-[2px]">
+ <span key={peer.ip} className="px-2 py-1 text-[9px] font-bold text-zinc-300 bg-zinc-900/60 border border-zinc-800 rounded">
  {peer.ip} / {formatBytes(peer.bytes)}
  </span>
  ))}
@@ -1366,9 +1372,9 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <div className="space-y-4">
  <div className="flex items-center justify-between px-1">
  <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Throughput & SLA Analytics</h4>
- <div className="flex items-center gap-2 px-2 py-0.5 bg-emerald-500/5 border border-emerald-500/10 rounded-[2px]">
+ <div className="flex items-center gap-2 px-2 py-0.5 bg-emerald-500/5 border border-emerald-500/10 rounded">
  <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
- <span className="text-[9px] font-black text-emerald-500/80 tracking-tight">Live Telemetry</span>
+ <span className="text-[9px] font-semibold text-emerald-500/80 tracking-tight">Live Telemetry</span>
  </div>
  </div>
  <div className="bg-black/40 border border-zinc-900 p-6 rounded">
@@ -1487,18 +1493,18 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </TabPanel>
  </div>
 
- <div className="h-[52px] bg-[#111113] border-t border-zinc-800 flex items-center justify-between px-5 shrink-0">
+ <div className="h-[52px] bg-zinc-950 border-t border-zinc-800 flex items-center justify-between px-5 shrink-0">
  <div className="flex items-center gap-3">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Sessions: <span className="text-zinc-300 font-black">{liveNas.active_sessions || 0}</span></span>
+ <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Sessions: <span className="text-zinc-300 font-semibold">{liveNas.active_sessions || 0}</span></span>
  <span className="text-zinc-800">|</span>
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">RTT: <span className="text-zinc-300 font-black">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'}</span></span>
+ <span className="text-[10px] font-bold text-zinc-500 tracking-tight">RTT: <span className="text-zinc-300 font-semibold">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'}</span></span>
  <span className="text-zinc-800">|</span>
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↓ <span className="text-emerald-400 font-black">{formatThroughput(trafficIntelligence.ingressBps)}</span></span>
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↑ <span className="text-blue-400 font-black">{formatThroughput(trafficIntelligence.egressBps)}</span></span>
+ <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↓ <span className="text-emerald-400 font-semibold">{formatThroughput(trafficIntelligence.ingressBps)}</span></span>
+ <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↑ <span className="text-blue-400 font-semibold">{formatThroughput(trafficIntelligence.egressBps)}</span></span>
  </div>
  <div className="flex items-center gap-2">
- <div className={cn("w-1.5 h-1.5 rounded-full", liveNas.is_online ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.3)] animate-pulse" : "bg-rose-500")} />
- <span className={cn("text-[10px] font-black tracking-tight", liveNas.is_online ? "text-emerald-500" : "text-rose-500")}>
+ <div className={cn("w-1.5 h-1.5 rounded-full", liveNas.is_online ? "bg-emerald-500" : "bg-rose-500")} />
+ <span className={cn("text-[10px] font-semibold tracking-tight", liveNas.is_online ? "text-emerald-500" : "text-rose-500")}>
  {liveNas.is_online ? "Operational" : "Offline"}
  </span>
  </div>

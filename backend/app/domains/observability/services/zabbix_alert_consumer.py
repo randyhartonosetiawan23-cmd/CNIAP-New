@@ -29,7 +29,7 @@ from app.domains.observability.models.monitoring_model import (
 
 logger = get_logger("observability.zabbix_consumer")
 
-# Zabbix severity mapping (numeric string → AlertSeverity)
+# Zabbix severity mapping (numeric string -> AlertSeverity)
 ZABBIX_SEVERITY_MAP: dict[str, AlertSeverity] = {
     "0": AlertSeverity.INFO,  # Not classified
     "1": AlertSeverity.INFO,  # Information
@@ -43,6 +43,60 @@ ZABBIX_SEVERITY_MAP: dict[str, AlertSeverity] = {
     "high": AlertSeverity.HIGH,
     "critical": AlertSeverity.CRITICAL,
 }
+
+# Reverse map: AlertSeverity -> numeric int (for WebSocket notify)
+SEVERITY_TO_INT: dict[AlertSeverity, int] = {
+    AlertSeverity.INFO: 1,
+    AlertSeverity.WARNING: 2,
+    AlertSeverity.MEDIUM: 3,
+    AlertSeverity.HIGH: 4,
+    AlertSeverity.CRITICAL: 5,
+}
+
+
+def _unwrap_envelope(body: dict) -> tuple[dict, str]:
+    """Unwrap Go Engine envelope format.
+
+    Go Engine wraps all messages in:
+        {"message_id": ..., "source": "go_engine", "destination": "fastapi",
+         "message_type": "ZabbixAlerts", "timestamp": "...", "payload": {...}}
+
+    Also handles bare payloads (no envelope) for backward compatibility.
+
+    Returns:
+        (inner_payload, batch_timestamp)
+    """
+    # Go Engine envelope: actual data is in "payload"
+    if "payload" in body and isinstance(body["payload"], dict):
+        inner = body["payload"]
+        batch_ts = body.get(
+            "timestamp", inner.get("timestamp", datetime.now(UTC).isoformat())
+        )
+        return inner, str(batch_ts)
+
+    # Bare payload (no envelope) — legacy or direct publish
+    return body, body.get("timestamp", datetime.now(UTC).isoformat())
+
+
+def _extract_event_id(alert: dict) -> str:
+    """Extract event ID from alert, accepting both Go and legacy field names.
+
+    Go Engine sends: {"event_id": "12345", ...}
+    Legacy/Zabbix raw: {"eventid": "12345", ...}
+    """
+    return str(alert.get("event_id") or alert.get("eventid") or "")
+
+
+def _extract_hostname(alert: dict) -> str:
+    """Extract hostname from alert, accepting multiple field names."""
+    return str(
+        alert.get("host") or alert.get("hostname") or alert.get("name") or "unknown"
+    )
+
+
+def _extract_description(alert: dict) -> str:
+    """Extract description/trigger name from alert."""
+    return str(alert.get("name") or alert.get("description") or "Zabbix Alert")
 
 
 class ZabbixAlertConsumer:
@@ -131,24 +185,36 @@ class ZabbixAlertConsumer:
     async def _process_message(self, body: bytes) -> None:
         """Process a single Zabbix alert message from Go Engine.
 
-        Go Engine payload format:
+        Go Engine envelope format (published via cniap.direct):
         {
-            "alerts": [
-                {
-                    "eventid": "...", "hostname": "...",
-                    "description": "...", "severity": "4",
-                    "clock": "1709312400", ...
-                }
-            ],
-            "count": 3,
-            "timestamp": "2026-03-01T12:00:00Z"
+            "message_id": "...",
+            "source": "go_engine",
+            "destination": "fastapi",
+            "message_type": "ZabbixAlerts",
+            "timestamp": "2026-07-11T...",
+            "payload": {
+                "alerts": [
+                    {
+                        "event_id": "12345",
+                        "name": "High CPU utilization",
+                        "severity": 4,
+                        "clock": 1709312400,
+                        "host": "NAS-1",
+                        "host_id": "10084",
+                        "acknowledged": false
+                    }
+                ],
+                "timestamp": "2026-07-11T..."
+            }
         }
         """
         try:
-            payload = json.loads(body)
+            raw = json.loads(body)
+
+            # Unwrap envelope (handles both Go-wrapped and bare payloads)
+            payload, batch_ts = _unwrap_envelope(raw)
 
             alerts = payload.get("alerts", [])
-            batch_ts = payload.get("timestamp", datetime.now(UTC).isoformat())
 
             if not alerts:
                 return
@@ -158,7 +224,8 @@ class ZabbixAlertConsumer:
 
             async with get_async_session() as session:
                 for alert in alerts:
-                    event_id = str(alert.get("eventid", ""))
+                    # Accept both "event_id" (Go) and "eventid" (legacy)
+                    event_id = _extract_event_id(alert)
                     if not event_id:
                         skipped += 1
                         continue
@@ -186,14 +253,14 @@ class ZabbixAlertConsumer:
                         skipped += 1
                         continue
 
-                    # Map severity
+                    # Map severity (accepts both int and string)
                     raw_severity = str(alert.get("severity", "0"))
                     severity = ZABBIX_SEVERITY_MAP.get(
                         raw_severity,
                         AlertSeverity.INFO,
                     )
 
-                    # Parse timestamp
+                    # Parse timestamp (Go sends int epoch, legacy may send string)
                     clock = alert.get("clock", "")
                     try:
                         ts = (
@@ -204,8 +271,8 @@ class ZabbixAlertConsumer:
                     except (ValueError, TypeError):
                         ts = datetime.now(UTC)
 
-                    hostname = alert.get("hostname", alert.get("host", "unknown"))
-                    description = alert.get("description", alert.get("name", ""))
+                    hostname = _extract_hostname(alert)
+                    description = _extract_description(alert)
 
                     record = MonitoringAlert(
                         source=AlertSource.ZABBIX,
@@ -224,14 +291,16 @@ class ZabbixAlertConsumer:
                     persisted += 1
 
                     # Push real-time notification to WS clients
+                    # notify_zabbix_problem expects severity: int, not enum value
+                    severity_int = SEVERITY_TO_INT.get(severity, 1)
                     await notify_zabbix_problem(
                         problem_id=event_id,
                         host=hostname,
                         trigger=description[:200] if description else "Zabbix Alert",
-                        severity=severity.value,
+                        severity=severity_int,
                     )
 
-                    # [NEW] Forward to Correlation Engine for reactive remediation
+                    # Forward to Correlation Engine for reactive remediation
                     try:
                         from app.domains.observability.services.correlation_service import (
                             EventSource,
@@ -243,7 +312,7 @@ class ZabbixAlertConsumer:
                             id=event_id,
                             source=EventSource.ZABBIX,
                             timestamp=ts,
-                            event_type="generic_alert",  # Will be refined by mapper
+                            event_type="generic_alert",
                             severity=int(raw_severity) if raw_severity.isdigit() else 0,
                             host=hostname,
                             host_ip=alert.get("ip"),
@@ -251,7 +320,7 @@ class ZabbixAlertConsumer:
                             metadata=alert,
                         )
                         await correlation_service.ingest_event(raw_event)
-                        # Optionally trigger correlation immediately for high severity
+                        # Trigger correlation immediately for high severity
                         if (int(raw_severity) if raw_severity.isdigit() else 0) >= 4:
                             await correlation_service.correlate_events()
 

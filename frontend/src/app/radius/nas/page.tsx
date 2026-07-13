@@ -1,3 +1,9 @@
+// [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Reduced decorative filter toolbar glass treatment for the NAS design baseline.
+// REASON  : The NAS page is becoming the reference layout; the toolbar should read as a structural control strip, not a glass overlay.
+// IMPACT  : NAS inventory toolbar surface only.
+// REF     : NAS-UI-BASELINE-2026-07-12
+
 // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Added query parameter synchronization to sync global search queries.
 // REASON  : User requirement to filter NAS table when redirected from the global search.
@@ -895,7 +901,7 @@ export default function NasPage() {
  REASON : Toolbar was invisible against bg-[#111113] background. User reported search area not visible.
  IMPACT : NAS table toolbar aesthetics and usability.
  REF : NAS-TOOLBAR-VISIBILITY */}
- <div className="flex flex-col gap-3 border-b border-zinc-800 bg-zinc-950/95 px-3 py-2.5 backdrop-blur-sm sm:flex-row sm:items-center">
+ <div className="flex flex-col gap-3 border-b border-zinc-800 bg-zinc-950 px-3 py-2.5 sm:flex-row sm:items-center">
  <div className="hidden w-44 shrink-0 flex-col lg:flex">
  <span className="text-[10px] font-bold tracking-[0.08em] text-zinc-500">Registry controls</span>
  <span className="text-[10px] text-zinc-600 tabular-nums">{filteredNasList.length}/{nasList.length} devices visible</span>

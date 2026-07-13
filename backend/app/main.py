@@ -569,6 +569,15 @@ app.include_router(
     tags=["Captive Portal"],
 )
 
+# [2026-07-11] Mount integrations webhook receiver (Zabbix, Slack, RADIUS)
+from app.integrations.router import router as integrations_router
+
+app.include_router(
+    integrations_router,
+    prefix=settings.API_V1_STR,
+    tags=["Integrations"],
+)
+
 
 # ==============================================================================
 # 6. SYSTEM ENDPOINTS

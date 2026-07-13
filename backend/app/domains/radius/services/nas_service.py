@@ -2016,7 +2016,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 "community": raw_community,
                 "snmp_version": snmp_ver,
                 "groups": ["NAS", nas.type_.value if nas.type_ else "Other"],
-                "templates": ["Template Net Network Generic Device SNMP"],
+                "templates": ["Network Generic Device by SNMP"],
             }
             if snmp_ver == "v3":
                 host_spec.update(
