@@ -27,7 +27,7 @@ from typing import Any, Optional
 
 import structlog
 from pydantic import SecretStr
-from sqlalchemy import and_, func, select, text, update
+from sqlalchemy import and_, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete
 
@@ -89,6 +89,33 @@ STALE_THRESHOLDS: dict[str, int] = {
 DEFAULT_SLA_TARGET_PCT: float = 99.9
 
 
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Clip outage intervals to the requested SLA period and query time.
+# REASON  : SLA downtime must not include seconds outside the reporting window,
+#           and active incidents must count through the end of the window.
+# IMPACT  : NAS SLA response calculations only; no persistence or API schema change.
+# REF     : Phase 5 — Outage/SLA validation
+def _clip_incident_interval(incident: Any, since: datetime, now: datetime) -> int:
+    """Return incident seconds that overlap the inclusive SLA calculation window."""
+    opened_at = incident.opened_at
+    closed_at = incident.closed_at or now
+
+    if opened_at.tzinfo is None:
+        opened_at = opened_at.replace(tzinfo=UTC)
+    if closed_at.tzinfo is None:
+        closed_at = closed_at.replace(tzinfo=UTC)
+    if since.tzinfo is None:
+        since = since.replace(tzinfo=UTC)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=UTC)
+
+    overlap_start = max(opened_at, since)
+    overlap_end = min(closed_at, now)
+    if overlap_end <= overlap_start:
+        return 0
+    return int((overlap_end - overlap_start).total_seconds())
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # HELPERS
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -138,7 +165,9 @@ def _derive_channel_state(
     if last_seen_str:
         try:
             last_seen = datetime.fromisoformat(last_seen_str.replace("Z", "+00:00"))
-        except (ValueError, TypeError):
+        except Exception as exc:
+            if not isinstance(exc, (ValueError, TypeError)):
+                raise
             last_seen = None
 
     if not is_online:
@@ -189,7 +218,9 @@ class TransitionDetector:
             elif isinstance(raw_data, str):
                 try:
                     raw_dict = json.loads(raw_data)
-                except (json.JSONDecodeError, TypeError):
+                except Exception as exc:
+                    if not isinstance(exc, (json.JSONDecodeError, TypeError)):
+                        raise
                     raw_dict = None
 
         new_state, reason, confidence = _derive_channel_state(raw_dict, signal)
@@ -975,9 +1006,20 @@ class SlaCalculator:
         result = await session.execute(
             select(NasOutageIncident).where(
                 NasOutageIncident.nas_id == nas_id,
-                NasOutageIncident.status == OutageStatus.CLOSED,
+                NasOutageIncident.status.in_(
+                    [
+                        OutageStatus.CLOSED,
+                        OutageStatus.OPEN,
+                        OutageStatus.ACKNOWLEDGED,
+                        OutageStatus.MAINTENANCE,
+                    ],
+                ),
                 NasOutageIncident.severity == OutageSeverity.CRITICAL,
-                NasOutageIncident.closed_at >= since,
+                NasOutageIncident.opened_at <= now,
+                or_(
+                    NasOutageIncident.closed_at.is_(None),
+                    NasOutageIncident.closed_at >= since,
+                ),
             ),
         )
         incidents = result.scalars().all()
@@ -989,11 +1031,10 @@ class SlaCalculator:
                 else incident.duration_seconds
             )
 
-        # Sum downtime. Prefer explicit SLA impact seconds so maintenance/future
-        # policy adjustments can be reflected without altering raw duration.
+        # Sum only the incident interval that overlaps this SLA period. Active
+        # incidents are clipped at `now`, so the current outage affects uptime.
         total_downtime = sum(
-            _sla_duration_seconds(inc) or 0
-            for inc in incidents
+            _clip_incident_interval(incident, since, now) for incident in incidents
         )
 
         # Count only device-level outages for availability SLA.
@@ -1001,7 +1042,12 @@ class SlaCalculator:
 
         # Compute MTTR (mean time to repair = average duration of resolved device outages)
         mttr: float | None = None
-        resolved = [inc for inc in incidents if _sla_duration_seconds(inc) is not None]
+        resolved = [
+            inc
+            for inc in incidents
+            if inc.status == OutageStatus.CLOSED
+            and _sla_duration_seconds(inc) is not None
+        ]
         if resolved:
             mttr = sum(_sla_duration_seconds(inc) or 0 for inc in resolved) / len(
                 resolved,
@@ -1009,13 +1055,17 @@ class SlaCalculator:
 
         # Compute MTBF (mean time between failures)
         mtbf: Optional[float] = None
-        if outage_count > 1:
-            sorted_incidents = sorted(incidents, key=lambda x: x.opened_at)
+        resolved_incidents = [
+            inc
+            for inc in incidents
+            if inc.status == OutageStatus.CLOSED and inc.closed_at is not None
+        ]
+        if len(resolved_incidents) > 1:
+            sorted_incidents = sorted(resolved_incidents, key=lambda x: x.opened_at)
             gaps: list[float] = []
             for i in range(1, len(sorted_incidents)):
                 gap = (
                     sorted_incidents[i].opened_at - sorted_incidents[i - 1].closed_at
-                    or sorted_incidents[i - 1].opened_at
                 ).total_seconds()
                 if gap > 0:
                     gaps.append(gap)

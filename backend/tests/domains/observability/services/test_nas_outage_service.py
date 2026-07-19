@@ -12,15 +12,14 @@ from __future__ import annotations
 
 import hashlib
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from types import SimpleNamespace
 from unittest import mock
 
 import pytest
 
 from app.domains.observability.models.nas_outage_model import (
-    NasOutageIncident,
-    OutageStatus,
     OutageSeverity,
+    OutageStatus,
     TelemetryChannelState,
 )
 from app.domains.observability.services.nas_outage_service import (
@@ -28,6 +27,7 @@ from app.domains.observability.services.nas_outage_service import (
     DetectedTransition,
     NasOutageService,
     SlaCalculator,
+    _clip_incident_interval,
     _compute_fingerprint,
     _derive_channel_state,
     REDIS_CHANNEL_PATTERN,
@@ -120,7 +120,7 @@ class TestDeriveChannelState:
 
     def test_empty_dict_returns_unknown(self):
         """Empty dict has no is_online, no last_seen -> unknown."""
-        state, reason, confidence = _derive_channel_state({}, "icmp")
+        state, reason, _confidence = _derive_channel_state({}, "icmp")
         # No is_online, no last_seen -> UNKNOWN
         assert state == TelemetryChannelState.UNKNOWN
         assert reason == "never_seen"
@@ -128,7 +128,7 @@ class TestDeriveChannelState:
     def test_explicit_state_preferred(self):
         """If Redis already has a computed state, prefer it."""
         raw = {"state": "degraded", "is_online": True}
-        state, reason, confidence = _derive_channel_state(raw, "icmp")
+        state, _reason, confidence = _derive_channel_state(raw, "icmp")
         assert state == TelemetryChannelState.DEGRADED
         assert confidence == 0.9
 
@@ -422,9 +422,14 @@ class TestAllHealthy:
         }
         assert svc._all_healthy(states) is False
 
-    def test_empty_states_returns_true(self):
+    # [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Align empty-state regression expectation with connectivity-only closure policy.
+    # REASON  : Missing ICMP/SNMP evidence must not close an active outage.
+    # IMPACT  : NAS outage test coverage only; production behavior already enforces this policy.
+    # REF     : Phase 5 — Outage/SLA validation
+    def test_empty_states_are_not_healthy(self):
         svc = NasOutageService()
-        assert svc._all_healthy({}) is True
+        assert svc._all_healthy({}) is False
 
     def test_degraded_is_not_healthy(self):
         svc = NasOutageService()
@@ -463,6 +468,74 @@ class TestSlaCalculatorUnit:
         assert hasattr(nas_outage_service, "incident_manager")
         assert hasattr(nas_outage_service, "sla_calculator")
         assert hasattr(nas_outage_service, "impact_mapper")
+
+    # [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Add regression coverage for SLA interval clipping and active incidents.
+    # REASON  : SLA periods must count only outage seconds inside the requested window,
+    #           including an outage that is still open at query time.
+    # IMPACT  : SLA calculation contract tests; no schema change.
+    # REF     : Phase 5 — Outage/SLA validation
+    def test_clip_incident_interval_to_period(self):
+        since = datetime(2026, 7, 19, 10, 0, tzinfo=UTC)
+        now = datetime(2026, 7, 19, 12, 0, tzinfo=UTC)
+
+        incident = SimpleNamespace(
+            opened_at=datetime(2026, 7, 19, 9, 30, tzinfo=UTC),
+            closed_at=datetime(2026, 7, 19, 10, 30, tzinfo=UTC),
+        )
+        assert _clip_incident_interval(incident, since, now) == 1800
+
+    def test_clip_open_incident_until_period_end(self):
+        since = datetime(2026, 7, 19, 10, 0, tzinfo=UTC)
+        now = datetime(2026, 7, 19, 12, 0, tzinfo=UTC)
+
+        incident = SimpleNamespace(
+            opened_at=datetime(2026, 7, 19, 11, 30, tzinfo=UTC),
+            closed_at=None,
+        )
+        assert _clip_incident_interval(incident, since, now) == 1800
+
+    def test_clip_incident_outside_period_to_zero(self):
+        since = datetime(2026, 7, 19, 10, 0, tzinfo=UTC)
+        now = datetime(2026, 7, 19, 12, 0, tzinfo=UTC)
+
+        incident = SimpleNamespace(
+            opened_at=datetime(2026, 7, 19, 8, 0, tzinfo=UTC),
+            closed_at=datetime(2026, 7, 19, 9, 0, tzinfo=UTC),
+        )
+        assert _clip_incident_interval(incident, since, now) == 0
+
+    @pytest.mark.asyncio
+    async def test_compute_period_counts_open_critical_incident(self):
+        since = datetime(2026, 7, 19, 10, 0, tzinfo=UTC)
+        now = datetime(2026, 7, 19, 12, 0, tzinfo=UTC)
+        incident = SimpleNamespace(
+            opened_at=datetime(2026, 7, 19, 11, 30, tzinfo=UTC),
+            closed_at=None,
+            status=OutageStatus.OPEN,
+            severity=OutageSeverity.CRITICAL,
+            sla_impact_seconds=None,
+            duration_seconds=None,
+        )
+        result = SimpleNamespace(
+            scalars=lambda: SimpleNamespace(all=lambda: [incident]),
+        )
+        session = mock.AsyncMock()
+        session.execute.return_value = result
+
+        summary = await SlaCalculator()._compute_period(
+            1,
+            since,
+            now,
+            "2h",
+            2,
+            99.9,
+            session,
+        )
+
+        assert summary.total_downtime_seconds == 1800
+        assert summary.outage_count == 1
+        assert summary.uptime_percentage == 75.0
 
 
 # ==============================================================================
