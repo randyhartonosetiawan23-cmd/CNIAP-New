@@ -320,6 +320,78 @@ export function matchQuery(nas: NasRow, siteName: string | null, query: string) 
  return haystack.includes(query.toLowerCase());
 }
 
+// [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Unify legacy WAN interface names with editable interface role tags and define perspective-safe direction labels.
+// REASON  : WAN tag edits did not affect traffic scoping, while ingress/egress labels were ambiguous on LAN-facing interfaces.
+// IMPACT  : NAS inventory and detail traffic aggregation semantics.
+// REF     : NAS-TRAFFIC-DIRECTION-AUDIT-2026-07-16
+function isRecord(value: unknown): value is Record<string, unknown> {
+ return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function getWanInterfaceNames(interfaceInfo: unknown): string[] {
+ if (!isRecord(interfaceInfo)) return [];
+
+ const wanNames = new Set<string>();
+ if (Array.isArray(interfaceInfo.wan_interfaces)) {
+ interfaceInfo.wan_interfaces.forEach((name) => {
+ if (typeof name === 'string' && name.length > 0) wanNames.add(name);
+ });
+ }
+
+ if (isRecord(interfaceInfo.interface_tags)) {
+ Object.entries(interfaceInfo.interface_tags).forEach(([name, tags]) => {
+ if (Array.isArray(tags) && tags.some((tag) => tag === 'WAN')) {
+ wanNames.add(name);
+ }
+ });
+ }
+
+ return Array.from(wanNames);
+}
+
+export function toggleInterfaceTag(
+ interfaceInfo: Record<string, unknown>,
+ interfaceName: string,
+ tag: string,
+): Record<string, unknown> {
+ const rawTagRegistry = isRecord(interfaceInfo.interface_tags)
+ ? interfaceInfo.interface_tags
+ : {};
+ const configuredWanNames = getWanInterfaceNames(interfaceInfo);
+ const rawCurrentTags = rawTagRegistry[interfaceName];
+ const currentTags = Array.isArray(rawCurrentTags)
+ ? rawCurrentTags.filter((value): value is string => typeof value === 'string')
+ : deriveInterfaceTags(interfaceName, configuredWanNames.includes(interfaceName));
+ const nextTags = currentTags.includes(tag)
+ ? currentTags.filter((value) => value !== tag)
+ : [...currentTags, tag];
+ const nextWanNames = new Set(configuredWanNames);
+
+ if (tag === 'WAN') {
+ if (nextTags.includes('WAN')) nextWanNames.add(interfaceName);
+ else nextWanNames.delete(interfaceName);
+ }
+
+ return {
+ ...interfaceInfo,
+ interface_tags: {
+ ...rawTagRegistry,
+ [interfaceName]: nextTags,
+ },
+ wan_interfaces: Array.from(nextWanNames),
+ };
+}
+
+export function getTrafficDirectionLabels(isWan: boolean): {
+ received: string;
+ transmitted: string;
+} {
+ return isWan
+ ? { received: 'Download (Rx)', transmitted: 'Upload (Tx)' }
+ : { received: 'Received (Rx)', transmitted: 'Transmitted (Tx)' };
+}
+
 /**
  * [2026-05-16] Antigravity
  * Detect interface roles based on naming conventions and metadata (Intelligent Tagging)

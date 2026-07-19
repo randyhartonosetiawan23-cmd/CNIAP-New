@@ -1,3 +1,9 @@
+// [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Scope NAS traffic by effective WAN tags and label SNMP directions as Rx/Tx or WAN download/upload.
+// REASON  : Ingress/egress was interpreted as subscriber direction even when the observation point was LAN-facing.
+// IMPACT  : NAS inventory traffic column semantics.
+// REF     : NAS-TRAFFIC-DIRECTION-AUDIT-2026-07-16
+
 // [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE : Replaced loose NAS SLA table types with explicit response/period contracts.
 // REASON : Preserve per-row SLA rendering while satisfying zero-warning TypeScript/ESLint standards.
@@ -67,7 +73,9 @@ import type { NasSlaPeriodSummary, NasSlaResponse } from '@/types';
 import type { NasRow } from '../nas-inventory.types';
 import {
  formatUptime,
- deriveSlaBadge
+ deriveSlaBadge,
+ getTrafficDirectionLabels,
+ getWanInterfaceNames,
 } from './nas-inventory.utils';
 
 // [2026-05-19] engineer@sistem.id
@@ -197,10 +205,7 @@ export function NasTable({
  const rowTrafficById = useMemo(() => {
  const values = new Map<number, { ingress: number; egress: number; wanAggregated: boolean }>();
  data.forEach((n) => {
- const interfaceInfo = n.interface_info as Record<string, unknown> | undefined;
- const wanList = Array.isArray(interfaceInfo?.wan_interfaces)
- ? (interfaceInfo.wan_interfaces as string[])
- : [];
+ const wanList = getWanInterfaceNames(n.interface_info);
  let ingress = n.traffic_in_bps || 0;
  let egress = n.traffic_out_bps || 0;
  let wanAggregated = false;
@@ -559,7 +564,7 @@ export function NasTable({
  }
  },
  {
- header: 'Traffic (Ingress / Egress)',
+ header: 'Traffic (Rx / Tx)',
  accessorKey: 'traffic_in_bps',
  sortable: true,
  align: 'center',
@@ -577,6 +582,7 @@ export function NasTable({
  const rxBps = traffic.ingress;
  const txBps = traffic.egress;
  const isWanAggregated = traffic.wanAggregated;
+ const directionLabels = getTrafficDirectionLabels(isWanAggregated);
 
  return (
  <div className="flex items-center gap-2 tabular-nums text-[11px] font-semibold justify-center">
@@ -587,11 +593,11 @@ export function NasTable({
  )}
  <div className="flex items-center gap-3">
  <div className="flex flex-col items-end">
- <span className="text-zinc-300 text-[8px] font-semibold tracking-tight opacity-50">Ingress</span>
+ <span className="text-zinc-300 text-[8px] font-semibold tracking-tight opacity-50">{directionLabels.received}</span>
  <span className={cn("leading-none whitespace-nowrap", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>{formatBandwidth(rxBps)}</span>
  </div>
  <div className="flex flex-col items-end">
- <span className="text-zinc-300 text-[8px] font-semibold tracking-tight opacity-50">Egress</span>
+ <span className="text-zinc-300 text-[8px] font-semibold tracking-tight opacity-50">{directionLabels.transmitted}</span>
  <span className={cn("leading-none whitespace-nowrap", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>{formatBandwidth(txBps)}</span>
  </div>
  </div>

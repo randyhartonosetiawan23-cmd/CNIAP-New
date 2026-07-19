@@ -281,6 +281,7 @@ import app.tasks.automation_tasks  # noqa: E402 # Backup, compliance
 import app.tasks.dns_aggregation  # noqa: E402 # DNS hourly rollup
 import app.tasks.generation  # noqa: E402 # Voucher generation
 import app.tasks.maintenance_tasks  # noqa: E402 # DB cleanup, session pruning
+import app.tasks.nas_interface_audit  # noqa: E402 # Durable NAS interface monthly audit
 import app.tasks.metrics_aggregation  # noqa: E402 # Metrics rollup
 import app.tasks.ml_training  # noqa: E402 # ML nightly training (LSTM/IF)
 import app.tasks.notifications  # noqa: E402 # Email, push, webhook

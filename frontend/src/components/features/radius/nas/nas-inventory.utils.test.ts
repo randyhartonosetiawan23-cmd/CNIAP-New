@@ -9,8 +9,11 @@ import type { NasRow, NasInventoryFilters } from '../nas-inventory.types';
 import {
  deriveAuthBucket,
  derivePollingBucket,
+ getTrafficDirectionLabels,
+ getWanInterfaceNames,
  matchesNasInventoryFilters,
  normalizeNasInventoryFilters,
+ toggleInterfaceTag,
 } from './nas-inventory.utils';
 
 const NOW = '2026-05-31T12:00:00.000Z';
@@ -192,6 +195,53 @@ describe('NAS inventory filter normalization', () => {
  latencyBuckets: [],
  trafficBuckets: [],
  lastSeenBuckets: [],
+ });
+ });
+});
+
+
+// [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Cover WAN metadata synchronization and unambiguous interface direction labels.
+// REASON  : WAN badges were stored separately from the aggregation scope, while ingress/egress labels were misread as subscriber direction.
+// IMPACT  : NAS inventory and detail traffic semantics.
+// REF     : NAS-TRAFFIC-DIRECTION-AUDIT-2026-07-16
+
+describe('NAS interface traffic semantics', () => {
+ it('combines legacy WAN names with interfaces tagged as WAN', () => {
+ expect(
+ getWanInterfaceNames({
+ wan_interfaces: ['ether1'],
+ interface_tags: {
+ ether1: ['WAN'],
+ ether2: ['SFP', 'WAN'],
+ ether3: ['Local/LAN'],
+ },
+ }),
+ ).toEqual(['ether1', 'ether2']);
+ });
+
+ it('keeps WAN tags and the legacy WAN scope synchronized', () => {
+ const enabled = toggleInterfaceTag(
+ { interface_tags: { ether9: ['Local/LAN'] }, wan_interfaces: [] },
+ 'ether9',
+ 'WAN',
+ );
+ expect(enabled.interface_tags).toMatchObject({ ether9: ['Local/LAN', 'WAN'] });
+ expect(enabled.wan_interfaces).toEqual(['ether9']);
+
+ const disabled = toggleInterfaceTag(enabled, 'ether9', 'WAN');
+ expect(disabled.interface_tags).toMatchObject({ ether9: ['Local/LAN'] });
+ expect(disabled.wan_interfaces).toEqual([]);
+ });
+
+ it('uses subscriber direction only for WAN interfaces', () => {
+ expect(getTrafficDirectionLabels(true)).toEqual({
+ received: 'Download (Rx)',
+ transmitted: 'Upload (Tx)',
+ });
+ expect(getTrafficDirectionLabels(false)).toEqual({
+ received: 'Received (Rx)',
+ transmitted: 'Transmitted (Tx)',
  });
  });
 });

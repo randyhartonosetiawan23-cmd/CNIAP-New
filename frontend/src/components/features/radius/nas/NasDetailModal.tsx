@@ -63,7 +63,7 @@ import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { NasDnsForensics } from './NasDnsForensics';
 import { type NasRow } from '../nas-inventory.types';
-import { discoverNasInterfaces, exportNasPortAnalytics } from '@/services/radius-api';
+import { discoverNasInterfaces } from '@/services/radius-api';
 import { getZabbixHost, type ZabbixHost } from '@/services/zabbix-api';
 import type { Nas, NasTelemetryChannel } from '@/types';
 import { NasOperationalEvents } from './NasOperationalEvents';
@@ -79,10 +79,13 @@ import {
 import {
  formatThroughput,
  deriveInterfaceTags,
+ getTrafficDirectionLabels,
+ getWanInterfaceNames,
+ toggleInterfaceTag,
 } from './nas-inventory.utils';
 import { formatTime } from '@/lib/formatters';
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
-import { useNasAnalytics, useNasFlowSummary, useNasPortStats, useNasPortAnalytics, useCoAMetrics } from '@/hooks/useRadiusData';
+import { useNasAnalytics, useNasFlowSummary, useNasPortStats, useNasPortMonthlyStats, useCoAMetrics } from '@/hooks/useRadiusData';
 import { TrafficTrendChart } from '@/components/widgets/analytics/TrafficTrendChart';
 import { useToast } from '@/context/ToastContext';
 
@@ -205,6 +208,11 @@ type TrafficIntelligenceDisplay = {
  egressLabel: string;
 };
 
+// [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Scope traffic cards by effective WAN tags and present interface directions from the observation point.
+// REASON  : Device ingress/egress was mistaken for subscriber download/upload and all-interface sums double-count routed paths.
+// IMPACT  : NAS detail traffic cards, interface summary, monthly ledger, and CSV labels.
+// REF     : NAS-TRAFFIC-DIRECTION-AUDIT-2026-07-16
 export function deriveTrafficIntelligenceDisplay(nas: Nas | null): TrafficIntelligenceDisplay {
  if (!nas) {
  return {
@@ -212,32 +220,32 @@ export function deriveTrafficIntelligenceDisplay(nas: Nas | null): TrafficIntell
  egressBps: 0,
  sourceLabel: 'No data',
  sourceDetail: 'No NAS payload available.',
- ingressLabel: 'Ingress (Rx)',
- egressLabel: 'Egress (Tx)',
+ ingressLabel: getTrafficDirectionLabels(false).received,
+ egressLabel: getTrafficDirectionLabels(false).transmitted,
  };
  }
 
  const interfaces = Array.isArray(nas.interfaces) ? nas.interfaces : [];
  const hasInterfaceSamples = interfaces.length > 0;
  const interfaceInfo = (nas.interface_info as Record<string, unknown>) || {};
- const wanInterfaces = Array.isArray(interfaceInfo.wan_interfaces) ? interfaceInfo.wan_interfaces as string[] : [];
- const scopedInterfaces = wanInterfaces.length > 0
- ? interfaces.filter((iface) => wanInterfaces.includes(iface.name))
- : interfaces;
- const hasWanScope = wanInterfaces.length > 0 && scopedInterfaces.length > 0;
+ const wanInterfaces = getWanInterfaceNames(interfaceInfo);
+ const matchedWanInterfaces = interfaces.filter((iface) => wanInterfaces.includes(iface.name));
+ const hasWanScope = wanInterfaces.length > 0 && matchedWanInterfaces.length > 0;
+ const scopedInterfaces = hasWanScope ? matchedWanInterfaces : interfaces;
+ const directionLabels = getTrafficDirectionLabels(hasWanScope);
  const interfaceIn = scopedInterfaces.reduce((acc, iface) => acc + Number(iface?.traffic_in_bps || 0), 0);
  const interfaceOut = scopedInterfaces.reduce((acc, iface) => acc + Number(iface?.traffic_out_bps || 0), 0);
 
- if (hasInterfaceSamples && (interfaceIn > 0 || interfaceOut > 0)) {
+ if (hasInterfaceSamples) {
  return {
  ingressBps: interfaceIn,
  egressBps: interfaceOut,
- sourceLabel: hasWanScope ? 'SNMP WAN aggregate' : 'SNMP interface aggregate',
+ sourceLabel: hasWanScope ? 'SNMP WAN aggregate' : 'All-interface I/O sum',
  sourceDetail: hasWanScope
- ? `${scopedInterfaces.length} WAN interfaces sampled · Ingress=Down / Egress=Up`
- : `${scopedInterfaces.length} interfaces sampled · device-centric Rx/Tx, not Internet Down/Up`,
- ingressLabel: hasWanScope ? 'Ingress (Down)' : 'Ingress (Rx)',
- egressLabel: hasWanScope ? 'Egress (Up)' : 'Egress (Tx)',
+ ? `${scopedInterfaces.length} tagged WAN interfaces · Rx=Download / Tx=Upload`
+ : `${scopedInterfaces.length} interfaces · device-centric Rx/Tx; mirrored routed, bridge, and VLAN traffic may be counted more than once`,
+ ingressLabel: directionLabels.received,
+ egressLabel: directionLabels.transmitted,
  };
  }
 
@@ -246,8 +254,8 @@ export function deriveTrafficIntelligenceDisplay(nas: Nas | null): TrafficIntell
  egressBps: Number(nas.traffic_out_bps || 0),
  sourceLabel: 'Flow snapshot',
  sourceDetail: 'Redis flow hash fallback · device-centric direction',
- ingressLabel: 'Ingress (Rx)',
- egressLabel: 'Egress (Tx)',
+ ingressLabel: getTrafficDirectionLabels(false).received,
+ egressLabel: getTrafficDirectionLabels(false).transmitted,
  };
 }
 
@@ -261,8 +269,20 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  // IMPACT : NAS detail analytics, flow summary, and bandwidth query refresh behavior.
  // REF : NAS-RUST-SNMP-STABILITY
  const refreshIntervalMs = React.useMemo(() => Number(refreshMode) * 1000, [refreshMode]);
- const [selectedLedgerIface, setSelectedLedgerIface] = React.useState<string>('all');
- const [localInterfaceInfo, setLocalInterfaceInfo] = React.useState<Record<string, unknown>>(() => (nas?.interface_info || {}) as Record<string, unknown>);
+ const [selectedLedgerIface, setSelectedLedgerIface] = React.useState<string>('');
+ const [localInterfaceInfoState, setLocalInterfaceInfoState] = React.useState<{
+ nasId: number | null;
+ value: Record<string, unknown>;
+ }>(() => ({ nasId: nas?.id ?? null, value: (nas?.interface_info || {}) as Record<string, unknown> }));
+ const localInterfaceInfo = React.useMemo(
+ () => localInterfaceInfoState.nasId === nas?.id
+ ? localInterfaceInfoState.value
+ : (nas?.interface_info || {}) as Record<string, unknown>,
+ [localInterfaceInfoState, nas?.id, nas?.interface_info],
+ );
+ const setLocalInterfaceInfo = React.useCallback((value: Record<string, unknown>) => {
+ setLocalInterfaceInfoState({ nasId: nas?.id ?? null, value });
+ }, [nas?.id]);
  const [nasDetailState, setNasDetailState] = React.useState<{ nasId: number | null; nas: NasRow | null }>({ nasId: nas?.id ?? null, nas });
  const [zabbixHostState, setZabbixHostState] = React.useState<{ hostId: string | null; host: ZabbixHost | null }>({ hostId: nas?.zabbix_host_id?.trim() ?? null, host: null });
 
@@ -280,6 +300,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  .then((freshNas) => {
  if (!cancelled) {
  setNasDetailState({ nasId: currentNasId, nas: freshNas as NasRow });
+ setLocalInterfaceInfo((freshNas.interface_info || {}) as Record<string, unknown>);
  }
  })
  .catch(() => {
@@ -289,7 +310,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  return () => {
  cancelled = true;
  };
- }, [nas?.id]);
+ }, [nas?.id, setLocalInterfaceInfo]);
 
  const detailedNas = nasDetailState.nasId === nas?.id ? nasDetailState.nas : null;
  const liveNas = React.useMemo(() => {
@@ -330,7 +351,6 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const zabbixIntegration = React.useMemo(() => deriveZabbixIntegrationDisplay(liveNas?.zabbix_host_id, zabbixHost), [liveNas?.zabbix_host_id, zabbixHost]);
  const trafficIntelligence = React.useMemo(() => deriveTrafficIntelligenceDisplay(liveNas), [liveNas]);
 
- const historyRefreshIntervalMs = React.useMemo(() => Math.max(refreshIntervalMs, 15 * 60 * 1000), [refreshIntervalMs]);
  const [selectedLedgerYear, setSelectedLedgerYear] = React.useState<string>(new Date().getFullYear().toString());
 
 
@@ -348,27 +368,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  // IMPACT : NasDetailModal.tsx interface tags update
  const info = (liveNas.interface_info as Record<string, unknown>) || {};
  const previousInfo = info;
- const tagsRegistry = (info.interface_tags as Record<string, string[]>) || {};
- 
- // If interface not in registry yet, initialize it with current derived tags
- let currentTags = tagsRegistry[ifaceName];
- if (!currentTags) {
- // Check if it was in the old wan_interfaces list
- const oldWan = Array.isArray(info.wan_interfaces) ? info.wan_interfaces : [];
- currentTags = deriveInterfaceTags(ifaceName, oldWan.includes(ifaceName));
- }
-
- const newTags = currentTags.includes(tag)
- ? currentTags.filter(t => t !== tag)
- : [...currentTags, tag];
-
- const finalInfo = {
- ...info,
- interface_tags: {
- ...tagsRegistry,
- [ifaceName]: newTags
- }
- };
+ const finalInfo = toggleInterfaceTag(info, ifaceName, tag);
 
  setLocalInterfaceInfo(finalInfo);
 
@@ -384,7 +384,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  error instanceof Error ? error.message : 'NAS interface metadata could not be saved.',
  );
  });
- }, [liveNas, showError]);
+ }, [liveNas, setLocalInterfaceInfo, showError]);
 
  const { data: analytics } = useNasAnalytics(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, refreshIntervalMs);
  const { data: flowSummary } = useNasFlowSummary(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 24, refreshIntervalMs);
@@ -499,15 +499,20 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const freshPorts = sortedInterfaces.filter((iface) => iface.sample_state === 'fresh').length;
  const stalePorts = sortedInterfaces.filter((iface) => iface.sample_state === 'stale').length;
  const noSamplePorts = sortedInterfaces.filter((iface) => iface.sample_state === 'no_sample').length;
- const totalBps = sortedInterfaces.reduce((acc, iface) => acc + (iface.traffic_in_bps || 0) + (iface.traffic_out_bps || 0), 0);
+ const configuredWanNames = getWanInterfaceNames(liveNas?.interface_info);
+ const throughputInterfaces = configuredWanNames.length > 0
+ ? sortedInterfaces.filter((iface) => configuredWanNames.includes(iface.name))
+ : sortedInterfaces;
+ const totalBps = throughputInterfaces.reduce((acc, iface) => acc + (iface.traffic_in_bps || 0) + (iface.traffic_out_bps || 0), 0);
+ const throughputScope = configuredWanNames.length > 0 ? 'wan' : 'all-interfaces';
  const totalFaults = sortedInterfaces.reduce((acc, iface) => acc + (iface.errors_in || 0) + (iface.errors_out || 0) + (iface.discards_in || 0) + (iface.discards_out || 0), 0);
  const latestObservedAt = sortedInterfaces
  .map((iface) => iface.observed_at)
  .filter((value): value is string => Boolean(value))
  .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] || null;
 
- return { totalPorts, freshPorts, stalePorts, noSamplePorts, totalBps, totalFaults, latestObservedAt };
- }, [sortedInterfaces]);
+ return { totalPorts, freshPorts, stalePorts, noSamplePorts, totalBps, throughputScope, totalFaults, latestObservedAt };
+ }, [liveNas?.interface_info, sortedInterfaces]);
 
  const ledgerInterfaceOptions = React.useMemo(
  () => sortedInterfaces.filter((iface) => iface.index > 0),
@@ -516,14 +521,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
  const resolvedSelectedLedgerIface = React.useMemo(() => {
  if (ledgerInterfaceOptions.length === 0) {
- return 'all';
+ return '';
  }
 
- if (
- selectedLedgerIface === 'all' ||
- !ledgerInterfaceOptions.some((iface) => iface.name === selectedLedgerIface)
- ) {
- return ledgerInterfaceOptions[0]?.name || 'all';
+ if (!ledgerInterfaceOptions.some((iface) => iface.name === selectedLedgerIface)) {
+ return ledgerInterfaceOptions[0]?.name || '';
  }
 
  return selectedLedgerIface;
@@ -533,19 +535,49 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  () => ledgerInterfaceOptions.find((iface) => iface.name === resolvedSelectedLedgerIface) || null,
  [ledgerInterfaceOptions, resolvedSelectedLedgerIface],
  );
+ const selectedLedgerIsWan = Boolean(
+ selectedLedgerInterface && getWanInterfaceNames(liveNas?.interface_info).includes(selectedLedgerInterface.name),
+ );
+ const ledgerDirectionLabels = getTrafficDirectionLabels(selectedLedgerIsWan);
 
-  const handleExportMonthly = React.useCallback(async () => {
+ // [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Read the historical ledger from durable monthly audit buckets.
+ // REASON  : Raw interface telemetry expires after retention and cannot be the audit source.
+ // IMPACT  : NAS detail historical monthly usage view.
+ // REF     : NAS-INTERFACE-AUDIT-PERSISTENCE-2026-07-16
+ const { data: portMonthlyStats } = useNasPortMonthlyStats(
+ liveNas?.id && liveNas.id > 0 ? liveNas.id : 0,
+ selectedLedgerInterface?.index || 0,
+ );
+
+  const handleExportMonthly = React.useCallback(() => {
     if (!liveNas?.id || !selectedLedgerInterface || isExporting) return;
     setIsExporting(true);
     try {
-      const blob = await exportNasPortAnalytics(liveNas.id, selectedLedgerInterface.index, 'csv', '365 days');
+      const rows = [
+        'year,month,received_bytes_rx,transmitted_bytes_tx,avg_rx_mbps,avg_tx_mbps,peak_rx_mbps,peak_tx_mbps,sample_count,first_sample_at,last_sample_at',
+        ...(portMonthlyStats || []).map((record) => [
+          record.year,
+          record.month,
+          record.total_bytes_in,
+          record.total_bytes_out,
+          record.avg_throughput_in_mbps,
+          record.avg_throughput_out_mbps,
+          record.peak_throughput_in_mbps,
+          record.peak_throughput_out_mbps,
+          record.sample_count,
+          record.first_sample_at || '',
+          record.last_sample_at || '',
+        ].join(',')),
+      ];
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `nas_${liveNas.shortname || liveNas.nasname}_${selectedLedgerInterface.name}_monthly_usage.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `nas_${liveNas.shortname || liveNas.nasname}_${selectedLedgerInterface.name}_monthly_audit.csv`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
       URL.revokeObjectURL(url);
     } catch (error) {
       showError(
@@ -555,20 +587,12 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
     } finally {
       setIsExporting(false);
     }
-  }, [liveNas, selectedLedgerInterface, isExporting, showError]);
-
- const { data: portAnalytics } = useNasPortAnalytics(
- liveNas?.id && liveNas.id > 0 ? liveNas.id : 0,
- selectedLedgerInterface?.index || 0,
- '1d',
- '365 days',
- historyRefreshIntervalMs,
- );
+  }, [isExporting, liveNas, portMonthlyStats, selectedLedgerInterface, showError]);
 
  const availableYears = React.useMemo(() => {
  const years = new Set<string>();
- portAnalytics?.data?.forEach((point) => {
- const y = new Date(point.timestamp).getFullYear();
+ portMonthlyStats?.forEach((record) => {
+ const y = record.year;
  if (y > 2000) years.add(y.toString());
  });
 
@@ -576,7 +600,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  return [new Date().getFullYear().toString()];
  }
  return Array.from(years).sort((a, b) => b.localeCompare(a));
- }, [portAnalytics?.data]);
+ }, [portMonthlyStats]);
 
  const effectiveSelectedLedgerYear = availableYears.includes(selectedLedgerYear)
  ? selectedLedgerYear
@@ -589,11 +613,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  // IMPACT : NasDetailModal.tsx interface tags render
  const info = (liveNas?.interface_info as Record<string, unknown>) || {};
  const tagsRegistry = (info.interface_tags as Record<string, string[]>) || {};
+ const configuredWanNames = getWanInterfaceNames(info);
  
  let tags = tagsRegistry[name];
  if (!tags) {
- const oldWan = Array.isArray(info.wan_interfaces) ? info.wan_interfaces : [];
- tags = deriveInterfaceTags(name, oldWan.includes(name));
+ tags = deriveInterfaceTags(name, configuredWanNames.includes(name));
  }
 
  const availableRoles = ['WAN', 'Local/LAN', 'VLAN', 'SFP', 'Trunk', 'Management'];
@@ -845,23 +869,17 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
  const ledgerRecords: Record<string, { month: string; totalBytesRx: number; totalBytesTx: number }> = {};
 
- (portAnalytics?.data || []).forEach((point) => {
- const observedAt = new Date(point.timestamp);
- if (isNaN(observedAt.getTime())) return;
- if (observedAt.getFullYear().toString() !== effectiveSelectedLedgerYear) return;
+ (portMonthlyStats || []).forEach((record) => {
+ if (record.year.toString() !== effectiveSelectedLedgerYear) return;
 
- const monthIndex = observedAt.getMonth();
+ const monthIndex = record.month - 1;
+ if (monthIndex < 0 || monthIndex >= monthNames.length) return;
  const key = `${effectiveSelectedLedgerYear}-${monthIndex}`;
- if (!ledgerRecords[key]) {
  ledgerRecords[key] = {
  month: monthNames[monthIndex],
- totalBytesRx: 0,
- totalBytesTx: 0,
+ totalBytesRx: Number(record.total_bytes_in) || 0,
+ totalBytesTx: Number(record.total_bytes_out) || 0,
  };
- }
-
- ledgerRecords[key].totalBytesRx += Number(point.total_bytes_in) || 0;
- ledgerRecords[key].totalBytesTx += Number(point.total_bytes_out) || 0;
  });
 
  return Object.values(ledgerRecords)
@@ -872,7 +890,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  tx: record.totalBytesTx,
  total: record.totalBytesRx + record.totalBytesTx,
  }));
- }, [effectiveSelectedLedgerYear, portAnalytics?.data]);
+ }, [effectiveSelectedLedgerYear, portMonthlyStats]);
 
  if (!liveNas) return null;
 
@@ -1202,8 +1220,15 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  )}
  </div>
  <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
- <span className="block text-[8px] font-semibold tracking-widest text-zinc-600">Throughput</span>
- <span className="text-sm font-semibold tabular-nums text-zinc-200">{formatThroughput(interfaceSummary.totalBps)}</span>
+ <span className="block text-[8px] font-semibold tracking-widest text-zinc-600">
+ {interfaceSummary.throughputScope === 'wan' ? 'WAN Throughput' : 'Interface I/O Sum'}
+ </span>
+ <span
+ className="text-sm font-semibold tabular-nums text-zinc-200"
+ title={interfaceSummary.throughputScope === 'wan' ? 'Sum of tagged WAN interfaces' : 'Non-unique sum; routed traffic may appear on multiple interfaces'}
+ >
+ {formatThroughput(interfaceSummary.totalBps)}
+ </span>
  </div>
  <div className="rounded border border-zinc-900 bg-black/30 px-3 py-2">
  <span className="block text-[8px] font-semibold tracking-widest text-zinc-600">Fault counters</span>
@@ -1294,11 +1319,11 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </div>
  <div className="grid grid-cols-2 gap-4">
  <div className="space-y-0.5">
- <span className="text-[8px] font-bold text-zinc-600 tracking-tight">Ingress</span>
+ <span className="text-[8px] font-bold text-zinc-600 tracking-tight">{ledgerDirectionLabels.received}</span>
  <div className="text-[10px] font-bold text-emerald-500 tabular-nums">{formatBytes(row.rx)}</div>
  </div>
  <div className="space-y-0.5 text-right">
- <span className="text-[8px] font-bold text-zinc-600 tracking-tight">Egress</span>
+ <span className="text-[8px] font-bold text-zinc-600 tracking-tight">{ledgerDirectionLabels.transmitted}</span>
  <div className="text-[10px] font-bold text-blue-500 tabular-nums">{formatBytes(row.tx)}</div>
  </div>
  </div>

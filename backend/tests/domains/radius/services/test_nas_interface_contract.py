@@ -64,7 +64,7 @@ def test_derive_sample_state_marks_stale_when_sample_is_old():
     state, reason = _derive_sample_state(stale_at, freshness_window_hours=1)
 
     assert state == "stale"
-    assert reason == "stale_telemetry_sample"
+    assert reason == "telemetry_sample_exceeds_timescaledb_fallback_freshness_window"
 
 
 def test_metric_from_redis_payload_maps_live_snapshot_fields():

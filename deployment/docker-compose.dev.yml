@@ -534,7 +534,7 @@ services:
           # IMPACT  : DEV telemetry gets scheduler headroom without changing schemas, public APIs, or production deployment settings.
           # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
           cpus: "2.0"
-          memory: 2G  # Increased from 1G to keep headroom for NetFlow/syslog bursts on this host
+          memory: 3G  # Increased from 2G — Rust engine uses ~1.8GB steady-state with NetFlow bursts
         reservations:
           memory: 1G
 

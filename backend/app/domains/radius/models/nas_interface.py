@@ -186,6 +186,45 @@ class PortMetrics(SQLModel):
     sample_state: Literal["fresh", "stale", "no_sample"] = "no_sample"
     sample_reason: str | None = None
 
+    metric_meta: PortMetricMeta | None = Field(
+        default=None,
+        description="Metadata about the source, freshness, and quality of this port metric",
+    )
+
+
+
+class PortMetricMeta(SQLModel):
+    """Metadata about the source and quality of a port metric sample."""
+
+    source: str = Field(
+        default="none",
+        description="Data source: redis_live, timescaleddb_fallback, none",
+    )
+    observed_at: datetime | None = Field(
+        default=None,
+        description="Timestamp when the metric was last observed",
+    )
+    state: Literal["fresh", "stale", "no_sample"] = Field(
+        default="no_sample",
+        description="Freshness classification of the sample",
+    )
+    reason: str | None = Field(
+        default=None,
+        description="Human-readable reason for degraded state",
+    )
+    quality: Literal["complete", "partial", "degraded", "unavailable"] = Field(
+        default="unavailable",
+        description="Data quality classification",
+    )
+    scope: str | None = Field(
+        default=None,
+        description="Aggregation scope: internet_edge, campus_uplink, unassigned",
+    )
+    calculation_version: str = Field(
+        default="v1",
+        description="Version of the calculation logic used",
+    )
+
 
 class NasPortStatsResponse(SQLModel):
     """Response for NAS port statistics endpoint."""
@@ -197,6 +236,14 @@ class NasPortStatsResponse(SQLModel):
     total_errors: int
     total_discards: int
     timestamp: datetime
+    overall_sample_state: Literal["fresh", "stale", "no_sample"] = Field(
+        default="no_sample",
+        description="Aggregate sample state across all ports",
+    )
+    metric_calculation_version: str = Field(
+        default="v1",
+        description="Version of the metric calculation logic",
+    )
 
 
 # [2026-05-21] Codex

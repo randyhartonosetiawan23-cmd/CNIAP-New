@@ -24,6 +24,7 @@ from app.domains.radius.schemas.nas import (
     NasFlowSummary,
     NasUpdate,
 )
+from app.domains.radius.services.nas_freshness_policy import get_freshness_policy
 from app.domains.topology.models.topology import Rack, Site
 from app.security.encryption import field_encryption
 from app.services.base import CRUDBase
@@ -390,7 +391,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     if flow_last_seen_raw:
                         try:
                             _seen = __import__("datetime").datetime.fromisoformat(
-                                flow_last_seen_raw.replace("Z", "+00:00")
+                                flow_last_seen_raw.replace("Z", "+00:00"),
                             )
                             if _seen.tzinfo is None:
                                 _seen = _seen.replace(tzinfo=__import__("datetime").timezone.utc)
@@ -975,6 +976,23 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 "radius": radius_channel,
             }
             nas.__dict__["telemetry_channels"] = channels
+
+            # [PHASE-1C] Derive overall freshness state from telemetry channels
+            _fp = get_freshness_policy()
+            channel_states = [
+                ch.get("state", "unknown") for ch in channels.values()
+                if ch.get("state") not in (None, "unknown")
+            ]
+            _mapped = []
+            for cs in channel_states:
+                if cs == "healthy":
+                    _mapped.append("fresh")
+                elif cs in ("degraded", "stale"):
+                    _mapped.append("stale")
+                else:
+                    _mapped.append("no_sample")
+            nas.__dict__["overall_freshness_state"] = _fp.derive_overall_state(_mapped) if _mapped else "unknown"
+            nas.__dict__["freshness_policy_version"] = "v1"
 
     @staticmethod
     def _sample_channel(

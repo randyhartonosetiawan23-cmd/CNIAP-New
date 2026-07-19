@@ -399,6 +399,43 @@ export async function getNasPortStats(nasId: number, hours: number = 1) {
 // REASON  : The NAS detail ledger must query backend-owned TimescaleDB interface history rather than legacy Zabbix reports.
 // IMPACT  : NAS detail interface history and backend/frontend contract usage.
 // REF     : docs/architecture/inter_service_contracts.md
+export interface NasPortMonthlyStat {
+    nas_id: number;
+    interface_index: number;
+    interface_name: string | null;
+    year: number;
+    month: number;
+    total_bytes_in: number;
+    total_bytes_out: number;
+    avg_throughput_in_mbps: number;
+    avg_throughput_out_mbps: number;
+    peak_throughput_in_mbps: number;
+    peak_throughput_out_mbps: number;
+    avg_utilization_pct: number;
+    peak_utilization_pct: number;
+    sample_count: number;
+    first_sample_at: string | null;
+    last_sample_at: string | null;
+    source: string;
+    computed_at: string;
+}
+
+// [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add durable monthly NAS interface audit client.
+// REASON  : Historical ledger must survive raw telemetry retention.
+// IMPACT  : NAS detail audit ledger.
+// REF     : NAS-INTERFACE-AUDIT-PERSISTENCE-2026-07-16
+export async function getNasPortMonthlyStats(
+    nasId: number,
+    interfaceIndex: number,
+    year?: number,
+) {
+    const params = year ? `?year=${encodeURIComponent(year)}` : '';
+    return apiFetch<NasPortMonthlyStat[]>(
+        `/radius/nas/${nasId}/ports/${interfaceIndex}/monthly-stats${params}`,
+    );
+}
+
 export async function getNasPortAnalytics(
     nasId: number,
     interfaceIndex: number,

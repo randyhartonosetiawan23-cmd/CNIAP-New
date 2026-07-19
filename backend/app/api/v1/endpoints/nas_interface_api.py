@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from sqlalchemy import and_, bindparam, select, text
+from sqlalchemy import Integer, and_, bindparam, select, text
 from structlog import get_logger
 
 from app.api import deps
@@ -30,12 +30,19 @@ from app.domains.radius.models.nas_interface import (
     NasInterfaceMonitoringCreate,
     NasInterfaceMonitoringRead,
     NasInterfaceMonitoringUpdate,
+    NasInterfaceMonthlyStats,
+    NasInterfaceMonthlyStatsRead,
     NasPortStatsResponse,
     PortAnalyticsDataPoint,
     PortAnalyticsResponse,
+    PortMetricMeta,
     PortMetrics,
 )
 from app.domains.radius.models.radius_models import Nas
+from app.domains.radius.services.nas_freshness_policy import get_freshness_policy
+from app.domains.radius.services.nas_interface_audit_service import (
+    refresh_monthly_interface_stats,
+)
 
 router = APIRouter()
 
@@ -60,25 +67,36 @@ ALLOWED_PORT_ANALYTICS_PRESETS: dict[tuple[str, str], tuple[str, str]] = {
     ("1d", "365 days"): ("1d", "365 days"),
 }
 
+# [2026-07-17] OpenCode
+# CHANGE  : Bound the TimescaleDB telemetry fallback by age and result count.
+# REASON  : Redis misses must not scan unbounded historical telemetry for a live view.
+# IMPACT  : NAS port statistics latency, database load, and stale-sample behavior.
+# REF     : ADR-001-nas-read-model-v2-daily-ledger
+TELEMETRY_FALLBACK_LOOKBACK = timedelta(hours=24)
+TELEMETRY_FALLBACK_MAX_ROWS = 1_000
+
 
 def _derive_sample_state(
     observed_at: datetime | None,
     freshness_window_hours: int,
 ) -> tuple[Literal["fresh", "stale", "no_sample"], str | None]:
-    if observed_at is None:
-        return "no_sample", "no_telemetry_sample"
+    """Delegate to centralized freshness policy.
 
-    freshness_cutoff = datetime.now(UTC) - timedelta(hours=freshness_window_hours)
-    normalized_observed_at = observed_at if observed_at.tzinfo else observed_at.replace(tzinfo=UTC)
-    if normalized_observed_at < freshness_cutoff:
-        return "stale", "stale_telemetry_sample"
-    return "fresh", None
+    The freshness_window_hours parameter is mapped to the 'timescaledb_fallback'
+    channel (15 min) for backward compatibility. For Redis live data, callers
+    should use policy.derive_state() directly with the appropriate channel.
+    """
+    policy = get_freshness_policy()
+    # Map hours-based callers to timescaledb_fallback channel
+    return policy.derive_state(observed_at, "timescaledb_fallback")
 
 
 def _validate_port_analytics_preset(interval: str, window: str) -> tuple[str, str]:
     normalized_interval = interval.strip().lower()
     normalized_window = window.strip().lower()
-    preset = ALLOWED_PORT_ANALYTICS_PRESETS.get((normalized_interval, normalized_window))
+    preset = ALLOWED_PORT_ANALYTICS_PRESETS.get(
+        (normalized_interval, normalized_window)
+    )
     if preset is None:
         allowed_examples = ", ".join(
             f"{item_interval}/{item_window}"
@@ -101,6 +119,35 @@ def _parse_interface_metric_payload(raw_value: str) -> dict[str, Any] | None:
     return parsed
 
 
+def _build_telemetry_fallback_query():
+    """Build the bounded latest-sample query used when Redis has misses."""
+    return text("""
+        SELECT DISTINCT ON (interface_index)
+            interface_index,
+            throughput_in_bps,
+            throughput_out_bps,
+            errors_in,
+            errors_out,
+            discards_in,
+            discards_out,
+            bandwidth_utilization_pct,
+            error_rate_in_pct,
+            error_rate_out_pct,
+            discard_rate_in_pct,
+            discard_rate_out_pct,
+            timestamp
+        FROM nas_interface_telemetry
+        WHERE nas_id = :nas_id
+          AND interface_index IN :indices
+          AND timestamp >= :fallback_since
+        ORDER BY interface_index, timestamp DESC
+        LIMIT :fallback_limit
+    """).bindparams(
+        bindparam("indices", expanding=True),
+        bindparam("fallback_limit", type_=Integer),
+    )
+
+
 def _metric_from_redis_payload(
     interface: NasInterfaceMonitoring,
     payload: dict[str, Any],
@@ -116,7 +163,9 @@ def _metric_from_redis_payload(
         sample_state = payload.get("sample_state")
         sample_reason = payload.get("sample_reason")
         if not sample_state:
-            sample_state, sample_reason = _derive_sample_state(observed_at, freshness_window_hours)
+            sample_state, sample_reason = _derive_sample_state(
+                observed_at, freshness_window_hours
+            )
 
         traffic_in_bps = payload.get("traffic_in_bps")
         traffic_out_bps = payload.get("traffic_out_bps")
@@ -129,7 +178,11 @@ def _metric_from_redis_payload(
 
         return PortMetrics(
             port_index=int(payload.get("index", interface.interface_index)),
-            port_name=str(payload.get("name") or interface.interface_name or f"if-{interface.interface_index}"),
+            port_name=str(
+                payload.get("name")
+                or interface.interface_name
+                or f"if-{interface.interface_index}"
+            ),
             vlan_id=interface.vlan_id,
             enabled=interface.is_enabled,
             status=payload.get("status"),
@@ -150,7 +203,9 @@ def _metric_from_redis_payload(
             sample_state=sample_state,
             sample_reason=sample_reason,
         )
-    except (TypeError, ValueError):
+    except TypeError:
+        return None
+    except ValueError:
         return None
 
 
@@ -160,6 +215,7 @@ def _metric_from_redis_payload(
 # IMPACT  : Stabilizes frontend/backend authz semantics and keeps NAS interface APIs consistent with the rest of the RADIUS domain.
 # REF     : docs/architecture/inter_service_contracts.md
 
+
 @read_router.get(
     "/{nas_id}/interfaces",
     response_model=list[NasInterfaceMonitoringRead],
@@ -168,7 +224,9 @@ def _metric_from_redis_payload(
 async def get_nas_interfaces(
     nas_id: int,
     session: SessionDep,
-    enabled_only: Annotated[bool, Query(description="Filter to enabled interfaces only")] = False,
+    enabled_only: Annotated[
+        bool, Query(description="Filter to enabled interfaces only")
+    ] = False,
 ) -> Any:
     """Get all monitored interfaces for a NAS device."""
     # Verify NAS exists
@@ -178,7 +236,9 @@ async def get_nas_interfaces(
         raise HTTPException(status_code=404, detail="NAS not found")
 
     # Query interfaces
-    query = select(NasInterfaceMonitoring).where(NasInterfaceMonitoring.nas_id == nas_id)
+    query = select(NasInterfaceMonitoring).where(
+        NasInterfaceMonitoring.nas_id == nas_id
+    )
     if enabled_only:
         query = query.where(NasInterfaceMonitoring.is_enabled == True)
 
@@ -296,7 +356,14 @@ async def delete_interface_monitoring(
 async def get_nas_port_stats(
     nas_id: int,
     session: SessionDep,
-    hours: Annotated[int, Query(ge=1, le=168, description="Freshness window in hours for classifying port samples")] = 1,
+    hours: Annotated[
+        int,
+        Query(
+            ge=1,
+            le=168,
+            description="Freshness window in hours for classifying port samples",
+        ),
+    ] = 1,
 ) -> Any:
     """Get real-time port statistics for a NAS device.
 
@@ -332,7 +399,9 @@ async def get_nas_port_stats(
             timestamp=datetime.now(UTC),
         )
 
-    interfaces_by_index = {interface.interface_index: interface for interface in interfaces}
+    interfaces_by_index = {
+        interface.interface_index: interface for interface in interfaces
+    }
     port_metrics: list[PortMetrics] = []
     total_throughput = 0.0
     total_errors = 0
@@ -348,17 +417,34 @@ async def get_nas_port_stats(
                 continue
             try:
                 port_index = int(parsed.get("index", 0))
-            except (TypeError, ValueError):
+            except TypeError:
+                continue
+            except ValueError:
                 continue
             interface = interfaces_by_index.get(port_index)
             if not interface:
                 continue
             metric = _metric_from_redis_payload(interface, parsed, hours)
             if metric:
+                _rp = get_freshness_policy()
+                _redis_state, _redis_reason = _rp.derive_state(metric.timestamp, "snmp")
+                metric.metric_meta = PortMetricMeta(
+                    source="redis_live",
+                    observed_at=metric.timestamp,
+                    state=_redis_state,
+                    reason=_redis_reason,
+                    quality="complete"
+                    if metric.throughput_in_mbps is not None
+                    or metric.throughput_out_mbps is not None
+                    else "partial",
+                    calculation_version="v1",
+                )
                 redis_metrics[port_index] = metric
 
     missing_iface_indices = [
-        interface.interface_index for interface in interfaces if interface.interface_index not in redis_metrics
+        interface.interface_index
+        for interface in interfaces
+        if interface.interface_index not in redis_metrics
     ]
     tel_map: dict[int, Any] = {}
     if missing_iface_indices:
@@ -378,35 +464,24 @@ async def get_nas_port_stats(
         if cached_payload:
             tel_map = {
                 int(k): SimpleNamespace(
-                    timestamp=datetime.fromisoformat(v["timestamp"]) if v.get("timestamp") else None,
+                    timestamp=datetime.fromisoformat(v["timestamp"])
+                    if v.get("timestamp")
+                    else None,
                     **{kk: vv for kk, vv in v.items() if kk != "timestamp"},
                 )
                 for k, v in cached_payload.items()
             }
         else:
-            batch_query = text("""
-            SELECT DISTINCT ON (interface_index)
-                interface_index,
-                throughput_in_bps,
-                throughput_out_bps,
-                errors_in,
-                errors_out,
-                discards_in,
-                discards_out,
-                bandwidth_utilization_pct,
-                error_rate_in_pct,
-                error_rate_out_pct,
-                discard_rate_in_pct,
-                discard_rate_out_pct,
-                timestamp
-            FROM nas_interface_telemetry
-            WHERE nas_id = :nas_id AND interface_index IN :indices
-            ORDER BY interface_index, timestamp DESC
-        """).bindparams(bindparam("indices", expanding=True))
+            batch_query = _build_telemetry_fallback_query()
 
             telemetry_result = await session.execute(
                 batch_query,
-                {"nas_id": nas_id, "indices": tuple(missing_iface_indices)},
+                {
+                    "nas_id": nas_id,
+                    "indices": tuple(missing_iface_indices),
+                    "fallback_since": datetime.now(UTC) - TELEMETRY_FALLBACK_LOOKBACK,
+                    "fallback_limit": TELEMETRY_FALLBACK_MAX_ROWS,
+                },
             )
             telemetry_rows = telemetry_result.fetchall()
             tel_map = {row.interface_index: row for row in telemetry_rows}
@@ -415,7 +490,9 @@ async def get_nas_port_stats(
                 cache_payload = {
                     row.interface_index: {
                         **{k: v for k, v in row._asdict().items() if k != "timestamp"},
-                        "timestamp": row.timestamp.isoformat() if row.timestamp else None,
+                        "timestamp": row.timestamp.isoformat()
+                        if row.timestamp
+                        else None,
                     }
                     for row in telemetry_rows
                 }
@@ -425,16 +502,30 @@ async def get_nas_port_stats(
         redis_metric = redis_metrics.get(interface.interface_index)
         if redis_metric:
             port_metrics.append(redis_metric)
-            total_throughput += (redis_metric.throughput_in_mbps or 0.0) + (redis_metric.throughput_out_mbps or 0.0)
-            total_errors += (redis_metric.errors_in or 0) + (redis_metric.errors_out or 0)
-            total_discards += (redis_metric.discards_in or 0) + (redis_metric.discards_out or 0)
+            total_throughput += (redis_metric.throughput_in_mbps or 0.0) + (
+                redis_metric.throughput_out_mbps or 0.0
+            )
+            total_errors += (redis_metric.errors_in or 0) + (
+                redis_metric.errors_out or 0
+            )
+            total_discards += (redis_metric.discards_in or 0) + (
+                redis_metric.discards_out or 0
+            )
             continue
 
         row = tel_map.get(interface.interface_index)
         if row:
             sample_state, sample_reason = _derive_sample_state(row.timestamp, hours)
-            throughput_in_mbps = (row.throughput_in_bps / 1_000_000) if row.throughput_in_bps is not None else None
-            throughput_out_mbps = (row.throughput_out_bps / 1_000_000) if row.throughput_out_bps is not None else None
+            throughput_in_mbps = (
+                (row.throughput_in_bps / 1_000_000)
+                if row.throughput_in_bps is not None
+                else None
+            )
+            throughput_out_mbps = (
+                (row.throughput_out_bps / 1_000_000)
+                if row.throughput_out_bps is not None
+                else None
+            )
 
             metric = PortMetrics(
                 port_index=interface.interface_index,
@@ -456,10 +547,20 @@ async def get_nas_port_stats(
                 timestamp=row.timestamp,
                 sample_state=sample_state,
                 sample_reason=sample_reason,
+                metric_meta=PortMetricMeta(
+                    source="timescaledb_fallback",
+                    observed_at=row.timestamp,
+                    state=sample_state,
+                    reason=sample_reason,
+                    quality="partial",
+                    calculation_version="v1",
+                ),
             )
 
             port_metrics.append(metric)
-            total_throughput += (throughput_in_mbps or 0.0) + (throughput_out_mbps or 0.0)
+            total_throughput += (throughput_in_mbps or 0.0) + (
+                throughput_out_mbps or 0.0
+            )
             total_errors += (row.errors_in or 0) + (row.errors_out or 0)
             total_discards += (row.discards_in or 0) + (row.discards_out or 0)
         else:
@@ -471,8 +572,20 @@ async def get_nas_port_stats(
                 speed_bps=interface.if_speed_bps,
                 sample_state="no_sample",
                 sample_reason="no_telemetry_sample",
+                metric_meta=PortMetricMeta(
+                    source="none",
+                    state="no_sample",
+                    reason="no_telemetry_sample",
+                    quality="unavailable",
+                    calculation_version="v1",
+                ),
             )
             port_metrics.append(metric)
+
+    # Derive overall sample state via centralized freshness policy
+    _freshness_policy = get_freshness_policy()
+    all_states = [p.sample_state for p in port_metrics if p.sample_state]
+    overall_state = _freshness_policy.derive_overall_state(all_states)
 
     return NasPortStatsResponse(
         nas_id=nas_id,
@@ -482,6 +595,8 @@ async def get_nas_port_stats(
         total_errors=total_errors,
         total_discards=total_discards,
         timestamp=datetime.now(UTC),
+        overall_sample_state=overall_state,
+        metric_calculation_version="v1",
     )
 
 
@@ -537,7 +652,9 @@ async def discover_nas_interfaces(
     existing_result = await session.execute(
         select(NasInterfaceMonitoring).where(NasInterfaceMonitoring.nas_id == nas_id),
     )
-    existing_indices = {item.interface_index for item in existing_result.scalars().all()}
+    existing_indices = {
+        item.interface_index for item in existing_result.scalars().all()
+    }
     created_count = 0
     skipped_count = 0
 
@@ -589,8 +706,15 @@ async def get_port_analytics(
     nas_id: int,
     interface_index: int,
     session: SessionDep,
-    interval: Annotated[str, Query(description="TimescaleDB time bucket interval (e.g. '1h', '1d')")] = "1h",
-    window: Annotated[str, Query(description="Historical time window SQL interval string (e.g. '24 hours', '30 days')")] = "30 days",
+    interval: Annotated[
+        str, Query(description="TimescaleDB time bucket interval (e.g. '1h', '1d')")
+    ] = "1h",
+    window: Annotated[
+        str,
+        Query(
+            description="Historical time window SQL interval string (e.g. '24 hours', '30 days')"
+        ),
+    ] = "30 days",
 ) -> Any:
     """[DATE: 2026-05-13] [AUTHOR: Antigravity]
     CHANGE  : Add historical continuous aggregate analytics endpoint per interface.
@@ -614,7 +738,9 @@ async def get_port_analytics(
         ),
     )
     if not iface_result.scalar_one_or_none():
-        raise HTTPException(status_code=404, detail="Interface monitoring configuration not found")
+        raise HTTPException(
+            status_code=404, detail="Interface monitoring configuration not found"
+        )
 
     interval, window = _validate_port_analytics_preset(interval, window)
 
@@ -746,7 +872,6 @@ async def get_port_analytics(
     )
 
 
-
 # [2026-07-07] randyhartonosetiawan23@mhs.politala.ac.id
 # CHANGE  : Add CSV export endpoint for monthly NAS interface analytics.
 # REASON  : Operators need to export monthly usage data for billing and offline analysis.
@@ -760,7 +885,9 @@ async def export_monthly_analytics(
     nas_id: int,
     interface_index: int,
     session: SessionDep,
-    format: Annotated[Literal["csv", "json"], Query(description="Export format")] = "csv",
+    format: Annotated[
+        Literal["csv", "json"], Query(description="Export format")
+    ] = "csv",
     window: Annotated[str, Query(description="Historical time window")] = "365 days",
 ) -> Any:
     """Export monthly NAS interface analytics as CSV or JSON file."""
@@ -779,7 +906,9 @@ async def export_monthly_analytics(
     )
     iface = iface_result.scalar_one_or_none()
     if not iface:
-        raise HTTPException(status_code=404, detail="Interface monitoring configuration not found")
+        raise HTTPException(
+            status_code=404, detail="Interface monitoring configuration not found"
+        )
 
     window_delta = {
         "24 hours": timedelta(hours=24),
@@ -875,25 +1004,37 @@ async def export_monthly_analytics(
     if format == "json":
         data_points = []
         for row in rows:
-            data_points.append({
-                "timestamp": row.interval_bucket.isoformat() if row.interval_bucket else None,
-                "bytes_in": int(row.bytes_in or 0),
-                "bytes_out": int(row.bytes_out or 0),
-                "avg_throughput_in_mbps": round(float(row.avg_in_bps or 0) / 1_000_000, 2),
-                "avg_throughput_out_mbps": round(float(row.avg_out_bps or 0) / 1_000_000, 2),
-                "peak_utilization_pct": round(float(row.peak_util or 0), 2),
-            })
+            data_points.append(
+                {
+                    "timestamp": row.interval_bucket.isoformat()
+                    if row.interval_bucket
+                    else None,
+                    "bytes_in": int(row.bytes_in or 0),
+                    "bytes_out": int(row.bytes_out or 0),
+                    "avg_throughput_in_mbps": round(
+                        float(row.avg_in_bps or 0) / 1_000_000, 2
+                    ),
+                    "avg_throughput_out_mbps": round(
+                        float(row.avg_out_bps or 0) / 1_000_000, 2
+                    ),
+                    "peak_utilization_pct": round(float(row.peak_util or 0), 2),
+                }
+            )
 
         import json as json_mod
-        content = json_mod.dumps({
-            "nas_id": nas_id,
-            "nas_name": nas.nasname,
-            "interface_index": interface_index,
-            "interface_name": iface_name,
-            "window": window,
-            "exported_at": datetime.now(UTC).isoformat(),
-            "data": data_points,
-        }, indent=2)
+
+        content = json_mod.dumps(
+            {
+                "nas_id": nas_id,
+                "nas_name": nas.nasname,
+                "interface_index": interface_index,
+                "interface_name": iface_name,
+                "window": window,
+                "exported_at": datetime.now(UTC).isoformat(),
+                "data": data_points,
+            },
+            indent=2,
+        )
 
         return StreamingResponse(
             iter([content]),
@@ -904,21 +1045,28 @@ async def export_monthly_analytics(
     # CSV format
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow([
-        "timestamp", "bytes_in", "bytes_out",
-        "avg_throughput_in_mbps", "avg_throughput_out_mbps",
-        "peak_utilization_pct",
-    ])
+    writer.writerow(
+        [
+            "timestamp",
+            "bytes_in",
+            "bytes_out",
+            "avg_throughput_in_mbps",
+            "avg_throughput_out_mbps",
+            "peak_utilization_pct",
+        ]
+    )
 
     for row in rows:
-        writer.writerow([
-            row.interval_bucket.isoformat() if row.interval_bucket else "",
-            int(row.bytes_in or 0),
-            int(row.bytes_out or 0),
-            round(float(row.avg_in_bps or 0) / 1_000_000, 2),
-            round(float(row.avg_out_bps or 0) / 1_000_000, 2),
-            round(float(row.peak_util or 0), 2),
-        ])
+        writer.writerow(
+            [
+                row.interval_bucket.isoformat() if row.interval_bucket else "",
+                int(row.bytes_in or 0),
+                int(row.bytes_out or 0),
+                round(float(row.avg_in_bps or 0) / 1_000_000, 2),
+                round(float(row.avg_out_bps or 0) / 1_000_000, 2),
+                round(float(row.peak_util or 0), 2),
+            ]
+        )
 
     output.seek(0)
     return StreamingResponse(
@@ -928,146 +1076,79 @@ async def export_monthly_analytics(
     )
 
 
-# [2026-07-07] randyhartonosetiawan23@mhs.politala.ac.id
-# CHANGE  : Add endpoint to refresh monthly stats from raw telemetry (for scheduler).
-# REASON  : Monthly aggregates must be updated periodically to include new data.
-# IMPACT  : Backend scheduler, nas_interface_monthly_stats freshness.
-# REF     : NAS-INTERFACE-MONTHLY-STATS-2026-07-07
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Route monthly interface audit writes through the scheduled bulk aggregation service and expose read-only audit buckets.
+# REASON      : Manual-only aggregation left durable monthly usage stale while the UI depended on expiring raw telemetry.
+# RISK        : Incorrect counter aggregation could affect usage audit reports.
+# MITIGATION  : Idempotent upsert keyed by NAS/interface/month; raw telemetry and existing analytics endpoint remain unchanged.
+# TESTING     : Task/service regression tests; targeted endpoint and persistence validation pending.
+# APPROVAL    : pending reviewer
+# REF         : NAS-INTERFACE-AUDIT-PERSISTENCE-2026-07-16
+# ============================================================
+
+
+@read_router.get(
+    "/{nas_id}/ports/{interface_index}/monthly-stats",
+    response_model=list[NasInterfaceMonthlyStatsRead],
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def get_port_monthly_stats(
+    nas_id: int,
+    interface_index: int,
+    session: SessionDep,
+    year: Annotated[int | None, Query(ge=2000, le=2100)] = None,
+) -> list[NasInterfaceMonthlyStats]:
+    """Return durable monthly interface audit buckets for a NAS port."""
+    nas_result = await session.execute(select(Nas.id).where(Nas.id == nas_id))
+    if nas_result.scalar_one_or_none() is None:
+        raise HTTPException(status_code=404, detail="NAS not found")
+
+    monitoring_result = await session.execute(
+        select(NasInterfaceMonitoring.id).where(
+            and_(
+                NasInterfaceMonitoring.nas_id == nas_id,
+                NasInterfaceMonitoring.interface_index == interface_index,
+            ),
+        ),
+    )
+    if monitoring_result.scalar_one_or_none() is None:
+        raise HTTPException(
+            status_code=404, detail="Interface monitoring configuration not found"
+        )
+
+    statement = (
+        select(NasInterfaceMonthlyStats)
+        .where(
+            NasInterfaceMonthlyStats.nas_id == nas_id,
+            NasInterfaceMonthlyStats.interface_index == interface_index,
+        )
+        .order_by(
+            NasInterfaceMonthlyStats.year.desc(),
+            NasInterfaceMonthlyStats.month.desc(),
+        )
+    )
+    if year is not None:
+        statement = statement.where(NasInterfaceMonthlyStats.year == year)
+
+    result = await session.execute(statement)
+    return list(result.scalars().all())
+
+
 @router.post(
     "/monthly-stats/refresh",
     dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_WRITE))],
 )
 async def refresh_monthly_stats(
     session: SessionDep,
-) -> Any:
-    """Refresh nas_interface_monthly_stats from raw telemetry counter-delta.
-
-    Computes monthly aggregates for all (nas_id, interface_index, month) buckets
-    from raw nas_interface_telemetry and upserts into nas_interface_monthly_stats.
-    """
-    # Find distinct (nas_id, interface_index, year_month) from raw telemetry
-    month_rows = await session.execute(text("""
-        SELECT DISTINCT
-            nas_id,
-            interface_index,
-            EXTRACT(YEAR FROM timestamp)::int AS yr,
-            EXTRACT(MONTH FROM timestamp)::int AS mo
-        FROM nas_interface_telemetry
-        WHERE if_in_octets IS NOT NULL OR if_out_octets IS NOT NULL
-        ORDER BY nas_id, interface_index, yr, mo
-    """))
-    months = month_rows.fetchall()
-    updated_count = 0
-
-    for nas_id, iface_idx, yr, mo in months:
-        result = await session.execute(text("""
-            WITH ordered AS (
-                SELECT
-                    timestamp,
-                    if_in_octets,
-                    if_out_octets,
-                    bandwidth_utilization_pct,
-                    throughput_in_bps,
-                    throughput_out_bps,
-                    LAG(timestamp) OVER (ORDER BY timestamp) AS previous_timestamp,
-                    LAG(if_in_octets) OVER (ORDER BY timestamp) AS previous_in_octets,
-                    LAG(if_out_octets) OVER (ORDER BY timestamp) AS previous_out_octets
-                FROM nas_interface_telemetry
-                WHERE nas_id = :nas_id
-                  AND interface_index = :iface_idx
-                  AND EXTRACT(YEAR FROM timestamp) = :yr
-                  AND EXTRACT(MONTH FROM timestamp) = :mo
-                  AND (if_in_octets IS NOT NULL OR if_out_octets IS NOT NULL)
-                ORDER BY timestamp ASC
-            ), deltas AS (
-                SELECT
-                    CASE
-                        WHEN previous_in_octets IS NOT NULL AND if_in_octets >= previous_in_octets
-                        THEN if_in_octets - previous_in_octets
-                        ELSE 0
-                    END AS bytes_in,
-                    CASE
-                        WHEN previous_out_octets IS NOT NULL AND if_out_octets >= previous_out_octets
-                        THEN if_out_octets - previous_out_octets
-                        ELSE 0
-                    END AS bytes_out,
-                    throughput_in_bps,
-                    throughput_out_bps,
-                    bandwidth_utilization_pct
-                FROM ordered
-                WHERE previous_timestamp IS NOT NULL
-            )
-            SELECT
-                COALESCE(SUM(bytes_in), 0) AS total_in,
-                COALESCE(SUM(bytes_out), 0) AS total_out,
-                CASE WHEN COUNT(*) > 0 THEN AVG(throughput_in_bps) / 1000000.0 ELSE 0 END AS avg_in_mbps,
-                CASE WHEN COUNT(*) > 0 THEN AVG(throughput_out_bps) / 1000000.0 ELSE 0 END AS avg_out_mbps,
-                COALESCE(MAX(throughput_in_bps), 0) / 1000000.0 AS peak_in_mbps,
-                COALESCE(MAX(throughput_out_bps), 0) / 1000000.0 AS peak_out_mbps,
-                COALESCE(AVG(bandwidth_utilization_pct), 0) AS avg_util,
-                COALESCE(MAX(bandwidth_utilization_pct), 0) AS peak_util,
-                COUNT(*) AS sample_count
-            FROM deltas
-        """), {"nas_id": nas_id, "iface_idx": iface_idx, "yr": yr, "mo": mo})
-        stats = result.fetchone()
-
-        if stats and (int(stats.total_in) > 0 or int(stats.total_out) > 0 or int(stats.sample_count) > 0):
-            await session.execute(text("""
-                INSERT INTO nas_interface_monthly_stats (
-                    nas_id, interface_index, year, month,
-                    total_bytes_in, total_bytes_out,
-                    avg_throughput_in_mbps, avg_throughput_out_mbps,
-                    peak_throughput_in_mbps, peak_throughput_out_mbps,
-                    avg_utilization_pct, peak_utilization_pct,
-                    sample_count, source, computed_at
-                ) VALUES (
-                    :nas_id, :iface_idx, :yr, :mo,
-                    :total_in, :total_out,
-                    :avg_in, :avg_out,
-                    :peak_in, :peak_out,
-                    :avg_util, :peak_util,
-                    :sample_count, 'counter_delta', NOW()
-                )
-                ON CONFLICT (nas_id, interface_index, year, month)
-                DO UPDATE SET
-                    total_bytes_in = EXCLUDED.total_bytes_in,
-                    total_bytes_out = EXCLUDED.total_bytes_out,
-                    avg_throughput_in_mbps = EXCLUDED.avg_throughput_in_mbps,
-                    avg_throughput_out_mbps = EXCLUDED.avg_throughput_out_mbps,
-                    peak_throughput_in_mbps = EXCLUDED.peak_throughput_in_mbps,
-                    peak_throughput_out_mbps = EXCLUDED.peak_throughput_out_mbps,
-                    avg_utilization_pct = EXCLUDED.avg_utilization_pct,
-                    peak_utilization_pct = EXCLUDED.peak_utilization_pct,
-                    sample_count = EXCLUDED.sample_count,
-                    computed_at = NOW()
-            """), {
-                "nas_id": nas_id,
-                "iface_idx": iface_idx,
-                "yr": yr,
-                "mo": mo,
-                "total_in": int(stats.total_in),
-                "total_out": int(stats.total_out),
-                "avg_in": round(float(stats.avg_in_mbps), 2),
-                "avg_out": round(float(stats.avg_out_mbps), 2),
-                "peak_in": round(float(stats.peak_in_mbps), 2),
-                "peak_out": round(float(stats.peak_out_mbps), 2),
-                "avg_util": round(float(stats.avg_util), 2),
-                "peak_util": round(float(stats.peak_util), 2),
-                "sample_count": int(stats.sample_count),
-            })
-            updated_count += 1
-
-    await session.execute(text("""
-        UPDATE nas_interface_monthly_stats m
-        SET interface_name = mon.interface_name
-        FROM nas_interface_monitoring mon
-        WHERE m.nas_id = mon.nas_id
-          AND m.interface_index = mon.interface_index
-          AND m.interface_name IS NULL
-    """))
-
+) -> dict[str, Any]:
+    """Manually refresh durable monthly interface audit buckets."""
+    result = await refresh_monthly_interface_stats(session)
+    await session.commit()
     return {
-        "message": f"Monthly stats refresh complete. {updated_count} buckets updated.",
-        "buckets_refreshed": updated_count,
+        "message": "Monthly interface audit refresh complete.",
+        **result,
         "timestamp": datetime.now(UTC).isoformat(),
     }

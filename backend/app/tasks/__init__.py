@@ -8,6 +8,7 @@ from .automation_tasks import (
 )
 from .dns_aggregation import aggregate_dns_logs_hourly, cleanup_old_dns_logs
 from .generation import generate_bulk_vouchers
+from .nas_interface_audit import refresh_nas_interface_monthly_audit_task
 from .maintenance_tasks import (
     aggregate_traffic_stats_task,
     cleanup_expired_tokens_task,
@@ -53,6 +54,7 @@ __all__ = [
     "aggregate_monthly_metrics",
     # Maintenance
     "aggregate_traffic_stats_task",
+    "refresh_nas_interface_monthly_audit_task",
     "aggregate_weekly_metrics",
     # Automation
     "backup_single_device_task",

@@ -751,6 +751,16 @@ class NasRead(NasBase):
         description="Normalized SNMP, ICMP, flow, DNS, and RADIUS telemetry source states.",
     )
 
+    # [PHASE-1C] Centralized freshness metadata
+    overall_freshness_state: str = Field(
+        default="unknown",
+        description="Aggregate freshness of all telemetry channels: fresh, stale, no_sample, unknown.",
+    )
+    freshness_policy_version: str = Field(
+        default="v1",
+        description="Version of the freshness policy used to compute overall_freshness_state.",
+    )
+
     # Connectivity
     latency_ms: float | None = Field(default=None, description="Round-trip time (ms).")
     packet_loss: float | None = Field(

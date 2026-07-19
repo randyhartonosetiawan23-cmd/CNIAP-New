@@ -15,6 +15,7 @@ import {
     getNasAnalytics,
     getNasFlowSummary,
     getNasPortAnalytics,
+    getNasPortMonthlyStats,
     getNasPortStats,
     getProfileAnalytics
 } from '@/services/radius-api';
@@ -148,6 +149,24 @@ export function useNasPortAnalytics(
         queryFn: () => getNasPortAnalytics(nasId, interfaceIndex, interval, window),
         enabled: !!nasId && !!interfaceIndex,
         refetchInterval,
+    });
+}
+
+// [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Query persisted monthly NAS interface audit buckets for the ledger.
+// REASON  : Monthly usage must survive raw telemetry retention.
+// IMPACT  : NAS detail audit history.
+// REF     : NAS-INTERFACE-AUDIT-PERSISTENCE-2026-07-16
+export function useNasPortMonthlyStats(
+    nasId: number,
+    interfaceIndex: number,
+    year?: number,
+) {
+    return useQuery({
+        queryKey: ['radius', 'nas-port-monthly-stats', nasId, interfaceIndex, year],
+        queryFn: () => getNasPortMonthlyStats(nasId, interfaceIndex, year),
+        enabled: !!nasId && !!interfaceIndex,
+        refetchInterval: 300000,
     });
 }
 
