@@ -178,6 +178,23 @@ export interface NasInterfaceDiscoveryResult {
 
 export type NasPortSampleState = 'fresh' | 'stale' | 'no_sample';
 
+// [2026-07-17] OpenCode
+// CHANGE  : Add source and quality metadata to the NAS port response contract.
+// REASON  : The backend now distinguishes live Redis, historical fallback, and unavailable samples.
+// IMPACT  : NAS detail consumers can present freshness and quality without inferring from null values.
+// REF     : ADR-001-nas-read-model-v2-daily-ledger
+export type NasPortMetricQuality = 'complete' | 'partial' | 'degraded' | 'unavailable';
+
+export interface NasPortMetricMeta {
+    source: 'redis_live' | 'timescaleddb_fallback' | 'none' | string;
+    observed_at: string | null;
+    state: NasPortSampleState;
+    reason: string | null;
+    quality: NasPortMetricQuality;
+    scope: string | null;
+    calculation_version: string;
+}
+
 export interface NasPortMetric {
     port_index: number;
     port_name: string;
@@ -200,6 +217,7 @@ export interface NasPortMetric {
     timestamp: string | null;
     sample_state: NasPortSampleState;
     sample_reason: string | null;
+    metric_meta: NasPortMetricMeta | null;
 }
 
 export interface NasPortStatsResponse {
@@ -210,6 +228,8 @@ export interface NasPortStatsResponse {
     total_errors: number;
     total_discards: number;
     timestamp: string;
+    overall_sample_state: NasPortSampleState;
+    metric_calculation_version: string;
 }
 
 export interface NasPortAnalyticsDataPoint {
@@ -884,4 +904,3 @@ export interface NasStatusEvent {
     reason_code: string | null;
     confidence: number | null;
 }
-
