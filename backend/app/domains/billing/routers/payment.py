@@ -7,22 +7,25 @@ Use Cases:
 - Admin reporting
 """
 
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve payment schema and endpoint types at runtime.
+# REASON  : Pydantic 2.13 requires contract types while generating OpenAPI.
+# IMPACT  : Billing OpenAPI metadata; payment HTTP contracts unchanged.
+# REF     : none
+
+import uuid
+from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any
 
 import structlog
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 
+from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
 from app.domains.billing.services.payment_service import payment_service
 from app.domains.identity.models.user_model import AdminRole
-
-if TYPE_CHECKING:
-    import uuid
-    from datetime import datetime
-
-    from app.api.deps import CurrentUserDep, SessionDep
 
 logger = structlog.get_logger("app.billing.payment")
 router = APIRouter()

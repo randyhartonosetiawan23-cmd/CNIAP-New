@@ -1,10 +1,13 @@
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve traffic record timestamp field at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : Traffic schema metadata; traffic JSON contracts unchanged.
+# REF     : none
+
+from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 
 class TrafficSourceType(StrEnum):

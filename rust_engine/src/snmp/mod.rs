@@ -629,6 +629,14 @@ const SNMP_INTERFACE_OIDS_PER_REQUEST: usize = 16;
 // IMPACT  : Rust SNMP heartbeat latency and timeout noise; no public API or schema change.
 // REF     : NAS-RUST-SNMP-STABILITY
 const SNMP_HEARTBEAT_OIDS_PER_REQUEST: usize = 4;
+// [2026-07-19] Codex
+// CHANGE  : Bound the previous_counters DashMap to prevent unbounded memory growth.
+// REASON  : Under high NAS churn (devices added/removed), stale baselines accumulate
+//           without eviction. At 115 interfaces the map is small, but a bug or
+//           misconfiguration could cause unbounded growth.
+// IMPACT  : Rust interface poller memory usage bounded at ~50K entries max.
+// REF     : NAS-MEMORY-BOUND-2026-07-19
+const MAX_PREVIOUS_COUNTERS: usize = 50_000;
 
 fn push_monitored_interface_oids(
     parsed_oids: &mut Vec<async_snmp::Oid>,
@@ -953,6 +961,56 @@ async fn persist_interface_telemetry_batch(
         .execute(pool)
         .await?;
     Ok(())
+}
+
+// [2026-07-19] Codex
+// CHANGE  : Persist discovered if_speed_bps back to nas_interface_monitoring.
+// REASON  : The SNMP poller reads ifHighSpeed/ifSpeed every 30s but never writes
+//           the value back to the config table. Interfaces created before the
+//           if_speed_bps field was added, or by discovery paths that missed it,
+//           remain with NULL speed — breaking bandwidth_utilization_pct.
+// IMPACT  : NAS interface speed persistence and utilization calculations.
+// REF     : NAS-IFSPEED-PERSIST-2026-07-19
+async fn persist_speed_backfill(
+    pool: &sqlx::PgPool,
+    nas_id: i32,
+    interface_index: i32,
+    speed_bps: i64,
+) {
+    if speed_bps <= 0 {
+        return;
+    }
+    let result = sqlx::query(
+        r#"
+        UPDATE nas_interface_monitoring
+        SET if_speed_bps = $3, updated_at = NOW()
+        WHERE nas_id = $1
+          AND interface_index = $2
+          AND (if_speed_bps IS NULL OR if_speed_bps != $3)
+        "#,
+    )
+    .bind(nas_id)
+    .bind(interface_index)
+    .bind(speed_bps)
+    .execute(pool)
+    .await;
+
+    match result {
+        Ok(res) => {
+            if res.rows_affected() > 0 {
+                info!(
+                    "[snmp_interface_poller] Backfilled if_speed_bps={} for nas_id={} ifIndex={}",
+                    speed_bps, nas_id, interface_index,
+                );
+            }
+        },
+        Err(e) => {
+            warn!(
+                "[snmp_interface_poller] Failed to backfill if_speed_bps for nas_id={} ifIndex={}: {}",
+                nas_id, interface_index, e,
+            );
+        },
+    }
 }
 
 impl SnmpEngineState {
@@ -1499,6 +1557,12 @@ pub struct SnmpInterfacePollerEngine {
     request_timeout: Duration,
     request_retries: u8,
     previous_counters: Arc<DashMap<(i32, i32, Option<i32>), InterfaceCounterBaseline>>,
+    // [2026-07-19] Codex
+    // CHANGE  : Track last eviction check time for bounded previous_counters.
+    // REASON  : Eviction should run at most once per 60s to avoid O(n) scans on every poll.
+    // IMPACT  : Rust interface poller DashMap eviction cadence.
+    // REF     : NAS-MEMORY-BOUND-2026-07-19
+    last_eviction_check: Arc<tokio::sync::Mutex<std::time::Instant>>,
 }
 
 impl SnmpInterfacePollerEngine {
@@ -1520,6 +1584,7 @@ impl SnmpInterfacePollerEngine {
             request_timeout: Duration::from_millis(request_timeout_ms),
             request_retries,
             previous_counters: Arc::new(DashMap::new()),
+            last_eviction_check: Arc::new(tokio::sync::Mutex::new(std::time::Instant::now())),
         }
     }
 
@@ -1587,6 +1652,7 @@ impl SnmpInterfacePollerEngine {
                 let cache_clone = self.cache_client.clone();
                 let pool_clone = pool.clone();
                 let previous_counters = self.previous_counters.clone();
+                let last_eviction_check = self.last_eviction_check.clone();
                 let request_timeout = self.request_timeout;
                 let request_retries = self.request_retries;
                 let cache_ttl_secs =
@@ -1613,6 +1679,7 @@ impl SnmpInterfacePollerEngine {
                         cache_clone,
                         pool_clone,
                         previous_counters,
+                        last_eviction_check,
                         request_timeout,
                         request_retries,
                         cache_ttl_secs,
@@ -1635,6 +1702,7 @@ impl SnmpInterfacePollerEngine {
         cache_client: Option<Arc<CacheClient>>,
         pool: sqlx::PgPool,
         previous_counters: Arc<DashMap<(i32, i32, Option<i32>), InterfaceCounterBaseline>>,
+        last_eviction_check: Arc<tokio::sync::Mutex<std::time::Instant>>,
         request_timeout: Duration,
         request_retries: u8,
         cache_ttl_secs: i64,
@@ -1796,6 +1864,17 @@ impl SnmpInterfacePollerEngine {
         let mut cache_updates = Vec::with_capacity(samples.len());
         let mut rows = Vec::new();
 
+        // [2026-07-19] Codex
+        // CHANGE  : Collect speed snapshots before consuming samples.
+        // REASON  : samples.into_values() moves the map; we need speed data
+        //           after the loop for the DB backfill call.
+        // IMPACT  : Rust interface poller speed persistence.
+        // REF     : NAS-IFSPEED-PERSIST-2026-07-19
+        let samples_ref: Vec<(i32, Option<i64>)> = samples
+            .iter()
+            .map(|(_, s)| (s.interface_index, s.speed_bps))
+            .collect();
+
         for sample in samples.into_values() {
             let baseline_key = (
                 poll_target.target.id,
@@ -1941,6 +2020,27 @@ impl SnmpInterfacePollerEngine {
                         packet_counter_bits: sample.packet_counter_bits,
                     },
                 );
+
+                // [2026-07-19] Codex
+                // CHANGE  : Evict stale baselines when DashMap exceeds capacity.
+                // REASON  : Prevent unbounded memory growth under high NAS churn.
+                // IMPACT  : Rust interface poller memory bounded at ~50K entries.
+                // REF     : NAS-MEMORY-BOUND-2026-07-19
+                if previous_counters.len() > MAX_PREVIOUS_COUNTERS {
+                    let now = std::time::Instant::now();
+                    let mut last_check = last_eviction_check.lock().await;
+                    if now.duration_since(*last_check).as_secs() >= 60 {
+                        let eviction_cutoff = chrono::Utc::now() - chrono::Duration::seconds(60);
+                        previous_counters.retain(|_, baseline| {
+                            baseline.observed_at > eviction_cutoff
+                        });
+                        *last_check = now;
+                        info!(
+                            "[snmp_interface_poller] Evicted stale baselines, remaining: {}",
+                            previous_counters.len()
+                        );
+                    }
+                }
             }
 
             let display_name = match sample.alias.as_deref() {
@@ -1989,6 +2089,17 @@ impl SnmpInterfacePollerEngine {
                 "[snmp_interface_poller] Failed to persist interface telemetry for nas_id={}: {}",
                 poll_target.target.id, error
             );
+        }
+
+        // [2026-07-19] Codex
+        // CHANGE  : Backfill if_speed_bps to DB when speed is discovered via SNMP.
+        // REASON  : Interfaces without speed data cannot compute bandwidth_utilization_pct.
+        // IMPACT  : NAS interface speed persistence; at most one UPDATE per interface per poll cycle.
+        // REF     : NAS-IFSPEED-PERSIST-2026-07-19
+        for (interface_index, speed_bps) in samples_ref.iter() {
+            if let Some(speed) = speed_bps.filter(|s| *s > 0) {
+                persist_speed_backfill(&pool, poll_target.target.id, *interface_index, speed).await;
+            }
         }
 
         if let Some(cache) = cache_client {

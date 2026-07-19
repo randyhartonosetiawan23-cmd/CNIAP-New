@@ -1,4 +1,10 @@
-from typing import TYPE_CHECKING, Any
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve topology graph response type at runtime.
+# REASON  : Pydantic 2.13 requires endpoint types while generating OpenAPI.
+# IMPACT  : Topology OpenAPI metadata; topology HTTP contracts unchanged.
+# REF     : none
+
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -31,6 +37,7 @@ from app.domains.topology.schemas.site import (
     SiteRead,
     SiteUpdate,
 )
+from app.domains.topology.schemas.visual import TopologyGraph
 from app.domains.topology.services.credential_service import credential_service
 from app.domains.topology.services.discovery_service import discovery_service
 from app.domains.topology.services.topology_service import (
@@ -39,9 +46,6 @@ from app.domains.topology.services.topology_service import (
     site_service,
 )
 from app.domains.topology.services.visual_service import topology_visual_service
-
-if TYPE_CHECKING:
-    from app.domains.topology.schemas.visual import TopologyGraph
 
 router = APIRouter()
 
@@ -320,8 +324,7 @@ async def delete_rack(
 async def get_topology_graph(
     session: deps.SessionDep,
 ) -> TopologyGraph:
-    """Get full topology graph (Nodes & Edges) for visualization.
-    """
+    """Get full topology graph (Nodes & Edges) for visualization."""
     return await topology_visual_service.get_graph(session)
 
 
@@ -592,8 +595,7 @@ async def delete_credential(
 async def list_device_groups(
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """List active device groups (logical grouping).
-    """
+    """List active device groups (logical grouping)."""
     from sqlalchemy import select
 
     from app.domains.topology.models.group_model import DeviceGroup
@@ -737,8 +739,7 @@ async def get_discovered_device(
     device_id: int,
     session: deps.SessionDep,
 ) -> dict[str, Any]:
-    """Get details of a specific network device by ID.
-    """
+    """Get details of a specific network device by ID."""
     from datetime import UTC, datetime
 
     from sqlalchemy import select
@@ -793,8 +794,7 @@ async def delete_discovered_device(
     device_id: int,
     session: deps.SessionDep,
 ) -> None:
-    """Soft-delete a device from the discovered devices list.
-    """
+    """Soft-delete a device from the discovered devices list."""
     from sqlalchemy import select
 
     from app.domains.radius.models import Nas

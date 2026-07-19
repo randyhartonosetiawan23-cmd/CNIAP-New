@@ -6,8 +6,14 @@
 Purpose: Handle Hotspot/Voucher logic, device registration, and OAuth identity integration.
 """
 
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve hotspot request schema types at runtime.
+# REASON  : Pydantic 2.13 requires endpoint types while generating OpenAPI.
+# IMPACT  : Hotspot OpenAPI metadata; hotspot HTTP contracts unchanged.
+# REF     : none
+
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any
 
 import structlog
 from fastapi import (
@@ -36,6 +42,12 @@ from app.domains.hotspot.models.hotspot_models import (
     VoucherTemplate,
     WifiEvent,
 )
+from app.domains.hotspot.schemas.hotspot import (
+    VoucherGenerateRequest,
+    VoucherTemplateCreate,
+    VoucherUpdate,
+    WifiEventCreate,
+)
 from app.domains.hotspot.services.event_service import event_service
 from app.domains.hotspot.services.hotspot_service import hotspot_service
 from app.domains.hotspot.services.routeros_service import routeros_service
@@ -47,13 +59,6 @@ from app.domains.radius.services.device_intelligence_service import (
     device_intelligence_service,
 )
 
-if TYPE_CHECKING:
-    from app.domains.hotspot.schemas.hotspot import (
-        VoucherGenerateRequest,
-        VoucherTemplateCreate,
-        VoucherUpdate,
-        WifiEventCreate,
-    )
 logger = structlog.get_logger(__name__)
 
 router = APIRouter()

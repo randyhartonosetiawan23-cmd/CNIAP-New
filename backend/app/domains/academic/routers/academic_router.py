@@ -1,5 +1,16 @@
-from typing import TYPE_CHECKING, Any
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve graduate-rule Pydantic field types at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : Academic OpenAPI metadata; graduate-rule JSON contracts unchanged.
+# REF     : none
 
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from app.api import deps
+from app.domains.academic.models.academic import AcademicHoliday
+from app.domains.academic.models.graduate_model import GraduateRule, GraduateRuleStatus
 from app.domains.academic.schemas import (
     AcademicHolidayCreate,
     AcademicHolidayRead,
@@ -17,19 +28,6 @@ from app.domains.academic.services.exam_service import ExamService
 from app.domains.academic.services.graduate_service import graduate_service
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
-
-if TYPE_CHECKING:
-    from datetime import datetime
-    from uuid import UUID
-
-    from app.api import deps
-    from app.domains.academic.models.academic import (
-        AcademicHoliday,
-    )
-    from app.domains.academic.models.graduate_model import (
-        GraduateRule,
-        GraduateRuleStatus,
-    )
 
 router = APIRouter()
 

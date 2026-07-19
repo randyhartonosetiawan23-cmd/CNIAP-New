@@ -4,19 +4,23 @@
 top domains, and bandwidth consumers.
 """
 
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve traffic summary endpoint type at runtime.
+# REASON  : Pydantic 2.13 requires endpoint types while generating OpenAPI.
+# IMPACT  : Traffic OpenAPI metadata; traffic HTTP contracts unchanged.
+# REF     : none
+
 from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from structlog import get_logger
 
 from app.db.session import get_session
-from app.domains.traffic.schemas import TopDomainMetric
+from app.domains.traffic.schemas import TopDomainMetric, TrafficAnalyticsSummary
 from app.domains.traffic.services.analytics_service import traffic_service
 
 if TYPE_CHECKING:
     from sqlmodel.ext.asyncio.session import AsyncSession
-
-    from app.domains.traffic.schemas import TrafficAnalyticsSummary
 
 router = APIRouter(prefix="/traffic", tags=["Network Intelligence"])
 logger = get_logger("api.traffic")

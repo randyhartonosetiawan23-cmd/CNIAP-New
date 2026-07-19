@@ -6,7 +6,17 @@ Tests for AWX integration endpoints using mocked service.
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from app.domains.automation.schemas.awx import (
+    AWXCallbackPayload,
+    AWXJobStatusResponse,
+)
 from app.domains.automation.services.awx_service import AWXService, JobTemplateInfo
+
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add OpenAPI-schema regression coverage for AWX callback and status payloads.
+# REASON  : Pydantic 2.13 exposes unresolved runtime types during OpenAPI generation.
+# IMPACT  : Automation schema validation only.
+# REF     : none
 
 
 @pytest.fixture
@@ -21,6 +31,12 @@ def test_list_templates_via_service(mock_awx_service):
     # Test the service method directly
     service = AWXService()
     assert hasattr(service, "list_job_templates")
+
+
+def test_awx_response_schemas_generate_json_schema():
+    """AWX response models must be fully defined for FastAPI OpenAPI generation."""
+    assert AWXCallbackPayload.model_json_schema()["type"] == "object"
+    assert AWXJobStatusResponse.model_json_schema()["type"] == "object"
 
 
 @pytest.mark.asyncio

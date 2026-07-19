@@ -62,6 +62,9 @@ export function UserFormModal({ isOpen, onClose, onSubmit, editingUser }: UserFo
  is_active: true,
  });
 
+ // The modal must reset controlled field state when the selected user changes.
+ // This is a deliberate synchronization with the modal input, not derived state.
+ /* eslint-disable react-hooks/set-state-in-effect */
  useEffect(() => {
  if (editingUser) {
  setFormData({
@@ -85,7 +88,8 @@ export function UserFormModal({ isOpen, onClose, onSubmit, editingUser }: UserFo
  setFieldErrors({});
  setFormError('');
  setActiveTab('account');
- }, [editingUser, isOpen]);
+ }, [editingUser, isOpen, setActiveTab]);
+ /* eslint-enable react-hooks/set-state-in-effect */
 
  const handleChange = (field: string, value: unknown) => {
  setFormData(prev => ({ ...prev, [field]: value }));

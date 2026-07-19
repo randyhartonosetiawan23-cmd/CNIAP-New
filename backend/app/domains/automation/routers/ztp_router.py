@@ -1,20 +1,24 @@
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve ZTP endpoint contract types at runtime.
+# REASON  : Pydantic 2.13 requires endpoint types while generating OpenAPI.
+# IMPACT  : ZTP OpenAPI metadata; ZTP HTTP contracts unchanged.
+# REF     : none
+
 from typing import TYPE_CHECKING, Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.db.session import get_session
+from app.domains.automation.models.ztp_model import (
+    ZtpProfile,
+    ZtpProfileCreate,
+    ZtpProfileUpdate,
+)
 from app.domains.automation.services.ztp_service import ztp_service
 
 if TYPE_CHECKING:
-    from uuid import UUID
-
     from sqlalchemy.ext.asyncio import AsyncSession
-
-    from app.domains.automation.models.ztp_model import (
-        ZtpProfile,
-        ZtpProfileCreate,
-        ZtpProfileUpdate,
-    )
 
 router = APIRouter()
 

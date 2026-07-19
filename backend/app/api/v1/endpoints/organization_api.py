@@ -1,4 +1,11 @@
-from typing import TYPE_CHECKING, Any
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve FastAPI route annotation types at runtime.
+# REASON  : Pydantic 2.13 requires endpoint types while generating OpenAPI.
+# IMPACT  : OpenAPI metadata only; HTTP request and response contracts unchanged.
+# REF     : none
+
+from typing import Any
+from uuid import UUID
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -15,9 +22,6 @@ from app.domains.academic.services.organization_service import (
     faculty_service,
 )
 from app.domains.identity.models.auth_types_model import Permission
-
-if TYPE_CHECKING:
-    from uuid import UUID
 
 logger = structlog.get_logger("app.api.organization")
 

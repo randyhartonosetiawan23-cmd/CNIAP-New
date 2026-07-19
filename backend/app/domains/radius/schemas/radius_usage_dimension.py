@@ -1,5 +1,12 @@
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve Pydantic schema field types at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : OpenAPI metadata only; request and response JSON contracts unchanged.
+# REF     : none
+
 import re
-from typing import TYPE_CHECKING, Literal
+from datetime import datetime
+from typing import Literal
 
 from pydantic import (
     BaseModel,
@@ -9,9 +16,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 Granularity = Literal["hour", "day", "week", "month", "custom"]
 DimensionType = Literal["nas", "site", "room"]

@@ -1,4 +1,12 @@
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve role schema field types at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : Identity OpenAPI metadata; role JSON contracts unchanged.
+# REF     : none
+
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
@@ -10,8 +18,6 @@ from app.domains.identity.models.auth_types_model import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
-    from datetime import datetime
-    from uuid import UUID
 
 
 # ======================================================================

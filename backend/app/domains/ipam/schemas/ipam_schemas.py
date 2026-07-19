@@ -1,6 +1,12 @@
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve IPAM schema timestamp fields at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : IPAM OpenAPI metadata; IPAM JSON contracts unchanged.
+# REF     : none
+
 import ipaddress
 import re
-from typing import TYPE_CHECKING
+from datetime import datetime
 
 from pydantic import (
     BaseModel,
@@ -16,9 +22,6 @@ from app.domains.ipam.models.ipam_models import (
     SecurityZone,
     VlanCategory,
 )
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 # ==============================================================================
 # VLAN SCHEMAS

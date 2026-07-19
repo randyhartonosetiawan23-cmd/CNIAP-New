@@ -18,12 +18,10 @@ import {
  Reset,
  Warning,
  Information,
- Password,
  Network_2,
  Settings,
 } from "@carbon/icons-react";
-import { useState, useReducer, useCallback, useMemo } from "react";
-import { Button } from "@/components/ui/Button";
+import { useState, useReducer, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getToken, parseJwtPayload } from "@/lib/api-client";
 import { useToast } from "@/context/ToastContext";
@@ -130,7 +128,12 @@ export default function CredentialsPage() {
  const [, refresh] = useReducer(x => x + 1, 0);
  const { token, sub, expiresIn, isValid, issuedAt, expiresAt } = computeTokenInfo();
 
- const tokenPreview = useMemo(() => {
+ // [2026-07-19] randyhartonosetiawan23@mhs.politala.ac.id
+ // CHANGE : Derive token preview from the current token on every render.
+ // REASON : An empty memo dependency list could retain stale token metadata.
+ // IMPACT : Credentials UI state only; no API contract changes.
+ // REF : none
+ const tokenPreview = (() => {
  if (!token) return '';
  try {
  const parts = token.split('.');
@@ -140,7 +143,7 @@ export default function CredentialsPage() {
  }
  } catch { /* ignore */ }
  return { alg: '—', typ: '—' };
- }, [token]);
+ })();
 
  return (
  <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">

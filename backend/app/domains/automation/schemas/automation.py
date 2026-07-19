@@ -1,5 +1,12 @@
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve Pydantic schema field types at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : OpenAPI metadata only; request and response JSON contracts unchanged.
+# REF     : none
+
 import re
-from typing import TYPE_CHECKING, Any
+from datetime import datetime
+from typing import Any
 
 from pydantic import (
     BaseModel,
@@ -14,9 +21,6 @@ from app.domains.automation.models.automation_model import (
     NasVendor,
     TemplateStatus,
 )
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 # ==============================================================================
 # CONFIG TEMPLATE SCHEMAS

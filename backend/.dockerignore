@@ -13,7 +13,7 @@ __pycache__/
 # 2. Virtual Environments (will be created in Docker)
 env/
 venv/
-.venv/
+.venv*/
 .python-version
 
 # 3. Environment Variables (CRITICAL - Use Docker secrets/env)

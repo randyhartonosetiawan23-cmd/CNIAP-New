@@ -1,4 +1,11 @@
-from typing import TYPE_CHECKING, Annotated
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve FastAPI route annotation types at runtime.
+# REASON  : Pydantic 2.13 requires endpoint types while generating OpenAPI.
+# IMPACT  : OpenAPI metadata only; HTTP request and response contracts unchanged.
+# REF     : none
+
+from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -8,9 +15,6 @@ from app.core.pagination import PageParams, paginate
 from app.domains.identity.models.auth_types_model import Permission
 from app.domains.identity.schemas.role_schema import RoleCreate, RolePublic, RoleUpdate
 from app.domains.identity.services.role_service import role_service
-
-if TYPE_CHECKING:
-    from uuid import UUID
 
 router = APIRouter()
 

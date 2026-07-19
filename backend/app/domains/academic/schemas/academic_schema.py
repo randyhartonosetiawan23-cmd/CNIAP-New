@@ -1,10 +1,13 @@
-from typing import TYPE_CHECKING
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve academic schema field types at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : Academic OpenAPI metadata; academic JSON contracts unchanged.
+# REF     : none
+
+from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, Field
-
-if TYPE_CHECKING:
-    from datetime import datetime
-    from uuid import UUID
 
 
 class AcademicYearBase(BaseModel):

@@ -9,7 +9,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTitle, DialogClose } from '@/components/ui/Dialog';
-import { Close, Information, Security, UserAvatar, Activity } from '@carbon/icons-react';
+import { Close, Information, Security, Activity } from '@carbon/icons-react';
 import { useTabs, TabPanel } from '@/components/ui/Tabs';
 import type { User } from '@/types';
 

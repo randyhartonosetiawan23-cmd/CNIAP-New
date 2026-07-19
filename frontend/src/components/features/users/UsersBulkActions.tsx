@@ -7,7 +7,6 @@
 "use client";
 
 import React, { useEffect } from 'react';
-import { cn } from '@/lib/utils';
 import { CheckmarkFilled as CheckCircle, Play as Enable, StopFilled as Disable, TrashCan as Trash2, Close } from '@carbon/icons-react';
 
 interface UsersBulkActionsProps {

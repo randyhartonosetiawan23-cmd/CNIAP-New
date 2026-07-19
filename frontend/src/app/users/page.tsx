@@ -14,10 +14,7 @@ import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import type { User, UserCreate, UserUpdate } from '@/types';
 import { apiFetch, extractCollection } from '@/lib/api-client';
-import { Security, UserAvatar, Add, UserMultiple as UsersIcon, Renew as Refresh, Filter as FilterIcon } from '@carbon/icons-react';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Checkbox } from '@/components/ui/Checkbox';
+import { Security, Add, UserMultiple as UsersIcon, Renew as Refresh, Filter as FilterIcon } from '@carbon/icons-react';
 import { cn } from '@/lib/utils';
 
 import { UsersObservabilityGrid } from '@/components/features/users/UsersObservabilityGrid';
@@ -59,8 +56,13 @@ export default function UsersPage() {
  }
  }, [showError]);
 
+ // [2026-07-19] randyhartonosetiawan23@mhs.politala.ac.id
+ // CHANGE : Schedule the initial user fetch after the effect commit.
+ // REASON : React Compiler rejects state-setting work invoked synchronously in effects.
+ // IMPACT : Users UI fetch lifecycle only; no API contract changes.
+ // REF : none
  useEffect(() => {
- void fetchUsers();
+ void Promise.resolve().then(fetchUsers);
  }, [fetchUsers]);
 
  const handleRefresh = useCallback(async () => {

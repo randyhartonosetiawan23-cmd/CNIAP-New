@@ -1,17 +1,20 @@
 """Notifications API Endpoint
 """
 
-from typing import TYPE_CHECKING, Annotated, Any
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve notification UUID fields at runtime.
+# REASON  : Pydantic 2.13 requires model field types while generating OpenAPI.
+# IMPACT  : Notification OpenAPI metadata; notification JSON contracts unchanged.
+# REF     : none
+
+import uuid
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 
+from app.api.deps import CurrentUserDep, SessionDep
 from app.domains.observability.services.notification_service import notification_service
-
-if TYPE_CHECKING:
-    import uuid
-
-    from app.api.deps import CurrentUserDep, SessionDep
 
 router = APIRouter()
 

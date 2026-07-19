@@ -3,7 +3,14 @@
 REST endpoints for configuration rollback and snapshots.
 """
 
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve rollback endpoint UUID annotations at runtime.
+# REASON  : Pydantic 2.13 requires endpoint types while generating OpenAPI.
+# IMPACT  : Rollback OpenAPI metadata; rollback HTTP contracts unchanged.
+# REF     : none
+
 from typing import TYPE_CHECKING, Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -18,8 +25,6 @@ from app.domains.automation.services.rollback_service import (
 )
 
 if TYPE_CHECKING:
-    from uuid import UUID
-
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.domains.identity.models.user_model import AdminUser as User

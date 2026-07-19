@@ -1,13 +1,16 @@
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve Pydantic schema field types at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : OpenAPI metadata only; request and response JSON contracts unchanged.
+# REF     : none
+
+import uuid
+from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.billing.models.payment import PaymentProvider, PaymentStatus
-
-if TYPE_CHECKING:
-    import uuid
-    from datetime import datetime
 
 # ==============================================================================
 # PAYMENT METHOD SCHEMAS

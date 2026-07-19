@@ -3,14 +3,18 @@
 Pydantic models for AWX integration API.
 """
 
-from typing import TYPE_CHECKING, Any
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve AWX Pydantic field types at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : AWX OpenAPI metadata; JSON request/response contracts unchanged.
+# REF     : none
+
+from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-if TYPE_CHECKING:
-    from datetime import datetime
-
-    from app.domains.automation.services.awx_service import AWXJobStatus
+from app.domains.automation.services.awx_service import AWXJobStatus
 
 # ==============================================================================
 # REQUEST SCHEMAS

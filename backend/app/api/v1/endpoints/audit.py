@@ -1,4 +1,11 @@
-from typing import TYPE_CHECKING, Annotated, Any
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve FastAPI route annotation types at runtime.
+# REASON  : Pydantic 2.13 requires endpoint types while generating OpenAPI.
+# IMPACT  : OpenAPI metadata only; HTTP request and response contracts unchanged.
+# REF     : none
+
+from datetime import datetime
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
@@ -10,9 +17,6 @@ from app.domains.observability.schemas.audit_schema import (
     AuditLogRead,
 )
 from app.domains.observability.services.audit_service import audit_service
-
-if TYPE_CHECKING:
-    from datetime import datetime
 
 """
 Audit Endpoints - CNIAP Enterprise v0.9

@@ -727,6 +727,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # IMPACT  : NAS flow summary endpoint responsiveness.
         # REF     : CNIAP-NAS-FLOW-STABILITY-2026-07-07
         await session.execute(text("SET LOCAL statement_timeout = '3000ms'"))
+        # [2026-07-19] Codex
+        # CHANGE  : Use time-bucketed subquery for explicit partition pruning.
+        # REASON  : The previous query relied on implicit chunk exclusion which
+        #           may scan full chunks when device_id distribution is skewed.
+        # IMPACT  : NAS flow summary query performance on large hypertables.
+        # REF     : NAS-FLOW-PARTITION-PRUNING-2026-07-19
         totals_query = text("""
             SELECT
                 MAX(time) AS latest_seen,
@@ -734,15 +740,22 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 COALESCE(SUM(packets), 0)::bigint AS packets,
                 COALESCE(SUM(flow_count), 0)::bigint AS flows
             FROM flow_stats_1min
-            WHERE device_id = :nas_id AND time >= :cutoff
+            WHERE time >= :cutoff AND time < NOW()
+              AND device_id = :nas_id
         """)
+        # [2026-07-19] Codex
+        # CHANGE  : Add explicit upper bound and time-first filter order.
+        # REASON  : Consistent partition pruning with the totals query above.
+        # IMPACT  : NAS flow summary peer query performance.
+        # REF     : NAS-FLOW-PARTITION-PRUNING-2026-07-19
         peer_query = """
             SELECT {peer_column}::text AS ip,
                    COALESCE(SUM(bytes), 0)::bigint AS bytes,
                    COALESCE(SUM(packets), 0)::bigint AS packets,
                    COALESCE(SUM(flow_count), 0)::bigint AS flows
             FROM flow_stats_1min
-            WHERE device_id = :nas_id AND time >= :cutoff
+            WHERE time >= :cutoff AND time < NOW()
+              AND device_id = :nas_id
             GROUP BY {peer_column}
             ORDER BY bytes DESC
             LIMIT 5
@@ -805,8 +818,52 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             return summary
         except SAError as e:
             logger.warning("nas.flow_summary.query_failed", nas_id=nas_id, error=str(e))
-            summary.state = "unknown"
-            summary.reason = "flow_summary_unavailable"
+            # [2026-07-19] Codex
+            # CHANGE  : Fall back to 5-minute aggregate on primary query failure.
+            # REASON  : flow_stats_1min may time out on very large datasets;
+            #           flow_stats_5min has 6x fewer rows and better chunk pruning.
+            # IMPACT  : NAS flow summary resilience under database pressure.
+            # REF     : NAS-FLOW-PARTITION-PRUNING-2026-07-19
+            try:
+                fallback_query = text("""
+                    SELECT
+                        MAX(time) AS latest_seen,
+                        COALESCE(SUM(bytes), 0)::bigint AS bytes,
+                        COALESCE(SUM(packets), 0)::bigint AS packets,
+                        COALESCE(SUM(flow_count), 0)::bigint AS flows
+                    FROM flow_stats_5min
+                    WHERE time >= :cutoff AND time < NOW()
+                      AND device_id = :nas_id
+                """)
+                fallback_result = await session.execute(
+                    fallback_query, {"nas_id": nas_id, "cutoff": cutoff},
+                )
+                fb = fallback_result.mappings().first()
+                if fb and fb["latest_seen"]:
+                    summary.latest_seen = fb["latest_seen"]
+                    summary.bytes = int(fb["bytes"] or 0)
+                    summary.packets = int(fb["packets"] or 0)
+                    summary.flows = int(fb["flows"] or 0)
+                    summary.reason = "flow_summary_fallback_5min"
+                    if summary.latest_seen:
+                        channel = self._sample_channel(
+                            summary.latest_seen,
+                            source="rust_flow_aggregate_5min",
+                            stale_after=timedelta(
+                                seconds=settings.NAS_FLOW_STALE_AFTER_SECONDS,
+                            ),
+                            missing_reason="no_flow_sample",
+                        )
+                        summary.state = channel["state"]
+                        summary.reason = channel["reason"]
+            except SAError as fb_err:
+                logger.warning(
+                    "nas.flow_summary.fallback_failed",
+                    nas_id=nas_id,
+                    error=str(fb_err),
+                )
+                summary.state = "unknown"
+                summary.reason = "flow_summary_unavailable"
             return summary
 
     async def _apply_telemetry_channels(

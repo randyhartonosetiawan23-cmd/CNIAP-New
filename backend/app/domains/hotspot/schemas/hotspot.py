@@ -3,15 +3,19 @@ Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Matches: models/hotspot.py
 """
 
+# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Resolve Pydantic schema field types at runtime.
+# REASON  : Pydantic 2.13 requires schema field types while generating OpenAPI.
+# IMPACT  : OpenAPI metadata only; request and response JSON contracts unchanged.
+# REF     : none
+
+from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-if TYPE_CHECKING:
-    from datetime import datetime
-
-    from app.domains.identity.models.auth_event import AuthEventType
+from app.domains.identity.models.auth_event import AuthEventType
 
 # ==============================================================================
 # ENUMS (Mirror from models)
