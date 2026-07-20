@@ -16,6 +16,31 @@
   let forcedChangeMode = false;
   let forcedChangeCredentials = null;
 
+  const ALL_WHITESPACE_RE = /[\s\u00A0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+/g;
+  const EDGE_WHITESPACE_RE = /^[\s\u00A0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+|[\s\u00A0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+$/g;
+  const INVISIBLE_OR_CONTROL_RE = /[\u0000-\u001F\u007F\u200B-\u200D\u2060]/g;
+
+  function normalizeUsername(value) {
+    return String(value == null ? '' : value)
+      .replace(INVISIBLE_OR_CONTROL_RE, '')
+      .replace(ALL_WHITESPACE_RE, '')
+      .slice(0, 64);
+  }
+
+  function normalizePassword(value) {
+    return String(value == null ? '' : value)
+      .replace(INVISIBLE_OR_CONTROL_RE, '')
+      .replace(EDGE_WHITESPACE_RE, '')
+      .slice(0, 128);
+  }
+
+  function normalizeField(input, normalizer) {
+    if (!input || typeof normalizer !== 'function') return '';
+    const normalized = normalizer(input.value);
+    if (input.value !== normalized) input.value = normalized;
+    return normalized;
+  }
+
   function getPublicBase() {
     return String(config.publicBase || '').replace(/\/+$/, '');
   }
@@ -62,8 +87,8 @@
       const raw = window.sessionStorage.getItem(FORCED_CHANGE_SESSION_KEY);
       if (!raw) return null;
       const data = JSON.parse(raw);
-      const username = String(data.username || '').trim();
-      const currentPassword = String(data.current_password || '');
+      const username = normalizeUsername(data.username);
+      const currentPassword = normalizePassword(data.current_password);
       const expiresAt = Number(data.expires_at || 0);
       if (!username || !currentPassword || !expiresAt || Date.now() > expiresAt) {
         clearForcedChangeSession();
@@ -83,8 +108,8 @@
   function setForcedChangeMode(state) {
     forcedChangeMode = true;
     forcedChangeCredentials = {
-      username: String(state.username || '').trim(),
-      currentPassword: String(state.currentPassword || '')
+      username: normalizeUsername(state.username),
+      currentPassword: normalizePassword(state.currentPassword)
     };
 
     document.documentElement.classList.add('is-forced-password-change');
@@ -202,21 +227,15 @@
       };
     }
     return {
-      username: ($('#username') && $('#username').value.trim()) || '',
-      // [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id]
-      // CHANGE  : Added .trim() on currentPassword read from form.
-      // REASON  : User copy-pasting old password from message/document may carry
-      //           surrounding whitespace, causing authentication failure against RADIUS.
-      // IMPACT  : getCredentialPayload - currentPassword is always whitespace-free.
-      // REF     : radcheck audit 2026-06-09 (user 199611122025212059 root cause).
-      currentPassword: ($('#currentPassword') && $('#currentPassword').value.trim()) || ''
+      username: normalizeField($('#username'), normalizeUsername),
+      currentPassword: normalizeField($('#currentPassword'), normalizePassword)
     };
   }
 
   function validate() {
     const credentials = getCredentialPayload();
-    const next = $('#newPassword').value;
-    const confirm = $('#confirmPassword').value;
+    const next = normalizeField($('#newPassword'), normalizePassword);
+    const confirm = normalizeField($('#confirmPassword'), normalizePassword);
     let ok = true;
     ['username', 'currentPassword', 'newPassword', 'confirmPassword'].forEach(id => setError(id, ''));
 
@@ -283,14 +302,7 @@
         body: JSON.stringify({
           username: getCredentialPayload().username,
           current_password: getCredentialPayload().currentPassword,
-          // [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id]
-          // CHANGE  : Added .trim() on new_password before sending to backend.
-          // REASON  : Prevent saving a new password with accidental leading/trailing spaces
-          //           which would then cause future login failures identical to the root cause
-          //           discovered in the Meriyani case (user 199611122025212059).
-          // IMPACT  : changePassword POST body - new_password is always whitespace-normalized.
-          // REF     : portal.js saveRequiredChange trim fix (same session 2026-06-09).
-          new_password: $('#newPassword').value.trim()
+          new_password: normalizeField($('#newPassword'), normalizePassword)
         })
       }, REQUEST_TIMEOUT_MS);
       const payload = await response.json().catch(() => ({}));
@@ -416,7 +428,22 @@
 
     ['username', 'currentPassword', 'newPassword', 'confirmPassword'].forEach(function (id) {
       const input = $('#' + id);
-      if (input) input.addEventListener('input', updateStrength);
+      if (!input) return;
+      const normalizer = id === 'username' ? normalizeUsername : normalizePassword;
+      input.addEventListener('input', function () {
+        if (id === 'username') normalizeField(input, normalizer);
+        updateStrength();
+      });
+      input.addEventListener('blur', function () {
+        normalizeField(input, normalizer);
+        updateStrength();
+      });
+      input.addEventListener('paste', function () {
+        window.setTimeout(function () {
+          normalizeField(input, normalizer);
+          updateStrength();
+        }, 0);
+      });
     });
     updateStrength();
     $('#changePasswordForm').addEventListener('submit', changePassword);

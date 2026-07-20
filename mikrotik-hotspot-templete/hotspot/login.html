@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="shortcut icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="logo.png">
-  <link rel="stylesheet" href="css/portal.css?v=20260609">
+  <link rel="stylesheet" href="css/portal.css?v=20260714-ux2">
 </head>
 <body data-i18n-title="login.documentTitle">
   <noscript>
@@ -47,17 +47,17 @@
       <!-- REASON  : Target them via JavaScript to dynamically show specific error translations. -->
       <!-- IMPACT  : Allows custom error logs instead of a static generic message. -->
       <!-- REF     : none -->
-      <div id="routerError" class="alert alert-danger" role="alert" data-router-error="$(error)" hidden>
+      <div id="routerError" class="alert alert-danger" role="alert" aria-live="assertive" aria-atomic="true" data-router-error="$(error)" hidden>
         <span class="alert-icon">!</span>
         <div>
-          <strong id="routerErrorTitle" data-i18n="login.routerError.title">Login belum berhasil.</strong>
-          <span id="routerErrorMessage" data-i18n="login.routerError.message">Periksa username dan password, lalu coba lagi.</span>
+          <strong id="routerErrorTitle" data-i18n="login.routerError.title.invalid-username">Username atau password salah.</strong>
+          <span id="routerErrorMessage" data-i18n="login.routerError.message.invalid-username">Pastikan username dan password yang dimasukkan benar, lalu coba kembali.</span>
         </div>
       </div>
 
-      <div id="clientNotice" class="alert alert-warning" role="status" aria-live="polite" hidden>
+      <div id="clientNotice" class="alert alert-warning" role="status" aria-live="polite" aria-atomic="true" hidden>
         <span class="alert-icon">i</span>
-        <div><strong data-i18n="common.status">Status</strong><span class="alert-message"></span></div>
+        <div><strong id="clientNoticeTitle" data-i18n="common.notice.info">Informasi</strong><span class="alert-message"></span></div>
       </div>
 
       <form name="login" id="loginForm" class="form-grid" action="$(link-login-only)" method="post" autocomplete="off" novalidate>
@@ -76,7 +76,7 @@
         <div class="field login-field">
           <label for="password" data-i18n="common.password.label">Password</label>
           <div class="input-shell password-shell">
-            <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Password" data-i18n-placeholder="common.password.placeholder" aria-describedby="passwordError" required>
+            <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" placeholder="Password" data-i18n-placeholder="common.password.placeholder" aria-describedby="passwordError passwordCapsLock" required>
             <button type="button" id="togglePassword" class="toggle-password" data-toggle-password="password" aria-label="Tampilkan password" title="Tampilkan password" data-i18n-aria-label="common.showPassword" data-i18n-title="common.showPassword">
               <svg class="eye-icon eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
               <svg class="eye-icon eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c6.5 0 10 8 10 8a17.4 17.4 0 0 1-3.1 4.2"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 8 10 8c1.5 0 2.9-.4 4.1-1"/></svg>
@@ -84,6 +84,7 @@
             </button>
           </div>
           <p id="passwordError" class="field-error" aria-live="polite"></p>
+          <p id="passwordCapsLock" class="field-hint field-hint--warning" aria-live="polite" hidden data-i18n="login.capsLock">Caps Lock aktif.</p>
         </div>
 
         <section id="requiredChangePanel" class="inline-panel" aria-labelledby="requiredChangeTitle" hidden>
@@ -153,7 +154,7 @@
           <button type="button" class="link-button" data-modal-open="forgotModal" data-i18n="login.forgot">Lupa password?</button>
         </div>
 
-        <button type="submit" id="loginSubmitBtn" class="btn btn-primary">
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary" aria-live="polite">
           <span class="btn-label" data-i18n="login.submit">Masuk</span><span class="spinner" aria-hidden="true"></span>
         </button>
       </form>
@@ -273,7 +274,7 @@
       challenge: '$(chap-challenge)'
     };
   </script>
-  <script src="js/i18n.js?v=20260609"></script>
-  <script src="js/portal.js?v=20260609"></script>
+  <script src="js/i18n.js?v=20260714-ux2"></script>
+  <script src="js/portal.js?v=20260714-ux2"></script>
 </body>
 </html>

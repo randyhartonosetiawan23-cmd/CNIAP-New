@@ -28,6 +28,33 @@
   const FORCED_CHANGE_SESSION_TTL_MS = 10 * 60 * 1000;
   let forcedChangeState = null;
 
+  // Normalize accidental whitespace without silently changing legitimate
+  // internal spaces in passwords. Usernames never allow whitespace.
+  const ALL_WHITESPACE_RE = /[\s\u00A0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+/g;
+  const EDGE_WHITESPACE_RE = /^[\s\u00A0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+|[\s\u00A0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+$/g;
+  const INVISIBLE_OR_CONTROL_RE = /[\u0000-\u001F\u007F\u200B-\u200D\u2060]/g;
+
+  function normalizeUsername(value) {
+    return String(value == null ? '' : value)
+      .replace(INVISIBLE_OR_CONTROL_RE, '')
+      .replace(ALL_WHITESPACE_RE, '')
+      .slice(0, 64);
+  }
+
+  function normalizePassword(value) {
+    return String(value == null ? '' : value)
+      .replace(INVISIBLE_OR_CONTROL_RE, '')
+      .replace(EDGE_WHITESPACE_RE, '')
+      .slice(0, 128);
+  }
+
+  function normalizeField(input, normalizer) {
+    if (!input || typeof normalizer !== 'function') return '';
+    const normalized = normalizer(input.value);
+    if (input.value !== normalized) input.value = normalized;
+    return normalized;
+  }
+
   function isRouterValue(value) {
     const text = String(value || '');
     return Boolean(text) && text.indexOf('$(') !== 0;
@@ -50,6 +77,9 @@
     if (!button) return;
     button.disabled = Boolean(busy);
     button.classList.toggle('loading', Boolean(busy));
+    button.setAttribute('aria-busy', busy ? 'true' : 'false');
+    const form = button.closest('form');
+    if (form) form.setAttribute('aria-busy', busy ? 'true' : 'false');
     const labelEl = $('.btn-label', button);
     if (labelEl && label) labelEl.textContent = label;
   }
@@ -57,20 +87,46 @@
   function setFieldError(fieldId, message) {
     const field = $('#' + fieldId);
     const error = $('#' + fieldId + 'Error');
-    if (field) field.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (field) {
+      field.setAttribute('aria-invalid', message ? 'true' : 'false');
+      const fieldWrap = field.closest('.field');
+      if (fieldWrap) fieldWrap.classList.toggle('has-error', Boolean(message));
+    }
     if (error) error.textContent = message || '';
   }
 
   function showNotice(message, type) {
     const notice = $('#clientNotice');
     if (!notice) return;
-    notice.className = 'alert ' + (type === 'success' ? 'alert-success' : type === 'warning' ? 'alert-warning' : 'alert-danger');
+    const normalizedType = type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'danger';
+    notice.className = 'alert ' + (normalizedType === 'success' ? 'alert-success' : normalizedType === 'warning' ? 'alert-warning' : 'alert-danger');
+    notice.setAttribute('role', normalizedType === 'danger' ? 'alert' : 'status');
     setText($('.alert-message', notice), message);
-    const iconEl = $('.alert-icon', notice);
-    if (iconEl) {
-      iconEl.textContent = type === 'success' ? '✓' : type === 'warning' ? 'i' : '!';
+
+    const titleEl = $('#clientNoticeTitle');
+    if (titleEl) {
+      const titleKey = normalizedType === 'success'
+        ? 'common.notice.success'
+        : normalizedType === 'danger'
+          ? 'common.notice.error'
+          : 'common.notice.info';
+      titleEl.setAttribute('data-i18n', titleKey);
+      titleEl.textContent = tr(titleKey);
     }
+
+    const iconEl = $('.alert-icon', notice);
+    if (iconEl) iconEl.textContent = normalizedType === 'success' ? '✓' : normalizedType === 'warning' ? 'i' : '!';
+
+    const routerError = $('#routerError');
+    if (routerError) routerError.hidden = true;
     notice.hidden = false;
+
+    if (normalizedType === 'danger') {
+      window.requestAnimationFrame(function () {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        notice.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+      });
+    }
   }
 
   function hideNotice() {
@@ -79,7 +135,7 @@
   }
 
   function sanitizeRememberedUsername(value) {
-    const cleaned = String(value || '').trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 64);
+    const cleaned = normalizeUsername(value);
     return /^[A-Za-z0-9_.@-]{1,64}$/.test(cleaned) ? cleaned : '';
   }
 
@@ -126,11 +182,12 @@
 
   function storeForcedChangeSession(username, currentPassword) {
     const safeUsername = sanitizeRememberedUsername(username);
-    if (!safeUsername || !currentPassword) return false;
+    const safeCurrentPassword = normalizePassword(currentPassword);
+    if (!safeUsername || !safeCurrentPassword) return false;
     try {
       window.sessionStorage.setItem(FORCED_CHANGE_SESSION_KEY, JSON.stringify({
         username: safeUsername,
-        current_password: String(currentPassword),
+        current_password: safeCurrentPassword,
         created_at: Date.now(),
         expires_at: Date.now() + FORCED_CHANGE_SESSION_TTL_MS
       }));
@@ -314,7 +371,7 @@
     if (err.includes('traffic-limit') || err.includes('traffic limit') || err.includes('kuota data tercapai')) {
       return 'traffic-limit';
     }
-    if (err.includes('invalid-username') || err.includes('invalid username') || err.includes('username atau password tidak valid') || err.includes('password tidak valid')) {
+    if (err.includes('invalid-username') || err.includes('invalid username') || err.includes('username atau password tidak valid') || err.includes('username atau password salah') || err.includes('password tidak valid')) {
       return 'invalid-username';
     }
     if (err.includes('radius-timeout') || err.includes('radius timeout') || err.includes('tidak merespons') || err.includes('not responding')) {
@@ -627,8 +684,10 @@
 
   function validateRequiredChange() {
     if (!forcedChangeState) return false;
-    const next = ($('#requiredNewPassword') && $('#requiredNewPassword').value) || '';
-    const confirm = ($('#requiredConfirmPassword') && $('#requiredConfirmPassword').value) || '';
+    const nextInput = $('#requiredNewPassword');
+    const confirmInput = $('#requiredConfirmPassword');
+    const next = normalizeField(nextInput, normalizePassword);
+    const confirm = normalizeField(confirmInput, normalizePassword);
     let ok = true;
     setFieldError('requiredNewPassword', '');
     setFieldError('requiredConfirmPassword', '');
@@ -679,7 +738,7 @@
     //           when user uses forced-change panel (initial login flow).
     // IMPACT  : saveRequiredChange - new_password sent to /password/change is always trimmed.
     // REF     : import_service.py already trims; this aligns the frontend flow.
-    const next = $('#requiredNewPassword').value.trim();
+    const next = normalizeField($('#requiredNewPassword'), normalizePassword);
     const state = Object.assign({}, forcedChangeState);
     setBusy(button, true, tr('login.busy.saving'));
     showNotice(tr('login.notice.savingPassword'), 'warning');
@@ -787,20 +846,66 @@
   function bindLogin() {
     const form = $('#loginForm');
     const submitButton = $('#loginSubmitBtn');
+    const usernameInput = $('#username');
+    const passwordInput = $('#password');
+    const routerError = $('#routerError');
+    const capsLockHint = $('#passwordCapsLock');
     if (!form) return;
+
+    function clearLoginFeedback(fieldId) {
+      const hadRouterError = Boolean(routerError && !routerError.hidden);
+      if (routerError) routerError.hidden = true;
+      const notice = $('#clientNotice');
+      if (notice && notice.classList.contains('alert-danger')) hideNotice();
+      if (hadRouterError) {
+        setFieldError('username', '');
+        setFieldError('password', '');
+      } else if (fieldId) {
+        setFieldError(fieldId, '');
+      }
+    }
+
+    if (usernameInput) {
+      usernameInput.addEventListener('input', function () {
+        normalizeField(usernameInput, normalizeUsername);
+        clearLoginFeedback('username');
+      });
+      usernameInput.addEventListener('paste', function () {
+        window.setTimeout(function () { normalizeField(usernameInput, normalizeUsername); }, 0);
+      });
+    }
+
+    if (passwordInput) {
+      passwordInput.addEventListener('input', function () { clearLoginFeedback('password'); });
+      passwordInput.addEventListener('blur', function () { normalizeField(passwordInput, normalizePassword); });
+      passwordInput.addEventListener('paste', function () {
+        window.setTimeout(function () { normalizeField(passwordInput, normalizePassword); }, 0);
+      });
+      const updateCapsLock = function (event) {
+        if (!capsLockHint || typeof event.getModifierState !== 'function') return;
+        capsLockHint.hidden = !event.getModifierState('CapsLock');
+      };
+      passwordInput.addEventListener('keydown', updateCapsLock);
+      passwordInput.addEventListener('keyup', updateCapsLock);
+      passwordInput.addEventListener('blur', function () {
+        if (capsLockHint) capsLockHint.hidden = true;
+      });
+    }
+
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
-      const username = form.elements.username.value.trim();
-      // [DATE: 2026-06-09] [randyhartonosetiawan23@mhs.politala.ac.id]
-      // CHANGE  : Added .trim() normalization on password before login submission.
-      // REASON  : Users who copy-paste passwords (e.g. from WhatsApp) can accidentally
-      //           include leading/trailing whitespace. The space is stored literally in
-      //           the RADIUS DB (e.g. ' Meriyani1996!') causing 100% Access-Reject on
-      //           any client that types the password manually without the leading space.
-      // IMPACT  : portal.js bindLogin - submitCredentials will always send a trimmed password.
-      // REF     : radcheck table audit (2026-06-09), user 199611122025212059.
-      const password = form.elements.password.value.trim();
-      if (!validateLogin(username, password)) return;
+      hideNotice();
+      if (routerError) routerError.hidden = true;
+      // Apply a final normalization immediately before validation and submission.
+      // Username: remove every whitespace/invisible character.
+      // Password: remove control/invisible characters and surrounding whitespace only.
+      const username = normalizeField(form.elements.username, normalizeUsername);
+      const password = normalizeField(form.elements.password, normalizePassword);
+      if (!validateLogin(username, password)) {
+        const firstInvalid = !username ? usernameInput : passwordInput;
+        if (firstInvalid) firstInvalid.focus();
+        return;
+      }
 
       persistRememberedUsername(username);
 
@@ -809,7 +914,6 @@
       // - username === password: call /user/check and block login if the check fails.
       if (config.enableForcedPasswordChange && isInitialPassword(username, password)) {
         setBusy(submitButton, true, tr('login.busy.checkingAccount'));
-        showNotice(tr('login.notice.checkingInitial'), 'warning');
         const check = await checkPasswordChangeRequirement(username);
 
         if (check.ok && check.required) {
@@ -822,22 +926,17 @@
         if (!check.ok) {
           setBusy(submitButton, false, tr('login.submit'));
 
-          // Fetch gagal total (server tidak bisa dijangkau — walled-garden belum dikonfigurasi)
-          // Jangan tampilkan error, langsung teruskan login ke MikroTik/RADIUS
-          if (check.noResponse) {
+          // Jika layanan verifikasi akun tidak tersedia atau timeout, jangan tampilkan
+          // pesan status tambahan. Teruskan autentikasi ke MikroTik/RADIUS agar
+          // pengguna hanya menerima satu hasil login yang relevan.
+          if (check.noResponse || check.transient) {
+            hideNotice();
+            setBusy(submitButton, true, tr('login.busy.connecting'));
             submitCredentials(username, password);
             return;
           }
 
-          // Bedakan kegagalan transien (timeout) dari penolakan kredensial eksplisit
-          if (check.transient && config.userCheckFailMode === 'allow') {
-            // Mode allow: tampilkan warning tapi teruskan login
-            showNotice(tr('login.notice.checkFailAllowed'), 'warning');
-            submitCredentials(username, password);
-            return;
-          }
-
-          // Mode block (default) atau penolakan eksplisit: blokir login
+          // Penolakan eksplisit tetap ditampilkan karena berasal dari hasil verifikasi akun.
           showNotice(check.message || tr('login.error.initialBlocked'), 'danger');
           return;
         }
@@ -932,8 +1031,26 @@
     const confirmPassword = $('#requiredConfirmPassword');
     const saveButton = $('#saveRequiredChangeBtn');
     const cancelButton = $('#cancelRequiredChangeBtn');
-    if (newPassword) newPassword.addEventListener('input', updateRequiredStrength);
-    if (confirmPassword) confirmPassword.addEventListener('input', function () { setFieldError('requiredConfirmPassword', ''); });
+    if (newPassword) {
+      newPassword.addEventListener('input', updateRequiredStrength);
+      newPassword.addEventListener('blur', function () {
+        normalizeField(newPassword, normalizePassword);
+        updateRequiredStrength();
+      });
+      newPassword.addEventListener('paste', function () {
+        window.setTimeout(function () {
+          normalizeField(newPassword, normalizePassword);
+          updateRequiredStrength();
+        }, 0);
+      });
+    }
+    if (confirmPassword) {
+      confirmPassword.addEventListener('input', function () { setFieldError('requiredConfirmPassword', ''); });
+      confirmPassword.addEventListener('blur', function () { normalizeField(confirmPassword, normalizePassword); });
+      confirmPassword.addEventListener('paste', function () {
+        window.setTimeout(function () { normalizeField(confirmPassword, normalizePassword); }, 0);
+      });
+    }
     if (saveButton) saveButton.addEventListener('click', saveRequiredChange);
     if (cancelButton) cancelButton.addEventListener('click', closeRequiredChange);
     updateRequiredStrength();
@@ -972,15 +1089,35 @@
         const messageEl = $('#routerErrorMessage');
 
         if (titleEl && messageEl) {
-          titleEl.setAttribute('data-i18n', 'login.routerError.title');
+          const titleKey = key === 'invalid-username'
+            ? 'login.routerError.title.invalid-username'
+            : 'login.routerError.title';
+          titleEl.setAttribute('data-i18n', titleKey);
           if (key) {
             messageEl.setAttribute('data-i18n', 'login.routerError.message.' + key);
           } else {
-            messageEl.removeAttribute('data-i18n');
-            messageEl.textContent = decoded;
+            // Do not expose raw RouterOS/RADIUS text. Unknown messages may contain
+            // technical details that are confusing to users and unsafe to display.
+            messageEl.setAttribute('data-i18n', 'login.routerError.message');
           }
           if (window.HotspotI18n && typeof window.HotspotI18n.apply === 'function') {
             window.HotspotI18n.apply();
+          }
+
+          if (key === 'invalid-username') {
+            const usernameInput = $('#username');
+            const passwordInput = $('#password');
+            if (usernameInput) {
+              usernameInput.setAttribute('aria-invalid', 'true');
+              const usernameWrap = usernameInput.closest('.field');
+              if (usernameWrap) usernameWrap.classList.add('has-error');
+            }
+            if (passwordInput) {
+              passwordInput.value = '';
+              passwordInput.setAttribute('aria-invalid', 'true');
+              const passwordWrap = passwordInput.closest('.field');
+              if (passwordWrap) passwordWrap.classList.add('has-error');
+            }
           }
         }
       }
