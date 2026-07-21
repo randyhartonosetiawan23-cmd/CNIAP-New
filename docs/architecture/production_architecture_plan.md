@@ -1,5 +1,7 @@
 # Production Architecture: Secure Public vs Private Split
 
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
 ## 1. Konsep "Split-Horizon" (Pemisahan Total)
 Anda menginginkan **NMS Admin** (Dashboard monitoring) **TIDAK BISA** diakses publik, tapi **Halaman Login Hotspot** (Guest Portal) **WAJIB** bisa diakses publik (User HP/Laptop).
 
@@ -66,7 +68,7 @@ Anda harus **Whitelist/Allow** domain-domain Google *SEBELUM* user login. Jika t
 **Tetap satukan dalam 1 Project (Monorepo).** Jangan dipisah repo, nanti pusing urus database yang sama.
 
 **Strategi Coding:**
-1.  **Frontend (Next.js):**
+1.  **Frontend (Vite / React SPA):**
     *   Buat folder `app/(admin)/dashboard` -> Layout Admin (Sidebar, Chart, dll).
     *   Buat folder `app/(public)/portal` -> Layout Hotspot (Polos, Tombol "Login with Google", Keren & Ringan).
     *   **Middleware:** Cek IP atau Cek Route. Jika akses `/admin` bukan dari IP lokal/VPN, tolak.
@@ -90,7 +92,7 @@ server {
     deny all;              # Tolak Publik
     
     location / {
-        proxy_pass http://127.0.0.1:3000; # Ke Next.js
+        proxy_pass http://127.0.0.1:3000; # Ke Vite / React SPA
     }
 }
 

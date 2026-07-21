@@ -1,5 +1,7 @@
 # Adopt Three-Plane Architecture
 
+<!-- 2026-07-20 / Update Management Plane framework / Next.js was replaced with Vite + React 19 / Documentation consistency / none -->
+
 **Status:** Accepted
 
 **Date:** 2026-10-20
@@ -43,7 +45,7 @@ Chosen option: **"Three-Plane Architecture"**, inspired by SDN (Software-Defined
 ### Architecture Overview
 
 ```
-Management Plane: Next.js Frontend, Zabbix
+Management Plane: Vite / React Frontend, Zabbix
       ↓ (HTTPS/WebSocket)
 Control Plane: FastAPI, Policy Engine, AI/ML, TaskIQ
       ↓ (AMQP/gRPC)

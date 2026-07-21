@@ -220,3 +220,13 @@ backend/models/anomaly/*.joblib
 # Backup files (*.bak*)
 *.bak*
 *.bak.*
+
+# ==============================================================================
+# DOCUMENTATION PARITY (Ensure docs are allowed)
+# ==============================================================================
+# 2026-07-20 / Explicitly allow documentation directories and markdown files / Prevent files in docs/ or obsidian/ from being accidentally ignored / Ensures documentation is tracked in git / none
+!/docs/
+!/docs/**
+!/obsidian/
+!/obsidian/**
+!/**/*.md

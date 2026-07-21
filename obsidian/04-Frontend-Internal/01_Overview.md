@@ -1,8 +1,10 @@
 # Arsitektur Frontend CNIAP
-## Next.js 16 + React 19
+## Vite & React 19 SPA
+
+<!-- 2026-07-20 / Update frontend overview / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
 
 > **Version**: 2.2.0  
-> **Last Updated**: 17 Januari 2026  
+> **Last Updated**: 20 Juli 2026  
 > **Location**: `/frontend/src/`  
 > **Status**: 0 TypeScript errors, Build success
 
@@ -21,13 +23,13 @@ Frontend CNIAP adalah **Management Plane** yang menyediakan:
 
 | Component | Technology | Version |
 |-----------|------------|---------|
-| **Framework** | Next.js (App Router) | 16.1.0 |
-| **UI Library** | React | 19.2.0 |
-| **Language** | TypeScript | 5.x (strict) |
-| **Styling** | Tailwind CSS | 4.1.0 |
-| **Charts** | Recharts | 5.x |
-| **State** | Zustand | 4.x |
-| **Animations** | Framer Motion | 11.x |
+| **Framework** | Vite 8 & React Router v7 | 8.0.8 / 7.17.0 |
+| **UI Library** | React | 19.2.6 |
+| **Language** | TypeScript | 5.9.3 (strict) |
+| **Styling** | Tailwind CSS | 4.3.0 |
+| **Charts** | ECharts | 6.0.0 |
+| **State** | TanStack Query | 5.100.10 |
+| **Animations** | Framer Motion | 12.38.0 |
 | **UI Primitives** | Radix UI | Latest |
 
 ---
@@ -36,9 +38,9 @@ Frontend CNIAP adalah **Management Plane** yang menyediakan:
 
 ```
 frontend/src/
-├── app/                    # Next.js App Router
-│   ├── (auth)/             # Auth group (Login, Register)
-│   ├── (dashboard)/        # Protected dashboard routes
+├── app/                    # Page components (Vite views)
+│   ├── (auth)/             # Auth views (Login, Register)
+│   ├── (dashboard)/        # Protected dashboard views
 │   │   ├── dashboard/
 │   │   ├── users/
 │   │   ├── radius-users/

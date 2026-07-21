@@ -9,7 +9,7 @@
 ## 1. PENDAHULUAN & FILOSOFI DATA PLANE (L7 SENSES)
 Di dalam Triad Arsitektur CNIAP Enterprise, **Rust Engine** (`cniap_engine`) bertindak sebagai **"The Senses"** (Alat Indra) dan **"Sub-Symbolic Brain"** (Otak Sensorik). Sementara FastAPI Backend menangani operasi administratif tingkat tinggi (logika simbolik), Rust Engine didedikasikan sepenuhnya untuk mengonsumsi dan menyaring aliran telemetri jaringan berfrekuensi ultra-tinggi secara reaktif dengan latensi sub-milidetik.
 
-Engine ini dibangun menggunakan **Rust 1.85+ (Edition 2024)** di atas runtime asinkron **Tokio** dan kerangka kerja HTTP **Actix-Web**. Engine ini bertanggung jawab langsung atas konsumsi paket NetFlow/sFlow/IPFIX, penginderaan anomali secara reaktif, polling kesehatan perangkat berbasis SNMPv3, serta sinkronisasi status ke Redis Cache dan broker NATS.
+Engine ini dibangun menggunakan **Rust 1.96.0 (Edition 2024)** di atas runtime asinkron **Tokio** dan kerangka kerja HTTP **Actix-Web**. Engine ini bertanggung jawab langsung atas konsumsi paket NetFlow/sFlow/IPFIX, penginderaan anomali secara reaktif, polling kesehatan perangkat berbasis SNMPv3, serta sinkronisasi status ke Redis Cache dan broker NATS.
 
 ```mermaid
 graph TD

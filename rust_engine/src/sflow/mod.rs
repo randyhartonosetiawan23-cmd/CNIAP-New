@@ -467,15 +467,20 @@ mod tests {
 
     // ── SflowCollector construction ─────────────────────────────────────────
 
+    // [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Supply the current optional NATS dependency in collector constructor tests.
+    // REASON  : Stale tests still called the pre-NATS constructor and blocked Rust suite compilation.
+    // IMPACT  : sFlow constructor test compatibility only; runtime behavior is unchanged.
+    // REF     : NAS-RUST-TEST-CONSTRUCTOR-CONTRACT-2026-07-20
     #[test]
     fn test_sflow_collector_new_default_port() {
-        let collector = SflowCollector::new(6343, dummy_agg_tx());
+        let collector = SflowCollector::new(6343, dummy_agg_tx(), None);
         assert_eq!(collector.port, 6343);
     }
 
     #[test]
     fn test_sflow_collector_new_custom_port() {
-        let collector = SflowCollector::new(9999, dummy_agg_tx());
+        let collector = SflowCollector::new(9999, dummy_agg_tx(), None);
         assert_eq!(collector.port, 9999);
     }
 

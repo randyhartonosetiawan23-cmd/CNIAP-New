@@ -1,7 +1,9 @@
 # Referensi Mendalam Framework FastAPI (FastAPI Deep Dive)
 
-> **Versi Dokumen**: 4.0.0 (Version Accurate) | **Pembaruan Terakhir**: Januari 2026
-> **Framework**: FastAPI `0.128+` | **ASGI Server**: Uvicorn `0.40+` | **Runtime**: Python 3.13+
+<!-- 2026-07-20 / Update framework and dependency versions / Aligned with actual versions: FastAPI 0.136.1+, Uvicorn 0.47.0+, Pydantic 2.13.2+, Python 3.14.5+ / Documentation accuracy / none -->
+
+> **Versi Dokumen**: 4.0.0 (Version Accurate) | **Pembaruan Terakhir**: Juli 2026
+> **Framework**: FastAPI `0.136+` | **ASGI Server**: Uvicorn `0.47+` | **Runtime**: Python 3.14+
 > **Serialisasi**: `orjson` 3.11+ (Rust-based JSON)
 
 Dokumen ini adalah referensi teknis **otoritatif** dan **exhaustif** untuk pengembangan API di CNIAP versi 2.2.0.
@@ -12,11 +14,11 @@ Dokumen ini adalah referensi teknis **otoritatif** dan **exhaustif** untuk penge
 
 | Komponen | Versi Aktual | Fungsi |
 | :--- | :--- | :--- |
-| **FastAPI** | `0.128.0+` | Web framework async-first |
-| **Uvicorn** | `0.40.0+` | ASGI server dengan HTTP/2 support |
-| **Pydantic** | `2.12.5+` | Data validation (Rust core) |
-| **Pydantic-Settings** | `2.12.0+` | Configuration management |
-| **ORJSON** | `3.11.5+` | JSON serialization 10-20x lebih cepat |
+| **FastAPI** | `0.136.1+` | Web framework async-first |
+| **Uvicorn** | `0.47.0+` | ASGI server dengan HTTP/2 support |
+| **Pydantic** | `2.13.2+` | Data validation (Rust core) |
+| **Pydantic-Settings** | `2.13.1+` | Configuration management |
+| **ORJSON** | `3.11.7+` | JSON serialization 10-20x lebih cepat |
 | **HTTPX** | `0.28.1+` | Async HTTP client |
 
 ---

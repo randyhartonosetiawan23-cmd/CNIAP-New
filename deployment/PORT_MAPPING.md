@@ -1,6 +1,8 @@
 # Port Mapping Reference - CNIAP Enterprise v2 Development
 
-**Last Updated**: 2026-01-15  
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
+**Last Updated**: 2026-07-20  
 **Environment**: Development (`docker-compose.dev.yml`)
 
 ---
@@ -11,7 +13,7 @@ Ports yang di-bind ke `0.0.0.0` dan bisa diakses dari jaringan lokal:
 
 | Port | Service | Protocol | Purpose | Security Note |
 |------|---------|----------|---------|---------------|
-| **3000** | Frontend | HTTP | Next.js UI | Dev LAN access only |
+| **3000** | Frontend | HTTP | Vite/React UI | Dev LAN access only |
 | **8000** | Backend | HTTP | FastAPI REST API | Dev LAN access only |
 | **1812** | RADIUS | UDP | Authentication (NAS) | **MUST be public** |
 | **1813** | RADIUS | UDP | Accounting (NAS) | **MUST be public** |
@@ -86,7 +88,7 @@ Services berikut **TIDAK memerlukan** port forwarding karena hanya komunikasi vi
 - `rabbitmq:5672` ← `backend`, `taskiq_worker`, `taskiq_scheduler`, `go_engine`
 
 ### Service-to-Service
-- `backend:8000` ← `frontend` (API proxy via Next.js rewrites)
+- `backend:8000` ← `frontend` (API proxy via Vite proxy rewrites)
 - `rust_engine:8090` ← `backend` (via httpx client dengan internal API key)
 - `go_engine:8091` ← `backend` (via httpx client dengan internal API key)
 

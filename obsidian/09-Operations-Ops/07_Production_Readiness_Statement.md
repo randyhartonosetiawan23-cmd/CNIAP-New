@@ -1,8 +1,10 @@
 # Production Readiness Statement
 
+<!-- 2026-07-20 / Update production readiness statement / Set date to 2026-07-20 and frontend framework to Vite/React / Documentation accuracy / none -->
+
 ## Campus Network Intelligence & Access Platform (CNIAP) v1.0.0-RC1
 
-**Document Date:** 2026-05-13  
+**Document Date:** 2026-07-20  
 **System Version:** v1.0.0-RC1 (Enterprise Hardened)  
 **Assessment Level:** Enterprise Operations Ready
 
@@ -47,7 +49,7 @@ CNIAP Enterprise (CNIAP) telah melewati fase verifikasi production readiness den
 
 | Component | Can Restart Independently | Failure Impact |
 |-----------|---------------------------|----------------|
-| Frontend (Next.js) | ✅ Yes | Dashboard unavailable, data plane unaffected |
+| Frontend (Vite/React) | ✅ Yes | Dashboard unavailable, data plane unaffected |
 | Backend (FastAPI) | ✅ Yes | API unavailable, active sessions continue |
 | Rust Engine (NetFlow) | ✅ Yes | Flow collection paused, no data loss (UDP) |
 | Go Engine (CoA/SNMP) | ✅ Yes | CoA delayed, queued in RabbitMQ |

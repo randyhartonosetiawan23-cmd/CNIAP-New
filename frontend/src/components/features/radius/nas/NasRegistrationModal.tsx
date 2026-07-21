@@ -165,7 +165,7 @@ export function NasRegistrationModal({
  // blank (with a "••••••••" placeholder) lets the operator leave them untouched to keep the
  // stored values, or type a replacement — and avoids accidentally re-submitting the mask.
  setFormData(isEditing
- ? { ...initialData, secret: '', snmp_auth_password: null, snmp_priv_password: null }
+ ? { ...initialData, secret: '', community: '', snmp_auth_password: null, snmp_priv_password: null }
  : initialData);
  setFieldErrors({});
  setFormError('');

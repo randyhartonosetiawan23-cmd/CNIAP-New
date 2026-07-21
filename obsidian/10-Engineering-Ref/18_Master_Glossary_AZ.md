@@ -1,6 +1,8 @@
 # 📚 Master Glossary A-Z
 
-> **CNIAP Enterprise v0.9** - Technical Terminology Reference
+<!-- 2026-07-20 / Update frontend terminology / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
+> **CNIAP Enterprise v1.0.0-RC1** - Technical Terminology Reference
 > Gold Standard Documentation • Complete Enterprise Coverage
 
 ---
@@ -107,7 +109,7 @@ Open-source web UI dan REST API untuk Ansible. Di CNIAP: Orkestrasi network auto
 ## B
 
 ### Backend for Frontend (BFF)
-Pattern dimana backend dioptimalkan untuk frontend tertentu. Di CNIAP: FastAPI endpoints disesuaikan untuk Next.js frontend needs.
+Pattern dimana backend dioptimalkan untuk frontend tertentu. Di CNIAP: FastAPI endpoints disesuaikan untuk Vite / React frontend needs.
 
 ### Backoff (Exponential)
 Strategi retry dengan increasing delays. Di CNIAP: HTTP retries dan database reconnection menggunakan exponential backoff.
@@ -156,7 +158,7 @@ Gradual rollout ke subset users sebelum full deployment. Di CNIAP: Supported via
 Web page yang muncul sebelum network access granted. Di CNIAP: **Hotspot Domain** mengimplementasikan captive portal untuk guest access.
 
 ### CDN (Content Delivery Network)
-Distributed network untuk static content delivery. Di CNIAP: Next.js static assets dapat di-serve via CDN.
+Distributed network untuk static content delivery. Di CNIAP: Vite / React static assets dapat di-serve via CDN/Nginx.
 
 ### Certificate
 Digital document untuk identity verification (X.509). Di CNIAP: TLS certificates untuk HTTPS dan EAP-TLS untuk RADIUS.
@@ -345,7 +347,7 @@ Record of network communication. Di CNIAP: NetFlow/IPFIX/sFlow processed oleh Ru
 Database constraint untuk referential integrity. Di CNIAP: SQLAlchemy relationships dengan FK constraints.
 
 ### Frontend
-User-facing application layer. Di CNIAP: Next.js 16 dengan React 19 dan Tailwind CSS.
+User-facing application layer. Di CNIAP: Vite dengan React 19 dan Tailwind CSS.
 
 ### Full-Text Search
 Database search on text content. Di CNIAP: PostgreSQL tsvector untuk device/user search.
@@ -434,7 +436,7 @@ Next-generation HTTP protocol. Di CNIAP: Uvicorn dengan HTTP/2 support.
 UDP-based HTTP protocol. Di CNIAP: Future consideration untuk improved performance.
 
 ### Hydration
-Process of attaching JS to server-rendered HTML. Di CNIAP: Next.js hydration untuk SSR pages.
+Process of attaching JS to server-rendered HTML. Di CNIAP: Hydration tidak digunakan karena murni Client-Side Rendering (CSR) SPA.
 
 ### Hypertable
 TimescaleDB distributed table. Di CNIAP: Traffic data stored dalam hypertables dengan automatic partitioning.
@@ -479,15 +481,15 @@ Protocol untuk exporting flow information. Di CNIAP: Rust Engine parses IPFIX pa
 ### Isolation Forest
 Machine learning algorithm untuk anomaly detection. Di CNIAP: Core algorithm untuk detecting network anomalies.
 
-### ISR (Incremental Static Regeneration)
-Next.js feature untuk static page updates. Di CNIAP: Dashboard pages menggunakan ISR.
+### Incremental Static Regeneration (ISR)
+Next.js feature untuk static page updates. Di CNIAP: Tidak digunakan karena murni client-side routing dan API query caching.
 
 ---
 
 ## J
 
-### JAM Stack
-JavaScript, APIs, Markup architecture. Di CNIAP: Frontend follows JAM principles dengan Next.js.
+### JAMstack
+JavaScript, APIs, Markup architecture. Di CNIAP: Frontend follows JAM principles dengan Vite + React.
 
 ### JSON (JavaScript Object Notation)
 Lightweight data interchange format. Di CNIAP: Primary format untuk API requests/responses.
@@ -525,7 +527,7 @@ Metrics measuring success. Di CNIAP: Network KPIs (uptime, latency, throughput) 
 Time delay in data transmission. Di CNIAP: Monitored via Rust Engine, targeted sub-millisecond untuk XDP.
 
 ### Lazy Loading
-Loading resources on-demand. Di CNIAP: Next.js dynamic imports untuk code splitting.
+Loading resources on-demand. Di CNIAP: React lazy dan Suspense untuk dynamic routing code splitting.
 
 ### LCP (Largest Contentful Paint)
 Core Web Vital metric. Di CNIAP: Optimized untuk <2.5s di dashboards.
@@ -614,7 +616,7 @@ Physical/logical arrangement of network. Di CNIAP: **Network Domain** dengan top
 High-performance web server/reverse proxy. Di CNIAP: Production reverse proxy recommendation.
 
 ### Node.js
-JavaScript runtime. Di CNIAP: Next.js runs on Node.js 22+.
+JavaScript runtime. Di CNIAP: Frontend built via Node.js 22+.
 
 ### Nornir
 Python network automation framework. Di CNIAP: Backend workers menggunakan Nornir untuk multi-vendor config.
@@ -805,7 +807,7 @@ Systems programming language. Di CNIAP: **Rust Engine** untuk high-throughput fl
 ## S
 
 ### Salt
-Random data added to password before hashing. Di CNIAP: Automatic salting dengan Argon2id.
+Random data added to password sebelum hashing. Di CNIAP: Automatic salting dengan Argon2id.
 
 ### Sandbox
 Isolated environment untuk testing. Di CNIAP: Docker development environment.
@@ -840,11 +842,11 @@ Version numbering standard (MAJOR.MINOR.PATCH). Di CNIAP: Follows SemVer for rel
 ### Serialization
 Converting objects to storable/transmittable format. Di CNIAP: Pydantic serialization, orjson untuk JSON.
 
-### Server Action
-Next.js feature untuk server-side mutations. Di CNIAP: Form submissions via server actions.
+### Server Actions
+Next.js feature untuk server-side mutations. Di CNIAP: Form submissions via standard React handlers or TanStack Query mutations.
 
-### Server Component
-React component yang renders on server only. Di CNIAP: Next.js RSC untuk initial page loads.
+### Server Components (RSC)
+React component yang renders on server only. Di CNIAP: React Client Component untuk rendering interaktif.
 
 ### Server-Sent Events (SSE)
 HTTP streaming untuk server-to-client updates. Di CNIAP: Real-time dashboard updates via SSE.
@@ -879,8 +881,8 @@ Network communication endpoint. Di CNIAP: WebSocket untuk real-time, UDP untuk f
 ### SOLID Principles
 Object-oriented design principles. Di CNIAP: Applied throughout codebase.
 
-### SPA (Single Page Application)
-Web app loading single HTML page. Di CNIAP: Next.js hybrid (SSR + SPA navigation).
+### Single Page Application (SPA)
+Web app loading single HTML page. Di CNIAP: Vite + React Router murni SPA.
 
 ### SQL Injection
 Security vulnerability via SQL manipulation. Di CNIAP: Prevented dengan parameterized queries.
@@ -904,7 +906,7 @@ Protocols untuk secure communications. Di CNIAP: TLS 1.3 enforced untuk all conn
 Authentication allowing single login for multiple apps. Di CNIAP: SAML/OIDC SSO support ready.
 
 ### SSR (Server-Side Rendering)
-Rendering pages on server. Di CNIAP: Next.js SSR untuk initial page loads.
+Rendering pages on server. Di CNIAP: Rendering dilakukan client-side (CSR).
 
 ### State Management
 Managing application state. Di CNIAP: Zustand + SWR untuk frontend state.

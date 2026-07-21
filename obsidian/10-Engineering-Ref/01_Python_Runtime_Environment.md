@@ -1,8 +1,10 @@
 # Referensi Lingkungan Run-time Python (Python Runtime)
 
-> **Versi Dokumen**: 4.0.0 (Version Accurate) | **Pembaruan Terakhir**: Januari 2026
-> **Teknologi**: Python `3.13.11+` | **Package Manager**: `uv` (Astral)
-> **Framework**: FastAPI `0.128+` | **ORM**: SQLAlchemy `2.0.45+`
+<!-- 2026-07-20 / Update python and dependencies versions / Aligned with current stack: Python 3.14.5, FastAPI >=0.136.1, SQLAlchemy 2.0.49, Pydantic >=2.13.2 / Documentation accuracy / none -->
+
+> **Versi Dokumen**: 4.0.0 (Version Accurate) | **Pembaruan Terakhir**: Juli 2026
+> **Teknologi**: Python `3.14.5+` | **Package Manager**: `uv` (Astral)
+> **Framework**: FastAPI `0.136+` | **ORM**: SQLAlchemy `2.0.49+`
 
 Dokumen ini adalah referensi teknis definitif untuk instalasi, konfigurasi, optimasi, dan aspek internal run-time Python yang digunakan dalam sistem CNIAP versi 2.2.0.
 
@@ -12,18 +14,18 @@ Dokumen ini adalah referensi teknis definitif untuk instalasi, konfigurasi, opti
 
 | Komponen | Versi Minimum | Catatan |
 | :--- | :--- | :--- |
-| **Python** | `3.13.11` | Wajib. Fitur JIT compiler eksperimental. |
-| **FastAPI** | `0.128.0` | Fully async, Pydantic v2 native. |
-| **Pydantic** | `2.12.5` | Rust-core validation. |
-| **SQLAlchemy** | `2.0.45` | Async 2.0 style. |
-| **Uvicorn** | `0.40.0` | ASGI server dengan HTTP/2. |
-| **ORJSON** | `3.11.5` | JSON serialization ultra-cepat. |
-| **Alembic** | `1.17.2` | Database migrations. |
+| **Python** | `3.14.5` | Wajib. JIT compiler and performance optimizations. |
+| **FastAPI** | `0.136.1` | Fully async, Pydantic v2 native. |
+| **Pydantic** | `2.13.2` | Rust-core validation. |
+| **SQLAlchemy** | `2.0.49` | Async 2.0 style. |
+| **Uvicorn** | `0.47.0` | ASGI server dengan HTTP/2. |
+| **ORJSON** | `3.11.7` | JSON serialization ultra-cepat. |
+| **Alembic** | `1.18.4` | Database migrations. |
 | **asyncpg** | `0.31.0` | PostgreSQL async driver. |
-| **Redis** | `7.1.0` | Python Redis client (async). |
+| **Redis** | `7.2.1` | Python Redis client (async). |
 
-### 1.1 Internals Python 3.13
-Python 3.13 membawa peningkatan signifikan:
+### 1.1 Internals Python 3.14
+Python 3.14 membawa peningkatan signifikan:
 *   **PEP 744 (JIT Compiler)**: JIT compiler eksperimental untuk peningkatan performa hingga 2x pada hot paths.
 *   **PEP 703 (Free-threaded CPython)**: Build eksperimental tanpa GIL (opsional).
 *   **Improved Error Messages**: Tracebacks yang lebih presisi dan informatif.
@@ -56,7 +58,7 @@ uv sync
 ### 2.2 Pengelolaan Toolchain
 ```bash
 # Mengunci versi Python untuk proyek (file .python-version)
-uv python pin 3.13.11
+uv python pin 3.14.5
 
 # Menjalankan script ephemeral (tanpa install permanen)
 uv run --with requests scripts/probe.py
@@ -98,8 +100,8 @@ backend/
 
 ## 4. Manajemen Memori & Garbage Collection (GC)
 
-### 4.1 Mekanisme GC Python 3.13
-Python menggunakan **Reference Counting** dan **Generational GC** dengan optimasi di versi 3.13.
+### 4.1 Mekanisme GC Python 3.14
+Python menggunakan **Reference Counting** dan **Generational GC** dengan optimasi di versi 3.14.
 
 ### 4.2 Tuning GC untuk High-Load System
 ```python
@@ -182,6 +184,6 @@ JWT_EXPIRE_MINUTES=60
 
 ## 8. Referensi Eksternal
 
-*   [Python 3.13 What's New](https://docs.python.org/3.13/whatsnew/3.13.html)
+*   [Python 3.14 What's New](https://docs.python.org/3.14/whatsnew/3.14.html)
 *   [UV Official Documentation](https://docs.astral.sh/uv/)
 *   [FastAPI 0.128+ Changelog](https://fastapi.tiangolo.com/release-notes/)

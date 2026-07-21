@@ -1,8 +1,10 @@
 # CI/CD Pipeline Configuration
 ## Enterprise DevOps Automation
 
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
 > **Version**: 2.2.0  
-> **Last Updated**: 17 Januari 2026  
+> **Last Updated**: 20 Juli 2026  
 > **Platform**: GitHub Actions  
 > **Philosophy**: "Fail Fast, Secure Supply Chain"
 
@@ -129,7 +131,7 @@ backend-quality:
 | **Type Check** | TypeScript | Zero errors | 5 min |
 | **Unit Tests** | Vitest | All pass | 10 min |
 | **E2E Tests** | Playwright | All pass | 15 min |
-| **Build** | Next.js | Successful | 10 min |
+| **Build** | Vite | Successful | 5 min |
 
 ```yaml
 frontend-build:

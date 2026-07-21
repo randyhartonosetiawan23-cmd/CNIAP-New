@@ -9,7 +9,7 @@ from app.domains.radius.services.dynamic_nas_service import dynamic_nas_service
 from app.domains.radius.services.nas_health_service import nas_health_service
 from app.domains.radius.services.nas_import_service import nas_import_service
 from app.domains.radius.services.nas_service import nas_service
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
 if TYPE_CHECKING:
@@ -45,6 +45,56 @@ def mock_zabbix_all():
 # NasService Tests
 # =============================================================================
 class TestNasService:
+    # [2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Added a regression test for persistent-interface fallback DB failures.
+    # REASON  : A swallowed fallback query error left the request transaction aborted,
+    #           causing later DELETE audit work to fail with PendingRollbackError.
+    # IMPACT  : NAS detail transaction isolation and subsequent request DB operations.
+    # REF     : NAS-PERSISTENT-FALLBACK-SAVEPOINT-2026-07-20
+    @pytest.mark.asyncio
+    async def test_get_isolates_persistent_interface_fallback_failure(
+        self,
+        db_session: AsyncSession,
+    ):
+        nas = Nas(
+            nasname=get_random_ip(),
+            shortname="fallback-savepoint",
+            secret="Secret123A1",
+        )
+        db_session.add(nas)
+        await db_session.commit()
+        await db_session.refresh(nas)
+
+        async def fail_persistent_overlay(
+            session: AsyncSession,
+            _nas_id: int,
+        ) -> list[dict[str, object]]:
+            await session.execute(text("SELECT 1 / 0"))
+            return []
+
+        with (
+            patch.object(
+                nas_service,
+                "_load_snmp_states",
+                new=AsyncMock(return_value={}),
+            ),
+            patch.object(
+                nas_service,
+                "_load_persistent_interface_overlay",
+                side_effect=fail_persistent_overlay,
+            ),
+            patch.object(
+                nas_service,
+                "_apply_telemetry_channels",
+                new=AsyncMock(),
+            ),
+        ):
+            fetched = await nas_service.get(db_session, nas.id)
+
+        assert fetched is not None
+        result = await db_session.execute(select(Nas).where(Nas.id == nas.id))
+        assert result.scalar_one().id == nas.id
+
     @pytest.mark.asyncio
     async def test_create_nas(self, db_session: AsyncSession):
         nas_in = NasCreate(

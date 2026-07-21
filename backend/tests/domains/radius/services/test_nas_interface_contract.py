@@ -6,7 +6,11 @@ from app.api.v1.endpoints.nas_interface_api import (
     _metric_from_redis_payload,
     _validate_port_analytics_preset,
 )
-from app.domains.radius.models.nas_interface import NasInterfaceMonitoring, PortMetrics
+from app.domains.radius.models.nas_interface import (
+    NasInterfaceMonitoring,
+    NasInterfaceMonitoringCreate,
+    PortMetrics,
+)
 from fastapi import HTTPException
 
 # [2026-06-01] Codex
@@ -14,6 +18,15 @@ from fastapi import HTTPException
 # REASON  : Backend NAS interface responses must preserve no-sample semantics and reject unsupported expensive query presets.
 # IMPACT  : NAS interface API contract stability.
 # REF     : docs/architecture/inter_service_contracts.md
+
+
+# [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Lock interface ownership to the NAS path parameter instead of the request body.
+# REASON  : Requiring nas_id in both locations caused duplicate keyword construction at runtime.
+# IMPACT  : NAS interface create request contract.
+# REF     : NAS-INTERFACE-PATH-OWNERSHIP-2026-07-20
+def test_interface_create_schema_excludes_path_owned_nas_id():
+    assert "nas_id" not in NasInterfaceMonitoringCreate.model_fields
 
 
 def test_port_metrics_accept_no_sample_null_metrics():

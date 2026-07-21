@@ -1,8 +1,10 @@
 # Production Environment
-## Enterprise Deployment Guide CNIAP v0.9
+## Enterprise Deployment Guide CNIAP v1.0.0-RC1
+
+<!-- 2026-07-20 / Update production environment guide / Update version to v1.0.0-RC1, last updated date to 2026-07-20, and frontend framework to Vite/React / Documentation consistency / none -->
 
 > **Version**: 2.2.0  
-> **Last Updated**: 17 Januari 2026  
+> **Last Updated**: 20 Juli 2026  
 > **Target**: Ubuntu 24.04 LTS
 
 ---
@@ -26,7 +28,7 @@ Panduan ini menjelaskan konfigurasi server produksi untuk menjalankan CNIAP deng
 | Container | Purpose | Port |
 |-----------|---------|------|
 | `nginx` | Reverse proxy, TLS termination | 80, 443 |
-| `frontend` | Next.js 16 application | 3000 (internal) |
+| `frontend` | Vite / React application | 3000 (internal) |
 | `backend` | FastAPI application | 8000 (internal) |
 | `go-engine` | SNMP, CoA, Trap | 8080 (internal) |
 | `rust-engine` | NetFlow, sFlow, IPFIX | 2055, 6343 (UDP) |

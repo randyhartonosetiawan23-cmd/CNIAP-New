@@ -1,5 +1,7 @@
 # Polyglot Multi-Language Architecture
 
+<!-- 2026-07-20 / Update language and framework matrix / Align with actual versions (Python 3.14.5, Rust 2024, Go 1.26, Vite+React 19) / Documentation accuracy / none -->
+
 **Status:** Accepted
 
 **Date:** 2026-11-05
@@ -42,10 +44,10 @@ Chosen option: **"Polyglot Multi-Language Architecture"**, with:
 
 | Component | Language | Rationale |
 |-----------|----------|-----------|
-| **Control Plane** | Python 3.13 | FastAPI ecosystem, ML libraries, rapid iteration |
-| **Data Plane - Analytics** | Rust 1.92 | Zero-cost abstractions, memory safety, 100k+ FPS |
-| **Data Plane - Automation** | Go 1.25 | Concurrency (goroutines), SNMP ecosystem, eBPF support |
-| **Management Plane** | TypeScript (Next.js) | Type-safe UI, React 19 ecosystem |
+| **Control Plane** | Python 3.14.5 | FastAPI ecosystem, ML libraries, rapid iteration |
+| **Data Plane - Analytics** | Rust (2024 Edition) | Zero-cost abstractions, memory safety, 100k+ FPS |
+| **Data Plane - Automation** | Go 1.26 | Concurrency (goroutines), SNMP ecosystem, eBPF support |
+| **Management Plane** | TypeScript (Vite + React 19) | Type-safe UI, React 19 SPA ecosystem |
 
 ### Architectural Boundaries
 

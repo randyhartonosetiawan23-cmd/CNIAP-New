@@ -1,6 +1,8 @@
 # CNIAP Enterprise: Real-time NAS Degradation E2E Analysis Report
 
-**Date of Analysis:** 2026-05-18  
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
+**Date of Analysis:** 2026-07-20  
 **Operational Status:** Audit & Diagnostic Analysis (NOC-Grade Review)  
 **Target Node:** `GKT` (IP: `20.10.10.26`)  
 **Identified State:** Critical Degradation (`1224.8 ms` Latency)  
@@ -43,7 +45,7 @@ sequenceDiagram
     participant DB as TimescaleDB / Redis
     participant API as FastAPI Backend
     participant WS as WebSocket Broker
-    participant UI as Next.js Dashboard
+    participant UI as Vite/React Dashboard
 
     Note over NAS, RE: Telemetry Ingestion (eBPF & SNMPv3)
     NAS->>RE: Periodic SNMPv3 Polling / ICMP Echo
@@ -62,7 +64,7 @@ sequenceDiagram
 1.  **Ingestion (Rust Engine):** The low-latency data plane engine uses non-blocking asynchronous sockets to poll the MikroTik router via `SNMPv3 USM` and measure ICMP round-trip-time (RTT).
 2.  **Aggregation & Routing (Go Engine):** The Go engine consumes the telemetry stream from a high-throughput NATS JetStream subject, performing a moving-average filter and writing RTT spikes to **TimescaleDB** while updating the current status cache in **Redis**.
 3.  **Propagation (FastAPI Backend):** The backend monitors threshold breaches. Since RTT > `500ms`, the backend marks the node state as `Critical`/`Degraded` and broadcasts the update via WebSocket connections.
-4.  **Presentation (Next.js Frontend):** The `useWebSocket` hook in `page.tsx` receives the JSON payload:
+4.  **Presentation (Vite/React Frontend):** The `useWebSocket` hook in `AppRoutes.tsx` (or dashboard state) receives the JSON payload:
     ```json
     {
       "event": "NasStatusChange",

@@ -1,26 +1,31 @@
 # Referensi Toolchain Rust Berkinerja Tinggi
 
-> **Versi Dokumen**: 4.0.0 (Version Accurate) | **Pembaruan Terakhir**: Januari 2026
-> **Rust Edition**: `2024` | **Tokio**: `1.48` | **Actix-web**: `4.12.1`
+> **Versi Dokumen**: 4.1.0 (Version Accurate) | **Pembaruan Terakhir**: Juli 2026
+> **Rust Edition**: `2024` | **Rust Toolchain**: `1.96.0` | **Tokio**: `1.49` | **Actix-web**: `4.13.0`
 > **Fokus**: Zero-Copy Parsing, High Concurrency, Memory Safety
+
+<!-- 2026-07-20 / Update Rust toolchain and dependency versions / Aligned with Cargo.toml actuals: rustc 1.96, Tokio 1.49, Actix-web 4.13.0, Lapin 4.5, Redis 1.2 / Documentation accuracy / none -->
 
 Dokumen ini adalah standar teknis definitif untuk pengembangan Rust Engine di CNIAP versi 2.2.0.
 
 ---
 
-## 1. Spesifikasi Versi Teknologi (Q1 2026)
+## 1. Spesifikasi Versi Teknologi (Q2/Q3 2026)
 
 | Komponen | Versi Aktual | Fungsi |
 | :--- | :--- | :--- |
+| **Rust Toolchain** | `1.96.0` | `rustc 1.96.0 (ac68faa20 2026-05-25)` |
 | **Rust Edition** | `2024` | Compiler & language features terbaru |
-| **Tokio** | `1.48` | Async runtime |
-| **Actix-web** | `4.12.1` | Web framework (optional endpoints) |
-| **SQLx** | `0.8.6` | Async PostgreSQL driver |
-| **Lapin** | `2.5` | RabbitMQ client |
-| **Redis** | `0.27` | Redis client |
+| **Tokio** | `1.49` | Async runtime |
+| **Actix-web** | `4.13.0` | Web framework (HTTP API) |
+| **SQLx** | `0.8.6` | Async PostgreSQL/TimescaleDB driver |
+| **Lapin** | `4.5` | RabbitMQ client (mTLS) |
+| **Redis** | `1.2` | Redis async client |
 | **Serde** | `1.0` | Serialization framework |
 | **Tracing** | `0.1` | Structured logging |
-| **netflow_parser** | `0.7.3` | NetFlow/IPFIX parsing |
+| **netflow_parser** | `1.0.2` | NetFlow/IPFIX parsing |
+| **DashMap** | `6.1` | Lock-free concurrent hash map |
+| **mimalloc** | `0.1` | Global memory allocator (40% faster alloc) |
 
 ---
 
@@ -157,11 +162,11 @@ async fn process_packet(data: Bytes) -> Result<()> {
 
 ```toml
 [profile.release]
-opt-level = 3      # Maximum optimization
-lto = true         # Link Time Optimization (Full)
-codegen-units = 1  # Single codegen unit for better optimization
-strip = true       # Strip symbols from binary
-panic = "abort"    # No unwinding - smaller binary
+opt-level = 3
+lto = "fat"       # Maximum Link Time Optimization
+codegen-units = 1
+strip = "symbols" # Strip debug symbols (smaller binary)
+panic = "abort"   # No stack unwind overhead
 ```
 
 **Hasil**: Binary size berkurang ~30%, performa meningkat ~10-15%.

@@ -1311,10 +1311,19 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # REF     : NAS-DETAIL-PERSISTENT-INTERFACE-FALLBACK-2026-07-07
         if include_persistent_interfaces and session is not None and not tel_data.get("interfaces"):
             try:
-                persistent_interfaces = await self._load_persistent_interface_overlay(
-                    session,
-                    int(nas_obj.id),
-                )
+                # [2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+                # CHANGE  : Isolate the optional persistent-interface query in a savepoint.
+                # REASON  : PostgreSQL marks the whole request transaction failed after a
+                #           query error unless the error is rolled back to a savepoint.
+                # IMPACT  : NAS detail fallback failures no longer poison later DB work.
+                # REF     : NAS-PERSISTENT-FALLBACK-SAVEPOINT-2026-07-20
+                async with session.begin_nested():
+                    persistent_interfaces = (
+                        await self._load_persistent_interface_overlay(
+                            session,
+                            int(nas_obj.id),
+                        )
+                    )
                 if persistent_interfaces:
                     tel_data["interfaces"] = persistent_interfaces
             except Exception as exc:  # defensive: telemetry overlay must not break NAS detail reads

@@ -8,11 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NasRow, NasInventoryFilters } from '../nas-inventory.types';
 import {
  deriveAuthBucket,
+ deriveLiveTrafficMbps,
  derivePollingBucket,
  getTrafficDirectionLabels,
  getWanInterfaceNames,
  matchesNasInventoryFilters,
  normalizeNasInventoryFilters,
+ sanitizeNasUpdateCredentials,
  toggleInterfaceTag,
 } from './nas-inventory.utils';
 
@@ -243,5 +245,31 @@ describe('NAS interface traffic semantics', () => {
  received: 'Received (Rx)',
  transmitted: 'Transmitted (Tx)',
  });
+ });
+});
+
+
+// [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Cover live traffic precedence and write-only credential PATCH behavior.
+// REASON  : Connected WebSocket sessions retained stale summary traffic and masked communities must never be persisted.
+// IMPACT  : NAS KPI freshness and NAS edit security.
+// REF     : NAS-LIVE-TRAFFIC-AND-CREDENTIALS-2026-07-20
+describe('NAS live traffic and credential contracts', () => {
+ it('uses live row traffic while WebSocket is connected', () => {
+  const rows = [makeNas({ traffic_in_bps: 2_000_000, traffic_out_bps: 1_000_000 })];
+  const summary = { traffic_in_bps: 50_000_000, traffic_out_bps: 50_000_000 };
+
+  expect(deriveLiveTrafficMbps(rows, summary, true)).toBe(3);
+  expect(deriveLiveTrafficMbps(rows, summary, false)).toBe(100);
+ });
+
+ it('omits unchanged masked or blank credentials from PATCH payloads', () => {
+  expect(sanitizeNasUpdateCredentials({
+   shortname: 'edge',
+   secret: '********',
+   community: '********',
+   snmp_auth_password: '',
+   snmp_priv_password: null,
+  })).toEqual({ shortname: 'edge' });
  });
 });

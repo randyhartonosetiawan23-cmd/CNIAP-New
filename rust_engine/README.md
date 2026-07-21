@@ -1,6 +1,8 @@
 # Rust Engine — CNIAP Enterprise v1.0.0-RC1
 
-High-throughput network analytics engine written in Rust 1.93 (Edition 2024).
+<!-- 2026-07-20 / Update Rust runtime version / rustc 1.96.0 (was 1.93) per `rustc --version` / Documentation accuracy / none -->
+
+High-throughput network analytics engine written in Rust 1.96.0 (Edition 2024).
 
 ## Purpose
 
@@ -54,10 +56,10 @@ tests/
 
 ## Key Dependencies
 
-- `actix-web 4.13` — HTTP framework
-- `sqlx` — Async PostgreSQL/TimescaleDB driver
+- `actix-web 4.13.0` — HTTP framework
+- `sqlx 0.8.6` — Async PostgreSQL/TimescaleDB driver
 - `dashmap 6.1` — Lock-free concurrent hash map
-- `tokio` — Async runtime
+- `tokio 1.49` — Async runtime
 
 ## Build & Run
 

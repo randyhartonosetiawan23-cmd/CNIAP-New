@@ -104,6 +104,12 @@ if not IN_DOCKER:
     if env_path.exists():
         load_dotenv(env_path)
 
+    # 2026-07-20 / Redirect container secret file paths to local host paths / Fix FileAwareEnvSettingsSource errors outside Docker where /run/secrets does not exist / Restores local test stability on host / none
+    for key, val in list(os.environ.items()):
+        if key.endswith("_FILE") and val.startswith("/run/secrets/"):
+            local_secret_path = val.replace("/run/secrets/", "/home/ict-sysadmin/cniap-project/secrets/dev/")
+            os.environ[key] = local_secret_path
+
     # Ensure localhost overrides for non-docker execution
     os.environ["POSTGRES_SERVER"] = "localhost"
     os.environ["REDIS_HOST"] = "localhost"

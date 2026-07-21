@@ -1,8 +1,10 @@
 # CI/CD Pipeline
-## GitHub Actions Workflow CNIAP v0.9
+## GitHub Actions Workflow CNIAP v1.0.0-RC1
+
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
 
 > **Version**: 2.2.0  
-> **Last Updated**: 17 Januari 2026  
+> **Last Updated**: 20 Juli 2026  
 > **Status**: ✅ Production Ready
 
 ---
@@ -142,7 +144,7 @@ backend-quality:
 | **Type Check** | TypeScript | Zero errors |
 | **Unit Tests** | Vitest | All pass |
 | **E2E Tests** | Playwright | All pass |
-| **Build** | Next.js | Successful |
+| **Build** | Vite | Successful |
 
 ```yaml
 frontend-build:

@@ -1,5 +1,7 @@
 # Coding Standards & Best Practices
 
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
 ## General Principles
 - **Secure SDLC**: Security is not an afterthought. Sanitize inputs, use parameterized queries (via ORM), and follow least-privilege principles.
 - **DRY (Don't Repeat Yourself)**: Extract common logic into services or utilities.
@@ -20,7 +22,7 @@
 3.  **Error Handling**: Use `HTTPException` with clear detail strings. Catch specific exceptions, never bare `except:`.
 4.  **Linting**: Run `make lint` before committing.
 
-### Frontend (Next.js)
+### Frontend (Vite & React SPA)
 1.  **Component Structure**:
     - `components/ui`: Generic UI components (buttons, inputs).
     - `components/features`: Business-specific components (e.g., `UserListTable`).

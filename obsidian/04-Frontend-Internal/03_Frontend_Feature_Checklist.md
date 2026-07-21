@@ -1,7 +1,9 @@
-# CNIAP Enterprise - Frontend Feature Checklist (Complete)
+# CNIAP Enterprise - Frontend Feature Checklist
+
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
 
 > **Version**: 2.2.0  
-> **Last Updated**: 17 Januari 2026  
+> **Last Updated**: 20 Juli 2026  
 > **Status**: ✅ Production Ready  
 > **System**: Campus Network Intelligence & Automation Platform (CNIAP)
 
@@ -10,7 +12,7 @@ Dokumen ini berisi daftar **lengkap dan komprehensif** semua fitur yang harus di
 - **Go Engine** (SNMP, CoA, ZTP, Discovery, Zabbix Sync)
 - **Rust Engine** (NetFlow/IPFIX/sFlow, Anomaly Detection, Prediction)
 - **FreeRADIUS** (802.1X AAA, Hotspot, CoA)
-- **Frontend** (Next.js 16 + React 19)
+- **Frontend** (Vite 8 + React 19)
 
 ---
 
@@ -1359,8 +1361,8 @@ Dokumen ini berisi daftar **lengkap dan komprehensif** semua fitur yang harus di
 - [ ] Reduced motion support
 
 ### 20.4 Performance
-- [ ] Code splitting/lazy loading (Next.js dynamic)
-- [ ] Image optimization (next/image)
+- [ ] Code splitting/lazy loading (React lazy & Suspense)
+- [ ] Image optimization (Standard img with size attributes)
 - [ ] Virtual scrolling for large lists
 - [ ] Debounced search inputs
 - [ ] Memoized components (React.memo)
@@ -1504,15 +1506,15 @@ Dokumen ini berisi daftar **lengkap dan komprehensif** semua fitur yang harus di
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | Next.js 16.1, React 19, TypeScript |
+| Frontend | Vite 8 + React 19, TypeScript |
 | Styling | Tailwind CSS 4.x (or Vanilla CSS) |
 | Charts | Apache ECharts 6.0 |
-| State | React Context + SWR |
+| State | React Context + TanStack Query |
 | API | FastAPI REST + WebSocket |
 | DB | PostgreSQL + TimescaleDB |
 | Cache | Redis |
 | Queue | RabbitMQ |
-| Engines | Go 1.25 (SNMP/CoA), Rust 1.92 (NetFlow) |
+| Engines | Go 1.26 (eBPF/CoA), Rust 2024 (NetFlow) |
 | Auth | FreeRADIUS 3.2.8 |
 | Monitoring | Zabbix 7.4 |
 

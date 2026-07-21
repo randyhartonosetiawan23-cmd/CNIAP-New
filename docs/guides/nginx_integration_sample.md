@@ -1,5 +1,7 @@
 # Panduan Integrasi Nginx (Existing Server)
 
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
 Jika di server Anda sudah ada Nginx (untuk NAS), **jangan install Nginx baru**. Cukup tambahkan konfigurasi ini ke Nginx yang sudah ada.
 
 ## Strategi: "Host Reverse Proxy"
@@ -14,7 +16,7 @@ Misalnya:
 Edit file config Nginx Anda (biasanya di `/etc/nginx/sites-available/default` atau buat file baru di `/etc/nginx/sites-available/nms.conf`), lalu masukkan ini:
 
 ```nginx
-# 1. FRONTEND (Next.js)
+# 1. FRONTEND (Vite / React SPA)
 server {
     listen 80;
     server_name nms.kampus.local;

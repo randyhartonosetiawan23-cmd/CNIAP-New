@@ -1,6 +1,8 @@
 # Docker Resource Optimization - 32GB RAM Configuration
 
-**Date**: February 2, 2026  
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
+**Date**: July 20, 2026  
 **Environment**: Development  
 **System Specs**: 32GB RAM, 4 CPU Cores
 
@@ -26,7 +28,7 @@
 |---------|-----------|--------------|-------------|-------|-------|
 | **db (TimescaleDB)** | 3.0 | 4GB | 2GB | 116MB | ⬆️ +3GB, +1 CPU for query performance |
 | **backend (FastAPI)** | 2.0 | 3GB | 1.5GB | 335MB | ⬆️ +1.5GB, +1 CPU for more workers |
-| **frontend (Next.js)** | 2.0 | 4GB | 2GB | 290MB | ⬆️ +2GB, +1 CPU for dev mode HMR |
+| **frontend (Vite/React)** | 2.0 | 4GB | 2GB | 290MB | ⬆️ +2GB, +1 CPU for dev mode HMR |
 | **rabbitmq** | 1.5 | 2GB | 1GB | 89MB | ⬆️ +1GB, +0.5 CPU for queue stability |
 
 ### Engine Services

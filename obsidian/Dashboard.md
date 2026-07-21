@@ -3,9 +3,9 @@
 Welcome to the structured knowledge base for the **Campus Network Intelligence & Access Platform (CNIAP)**.
 
 > [!IMPORTANT]
-> **Status:** Production Ready (May 2026)  
+> **Status:** Production Ready (July 2026)  
 > **Version:** v1.0.0-RC1 (Enterprise Hardened)  
-> **Last Updated:** 2026-05-13  
+> **Last Updated:** 2026-07-20  
 > **Audit Status:** Certified & Passed (Zero-Gap NOC Parity Baseline)
 
 ---
@@ -92,7 +92,7 @@ The Encyclopedia of our Stack.
 
 - **Coding Standard**: [[10-Engineering-Ref/19_Coding_Standards|Standard Operating Procedures]]
 - **Technologies**: [[10-Engineering-Ref/20_Technology_Stack|Platform Stack]]
-- **Deep Dives**: [[10-Engineering-Ref/02_FastAPI_Framework_Deep_Dive|FastAPI]] & [[10-Engineering-Ref/09_NextJS_Architecture|Next.js]]
+- **Deep Dives**: [[10-Engineering-Ref/02_FastAPI_Framework_Deep_Dive|FastAPI]] & [[10-Engineering-Ref/09_Vite_React_Architecture|Vite & React]]
 - **Glossary**: [[10-Engineering-Ref/18_Master_Glossary_AZ|Master Glossary A-Z]]
 
 ---

@@ -1,5 +1,8 @@
 # RENCANA IMPLEMENTASI: OPTIMASI AGREGASI TELEMETRI LIVE NAS
-**Tanggal:** 2026-05-18  
+
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
+**Tanggal:** 2026-07-20  
 **Operational Year:** 2026  
 **Klasifikasi:** Optimasi Performa L7 & Real-Time Cache  
 **Referensi Aturan:** [Rule 1, Rule 2, Rule 7, Rule 16]
@@ -45,10 +48,10 @@ Tujuan dari optimasi ini adalah memindahkan beban kalkulasi real-time telemetry 
     *   Iterasi dan kalkulasikan total sesi aktif, latency rata-rata, throughput RX/TX, dsb.
 *   **Endpoint Baru:** Tambahkan route `/radius/nas/telemetry/summary` di `backend/app/domains/radius/router.py` dengan proteksi Redis cache 5 detik.
 
-### Langkah 2: Frontend Next.js
+### Langkah 2: Frontend Vite/React
 *   **Type definition:** Tambahkan interface `NasTelemetrySummary` di `frontend/src/app/radius/nas/nas-inventory.types.ts`.
 *   **Client Fetcher:** Daftarkan fungsi pemanggil `getNasTelemetrySummary()` di frontend API layer.
-*   **Component Refactoring:** Ubah `page.tsx` untuk memanggil API summary live telemetry ini, lalu integrasikan ke dashboard card `<NasObservabilityGrid>` secara mulus!
+*   **Component Refactoring:** Ubah dashboard page view untuk memanggil API summary live telemetry ini, lalu integrasikan ke dashboard card `<NasObservabilityGrid>` secara mulus!
 
 ---
 

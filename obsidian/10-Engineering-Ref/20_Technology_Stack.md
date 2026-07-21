@@ -1,5 +1,7 @@
 # Technology Stack & Dependencies
 
+<!-- 2026-07-20 / Update tech stack versions / Aligned with current stack: Vite 8, React 19, Tailwind CSS v4, Postgres 18, Redis 8.8, RabbitMQ 4.3, Rust 2024 / Documentation accuracy / none -->
+
 ## Core Technologies
 
 ### Backend
@@ -11,21 +13,21 @@
 - **Containerization**: Docker & Docker Compose
 
 ### Frontend
-- **Framework**: Next.js 14 (App Router)
-- **Library**: React 18
+- **Framework**: Vite 8 & React Router v7
+- **Library**: React 19
 - **Language**: TypeScript
-- **Styling**: TailwindCSS & Shadcn/UI
-- **State Management**: React Query (TanStack Query) & Zustand
+- **Styling**: Tailwind CSS v4
+- **State Management**: React Query (TanStack Query)
 
 ### High-Performance Engine
-- **Language**: Rust (Edition 2021)
-- **Purpose**: Handling high-throughput UDP RADIUS packets and SNMP parallel polling.
-- **Libs**: `tokio` (Async runtime), `sqlx` (Async DB), `serde` (Serialization).
+- **Language**: Rust (Edition 2024)
+- **Purpose**: Handling high-throughput NetFlow/sFlow, DNS syslog telemetry, SNMP, and RADIUS Accounting.
+- **Libs**: `tokio` (Async runtime), `sqlx` (Async DB), `serde` (Serialization), `lapin` (RabbitMQ).
 
 ### Infrastructure Service
-- **Database**: PostgreSQL 17 + TimescaleDB (Time-series optimization)
-- **Cache**: Redis 8.2 (Alpine)
-- **Message Broker**: RabbitMQ 4.2
+- **Database**: PostgreSQL 18 + TimescaleDB (Time-series optimization)
+- **Cache**: Redis 8.8 (Alpine)
+- **Message Broker**: RabbitMQ 4.3
 - **Radius Server**: FreeRADIUS 3.2
 - **Monitoring**: Zabbix Support
 

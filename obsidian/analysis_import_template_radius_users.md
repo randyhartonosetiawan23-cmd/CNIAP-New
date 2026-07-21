@@ -1,5 +1,7 @@
 # Analisis Teknis Sistem Import & Template RADIUS Users (CNIAP Enterprise v1.0.0-RC1)
 
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
 Dokumen ini menyajikan analisis mendalam mengenai arsitektur, implementasi, serta spesifikasi sistem **Bulk User Import** dan **Download Template** pada halaman RADIUS Users (`/radius/users`) sistem CNIAP Enterprise.
 
 ---
@@ -10,7 +12,7 @@ Sistem import dan template RADIUS User dirancang dengan kepatuhan penuh terhadap
 
 ```mermaid
 graph TD
-    UI[Next.js UI: UserImportModal] -- 1. Request Template (format=xlsx/csv) --> Router[FastAPI Router: /users/import/template]
+    UI[Vite/React UI: UserImportModal] -- 1. Request Template (format=xlsx/csv) --> Router[FastAPI Router: /users/import/template]
     Router -- 2. Generate Binary Bytes --> ImportService[ImportService app/domains/radius/services/import_service.py]
     UI -- 3. Download Binary Blob (MIME Handled) --> LocalExcel[Excel / LibreOffice]
     
@@ -20,7 +22,7 @@ graph TD
 ```
 
 ### Penyelarasan Layer 6-Analisis:
-1. **Layer 1 (Architecture):** Logika UI dipisahkan secara ketat menggunakan Next.js Client Component (`UserImportModal.tsx`) dan diproses sepenuhnya di FastAPI Backend Router (`router.py`) menggunakan `ImportService`.
+1. **Layer 1 (Architecture):** Logika UI dipisahkan secara ketat menggunakan Vite/React Client Component (`UserImportModal.tsx`) dan diproses sepenuhnya di FastAPI Backend Router (`router.py`) menggunakan `ImportService`.
 2. **Layer 2 (Integration):** Integrasi mulus antara Client HTTP Client (`apiFetch`) ↔ API Gateway/FastAPI ↔ PostgreSQL (mengupdate tabel `radcheck`, `radusergroup`, dan `radius_user_metadata`).
 3. **Layer 3 (Functional):** Fitur ini aktif sepenuhnya secara end-to-end, mendukung format **CSV** dan **XLSX**.
 4. **Layer 4 (Redundancy):** Menggunakan pipeline pemrosesan baris tunggal (`_process_user_rows`) untuk menangani file CSV maupun XLSX guna menghindari duplikasi kode.
@@ -106,7 +108,7 @@ if await radius_service.user_exists(session, username):
 
 ---
 
-## 4. Analisis Frontend (Next.js & React 19)
+## 4. Analisis Frontend (Vite & React 19)
 
 Kode frontend diimplementasikan di:
 * Modal Dialog: `frontend/src/components/features/radius/users/UserImportModal.tsx`
@@ -166,7 +168,7 @@ Antarmuka modal di `UserImportModal.tsx` didesain dengan estetika premium minima
 
 ### Masalah (Root Cause):
 - Route sebelumnya didefinisikan dengan trailing slash pada backend (`/users/import/template/` dan `/nas/import/template/`).
-- Ketika Next.js proxy rewrite mencocokkan path dinamis `:path*`, Next.js menormalisasi dan menghapus trailing slash saat melakukan proxy forwarding ke container backend (`http://backend:8000`).
+- Ketika proxy rewrite mencocokkan path dinamis `:path*`, server menormalisasi dan menghapus trailing slash saat melakukan proxy forwarding ke container backend (`http://backend:8000`).
 - FastAPI mendeteksi ketidakcocokan trailing slash, lalu memicu **307 Temporary Redirect** kembali ke URL berslash absolute (`http://backend:8000/...`).
 - Browser memblokir redirect absolute HTTP (`http://backend:8000`) karena melanggar aturan **Content-Security-Policy (CSP)** `connect-src 'self' wss: https:`, sehingga memicu error `"Failed to retrieve template manifest"`.
 

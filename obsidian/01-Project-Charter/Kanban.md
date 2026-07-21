@@ -5,7 +5,7 @@ kanban-plugin: basic
 ## Backlog (Todo)
 
 - [ ] **Clean Docker Build** (Verify full stack startup)
-- [ ] **Frontend Login Page** (Implement UI with Next.js)
+- [ ] **Frontend Login Page** (Implement UI with Vite/React)
 - [ ] **Rust Health Check** (Verify Actix-web endpoint)
 - [ ] **Database Migration** (Run Alembic on new structure)
 
@@ -40,7 +40,7 @@ kanban-plugin: basic
 
 **Foundation**
 - [x] **Refactoring** (infra -> infrastructure, core split)
-- [x] **Next.js Init** (v16.0.7)
+- [x] **Vite/React SPA Init** (v8.0.8)
 - [x] **Rust Engine Init** (v1.91)
 - [x] **Obsidian Setup** (Knowledge Base & Dashboard)
 - [x] **IDE Config** (Material Icons)

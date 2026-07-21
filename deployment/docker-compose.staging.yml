@@ -1,5 +1,8 @@
 # Staging Environment - Docker Compose
 
+# 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none
+
+
 # ==============================================================================
 # CNIAP Enterprise - Staging Environment
 # ==============================================================================
@@ -40,7 +43,7 @@ services:
       start_period: 40s
 
   # ============================================================================
-  # 2. FRONTEND (Next.js)
+  # 2. FRONTEND (Vite/React SPA)
   # ============================================================================
   frontend:
     image: ${DOCKERHUB_USERNAME:-cniap}/cniap-ui-frontend@${STAGING_FRONTEND_IMAGE_DIGEST:?Set STAGING_FRONTEND_IMAGE_DIGEST to immutable sha256 digest}

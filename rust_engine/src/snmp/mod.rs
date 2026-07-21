@@ -638,6 +638,15 @@ const SNMP_HEARTBEAT_OIDS_PER_REQUEST: usize = 4;
 // REF     : NAS-MEMORY-BOUND-2026-07-19
 const MAX_PREVIOUS_COUNTERS: usize = 50_000;
 
+// [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Allow a half-open SNMP recovery probe every ten failed/skipped cycles.
+// REASON  : The previous circuit breaker skipped a target forever after five failures.
+// IMPACT  : SNMP heartbeat and interface polling recovery after transient outages.
+// REF     : NAS-SNMP-CIRCUIT-RECOVERY-2026-07-20
+fn should_attempt_after_failures(failure_count: u32) -> bool {
+    failure_count < 5 || failure_count % 10 == 0
+}
+
 fn push_monitored_interface_oids(
     parsed_oids: &mut Vec<async_snmp::Oid>,
     oid_lookup: &mut HashMap<String, (i32, InterfaceOidField)>,
@@ -1637,16 +1646,26 @@ impl SnmpInterfacePollerEngine {
                 } else {
                     0
                 };
-                let fail_count = target_failures.get(&poll_target.target.ip).map_or(0, |r| *r);
-                if fail_count >= 5 {
-                    if fail_count == 5 || fail_count % 10 == 0 {
+                let fail_count = target_failures
+                    .get(&poll_target.target.ip)
+                    .map_or(0, |r| *r);
+                if !should_attempt_after_failures(fail_count) {
+                    if fail_count == 5 {
                         warn!(
-                            "[snmp_interface_poller] Circuit breaker: skipping {} ({} consecutive failures)",
+                            "[snmp_interface_poller] Circuit breaker opened for {} after {} consecutive failures",
                             poll_target.target.ip, fail_count
                         );
                     }
-                    *target_failures.entry(poll_target.target.ip.clone()).or_insert(0) += 1;
+                    *target_failures
+                        .entry(poll_target.target.ip.clone())
+                        .or_insert(0) += 1;
                     continue;
+                }
+                if fail_count >= 5 {
+                    info!(
+                        "[snmp_interface_poller] Circuit breaker half-open probe for {} after {} failed/skipped cycles",
+                        poll_target.target.ip, fail_count
+                    );
                 }
                 let sem_clone = semaphore.clone();
                 let cache_clone = self.cache_client.clone();
@@ -2274,15 +2293,21 @@ impl SnmpPollerEngine {
                         0
                     };
                     let fail_count = target_failures.get(&target.ip).map_or(0, |r| *r);
-                    if fail_count >= 5 {
-                        if fail_count == 5 || fail_count % 10 == 0 {
+                    if !should_attempt_after_failures(fail_count) {
+                        if fail_count == 5 {
                             warn!(
-                                "[snmp_poller] Circuit breaker: skipping {} ({} consecutive failures)",
+                                "[snmp_poller] Circuit breaker opened for {} after {} consecutive failures",
                                 target.ip, fail_count
                             );
                         }
                         *target_failures.entry(target.ip.clone()).or_insert(0) += 1;
                         continue;
+                    }
+                    if fail_count >= 5 {
+                        info!(
+                            "[snmp_poller] Circuit breaker half-open probe for {} after {} failed/skipped cycles",
+                            target.ip, fail_count
+                        );
                     }
                     let state_clone = self.state.clone();
                     let cache_clone = self.cache_client.clone();
@@ -3551,6 +3576,22 @@ mod tests {
     #[test]
     fn test_compute_counter_delta_treats_low_previous_drop_as_reset() {
         assert_eq!(compute_counter_delta(120, 12, 32), None);
+    }
+
+    // [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Cover half-open recovery probes after the SNMP circuit breaker opens.
+    // REASON  : Targets were skipped forever after five failures and could recover only after engine restart.
+    // IMPACT  : SNMP heartbeat and interface poller target recovery.
+    // REF     : NAS-SNMP-CIRCUIT-RECOVERY-2026-07-20
+    #[test]
+    fn test_circuit_breaker_allows_periodic_half_open_probe() {
+        assert!(should_attempt_after_failures(0));
+        assert!(should_attempt_after_failures(4));
+        assert!(!should_attempt_after_failures(5));
+        assert!(!should_attempt_after_failures(9));
+        assert!(should_attempt_after_failures(10));
+        assert!(!should_attempt_after_failures(11));
+        assert!(should_attempt_after_failures(20));
     }
 
     // ---- derive_telemetry_state (Phase 0.1) ----

@@ -1,10 +1,12 @@
 # Arsitektur Backend CNIAP
-## Python 3.13 + FastAPI
+## Python 3.14 + FastAPI
 
-> **Version**: v0.9  
-> **Last Updated**: 23 April 2026  
+<!-- 2026-07-20 / Update technology versions / Aligned with current stack: Python 3.14.5, FastAPI 0.136+ / Documentation accuracy / none -->
+
+> **Version**: v1.0.0-RC1  
+> **Last Updated**: 20 Juli 2026  
 > **Location**: `/backend/app/`  
-> **Tests**: 95 unit tests passing
+> **Tests**: 2600+ unit tests passing
 
 ---
 
@@ -21,8 +23,8 @@ Backend CNIAP adalah **Control Plane** sistem yang menangani:
 
 | Component | Technology | Version |
 |-----------|------------|---------|
-| **Runtime** | Python | 3.13.11 |
-| **Framework** | FastAPI | 0.115+ |
+| **Runtime** | Python | 3.14.5 |
+| **Framework** | FastAPI | 0.136+ |
 | **Server** | Uvicorn | Latest |
 | **ORM** | SQLAlchemy | 2.0 (Async) |
 | **Validation** | Pydantic | v2 |

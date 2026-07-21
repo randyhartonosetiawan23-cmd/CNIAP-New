@@ -1,7 +1,9 @@
 # Master Engineering Reference (Referensi Teknis Utama)
 
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
 > **Version**: 4.0.0  
-> **Last Updated**: 17 Januari 2026  
+> **Last Updated**: 20 Juli 2026  
 > **Status**: ✅ Single Source of Truth  
 > **Direktori**: `X-Documentation/99-Engineering-Reference/`
 
@@ -46,12 +48,12 @@ Referensi untuk service yang ditulis dalam bahasa kompilasi untuk performa tingg
 
 ---
 
-### Part 3: Frontend (Next.js & React)
+### Part 3: Frontend (Vite & React)
 Referensi untuk aplikasi web sisi klien dan server.
 
 | Dokumen | Cakupan |
 | :--- | :--- |
-| [[09_NextJS_Architecture]] | App Router, Server Components, Server Actions, Rendering Strategies, Caching. |
+| [[09_Vite_React_Architecture]] | Single Page Application (SPA), Client-Side Routing, Query Caching, Data Fetching. |
 | [[10_React_Component_Standards]] | Functional Components, Hooks Rules, Props Interface, Composition Patterns. |
 | [[11_State_Styling_Accessibility]] | Zustand/Context, Tailwind CSS Config, WCAG 2.2 Checklist, ARIA Best Practices. |
 

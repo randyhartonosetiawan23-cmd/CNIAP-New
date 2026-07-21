@@ -1,5 +1,7 @@
 # 🐳 CNIAP v3.0 - Docker Development Guide
 
+<!-- 2026-07-20 / Update frontend references / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
+
 ## Quick Start with Docker
 
 ### Development Mode
@@ -67,7 +69,7 @@ make dev-restart-backend
 ```
 
 ### 3. Apply UI Changes
-After modifying UI components, the Next.js dev server will auto-reload.
+After modifying UI components, the Vite dev server will auto-reload.
 
 ### 4. Run Linters
 ```bash

@@ -1,4 +1,6 @@
-# Frontend Development Patterns (Next.js & React)
+# Frontend Development Patterns (Vite & React)
+
+<!-- 2026-07-20 / Update title / Next.js replaced with Vite + React 19 SPA / Documentation consistency / none -->
 
 ## 1. Data Fetching (Server State)
 **Goal**: Manage async data, loading states, and caching efficiently.

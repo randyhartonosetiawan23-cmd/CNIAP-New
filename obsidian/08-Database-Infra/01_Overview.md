@@ -1,9 +1,11 @@
 # Infrastruktur & Orkestrasi (Infrastructure Overview)
 
 > **Version**: 2.2.0  
-> **Last Updated**: 17 Januari 2026  
+> **Last Updated**: 20 Juli 2026  
 > **Status**: ✅ Production Ready  
 > **Author**: CNIAP DevOps Team
+
+<!-- 2026-07-20 / Update technology versions / Aligned with current stack: Vite/React, Postgres 18, Redis 8, RabbitMQ 4 / Documentation accuracy / none -->
 
 ---
 
@@ -18,16 +20,16 @@ Seluruh layanan dibungkus dalam **Docker Containers** untuk menjamin konsistensi
 ### Layanan Inti (`docker-compose.yml`)
 
 * **`backend`**: Python FastAPI Service.
-* **`frontend`**: Next.js Node server.
+* **`frontend`**: Vite / React Node server.
 * **`go-engine`**: Network Poller.
 * **`rust-engine`**: Analytics Worker.
 * **`celery-worker`**: Task Queue Processor.
 
 ### Layanan Data (Backing Services)
 
-* **`db`**: PostgreSQL 16 (Data Utama).
-* **`redis`**: Redis 7 (Cache & Session).
-* **`rabbitmq`**: RabbitMQ 3 (Message Broker).
+* **`db`**: PostgreSQL 18 (Data Utama).
+* **`redis`**: Redis 8 (Cache & Session).
+* **`rabbitmq`**: RabbitMQ 4 (Message Broker).
 * **`timescale`**: TimescaleDB (Metrik).
 
 ---

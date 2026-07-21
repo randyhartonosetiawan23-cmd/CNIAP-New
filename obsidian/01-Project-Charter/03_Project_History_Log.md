@@ -1,9 +1,11 @@
 # Project History Log
 ## CNIAP Development Journey
 
+<!-- 2026-07-20 / Update system status versions / Aligned with current stack: Python 3.14.5, Vite, React 19.2.6, Go 1.26, Rust 2024 / Documentation accuracy / none -->
+
 > **Version**: v1.0.0-RC1 (Enterprise Hardened)  
-> **Last Updated**: 13 May 2026  
-> **Duration**: 7 Oktober 2026 - 13 May 2026
+> **Last Updated**: 20 Juli 2026  
+> **Duration**: 7 Oktober 2026 - 20 Juli 2026
 
 ---
 
@@ -270,16 +272,16 @@
 
 ---
 
-## 5. Current System Status (v0.9)
+## 5. Current System Status (v1.0.0-RC1)
 
 ### 5.1 Component Versions
 
 | Component | Version | Technology | Tests |
 |-----------|---------|------------|-------|
-| **Backend** | 2.2.0 | Python 3.13.11, FastAPI | 95 |
-| **Frontend** | 1.0.0 | Next.js 16.1, React 19.2 | - |
-| **Go Engine** | 1.0.0 | Go 1.25.5 | 69+ |
-| **Rust Engine** | 1.0.0 | Rust 1.92.0 | 54+ |
+| **Backend** | 1.0.0-RC1 | Python 3.14.5, FastAPI | 2600+ |
+| **Frontend** | 1.0.0-RC1 | Vite 8, React 19.2.6 | 338+ |
+| **Go Engine** | 1.0.0-RC1 | Go 1.26 | 69+ |
+| **Rust Engine** | 1.0.0-RC1 | Rust 2024 Edition | 54+ |
 
 ### 5.2 Infrastructure
 
