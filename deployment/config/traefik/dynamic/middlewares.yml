@@ -1,3 +1,15 @@
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Isolate RouterOS 6 compatibility ciphers in a dedicated TLS option.
+# REASON      : Legacy RSA/CBC and non-SNI compatibility must not weaken every CNIAP route.
+# RISK        : RouterOS certificate pulls depend on the dedicated cniap-pki Traefik router.
+# MITIGATION  : Revert the dedicated router and this option together if legacy pulls fail.
+# TESTING     : Traefik configuration parsing and RouterOS TLS pull remain required.
+# APPROVAL    : Pending repository review.
+# REF         : PKI-TLS-ISOLATION-2026-07-27
+# ============================================================
 # ==============================================================================
 # Traefik Dynamic Configuration — Middlewares & TLS Options
 # Loaded from /etc/traefik/dynamic/ via file provider (hot-reloadable).
@@ -121,3 +133,17 @@ tls:
         - "CurveP521"
         - "CurveP384"
       sniStrict: true
+
+    legacy-routeros:
+      minVersion: "VersionTLS12"
+      cipherSuites:
+        - "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        - "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        - "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        - "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        - "TLS_RSA_WITH_AES_128_CBC_SHA"
+        - "TLS_RSA_WITH_AES_256_CBC_SHA"
+      curvePreferences:
+        - "CurveP521"
+        - "CurveP384"
+      sniStrict: false

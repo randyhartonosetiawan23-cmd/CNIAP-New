@@ -1,0 +1,14 @@
+# [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Enforce LF for repository text files across Windows and Linux workstations.
+# REASON  : Full-file CRLF churn obscured semantic review and made safe server commits difficult.
+# IMPACT  : Future checkouts normalize text while binary assets remain untouched.
+# REF     : GIT-WORKTREE-HYGIENE-2026-07-27
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

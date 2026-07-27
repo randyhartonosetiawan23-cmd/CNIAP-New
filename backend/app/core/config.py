@@ -5,8 +5,8 @@ Refactored for Ruff Compliance (ANN101, ANN102, N802, TRY003) & Strict Typing
 
 from __future__ import annotations
 
-from pathlib import Path
 import os
+from pathlib import Path
 from typing import Literal
 
 from pydantic import (
@@ -43,6 +43,7 @@ class FileAwareEnvSettingsSource(EnvSettingsSource):
             return value, field_name, False
 
         return super().get_field_value(field, field_name)
+
 
 # --- SETUP PATH ---
 # backend/app/core/config.py -> backend/
@@ -699,11 +700,9 @@ class Settings(BaseSettings):
     # [PERF] How often (seconds) to flush batched policy hits to PostgreSQL
     POLICY_HIT_FLUSH_INTERVAL_SECONDS: int = 10
 
-
     # [PERF] Connection pool monitoring
     DB_POOL_LOGGING: bool = False
     DB_POOL_PRE_PING: bool = True  # Test connections before use
-
 
     # ======================================================================
     # 11. GEO-LOCATION SERVICES (Security Context)
@@ -853,8 +852,6 @@ class Settings(BaseSettings):
     # Minimum: 30 seconds. Lower values increase DB/Redis load.
     NAS_OUTAGE_POLL_INTERVAL_SECONDS: int = 60
 
-
-
     # NOTE: is_dev and is_prod properties defined above at lines 127-134
 
     # ======================================================================
@@ -901,32 +898,36 @@ class Settings(BaseSettings):
     # ======================================================================
 
     # [SCAN] Port-scan detection calibration (Req 1, 2, 3)
-    ANOMALY_SCAN_FLOW_THRESHOLD: int = 10000       # Flows/window before ScanPattern fires
-    ANOMALY_SCAN_WINDOW_SECS: int = 300            # Scan-count accumulation window (seconds)
-    ANOMALY_SCAN_COOLDOWN_SECS: int = 600          # Per-source cooldown after trigger (seconds)
-    ANOMALY_SCAN_SAFE_PORTS: str = "80,443,53,8000,8080,8443"  # Comma-separated safe ports
+    ANOMALY_SCAN_FLOW_THRESHOLD: int = 10000  # Flows/window before ScanPattern fires
+    ANOMALY_SCAN_WINDOW_SECS: int = 300  # Scan-count accumulation window (seconds)
+    ANOMALY_SCAN_COOLDOWN_SECS: int = 600  # Per-source cooldown after trigger (seconds)
+    ANOMALY_SCAN_SAFE_PORTS: str = (
+        "80,443,53,8000,8080,8443"  # Comma-separated safe ports
+    )
 
     # [NOISE FLOORS] Rate-burst and seasonal minimum sizes (Req 4, 5)
-    ANOMALY_RATE_BURST_MIN_BYTES: int = 10000000   # 10 MB minimum for RateBurstAnomaly
-    ANOMALY_SEASONAL_MIN_BYTES: int = 5000000      # 5 MB minimum for SeasonalAnomaly
+    ANOMALY_RATE_BURST_MIN_BYTES: int = 10000000  # 10 MB minimum for RateBurstAnomaly
+    ANOMALY_SEASONAL_MIN_BYTES: int = 5000000  # 5 MB minimum for SeasonalAnomaly
 
     # [STATISTICAL] Z-score and seasonal deviation thresholds (Req 8.2)
-    ANOMALY_ZSCORE_THRESHOLD: float = 3.0          # Z-score threshold for adaptive EWMA
-    ANOMALY_SEASONAL_DEVIATION_THRESHOLD: float = 3.0  # Holt-Winters deviation threshold
+    ANOMALY_ZSCORE_THRESHOLD: float = 3.0  # Z-score threshold for adaptive EWMA
+    ANOMALY_SEASONAL_DEVIATION_THRESHOLD: float = (
+        3.0  # Holt-Winters deviation threshold
+    )
 
     # [TRACKER] Memory pruning configuration (Req 6)
-    ANOMALY_TRACKER_TTL_SECS: int = 3600           # TTL for stale tracker entries (seconds)
-    ANOMALY_TRACKER_MAX_ENTRIES: int = 50000       # LRU cap per tracker map
+    ANOMALY_TRACKER_TTL_SECS: int = 3600  # TTL for stale tracker entries (seconds)
+    ANOMALY_TRACKER_MAX_ENTRIES: int = 50000  # LRU cap per tracker map
 
     # [PRUNING] Amortized sweep cadence (Req 6.2)
-    ANOMALY_PRUNE_INTERVAL_FLOWS: int = 10000      # Flows between pruning sweeps
+    ANOMALY_PRUNE_INTERVAL_FLOWS: int = 10000  # Flows between pruning sweeps
 
     # [SEVERITY] Magnitude-scaled severity mapping parameters (Req 9)
-    ANOMALY_SEVERITY_SCALE_BASE: float = 1.0       # Ratio mapping to severity level 1
-    ANOMALY_SEVERITY_SCALE_STEP: float = 2.0       # Multiplier per severity step
+    ANOMALY_SEVERITY_SCALE_BASE: float = 1.0  # Ratio mapping to severity level 1
+    ANOMALY_SEVERITY_SCALE_STEP: float = 2.0  # Multiplier per severity step
 
     # [DEDUP] Deduplication window (Req 10)
-    ANOMALY_DEDUP_WINDOW_SECS: int = 300           # Fingerprint dedup window (seconds)
+    ANOMALY_DEDUP_WINDOW_SECS: int = 300  # Fingerprint dedup window (seconds)
 
     # ======================================================================
     # 17. PAYMENT GATEWAY INTEGRATION (Billing Module)
@@ -949,6 +950,26 @@ class Settings(BaseSettings):
     PAYMENT_DEFAULT_CURRENCY: str = "IDR"
     PAYMENT_DEFAULT_EXPIRY_HOURS: int = 24  # Transaction expiry
     PAYMENT_CALLBACK_URL: str | None = None  # Webhook callback base URL
+
+    # ======================================================================
+    # 17B. PKI / CERTIFICATE SYNC SETTINGS (Zero-Trust edge sync)
+    # ======================================================================
+    # [DATE: 2026-07-21] [Antigravity]
+    # CHANGE      : Added PKI sync configuration parameters.
+    # REASON      : Enforce strict Zero-Trust authentication and IP constraints for RouterOS PEM uploads.
+    # IMPACT      : Allows core edge and target routers to publish and download unified certs securely.
+    # REF         : none
+    # [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Load PKI bearer tokens and key passphrase exclusively from secret environment values.
+    # REASON  : Credentials must never be committed or exposed through Settings representations.
+    # IMPACT  : PKI publish, router pull, and private-key validation fail closed when secrets are absent.
+    # REF     : PKI-SECRET-HARDENING-2026-07-27
+    PKI_PUBLISHER_TOKEN: SecretStr = SecretStr("")
+    PKI_ROUTER_TOKENS: SecretStr = SecretStr("")
+    PKI_PUBLISHER_ALLOWED_IPS: str = "127.0.0.1"
+    PKI_ROUTER_ALLOWED_IPS: str = "127.0.0.1"
+    PKI_KEY_PASSPHRASE: SecretStr = SecretStr("")
+    PKI_DATA_DIR: str = "/app/data/pki"
 
     # ======================================================================
     # 18. LDAP/ACTIVE DIRECTORY INTEGRATION (Academic Sync)
@@ -1019,7 +1040,12 @@ class Settings(BaseSettings):
     # ======================================================================
 
     # [OWASP] CORS origins validator
-    @field_validator("BACKEND_CORS_ORIGINS", "REDIS_SENTINELS", "ALLOWED_LOCAL_NETWORKS", mode="before")
+    @field_validator(
+        "BACKEND_CORS_ORIGINS",
+        "REDIS_SENTINELS",
+        "ALLOWED_LOCAL_NETWORKS",
+        mode="before",
+    )
     @classmethod
     def assemble_list_strings(
         cls: type[Settings],
@@ -1070,8 +1096,7 @@ class Settings(BaseSettings):
     # !! CRITICAL: Production security validator - ZERO errors/warnings allowed
     @model_validator(mode="after")
     def validate_production_security(self: Settings) -> Settings:
-        """[ASVS] Production Safety Checks - Comprehensive validation.
-        """
+        """[ASVS] Production Safety Checks - Comprehensive validation."""
         if self.ENVIRONMENT == "production":
             # 1. [SECURITY] Debug mode validation
             if self.DEBUG:

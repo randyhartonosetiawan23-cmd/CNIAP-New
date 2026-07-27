@@ -1,6 +1,12 @@
 # ============================================================
 # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
 # ============================================================
+# [DATE: 2026-07-21] [Antigravity]
+# CHANGE      : Added /pki and /.well-known/pki Traefik paths for routing target pulls.
+# REASON      : Allow target routers to pull certificates via HTTPS.
+# IMPACT      : Backend container will receive HTTPS pull traffic.
+# REF         : none
+# ============================================================
 # [DATE: 2026-05-24] [Antigravity]
 # CHANGE      : Tuned effective_io_concurrency to 4 in Postgres command.
 # REASON      : The host operates a 4-drive RAID 10 array rather than a single HDD spindle, allowing 4 concurrent asynchronous I/O seek channels.
@@ -772,7 +778,16 @@ services:
     labels:
       - "traefik.enable=true"
       # 2026-07-09 · CHANGE · Restricted CNIAP backend routing to /api and /health prefixes · REASON · Prevent routing conflicts with NetBird on the same domain · IMPACT · NetBird UI and API requests no longer intercepted by CNIAP backend
+      # 2026-07-21 · CHANGE · Added /pki and /.well-known/pki to rules · REASON · Route HTTPS target router pulls to backend · IMPACT · Target pull routes accessible via Traefik
       - "traefik.http.routers.cniap-backend.rule=(Host(`api.cniap.dev`) || Host(`acc.politala.ac.id`) || Host(`10.200.0.254`)) && (PathPrefix(`/api`) || PathPrefix(`/health`))"
+      # 2026-07-27 - CHANGE: Isolate legacy RouterOS TLS to PKI downloads - REASON: Keep compatibility ciphers off normal API traffic - IMPACT: PKI pulls use legacy-routeros@file only - REF: PKI-TLS-ISOLATION-2026-07-27
+      - "traefik.http.routers.cniap-pki.rule=(Host(`api.cniap.dev`) || Host(`acc.politala.ac.id`) || Host(`10.200.0.254`)) && (PathPrefix(`/api/v1/pki`) || PathPrefix(`/.well-known/pki`))"
+      - "traefik.http.routers.cniap-pki.priority=100"
+      - "traefik.http.routers.cniap-pki.entrypoints=websecure"
+      - "traefik.http.routers.cniap-pki.tls=true"
+      - "traefik.http.routers.cniap-pki.tls.options=legacy-routeros@file"
+      - "traefik.http.routers.cniap-pki.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.cniap-pki.service=cniap-backend"
       # 2026-07-20 · CHANGE · Ubah entrypoints dari web,websecure ke websecure · REASON · Backend tidak boleh terlayani via HTTP plain; global redirect Traefik (web→websecure) menangani 301 redirect · IMPACT · Request HTTP ke /api/* akan di-redirect 301 ke HTTPS · REF · SECURITY-HTTPS-FORCE-2026-07-20
       - "traefik.http.routers.cniap-backend.entrypoints=websecure"
       - "traefik.http.routers.cniap-backend.tls=true"

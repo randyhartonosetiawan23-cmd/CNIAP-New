@@ -66,6 +66,7 @@ from app.domains.ipam import router as ipam_router
 from app.domains.policy import router as policy_router
 from app.domains.radius import router as radius_domain_router
 from app.domains.security import router as security_router
+from app.domains.security.pki_router import upload_router as pki_upload_router
 from app.domains.system.api import settings_api
 from app.domains.topology.router import router as topology_router
 from app.domains.traffic import router as traffic_router
@@ -122,6 +123,19 @@ api_router.include_router(
 )
 # Feature flags (application-level config, not scope-scoped)
 api_router.include_router(features.router, prefix="/features", tags=["Feature Flags"])
+
+# =====================================================================
+# PKI UPLOAD ROUTES (Core Edge)
+# =====================================================================
+# [DATE: 2026-07-21] [Antigravity]
+# CHANGE      : Added PKI upload router registration.
+# REASON      : Core Edge upload does not use user JWT auth (uses token auth and IP allowlisting).
+# IMPACT      : API exposes upload endpoints under /api/v1/certificates/
+# REF         : none
+api_router.include_router(
+    pki_upload_router,
+    dependencies=get_rate_limit_dependencies("strict"),
+)
 
 # =====================================================================
 # RESOURCE ROUTES — [ZERO TRUST] ScopeGuard enforced on all below

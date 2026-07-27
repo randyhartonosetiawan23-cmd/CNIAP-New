@@ -38,6 +38,7 @@ except ImportError:
     # If app.patch_314 is not in path yet, we are likely running a script
     # from the scripts/ directory.
     from pathlib import Path
+
     sys.path.append(str(Path(__file__).resolve().parent.parent))
     try:
         import app.patch_314
@@ -75,6 +76,8 @@ from app.core.security_internal import verify_internal_api_key
 from app.core.security_middleware import RequestIDMiddleware
 from app.core.taskiq_broker import broker
 from app.db import base  # noqa: F401
+from app.domains.security.pki_router import download_router as pki_download_router
+from app.integrations.router import router as integrations_router
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -250,7 +253,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             from app.domains.radius.services.nas_service import nas_service
 
             async with session_scope() as session:
-                reconcile_result = await nas_service.reconcile_nas_session_counts(session)
+                reconcile_result = await nas_service.reconcile_nas_session_counts(
+                    session,
+                )
             logger.info("startup.nas_session_reconcile.complete", **reconcile_result)
         except Exception as e:
             logger.exception("startup.nas_session_reconcile.failed", error=str(e))
@@ -271,7 +276,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             # Convert cron "*/5 * * * *" -> seconds (use 300 as fallback)
             import re
 
-            cron_match = re.search(r'\*/(\d+)', reconcile_interval)
+            cron_match = re.search(r"\*/(\d+)", reconcile_interval)
             if cron_match:
                 interval_seconds = int(cron_match.group(1)) * 60
             else:
@@ -284,7 +289,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
                         from app.db.session import session_scope
 
                         async with session_scope() as session:
-                            result = await nas_service.reconcile_nas_session_counts(session)
+                            result = await nas_service.reconcile_nas_session_counts(
+                                session,
+                            )
                         logger.info("periodic.nas_session_reconcile.complete", **result)
                     except asyncio.CancelledError:
                         logger.info("periodic.nas_session_reconcile.cancelled")
@@ -292,14 +299,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
                     except Exception:
                         logger.exception("periodic.nas_session_reconcile.error")
 
-            _periodic_reconcile_task = asyncio.create_task(_periodic_nas_reconcile_loop())
+            _periodic_reconcile_task = asyncio.create_task(
+                _periodic_nas_reconcile_loop(),
+            )
             app.state._periodic_reconcile_task = _periodic_reconcile_task
             logger.info(
                 "startup.nas_session_reconcile.periodic.started",
                 interval_seconds=interval_seconds,
             )
         except Exception as e:
-            logger.exception("startup.nas_session_reconcile.periodic.failed", error=str(e))
+            logger.exception(
+                "startup.nas_session_reconcile.periodic.failed",
+                error=str(e),
+            )
 
     # 8) [INTEGRATION] Start Background Services (ZTP, Anomaly Consumer)
     # [FIX] Skip in testing to prevent background tasks from interfering/hanging
@@ -311,17 +323,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         except Exception as e:
             logger.exception("startup.background_services.failed", error=str(e))
 
-    
     # 8b) [NAS OUTAGE] Start periodic outage detection background task
     # Polls Redis canonical channels for state transitions and manages incidents.
     if not settings.is_test and not is_pytest:
         try:
             from app.tasks.nas_outage_tasks import start_outage_detection
+
             await start_outage_detection()
         except Exception as e:
             logger.exception("startup.nas_outage_detection.failed", error=str(e))
 
-# 9) [STABILITY] Pydantic 2 Model Rebuild (SQLModel Relationship Fix)
+    # 9) [STABILITY] Pydantic 2 Model Rebuild (SQLModel Relationship Fix)
     # Ensure all forward references are resolved after all modules are loaded.
     try:
         from app.domains.radius.models import Nas, NetworkEndpoint
@@ -329,12 +341,23 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         from app.domains.radius.schemas.radius_user import RadiusUserRead
         from app.domains.topology.models.topology import Rack, Room, Site
 
-        for model in [Nas, NetworkEndpoint, Site, Room, Rack, RadiusUserRead, RadiusProfileRead]:
+        for model in [
+            Nas,
+            NetworkEndpoint,
+            Site,
+            Room,
+            Rack,
+            RadiusUserRead,
+            RadiusProfileRead,
+        ]:
             try:
                 model.model_rebuild()
                 logger.debug("startup.pydantic.rebuild.success", model=model.__name__)
             except Exception:
-                logger.exception("startup.pydantic.rebuild.failed", model=model.__name__)
+                logger.exception(
+                    "startup.pydantic.rebuild.failed",
+                    model=model.__name__,
+                )
     except Exception:
         logger.exception("startup.pydantic.rebuild.import_error")
 
@@ -362,12 +385,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # REF     : Phase 1 - NAS Outage Audit & SLA
     try:
         from app.tasks.nas_outage_tasks import stop_outage_detection
+
         await stop_outage_detection()
     except Exception as e:
         logger.exception("shutdown.nas_outage_detection.failed", error=str(e))
-
-
-
 
     # [2026-06-08] Codex
     # CHANGE  : Flush and stop policy hit batching after background consumers stop.
@@ -441,6 +462,7 @@ def get_lifespan() -> Any:
             # Init Redis for distributed locking in worker tasks
             try:
                 from app.core.cache import cache
+
                 await cache.init_cache()
                 logger.info("worker.redis.initialized")
             except Exception as e:
@@ -451,6 +473,7 @@ def get_lifespan() -> Any:
             # Graceful Redis shutdown
             try:
                 from app.core.cache import cache
+
                 await cache.close()
                 logger.info("worker.redis.closed")
             except Exception as e:
@@ -570,13 +593,18 @@ app.include_router(
 )
 
 # [2026-07-11] Mount integrations webhook receiver (Zabbix, Slack, RADIUS)
-from app.integrations.router import router as integrations_router
-
 app.include_router(
     integrations_router,
     prefix=settings.API_V1_STR,
     tags=["Integrations"],
 )
+# PKI Download (Target Routers - root level mapping for /pki and /.well-known/pki)
+# [DATE: 2026-07-21] [Antigravity]
+# CHANGE      : Added PKI download router registration on the root app instance.
+# REASON      : Enforce direct access to /pki and /.well-known/pki endpoints bypassing /api/v1 prefix constraints.
+# IMPACT      : Target routers can pull PEM files using Bearer authorization.
+# REF         : none
+app.include_router(pki_download_router)
 
 
 # ==============================================================================

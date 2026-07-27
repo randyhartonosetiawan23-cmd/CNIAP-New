@@ -230,3 +230,13 @@ backend/models/anomaly/*.joblib
 !/obsidian/
 !/obsidian/**
 !/**/*.md
+
+# [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Exclude runtime PKI material, deployment scripts containing device credentials, and local deployment backups.
+# REASON  : Private keys, bearer tokens, generated manifests, and recovery copies are server state rather than source.
+# IMPACT  : Git status remains clean while operational files stay on the authoritative server.
+# REF     : PKI-SECRET-HARDENING-2026-07-27
+backend/data/pki/
+backend/.deploy-backups/
+scripts/mikrotik/*.rsc
+!scripts/mikrotik/*.example.rsc
