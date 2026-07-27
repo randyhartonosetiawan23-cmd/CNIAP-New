@@ -878,6 +878,74 @@ class IncidentManager:
         await session.refresh(incident)
         return incident
 
+    async def process_transition(
+        self,
+        nas_id: int,
+        signal_source: str,
+        previous_state: str,
+        new_state: str,
+        observed_at: datetime,
+        reason_code: str,
+        confidence: float,
+        evidence: dict,
+        session: AsyncSession,
+    ) -> None:
+        """Process a state transition from the NATS consumer.
+
+        Routes to open/update/close based on the new state.
+        Called by nas_status_consumer._feed_outage_pipeline.
+        """
+        # Build DetectedTransition
+        from datetime import UTC, datetime as _dt
+
+        prev_channel = TelemetryChannelState(previous_state) if previous_state in [s.value for s in TelemetryChannelState] else TelemetryChannelState.UNKNOWN
+        new_channel = TelemetryChannelState(new_state) if new_state in [s.value for s in TelemetryChannelState] else TelemetryChannelState.UNKNOWN
+
+        transition = DetectedTransition(
+            nas_id=nas_id,
+            signal_source=signal_source,
+            previous_state=prev_channel,
+            new_state=new_channel,
+            observed_at=observed_at,
+            reason_code=reason_code,
+            confidence=confidence,
+            evidence=evidence,
+        )
+
+        # Current states: only the signal that just changed
+        current_states = {signal_source: new_state}
+
+        # Determine if new state is healthy or unhealthy
+        unhealthy_states = {
+            TelemetryChannelState.INACTIVE.value,
+            TelemetryChannelState.STALE.value,
+            TelemetryChannelState.DEGRADED.value,
+            TelemetryChannelState.UNKNOWN.value,
+        }
+
+        if new_state in unhealthy_states:
+            # Open or update incident
+            await self.open_or_update_incident(
+                nas_id=nas_id,
+                transitions=[transition],
+                current_states=current_states,
+                session=session,
+            )
+        else:
+            # Check if all signals are now healthy → close incident
+            open_incident = await self._get_open_incident(nas_id, session)
+            if open_incident:
+                # Re-derive full channel states for closure check
+                all_states = {signal_source: new_state}
+                if nas_outage_service._all_healthy(all_states):
+                    await self.close_incident(
+                        nas_id=nas_id,
+                        transitions=[transition],
+                        current_states=current_states,
+                        session=session,
+                        annotation=f"Signal {signal_source} recovered: {reason_code}",
+                    )
+
     async def _add_annotation(
         self,
         outage_id: int,

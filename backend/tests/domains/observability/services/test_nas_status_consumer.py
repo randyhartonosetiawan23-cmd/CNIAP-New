@@ -1,8 +1,7 @@
 # [2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
-# CHANGE  : Added nas_status_consumer pipeline failure tests.
-# REASON  : consumer calls IncidentManager.process_transition() which does not exist.
-#           Error is caught but consumer may not NAK properly. Tests verify pipeline gap.
-# IMPACT  : Backend outage detection pipeline; backend/tests/domains/observability/services/
+# CHANGE  : Updated outage consumer tests to verify process_transition fix.
+# REASON  : process_transition was implemented; tests now verify correct behavior.
+# IMPACT  : Backend outage detection pipeline tests; test_nas_status_consumer.py
 # REF     : Phase 2 — Outage Pipeline Fix
 
 import json
@@ -14,23 +13,20 @@ import pytest
 
 
 class TestNasStatusConsumerPipeline:
-    """The nas_status_consumer._feed_outage_pipeline calls
-    nas_outage_service.incident_manager.process_transition() which does not exist.
-    Tests verify the pipeline is broken and must be fixed."""
+    """Tests for the nas_status_consumer pipeline after process_transition fix."""
 
     @pytest.mark.asyncio
-    async def test_process_transition_method_does_not_exist(self):
-        """Verify that IncidentManager has no process_transition method.
-        This documents the root cause of the silent failure."""
+    async def test_process_transition_exists(self):
+        """Verify that IncidentManager.process_transition method exists now."""
         from app.domains.observability.services.nas_outage_service import (
             IncidentManager,
         )
 
         mgr = IncidentManager()
-        assert not hasattr(mgr, "process_transition"), (
-            "IncidentManager.process_transition should NOT exist yet — "
-            "the consumer incorrectly calls it, causing silent failure"
+        assert hasattr(mgr, "process_transition"), (
+            "IncidentManager.process_transition must exist after Phase 2 fix"
         )
+        assert callable(mgr.process_transition)
 
     @pytest.mark.asyncio
     async def test_consumer_naks_on_pipeline_error(self):
@@ -56,7 +52,7 @@ class TestNasStatusConsumerPipeline:
 
         with patch.object(
             nas_status_consumer, "_feed_outage_pipeline",
-            side_effect=AttributeError("process_transition not found"),
+            side_effect=AttributeError("simulated failure"),
         ):
             await nas_status_consumer._handle_jetstream_msg(mock_msg)
 
@@ -87,7 +83,7 @@ class TestNasStatusConsumerPipeline:
         with (
             patch.object(
                 nas_status_consumer, "_feed_outage_pipeline",
-                side_effect=AttributeError("process_transition not found"),
+                side_effect=AttributeError("simulated failure"),
             ),
             patch(
                 "app.domains.observability.services.nas_status_consumer.nats_manager",
@@ -101,10 +97,8 @@ class TestNasStatusConsumerPipeline:
         mock_msg.ack.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_redis_key_format_mismatch_documented(self):
-        """Go engine uses untagged keys like 'cniap:nas:{id}:icmp' while
-        Rust uses hash-tagged keys 'cniap:nas:{id}:icmp' with different types.
-        This documents the mismatch that causes status inconsistency."""
+    async def test_redis_key_format_documented(self):
+        """Document Redis key format for outage service."""
         from app.domains.observability.services.nas_outage_service import (
             REDIS_CHANNEL_PATTERN,
         )
