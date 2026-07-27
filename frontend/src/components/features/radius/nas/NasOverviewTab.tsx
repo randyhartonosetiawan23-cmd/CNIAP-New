@@ -16,10 +16,10 @@ import {
 } from "@/components/ui/Tooltip";
 import {
  formatThroughput,
- getTrafficDirectionLabels,
 } from "./nas-inventory.utils";
 import { formatTime } from "@/lib/formatters";
 import type { NasRow } from "../nas-inventory.types";
+import type { NasTelemetryChannel } from "@/types";
 
 // ─── Shared sub-components (moved from NasDetailModal) ─────────────────────
 
@@ -71,7 +71,7 @@ function TelemetryChannelPlate({
  channel,
 }: {
  label: string;
- channel?: { state: string; last_seen?: string; reason?: string };
+ channel?: NasTelemetryChannel;
 }) {
  const stateColor =
   channel?.state === "healthy"
@@ -91,34 +91,13 @@ function TelemetryChannelPlate({
 // ─── Overview Tab Props ─────────────────────────────────────────────────────
 
 interface NasOverviewTabProps {
- liveNas: NasRow & {
-  uptime_human?: string;
-  last_seen?: string;
-  vendor?: string;
-  cpu_percent?: number;
-  cpu_temperature?: number;
-  memory_percent?: number;
-  storage_percent?: number;
-  active_sessions?: number;
-  latency_ms?: number;
-  packet_loss?: number;
-  availability_pct?: number;
-  snmp_version?: string;
-  snmp_port?: number;
-  snmp_security_name?: string;
-  snmp_auth_protocol?: string;
-  snmp_priv_protocol?: string;
-  snmp_poll_latency_ms?: number;
-  community?: string;
-  has_secret?: boolean;
-  telemetry_channels?: Record<string, { state: string; last_seen?: string; reason?: string }>;
- };
+ liveNas: NasRow;
  zabbixIntegration: { value: string; status?: "success" | "warning" | "danger"; tooltip?: string };
- snmpChannel?: { state: string; last_seen?: string; reason?: string };
+ snmpChannel?: NasTelemetryChannel;
  snmpLastSample: string;
  snmpPollDuration: string;
  snmpReason: string;
- refreshMode: number;
+ refreshMode: '30' | '45' | '60';
  trafficIntelligence: {
   ingressBps: number;
   egressBps: number;
@@ -141,7 +120,7 @@ export function NasOverviewTab({
  refreshMode,
  trafficIntelligence,
 }: NasOverviewTabProps) {
- const snmpChannelData = liveNas.telemetry_channels?.snmp;
+ const telemetryChannels = liveNas.telemetry_channels;
 
  return (
   <div className="space-y-6 pb-6">
@@ -163,11 +142,11 @@ export function NasOverviewTab({
    <div className="space-y-2 pt-4 border-t border-zinc-900">
     <span className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Telemetry Channels</span>
     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-     <TelemetryChannelPlate label="SNMP" channel={snmpChannelData?.snmp} />
-     <TelemetryChannelPlate label="ICMP" channel={snmpChannelData?.icmp} />
-     <TelemetryChannelPlate label="Flow" channel={snmpChannelData?.flow} />
-     <TelemetryChannelPlate label="DNS" channel={snmpChannelData?.dns} />
-     <TelemetryChannelPlate label="RADIUS" channel={snmpChannelData?.radius} />
+     <TelemetryChannelPlate label="SNMP" channel={snmpChannel} />
+     <TelemetryChannelPlate label="ICMP" channel={telemetryChannels?.icmp} />
+     <TelemetryChannelPlate label="Flow" channel={telemetryChannels?.flow} />
+     <TelemetryChannelPlate label="DNS" channel={telemetryChannels?.dns} />
+     <TelemetryChannelPlate label="RADIUS" channel={telemetryChannels?.radius} />
     </div>
    </div>
 
@@ -236,11 +215,11 @@ export function NasOverviewTab({
      <TechnicalRow label="Polling Engine" value="Rust Engine" status="success" />
      <TechnicalRow
       label="SNMP Freshness"
-      value={snmpChannelData?.state || "unknown"}
-      status={snmpChannelData?.state === "healthy" ? "success" : snmpChannelData?.state === "stale" || snmpChannelData?.state === "degraded" ? "warning" : "danger"}
+      value={snmpChannel?.state || "unknown"}
+      status={snmpChannel?.state === "healthy" ? "success" : snmpChannel?.state === "stale" || snmpChannel?.state === "degraded" ? "warning" : "danger"}
       tooltip="Rust SNMP channel state derived from the latest successful sample and poll reason."
      />
-     <TechnicalRow label="Last SNMP Sample" value={snmpLastSample} status={snmpChannelData?.last_seen ? "success" : "warning"} />
+     <TechnicalRow label="Last SNMP Sample" value={snmpLastSample} status={snmpChannel?.last_seen ? "success" : "warning"} />
      <TechnicalRow
       label="SNMP Poll Duration"
       value={snmpPollDuration}

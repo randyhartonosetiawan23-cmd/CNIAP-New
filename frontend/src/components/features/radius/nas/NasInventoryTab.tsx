@@ -6,7 +6,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/Tooltip';
-import { Information } from 'lucide-react';
+import { Information } from '@carbon/icons-react';
 import type { Nas } from '@/types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -20,7 +20,7 @@ import type { Nas } from '@/types';
 interface NasInventoryTabProps {
   // Use Nas & Record to match parent behavior — some fields (serial_number) exist at runtime
   // but aren't in the Nas type definition. Parent already accesses them freely.
-  liveNas: Nas & Record<string, unknown>;
+  liveNas: Nas & { serial_number?: string | null };
 }
 
 function TechnicalRow({

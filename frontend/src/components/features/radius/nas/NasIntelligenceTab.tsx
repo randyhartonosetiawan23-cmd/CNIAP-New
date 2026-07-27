@@ -4,7 +4,6 @@
 "use client";
 
 import React from "react";
-import { apiFetch } from "@/lib/api-client";
 import { formatTime } from "@/lib/formatters";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
 import type { NasRow } from "../nas-inventory.types";
@@ -29,8 +28,8 @@ interface NasIntelligenceTabProps {
  flowSummary?: {
   bytes: number;
   flows: number;
-  latest_seen?: string;
-  reason?: string;
+  latest_seen?: string | null;
+  reason?: string | null;
   top_destinations: Array<{ ip: string; bytes: number }>;
  };
 }

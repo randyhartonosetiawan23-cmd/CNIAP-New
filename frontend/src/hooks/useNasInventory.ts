@@ -8,7 +8,7 @@
  *   // pages[0].items, pages[0].meta, etc.
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchNasInventory, type NasInventoryPage, type NasInventoryItem } from '@/services/radius-api';
 
@@ -72,11 +72,14 @@ export function useNasInventory(params: UseNasInventoryParams = {}): UseNasInven
     const queryClient = useQueryClient();
     const [pages, setPages] = useState<NasInventoryPage[]>([]);
     const [searchQuery, setSearchQueryState] = useState(initialQuery);
-    const cursorsRef = useRef<(number | undefined)[]>([undefined]); // cursor chain: [undefined, id1, id2, ...]
-    const pageIndexRef = useRef(0);
+    // [2026-07-27] FIX: Keep pagination state reactive under React 19.
+    // Refs were read during render, which violates react-hooks/refs and could
+    // leave the query key stale after requesting the next page.
+    const [cursors, setCursors] = useState<(number | undefined)[]>([undefined]);
+    const [pageIndex, setPageIndex] = useState(0);
 
     // Current cursor for the active page
-    const currentCursor = cursorsRef.current[pageIndexRef.current];
+    const currentCursor = cursors[pageIndex];
 
     // Build query key
     const queryKey = useMemo(
@@ -104,10 +107,10 @@ export function useNasInventory(params: UseNasInventoryParams = {}): UseNasInven
     const allPages = useMemo(() => {
         const result = [...pages];
         if (currentData) {
-            result[pageIndexRef.current] = currentData;
+            result[pageIndex] = currentData;
         }
         return result;
-    }, [pages, currentData]);
+    }, [pages, currentData, pageIndex]);
 
     // Flatten items
     const items = useMemo(
@@ -126,29 +129,32 @@ export function useNasInventory(params: UseNasInventoryParams = {}): UseNasInven
         if (!currentData?.meta?.has_more) return;
 
         const nextCursor = currentData.meta.next_cursor;
-        const nextPageIndex = pageIndexRef.current + 1;
+        if (nextCursor === null || nextCursor === undefined) return;
 
-        // Store the cursor for the next page
-        cursorsRef.current[nextPageIndex] = nextCursor;
-        pageIndexRef.current = nextPageIndex;
+        const nextPageIndex = pageIndex + 1;
 
-        // Reset query key by forcing re-render
-        queryClient.invalidateQueries({ queryKey: ['nas', 'inventory'] });
-    }, [currentData, queryClient]);
+        // Store the cursor for the next page and activate it reactively.
+        setCursors((currentCursors) => {
+            const nextCursors = [...currentCursors];
+            nextCursors[nextPageIndex] = nextCursor;
+            return nextCursors;
+        });
+        setPageIndex(nextPageIndex);
+    }, [currentData, pageIndex]);
 
     // Update search query (resets pagination)
     const setSearchQuery = useCallback((newQuery: string) => {
         setSearchQueryState(newQuery);
-        pageIndexRef.current = 0;
-        cursorsRef.current = [undefined];
+        setPageIndex(0);
+        setCursors([undefined]);
         setPages([]);
         queryClient.invalidateQueries({ queryKey: ['nas', 'inventory'] });
     }, [queryClient]);
 
     // Reset
     const reset = useCallback(() => {
-        pageIndexRef.current = 0;
-        cursorsRef.current = [undefined];
+        setPageIndex(0);
+        setCursors([undefined]);
         setPages([]);
         queryClient.invalidateQueries({ queryKey: ['nas', 'inventory'] });
     }, [queryClient]);
