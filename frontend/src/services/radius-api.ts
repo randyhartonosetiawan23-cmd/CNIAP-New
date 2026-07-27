@@ -953,3 +953,63 @@ export async function exportNasPortAnalytics(
   );
 }
 
+// ─── Cursor-based NAS Inventory ────────────────────────────────────────────
+
+/**
+ * [2026-07-27] Cursor-based NAS inventory endpoint.
+ * Replaces the legacy /radius/nas?limit=1000 fetch with keyset pagination.
+ * Backend: GET /radius/nas/page?cursor=<id>&limit=20&query=<search>
+ */
+
+export interface NasInventoryMeta {
+    next_cursor: number | null;
+    has_more: boolean;
+    total: number;
+    page_size: number;
+    snapshot_at: string;
+}
+
+export interface NasInventoryItem {
+    id: number;
+    nasname: string;
+    shortname: string | null;
+    type_id: number | null;
+    secret: string;
+    last_restart: number | null;
+    is_enabled: boolean;
+    is_deleted: boolean;
+    created_at: string | null;
+    updated_at: string | null;
+    site_id: number | null;
+    rack_id: number | null;
+    nas_type: { id: number; name: string } | null;
+    telemetry?: {
+        is_online: boolean | null;
+        cpu_percent: number | null;
+        memory_percent: number | null;
+        active_sessions: number | null;
+        latency_ms: number | null;
+    };
+}
+
+export interface NasInventoryPage {
+    items: NasInventoryItem[];
+    meta: NasInventoryMeta;
+}
+
+export async function fetchNasInventory(params?: {
+    cursor?: number;
+    limit?: number;
+    query?: string;
+    sort?: 'id' | 'nasname' | 'shortname';
+    direction?: 'asc' | 'desc';
+}): Promise<NasInventoryPage> {
+    const searchParams = new URLSearchParams();
+    if (params?.cursor) searchParams.set('cursor', String(params.cursor));
+    if (params?.limit) searchParams.set('limit', String(params.limit));
+    if (params?.query) searchParams.set('query', params.query);
+    if (params?.sort) searchParams.set('sort', params.sort);
+    if (params?.direction) searchParams.set('direction', params.direction);
+    const qs = searchParams.toString();
+    return apiFetch<NasInventoryPage>(`/radius/nas/page${qs ? '?' + qs : ''}`);
+}
