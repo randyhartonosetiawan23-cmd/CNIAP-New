@@ -886,3 +886,47 @@ class NasTelemetrySummary(BaseModel):
     availability_pct: float
     failed_auth: int = 0
 
+
+# [2026-07-27] randyhartonosetiawan23@mhs.politala.ac.id
+# CHANGE  : Added cursor-based pagination schemas for NAS inventory.
+# REASON  : Legacy /nas endpoint loads all NAS into memory. New /nas/page uses keyset pagination.
+# IMPACT  : NAS inventory API schema
+# REF     : Phase 3 — Cursor-based Inventory
+
+
+class NasInventoryMeta(BaseModel):
+    """Pagination metadata for cursor-based NAS inventory."""
+
+    next_cursor: int | None = Field(
+        default=None,
+        description="Cursor for the next page. Null if no more pages.",
+    )
+    has_more: bool = Field(
+        default=False,
+        description="Whether more pages exist after this one.",
+    )
+    total: int = Field(
+        default=0,
+        description="Total count of non-deleted NAS devices.",
+    )
+    page_size: int = Field(
+        default=50,
+        description="Number of items per page.",
+    )
+    snapshot_at: str = Field(
+        default="",
+        description="ISO timestamp of when this page was generated.",
+    )
+
+
+class NasInventoryPage(BaseModel):
+    """Cursor-based paginated NAS inventory response."""
+
+    items: list[NasRead] = Field(
+        default_factory=list,
+        description="List of NAS devices for this page.",
+    )
+    meta: NasInventoryMeta = Field(
+        default_factory=NasInventoryMeta,
+        description="Pagination metadata.",
+    )

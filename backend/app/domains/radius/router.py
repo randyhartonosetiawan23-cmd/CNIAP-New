@@ -42,6 +42,8 @@ from app.domains.radius.schemas.admin_accounting import AdminAccountingRequest
 from app.domains.radius.schemas.nas import (
     NasCreate,
     NasFlowSummary,
+    NasInventoryMeta,
+    NasInventoryPage,
     NasRead,
     NasUpdate,
 )
@@ -432,6 +434,152 @@ async def read_nas_list(
     nas_list = [NasRead.model_validate(d) for d in filtered]
     return StandardJSONResponse(
         content=[n.model_dump(mode="json", by_alias=True) for n in nas_list],
+    )
+
+
+@router.get(
+    "/nas/page",
+    summary="NAS Inventory (Cursor-based Pagination)",
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+)
+async def read_nas_page(
+    session: deps.SessionDep,
+    cursor: int | None = Query(None, description="NAS ID to start after (keyset cursor)"),
+    limit: int = Query(50, ge=1, le=100, description="Page size (1-100)"),
+    query: str | None = Query(None, description="Search by name or IP"),
+    sort: str = Query("id", description="Sort field: id, nasname, shortname"),
+    direction: str = Query("asc", description="Sort direction: asc or desc"),
+) -> NasInventoryPage:
+    """Cursor-based NAS inventory endpoint.
+
+    Uses keyset pagination (id > cursor) for efficient traversal of large datasets.
+    Replaces the legacy /nas endpoint which loads all NAS into memory.
+
+    Performance:
+    - O(log n) per page regardless of total NAS count
+    - No OFFSET scan — uses index seek via keyset
+    - Bounded query: max 100 items per page
+    """
+    from datetime import UTC, datetime
+    from sqlalchemy import and_, or_
+
+    from app.domains.observability.models.monitoring_model import DeviceStatus
+    from app.domains.radius.models import Nas
+    from app.domains.topology.models.topology import Rack, Site
+
+    now = datetime.now(UTC).isoformat()
+
+    # Build base query: non-deleted NAS
+    base_filter = [Nas.is_deleted.is_(False)]
+
+    # Cursor: keyset pagination
+    if cursor is not None:
+        base_filter.append(Nas.id > cursor)
+
+    # Search filter
+    if query:
+        search = f"%{query}%"
+        base_filter.append(
+            or_(
+                Nas.nasname.ilike(search),
+                Nas.shortname.ilike(search),
+            )
+        )
+
+    # Sort
+    sort_column = getattr(Nas, sort, Nas.id)
+    if direction == "desc":
+        from sqlalchemy import desc
+        order = desc(sort_column)
+    else:
+        order = sort_column
+
+    # Count total (only when cursor is None — first page)
+    total = 0
+    if cursor is None:
+        from sqlalchemy import func
+        stmt_count = select(func.count(Nas.id)).where(and_(*base_filter))
+        result_count = await session.execute(stmt_count)
+        total = result_count.scalar_one()
+
+    # Fetch page + 1 to detect has_more
+    stmt = (
+        select(
+            Nas,
+            DeviceStatus.is_online,
+            DeviceStatus.is_snmp_active,
+            DeviceStatus.is_radius_active,
+            DeviceStatus.last_radius_seen,
+            DeviceStatus.cpu_percent,
+            DeviceStatus.cpu_temperature,
+            DeviceStatus.memory_percent,
+            DeviceStatus.uptime_seconds,
+            DeviceStatus.active_clients.label("active_sessions"),
+            DeviceStatus.traffic_in_bps,
+            DeviceStatus.traffic_out_bps,
+            DeviceStatus.latency_ms,
+            DeviceStatus.packet_loss,
+            DeviceStatus.availability_pct,
+            DeviceStatus.last_seen.label("last_seen"),
+            DeviceStatus.mac_address,
+            Site.name.label("site_name"),
+            Rack.name.label("rack_name"),
+        )
+        .outerjoin(DeviceStatus, Nas.id == DeviceStatus.nas_id)
+        .outerjoin(Site, Nas.site_id == Site.id)
+        .outerjoin(Rack, Nas.rack_id == Rack.id)
+        .where(and_(*base_filter))
+        .order_by(order)
+        .limit(limit + 1)  # Fetch one extra to detect has_more
+    )
+
+    result = await session.execute(stmt)
+    rows = result.all()
+
+    has_more = len(rows) > limit
+    items = rows[:limit]  # Trim to requested page size
+
+    # Build NasRead list
+    nas_list = []
+    for row in items:
+        nas_obj = row[0]
+        # Set telemetry fields on the NAS object
+        telemetry_fields = {
+            "is_online": row[1] or False,
+            "is_snmp_active": row[2] or False,
+            "is_radius_active": row[3] or False,
+            "last_radius_seen": row[4],
+            "cpu_percent": row[5],
+            "cpu_temperature": row[6],
+            "memory_percent": row[7],
+            "uptime_seconds": row[8],
+            "active_sessions": row[9],
+            "traffic_in_bps": row[10],
+            "traffic_out_bps": row[11],
+            "latency_ms": row[12],
+            "packet_loss": row[13],
+            "availability_pct": row[14],
+            "last_seen": row[15],
+            "mac_address": row[16],
+            "site_name": row[17],
+            "rack_name": row[18],
+        }
+        for key, val in telemetry_fields.items():
+            setattr(nas_obj, key, val)
+        nas_list.append(NasRead.model_validate(nas_obj))
+
+    # Next cursor
+    next_cursor = nas_list[-1].id if nas_list and has_more else None
+
+    return NasInventoryPage(
+        items=nas_list,
+        meta=NasInventoryMeta(
+            next_cursor=next_cursor,
+            has_more=has_more,
+            total=total,
+            page_size=limit,
+            snapshot_at=now,
+        ),
     )
 
 
