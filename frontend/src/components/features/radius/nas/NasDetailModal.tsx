@@ -64,6 +64,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { NasDnsForensics } from './NasDnsForensics';
 import { NasOverviewTab } from './NasOverviewTab';
 import { NasIntelligenceTab } from './NasIntelligenceTab';
+import { NasInventoryTab } from './NasInventoryTab';
 import { type NasRow } from '../nas-inventory.types';
 import { discoverNasInterfaces } from '@/services/radius-api';
 import { getZabbixHost, type ZabbixHost } from '@/services/zabbix-api';
@@ -1155,79 +1156,8 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </div>
  </TabPanel>
 
- {/* [2026-05-16] Antigravity — GAP-3: Added Location & Compliance sections to Inventory tab */}
  <TabPanel value="inventory" activeTab={activeTab}>
- <div className="space-y-6 pb-6">
- <div className="space-y-1">
- <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Hardware Identity</h4>
- <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900 pt-1">
- <TechnicalRow label="Hardware Model" value={liveNas.model || 'Not Discovered'} />
- <TechnicalRow label="Firmware Version" value={liveNas.firmware_version || 'Not Discovered'} />
- <TechnicalRow label="Hardware Serial" value={liveNas.serial_number || 'Not Discovered'} />
- <TechnicalRow label="Interface MAC" value={liveNas.mac_address ? formatMacAddress(liveNas.mac_address) : 'Not Discovered'} />
- <TechnicalRow label="Storage Capacity" value={liveNas.storage_size_bytes ? `${(liveNas.storage_size_bytes / (1024**3)).toFixed(1)} GB` : 'Not Discovered'} />
- <TechnicalRow label="Vendor" value={liveNas.vendor || 'Not Discovered'} />
- </div>
- </div>
-
- <div className="space-y-1 pt-4 border-t border-zinc-900">
- <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Physical Location</h4>
- <div className="grid grid-cols-2 gap-x-12 pt-1">
- <TechnicalRow
- label="Site"
- value={liveNas.site_name || 'Unassigned'}
- status={liveNas.site_name ? undefined : 'warning'}
- />
- <TechnicalRow
- label="Rack"
- value={liveNas.rack_name
- ? `${liveNas.rack_name}${liveNas.rack_position ? ` — U${liveNas.rack_position}` : ''} (${liveNas.rack_face || 'front'})`
- : 'Not Racked'}
- />
- </div>
- </div>
-
- <div className="space-y-1 pt-4 border-t border-zinc-900">
- <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Security Compliance</h4>
- <div className="grid grid-cols-2 gap-x-12 pt-1">
- <TechnicalRow
- label="RADIUS Secret"
- value={liveNas.has_secret ? 'Configured' : '⚠ Not Set'}
- status={liveNas.has_secret ? 'success' : 'danger'}
- tooltip="Shared RADIUS secret must be set for NAS to authenticate users"
- />
- <TechnicalRow
- label="Monitoring"
- value={liveNas.is_monitored ? 'Rust Telemetry Enabled' : 'Not Monitored'}
- status={liveNas.is_monitored ? 'success' : 'warning'}
- />
- <TechnicalRow
- label="Segment Tags"
- value={liveNas.tags?.length > 0 ? liveNas.tags.join(', ') : 'Untagged'}
- />
- </div>
- </div>
-
- {liveNas.description && (
- <div className="space-y-3 pt-4 border-t border-zinc-900">
- <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Operational Role</h4>
- <div className="bg-black/40 border border-zinc-900 p-4 rounded">
- <p className="text-[11px] text-zinc-400 leading-relaxed font-medium">
- {liveNas.description}
- </p>
- </div>
- </div>
- )}
-
- <div className="space-y-3 pt-4 border-t border-zinc-900">
- <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Administrative Notes</h4>
- <div className="bg-black/40 border border-zinc-900 p-6 rounded">
- <p className="text-[11px] text-zinc-500 leading-relaxed italic font-medium">
- {liveNas.comment || 'No operational notes documented.'}
- </p>
- </div>
- </div>
- </div>
+ <NasInventoryTab liveNas={liveNas as any} />
  </TabPanel>
 
  <TabPanel value="logs" activeTab={activeTab}>
