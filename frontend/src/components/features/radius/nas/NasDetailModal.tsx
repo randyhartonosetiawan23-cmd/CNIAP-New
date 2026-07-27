@@ -62,6 +62,8 @@ import {
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { NasDnsForensics } from './NasDnsForensics';
+import { NasOverviewTab } from './NasOverviewTab';
+import { NasIntelligenceTab } from './NasIntelligenceTab';
 import { type NasRow } from '../nas-inventory.types';
 import { discoverNasInterfaces } from '@/services/radius-api';
 import { getZabbixHost, type ZabbixHost } from '@/services/zabbix-api';
@@ -976,208 +978,17 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
  <div className="flex-1 overflow-y-auto p-5 scrollbar-hidden">
 
- <TabPanel value="overview" activeTab={activeTab}>
- <div className="space-y-6 pb-6">
- <div className="grid grid-cols-2 gap-x-12 gap-y-2">
- <TechnicalRow
- label="Connection State"
- value={liveNas.is_online ? 'Connected' : liveNas.is_enabled ? 'Ping Failed' : 'Offline'}
- status={liveNas.is_online ? 'success' : liveNas.is_enabled ? 'danger' : 'warning'}
- />
- <TechnicalRow label="Operational Mode" value={liveNas.is_enabled ? 'Provisioned' : 'Disabled'} status={liveNas.is_enabled ? 'success' : 'danger'} />
- <TechnicalRow label="Node Uptime" value={liveNas.uptime_human || '0s'} />
- <TechnicalRow label="Telemetry Seen" value={liveNas.last_seen ? formatTime(liveNas.last_seen) : '---'} />
- <TechnicalRow label="Identity IP" value={liveNas.nasname} />
- <TechnicalRow label="Infrastructure Vendor" value={liveNas.vendor || 'Generic'} />
- </div>
-
- <div className="space-y-2 pt-4 border-t border-zinc-900">
- <span className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Telemetry Channels</span>
- <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
- <TelemetryChannelPlate label="SNMP" channel={liveNas.telemetry_channels?.snmp} />
- <TelemetryChannelPlate label="ICMP" channel={liveNas.telemetry_channels?.icmp} />
- <TelemetryChannelPlate label="Flow" channel={liveNas.telemetry_channels?.flow} />
- <TelemetryChannelPlate label="DNS" channel={liveNas.telemetry_channels?.dns} />
- <TelemetryChannelPlate label="RADIUS" channel={liveNas.telemetry_channels?.radius} />
- </div>
- </div>
-
- <div className="grid grid-cols-2 gap-x-12 gap-y-2 pt-4 border-t border-zinc-900">
- <TechnicalRow
- label="CPU Commitment"
- value={typeof liveNas.cpu_percent === 'number' ? `${liveNas.cpu_percent.toFixed(1)}%` : 'No Data'}
- status={typeof liveNas.cpu_percent !== 'number' ? undefined : liveNas.cpu_percent > 80 ? 'danger' : liveNas.cpu_percent > 50 ? 'warning' : 'success'}
- />
- <TechnicalRow
- label="Core Temperature"
- value={(liveNas.cpu_temperature !== undefined && liveNas.cpu_temperature !== null && liveNas.cpu_temperature !== 0) 
- ? `${liveNas.cpu_temperature}°C (${(liveNas.cpu_temperature || 0) > 75 ? 'Critical' : (liveNas.cpu_temperature || 0) > 60 ? 'High' : 'Optimal'})` 
- : 'No Data'}
- status={(liveNas.cpu_temperature || 0) > 75 ? 'danger' : (liveNas.cpu_temperature || 0) > 60 ? 'warning' : 'success'}
- tooltip="CPU hardware thermal state. Optimal: <60°C, High: 60-75°C, Critical: >75°C."
- />
- <TechnicalRow
- label="Memory Commitment"
- value={typeof liveNas.memory_percent === 'number' ? `${liveNas.memory_percent.toFixed(1)}%` : 'No Data'}
- status={typeof liveNas.memory_percent !== 'number' ? undefined : liveNas.memory_percent > 90 ? 'danger' : liveNas.memory_percent > 70 ? 'warning' : 'success'}
- />
- <TechnicalRow
- label="Storage Commitment"
- value={typeof liveNas.storage_percent === 'number' ? `${liveNas.storage_percent.toFixed(1)}%` : 'No Data'}
- status={typeof liveNas.storage_percent !== 'number' ? undefined : liveNas.storage_percent > 90 ? 'danger' : liveNas.storage_percent > 75 ? 'warning' : 'success'}
- />
- </div>
-
- <div className="grid grid-cols-2 gap-x-12 pt-4 border-t border-zinc-900">
- <TechnicalRow label="Active Sessions" value={String(liveNas.active_sessions || 0)} />
- <TechnicalRow label="Network Latency" value={typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'} />
- {typeof liveNas.packet_loss === 'number' && (
- <TechnicalRow
- label="Packet Loss"
- value={`${liveNas.packet_loss.toFixed(1)}%`}
- status={liveNas.packet_loss > 5 ? 'danger' : liveNas.packet_loss > 1 ? 'warning' : 'success'}
- />
- )}
- {typeof liveNas.availability_pct === 'number' && (
- <TechnicalRow
- label="SLA Availability"
- value={`${liveNas.availability_pct.toFixed(2)}%`}
- status={liveNas.availability_pct < 99 ? 'danger' : liveNas.availability_pct < 99.9 ? 'warning' : 'success'}
- />
- )}
- </div>
-
- {/* [2026-05-21] Codex
- CHANGE : Present Rust as the NAS SNMP polling source of truth.
- REASON : Zabbix may remain an observability sink, but the NAS drilldown
- must not imply it owns SNMP runtime telemetry after cutover.
- IMPACT : NAS detail SNMP status copy and rollback clarity.
- REF : NAS-RUST-TELEMETRY-CUTOVER */}
- <div className="space-y-2 pt-4 border-t border-zinc-900">
- <div className="flex items-center justify-between mb-1">
- <span className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Telemetry &amp; Integration</span>
- <span className={cn(
- "text-[8px] font-semibold tracking-widest px-2 py-0.5 rounded border",
- liveNas.snmp_version === 'v3'
- ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
- : 'text-zinc-500 bg-zinc-800/50 border-zinc-700/30'
- )}>
- {liveNas.snmp_version?.toUpperCase() || 'v2c'}
- </span>
- </div>
- <div className="grid grid-cols-2 gap-x-12">
- <TechnicalRow label="SNMP Port" value={String(liveNas.snmp_port || 161)} />
- <TechnicalRow
- label="Polling Engine"
- value="Rust Engine"
- status="success"
- />
- <TechnicalRow
- label="SNMP Freshness"
- value={snmpChannel?.state || 'unknown'}
- status={snmpChannel?.state === 'healthy' ? 'success' : snmpChannel?.state === 'stale' || snmpChannel?.state === 'degraded' ? 'warning' : 'danger'}
- tooltip="Rust SNMP channel state derived from the latest successful sample and poll reason."
- />
- <TechnicalRow
- label="Last SNMP Sample"
- value={snmpLastSample}
- status={snmpChannel?.last_seen ? 'success' : 'warning'}
- />
- <TechnicalRow
- label="SNMP Poll Duration"
- value={snmpPollDuration}
- status={liveNas.snmp_poll_latency_ms ? 'success' : 'warning'}
- tooltip="Rust SNMP request duration. ICMP latency is shown separately as Network Latency."
- />
- <TechnicalRow
- label="SNMP Reason"
- value={snmpReason}
- status={snmpReason === 'healthy' ? 'success' : 'warning'}
- />
- <TechnicalRow
- label="Detail Refresh"
- value={`${refreshMode}s`}
- status="success"
- tooltip="Frontend query refresh interval for this modal. Rust poll interval remains controlled by SNMP_POLLER_INTERVAL_SECS."
- />
- {liveNas.snmp_version === 'v3' && (
- <>
- <TechnicalRow
- label="Security Name"
- value={liveNas.snmp_security_name || '⚠ Not Set'}
- status={liveNas.snmp_security_name ? undefined : 'danger'}
- tooltip="SNMPv3 USM Username — must match device configuration"
- />
- <TechnicalRow
- label="Auth Protocol"
- value={liveNas.snmp_auth_protocol || '⚠ Not Set'}
- status={liveNas.snmp_auth_protocol ? 'success' : 'danger'}
- />
- <TechnicalRow
- label="Privacy Protocol"
- value={liveNas.snmp_priv_protocol || '⚠ Not Set'}
- status={liveNas.snmp_priv_protocol ? 'success' : 'danger'}
- />
- </>
- )}
- {liveNas.snmp_version !== 'v3' && (
- <TechnicalRow
- label="Community String"
- value={liveNas.community ? '••••••••' : '⚠ Not Set'}
- status={liveNas.community ? undefined : 'warning'}
- tooltip="SNMP v1/v2c community string — masked for security"
- />
- )}
- <TechnicalRow
- label="Zabbix Integration"
- value={zabbixIntegration.value}
- status={zabbixIntegration.status}
- tooltip={zabbixIntegration.tooltip}
- />
- </div>
- </div>
-
- <div className="space-y-4 pt-4 border-t border-zinc-900">
- <div className="flex items-center justify-between mb-1">
- <div className="flex items-center gap-2">
- <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
- <span className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Traffic Intelligence</span>
- <span className="text-[8px] font-bold tracking-widest text-zinc-500 border border-zinc-800 bg-zinc-900/60 rounded px-1.5 py-0.5 uppercase">{trafficIntelligence.sourceLabel}</span>
- </div>
- {liveNas.last_seen && (
- <div className="flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 border border-zinc-800 rounded">
- <RecentlyViewed size={10} className="text-zinc-500" />
- <span className="text-[9px] font-bold text-zinc-500">Updated {format(new Date(liveNas.last_seen), 'HH:mm:ss')}</span>
- </div>
- )}
- </div>
- <div className="text-[9px] font-medium text-zinc-600 mb-3">{trafficIntelligence.sourceDetail}</div>
- <div className="grid grid-cols-2 gap-4">
- <div className="p-4 bg-black/40 border border-zinc-900 rounded group hover:border-emerald-500/20 transition-all relative overflow-hidden">
- <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
- <ArrowDownLeft size={24} className="text-emerald-500" />
- </div>
- <div className="flex items-center justify-between mb-2">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">{trafficIntelligence.ingressLabel}</span>
- </div>
- <div className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
- {formatThroughput(trafficIntelligence.ingressBps)}
- </div>
- </div>
- <div className="p-4 bg-black/40 border border-zinc-900 rounded group hover:border-blue-500/20 transition-all relative overflow-hidden">
- <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
- <ArrowUpRight size={24} className="text-blue-500" />
- </div>
- <div className="flex items-center justify-between mb-2">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">{trafficIntelligence.egressLabel}</span>
- </div>
- <div className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
- {formatThroughput(trafficIntelligence.egressBps)}
- </div>
- </div>
- </div>
- </div>
- </div>
+  <TabPanel value="overview" activeTab={activeTab}>
+  <NasOverviewTab
+   liveNas={liveNas as any}
+   zabbixIntegration={zabbixIntegration}
+   snmpChannel={snmpChannel}
+   snmpLastSample={snmpLastSample}
+   snmpPollDuration={snmpPollDuration}
+   snmpReason={snmpReason}
+   refreshMode={refreshMode}
+   trafficIntelligence={trafficIntelligence}
+  />
  </TabPanel>
 
  <TabPanel value="network" activeTab={activeTab}>
@@ -1329,82 +1140,13 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </div>
  </TabPanel>
 
- <TabPanel value="intelligence" activeTab={activeTab}>
- <div className="space-y-8 pb-6">
- <div className="grid grid-cols-4 gap-4 p-4 bg-black/40 border border-zinc-900 rounded">
- <div className="space-y-1">
- <span className="text-[9px] font-semibold text-zinc-500 tracking-tight block">Total Auth Sessions</span>
- <span className="text-sm font-semibold text-zinc-200 tabular-nums">{analytics?.total_sessions?.toLocaleString() || '---'}</span>
- </div>
- <div className="space-y-1">
- <span className="text-[9px] font-semibold text-zinc-500 tracking-tight block">Cumulative Identities</span>
- <span className="text-sm font-semibold text-zinc-200 tabular-nums">{analytics?.unique_users?.toLocaleString() || '---'}</span>
- </div>
- <div className="space-y-1">
- <span className="text-[9px] font-semibold text-zinc-500 tracking-tight block">Policy Success</span>
- <span className="text-sm font-semibold text-emerald-500 tabular-nums">{coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : '---'}</span>
- </div>
- <div className="space-y-1">
- <span className="text-[9px] font-semibold text-zinc-500 tracking-tight block">Avg CoA Latency</span>
- <span className="text-sm font-semibold text-zinc-300 tabular-nums">{coaMetrics ? `${coaMetrics.avg_latency_ms.toFixed(0)}ms` : '---'}</span>
- </div>
- </div>
-
- <div className="space-y-4">
- <div className="flex items-center justify-between px-1">
- <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Rust Flow Summary</h4>
- <a
- href={`/traffic?nas=${encodeURIComponent(liveNas.nasname)}`}
- className="text-[9px] font-semibold text-sky-400 hover:text-sky-300"
- >
- Traffic drilldown
- </a>
- </div>
- <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
- <div className="p-3 border border-zinc-900 bg-black/30 rounded">
- <span className="block text-[8px] font-semibold text-zinc-600">Window bytes</span>
- <span className="text-sm font-semibold text-zinc-100 tabular-nums">{flowSummary ? formatBytes(flowSummary.bytes) : '---'}</span>
- </div>
- <div className="p-3 border border-zinc-900 bg-black/30 rounded">
- <span className="block text-[8px] font-semibold text-zinc-600">Aggregated flows</span>
- <span className="text-sm font-semibold text-zinc-100 tabular-nums">{flowSummary?.flows.toLocaleString() || '---'}</span>
- </div>
- <div className="p-3 border border-zinc-900 bg-black/30 rounded">
- <span className="block text-[8px] font-semibold text-zinc-600">Latest flow</span>
- <span className="text-[10px] font-semibold text-zinc-300">{flowSummary?.latest_seen ? formatTime(flowSummary.latest_seen) : flowSummary?.reason || 'No sample'}</span>
- </div>
- </div>
- <div className="border border-zinc-900 bg-black/30 rounded p-3">
- <span className="block text-[8px] font-semibold text-zinc-600 mb-2">Top destinations</span>
- <div className="flex flex-wrap gap-1.5">
- {(flowSummary?.top_destinations || []).length === 0 ? (
- <span className="text-[9px] font-bold text-zinc-500">No flow aggregate for this NAS window.</span>
- ) : flowSummary?.top_destinations.map(peer => (
- <span key={peer.ip} className="px-2 py-1 text-[9px] font-bold text-zinc-300 bg-zinc-900/60 border border-zinc-800 rounded">
- {peer.ip} / {formatBytes(peer.bytes)}
- </span>
- ))}
- </div>
- </div>
- </div>
-
- <div className="space-y-4">
- <div className="flex items-center justify-between px-1">
- <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">Throughput & SLA Analytics</h4>
- <div className="flex items-center gap-2 px-2 py-0.5 bg-emerald-500/5 border border-emerald-500/10 rounded">
- <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
- <span className="text-[9px] font-semibold text-emerald-500/80 tracking-tight">Live Telemetry</span>
- </div>
- </div>
- <div className="bg-black/40 border border-zinc-900 p-6 rounded">
- <TrafficTrendChart
- nasIp={liveNas.nasname}
- showControls={true}
- height={280}
- />
- </div>
- </div>
- </div>
+  <TabPanel value="intelligence" activeTab={activeTab}>
+  <NasIntelligenceTab
+   liveNas={liveNas as any}
+   analytics={analytics}
+   coaMetrics={coaMetrics}
+   flowSummary={flowSummary}
+  />
  </TabPanel>
 
  <TabPanel value="dns" activeTab={activeTab}>
