@@ -1,11 +1,16 @@
-"""═══════════════════════════════════════════════════════════════════════════════
-CNIAP - WebSocket API Endpoints
-═══════════════════════════════════════════════════════════════════════════════
+# [2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Added WebSocket room authorization with permission-based access control.
+# REASON  : Any authenticated user could subscribe to any room without permission checks.
+# IMPACT  : WebSocket security — backend/app/api/v1/endpoints/ws.py
+# REF     : Phase 1 — WebSocket Security
+
+"""CNIAP - WebSocket API Endpoints
 
 WebSocket endpoints for real-time communication:
 - /ws/{user_id} - Main connection endpoint
 - Room subscriptions via query params
 - JWT authentication
+- Room authorization (NEW: permission-based)
 
 @module api/v1/ws
 @author CNIAP Team
@@ -23,6 +28,96 @@ from app.core.websocket import ws_manager
 logger = structlog.get_logger()
 
 router = APIRouter()
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# ROOM AUTHORIZATION
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# Room → required permission mapping.
+# Only users with the listed permission can subscribe to the room.
+# Rooms not in this map are open to all authenticated users.
+ROOM_PERMISSIONS: dict[str, str] = {
+    "dashboard": "system:read",
+    "alerts": "monitoring:read",
+    "monitoring": "monitoring:read",
+    "topology": "topology:read",
+}
+
+# Default rooms for every authenticated connection (no permission check needed)
+DEFAULT_ROOMS = {"global"}
+
+
+async def _get_user_permissions(user_id: str) -> set[str]:
+    """Fetch user permissions from database for room authorization.
+
+    Returns the set of permission strings the user has, or empty set on failure.
+    """
+    try:
+        from app.db.session import AsyncSessionLocal
+        from app.domains.identity.models.user_model import AdminUser
+        from sqlalchemy import select
+
+        async with AsyncSessionLocal() as session:
+            result = await session.execute(
+                select(AdminUser).where(AdminUser.username == user_id)
+            )
+            user = result.scalars().first()
+            if user is None:
+                logger.warning("ws_auth.user_not_found", user_id=user_id)
+                return set()
+
+            # Get permissions from role
+            if hasattr(user, "role_obj") and user.role_obj is not None:
+                return set(user.role_obj.permissions)
+
+            # Fallback: check admin_role for super_admin (has all permissions)
+            from app.domains.identity.models.role_model import AdminRole
+            if hasattr(user, "admin_role") and user.admin_role == AdminRole.SUPER_ADMIN:
+                return {"*"}  # Super admin has all permissions
+
+            return set()
+    except Exception as e:
+        logger.exception("ws_auth.permission_fetch_error", user_id=user_id, error=str(e))
+        return set()
+
+
+def _has_room_permission(user_permissions: set[str], room: str) -> bool:
+    """Check if user has permission to access a room.
+
+    Rules:
+    - If room has no permission requirement → allowed
+    - If user has '*' (super admin) → allowed
+    - If user has the required permission → allowed
+    - Otherwise → denied
+    """
+    required = ROOM_PERMISSIONS.get(room)
+    if required is None:
+        return True  # No permission required
+    if "*" in user_permissions:
+        return True  # Super admin
+    return required in user_permissions
+
+
+def _filter_rooms(rooms: list[str], user_permissions: set[str]) -> tuple[list[str], list[str]]:
+    """Filter rooms by user permissions.
+
+    Returns:
+        (allowed_rooms, denied_rooms)
+    """
+    allowed = []
+    denied = []
+    for room in rooms:
+        if _has_room_permission(user_permissions, room):
+            allowed.append(room)
+        else:
+            denied.append(room)
+    return allowed, denied
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# WEBSOCKET ENDPOINT
+# ═══════════════════════════════════════════════════════════════════════════════
 
 
 async def get_current_user_ws(
@@ -68,6 +163,14 @@ async def websocket_endpoint(
         Subscribe to rooms: ?rooms=dashboard,alerts,monitoring
         Available rooms: global, dashboard, alerts, monitoring, topology
 
+    Room Authorization:
+        Some rooms require specific permissions:
+        - dashboard → system:read
+        - alerts → monitoring:read
+        - monitoring → monitoring:read
+        - topology → topology:read
+        - global → no permission required (all authenticated users)
+
     Message Format (incoming):
         {"type": "ping"} - Heartbeat
         {"type": "subscribe", "room": "alerts"} - Join room
@@ -87,20 +190,37 @@ async def websocket_endpoint(
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
 
-    # Parse rooms
-    room_list = [r.strip() for r in rooms.split(",") if r.strip()]
+    # Fetch user permissions for room authorization
+    user_permissions = await _get_user_permissions(user_id)
 
-    # Connect
-    await ws_manager.connect(websocket, user_id, room_list)
+    # Parse and filter rooms by permission
+    requested_rooms = [r.strip() for r in rooms.split(",") if r.strip()]
+    allowed_rooms, denied_rooms = _filter_rooms(requested_rooms, user_permissions)
+
+    if denied_rooms:
+        logger.warning(
+            "websocket.rooms_denied",
+            user_id=user_id,
+            denied=denied_rooms,
+            allowed=allowed_rooms,
+        )
+
+    # Ensure at least 'global' is in the allowed list
+    if not allowed_rooms:
+        allowed_rooms = ["global"]
+
+    # Connect with only allowed rooms
+    await ws_manager.connect(websocket, user_id, allowed_rooms)
 
     try:
-        # Send welcome message
+        # Send welcome message (includes only authorized rooms)
         await websocket.send_json(
             {
                 "event": "connected",
                 "data": {
                     "user_id": user_id,
-                    "rooms": room_list,
+                    "rooms": allowed_rooms,
+                    "denied_rooms": denied_rooms,
                     "connection_count": ws_manager.connection_count,
                 },
                 "timestamp": "",
@@ -122,17 +242,34 @@ async def websocket_endpoint(
                     await websocket.send_json({"type": "pong"})
 
                 elif msg_type == "subscribe":
-                    # Subscribe to additional room
+                    # Subscribe to additional room (with permission check)
                     room = data.get("room")
                     if room:
-                        ws_manager._rooms[room].add(user_id)
-                        ws_manager._connection_metadata[websocket]["rooms"].append(room)
-                        await websocket.send_json(
-                            {
-                                "event": "subscribed",
-                                "data": {"room": room},
-                            },
-                        )
+                        if _has_room_permission(user_permissions, room):
+                            ws_manager._rooms[room].add(user_id)
+                            ws_manager._connection_metadata[websocket]["rooms"].append(room)
+                            await websocket.send_json(
+                                {
+                                    "event": "subscribed",
+                                    "data": {"room": room},
+                                },
+                            )
+                        else:
+                            logger.warning(
+                                "websocket.room_subscribe_denied",
+                                user_id=user_id,
+                                room=room,
+                            )
+                            await websocket.send_json(
+                                {
+                                    "event": "error",
+                                    "data": {
+                                        "code": "ROOM_ACCESS_DENIED",
+                                        "room": room,
+                                        "message": f"Insufficient permissions for room '{room}'",
+                                    },
+                                },
+                            )
 
                 elif msg_type == "unsubscribe":
                     # Unsubscribe from room

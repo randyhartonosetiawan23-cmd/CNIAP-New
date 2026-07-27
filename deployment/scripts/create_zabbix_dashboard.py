@@ -7,8 +7,8 @@ import json
 import urllib.request
 
 ZABBIX_URL = "http://127.0.0.1:8081/api_jsonrpc.php"
-ZABBIX_USER = "cniap_system"
-ZABBIX_PASSWORD = "CniapSystem2026!"
+ZABBIX_USER = os.environ.get("ZABBIX_USER", "")
+ZABBIX_PASSWORD = os.environ.get("ZABBIX_PASSWORD", "")
 
 def post_request(method, params=None, auth=None):
     payload = {"jsonrpc": "2.0", "method": method, "params": params or {}, "id": 1}
@@ -25,6 +25,10 @@ def post_request(method, params=None, auth=None):
         return json_resp.get("result")
 
 def main():
+    if not ZABBIX_USER or not ZABBIX_PASSWORD:
+        print("ERROR: ZABBIX_USER and ZABBIX_PASSWORD environment variables are required.")
+        raise SystemExit(1)
+
     print("="*70)
     print("CREATE ZABBIX NOC DASHBOARD")
     print("="*70)

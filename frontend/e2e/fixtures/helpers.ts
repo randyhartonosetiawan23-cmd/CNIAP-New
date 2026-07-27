@@ -18,8 +18,8 @@ export const test = base.extend<TestFixtures>({
      */
     authenticatedPage: async ({ page }, testFixture) => {
         const username = process.env.TEST_USER_USERNAME || 'admin_core';
-        const password = process.env.TEST_USER_PASSWORD || 'DevAdmin@Cniap2025!';
-        const seededToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbl9jb3JlIiwiZXhwIjo0MTAyNDQ0ODAwfQ.mock-signature';
+        const password = process.env.TEST_USER_PASSWORD ?? '';
+        const seededToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlMmVfdGVzdF91c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.e2e_fixture_no_real_credential';
 
         await page.route('**/api/v1/auth/login', async (route) => {
             const body = (route.request().postDataJSON?.() as { username?: string; password?: string } | undefined) ?? {};
@@ -108,7 +108,7 @@ export const test = base.extend<TestFixtures>({
      */
     adminPage: async ({ page }, testFixture) => {
         const username = process.env.TEST_ADMIN_USERNAME || 'admin_core';
-        const seededToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbl9jb3JlIiwiZXhwIjo0MTAyNDQ0ODAwfQ.mock-signature';
+        const seededToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlMmVfdGVzdF91c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.e2e_fixture_no_real_credential';
 
         await page.route('**/api/v1/auth/login', async (route) => {
             await route.fulfill({
