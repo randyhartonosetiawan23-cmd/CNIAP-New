@@ -269,8 +269,13 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
     @staticmethod
     def _canonical_channel_key(nas_id: int, channel: str) -> str:
-        """Return a Redis Cluster co-located NAS channel key."""
-        return f"cniap:nas:{{{nas_id}}}:{channel}"
+        """Return the Rust-owned NAS telemetry channel key.
+
+        Rust writes literal NAS IDs without Redis Cluster hash-tag braces. The
+        backend must use the same key for live ICMP/SNMP/flow/radius overlays;
+        otherwise it silently falls back to stale DeviceStatus values.
+        """
+        return f"cniap:nas:{nas_id}:{channel}"
 
     async def _load_snmp_states(self, nas_ids: list[int]) -> dict[int, dict[str, Any]]:
         """Batch-load canonical DB0 NAS channels for the overlay.

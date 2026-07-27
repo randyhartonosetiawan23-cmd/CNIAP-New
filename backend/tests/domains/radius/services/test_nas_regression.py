@@ -124,9 +124,15 @@ def test_nas_update_omits_masked_snmp_community():
 # IMPACT  : NAS telemetry read-model compatibility.
 # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
 
-def test_nas_canonical_channel_key_uses_cluster_hash_tag():
-    assert nas_service._canonical_channel_key(42, "snmp") == "cniap:nas:{42}:snmp"
-    assert nas_service._canonical_channel_key(42, "icmp") == "cniap:nas:{42}:icmp"
+# [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Lock Rust-owned telemetry channel key format to the deployed contract.
+# REASON  : Backend used literal Redis hash-tag braces while Rust writes plain NAS IDs, causing live ICMP/SNMP state to be ignored.
+# IMPACT  : NAS list/detail telemetry overlay and status badges.
+# REF     : NAS-REDIS-CHANNEL-OWNERSHIP
+
+def test_nas_canonical_channel_key_matches_rust_owned_channel_contract():
+    assert nas_service._canonical_channel_key(42, "snmp") == "cniap:nas:42:snmp"
+    assert nas_service._canonical_channel_key(42, "icmp") == "cniap:nas:42:icmp"
 
 
 def test_nas_telemetry_channels_include_icmp_default():
