@@ -53,8 +53,9 @@ import (
 	// "github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/deployer"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/queue"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/sentinel"
-	"github.com/nats-io/nats.go"
-	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/nasmonitor"
+	// "github.com/nats-io/nats.go"  // Removed: only used by nasmonitor which is now deprecated
+	// [2026-07-27] DEPRECATED: nasmonitor disabled — Rust ICMP pinger handles NAS health checks + NATS transitions
+	// "github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/nasmonitor"
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/topology"
 
 	"github.com/randyhartonosetiawan23-cmd/campus-nms-go-engine/internal/utils/startup"
@@ -363,22 +364,31 @@ func main() {
 	// ==================================================================
 	// START NAS HEALTH MONITOR (Phase 2 Push Events)
 	// ==================================================================
-	if cfg.NasMonitorEnabled {
-		monCfg := nasmonitor.DefaultConfig()
-		monCfg.PingInterval = time.Duration(cfg.NasMonitorInterval) * time.Second
-		monCfg.PingTimeout = time.Duration(cfg.NasMonitorTimeout) * time.Second
-
-		var natsConn *nats.Conn
-		if natsPublisher != nil {
-			natsConn = natsPublisher.GetConn()
-		}
-
-		nasMon := nasmonitor.New(monCfg, cacheClient.GetRedis(), natsConn, logger.WithGroup("nasmonitor"))
-		go func() {
-			slog.Info("NAS Health Monitor starting", "interval", monCfg.PingInterval)
-			nasMon.Start(ctx)
-		}()
-	}
+	// [2026-07-27] DEPRECATED: Go ICMP pinger removed.
+	// Rust ICMP pinger (services/pinger.rs) now handles:
+	//   - ICMP health checks with bounded concurrency
+	//   - Redis state: cniap:nas:{id}:icmp (matches backend REDIS_CHANNEL_PATTERN)
+	//   - NATS transitions: nas.status_changed.v1 on state changes
+	//   - PostgreSQL device_status writes with 5-min heartbeat
+	// Removing duplicate Go pinger to prevent:
+	//   1. Double ICMP load on NAS devices
+	//   2. Redis key conflicts between engines
+	//   3. Duplicate NATS transition events
+	//
+	// if cfg.NasMonitorEnabled {
+	// 	monCfg := nasmonitor.DefaultConfig()
+	// 	monCfg.PingInterval = time.Duration(cfg.NasMonitorInterval) * time.Second
+	// 	monCfg.PingTimeout = time.Duration(cfg.NasMonitorTimeout) * time.Second
+	// 	var natsConn *nats.Conn
+	// 	if natsPublisher != nil {
+	// 		natsConn = natsPublisher.GetConn()
+	// 	}
+	// 	nasMon := nasmonitor.New(monCfg, cacheClient.GetRedis(), natsConn, logger.WithGroup("nasmonitor"))
+	// 	go func() {
+	// 		slog.Info("NAS Health Monitor starting", "interval", monCfg.PingInterval)
+	// 		nasMon.Start(ctx)
+	// 	}()
+	// }
 
 	// XDP handlers registered via registerHandlers() below
 

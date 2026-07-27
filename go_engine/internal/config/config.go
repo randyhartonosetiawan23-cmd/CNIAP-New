@@ -141,7 +141,7 @@ func Load() *Config {
 		XDPInterface: getEnv("XDP_INTERFACE", "eth0"),
 
 		// NAS Monitor
-		NasMonitorEnabled:  getEnvBool("NAS_MONITOR_ENABLED", true),
+		NasMonitorEnabled:  getEnvBool("NAS_MONITOR_ENABLED", false),  // Disabled: Rust ICMP pinger now handles NAS health checks + NATS transitions
 		NasMonitorInterval: getEnvInt("NAS_MONITOR_INTERVAL", 30),
 		NasMonitorTimeout:  getEnvInt("NAS_MONITOR_TIMEOUT", 3),
 
