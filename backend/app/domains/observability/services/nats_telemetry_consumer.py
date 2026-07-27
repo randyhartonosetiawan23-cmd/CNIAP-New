@@ -135,6 +135,40 @@ class NatsTelemetryConsumer:
         elif ".update" in subject or ".trap" in subject:
             channel = "trap" if ".trap" in subject else "snmp"
             normalized_payload = _normalize_metric_payload(data, source="rust_engine", channel=channel, subject=subject)
+
+            # [2026-07-27] Cross-validate SNMP telemetry with ICMP Redis state.
+            # REASON: SNMP being active does not mean the NAS is reachable via ICMP.
+            # The Rust SNMP poller previously set is_online=true based solely on SNMP
+            # response, which could mask ICMP-detected outages. We now check the
+            # authoritative ICMP Redis channel before broadcasting online status.
+            # REF: NAS-ICMP-SNMP-CROSS-VALIDATION
+            nas_id = data.get("nas_id")
+            if nas_id is not None and channel == "snmp":
+                try:
+                    from app.core.cache import cache
+                    icmp_key = f"cniap:nas:{{{nas_id}}}:icmp"
+                    icmp_raw = await cache.get(icmp_key)
+                    if icmp_raw:
+                        import json as _json
+                        icmp_state = _json.loads(icmp_raw) if isinstance(icmp_raw, str) else icmp_raw
+                        icmp_online = icmp_state.get("is_online", False)
+                        if not icmp_online:
+                            # ICMP says offline — do not let SNMP claim online
+                            normalized_payload["is_online"] = False
+                            normalized_payload["icmp_override"] = True
+                            logger.info(
+                                "nats_telemetry.icmp_override",
+                                nas_id=nas_id,
+                                snmp_active=data.get("is_snmp_active"),
+                                icmp_online=icmp_online,
+                            )
+                except Exception as e:
+                    logger.warning(
+                        "nats_telemetry.icmp_check_failed",
+                        nas_id=nas_id,
+                        error=str(e),
+                    )
+
             await broadcast_event("metric.update", normalized_payload, room="monitoring")
             await broadcast_event("metric.update", normalized_payload, room="dashboard")
         elif ".threat" in subject:

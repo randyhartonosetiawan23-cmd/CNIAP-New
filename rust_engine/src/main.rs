@@ -334,6 +334,7 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     services::pinger::spawn_icmp_pinger(
         writer_db_pool.clone(), cache_client.clone(),
+        Some(nats_client.clone()),
         config.ping_interval_secs, config.ping_max_concurrent_targets,
     );
 

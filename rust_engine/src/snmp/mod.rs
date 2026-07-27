@@ -3090,11 +3090,13 @@ impl SnmpPollerEngine {
         if snmp_active {
             let nats_subject = format!("telemetry.nas.{}.update", target.id);
 
+            // [2026-07-27] Fix: SNMP must NOT claim is_online — only ICMP knows reachability.
+            // SNMP being active means the SNMP agent responded, NOT that the NAS is reachable
+            // via ICMP. The is_online field is ICMP's responsibility (Go engine nasmonitor).
+            // Including it here overstates availability when ICMP fails but SNMP works.
             let realtime_update = serde_json::json!({
                 "nas_id": target.id,
                 "nas_ip": target.ip,
-                "status": "online",
-                "is_online": true,
                 "last_seen": poll_seen_at,
                 "timestamp": poll_seen_at,
                 "is_snmp_active": true,

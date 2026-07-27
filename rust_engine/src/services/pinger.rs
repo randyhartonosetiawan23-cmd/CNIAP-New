@@ -9,6 +9,7 @@ use dashmap::DashMap;
 use futures_util::stream::{self, StreamExt};
 use log::{debug, error, info, warn};
 use sqlx::PgPool;
+use crate::queue::NatsClient;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::process::Command;
@@ -39,6 +40,7 @@ fn get_ping_target_cache() -> &'static LocalCache<String, Vec<PingTarget>> {
 pub fn spawn_icmp_pinger(
     db_pool: Option<PgPool>,
     cache_client: Option<Arc<CacheClient>>,
+    nats_client: Option<NatsClient>,
     interval_secs: u64,
     max_concurrent_targets: usize,
 ) {
@@ -118,12 +120,14 @@ pub fn spawn_icmp_pinger(
                 .for_each_concurrent(max_concurrent_targets, |target| {
                     let db_pool = db_pool.clone();
                     let cache_client = cache_client.clone();
+                    let nats_client = nats_client.clone();
                     let persisted_state = Arc::clone(&persisted_state);
                     async move {
                         ping_single_target(
                             target,
                             db_pool,
                             cache_client,
+                            nats_client,
                             persisted_state,
                             icmp_ttl_secs,
                         )
@@ -139,6 +143,7 @@ async fn ping_single_target(
     target: PingTarget,
     db_pool: Option<PgPool>,
     cache_client: Option<Arc<CacheClient>>,
+    nats_client: Option<NatsClient>,
     persisted_state: Arc<DashMap<i32, PersistedPingState>>,
     icmp_ttl_secs: usize,
 ) {
@@ -269,6 +274,53 @@ async fn ping_single_target(
                 "[pinger] Failed to update device_status for nas_id={}: {}",
                 target.id, e
             ),
+        }
+    }
+
+    // [2026-07-27] Publish ICMP state transitions to NATS for backend outage pipeline.
+    // REASON: The Go engine's nasmonitor also publishes nas.status_changed.v1, but
+    // the Rust pinger writes different Redis keys (cniap:nas:{id}:icmp with curly braces)
+    // and has more accurate latency data. Publishing transitions from here ensures the
+    // backend outage pipeline receives ICMP state changes even if the Go engine is slow.
+    // The backend's nas_status_consumer deduplicates via fingerprint.
+    let new_state_str = if is_online { "healthy" } else { "inactive" };
+    let prev_state = persisted_state.get(&target.id).map(|s| s.is_online);
+    let is_transition = prev_state.map(|p| p != is_online).unwrap_or(true);
+    if is_transition && nats_client.is_some() {
+        let nats = nats_client.as_ref().unwrap();
+        let event = serde_json::json!({
+            "nas_id": target.id,
+            "signal_source": "icmp",
+            "previous_state": prev_state.map(|p| if p { "healthy" } else { "inactive" }).unwrap_or("unknown"),
+            "new_state": new_state_str,
+            "reason_code": reason.unwrap_or("icmp_check"),
+            "confidence": 0.95f64,
+            "observed_at": observed_at,
+            "evidence": {
+                "latency_ms": latency_ms,
+                "method": "rust_icmp",
+            },
+        });
+        let envelope = serde_json::json!({
+            "message_id": uuid::Uuid::new_v4().to_string(),
+            "source": "rust_engine",
+            "destination": "fastapi",
+            "message_type": "NasStatusChanged",
+            "timestamp": chrono::Utc::now().to_rfc3339(),
+            "payload": event,
+        });
+        if let Err(e) = nats.publish("nas.status_changed.v1", &envelope).await {
+            warn!(
+                "[pinger] Failed to publish ICMP transition to NATS for nas_id={}: {}",
+                target.id, e
+            );
+        } else {
+            info!(
+                "[pinger] Published ICMP transition: nas_id={} {} -> {}",
+                target.id,
+                prev_state.map(|p| if p { "healthy" } else { "inactive" }).unwrap_or("unknown"),
+                new_state_str,
+            );
         }
     }
 }
