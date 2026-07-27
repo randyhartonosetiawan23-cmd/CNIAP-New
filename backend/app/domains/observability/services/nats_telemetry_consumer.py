@@ -146,7 +146,7 @@ class NatsTelemetryConsumer:
             if nas_id is not None and channel == "snmp":
                 try:
                     from app.core.cache import cache
-                    icmp_key = f"cniap:nas:{{{nas_id}}}:icmp"
+                    icmp_key = f"cniap:nas:{nas_id}:icmp"
                     icmp_raw = await cache.get(icmp_key)
                     if icmp_raw:
                         import json as _json

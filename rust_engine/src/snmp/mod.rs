@@ -1879,7 +1879,7 @@ impl SnmpInterfacePollerEngine {
         }
 
         let observed_at = chrono::Utc::now();
-        let redis_key = format!("cniap:nas:{{{}}}:interfaces", poll_target.target.id);
+        let redis_key = format!("cniap:nas:{}:interfaces", poll_target.target.id);
         let mut cache_updates = Vec::with_capacity(samples.len());
         let mut rows = Vec::new();
 
@@ -2954,7 +2954,7 @@ impl SnmpPollerEngine {
         let mut interfaces: Vec<InterfaceMetric> = Vec::new();
 
         if let Some(cache) = &cache_client {
-            let flows_key = format!("cniap:nas:{{{}}}:flow", target.id);
+            let flows_key = format!("cniap:nas:{}:flow", target.id);
             if let Ok(Some(rx_str)) = cache.hget(&flows_key, "traffic_in_bps").await {
                 total_rx = rx_str.parse().unwrap_or(0);
             }
@@ -2966,11 +2966,11 @@ impl SnmpPollerEngine {
             // REASON  : The legacy IP-keyed sessions fallback is deprecated and would reintroduce stale source ambiguity.
             // IMPACT  : Rust SNMP snapshot freshness and backend overlay consistency.
             // REF     : docs/architecture/inter_service_contracts.md
-            let radius_key = format!("cniap:nas:{{{}}}:radius", target.id);
+            let radius_key = format!("cniap:nas:{}:radius", target.id);
             if let Ok(Some(value)) = cache.hget(&radius_key, "active_sessions").await {
                 active_sessions = value.parse().unwrap_or(0);
             }
-            let ifaces_key = format!("cniap:nas:{{{}}}:interfaces", target.id);
+            let ifaces_key = format!("cniap:nas:{}:interfaces", target.id);
             if let Ok(values) = cache.hgetall(&ifaces_key).await {
                 if !values.is_empty() {
                     let mut parsed_interfaces: Vec<InterfaceMetric> = values
@@ -3050,7 +3050,7 @@ impl SnmpPollerEngine {
             // REASON  : ICMP, SNMP, and accounting writers must not overwrite each other's state.
             // IMPACT  : Rust SNMP Redis writes and backend compatibility reads.
             // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
-            let redis_key = format!("cniap:nas:{{{}}}:snmp", target.id);
+            let redis_key = format!("cniap:nas:{}:snmp", target.id);
             let status_map = serde_json::json!({
                 "status": if snmp_active { "online" } else { "snmp_unavailable" },
                 "is_snmp_active": snmp_active,
@@ -3243,7 +3243,7 @@ impl SnmpTrapReceiverEngine {
                             "link_status": if parsed_metrics.link_status_up { "up" } else { "down" },
                         });
                         if let Some(cache) = &self.cache_client {
-                            let redis_key = format!("cniap:nas:{{{}}}:snmp:trap", ip_str);
+                            let redis_key = format!("cniap:nas:{}:snmp:trap", ip_str);
                             if let Err(e) = cache.set(&redis_key, &trap_event, 900).await {
                                 warn!(
                                     "[snmp_trap] Failed to persist trap state for {}: {}",

@@ -385,7 +385,7 @@ impl FlowAggregator {
         let mut flow_keys: Vec<String> = Vec::new();
         let observed_at = chrono::Utc::now().to_rfc3339();
         for (nas_id, in_bps, out_bps) in resolved.into_iter() {
-            let flows_key = format!("cniap:nas:{{{}}}:flow", nas_id);
+            let flows_key = format!("cniap:nas:{}:flow", nas_id);
             if !flow_keys.contains(&flows_key) {
                 flow_keys.push(flows_key.clone());
             }

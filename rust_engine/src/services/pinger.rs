@@ -200,7 +200,7 @@ async fn ping_single_target(
     // so backend always sees fresh ICMP data even when DB heartbeat hasn't elapsed.
     let observed_at = chrono::Utc::now().to_rfc3339();
     if let Some(cache) = &cache_client {
-        let redis_key = format!("cniap:nas:{{{}}}:icmp", target.id);
+        let redis_key = format!("cniap:nas:{}:icmp", target.id);
         let state = serde_json::json!({
             "is_online": is_online,
             "latency_ms": latency_ms,

@@ -110,7 +110,7 @@ pub async fn accounting_api(
                 log::debug!("[accounting] No NAS ID found for IP: {}", nas_ip);
                 return;
             };
-            let state_key = format!("cniap:nas:{{{}}}:radius", nas_id);
+            let state_key = format!("cniap:nas:{}:radius", nas_id);
             let delta = match status_type.to_lowercase().as_str() {
                 "start" => 1,
                 "stop" | "accounting-off" => -1,
