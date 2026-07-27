@@ -17,10 +17,12 @@ WebSocket endpoints for real-time communication:
 """
 
 import asyncio
+import secrets
 from typing import Annotated, Any
 
 import structlog
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
+from pydantic import BaseModel
 
 from app.api import deps
 from app.core.websocket import ws_manager
@@ -46,6 +48,80 @@ ROOM_PERMISSIONS: dict[str, str] = {
 
 # Default rooms for every authenticated connection (no permission check needed)
 DEFAULT_ROOMS = {"global"}
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# WEBSOCKET TICKET AUTH
+# ═══════════════════════════════════════════════════════════════════════════════
+
+WS_TICKET_TTL_SECONDS = 10  # Ticket valid for 10 seconds
+WS_TICKET_PREFIX = "ws_ticket:"
+
+
+class WsTicketResponse(BaseModel):
+    """Response for WebSocket ticket request."""
+    ticket: str
+    expires_in: int
+
+
+@router.post(
+    "/ws/ticket",
+    response_model=WsTicketResponse,
+    summary="Request WebSocket Auth Ticket",
+    dependencies=[Depends(deps.get_current_user)],
+)
+async def request_ws_ticket(
+    current_user: deps.CurrentUserDep,
+) -> WsTicketResponse:
+    """Generate a short-lived, one-time-use WebSocket authentication ticket.
+
+    The ticket replaces JWT-in-URL for WebSocket auth.
+    Client requests a ticket via REST, then passes it as ?ticket=<token>
+    when connecting to the WebSocket endpoint.
+
+    Security:
+    - Ticket is a random 32-byte hex string (not a JWT)
+    - Stored in Redis with TTL (10 seconds)
+    - One-time use: deleted after WebSocket connects
+    - No user data embedded in the ticket itself
+    """
+    from app.core.cache import cache
+
+    ticket = secrets.token_hex(32)
+    cache_key = f"{WS_TICKET_PREFIX}{ticket}"
+
+    # Store username in Redis with TTL
+    await cache.set(cache_key, current_user.username, ex=WS_TICKET_TTL_SECONDS)
+
+    logger.info(
+        "ws.ticket.issued",
+        user_id=current_user.id,
+        username=current_user.username,
+    )
+
+    return WsTicketResponse(
+        ticket=ticket,
+        expires_in=WS_TICKET_TTL_SECONDS,
+    )
+
+
+async def _validate_ws_ticket(ticket: str) -> str | None:
+    """Validate a WebSocket ticket and return the username.
+
+    Returns None if ticket is invalid or expired.
+    Deletes the ticket from Redis (one-time use).
+    """
+    from app.core.cache import cache
+
+    cache_key = f"{WS_TICKET_PREFIX}{ticket}"
+    username = await cache.get(cache_key)
+
+    if username is None:
+        return None
+
+    # Delete ticket (one-time use)
+    await cache.delete(cache_key)
+
+    return username
 
 
 async def _get_user_permissions(user_id: str) -> set[str]:
@@ -152,11 +228,16 @@ async def get_current_user_ws(
 async def websocket_endpoint(
     websocket: WebSocket,
     token: str | None = Query(None),
+    ticket: str | None = Query(None),
     rooms: str = Query("global", description="Comma-separated room names"),
 ) -> None:
     """Main WebSocket endpoint for real-time events.
 
-    Authentication:
+    Authentication (preferred):
+        1. Request ticket via POST /api/v1/ws/ticket
+        2. Pass ticket as query param: ?ticket=<hex>
+
+    Authentication (legacy, deprecated):
         Pass JWT token as query param: ?token=<jwt>
 
     Rooms:
@@ -183,9 +264,18 @@ async def websocket_endpoint(
             "timestamp": "2026-01-01T00:00:00Z"
         }
     """
-    # Authenticate
-    user_id = await get_current_user_ws(websocket, token)
-    if not user_id:
+    # Authenticate: prefer ticket over JWT
+    user_id = None
+    if ticket:
+        user_id = await _validate_ws_ticket(ticket)
+        if user_id:
+            logger.info("websocket.ticket_auth", user_id=user_id)
+        else:
+            logger.warning("websocket.invalid_ticket")
+    if user_id is None and token:
+        # Legacy JWT fallback (deprecated)
+        user_id = await get_current_user_ws(websocket, token)
+    if user_id is None:
         logger.warning("websocket.unauthorized_attempt", rooms=rooms)
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return

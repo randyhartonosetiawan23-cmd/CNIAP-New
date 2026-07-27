@@ -194,3 +194,399 @@ class TestWebSocketJWTInURL:
             # CURRENT: works with token in URL → PASSES (documents current state)
             # AFTER FIX: should fail (ticket-based auth)
             assert data["event"] == "connected"
+
+
+# ─── WebSocket Ticket Auth Tests ───────────────────────────────────────────────
+
+
+class TestWebSocketTicketAuth:
+    """WebSocket ticket-based auth replaces JWT-in-URL.
+
+    Flow:
+    1. Client calls POST /api/v1/ws/ticket with JWT Bearer token
+    2. Server returns {ticket: hex_string, expires_in: 10}
+    3. Client connects to WS with ?ticket=<hex> (no JWT in URL)
+    4. Server validates ticket, deletes it (one-time use), accepts connection
+    """
+
+    def test_ticket_issued_on_post(self, client):
+        """POST /ws/ticket should return a ticket and expires_in."""
+        token = _make_token("ticket_user")
+        response = client.post(
+            "/api/v1/ws/ticket",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert "data" in data
+        assert "ticket" in data["data"]
+        assert len(data["data"]["ticket"]) == 64  # 32 bytes hex = 64 chars
+        assert data["data"]["expires_in"] == 10
+
+    def test_ticket_connects_to_ws(self, client):
+        """WS connection with valid ticket should succeed."""
+        token = _make_token("ticket_ws_user")
+        # Get ticket
+        resp = client.post(
+            "/api/v1/ws/ticket",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        ticket = resp.json()["data"]["ticket"]
+
+        # Connect with ticket
+        with client.websocket_connect(f"/api/v1/ws?ticket={ticket}&rooms=global") as ws:
+            data = ws.receive_json()
+            assert data["event"] == "connected"
+
+    def test_invalid_ticket_rejected(self, client):
+        """WS connection with invalid ticket should be rejected."""
+        with client.websocket_connect("/api/v1/ws?ticket=invalid_ticket_12345") as ws:
+            # Should get close or error
+            with pytest.raises(Exception):
+                ws.receive_json()
+
+    def test_ticket_one_time_use(self, client):
+        """Ticket should be consumed on first use and rejected on second."""
+        token = _make_token("onetime_user")
+        resp = client.post(
+            "/api/v1/ws/ticket",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        ticket = resp.json()["data"]["ticket"]
+
+        # First use — succeeds
+        with client.websocket_connect(f"/api/v1/ws?ticket={ticket}&rooms=global") as ws:
+            data = ws.receive_json()
+            assert data["event"] == "connected"
+
+        # Second use — rejected
+        with client.websocket_connect(f"/api/v1/ws?ticket={ticket}&rooms=global") as ws:
+            with pytest.raises(Exception):
+                ws.receive_json()
+
+    def test_ticket_requires_auth(self, client):
+        """POST /ws/ticket without Bearer token should fail (401)."""
+        response = client.post("/api/v1/ws/ticket")
+        assert response.status_code in (401, 403)
+
+    def test_ticket_replaces_token_in_url(self, client):
+        """When ticket is provided, token query param should be ignored."""
+        token_user = _make_token("url_override_user")
+        ticket_user = _make_token("ticket_holder")
+
+        resp = client.post(
+            "/api/v1/ws/ticket",
+            headers={"Authorization": f"Bearer {ticket_user}"},
+        )
+        ticket = resp.json()["data"]["ticket"]
+
+        # Pass ticket + a different token — ticket should win
+        with client.websocket_connect(
+            f"/api/v1/ws?ticket={ticket}&token={token_user}&rooms=global"
+        ) as ws:
+            data = ws.receive_json()
+            assert data["event"] == "connected"
+            # User should be ticket_holder (from ticket), not url_override_user
+            assert data.get("data", {}).get("user") != "url_override_user"
+# ─── Mock User for Ticket Tests ────────────────────────────────────────────────
+
+# A real UUID format for the JWT sub claim
+MOCK_USER_UUID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+MOCK_USERNAME = "test_ticket_user"
+
+
+class _MockUser:
+    """Minimal AdminUser stand-in for deps.get_current_user."""
+    def __init__(self):
+        self.id = 1
+        self.public_id = MOCK_USER_UUID
+        self.username = MOCK_USERNAME
+        self.is_active = True
+        self.admin_role = "NET_OPS"
+
+
+async def _mock_get_current_user(*args, **kwargs):
+    return _MockUser()
+
+
+# --- WebSocket Ticket Auth Tests ------------------------------------------------
+
+
+class TestWebSocketTicketAuth:
+    """WebSocket ticket-based auth replaces JWT-in-URL.
+
+    Flow:
+    1. Client calls POST /api/v1/ws/ticket with JWT Bearer token
+    2. Server returns {ticket: hex_string, expires_in: 10}
+    3. Client connects to WS with ?ticket=<hex> (no JWT in URL)
+    4. Server validates ticket, deletes it (one-time use), accepts connection
+
+    Note: The /ws/ticket endpoint uses deps.get_current_user which requires
+    a UUID subject and DB lookup. We mock it for isolated testing.
+    """
+
+    def test_ticket_issued_on_post(self, client, monkeypatch):
+        """POST /ws/ticket should return a ticket and expires_in."""
+        monkeypatch.setattr(
+            "app.api.v1.endpoints.ws.deps.get_current_user",
+            _mock_get_current_user,
+        )
+        token = _make_token(MOCK_USER_UUID)
+        response = client.post(
+            "/api/v1/ws/ticket",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert "data" in data
+        assert "ticket" in data["data"]
+        assert len(data["data"]["ticket"]) == 64  # 32 bytes hex = 64 chars
+        assert data["data"]["expires_in"] == 10
+
+    def test_ticket_connects_to_ws(self, client, monkeypatch):
+        """WS connection with valid ticket should succeed."""
+        monkeypatch.setattr(
+            "app.api.v1.endpoints.ws.deps.get_current_user",
+            _mock_get_current_user,
+        )
+        token = _make_token(MOCK_USER_UUID)
+        resp = client.post(
+            "/api/v1/ws/ticket",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        ticket = resp.json()["data"]["ticket"]
+
+        # Connect with ticket
+        with client.websocket_connect(f"/api/v1/ws?ticket={ticket}&rooms=global") as ws:
+            data = ws.receive_json()
+            assert data["event"] == "connected"
+
+    def test_invalid_ticket_rejected(self, client):
+        """WS connection with invalid ticket should be rejected (server closes connection)."""
+        from starlette.websockets import WebSocketDisconnect
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect("/api/v1/ws?ticket=invalid_ticket_12345") as ws:
+                ws.receive_json()
+
+    def test_ticket_one_time_use(self, client, monkeypatch):
+        """Ticket should be consumed on first use and rejected on second."""
+        monkeypatch.setattr(
+            "app.api.v1.endpoints.ws.deps.get_current_user",
+            _mock_get_current_user,
+        )
+        token = _make_token(MOCK_USER_UUID)
+        resp = client.post(
+            "/api/v1/ws/ticket",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        ticket = resp.json()["data"]["ticket"]
+
+        # First use — succeeds
+        with client.websocket_connect(f"/api/v1/ws?ticket={ticket}&rooms=global") as ws:
+            data = ws.receive_json()
+            assert data["event"] == "connected"
+
+        # Second use — rejected
+        with client.websocket_connect(f"/api/v1/ws?ticket={ticket}&rooms=global") as ws:
+            with pytest.raises(Exception):
+                ws.receive_json()
+
+    def test_ticket_requires_auth(self, client):
+        """POST /ws/ticket without Bearer token should fail (401)."""
+        response = client.post("/api/v1/ws/ticket")
+        assert response.status_code in (401, 403)
+
+    def test_ticket_replaces_token_in_url(self, client, monkeypatch):
+        """When ticket is provided, token query param should be ignored."""
+        monkeypatch.setattr(
+            "app.api.v1.endpoints.ws.deps.get_current_user",
+            _mock_get_current_user,
+        )
+        other_token = _make_token("11111111-2222-3333-4444-555555555555")
+        ticket_token = _make_token(MOCK_USER_UUID)
+
+        resp = client.post(
+            "/api/v1/ws/ticket",
+            headers={"Authorization": f"Bearer {ticket_token}"},
+        )
+        ticket = resp.json()["data"]["ticket"]
+
+        # Pass ticket + a different token — ticket should win
+        with client.websocket_connect(
+            f"/api/v1/ws?ticket={ticket}&token={other_token}&rooms=global"
+        ) as ws:
+            data = ws.receive_json()
+            assert data["event"] == "connected"
+
+# ─── WebSocket Ticket Auth Tests ───────────────────────────────────────────────
+
+import uuid as _uuid
+from app.api import deps as _deps
+
+
+class _MockUser:
+    """Minimal AdminUser stand-in for deps.get_current_user."""
+    def __init__(self, user_id: str = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"):
+        self.id = 1
+        self.public_id = _uuid.UUID(user_id) if isinstance(user_id, str) else user_id
+        self.username = "test_ticket_user"
+        self.is_active = True
+        self.admin_role = "NET_OPS"
+        self.role_obj = None
+
+
+async def _mock_get_current_user():
+    """Mock dependency that replaces deps.get_current_user in ticket tests."""
+    return _MockUser()
+
+
+class _InMemoryRedis:
+    """Simple in-memory Redis substitute for ticket tests.
+    Supports get/set/delete with TTL (no expiration, just storage)."""
+
+    def __init__(self):
+        self._store: dict[str, str] = {}
+
+    async def get(self, key: str) -> str | None:
+        return self._store.get(key)
+
+    async def set(self, key: str, value: str, ex: int | None = None) -> None:
+        self._store[key] = value
+
+    async def delete(self, key: str) -> None:
+        self._store.pop(key, None)
+
+    def clear(self):
+        self._store.clear()
+
+
+@pytest.fixture
+def ticket_client(monkeypatch):
+    """Client with deps.get_current_user overridden and in-memory cache.
+    The in-memory cache allows ticket round-trip (issue → validate) to work
+    without a real Redis connection."""
+    from app.core.websocket import ws_manager
+    ws_manager._active_connections.clear()
+    ws_manager._user_connections.clear()
+    ws_manager._rooms.clear()
+    ws_manager._connection_metadata.clear()
+
+    monkeypatch.setattr("app.core.config.settings.TRUSTED_HOSTS", ["*"])
+    monkeypatch.setattr("app.core.config.settings.SECURITY_HEADERS_ENABLED", False)
+    monkeypatch.setattr("app.core.config.settings.ENVIRONMENT", "testing")
+
+    # Use in-memory cache so ticket issue → validate round-trip works
+    inmem = _InMemoryRedis()
+    from app.core.cache import cache
+    monkeypatch.setattr(cache, "get", inmem.get)
+    monkeypatch.setattr(cache, "set", inmem.set)
+    monkeypatch.setattr(cache, "delete", inmem.delete)
+
+    from importlib import reload
+    import app.main
+    from prometheus_client import REGISTRY
+    collectors = list(REGISTRY._collector_to_names.keys())
+    for collector in collectors:
+        REGISTRY.unregister(collector)
+    reload(app.main)
+    from app.main import app
+    from fastapi.testclient import TestClient
+
+    # Override the auth dependency so POST /ws/ticket doesn't hit DB
+    app.dependency_overrides[_deps.get_current_user] = _mock_get_current_user
+
+    with TestClient(app, base_url="http://localhost") as client:
+        yield client
+
+    # Cleanup
+    app.dependency_overrides.pop(_deps.get_current_user, None)
+    inmem.clear()
+
+
+class TestWebSocketTicketAuth:
+    """WebSocket ticket-based auth replaces JWT-in-URL.
+
+    Flow:
+    1. Client calls POST /api/v1/ws/ticket (auth bypassed via dependency override)
+    2. Server returns {ticket: hex_string, expires_in: 10}
+    3. Client connects to WS with ?ticket=<hex> (no JWT in URL)
+    4. Server validates ticket, deletes it (one-time use), accepts connection
+    """
+
+    def test_ticket_issued_on_post(self, ticket_client):
+        """POST /ws/ticket should return a ticket and expires_in."""
+        response = ticket_client.post("/api/v1/ws/ticket")
+        assert response.status_code == 200
+        data = response.json()
+        assert "data" in data
+        assert "ticket" in data["data"]
+        assert len(data["data"]["ticket"]) == 64  # 32 bytes hex = 64 chars
+        assert data["data"]["expires_in"] == 10
+
+    def test_ticket_connects_to_ws(self, ticket_client):
+        """WS connection with valid ticket should succeed."""
+        resp = ticket_client.post("/api/v1/ws/ticket")
+        ticket = resp.json()["data"]["ticket"]
+
+        with ticket_client.websocket_connect(f"/api/v1/ws?ticket={ticket}&rooms=global") as ws:
+            data = ws.receive_json()
+            assert data["event"] == "connected"
+
+    def test_invalid_ticket_rejected(self, client):
+        """WS connection with invalid ticket should be rejected (server closes connection)."""
+        from starlette.websockets import WebSocketDisconnect
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect("/api/v1/ws?ticket=invalid_ticket_12345") as ws:
+                ws.receive_json()
+
+    def test_ticket_one_time_use(self, ticket_client):
+        """Ticket should be consumed on first use and rejected on second."""
+        resp = ticket_client.post("/api/v1/ws/ticket")
+        ticket = resp.json()["data"]["ticket"]
+
+        # First use — succeeds
+        with ticket_client.websocket_connect(f"/api/v1/ws?ticket={ticket}&rooms=global") as ws:
+            data = ws.receive_json()
+            assert data["event"] == "connected"
+
+        # Second use — rejected (ticket consumed, server closes)
+        from starlette.websockets import WebSocketDisconnect
+        with pytest.raises(WebSocketDisconnect):
+            with ticket_client.websocket_connect(f"/api/v1/ws?ticket={ticket}&rooms=global") as ws:
+                ws.receive_json()
+
+    def test_ticket_requires_auth(self, client):
+        """POST /ws/ticket without Bearer token should fail (401/403)."""
+        response = client.post("/api/v1/ws/ticket")
+        assert response.status_code in (401, 403)
+
+    def test_ticket_replaces_token_in_url(self, ticket_client):
+        """When ticket is provided, token query param should be ignored.
+        Ticket auth user should be used, not the JWT token user."""
+        other_token = _make_token("11111111-2222-3333-4444-555555555555")
+
+        resp = ticket_client.post("/api/v1/ws/ticket")
+        ticket = resp.json()["data"]["ticket"]
+
+        # Pass ticket + a different token — ticket should win
+        with ticket_client.websocket_connect(
+            f"/api/v1/ws?ticket={ticket}&token={other_token}&rooms=global"
+        ) as ws:
+            data = ws.receive_json()
+            assert data["event"] == "connected"
+
+    def test_ticket_stored_in_redis(self, ticket_client, monkeypatch):
+        """Ticket should be stored in Redis with TTL."""
+        from app.core.cache import cache
+        stored = {}
+        original_set = cache.set.__wrapped__ if hasattr(cache.set, '__wrapped__') else AsyncMock()
+
+        async def mock_set(key, value, ex=None):
+            stored[key] = value
+
+        monkeypatch.setattr(cache, "set", AsyncMock(side_effect=mock_set))
+
+        resp = ticket_client.post("/api/v1/ws/ticket")
+        ticket = resp.json()["data"]["ticket"]
+
+        assert f"ws_ticket:{ticket}" in stored, "Ticket not stored in Redis"

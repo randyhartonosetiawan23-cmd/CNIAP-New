@@ -88,20 +88,18 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         roomsRef.current = rooms;
     }, [rooms]);
 
-    // Build WS URL — stable callback (reads roomsRef at call time, not via deps)
-    const getWsUrl = useCallback(() => {
-        const token = getToken();
+    // Build WS URL — accepts optional ticket for secure auth
+    const getWsUrl = useCallback((ticket?: string) => {
         const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
 
         // [FLEXIBILITY] Derive host:
-        // 1. If NEXT_PUBLIC_API_URL is set to a different domain, use that host.
+        // 1. If VITE_API_URL is set to a different domain, use that host.
         // 2. Otherwise, use the current window host (supports single-domain Traefik routing).
         let host = window.location.host;
         const apiUrl = import.meta.env.VITE_API_URL;
         if (apiUrl) {
             try {
                 const urlObj = new URL(apiUrl);
-                // Only use the API host if it's explicitly a different subdomain/domain
                 if (urlObj.host !== window.location.host && !apiUrl.startsWith("/")) {
                     host = urlObj.host;
                 }
@@ -114,6 +112,13 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         const roomsParam = r.length > 0 ? `&rooms=${encodeURIComponent(r.join(","))}` : "";
         const base = import.meta.env.VITE_BASE_PATH || "/cniap";
         const cleanBase = base.replace(/\/+$/, "");
+
+        // [SECURITY] Prefer ticket over JWT-in-URL
+        if (ticket) {
+            return `${proto}//${host}${cleanBase}/api/v1/ws?ticket=${ticket}${roomsParam}`;
+        }
+        // Legacy fallback: JWT in URL (deprecated, will be removed)
+        const token = getToken();
         return `${proto}//${host}${cleanBase}/api/v1/ws?token=${token ?? ""}${roomsParam}`;
     }, []);
 
@@ -129,7 +134,38 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         setIsConnected(false);
     }, []);
 
-    const connect = useCallback(() => {
+    // [SECURITY] Request a short-lived WebSocket ticket from the server
+    const requestTicket = useCallback(async (): Promise<string | null> => {
+        try {
+            const base = import.meta.env.VITE_BASE_PATH || "/cniap";
+            const cleanBase = base.replace(/\/+$/, "");
+            const apiUrl = import.meta.env.VITE_API_URL || "";
+            let host = window.location.host;
+            if (apiUrl && !apiUrl.startsWith("/")) {
+                try {
+                    const urlObj = new URL(apiUrl);
+                    if (urlObj.host !== window.location.host) host = urlObj.host;
+                } catch { /* ignore */ }
+            }
+            const proto = window.location.protocol === "https:" ? "https:" : "http:";
+            const ticketUrl = `${proto}//${host}${cleanBase}/api/v1/ws/ticket`;
+            const token = getToken();
+            const res = await fetch(ticketUrl, {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${token ?? ""}`,
+                    "Content-Type": "application/json",
+                },
+            });
+            if (!res.ok) return null;
+            const data = await res.json();
+            return data.ticket ?? null;
+        } catch {
+            return null;
+        }
+    }, []);
+
+    const connect = useCallback(async () => {
         // Don't connect on server or if already connected
         if (typeof window === "undefined") return;
         if (wsRef.current !== null && wsRef.current.readyState === WebSocket.OPEN) return;
@@ -137,7 +173,9 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         // [SECURITY] Only connect if token exists to avoid refused connections for guests
         if (!getToken()) return;
 
-        const url = getWsUrl();
+        // [SECURITY] Request ticket for secure WS auth (no JWT in URL)
+        const ticket = await requestTicket();
+        const url = getWsUrl(ticket ?? undefined);
         const ws = new WebSocket(url);
         wsRef.current = ws;
 
