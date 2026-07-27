@@ -6,12 +6,6 @@
 Purpose: Handle Hotspot/Voucher logic, device registration, and OAuth identity integration.
 """
 
-# [DATE: 2026-07-19] [randyhartonosetiawan23@mhs.politala.ac.id]
-# CHANGE  : Resolve hotspot request schema types at runtime.
-# REASON  : Pydantic 2.13 requires endpoint types while generating OpenAPI.
-# IMPACT  : Hotspot OpenAPI metadata; hotspot HTTP contracts unchanged.
-# REF     : none
-
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
@@ -123,8 +117,7 @@ async def list_identities(
     _limit: Annotated[int, Query(ge=1, le=200)] = 50,
     _offset: Annotated[int, Query(ge=0)] = 0,
 ) -> StandardJSONResponse:
-    """List OAuth identities (admin only).
-    """
+    """List OAuth identities (admin only)."""
     if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -843,8 +836,7 @@ async def list_wifi_events(
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> StandardJSONResponse:
-    """List all Wi-Fi authentication events across the system.
-    """
+    """List all Wi-Fi authentication events across the system."""
     from sqlalchemy import select
 
     from app.domains.hotspot.models.hotspot_models import WifiEvent
@@ -928,7 +920,10 @@ async def list_mac_bindings(
     stmt = (
         select(AccessDevice, UserOAuthIdentity, RadiusUserMetadata)
         .join(UserOAuthIdentity, AccessDevice.oauth_identity_id == UserOAuthIdentity.id)
-        .outerjoin(RadiusUserMetadata, UserOAuthIdentity.username == RadiusUserMetadata.username)
+        .outerjoin(
+            RadiusUserMetadata,
+            UserOAuthIdentity.username == RadiusUserMetadata.username,
+        )
     )
 
     if user_id is not None:
@@ -940,25 +935,30 @@ async def list_mac_bindings(
     data = []
     for d, identity, meta in results:
         # [2026-05-12] Antigravity: Enrich with real-time intelligence
-        intel = await device_intelligence_service.classify_device(d.mac_address, db_session=session)
+        intel = await device_intelligence_service.classify_device(
+            d.mac_address,
+            db_session=session,
+        )
 
-        data.append({
-            "id": d.id,
-            "mac_address": d.mac_address,
-            "device_name": d.device_name,  # User-assigned name
-            "hostname": intel["hostname"],  # From DHCP telemetry
-            "vendor": intel["vendor"],
-            "os": intel["os"],
-            "device_type": intel["device_type"],
-            "icon": intel["icon"],
-            "status": d.status.value if d.status else "active",
-            "user_id": d.oauth_identity_id,
-            "username": identity.username,
-            "full_name": meta.full_name if meta else None,
-            "is_auto_login_enabled": d.is_auto_login_enabled,
-            "last_seen_at": d.last_seen_at.isoformat() if d.last_seen_at else None,
-            "created_at": d.created_at.isoformat() if d.created_at else None,
-        })
+        data.append(
+            {
+                "id": d.id,
+                "mac_address": d.mac_address,
+                "device_name": d.device_name,  # User-assigned name
+                "hostname": intel["hostname"],  # From DHCP telemetry
+                "vendor": intel["vendor"],
+                "os": intel["os"],
+                "device_type": intel["device_type"],
+                "icon": intel["icon"],
+                "status": d.status.value if d.status else "active",
+                "user_id": d.oauth_identity_id,
+                "username": identity.username,
+                "full_name": meta.full_name if meta else None,
+                "is_auto_login_enabled": d.is_auto_login_enabled,
+                "last_seen_at": d.last_seen_at.isoformat() if d.last_seen_at else None,
+                "created_at": d.created_at.isoformat() if d.created_at else None,
+            },
+        )
     return StandardJSONResponse(content=data)
 
 
@@ -1053,6 +1053,7 @@ _PORTAL_CONFIG_KEY = "hotspot:portal:config"
 # REASON  : Ensure full data integrity, support dynamic guest bandwidth/quota defaults, and prevent database clutter via auto-purge policy.
 # IMPACT  : PortalConfigResponse schema, captive portal config.
 
+
 # [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
 # CHANGE  : Purged redundant branding and obsolete social login options from PortalConfigResponse schema
 # REASON  : User requested optimization and cleaning of unused captive portal configurations
@@ -1065,19 +1066,37 @@ class PortalConfigResponse(BaseModel):
     enable_voucher: bool = True
     enable_guest_access: bool = True
 
+    # Guest Policy Mode: "global" or "per_nas"
+    # global  -> all NAS use guest_radius_profile_id
+    # per_nas -> each NAS has its own guest_radius_profile_id (nas table)
+    guest_policy_mode: str = "global"
+
     # Guest access configuration
-    guest_profile_group: str = "Guest-VIP"
+    guest_profile_group: str = "Guest"  # legacy, kept for migration
     guest_password: str = "guest_politala_2026"  # noqa: S105
 
-    # Global Guest QoS and Quota Defaults
-    guest_bandwidth_limit_kbps: int | None = None
-    guest_upload_limit_kbps: int | None = None
-    guest_data_quota_mb: int | None = None
-    guest_time_quota_hours: int | None = None
+    # [GUEST POLICY] Global guest profile (used when guest_policy_mode='global').
+    # When set, ALL flat QoS/quota fields below are IGNORED.
+    # Profile provides: bandwidth, simultaneous_use, session_timeout, schedule,
+    # auto_disconnect_oldest, dynamic_bandwidth_split, mikrotik_group, etc.
+    guest_radius_profile_id: int | None = None
 
     # Guest Auto-Cleanup / Retention Policy
     enable_guest_cleanup: bool = True
     guest_retention_days: int = 7
+
+    def get_effective_guest_profile_id(
+        self,
+        nas_guest_profile_id: int | None = None,
+    ) -> int | None:
+        """Resolve effective guest profile ID based on mode.
+
+        If per_nas and nas_guest_profile_id is provided, use it.
+        Otherwise fall back to global guest_radius_profile_id.
+        """
+        if self.guest_policy_mode == "per_nas" and nas_guest_profile_id is not None:
+            return nas_guest_profile_id
+        return self.guest_radius_profile_id
 
 
 async def _load_portal_config() -> PortalConfigResponse:
@@ -1110,18 +1129,20 @@ async def get_portal_config(
 async def update_portal_config_patch(
     current_user: CurrentUserDep,
     data: dict[str, Any],
+    session: SessionDep,
 ) -> dict[str, Any]:
     """Update captive portal configuration via PATCH."""
-    return await update_portal_config(current_user, data)
+    return await update_portal_config(current_user, data, session)
 
 
 @router.put("/portal/config", summary="Update Portal Configuration")
 async def update_portal_config_put(
     current_user: CurrentUserDep,
     data: dict[str, Any],
+    session: SessionDep,
 ) -> dict[str, Any]:
     """Update captive portal configuration via PUT."""
-    return await update_portal_config(current_user, data)
+    return await update_portal_config(current_user, data, session)
 
 
 # [2026-05-20] randyhartonosetiawan23@mhs.politala.ac.id
@@ -1132,16 +1153,158 @@ async def update_portal_config_put(
 async def update_portal_config(
     current_user: CurrentUserDep,
     data: dict[str, Any],
+    session: SessionDep,
 ) -> dict[str, Any]:
     """Update captive portal configuration."""
     if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin required")
+
+    # [GUEST POLICY] Validate guest_radius_profile_id if provided
+    if (
+        "guest_radius_profile_id" in data
+        and data["guest_radius_profile_id"] is not None
+    ):
+        from sqlmodel import select as sqlmodel_select
+
+        from app.domains.radius.models.radius_models import RadiusProfile
+
+        profile_id = data["guest_radius_profile_id"]
+        profile_stmt = sqlmodel_select(RadiusProfile).where(
+            RadiusProfile.id == profile_id,
+            RadiusProfile.is_active.is_(True),
+        )
+        profile_result = await session.execute(profile_stmt)
+        guest_profile = profile_result.scalar_one_or_none()
+
+        if not guest_profile:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                f"RadiusProfile with id {profile_id} not found or inactive",
+            )
+
+    # [GUEST POLICY] Validate guest_policy_mode if provided
+    if "guest_policy_mode" in data:
+        mode = data["guest_policy_mode"]
+        if mode not in ("global", "per_nas"):
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                f"guest_policy_mode must be 'global' or 'per_nas', got '{mode}'",
+            )
 
     current = (await _load_portal_config()).model_dump()
     current.update(data)
     updated = PortalConfigResponse(**current)
     await _save_portal_config(updated)
     return StandardJSONResponse(content=updated.model_dump())
+
+
+# [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Restrict guest policy inventory endpoints to network administrators.
+# REASON  : Profile limits and NAS assignments expose operational authorization policy.
+# IMPACT  : Viewer, auditor, and helpdesk roles receive HTTP 403 for policy inventory.
+# REF     : GUEST-POLICY-RBAC-2026-07-27
+
+
+def _require_guest_policy_admin(current_user: Any) -> None:
+    if current_user.admin_role not in (AdminRole.SUPER_ADMIN, AdminRole.NET_OPS):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Network administrator required")
+
+
+# [GUEST POLICY] Endpoint to get available profiles for guest configuration.
+# Returns profiles with their full inherited policy for guest assignment.
+@router.get(
+    "/portal/guest-profiles",
+    summary="Get Available Guest Profiles",
+    dependencies=[Depends(FeatureGuard("hotspot"))],
+)
+async def get_guest_profiles(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> StandardJSONResponse:
+    """Get active RadiusProfiles available for guest assignment.
+    Returns profiles with their full policy details (QoS, session, schedule).
+    """
+    _require_guest_policy_admin(current_user)
+
+    from app.domains.radius.models.radius_models import RadiusProfile
+
+    stmt = (
+        select(RadiusProfile)
+        .where(
+            RadiusProfile.is_active.is_(True),
+        )
+        .order_by(RadiusProfile.name)
+    )
+    result = await session.execute(stmt)
+    profiles = result.scalars().all()
+
+    profile_list = []
+    for p in profiles:
+        # Resolve bandwidth info from linked profile
+        bandwidth_info = None
+        if p.bandwidth_profile_id and p.bandwidth_profile:
+            bw = p.bandwidth_profile
+            bandwidth_info = {
+                "id": bw.id,
+                "name": bw.name,
+                "upload_limit_bps": bw.upload_limit,
+                "download_limit_bps": bw.download_limit,
+                "mikrotik_rate_limit": bw.get_mikrotik_rate_limit_string(),
+            }
+
+        profile_list.append(
+            {
+                "id": p.id,
+                "name": p.name,
+                "description": p.description,
+                "tracking_mode": p.tracking_mode.value if p.tracking_mode else None,
+                "simultaneous_use": p.simultaneous_use,
+                "session_timeout": p.session_timeout,
+                "auto_disconnect_oldest": p.auto_disconnect_oldest,
+                "dynamic_bandwidth_split": p.dynamic_bandwidth_split,
+                "schedule_days": p.schedule_days,
+                "schedule_start_time": p.schedule_start_time,
+                "schedule_end_time": p.schedule_end_time,
+                "mikrotik_group": p.mikrotik_group,
+                "mikrotik_address_list": p.mikrotik_address_list,
+                "bandwidth_profile": bandwidth_info,
+            },
+        )
+
+    return StandardJSONResponse(content=profile_list)
+
+
+# [GUEST POLICY] Endpoint to get guest NAS policies (per-NAS matrix).
+@router.get(
+    "/portal/guest-nas-policies",
+    summary="Get Guest Policies for All NAS",
+    dependencies=[Depends(FeatureGuard("hotspot"))],
+)
+async def get_guest_nas_policies(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+) -> StandardJSONResponse:
+    """Get guest access policies for all active NAS devices.
+    Used by Guest Settings UI to show per-NAS profile matrix.
+    """
+    _require_guest_policy_admin(current_user)
+
+    from app.domains.radius.services.guest_access_service import guest_access_service
+
+    config = await _load_portal_config()
+    policies = await guest_access_service.get_all_nas_guest_policies(
+        session,
+        guest_policy_mode=config.guest_policy_mode,
+        global_profile_id=config.guest_radius_profile_id,
+    )
+
+    return StandardJSONResponse(
+        content={
+            "guest_policy_mode": config.guest_policy_mode,
+            "global_profile_id": config.guest_radius_profile_id,
+            "nas_policies": policies,
+        },
+    )
 
 
 # ==============================================================================
@@ -1184,13 +1347,10 @@ async def get_hotspot_stats(
 
     # 4. Throughput (Aggregated from Timescale Hourly View)
     # We take the latest hourly bucket to estimate current throughput.
-    stmt_throughput = (
-        select(
-            func.sum(AnalyticsHourlyUsage.total_download),
-            func.sum(AnalyticsHourlyUsage.total_upload),
-        )
-        .where(AnalyticsHourlyUsage.bucket >= now - timedelta(hours=1))
-    )
+    stmt_throughput = select(
+        func.sum(AnalyticsHourlyUsage.total_download),
+        func.sum(AnalyticsHourlyUsage.total_upload),
+    ).where(AnalyticsHourlyUsage.bucket >= now - timedelta(hours=1))
     tp_res = await session.execute(stmt_throughput)
     bytes_down, bytes_up = tp_res.one()
 

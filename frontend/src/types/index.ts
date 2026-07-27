@@ -106,13 +106,20 @@ export interface RadiusProfile {
     mikrotik_address_list: string | null;
     mikrotik_group: string | null;
     bandwidth_profile_id: number | null;
+    bandwidth_profile: {
+        id: number;
+        name: string;
+        upload_limit_bps: number;
+        download_limit_bps: number;
+        mikrotik_rate_limit: string;
+    } | null;
     attributes: RadiusAttribute[];
     created_at: string;
     updated_at: string | null;
     created_by: string | null;
 }
 
-export type RadiusProfileCreate = Omit<RadiusProfile, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
+export type RadiusProfileCreate = Omit<RadiusProfile, 'id' | 'created_at' | 'updated_at' | 'created_by' | 'bandwidth_profile'>;
 export type RadiusProfileUpdate = Partial<RadiusProfileCreate>;
 
 // NAS Types
@@ -277,7 +284,7 @@ export interface Nas {
     tags: string[];
     aliases: string[];
     extra_data: Record<string, unknown>;
-    
+
     // [OPERATIONAL IDENTITY]
     vendor: string | null;
     model: string | null;
@@ -291,7 +298,10 @@ export interface Nas {
     rack_position: number | null;
     rack_face: string | null;
     secret: string; // Will be masked '********' from API
-    
+
+    // [GUEST POLICY] Per-NAS guest profile assignment
+    guest_radius_profile_id: number | null;
+
     // [2026-05-16] Antigravity
     // CHANGE  : Synced Nas type with backend NasRead schema — added missing telemetry fields
     // REASON  : cpu_temperature, storage_size_bytes, zabbix_status, interfaces were absent causing
@@ -378,7 +388,7 @@ export interface Nas {
 // REASON  : Ensures the newly added status fields are correctly excluded from NasCreate payload validation to satisfy strict TypeScript builds.
 // IMPACT  : NasCreate frontend type, page forms
 // REF     : none
-export interface NasCreate extends Omit<Nas, 
+export interface NasCreate extends Omit<Nas,
     'id' | 'created_at' | 'created_by' | 'secret' |
     'is_online' | 'cpu_percent' | 'memory_percent' | 'storage_percent' | 'uptime_seconds' | 'uptime_human' |
     'active_sessions' | 'traffic_in_bps' | 'traffic_out_bps' | 'last_seen' |
@@ -387,9 +397,10 @@ export interface NasCreate extends Omit<Nas,
     'mac_address' | 'site_name' | 'rack_name' | 'has_secret' |
     'cpu_temperature' | 'storage_size_bytes' | 'zabbix_status' | 'interfaces' |
     'is_snmp_active' | 'is_radius_active' | 'last_radius_seen' | 'snmp_poll_latency_ms' |
-    'overall_freshness_state' | 'freshness_policy_version'
+    'overall_freshness_state' | 'freshness_policy_version' | 'guest_radius_profile_id'
 > {
     secret: string;
+    guest_radius_profile_id?: number | null;
 }
 
 export type NasUpdate = Partial<NasCreate>;
@@ -709,15 +720,14 @@ export interface MacBinding {
 }
 
 export interface PortalConfig {
-    id: number;
-    name: string;
-    welcome_message: string;
-    logo_url?: string;
-    background_url?: string;
-    terms_url?: string;
-    social_login_enabled: boolean;
-    voucher_login_enabled: boolean;
-    session_timeout_hours?: number;
+    enable_voucher: boolean;
+    enable_guest_access: boolean;
+    guest_policy_mode: 'global' | 'per_nas';
+    guest_profile_group: string;
+    guest_password: string;
+    guest_radius_profile_id: number | null;
+    enable_guest_cleanup: boolean;
+    guest_retention_days: number;
 }
 
 export interface HotspotIdentity {

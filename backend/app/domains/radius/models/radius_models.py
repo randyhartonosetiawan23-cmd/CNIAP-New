@@ -602,7 +602,9 @@ class RadAcct(SQLModel, table=True):
         ),
         Index("ix_radacct_unique_session", "acctuniqueid", unique=True),
         UniqueConstraint(
-            "acctuniqueid", "acctstarttime", name="uq_radacct_session_time",
+            "acctuniqueid",
+            "acctstarttime",
+            name="uq_radacct_session_time",
         ),
         # [PERF] MAC address lookups (device tracking, spoofing detection)
         Index("ix_radacct_callingstationid", "callingstationid"),
@@ -772,7 +774,9 @@ class RadNasReload(SQLModel, table=True):
     nasipaddress: str = Field(sa_column=Column(Text, primary_key=True))
     reloadtime: datetime = Field(
         sa_column=Column(
-            DateTime(timezone=True), nullable=False, server_default=text("now()"),
+            DateTime(timezone=True),
+            nullable=False,
+            server_default=text("now()"),
         ),
     )
 
@@ -845,7 +849,8 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
     # [RUST INTEGRATION] SNMP Configuration
     # Rust Engine SNMP Poller will use these credentials.
     community: str | None = Field(
-        max_length=255, nullable=True,
+        max_length=255,
+        nullable=True,
         description="SNMP Community String",
     )
     snmp_version: SnmpVersion = Field(
@@ -860,14 +865,19 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
 
     # [NEW] SNMPv3 Extended Security Parameters
     snmp_security_name: str | None = Field(default=None, max_length=64)
-    snmp_auth_protocol: str | None = Field(default=None, max_length=20)  # MD5, SHA1, SHA256
+    snmp_auth_protocol: str | None = Field(
+        default=None,
+        max_length=20,
+    )  # MD5, SHA1, SHA256
     snmp_auth_password: str | None = Field(
-        max_length=255, nullable=True,
+        max_length=255,
+        nullable=True,
         description="SNMPv3 Authentication Password (Plaintext)",
     )
     snmp_priv_protocol: str | None = Field(default=None, max_length=20)  # DES, AES
     snmp_priv_password: str | None = Field(
-        max_length=255, nullable=True,
+        max_length=255,
+        nullable=True,
         description="SNMPv3 Privacy Password (Plaintext)",
     )
 
@@ -921,13 +931,19 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
         description="Hardware Vendor (e.g. MikroTik, Cisco)",
     )
     model: str | None = Field(
-        default=None, max_length=64, description="Hardware Model (e.g. CCR2004-16G-2S+)",
+        default=None,
+        max_length=64,
+        description="Hardware Model (e.g. CCR2004-16G-2S+)",
     )
     firmware_version: str | None = Field(
-        default=None, max_length=32, description="OS/Firmware Version",
+        default=None,
+        max_length=32,
+        description="OS/Firmware Version",
     )
     management_mac: str | None = Field(
-        default=None, max_length=17, description="Management Interface MAC Address",
+        default=None,
+        max_length=17,
+        description="Management Interface MAC Address",
     )
     # ==========================================================================
     # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
@@ -942,7 +958,9 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
     # REF         : TELEMETRY-NORMALIZATION-GOAL3
     # ==========================================================================
     serial_number: str | None = Field(
-        default=None, max_length=64, description="Hardware Serial Number",
+        default=None,
+        max_length=64,
+        description="Hardware Serial Number",
     )
 
     # [INTERFACE LAYER]
@@ -984,6 +1002,29 @@ class Nas(SQLModel, VersionedModelMixin, table=True):
     rack_position: int | None = Field(default=None, nullable=True)
     rack_face: str | None = Field(default="front", max_length=10)
 
+    # [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Add an optional guest RadiusProfile relationship to NAS inventory records.
+    # REASON  : Per-NAS guest policy must resolve through a durable foreign key.
+    # IMPACT  : NAS persistence model and guest policy reads.
+    # REF     : GUEST-POLICY-PER-NAS-2026-07-27
+    # Per-NAS guest profile assignment.
+    # When guest_policy_mode='per_nas', this determines which RadiusProfile
+    # governs guest access on this NAS. When NULL, falls back to global default.
+    guest_radius_profile_id: int | None = Field(
+        default=None,
+        foreign_key="radius_profiles.id",
+        nullable=True,
+        index=True,
+        description="Guest RadiusProfile FK (per-NAS mode). NULL = use global default.",
+    )
+
+    # [GUEST POLICY] Relationship to assigned guest profile
+    guest_profile: RadiusProfile | None = Relationship(
+        sa_relationship_kwargs={
+            "lazy": "selectin",
+            "foreign_keys": "[Nas.guest_radius_profile_id]",
+        },
+    )
 
     # Relasi
     # [SQLALCHEMY 2.x FIX] Gunakan Mapped[...] untuk forward reference pada relationship agar mapper tidak gagal saat inisialisasi.

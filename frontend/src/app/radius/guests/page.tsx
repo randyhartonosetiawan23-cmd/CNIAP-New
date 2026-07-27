@@ -6,6 +6,12 @@
 // IMPACT : Guest Accounts view page, routing
 // REF : none
 
+// [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Derive manual guest defaults from the selected RadiusProfile contract.
+// REASON  : Removed flat quota fields no longer exist in the authoritative portal configuration.
+// IMPACT  : Guest creation defaults and strict TypeScript compatibility.
+// REF     : GUEST-POLICY-PER-NAS-2026-07-27
+
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useRouter } from '@/lib/next-compat';
 
@@ -15,28 +21,28 @@ import { UserObservabilityGrid } from '@/components/features/radius/users/UserOb
 import { UserFilterPanel } from '@/components/features/radius/users/UserFilterPanel';
 import { UserConfigModal } from '@/components/features/radius/users/UserConfigModal';
 
-import { 
- DEFAULT_USER_FILTERS, 
- type UserFilters 
+import {
+ DEFAULT_USER_FILTERS,
+ type UserFilters
 } from '@/components/features/radius/users/user-management.types';
 
 import { extractCollection, apiFetch, apiPut } from '@/lib/api-client';
 import { readStoredJson, writeStoredJson } from '@/lib/storage';
+import { getGuestProfiles } from '@/services/hotspot-api';
 
-import { 
- getRadiusUsers, 
- createRadiusUser, 
- updateRadiusUser, 
- deleteRadiusUser, 
- getRadiusProfiles,
+import {
+ getRadiusUsers,
+ createRadiusUser,
+ updateRadiusUser,
+ deleteRadiusUser,
  disconnectUserSessions,
  getActiveSessions,
  getFailedLogins,
  getNetworkUsageTrends,
  exportRadiusUsersXlsx
 } from '@/services/radius-api';
-import type { 
- RadiusUser, 
+import type {
+ RadiusUser,
  RadiusUserUpdatePayload as RadiusUserUpdate,
  RadiusUserCreatePayload,
  RadiusProfile,
@@ -48,9 +54,9 @@ import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { useWebSocket, type WSEvent } from '@/hooks/useWebSocket';
 import { cn } from '@/lib/utils';
-import { 
- Add as Plus, 
- Renew as Refresh, 
+import {
+ Add as Plus,
+ Renew as Refresh,
  DocumentExport as Export,
  Mobile as IconMobile,
  SettingsAdjust,
@@ -110,8 +116,8 @@ function GuestControlHeader({
  <div className="flex items-center gap-1.5">
  <div className={cn(
  "w-1 h-1 rounded-full transition-all duration-500",
- isApiHealthy 
- ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-heartbeat" 
+ isApiHealthy
+ ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-heartbeat"
  : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
  )} />
  <span className="text-[9px] text-zinc-400 font-semibold tracking-tight">
@@ -129,7 +135,7 @@ function GuestControlHeader({
 
  {/* Right: Utility Actions */}
  <div className="flex items-center gap-1.5 shrink-0">
- <button 
+ <button
  onClick={onRefresh}
  className="h-8 w-8 sm:w-auto sm:px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center justify-center gap-1.5 text-[11px] font-medium rounded"
  title="Refresh"
@@ -143,7 +149,7 @@ function GuestControlHeader({
  value={refreshCadence}
  onValueChange={(val) => onRefreshCadenceChange?.(val as '30' | '45' | '60')}
  >
- <SelectTrigger 
+ <SelectTrigger
  className="h-8 w-auto min-w-[70px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold px-2 rounded focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer justify-between gap-1.5"
  title="Sync cadence"
  >
@@ -157,7 +163,7 @@ function GuestControlHeader({
  </Select>
  </div>
 
- <button 
+ <button
  onClick={onExport}
  className="hidden sm:flex h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all items-center gap-1.5 text-[11px] font-medium rounded"
  title="Export vault"
@@ -167,7 +173,7 @@ function GuestControlHeader({
  </button>
 
  {onOpenSettings && (
- <button 
+ <button
  onClick={onOpenSettings}
  className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center justify-center gap-1.5 text-[11px] font-medium rounded"
  title="Configure Auto-Registration Settings"
@@ -177,7 +183,7 @@ function GuestControlHeader({
  </button>
  )}
 
- <button 
+ <button
  onClick={onAddUser}
  className="h-8 px-2.5 md:px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
  >
@@ -202,12 +208,10 @@ import { Button } from '@/components/ui/Button';
 interface PortalConfig {
  enable_voucher: boolean;
  enable_guest_access: boolean;
+ guest_policy_mode: 'global' | 'per_nas';
  guest_profile_group: string;
  guest_password: string;
- guest_bandwidth_limit_kbps: number | null;
- guest_upload_limit_kbps: number | null;
- guest_data_quota_mb: number | null;
- guest_time_quota_hours: number | null;
+ guest_radius_profile_id: number | null;
  enable_guest_cleanup: boolean;
  guest_retention_days: number;
 }
@@ -289,11 +293,11 @@ function GuestConfigModalContent({
  };
 
  return (
- <div className="flex flex-col w-full h-[400px]">
+ <div className="flex flex-col w-full h-[500px]">
  <DialogTitle className="sr-only">
- Guest Auto-Registration Settings
+ Guest Access Settings
  </DialogTitle>
- 
+
  {/* WinBox Title Bar */}
  <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-800/50 select-none shrink-0">
  <div className="flex items-center gap-2">
@@ -301,7 +305,7 @@ function GuestConfigModalContent({
  <SettingsAdjust size={12} />
  </div>
  <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
- Guest Auto-Registration Settings
+ Guest Access Settings
  </span>
  </div>
  <div className="flex items-center gap-1">
@@ -342,23 +346,7 @@ function GuestConfigModalContent({
 
  {config.enable_guest_access && (
  <div className="grid grid-cols-2 gap-6 pt-2">
- <IndustrialField 
- label="Default profile group"
- tooltip="Select from established RADIUS profiles to apply to guests automatically."
- >
- <select
- value={config.guest_profile_group}
- onChange={e => handleChange('guest_profile_group', e.target.value)}
- className="flex h-9 w-full rounded border border-zinc-800 bg-zinc-900 px-3 py-1 text-[11px] font-bold text-zinc-200 shadow-sm focus:ring-1 focus:ring-zinc-700 outline-none"
- >
- <option value="" disabled>-- Select profile group --</option>
- {profiles.map(p => (
- <option key={p.id} value={p.name}>{p.name}</option>
- ))}
- </select>
- </IndustrialField>
-
- <IndustrialField 
+ <IndustrialField
  label="Default password"
  tooltip="Default password shared by auto-registered guest accounts."
  >
@@ -377,70 +365,104 @@ function GuestConfigModalContent({
 
  {config.enable_guest_access && (
  <>
- {/* Bandwidth & Limits Section */}
+ {/* Guest Policy Mode Section */}
+ <div className="pt-6 border-t border-zinc-900 space-y-4">
+ <div className="flex items-center gap-3">
+ <Settings size={14} className="text-blue-500" />
+ <span className="text-[10px] font-black tracking-wider text-blue-400">Guest Policy Mode</span>
+ </div>
+
+ <div className="flex items-center gap-6 py-2">
+ <label className="flex items-center gap-2 cursor-pointer select-none">
+ <input
+ type="radio"
+ name="guest_policy_mode"
+ value="global"
+ checked={config.guest_policy_mode === 'global'}
+ onChange={() => handleChange('guest_policy_mode', 'global')}
+ className="w-3 h-3 text-blue-500 bg-zinc-900 border-zinc-700 focus:ring-blue-500"
+ />
+ <span className="text-[11px] font-bold text-zinc-300">Global</span>
+ </label>
+ <label className="flex items-center gap-2 cursor-pointer select-none">
+ <input
+ type="radio"
+ name="guest_policy_mode"
+ value="per_nas"
+ checked={config.guest_policy_mode === 'per_nas'}
+ onChange={() => handleChange('guest_policy_mode', 'per_nas')}
+ className="w-3 h-3 text-blue-500 bg-zinc-900 border-zinc-700 focus:ring-blue-500"
+ />
+ <span className="text-[11px] font-bold text-zinc-300">Per NAS</span>
+ </label>
+ </div>
+
+ <div className="text-[9px] text-zinc-500 leading-relaxed">
+ {config.guest_policy_mode === 'global'
+ ? 'All NAS devices use the same guest profile. Set the default profile below.'
+ : 'Each NAS can have its own guest profile. Assignments are currently managed through the NAS API.'}
+ </div>
+ </div>
+
+ {/* Profile Selector Section */}
  <div className="pt-6 border-t border-zinc-900 space-y-4">
  <div className="flex items-center gap-3">
  <MeterAlt size={14} className="text-emerald-500" />
- <span className="text-[10px] font-black tracking-wider text-emerald-300">Bandwidth & limits</span>
+ <span className="text-[10px] font-black tracking-wider text-emerald-300">
+ {config.guest_policy_mode === 'global' ? 'Global Guest Profile' : 'Default Fallback Profile'}
+ </span>
  </div>
 
- <div className="grid grid-cols-2 gap-6">
- <IndustrialField 
- label="Download limit (Kbps)"
- tooltip="Maximum download speed limit in Kilobits per second. Leave empty for unlimited."
+ <IndustrialField
+ label="RadiusProfile"
+ tooltip="Select the profile that governs guest access. All bandwidth, session, and schedule settings are inherited from this profile."
  >
- <Input
- type="number"
- min={0}
- placeholder="Unlimited"
- value={config.guest_bandwidth_limit_kbps ?? ''}
- onChange={e => handleChange('guest_bandwidth_limit_kbps', e.target.value ? parseInt(e.target.value) : null)}
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
- />
+ <select
+ value={config.guest_radius_profile_id ?? ''}
+ onChange={e => handleChange('guest_radius_profile_id', e.target.value ? parseInt(e.target.value) : null)}
+ className="flex h-9 w-full rounded border border-zinc-800 bg-zinc-900 px-3 py-1 text-[11px] font-bold text-zinc-200 shadow-sm focus:ring-1 focus:ring-zinc-700 outline-none"
+ >
+ <option value="">-- No profile selected --</option>
+ {profiles.map(p => (
+ <option key={p.id} value={p.id}>{p.name}{p.description ? ` - ${p.description}` : ''}</option>
+ ))}
+ </select>
  </IndustrialField>
 
- <IndustrialField 
- label="Upload limit (Kbps)"
- tooltip="Maximum upload speed limit in Kilobits per second. Leave empty for unlimited."
- >
- <Input
- type="number"
- min={0}
- placeholder="Unlimited"
- value={config.guest_upload_limit_kbps ?? ''}
- onChange={e => handleChange('guest_upload_limit_kbps', e.target.value ? parseInt(e.target.value) : null)}
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
- />
- </IndustrialField>
-
- <IndustrialField 
- label="Data quota (MB)"
- tooltip="Maximum allowed data transfer in Megabytes. Leave empty for unlimited."
- >
- <Input
- type="number"
- min={0}
- placeholder="Unlimited"
- value={config.guest_data_quota_mb ?? ''}
- onChange={e => handleChange('guest_data_quota_mb', e.target.value ? parseInt(e.target.value) : null)}
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
- />
- </IndustrialField>
-
- <IndustrialField 
- label="Time quota (Hours)"
- tooltip="Maximum allowed connection time duration in Hours. Leave empty for unlimited."
- >
- <Input
- type="number"
- min={0}
- placeholder="Unlimited"
- value={config.guest_time_quota_hours ?? ''}
- onChange={e => handleChange('guest_time_quota_hours', e.target.value ? parseInt(e.target.value) : null)}
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
- />
- </IndustrialField>
+ {/* Effective Policy Preview */}
+ {config.guest_radius_profile_id && (() => {
+ const selectedProfile = profiles.find(p => p.id === config.guest_radius_profile_id);
+ if (!selectedProfile) return null;
+ return (
+ <div className="bg-zinc-900/50 rounded border border-zinc-800 p-3 space-y-2">
+ <div className="text-[9px] font-bold text-zinc-400 tracking-wider">EFFECTIVE POLICY</div>
+ <div className="grid grid-cols-2 gap-2 text-[10px]">
+ <div className="flex justify-between">
+ <span className="text-zinc-500">Profile:</span>
+ <span className="text-zinc-200 font-bold">{selectedProfile.name}</span>
  </div>
+ <div className="flex justify-between">
+ <span className="text-zinc-500">Bandwidth:</span>
+ <span className="text-zinc-200 font-bold">
+ {selectedProfile.bandwidth_profile
+ ? `${(selectedProfile.bandwidth_profile.upload_limit_bps / 1000).toFixed(0)}M / ${(selectedProfile.bandwidth_profile.download_limit_bps / 1000).toFixed(0)}M`
+ : 'Inherited'}
+ </span>
+ </div>
+ <div className="flex justify-between">
+ <span className="text-zinc-500">Simultaneous Use:</span>
+ <span className="text-zinc-200 font-bold">{selectedProfile.simultaneous_use ?? 'Unlimited'}</span>
+ </div>
+ <div className="flex justify-between">
+ <span className="text-zinc-500">Session Timeout:</span>
+ <span className="text-zinc-200 font-bold">
+ {selectedProfile.session_timeout ? `${Math.floor(selectedProfile.session_timeout / 3600)}h` : 'Unlimited'}
+ </span>
+ </div>
+ </div>
+ </div>
+ );
+ })()}
  </div>
 
  {/* Maintenance & Purge Section */}
@@ -471,7 +493,7 @@ function GuestConfigModalContent({
 
  {config.enable_guest_cleanup && (
  <div className="grid grid-cols-2 gap-6 pt-2">
- <IndustrialField 
+ <IndustrialField
  label="Guest retention period (Days)"
  tooltip="Number of days to keep inactive guest accounts before they are permanently deleted."
  >
@@ -535,7 +557,7 @@ export default function RadiusGuestsPage() {
  const [editingUser, setEditingUser] = useState<RadiusUser | null>(null);
  const [isSubmitting, setIsSubmitting] = useState(false);
  const [selectedUsers, setSelectedUsers] = useState<RadiusUser[]>([]);
- 
+
  // [STATE] Operational Management
  const [filters, setFilters] = useState<UserFilters>(() => readStoredJson(FILTER_STORAGE_KEY, DEFAULT_USER_FILTERS));
  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
@@ -553,7 +575,7 @@ export default function RadiusGuestsPage() {
 
  const { showSuccess, showError } = useToast();
  const { confirmDelete } = useConfirmAction();
- 
+
  // Storage Synchronization
  useEffect(() => { writeStoredJson(FILTER_STORAGE_KEY, filters); }, [filters]);
 
@@ -570,7 +592,7 @@ export default function RadiusGuestsPage() {
  // REF : none
  const [usersSettled, profilesSettled, sessionsSettled, failedSettled, configSettled] = await Promise.allSettled([
  getRadiusUsers({ limit: 10000 }),
- getRadiusProfiles(),
+ getGuestProfiles(),
  getActiveSessions({ limit: 500 }),
  getFailedLogins(100),
  apiFetch<PortalConfig>('/hotspot/portal/config')
@@ -625,16 +647,16 @@ export default function RadiusGuestsPage() {
  const fetchTrendData = useCallback(async () => {
  try {
  const startDate = new Date(Date.now() - 15 * 60 * 60 * 1000).toISOString();
- const trends = await getNetworkUsageTrends({ 
- granularity: 'hour', 
+ const trends = await getNetworkUsageTrends({
+ granularity: 'hour',
  limit: 15,
  start_date: startDate
  });
- 
+
  if (trends && trends.length > 0) {
  const rawSessions = trends.map(t => t.sessions || 0);
  const paddedSessions = [...Array(Math.max(0, 15 - rawSessions.length)).fill(0), ...rawSessions].slice(-15);
- 
+
  // Scale trend down proportionally for guest simulation
  const guestPaddedSessions = paddedSessions.map(s => Math.floor(s * 0.25));
  const simulatedAuth = guestPaddedSessions.map(s => s * 2 + Math.floor(Math.random() * 2));
@@ -675,11 +697,11 @@ export default function RadiusGuestsPage() {
  username?: string;
  }
  const sessionData = event.data as unknown as WSSessionData;
- const isStart = event.type === 'session.start' || 
+ const isStart = event.type === 'session.start' ||
  (event.type === 'SessionEvent' && sessionData?.event_type === 'start');
- const isEnd = event.type === 'session.end' || 
+ const isEnd = event.type === 'session.end' ||
  (event.type === 'SessionEvent' && (sessionData?.event_type === 'stop' || sessionData?.event_type === 'end'));
- 
+
  if (isStart || isEnd) {
  const payload = event.data as unknown as WSSessionData;
  const username = payload?.username;
@@ -752,7 +774,7 @@ export default function RadiusGuestsPage() {
  `Purging guest identities will immediately drop active sessions.`
  );
  };
- 
+
  const handleQuickDisconnect = async (username: string) => {
  setIsRefreshing(true);
  try {
@@ -811,19 +833,18 @@ export default function RadiusGuestsPage() {
  };
 
  const openCreate = () => {
- // Pre-populate with default guest settings
+ // Pre-populate from the configured RadiusProfile; flat portal quotas are deprecated.
+ const selectedProfile = profiles.find(
+ profile => profile.id === portalConfig?.guest_radius_profile_id,
+ );
  const defaultGuest: Partial<RadiusUser> & { password?: string } = {
  username: 'guest_',
  password: portalConfig?.guest_password || 'guest_politala_2026',
- groups: portalConfig?.guest_profile_group ? [portalConfig.guest_profile_group] : ['Guest-VIP'],
+ groups: selectedProfile ? [selectedProfile.name] : [],
  full_name: 'Guest Device',
  department: 'Guest Network',
  is_active: true,
  custom_attributes: [],
- bandwidth_limit_kbps: portalConfig?.guest_bandwidth_limit_kbps ?? null,
- upload_limit_kbps: portalConfig?.guest_upload_limit_kbps ?? null,
- data_quota_mb: portalConfig?.guest_data_quota_mb ?? null,
- time_quota_hours: portalConfig?.guest_time_quota_hours ?? null,
  };
  setEditingUser(defaultGuest as RadiusUser);
  setIsModalOpen(true);
@@ -836,7 +857,7 @@ export default function RadiusGuestsPage() {
 
  const filteredUsers = useMemo(() => {
  return users.filter(u => {
- if (filters.query && !u.username.toLowerCase().includes(filters.query.toLowerCase()) && 
+ if (filters.query && !u.username.toLowerCase().includes(filters.query.toLowerCase()) &&
  !(u.full_name || '').toLowerCase().includes(filters.query.toLowerCase()) &&
  !(u.comment || '').toLowerCase().includes(filters.query.toLowerCase())) {
  return false;
@@ -858,7 +879,7 @@ export default function RadiusGuestsPage() {
  const total = users.length;
  const active = users.filter(u => u.is_active).length;
  const onlineCount = users.reduce((acc, u) => acc + (u.active_sessions || 0), 0);
- 
+
  return {
  total,
  active,
@@ -882,7 +903,7 @@ export default function RadiusGuestsPage() {
 
  return (
  <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">
- <GuestControlHeader 
+ <GuestControlHeader
  onAddUser={openCreate}
  onRefresh={() => {
  void fetchData({ silent: true });
@@ -898,7 +919,7 @@ export default function RadiusGuestsPage() {
  } finally {
  setIsRefreshing(false);
  }
- }} 
+ }}
  onOpenSettings={() => setIsSettingsOpen(true)}
  isApiHealthy={isApiHealthy}
  lastSyncTime={lastSyncTime}
@@ -907,7 +928,7 @@ export default function RadiusGuestsPage() {
  onRefreshCadenceChange={setRefreshCadence}
  />
 
- <UserFilterPanel 
+ <UserFilterPanel
  isOpen={isFilterPanelOpen}
  onClose={() => setIsFilterPanelOpen(false)}
  filters={filters}
@@ -919,14 +940,14 @@ export default function RadiusGuestsPage() {
  <div className="flex flex-col min-h-full">
  {/* 1. Observability Grid */}
  <section className="bg-zinc-950 border-b border-zinc-800/50">
- <UserObservabilityGrid 
+ <UserObservabilityGrid
  stats={stats}
  telemetryTrend={telemetryTrend}
  authChange={calcChange(telemetryTrend.auth).toFixed(1)}
  activeChange={calcChange(telemetryTrend.active).toFixed(1)}
  />
  </section>
- 
+
  {/* 2. Main Workspace */}
  <div className="flex-1 flex flex-col">
  <div className="flex flex-col bg-zinc-950">
@@ -993,7 +1014,7 @@ export default function RadiusGuestsPage() {
  </main>
 
  {/* Overlays */}
- <UserConfigModal 
+ <UserConfigModal
  isOpen={isModalOpen}
  onClose={() => setIsModalOpen(false)}
  editingUser={editingUser}
@@ -1006,7 +1027,7 @@ export default function RadiusGuestsPage() {
  <Dialog open={isSettingsOpen} onOpenChange={(open) => !open && setIsSettingsOpen(false)}>
  <DialogContent className="max-w-xl bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
  {portalConfig && (
- <GuestConfigModalContent 
+ <GuestConfigModalContent
  portalConfig={portalConfig}
  profiles={profiles}
  onClose={() => setIsSettingsOpen(false)}

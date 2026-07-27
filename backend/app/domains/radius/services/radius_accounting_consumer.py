@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 from datetime import UTC, datetime
 from typing import Any
@@ -41,6 +42,28 @@ class RadiusAccountingConsumer:
         "end\n"
         "return cur\n"
     )
+
+    @staticmethod
+    def _policy_dedup_key(
+        username: str,
+        routing_key: str,
+        payload: dict[str, Any],
+    ) -> str:
+        """Build a session-scoped, privacy-preserving policy idempotency key."""
+        session_identity = (
+            payload.get("acct_unique_id")
+            or payload.get("Acct-Unique-Session-Id")
+            or payload.get("acct_session_id")
+            or payload.get("Acct-Session-Id")
+            or payload.get("framed_ip_address")
+            or payload.get("Framed-IP-Address")
+            or payload.get("nas_ip")
+            or payload.get("NAS-IP-Address")
+            or "unknown-session"
+        )
+        material = f"{username}\0{routing_key}\0{session_identity}".encode()
+        digest = hashlib.sha256(material).hexdigest()
+        return f"cniap:accounting:dedup:{digest}"
 
     def __init__(self) -> None:
         self.url = settings.rabbitmq_url
@@ -119,10 +142,10 @@ class RadiusAccountingConsumer:
                 break
             except Exception as e:
                 logger.exception(
-                    "radius_accounting_consumer.connection_error", error=str(e),
+                    "radius_accounting_consumer.connection_error",
+                    error=str(e),
                 )
                 await asyncio.sleep(5)
-
 
     def _message_task_done(self, task: asyncio.Task[Any]) -> None:
         self._message_tasks.discard(task)
@@ -131,7 +154,7 @@ class RadiusAccountingConsumer:
         exc = task.exception()
         if exc:
             logger.error(
-                 "radius_accounting_consumer.process_task_failed",
+                "radius_accounting_consumer.process_task_failed",
                 error=str(exc),
             )
 
@@ -173,14 +196,27 @@ class RadiusAccountingConsumer:
             or payload.get("NAS-IP-Address")
             or payload.get("nasipaddress")
         )
+
+        logger.debug(
+            "radius_accounting_consumer.event_received",
+            routing_key=routing_key,
+            username=username,
+            nas_ip=nas_ip,
+        )
+
         if nas_ip:
             await self._update_nas_session_count(nas_ip, routing_key, payload)
 
         if routing_key in ("accounting.start", "accounting.stop", "accounting.interim"):
-            dedup_key = f"cniap:accounting:dedup:{username}:{routing_key}"
+            dedup_key = self._policy_dedup_key(username, routing_key, payload)
             if cache.redis:
                 already_seen = await cache.redis.get(dedup_key)
                 if already_seen:
+                    logger.debug(
+                        "radius_accounting_consumer.dedup_skip",
+                        username=username,
+                        routing_key=routing_key,
+                    )
                     return
                 await cache.redis.set(dedup_key, "1", ex=_POLICY_DEDUP_TTL)
             await self._evaluate_smart_policies(username, routing_key, payload)
@@ -202,7 +238,7 @@ class RadiusAccountingConsumer:
 
             try:
                 nas_id = int(json.loads(raw_id))
-            except (ValueError, TypeError, json.JSONDecodeError):
+            except ValueError, TypeError, json.JSONDecodeError:
                 nas_id = int(raw_id)
 
             redis_key = f"cniap:nas:{{{nas_id}}}:radius"
@@ -241,7 +277,10 @@ class RadiusAccountingConsumer:
                 await cache.redis.hincrby(redis_key, "active_sessions", 1)
             elif routing_key == "accounting.stop":
                 await cache.redis.eval(
-                    self._LUA_CLAMP_DECR, 2, redis_key, "active_sessions"
+                    self._LUA_CLAMP_DECR,
+                    2,
+                    redis_key,
+                    "active_sessions",
                 )
 
             await cache.redis.hset(redis_key, "last_seen", now_iso)
@@ -266,7 +305,10 @@ class RadiusAccountingConsumer:
             )
 
     async def _evaluate_smart_policies(
-        self, username: str, routing_key: str, payload: dict[str, Any],
+        self,
+        username: str,
+        routing_key: str,
+        payload: dict[str, Any],
     ) -> None:
         try:
             from app.domains.policy.models.policy import PolicyScope
@@ -301,15 +343,199 @@ class RadiusAccountingConsumer:
 
                 if decision.get("actions"):
                     await quota_service._execute_actions(
-                        session, username, decision["actions"], context=context,
+                        session,
+                        username,
+                        decision["actions"],
+                        context=context,
                     )
                     await session.commit()
+
+            # ── Unconditional CoA rate-limit enforcement on accounting.start ──
+            # [2026-07-23] CNIAP
+            # CHANGE  : Send Mikrotik-Rate-Limit via CoA for ALL users on
+            #           accounting.start, regardless of dynamic_bandwidth_split.
+            # REASON  : Guest profiles have dynamic_bandwidth_split=false,
+            #           so the bandwidth_limit_dynamic policy never fires,
+            #           and MikroTik never creates a queue. This unconditional
+            #           path ensures every user gets a rate-limit queue at
+            #           session start time.
+            # IMPACT  : CoA sent on accounting.start for all users.
+            # REF     : GUEST-QUEUE-FIX-UNCONDITIONAL-COA
+            if routing_key == "accounting.start":
+                await self._send_initial_rate_limit_coa(username, payload)
 
         except Exception as e:
             logger.exception(
                 "radius_accounting_consumer.policy_eval_failed",
                 username=username,
                 error=str(e),
+            )
+
+    async def _send_initial_rate_limit_coa(
+        self,
+        username: str,
+        payload: dict[str, Any],
+    ) -> None:
+        """Send CoA with Mikrotik-Rate-Limit on accounting.start for ALL users.
+
+        Resolves the user's group → radgroupreply CNIAP-MikroTik-Rate-Limit,
+        then sends the raw value (e.g. "60M/60M") directly as a Mikrotik
+        vendor-specific attribute via CoA, ensuring MikroTik creates the
+        queue/rate-limit regardless of dynamic_bandwidth_split.
+        """
+        try:
+            import uuid
+
+            from pydantic import SecretStr
+            from sqlalchemy import text
+
+            from app.domains.radius.services.nas_service import nas_service
+            from app.domains.radius.services.radius_coa_service import (
+                radius_coa_service,
+            )
+
+            nas_ip = payload.get("nas_ip") or payload.get("NAS-IP-Address")
+            if not nas_ip:
+                return
+
+            async with get_async_session() as session:
+                # 1. Get user's group from radusergroup
+                group_result = await session.execute(
+                    text(
+                        "SELECT groupname FROM radusergroup "
+                        "WHERE username = :username ORDER BY priority LIMIT 1",
+                    ),
+                    {"username": username},
+                )
+                group_row = group_result.first()
+                if not group_row:
+                    logger.info(
+                        "rate_limit_coa.no_group",
+                        username=username,
+                    )
+                    return
+                groupname = group_row[0]
+
+                # 2. Get CNIAP-MikroTik-Rate-Limit from radgroupreply
+                #    Value format is "60M/60M" or "61440k/61440k" — send
+                #    the raw string directly to MikroTik via CoA.
+                rate_result = await session.execute(
+                    text(
+                        "SELECT value FROM radgroupreply "
+                        "WHERE groupname = :groupname "
+                        "AND attribute = 'CNIAP-MikroTik-Rate-Limit' LIMIT 1",
+                    ),
+                    {"groupname": groupname},
+                )
+                rate_row = rate_result.first()
+                if not rate_row:
+                    logger.info(
+                        "rate_limit_coa.no_rate_attr",
+                        username=username,
+                        groupname=groupname,
+                    )
+                    return
+
+                rate_limit_raw = rate_row[0]
+
+                # 3. Resolve NAS secret
+                nas = await nas_service.get_by_any_ip(session, nas_ip)
+                if not nas or not nas.secret:
+                    logger.warning(
+                        "rate_limit_coa.nas_not_found",
+                        username=username,
+                        nas_ip=nas_ip,
+                    )
+                    return
+
+                acct_session_id = (
+                    payload.get("acct_session_id")
+                    or payload.get("Acct-Session-Id")
+                    or ""
+                )
+                framed_ip = payload.get("framed_ip_address") or payload.get(
+                    "Framed-IP-Address",
+                )
+
+                logger.info(
+                    "rate_limit_coa.sending",
+                    username=username,
+                    groupname=groupname,
+                    nas_ip=nas_ip,
+                    rate_limit=rate_limit_raw,
+                )
+
+                # 4. Build raw vendor-specific attribute:
+                #    Mikrotik-Rate-Limit = Vendor 14988, Type 8
+                #    Send the EXACT string from radgroupreply (e.g. "60M/60M")
+                #    to avoid any k/M conversion issues.
+                raw_attrs: list[dict[str, Any]] = [
+                    {
+                        "id": 1,  # User-Name
+                        "value": username,
+                        "data_type": "string",
+                    },
+                    {
+                        "id": 26,  # Vendor-Specific
+                        "vendor_id": 14988,  # MikroTik
+                        "vendor_type": 8,  # Mikrotik-Rate-Limit
+                        "value": rate_limit_raw,
+                        "data_type": "string",
+                    },
+                ]
+                if acct_session_id:
+                    raw_attrs.append(
+                        {
+                            "id": 44,  # Acct-Session-Id
+                            "value": acct_session_id,
+                            "data_type": "string",
+                        },
+                    )
+                if framed_ip:
+                    f_ip = framed_ip.split("/")[0] if "/" in framed_ip else framed_ip
+                    raw_attrs.append(
+                        {
+                            "id": 8,  # Framed-IP-Address
+                            "value": f_ip,
+                            "data_type": "ip",
+                        },
+                    )
+
+                task_id = str(uuid.uuid4())
+                ok = await radius_coa_service.send_coa_request_async(
+                    nas_ip=nas_ip,
+                    secret=SecretStr(nas.secret),
+                    task_id=task_id,
+                    vendor_strategy="mikrotik",
+                    attributes=raw_attrs,
+                    username=username,
+                    session=session,
+                    request_type="rate_limit_init",
+                    nas_port=3799,
+                    acct_session_id=acct_session_id,
+                    framed_ip=framed_ip,
+                )
+
+                if ok:
+                    logger.info(
+                        "rate_limit_coa.sent_ok",
+                        username=username,
+                        nas_ip=nas_ip,
+                        rate_limit=rate_limit_raw,
+                        task_id=task_id,
+                    )
+                else:
+                    logger.warning(
+                        "rate_limit_coa.sent_failed",
+                        username=username,
+                        nas_ip=nas_ip,
+                        rate_limit=rate_limit_raw,
+                    )
+
+        except Exception:
+            logger.exception(
+                "rate_limit_coa.error",
+                username=username,
             )
 
 

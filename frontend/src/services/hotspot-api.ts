@@ -1,27 +1,27 @@
 /**
  * [ENTERPRISE] Hotspot API Service - CNIAP
- * 
+ *
  * Client for hotspot portal, vouchers, and MAC management.
  */
 
 import { apiFetch } from "@/lib/api-client";
-import type { 
-    Voucher, 
-    VoucherBatch, 
-    MacBinding, 
-    PortalConfig, 
-    HotspotIdentity, 
-    HotspotDevice 
+import type {
+    Voucher,
+    VoucherBatch,
+    MacBinding,
+    PortalConfig,
+    HotspotIdentity,
+    HotspotDevice
 } from "@/types";
 
 // ─── Re-exports ─────────────────────────────────────────────────────────────
-export type { 
-    Voucher, 
-    VoucherBatch, 
-    MacBinding, 
-    PortalConfig, 
-    HotspotIdentity, 
-    HotspotDevice 
+export type {
+    Voucher,
+    VoucherBatch,
+    MacBinding,
+    PortalConfig,
+    HotspotIdentity,
+    HotspotDevice
 };
 
 export interface RouterOSReconcileResult {
@@ -91,6 +91,56 @@ export async function updatePortalConfig(data: Partial<PortalConfig>) {
         method: "PATCH",
         body: JSON.stringify(data),
     });
+}
+
+// Guest Profiles (available RadiusProfiles for guest assignment)
+export async function getGuestProfiles() {
+    return apiFetch<Array<{
+        id: number;
+        name: string;
+        description: string | null;
+        tracking_mode: string | null;
+        simultaneous_use: number | null;
+        session_timeout: number | null;
+        auto_disconnect_oldest: boolean;
+        dynamic_bandwidth_split: boolean;
+        schedule_days: string[] | null;
+        schedule_start_time: string | null;
+        schedule_end_time: string | null;
+        mikrotik_group: string | null;
+        mikrotik_address_list: string | null;
+        bandwidth_profile: {
+            id: number;
+            name: string;
+            upload_limit_bps: number;
+            download_limit_bps: number;
+            mikrotik_rate_limit: string;
+        } | null;
+    }>>("/hotspot/portal/guest-profiles");
+}
+
+// Guest NAS Policies (per-NAS profile matrix)
+export async function getGuestNasPolicies() {
+    return apiFetch<{
+        guest_policy_mode: 'global' | 'per_nas';
+        global_profile_id: number | null;
+        nas_policies: Array<{
+            nas_id: number;
+            nasname: string;
+            shortname: string | null;
+            description: string | null;
+            assigned_profile_id: number | null;
+            effective_policy: {
+                profile_id: number | null;
+                profile_name: string | null;
+                source: string;
+                is_active: boolean;
+                warning: string | null;
+                effective_group: string | null;
+                is_configured: boolean;
+            };
+        }>;
+    }>("/hotspot/portal/guest-nas-policies");
 }
 
 // Stats

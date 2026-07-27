@@ -97,6 +97,7 @@ def get_real_client_ip(request: Request) -> str:
     # 3. Fallback: direct connection
     return request.client.host if request.client else "127.0.0.1"
 
+
 async def is_ip_in_allowed_ranges(client_ip: str) -> bool:
     """Async: verify if client IP is in the configured allowed network ranges.
 
@@ -110,7 +111,7 @@ async def is_ip_in_allowed_ranges(client_ip: str) -> bool:
     _always_allow = [
         ipaddress.ip_network("127.0.0.0/8"),
         ipaddress.ip_network("172.16.0.0/12"),  # Docker default bridge range
-        ipaddress.ip_network("20.0.0.0/8"),      # [FIX] Observed hotspot gateway range
+        ipaddress.ip_network("20.0.0.0/8"),  # [FIX] Observed hotspot gateway range
     ]
 
     try:
@@ -129,7 +130,9 @@ async def is_ip_in_allowed_ranges(client_ip: str) -> bool:
 
         async with AsyncSessionLocal() as _db_session:
             db_value: str | None = await settings_service.get_value(
-                _db_session, "portal_allowed_networks", default=None
+                _db_session,
+                "portal_allowed_networks",
+                default=None,
             )
         if db_value:
             # 0.0.0.0/0 means unrestricted — short-circuit
@@ -358,8 +361,6 @@ async def portal_logout(
     return {"status": "success", "message": "Logout recorded"}
 
 
-
-
 @router.get(
     "/user/check",
     summary="Check User Onboarding Status",
@@ -432,7 +433,6 @@ Your session data (MAC, IP, duration, bytes) will be logged for audit purposes.
         "version": "1.0",
         "last_updated": "2024-12-15",
     }
-
 
 
 # =============================================================================
@@ -532,8 +532,7 @@ async def password_reset_confirm(
     data: PasswordResetConfirm,
     session: SessionDep,
 ) -> PasswordResetResponse:
-    """Reset password using token.
-    """
+    """Reset password using token."""
     from app.domains.hotspot.models.hotspot_models import HotspotPasswordResetToken
     from app.domains.radius.services.radius_service import RadiusService
 
@@ -622,6 +621,7 @@ async def portal_password_change(
             from fastapi import status
 
             from app.core.responses import StandardJSONResponse
+
             return StandardJSONResponse(
                 status_code=status.HTTP_403_FORBIDDEN,
                 content={
@@ -661,7 +661,10 @@ async def portal_password_change(
                 data.current_password,
                 radcheck.op or ":=",
             ):
-                logger.warning("portal.change.invalid_old_pass username=%s", data.username)
+                logger.warning(
+                    "portal.change.invalid_old_pass username=%s",
+                    data.username,
+                )
                 return PasswordChangeResponse(
                     status=AuthStatus.FAILED,
                     message="Password lama tidak sesuai.",
@@ -694,7 +697,11 @@ async def portal_password_change(
                 from app.domains.radius.services.radius_coa_service import (
                     radius_coa_service,
                 )
-                disconnected_count = await radius_coa_service.disconnect_user(session, data.username)
+
+                disconnected_count = await radius_coa_service.disconnect_user(
+                    session,
+                    data.username,
+                )
                 if disconnected_count > 0:
                     logger.info(
                         "portal.change.coa_disconnect_sent",
@@ -720,7 +727,6 @@ async def portal_password_change(
                 status=AuthStatus.FAILED,
                 message=f"Gagal mengganti password: {e!s}",
             )
-
 
 
 @router.get(
@@ -796,6 +802,7 @@ async def guest_register_mac(
         )
 
     from app.domains.hotspot.router import _load_portal_config
+
     portal_config = await _load_portal_config()
 
     if not portal_config.enable_guest_access:
@@ -808,8 +815,64 @@ async def guest_register_mac(
 
     username = f"guest_{mac_clean}"
     password = portal_config.guest_password
-    guest_group = portal_config.guest_profile_group
     client_ip = request.client.host if request.client else (data.ip or "unknown")
+
+    # [GUEST POLICY] Resolve guest profile via GuestAccessService.
+    # Precedence: per-NAS assignment -> global default -> fail-closed.
+    from app.domains.radius.services.guest_access_service import guest_access_service
+
+    # Find NAS by IP if nas_id provided (authoritative source of NAS identity)
+    nas_db_id: int | None = None
+    if data.nas_id:
+        from app.domains.radius.models.radius_models import Nas as NasModel
+
+        nas_stmt = select(NasModel).where(
+            NasModel.nasname == data.nas_id,
+            NasModel.is_deleted.is_(False),
+        )
+        nas_result = await session.execute(nas_stmt)
+        nas_obj = nas_result.scalar_one_or_none()
+        if nas_obj:
+            nas_db_id = nas_obj.id
+
+    guest_policy = await guest_access_service.resolve_guest_profile(
+        session,
+        guest_policy_mode=portal_config.guest_policy_mode,
+        global_profile_id=portal_config.guest_radius_profile_id,
+        nas_id=nas_db_id,
+    )
+
+    if not guest_policy.is_configured:
+        logger.warning(
+            "portal.guest.no_valid_profile",
+            mac=data.mac,
+            nas_id=data.nas_id,
+            mode=portal_config.guest_policy_mode,
+            warning=guest_policy.warning,
+        )
+        return GuestMACRegisterResponse(
+            status="error",
+            message="Akses tamu belum dikonfigurasi oleh administrator",
+            username="",
+            password="",
+        )
+
+    # Use profile name as RADIUS group (same mechanism as ordinary users)
+    # [2026-07-23] FIX: Bandwidth is group-level via radgroupreply.CNIAP-MikroTik-Rate-Limit.
+    # Do NOT write per-user radreply.Mikrotik-Rate-Limit — it causes DUPLICATE attributes
+    # in Access-Accept when post-auth converts CNIAP -> Mikrotik, making MikroTik ignore the limit.
+    guest_group = guest_policy.effective_group
+    guest_data_mb: int | None = None
+    guest_time_hours: int | None = None
+
+    logger.info(
+        "portal.guest.profile.resolved",
+        mac=data.mac,
+        profile_id=guest_policy.profile_id,
+        profile_name=guest_policy.profile_name,
+        source=guest_policy.source,
+        group=guest_group,
+    )
 
     from app.domains.radius.schemas.radius_user import RadiusUserCreate
     from app.domains.radius.services.radius_service import RadiusService
@@ -824,16 +887,15 @@ async def guest_register_mac(
         #           existing guests must be synchronized on registration to prevent auth mismatch.
         # IMPACT  : guest_register_mac - updates existing guest user in database.
         # REF     : none
-        from app.domains.radius.schemas.radius_user import RadiusUserUpdate
         from pydantic import SecretStr
+
+        from app.domains.radius.schemas.radius_user import RadiusUserUpdate
 
         update_data = RadiusUserUpdate(
             password=SecretStr(password),
             groups=[guest_group],
-            bandwidth_limit_kbps=portal_config.guest_bandwidth_limit_kbps,
-            upload_limit_kbps=portal_config.guest_upload_limit_kbps,
-            data_quota_mb=portal_config.guest_data_quota_mb,
-            time_quota_hours=portal_config.guest_time_quota_hours,
+            data_quota_mb=guest_data_mb,
+            time_quota_hours=guest_time_hours,
             is_active=True,
         )
         await radius_service.update_user(
@@ -869,10 +931,8 @@ async def guest_register_mac(
             password=password,
             groups=[guest_group],
             custom_attributes=[],
-            bandwidth_limit_kbps=portal_config.guest_bandwidth_limit_kbps,
-            upload_limit_kbps=portal_config.guest_upload_limit_kbps,
-            data_quota_mb=portal_config.guest_data_quota_mb,
-            time_quota_hours=portal_config.guest_time_quota_hours,
+            data_quota_mb=guest_data_mb,
+            time_quota_hours=guest_time_hours,
         )
         await radius_service.create_user(
             session,
@@ -906,4 +966,3 @@ async def guest_register_mac(
             username="",
             password="",
         )
-

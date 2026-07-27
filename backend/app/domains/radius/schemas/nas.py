@@ -188,6 +188,16 @@ class NasBase(BaseModel):
     serial_number: str | None = Field(default=None, max_length=64)
     interface_info: dict[str, Any] = Field(default_factory=dict)
 
+    # [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Expose nullable per-NAS guest RadiusProfile assignment in NAS write/read contracts.
+    # REASON  : Guest policy resolution requires the API contract to match the additive NAS column.
+    # IMPACT  : NAS create, read, and partial-update payloads.
+    # REF     : GUEST-POLICY-PER-NAS-2026-07-27
+    guest_radius_profile_id: int | None = Field(
+        default=None,
+        description="Guest RadiusProfile FK (per-NAS mode). NULL = use global default.",
+    )
+
     # -------------------------------------------------------------------------
     # [HARDENING] Failsafe Validators for DB Interoperability
     # -------------------------------------------------------------------------
@@ -489,6 +499,12 @@ class NasUpdate(BaseModel):
     room_id: int | None = None
     rack_position: int | None = Field(default=None, ge=1, le=48)
     rack_face: str | None = Field(default=None, min_length=1, max_length=10)
+
+    # [GUEST POLICY] Per-NAS guest profile assignment
+    guest_radius_profile_id: int | None = Field(
+        default=None,
+        description="Guest RadiusProfile FK (per-NAS mode). NULL = use global default.",
+    )
 
     @field_validator("secret", "snmp_auth_password", "snmp_priv_password", mode="before")
     @classmethod
