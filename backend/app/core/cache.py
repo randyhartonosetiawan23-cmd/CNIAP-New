@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 import redis.asyncio as redis
 from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import RedisError
+from redis.exceptions import ResponseError
 from structlog import get_logger
 
 from app.core.config import settings
@@ -165,6 +166,11 @@ class Cache:
         CHANGE  : Added db_index routing to GET operations.
         REASON  : Enable cross-DB lookups (e.g., TaskIQ results on DB 1).
         IMPACT  : Core caching and messaging layers.
+
+        [2026-07-27] FIX: Auto-fallback to HGETALL on WRONGTYPE.
+        Rust engine writes some keys as hashes (flow, radius) while callers
+        expect scalar GET. On ResponseError (WRONGTYPE), transparently read
+        the hash and return it as a dict.
         """
         target_redis = await self._get_target_redis(db_index)
         if not target_redis:
@@ -174,6 +180,22 @@ class Cache:
             val = await target_redis.get(key)
             if val:
                 return json.loads(val)  # type: ignore[return-value]
+        except ResponseError:
+            # WRONGTYPE — key is a hash, not a scalar. Fall back to HGETALL.
+            try:
+                hval = await target_redis.hgetall(key)
+                if hval:
+                    # hgetall returns dict[bytes, bytes] — decode to str values.
+                    # Don't JSON-decode individual hash fields: Rust writes raw
+                    # strings like "105217" or timestamps, not JSON-encoded values.
+                    return {
+                        k.decode() if isinstance(k, bytes) else k: (
+                            v.decode() if isinstance(v, bytes) else v
+                        )
+                        for k, v in hval.items()
+                    }
+            except (RedisError, json.JSONDecodeError) as e:
+                logger.exception("cache.get.hgetall_fallback_failed", key=key, db=db_index, error=str(e))
         except (RedisError, json.JSONDecodeError) as e:
             logger.exception("cache.get.failed", key=key, db=db_index, error=str(e))
         finally:

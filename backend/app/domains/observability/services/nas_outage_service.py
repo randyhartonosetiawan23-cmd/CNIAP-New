@@ -209,6 +209,7 @@ class TransitionDetector:
         Returns a list of detected transitions (usually 0 or 1).
         """
         channel_key = REDIS_CHANNEL_PATTERN.format(nas_id=nas_id, signal=signal)
+
         raw_data = await cache.get(channel_key, db_index=0)
 
         raw_dict: dict[str, Any] | None = None
