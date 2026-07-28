@@ -640,8 +640,7 @@ class RadAcct(SQLModel, table=True):
     nasportid: str | None = Field(sa_column=Column(Text, nullable=True))
     nasporttype: str | None = Field(sa_column=Column(Text, nullable=True))
 
-    acctstarttime: datetime | None = Field(
-        default=None,
+    acctstarttime: datetime = Field(
         sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
     )
     acctupdatetime: datetime | None = Field(

@@ -159,12 +159,13 @@ impl Config {
 
             // Database
             database_url: env::var("DATABASE_URL").unwrap_or_else(|_| {
-                let user = env::var("POSTGRES_USER").unwrap_or_else(|_| "campus_nms".to_string());
+                let user = env::var("POSTGRES_USER").unwrap_or_else(|_| "cniap".to_string());
                 let pass =
-                    resolve_secret("POSTGRES_PASSWORD").unwrap_or_else(|| "campus_nms".to_string());
+                    resolve_secret("POSTGRES_PASSWORD")
+                    .expect("FATAL: POSTGRES_PASSWORD must be set via env or Docker secret");
                 let host = env::var("POSTGRES_SERVER").unwrap_or_else(|_| "db".to_string());
                 let port = env::var("POSTGRES_PORT").unwrap_or_else(|_| "5432".to_string());
-                let db_name = env::var("POSTGRES_DB").unwrap_or_else(|_| "campus_nms".to_string());
+                let db_name = env::var("POSTGRES_DB").unwrap_or_else(|_| "db_cniap".to_string());
                 format!("postgres://{}:{}@{}:{}/{}", user, pass, host, port, db_name)
             }),
 

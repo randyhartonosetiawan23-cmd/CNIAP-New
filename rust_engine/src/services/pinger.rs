@@ -246,7 +246,7 @@ async fn ping_single_target(
         )
         .bind(target.id)
         .bind(is_online)
-        .bind(latency_ms.map(|value| value as f32))
+        .bind(latency_ms.map(|value| value as f64))
         .execute(pool)
         .await;
         let elapsed = started.elapsed();

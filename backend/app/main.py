@@ -506,7 +506,13 @@ app.add_exception_handler(Exception, global_exception_handler)
 
 
 # [SECURITY] CORS Origins - In development, allow common local IPs
-allowed_origins = settings.BACKEND_CORS_ORIGINS or ["*"]
+# [SECURITY] Never default to wildcard ??? require explicit origins
+allowed_origins = settings.BACKEND_CORS_ORIGINS
+if not allowed_origins:
+    if settings.is_dev:
+        allowed_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    else:
+        raise ValueError("BACKEND_CORS_ORIGINS must not be empty in production!")
 if settings.is_dev and "*" not in allowed_origins:
     # Add common development origins
     dev_origins = [

@@ -210,7 +210,7 @@ async def get_current_user_ws(
         return None
 
     try:
-        payload = decode_token(token)
+        payload = decode_token(token, verify_type="access")
         user_id: str | None = payload.get("sub")
         if user_id is None:
             logger.warning("websocket.auth_invalid_payload", payload=payload)

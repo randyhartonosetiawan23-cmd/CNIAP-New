@@ -466,7 +466,9 @@ async def nas_health_check_task() -> dict[str, Any]:
 
                     if ping_age_seconds is None or ping_age_seconds > ping_stale_after.total_seconds():
                         status_row.latency_ms = result.latency_ms
-                        status_row.updated_at = now_utc
+                        # NOTE: updated_at is NOT written here ??? Rust pinger is the
+                        # authoritative writer. Only last_seen is updated to avoid
+                        # conflating health-check writes with pinger writes.
 
                     # Update last_seen when device is online (primary fix for staleness)
                     if is_online:

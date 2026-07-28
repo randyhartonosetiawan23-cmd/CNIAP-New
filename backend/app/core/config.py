@@ -323,7 +323,7 @@ class Settings(BaseSettings):
     RABBITMQ_HOST: str
     RABBITMQ_PORT: int = 5672
     RABBITMQ_USER: str = "guest"
-    RABBITMQ_PASS: SecretStr = SecretStr("")
+    RABBITMQ_PASS: SecretStr = SecretStr("")  # enforced non-empty in production validator
     RABBITMQ_VHOST: str = "/"
     RABBITMQ_HEARTBEAT: int = 120
     """AMQP heartbeat interval (seconds). Default 120 = 6min timeout before drop.
@@ -1138,6 +1138,9 @@ class Settings(BaseSettings):
             # 7. [ZERO-TRUST] Generic CORS Check
             if "*" in self.BACKEND_CORS_ORIGINS:
                 msg = "Wildcard '*' origin in CORS is forbidden in production!"
+                raise ValueError(msg)
+            if not self.BACKEND_CORS_ORIGINS:
+                msg = "BACKEND_CORS_ORIGINS must not be empty in production!"
                 raise ValueError(msg)
 
             # 8. [SECURITY] RabbitMQ credential enforcement
