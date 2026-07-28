@@ -377,6 +377,15 @@ async def enforce_quotas_task() -> dict[str, Any]:
     schedule=[{"cron": "*/2 * * * *"}],  # Every 2 mins
 )
 async def nas_health_check_task() -> dict[str, Any]:
+    # [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Skip the legacy TaskIQ ICMP loop unless rollback is explicitly enabled.
+    # REASON  : Rust pinger exclusively owns ICMP reachability and device_status freshness.
+    # IMPACT  : Eliminates duplicate probes and conflicting DB status writes by default.
+    # REF     : CNIAP-0155
+    if not settings.LEGACY_NAS_PING_ENABLED:
+        logger.debug("maintenance.nas_health.skipped", reason="rust_pinger_owner")
+        return {"status": "skipped", "reason": "rust_pinger_owner"}
+
     # [2026-05-19] engineer@sistem.id
     # CHANGE  : Refactored nas_health_check_task to use nas_health_service and update DeviceStatus model.
     # REASON  : Legacy logic was calling ping via subprocess directly, writing to a non-existent column, and failing to update the status table.

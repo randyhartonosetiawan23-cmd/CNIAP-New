@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, s
 from pydantic import BaseModel
 
 from app.api import deps
+from app.core.config import settings
 from app.core.websocket import ws_manager
 
 logger = structlog.get_logger()
@@ -272,9 +273,22 @@ async def websocket_endpoint(
             logger.info("websocket.ticket_auth", user_id=user_id)
         else:
             logger.warning("websocket.invalid_ticket")
-    if user_id is None and token:
-        # Legacy JWT fallback (deprecated)
+    # ============================================================
+    # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Gate JWT query authentication behind an explicit disabled-by-default rollback flag.
+    # REASON      : URL query tokens leak through proxy logs, browser history, and diagnostics.
+    # RISK        : Legacy clients without ticket support are rejected with policy violation.
+    # MITIGATION  : Issue one-time tickets; temporary rollback uses WS_ALLOW_LEGACY_QUERY_TOKEN=true.
+    # TESTING     : Regression test covers rejection and existing tests cover explicit rollback mode.
+    # APPROVAL    : Pending repository review.
+    # REF         : CNIAP-0155
+    # ============================================================
+    if user_id is None and token and settings.WS_ALLOW_LEGACY_QUERY_TOKEN:
         user_id = await get_current_user_ws(websocket, token)
+    elif user_id is None and token:
+        logger.warning("websocket.legacy_query_token_rejected")
     if user_id is None:
         logger.warning("websocket.unauthorized_attempt", rooms=rooms)
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)

@@ -505,29 +505,19 @@ app.add_exception_handler(DomainError, domain_error_handler)  # type: ignore[arg
 app.add_exception_handler(Exception, global_exception_handler)
 
 
-# [SECURITY] CORS Origins - In development, allow common local IPs
-# [SECURITY] Never default to wildcard ??? require explicit origins
-allowed_origins = settings.BACKEND_CORS_ORIGINS
-if not allowed_origins:
-    if settings.is_dev:
-        allowed_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
-    else:
-        raise ValueError("BACKEND_CORS_ORIGINS must not be empty in production!")
-if settings.is_dev and "*" not in allowed_origins:
-    # Add common development origins
-    dev_origins = [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://0.0.0.0:3000",
-    ]
-    # Add common Docker/WSL network ranges
-    for ip_prefix in ["172.20.", "172.18.", "10.20.", "192.168."]:
-        for port in [3000, 8080]:
-            for i in range(1, 255):
-                # Only add a sample, not all 255
-                if i in [1, 95, 240, 229]:
-                    dev_origins.append(f"http://{ip_prefix}{i}:{port}")
-    allowed_origins = list(set(allowed_origins + dev_origins))
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Use validated explicit CORS origins without wildcard or generated subnet expansion.
+# REASON      : Broad implicit origins allowed unreviewed browser clients to call credentialed APIs.
+# RISK        : Development clients on non-localhost origins must be configured explicitly.
+# MITIGATION  : Add the exact trusted origin to BACKEND_CORS_ORIGINS.
+# TESTING     : Settings tests assert the bounded development fallback.
+# APPROVAL    : Pending repository review.
+# REF         : CNIAP-0155
+# ============================================================
+allowed_origins = settings.resolved_cors_origins
 
 # [SECURITY] 1. Headers Hardening (OWASP)
 app.add_middleware(SecurityHeadersMiddleware)

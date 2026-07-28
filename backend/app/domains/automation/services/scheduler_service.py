@@ -17,6 +17,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy import select
 from structlog import get_logger
 
+from app.core.config import settings
 from app.core.db import async_session_maker
 
 logger = get_logger("service.scheduler")
@@ -68,15 +69,20 @@ class SchedulerService:
             coalesce=True,
         )
 
-        # Job 2: NAS Health Check (every 2 minutes)
-        self.scheduler.add_job(
-            self._job_nas_health_check,
-            trigger=IntervalTrigger(minutes=2),
-            id="nas_health_check",
-            name="NAS Health Check",
-            max_instances=1,
-            coalesce=True,
-        )
+        # [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Register legacy NAS ping only behind an explicit rollback flag.
+        # REASON  : Rust pinger is the single ICMP owner in normal operation.
+        # IMPACT  : APScheduler no longer duplicates ICMP traffic by default.
+        # REF     : CNIAP-0155
+        if settings.LEGACY_NAS_PING_ENABLED:
+            self.scheduler.add_job(
+                self._job_nas_health_check,
+                trigger=IntervalTrigger(minutes=2),
+                id="nas_health_check",
+                name="NAS Health Check (Legacy Rollback)",
+                max_instances=1,
+                coalesce=True,
+            )
 
         # Job 3: Session Cleanup (daily at 02:00 UTC)
         self.scheduler.add_job(
@@ -132,6 +138,10 @@ class SchedulerService:
         - SNMP connectivity (optional)
         - Updates last_seen timestamp
         """
+        if not settings.LEGACY_NAS_PING_ENABLED:
+            logger.debug("scheduler.nas_health_check.skipped", reason="rust_pinger_owner")
+            return
+
         logger.info("scheduler.nas_health_check.start")
 
         try:

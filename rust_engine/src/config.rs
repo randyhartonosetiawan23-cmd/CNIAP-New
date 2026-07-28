@@ -290,13 +290,24 @@ impl Config {
 fn build_rabbitmq_url() -> String {
     let host = env::var("RABBITMQ_HOST").unwrap_or_else(|_| "rabbitmq".to_string());
     let port = env::var("RABBITMQ_PORT").unwrap_or_else(|_| "5672".to_string());
-    // Accept both RABBITMQ_USER and RABBITMQ_DEFAULT_USER (Docker RabbitMQ standard)
+    // ============================================================
+    // CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE      : Require explicit RabbitMQ credentials from env or Docker secrets.
+    // REASON      : guest defaults silently weakened authentication in misconfigured environments.
+    // RISK        : Rust startup now fails when broker credentials are absent.
+    // MITIGATION  : Configure RABBITMQ_USER and RABBITMQ_PASS(_FILE) before deployment.
+    // TESTING     : Cargo build and container health validation required.
+    // APPROVAL    : Pending repository review.
+    // REF         : CNIAP-0155
+    // ============================================================
     let user = env::var("RABBITMQ_USER")
         .or_else(|_| env::var("RABBITMQ_DEFAULT_USER"))
-        .unwrap_or_else(|_| "guest".to_string());
+        .expect("FATAL: RABBITMQ_USER or RABBITMQ_DEFAULT_USER must be set");
     let pass = resolve_secret("RABBITMQ_PASS")
         .or_else(|| resolve_secret("RABBITMQ_DEFAULT_PASS"))
-        .unwrap_or_else(|| "guest".to_string());
+        .expect("FATAL: RABBITMQ_PASS must be set via env or Docker secret");
 
     // [SSL/TLS] Support amqps scheme
     let use_ssl = env::var("RABBITMQ_USE_SSL")
@@ -341,8 +352,26 @@ impl Default for Config {
 mod tests {
     use super::*;
 
+    // [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Provide mandatory RabbitMQ env vars for Config::default() in tests.
+    // REASON  : RABBITMQ_USER and RABBITMQ_PASS are now required; tests that use
+    //           Config::default() panic without them.
+    // IMPACT  : Rust config unit tests only.
+    // REF     : CNIAP-0155
+    fn setup_test_env() {
+        // SAFETY: These are test-only env vars. Tests run single-threaded per binary
+        // by default; no parallel mutation risk within this test module.
+        #[allow(unused_unsafe)]
+        unsafe {
+            std::env::set_var("RABBITMQ_USER", "test_user");
+            std::env::set_var("RABBITMQ_PASS", "test_pass");
+            std::env::set_var("POSTGRES_PASSWORD", "test_db_pass");
+        }
+    }
+
     #[test]
     fn test_exporter_allowed() {
+        setup_test_env();
         let config = Config {
             allowed_exporters: vec!["192.168.1.1".to_string(), "10.0.0.1".to_string()],
             ..Default::default()
@@ -352,8 +381,14 @@ mod tests {
         assert!(!config.is_exporter_allowed("1.2.3.4"));
     }
 
+    // [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Set required RabbitMQ env vars before Config construction.
+    // REASON  : build_rabbitmq_url() now requires RABBITMQ_USER and RABBITMQ_PASS.
+    // IMPACT  : Rust config unit tests only.
+    // REF     : CNIAP-0155
     #[test]
     fn test_empty_allows_all() {
+        setup_test_env();
         let config = Config {
             allowed_exporters: vec![],
             ..Default::default()

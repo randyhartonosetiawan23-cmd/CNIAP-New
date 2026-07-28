@@ -58,6 +58,11 @@ async def test_job_nas_health_check(mock_session_maker, scheduler):
     mock_session = AsyncMock()
     mock_session_maker.return_value.__aenter__.return_value = mock_session
 
+    # Explicitly exercise the disabled-by-default rollback path.
+    from app.core.config import settings
+    previous = settings.LEGACY_NAS_PING_ENABLED
+    settings.LEGACY_NAS_PING_ENABLED = True
+
     # Mock NAS objects
     mock_nas1 = MagicMock()
     mock_nas1.nasname = "192.168.1.1"
@@ -81,6 +86,8 @@ async def test_job_nas_health_check(mock_session_maker, scheduler):
         assert mock_nas2.status == "offline"
 
         mock_session.commit.assert_awaited_once()
+
+    settings.LEGACY_NAS_PING_ENABLED = previous
 
 
 @pytest.mark.asyncio
@@ -138,3 +145,21 @@ async def test_ping_host(scheduler):
         # Mock exception
         mock_exec.side_effect = Exception("Ping failed")
         assert await scheduler._ping_host("1.1.1.1") is False
+
+# [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add regression coverage for Rust-exclusive ICMP ownership.
+# REASON  : APScheduler and TaskIQ duplicated Rust pings and could overwrite authoritative state.
+# IMPACT  : Legacy NAS health scheduler tests only.
+# REF     : CNIAP-0155
+
+
+@pytest.mark.asyncio
+async def test_legacy_nas_ping_is_disabled_by_default(scheduler):
+    with patch(
+        "app.domains.automation.services.scheduler_service.settings.LEGACY_NAS_PING_ENABLED",
+        False,
+        create=True,
+    ), patch.object(scheduler, "_ping_host", new=AsyncMock()) as mock_ping:
+        await scheduler._job_nas_health_check()
+
+    mock_ping.assert_not_awaited()

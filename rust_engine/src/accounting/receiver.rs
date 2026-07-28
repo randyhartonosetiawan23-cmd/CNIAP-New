@@ -24,21 +24,12 @@ pub struct RadiusAccountingRequest {
 pub struct AccountingState {
     // Maps session_id -> latest request
     pub buffer: DashMap<String, RadiusAccountingRequest>,
-    pub cache_client: Option<Arc<crate::cache::CacheClient>>,
 }
 
 impl AccountingState {
     pub fn new() -> Self {
         Self {
             buffer: DashMap::new(),
-            cache_client: None,
-        }
-    }
-
-    pub fn with_cache(cache_client: Arc<crate::cache::CacheClient>) -> Self {
-        Self {
-            buffer: DashMap::new(),
-            cache_client: Some(cache_client),
         }
     }
 }
@@ -77,69 +68,11 @@ pub async fn accounting_api(
         .buffer
         .insert(payload.session_id.clone(), payload.clone());
 
-    // [REAL-TIME TELEMETRY] Update active sessions in Redis
-    if let Some(ref cache) = state.cache_client {
-        let nas_ip = payload.nas_ip.clone();
-        let status_type = payload.status_type.clone();
-        let cache_clone = cache.clone();
-
-        tokio::spawn(async move {
-            // [2026-05-31] Codex
-            // CHANGE  : Move RADIUS counters to a dedicated namespaced hash and retain lookup fallback.
-            // REASON  : HINCRBY against the shared SNMP JSON key produced WRONGTYPE errors and allowed
-            //           accounting activity to overwrite SNMP freshness semantics.
-            // IMPACT  : Rust accounting Redis writes and NAS active-session telemetry.
-            // REF     : NAS-REDIS-CHANNEL-OWNERSHIP
-            let lookup_keys = [
-                format!("cniap:nas:lookup:ip:{}", nas_ip),
-                format!("nas:lookup:ip:{}", nas_ip),
-            ];
-            let mut nas_id = None;
-            for lookup_key in lookup_keys {
-                if let Ok(Some(value)) = cache_clone.get::<String>(&lookup_key).await {
-                    nas_id = Some(value);
-                    break;
-                }
-                if let Ok(Some(value)) = cache_clone.get::<i32>(&lookup_key).await {
-                    nas_id = Some(value.to_string());
-                    break;
-                }
-            }
-
-            let Some(nas_id) = nas_id else {
-                log::debug!("[accounting] No NAS ID found for IP: {}", nas_ip);
-                return;
-            };
-            let state_key = format!("cniap:nas:{}:radius", nas_id);
-            let delta = match status_type.to_lowercase().as_str() {
-                "start" => 1,
-                "stop" | "accounting-off" => -1,
-                _ => 0,
-            };
-
-            if delta != 0 {
-                if let Err(e) = cache_clone
-                    .hincrby(&state_key, "active_sessions", delta)
-                    .await
-                {
-                    log::warn!(
-                        "[accounting] Failed to update session count for nas_id={}: {}",
-                        nas_id,
-                        e
-                    );
-                }
-            }
-
-            let now = chrono::Utc::now().to_rfc3339();
-            if let Err(e) = cache_clone.hset(&state_key, "last_seen", &now).await {
-                log::warn!(
-                    "[accounting] Failed to update RADIUS freshness for nas_id={}: {}",
-                    nas_id,
-                    e
-                );
-            }
-        });
-    }
+    // [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Stop mutating the backend-owned cniap:nas:<id>:radius aggregate.
+    // REASON  : Rust and Backend processed the same accounting signal and double-counted sessions.
+    // IMPACT  : Rust still buffers durable accounting; Go->RabbitMQ->Backend owns the NAS projection.
+    // REF     : CNIAP-0155
 
     // Return 200 OK — FreeRADIUS rlm_rest with force_to='plain' will store the body
     // in reply:REST-HTTP-Body and return 'ok/updated' for any 2xx response.

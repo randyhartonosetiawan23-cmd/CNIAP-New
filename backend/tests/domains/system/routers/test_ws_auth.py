@@ -27,6 +27,11 @@ def client(monkeypatch):
     monkeypatch.setattr("app.core.config.settings.TRUSTED_HOSTS", ["*"])
     monkeypatch.setattr("app.core.config.settings.SECURITY_HEADERS_ENABLED", False)
     monkeypatch.setattr("app.core.config.settings.ENVIRONMENT", "testing")
+    monkeypatch.setattr(
+        "app.core.config.settings.WS_ALLOW_LEGACY_QUERY_TOKEN",
+        True,
+        raising=False,
+    )
 
     from app.core.cache import cache
     monkeypatch.setattr(cache, "get", AsyncMock(return_value=None))
@@ -474,6 +479,11 @@ def ticket_client(monkeypatch):
     monkeypatch.setattr("app.core.config.settings.TRUSTED_HOSTS", ["*"])
     monkeypatch.setattr("app.core.config.settings.SECURITY_HEADERS_ENABLED", False)
     monkeypatch.setattr("app.core.config.settings.ENVIRONMENT", "testing")
+    monkeypatch.setattr(
+        "app.core.config.settings.WS_ALLOW_LEGACY_QUERY_TOKEN",
+        True,
+        raising=False,
+    )
 
     # Use in-memory cache so ticket issue → validate round-trip works
     inmem = _InMemoryRedis()
@@ -590,3 +600,24 @@ class TestWebSocketTicketAuth:
         ticket = resp.json()["data"]["ticket"]
 
         assert f"ws_ticket:{ticket}" in stored, "Ticket not stored in Redis"
+
+# [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add regression coverage for secure-by-default WebSocket ticket authentication.
+# REASON  : JWT query parameters leak through URLs and must only be available behind an explicit rollback flag.
+# IMPACT  : WebSocket authentication tests only.
+# REF     : CNIAP-0155
+
+
+def test_query_token_rejected_when_legacy_auth_disabled(client, monkeypatch):
+    from starlette.websockets import WebSocketDisconnect
+
+    monkeypatch.setattr(
+        "app.core.config.settings.WS_ALLOW_LEGACY_QUERY_TOKEN",
+        False,
+        raising=False,
+    )
+    token = _make_token("legacy_query_user")
+
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect(f"/api/v1/ws?token={token}") as websocket:
+            websocket.receive_json()

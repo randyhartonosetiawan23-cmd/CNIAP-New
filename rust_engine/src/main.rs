@@ -500,9 +500,7 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     // ACCOUNTING RECEIVER & BATCH WRITER
     // ==================================================================
-    let accounting_state = if let Some(ref cache) = cache_client {
-        Arc::new(accounting::AccountingState::with_cache(cache.clone()))
-    } else { Arc::new(accounting::AccountingState::new()) };
+    let accounting_state = Arc::new(accounting::AccountingState::new());
     let accounting_data = web::Data::new(accounting_state.clone());
 
     match writer_db_pool.clone() {

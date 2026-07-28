@@ -241,7 +241,12 @@ class RadiusAccountingConsumer:
             except ValueError, TypeError, json.JSONDecodeError:
                 nas_id = int(raw_id)
 
-            redis_key = f"cniap:nas:{{{nas_id}}}:radius"
+            # [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE  : Write the canonical plain-ID NAS RADIUS projection key.
+            # REASON  : Brace keys split telemetry state and recreated stale keys after cleanup.
+            # IMPACT  : Redis NAS radius hash and frontend metric broadcasts.
+            # REF     : CNIAP-0155
+            redis_key = f"cniap:nas:{nas_id}:radius"
             now_iso = datetime.now(UTC).isoformat()
 
             publisher_count = payload.get("session_count")

@@ -16,6 +16,8 @@ def mock_env_vars():
         "POSTGRES_PASSWORD": "testpassword",
         "REDIS_HOST": "localhost",
         "RABBITMQ_HOST": "localhost",
+        "RABBITMQ_USER": "test_service",
+        "RABBITMQ_PASS": "test_rabbit_password",
         "FIRST_SUPERUSER_USERNAME": "admin",
         "FIRST_SUPERUSER_PASSWORD": "adminpassword",
         "FIRST_SUPERUSER_EMAIL": "admin@example.com",
@@ -82,7 +84,7 @@ def test_rabbitmq_url_computed(mock_env_vars):
         settings = Settings(_env_file=None)
         # Default RabbitMQ SSL is False
         assert str(settings.rabbitmq_url).startswith("amqp://")
-        assert "guest" in str(settings.rabbitmq_url)
+        assert "test_service" in str(settings.rabbitmq_url)
 
 
 def test_ssl_enabled_toggle(mock_env_vars):
@@ -148,8 +150,34 @@ def test_environment_properties(mock_env_vars):
     env_prod["POSTGRES_SSL_MODE"] = "require"
     env_prod["RABBITMQ_USER"] = "cniap_service"
     env_prod["RABBITMQ_PASS"] = "strong_rabbit_password"
+    env_prod["BACKEND_CORS_ORIGINS"] = '["https://cniap.example"]'
 
     with mock.patch.dict(os.environ, env_prod, clear=True):
         settings = Settings(_env_file=None)
         assert settings.is_prod is True
         assert settings.is_dev is False
+
+# [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add regression coverage for fail-closed broker credentials and bounded development CORS.
+# REASON  : Empty/guest broker defaults and broad generated private-network origins hid insecure deployments.
+# IMPACT  : Backend configuration validation and CORS startup contract tests only.
+# REF     : CNIAP-0155
+
+
+def test_rabbitmq_credentials_are_required(mock_env_vars):
+    env_vars = mock_env_vars.copy()
+    env_vars.pop("RABBITMQ_USER")
+    env_vars.pop("RABBITMQ_PASS")
+
+    with mock.patch.dict(os.environ, env_vars, clear=True), pytest.raises(ValueError):
+        Settings(_env_file=None)
+
+
+def test_development_cors_origins_are_bounded(mock_env_vars):
+    with mock.patch.dict(os.environ, mock_env_vars, clear=True):
+        settings = Settings(_env_file=None)
+
+    assert settings.resolved_cors_origins == [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]

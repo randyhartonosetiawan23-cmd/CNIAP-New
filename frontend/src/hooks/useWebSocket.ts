@@ -113,13 +113,13 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         const base = import.meta.env.VITE_BASE_PATH || "/cniap";
         const cleanBase = base.replace(/\/+$/, "");
 
-        // [SECURITY] Prefer ticket over JWT-in-URL
-        if (ticket) {
-            return `${proto}//${host}${cleanBase}/api/v1/ws?ticket=${ticket}${roomsParam}`;
-        }
-        // Legacy fallback: JWT in URL (deprecated, will be removed)
-        const token = getToken();
-        return `${proto}//${host}${cleanBase}/api/v1/ws?token=${token ?? ""}${roomsParam}`;
+        // [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Require one-time WebSocket tickets and remove JWT URL fallback.
+        // REASON  : Query-string JWTs leak through access logs and browser diagnostics.
+        // IMPACT  : WebSocket connections wait for successful REST ticket issuance.
+        // REF     : CNIAP-0155
+        if (!ticket) throw new Error("WebSocket ticket is required");
+        return `${proto}//${host}${cleanBase}/api/v1/ws?ticket=${ticket}${roomsParam}`;
     }, []);
 
     const disconnect = useCallback(() => {
@@ -175,7 +175,15 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
         // [SECURITY] Request ticket for secure WS auth (no JWT in URL)
         const ticket = await requestTicket();
-        const url = getWsUrl(ticket ?? undefined);
+        if (!ticket) {
+            if (retriesRef.current < maxRetries) {
+                const delay = Math.min(1000 * 2 ** retriesRef.current, 30_000);
+                retriesRef.current += 1;
+                reconnectTimerRef.current = setTimeout(connect, delay);
+            }
+            return;
+        }
+        const url = getWsUrl(ticket);
         const ws = new WebSocket(url);
         wsRef.current = ws;
 

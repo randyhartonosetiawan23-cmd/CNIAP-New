@@ -94,6 +94,20 @@ class Settings(BaseSettings):
 
     # [OWASP] CORS & Host Protection
     BACKEND_CORS_ORIGINS: list[str] = Field(default_factory=list)
+
+    # ============================================================
+    # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Resolve bounded CORS defaults and disable JWT query WebSocket auth by default.
+    # REASON      : Empty origins previously became wildcard access and URL tokens leaked into logs.
+    # RISK        : Legacy WebSocket clients must request one-time tickets or opt into rollback mode.
+    # MITIGATION  : Temporarily set WS_ALLOW_LEGACY_QUERY_TOKEN=true while migrating a known client.
+    # TESTING     : Config and WebSocket regression suites cover secure defaults and rollback mode.
+    # APPROVAL    : Pending repository review.
+    # REF         : CNIAP-0155
+    # ============================================================
+    WS_ALLOW_LEGACY_QUERY_TOKEN: bool = False
     CORS_ALLOW_CREDENTIALS: bool = True
     TRUSTED_HOSTS: list[str] = Field(default_factory=lambda: ["localhost", "127.0.0.1"])
     ALLOWED_LOCAL_NETWORKS: list[str] = Field(default_factory=list)
@@ -166,6 +180,16 @@ class Settings(BaseSettings):
     def is_prod(self) -> bool:
         """Check if environment is production."""
         return self.ENVIRONMENT == "production"
+
+    @property
+    def resolved_cors_origins(self) -> list[str]:
+        """Return explicit origins, or a bounded localhost set outside production."""
+        if self.BACKEND_CORS_ORIGINS:
+            return list(self.BACKEND_CORS_ORIGINS)
+        if self.ENVIRONMENT in {"development", "testing"}:
+            return ["http://localhost:3000", "http://127.0.0.1:3000"]
+        msg = "BACKEND_CORS_ORIGINS must not be empty in production!"
+        raise ValueError(msg)
 
     @property
     def is_test(self) -> bool:
@@ -320,10 +344,22 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     # 5. RABBITMQ (Task Broker)
     # ------------------------------------------------------------------
+    # ============================================================
+    # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Require explicit RabbitMQ service credentials in every environment.
+    # REASON      : Empty and guest defaults silently disabled broker authentication hygiene.
+    # RISK        : Misconfigured development/test processes now fail during settings validation.
+    # MITIGATION  : Supply RABBITMQ_USER and RABBITMQ_PASS through env or *_FILE secrets.
+    # TESTING     : Settings regression test verifies missing credentials fail closed.
+    # APPROVAL    : Pending repository review.
+    # REF         : CNIAP-0155
+    # ============================================================
     RABBITMQ_HOST: str
     RABBITMQ_PORT: int = 5672
-    RABBITMQ_USER: str = "guest"
-    RABBITMQ_PASS: SecretStr = SecretStr("")  # enforced non-empty in production validator
+    RABBITMQ_USER: str
+    RABBITMQ_PASS: SecretStr
     RABBITMQ_VHOST: str = "/"
     RABBITMQ_HEARTBEAT: int = 120
     """AMQP heartbeat interval (seconds). Default 120 = 6min timeout before drop.
@@ -389,6 +425,12 @@ class Settings(BaseSettings):
 
     # [AUDIT] RADIUS Accounting (RFC 2866) - Session tracking
     RADIUS_ACCOUNTING_ENABLED: bool = True
+    # [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Disable legacy Python ICMP probes by default while retaining an explicit rollback gate.
+    # REASON  : Rust pinger owns ICMP state; parallel Python probes produced conflicting reachability.
+    # IMPACT  : TaskIQ/APScheduler NAS ping jobs skip unless explicitly enabled.
+    # REF     : CNIAP-0155
+    LEGACY_NAS_PING_ENABLED: bool = False
     RADIUS_ACCOUNTING_PORT: int = 1813
     RADIUS_INTERIM_INTERVAL: int = 300  # 5 minutes - update interval
 
