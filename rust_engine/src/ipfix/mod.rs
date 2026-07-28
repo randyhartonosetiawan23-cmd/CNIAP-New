@@ -505,15 +505,20 @@ mod tests {
         assert!(result.is_none());
     }
 
+    // [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Supply the current flow sender dependency in collector constructor tests.
+    // REASON  : Stale tests still called the pre-channel constructor and blocked Rust suite compilation.
+    // IMPACT  : IPFIX constructor test compatibility only; runtime behavior is unchanged.
+    // REF     : NAS-RUST-TEST-CONSTRUCTOR-CONTRACT-2026-07-20
     #[test]
     fn test_ipfix_collector_new() {
-        let collector = IpfixCollector::new(4739);
+        let collector = IpfixCollector::new(4739, mpsc::channel(1).0);
         assert_eq!(collector.port, 4739);
     }
 
     #[test]
     fn test_ipfix_collector_custom_port() {
-        let collector = IpfixCollector::new(9999);
+        let collector = IpfixCollector::new(9999, mpsc::channel(1).0);
         assert_eq!(collector.port, 9999);
     }
 

@@ -445,7 +445,23 @@ class NasUpdate(BaseModel):
 
     ports: int | None = Field(default=None, ge=1, le=65535)
     server: str | None = Field(default=None, max_length=64)
-    community: str | None = Field(default=None, max_length=255)
+    # ============================================================
+    # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Exclude the read-mask sentinel from normalized NAS PATCH payloads.
+    # REASON      : API consumers can round-trip NasRead into NasUpdate and overwrite the real community.
+    # RISK        : An unfiltered sentinel would break SNMP v1/v2c polling after an otherwise unrelated edit.
+    # MITIGATION  : Pydantic omits only the exact mask; explicit real replacements and null remain supported.
+    # TESTING     : NasUpdate regression test plus NAS domain test suite.
+    # APPROVAL    : Pending security review.
+    # REF         : NAS-SECURITY-COMMUNITY-MASK-2026-07-20
+    # ============================================================
+    community: str | None = Field(
+        default=None,
+        max_length=255,
+        exclude_if=lambda value: value == "********",
+    )
 
     snmp_version: SnmpVersion | None = None
     snmp_port: int | None = Field(default=None, ge=1, le=65535)
@@ -795,7 +811,19 @@ class NasRead(NasBase):
         # 1. Determine if a secret is set in the database
         self.has_secret = bool(self.secret and self.secret != "********")  # noqa: S105
 
-        # 2. Hard-mask the secret values before sending to client
+        # ============================================================
+        # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+        # ============================================================
+        # [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE      : Mask SNMP v1/v2c community strings in every NAS read response.
+        # REASON      : Runtime list and detail responses exposed the configured device credential.
+        # RISK        : Clients can no longer prefill the existing community while editing a NAS.
+        # MITIGATION  : Empty/masked community values are omitted from PATCH requests by the frontend.
+        # TESTING     : NasRead security regression test and authenticated runtime response inspection.
+        # APPROVAL    : Pending security review.
+        # REF         : NAS-SECURITY-COMMUNITY-MASK-2026-07-20
+        # ============================================================
+        self.community = "********" if self.community else None
         self.secret = "********"  # noqa: S105
         self.snmp_auth_password = "********"  # noqa: S105
         self.snmp_priv_password = "********"  # noqa: S105

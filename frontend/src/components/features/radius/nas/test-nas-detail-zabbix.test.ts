@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deriveTrafficIntelligenceDisplay, deriveZabbixIntegrationDisplay } from './NasDetailModal';
+import { mergeNasDetailState } from './nas-inventory.utils';
 import type { Nas } from '@/types';
 import type { ZabbixHost } from '@/services/zabbix-api';
 
@@ -109,6 +110,41 @@ describe('deriveTrafficIntelligenceDisplay', () => {
       egressBps: 95,
       ingressLabel: 'Received (Rx)',
       egressLabel: 'Transmitted (Tx)',
+    });
+  });
+});
+
+
+// [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Cover field-aware reconciliation between canonical detail and live NAS telemetry.
+// REASON  : A one-time detail response previously overrode later WebSocket status and metric updates.
+// IMPACT  : NAS detail live operational state.
+// REF     : NAS-DETAIL-LIVE-RECONCILIATION-2026-07-20
+describe('mergeNasDetailState', () => {
+  it('keeps canonical configuration while live operational fields win', () => {
+    const live = {
+      id: 1,
+      shortname: 'list-copy',
+      is_online: true,
+      traffic_in_bps: 900,
+      active_sessions: 12,
+      interface_info: { source: 'list' },
+    } as unknown as Nas;
+    const canonical = {
+      id: 1,
+      shortname: 'canonical-name',
+      is_online: false,
+      traffic_in_bps: 100,
+      active_sessions: 2,
+      interface_info: { source: 'canonical' },
+    } as unknown as Nas;
+
+    expect(mergeNasDetailState(live, canonical, { source: 'local' })).toMatchObject({
+      shortname: 'canonical-name',
+      is_online: true,
+      traffic_in_bps: 900,
+      active_sessions: 12,
+      interface_info: { source: 'local' },
     });
   });
 });

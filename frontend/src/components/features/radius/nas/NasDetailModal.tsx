@@ -82,6 +82,7 @@ import {
  getTrafficDirectionLabels,
  getWanInterfaceNames,
  toggleInterfaceTag,
+ mergeNasDetailState,
 } from './nas-inventory.utils';
 import { formatTime } from '@/lib/formatters';
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
@@ -315,14 +316,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const detailedNas = nasDetailState.nasId === nas?.id ? nasDetailState.nas : null;
  const liveNas = React.useMemo(() => {
  if (!nas) return null;
- const canonicalNas = detailedNas ?? nas;
- // [2026-07-07] FIX: nas (list prop) is the base, detailedNas (fresh fetch) overrides it.
- // Previous order overwrote fresh detail data with stale list data.
- return {
- ...nas,
- ...canonicalNas,
- interface_info: localInterfaceInfo
- };
+ return mergeNasDetailState(nas, detailedNas, localInterfaceInfo);
  }, [nas, detailedNas, localInterfaceInfo]);
 
  React.useEffect(() => {

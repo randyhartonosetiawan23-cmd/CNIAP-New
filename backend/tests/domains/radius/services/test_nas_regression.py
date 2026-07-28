@@ -5,12 +5,18 @@
 # REF     : none
 
 from unittest.mock import AsyncMock, patch
-import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.radius.models import Nas, NasType
-from app.domains.radius.schemas.nas import NasCreate, NasRead, NasRealtimeTelemetryEvent, NasTelemetryChannels
+import pytest
+from app.domains.radius.models import NasType
+from app.domains.radius.schemas.nas import (
+    NasCreate,
+    NasRead,
+    NasRealtimeTelemetryEvent,
+    NasTelemetryChannels,
+    NasUpdate,
+)
 from app.domains.radius.services.nas_service import nas_service
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.fixture(autouse=True)
@@ -39,7 +45,7 @@ async def test_nas_last_seen_empty_string_regression(db_session: AsyncSession):
         secret="secret123A1",
         description="Regression Test NAS",
     )
-    
+
     # Create via service
     nas = await nas_service.create(db_session, obj_in=nas_in, created_by="admin")
     assert nas.id is not None
@@ -61,10 +67,10 @@ async def test_nas_last_seen_empty_string_regression(db_session: AsyncSession):
     ):
         # Retrieve the newly created NAS to trigger _overlay_telemetry
         fetched_nas = await nas_service.get(db_session, id=nas.id)
-        
+
         assert fetched_nas is not None
         assert fetched_nas.nasname == ip
-        
+
         # Verify that empty string last_seen was successfully normalized to None
         assert fetched_nas.last_seen is None
 
@@ -73,6 +79,43 @@ async def test_nas_last_seen_empty_string_regression(db_session: AsyncSession):
         validated_schema = NasRead.model_validate(fetched_nas)
         assert validated_schema.last_seen is None
         assert validated_schema.nasname == ip
+
+
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Add regression coverage preventing SNMP community disclosure in NAS responses.
+# REASON      : Runtime NAS list/detail responses exposed the configured SNMP v1/v2c credential.
+# RISK        : A failed mask exposes device credentials to every RADIUS_READ consumer.
+# MITIGATION  : Assert the response schema always replaces a configured community with the standard sentinel.
+# TESTING     : Focused pytest plus NAS domain regression suite.
+# APPROVAL    : Pending security review.
+# REF         : NAS-SECURITY-COMMUNITY-MASK-2026-07-20
+# ============================================================
+def test_nas_read_masks_snmp_community():
+    response = NasRead.model_validate(
+        {
+            "id": 1,
+            "nasname": "192.0.2.10",
+            "shortname": "edge-1",
+            "type": "mikrotik",
+            "secret": "RadiusSecret123!",
+            "community": "private-community",
+        },
+    )
+
+    assert response.community == "********"
+
+
+# [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Prevent masked SNMP communities from appearing in normalized PATCH payloads.
+# REASON  : Non-frontend API clients may round-trip a masked NasRead response into NasUpdate.
+# IMPACT  : NAS credential rotation safety for PATCH consumers.
+# REF     : NAS-SECURITY-COMMUNITY-MASK-2026-07-20
+def test_nas_update_omits_masked_snmp_community():
+    update = NasUpdate.model_validate({"community": "********"})
+    assert "community" not in update.model_dump(exclude_unset=True)
 
 
 # [2026-05-31] Codex

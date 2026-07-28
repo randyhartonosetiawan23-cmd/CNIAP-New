@@ -81,10 +81,12 @@ import {
  type NasTelemetrySummary
 } from '@/components/features/radius/nas-inventory.types';
 import {
+ deriveLiveTrafficMbps,
  deriveStandardStatus,
  formatThroughput,
  matchesNasInventoryFilters,
- normalizeNasInventoryFilters
+ normalizeNasInventoryFilters,
+ sanitizeNasUpdateCredentials
 } from '@/components/features/radius/nas/nas-inventory.utils';
 import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel';
 import { useToast } from '@/context/ToastContext';
@@ -506,12 +508,10 @@ export default function NasPage() {
  const liveTelemetrySnapshot = useMemo(() => {
  const fallbackTotals = deriveFreshLiveTotals(nasList);
  return {
- trafficMbps: telemetrySummary
- ? ((telemetrySummary.traffic_in_bps ?? 0) + (telemetrySummary.traffic_out_bps ?? 0)) / 1_000_000
- : fallbackTotals.trafficMbps,
+ trafficMbps: deriveLiveTrafficMbps(nasList, telemetrySummary, isConnected),
  sessions: fallbackTotals.sessions,
  };
- }, [nasList, telemetrySummary]);
+ }, [nasList, telemetrySummary, isConnected]);
 
  const liveTelemetrySnapshotRef = useRef(liveTelemetrySnapshot);
 
@@ -566,9 +566,7 @@ export default function NasPage() {
  // REF : docs/architecture/inter_service_contracts.md
  const telemetryTrend = useMemo(() => {
  const fallbackTotals = deriveFreshLiveTotals(nasList);
- const currentTrafficMbps = telemetrySummary
- ? ((telemetrySummary.traffic_in_bps ?? 0) + (telemetrySummary.traffic_out_bps ?? 0)) / 1_000_000
- : fallbackTotals.trafficMbps;
+ const currentTrafficMbps = deriveLiveTrafficMbps(nasList, telemetrySummary, isConnected);
  const currentSessions = fallbackTotals.sessions;
 
  const traffic = [...baseTelemetryTrend.traffic];
@@ -590,7 +588,7 @@ export default function NasPage() {
  traffic: traffic.slice(-24),
  sessions: sessions.slice(-24),
  };
- }, [baseTelemetryTrend, nasList, telemetrySummary]);
+ }, [baseTelemetryTrend, nasList, telemetrySummary, isConnected]);
 
  // [2026-05-17] engineer@sistem.id
  // CHANGE: Dynamically compute uptimeHuman from updated.uptime_seconds in real-time.
@@ -782,14 +780,7 @@ export default function NasPage() {
  // backend's exclude_unset path preserve the stored values.
  // IMPACT : NAS edit no longer corrupts stored RADIUS/SNMPv3 credentials.
  // REF : backend/app/domains/radius/schemas/nas.py (NasRead masking), nas_service.update
- const MASKED_SECRET = '********';
- const body: Record<string, unknown> = { ...formData };
- for (const key of ['secret', 'snmp_auth_password', 'snmp_priv_password']) {
- const value = body[key];
- if (value === undefined || value === null || value === '' || value === MASKED_SECRET) {
- delete body[key];
- }
- }
+ const body = sanitizeNasUpdateCredentials({ ...formData });
  await apiFetch(`/radius/nas/${editingNas.id}`, { method: 'PATCH', body: JSON.stringify(body) });
  showSuccess('Asset updated.');
  } else {

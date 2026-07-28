@@ -106,9 +106,23 @@ class NasInterfaceTelemetry(NasInterfaceTelemetryBase, table=True):
 
 
 # Create schema for API responses
-class NasInterfaceMonitoringCreate(NasInterfaceMonitoringBase):
-    """Schema for creating new interface monitoring config."""
-    pass
+# [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Define an explicit interface-create payload without path-owned nas_id.
+# REASON  : Inheriting the table base required nas_id in the body and duplicated the handler path argument.
+# IMPACT  : POST /radius/nas/{nas_id}/interfaces request validation and construction.
+# REF     : NAS-INTERFACE-PATH-OWNERSHIP-2026-07-20
+class NasInterfaceMonitoringCreate(SQLModel):
+    """Create payload; NAS ownership is supplied exclusively by the route path."""
+
+    interface_index: int = Field(description="SNMP ifIndex")
+    interface_name: str | None = Field(default=None, max_length=64)
+    interface_alias: str | None = Field(default=None, max_length=64)
+    vlan_id: int | None = None
+    is_enabled: bool = True
+    monitor_bandwidth: bool = True
+    monitor_errors: bool = True
+    monitor_discards: bool = True
+    if_speed_bps: int | None = None
 
 
 class NasInterfaceMonitoringUpdate(SQLModel):

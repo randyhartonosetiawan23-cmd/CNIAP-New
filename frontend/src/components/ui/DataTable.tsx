@@ -25,6 +25,7 @@ import {
  getPaginationRowModel,
  useReactTable,
  type SortingState,
+ type RowSelectionState,
  type ColumnDef,
  type HeaderContext,
  type CellContext,
@@ -120,7 +121,7 @@ export function DataTable<T extends { id: number | string }>({
  stickyHeader = true,
  enableRowSelection = false,
  onSelectionChange,
- _selectedRows = [],
+ _selectedRows,
  density = 'compact',
  actions,
  hidePagination = false,
@@ -133,7 +134,24 @@ export function DataTable<T extends { id: number | string }>({
 }: DataTableProps<T>) {
  const [sorting, setSorting] = useState<SortingState>([]);
  const [globalFilter, setGlobalFilter] = useState('');
- const [rowSelection, setRowSelection] = React.useState({});
+ const [rowSelection, setRowSelection] = React.useState<RowSelectionState>(() =>
+ Object.fromEntries((_selectedRows ?? []).map((row) => [String(row.id), true])),
+ );
+ // [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Synchronize TanStack rowSelection with the parent-controlled selected rows.
+ // REASON  : Clearing NAS bulk selection previously left stale checked rows in the table.
+ // IMPACT  : Shared DataTable controlled selection behavior.
+ // REF     : NAS-DATATABLE-CONTROLLED-SELECTION-2026-07-20
+ useEffect(() => {
+  if (_selectedRows === undefined) return;
+  const nextSelection = Object.fromEntries(_selectedRows.map((row) => [String(row.id), true]));
+  setRowSelection((current) => {
+   const currentKeys = Object.keys(current).filter((key) => current[key]).sort().join(',');
+   const nextKeys = Object.keys(nextSelection).sort().join(',');
+   return currentKeys === nextKeys ? current : nextSelection;
+  });
+ }, [_selectedRows]);
+
  const isClientSide = clientSidePagination || (!onPageChange && !totalCount);
  const [pagination, setPagination] = React.useState({
  pageIndex: isClientSide ? 0 : page - 1,

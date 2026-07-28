@@ -1,6 +1,7 @@
 import type { 
  NasRow, 
  NasInventoryFilters,
+ NasTelemetrySummary,
  NasInventoryStatus, 
  NasPollingBucket,
  NasAuthBucket,
@@ -529,4 +530,68 @@ export function deriveSlaBadge(pct: number | null | undefined, slaTarget: number
 export function formatCauseConfidence(confidence: number | null | undefined): string {
  if (confidence === null || confidence === undefined) return '--';
  return `${(confidence * 100).toFixed(0)}%`;
+}
+
+
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Reconcile canonical NAS detail with live telemetry and omit write-only credentials from unchanged PATCH payloads.
+// REASON      : One-time detail data overrode WebSocket updates, and masked SNMP communities must never be persisted.
+// RISK        : Incorrect field ownership can show stale configuration or telemetry.
+// MITIGATION  : Only the explicit operational field allowlist is sourced from the live row; canonical configuration remains authoritative.
+// TESTING     : Vitest regression coverage for merge, traffic precedence, and credential sanitization.
+// APPROVAL    : Pending frontend/security review.
+// REF         : NAS-DETAIL-LIVE-RECONCILIATION-2026-07-20
+// ============================================================
+const LIVE_OPERATIONAL_FIELDS = [
+ 'is_online', 'is_snmp_active', 'is_radius_active', 'last_seen', 'last_radius_seen',
+ 'latency_ms', 'packet_loss', 'availability_pct', 'cpu_percent', 'cpu_temperature',
+ 'memory_percent', 'storage_percent', 'storage_size_bytes', 'uptime_seconds',
+ 'uptime_human', 'active_sessions', 'traffic_in_bps', 'traffic_out_bps', 'interfaces',
+ 'telemetry_channels', 'overall_freshness_state', 'freshness_policy_version',
+] as const satisfies readonly (keyof NasRow)[];
+
+export function mergeNasDetailState(
+ liveNas: NasRow,
+ canonicalNas: NasRow | null,
+ localInterfaceInfo: Record<string, unknown>,
+): NasRow {
+ const merged = LIVE_OPERATIONAL_FIELDS.reduce<NasRow>((current, field) => {
+  const value = liveNas[field];
+  return value === undefined
+   ? current
+   : { ...current, [field]: value };
+ }, { ...liveNas, ...(canonicalNas ?? {}) });
+
+ return {
+  ...merged,
+  interface_info: localInterfaceInfo,
+ };
+}
+
+export function deriveLiveTrafficMbps(
+ nasList: NasRow[],
+ summary: Pick<NasTelemetrySummary, 'traffic_in_bps' | 'traffic_out_bps'> | null,
+ websocketConnected: boolean,
+): number {
+ if (!websocketConnected && summary) {
+  return ((summary.traffic_in_bps ?? 0) + (summary.traffic_out_bps ?? 0)) / 1_000_000;
+ }
+ return (Array.isArray(nasList) ? nasList : []).reduce((total, nas) => {
+  if (nas.telemetry_channels?.flow?.state !== 'healthy') return total;
+  return total + (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
+ }, 0) / 1_000_000;
+}
+
+export function sanitizeNasUpdateCredentials(payload: Record<string, unknown>): Record<string, unknown> {
+ const sanitized = { ...payload };
+ for (const key of ['secret', 'community', 'snmp_auth_password', 'snmp_priv_password']) {
+  const value = sanitized[key];
+  if (value === undefined || value === null || value === '' || value === '********') {
+   delete sanitized[key];
+  }
+ }
+ return sanitized;
 }

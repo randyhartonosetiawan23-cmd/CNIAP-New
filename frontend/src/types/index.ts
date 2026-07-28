@@ -326,6 +326,13 @@ export interface Nas {
     traffic_in_bps: number | null;
     traffic_out_bps: number | null;
     telemetry_channels?: NasTelemetryChannels;
+    // [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Align the canonical NAS type with backend freshness metadata.
+    // REASON  : NasRead always returns these fields, but the frontend contract omitted them.
+    // IMPACT  : NAS list/detail live-state reconciliation and strict type checking.
+    // REF     : NAS-FRESHNESS-FRONTEND-CONTRACT-2026-07-20
+    overall_freshness_state: string;
+    freshness_policy_version: string;
 
     // [TELEMETRY] Per-port interface granular metrics (from SNMP polling)
     interfaces: Array<{
@@ -379,7 +386,8 @@ export interface NasCreate extends Omit<Nas,
     'vendor' | 'model' | 'firmware_version' | 'management_mac' | 'interface_info' |
     'mac_address' | 'site_name' | 'rack_name' | 'has_secret' |
     'cpu_temperature' | 'storage_size_bytes' | 'zabbix_status' | 'interfaces' |
-    'is_snmp_active' | 'is_radius_active' | 'last_radius_seen' | 'snmp_poll_latency_ms'
+    'is_snmp_active' | 'is_radius_active' | 'last_radius_seen' | 'snmp_poll_latency_ms' |
+    'overall_freshness_state' | 'freshness_policy_version'
 > {
     secret: string;
 }

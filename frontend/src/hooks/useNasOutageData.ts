@@ -37,13 +37,13 @@ import type {
 
 export const nasOutageKeys = {
     all: ['nas-outages'] as const,
-    list: (nasId: number) => ['nas-outages', 'list', nasId] as const,
+    list: (nasId: number, page: number, pageSize: number) => ['nas-outages', 'list', nasId, page, pageSize] as const,
     current: (nasId: number) => ['nas-outages', 'current', nasId] as const,
     sla: (nasId: number) => ['nas-outages', 'sla', nasId] as const,
     slaSummary: () => ['nas-outages', 'sla-summary'] as const,
     serviceImpact: (nasId: number) => ['nas-outages', 'service-impact', nasId] as const,
     annotations: (outageId: number) => ['nas-outages', 'annotations', outageId] as const,
-    events: (nasId?: number) => ['nas-outages', 'events', nasId] as const,
+    events: (nasId: number | undefined, limit: number) => ['nas-outages', 'events', nasId, limit] as const,
     serviceStatus: (serviceId: number) => ['nas-outages', 'service-status', serviceId] as const,
 };
 
@@ -54,7 +54,7 @@ export const nasOutageKeys = {
  */
 export function useNasOutages(nasId: number, page: number = 1, pageSize: number = 20) {
     return useQuery({
-        queryKey: nasOutageKeys.list(nasId),
+        queryKey: nasOutageKeys.list(nasId, page, pageSize),
         queryFn: () => getNasOutages(nasId, { page, page_size: pageSize }),
         enabled: !!nasId,
         refetchInterval: 60_000, // Refresh every 60s
@@ -124,7 +124,7 @@ export function useNasOutageAnnotations(outageId: number) {
  */
 export function useNasStatusEvents(nasId?: number, limit: number = 100) {
     return useQuery({
-        queryKey: nasOutageKeys.events(nasId),
+        queryKey: nasOutageKeys.events(nasId, limit),
         queryFn: () => getNasStatusEvents({ nas_id: nasId, limit }),
         refetchInterval: 120_000,
     });
