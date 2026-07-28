@@ -1,4 +1,4 @@
-use async_nats::jetstream::{self, stream, Context};
+use async_nats::jetstream::{self, Context, stream};
 use serde::Serialize;
 // [2026-05-16] engineer@sistem.id
 // CHANGE  : Removed unused `error` import from `tracing`.

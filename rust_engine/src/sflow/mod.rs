@@ -74,7 +74,11 @@ impl SflowCollector {
         agg_tx: mpsc::Sender<AggregationResult>,
         nas_cache: Option<Arc<NasIpCache>>,
     ) -> Self {
-        Self { port, agg_tx, nas_cache }
+        Self {
+            port,
+            agg_tx,
+            nas_cache,
+        }
     }
 
     /// Start the sFlow collector loop.

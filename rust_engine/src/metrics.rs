@@ -13,9 +13,9 @@
 //!
 //! [OWASP A09:2021] Security Logging - metrics enable anomaly detection.
 
-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 #[cfg(test)]
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 
 // ── Anomaly-type index constants ─────────────────────────────────────────────
 // These must match the AnomalyType enum variant order in anomaly.rs.
@@ -590,7 +590,9 @@ mod tests {
 
     #[test]
     fn test_inc_anomaly_queue_drops() {
-        let _guard = GLOBAL_TEST_SERIALIZER.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = GLOBAL_TEST_SERIALIZER
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let before = ANOMALY_QUEUE_DROPS.load(Ordering::Relaxed);
         inc_anomaly_queue_drops();
         let after = ANOMALY_QUEUE_DROPS.load(Ordering::Relaxed);

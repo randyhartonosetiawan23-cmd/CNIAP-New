@@ -24,7 +24,7 @@ use netflow_parser::variable_versions::field_value::{DataNumber, FieldValue};
 use netflow_parser::variable_versions::ipfix::lookup::{IANAIPFixField, IPFixField};
 use netflow_parser::variable_versions::ttl::TtlConfig;
 use netflow_parser::{NetflowPacket, NetflowParser, V9Field};
-use sqlx::{query_builder::Separated, PgPool, QueryBuilder};
+use sqlx::{PgPool, QueryBuilder, query_builder::Separated};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
@@ -305,14 +305,12 @@ impl NetflowService {
                         //           path; failed sends are logged and
                         //           counted, not lost without signal.
                         // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
-                        if !anomalies.is_empty() {
-                            if anomaly_tx.try_send(anomalies).is_err() {
-                                crate::metrics::inc_anomaly_queue_drops();
-                                debug!(
-                                    "[netflow] anomaly publisher queue full ({}); dropping batch",
-                                    ANOMALY_CHANNEL_BUFFER
-                                );
-                            }
+                        if !anomalies.is_empty() && anomaly_tx.try_send(anomalies).is_err() {
+                            crate::metrics::inc_anomaly_queue_drops();
+                            debug!(
+                                "[netflow] anomaly publisher queue full ({}); dropping batch",
+                                ANOMALY_CHANNEL_BUFFER
+                            );
                         }
 
                         parsed_flows.push(parsed);
@@ -383,10 +381,7 @@ impl NetflowService {
     }
 
     /// Publish detected anomalies to NATS Jetstream.
-    async fn publish_anomalies(
-        nats_client: Option<NatsClient>,
-        anomalies: Vec<DetectedAnomaly>,
-    ) {
+    async fn publish_anomalies(nats_client: Option<NatsClient>, anomalies: Vec<DetectedAnomaly>) {
         for anomaly in anomalies {
             let payload = serde_json::json!({
                 "anomaly_type": format!("{:?}", anomaly.anomaly_type),

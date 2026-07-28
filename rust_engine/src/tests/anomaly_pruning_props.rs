@@ -352,7 +352,7 @@ fn unit_test_amortized_prune_cycle_repeats() {
     let _guard = ENV_TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
     let interval: u64 = 3;
     let detector = FlowAnomalyDetector::with_thresholds(AnomalyThresholds {
-        tracker_ttl: Duration::from_secs(3600),  // Long TTL — no entries removed by TTL.
+        tracker_ttl: Duration::from_secs(3600), // Long TTL — no entries removed by TTL.
         tracker_max_entries: 1_000_000,
         prune_interval_flows: interval,
         scan_flow_threshold: usize::MAX / 2,

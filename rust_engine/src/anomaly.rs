@@ -58,8 +58,8 @@
 //! ```
 
 use crate::metrics::{
-    self, SuppressReason, TrackerKind, ANOMALY_TYPE_PORT, ANOMALY_TYPE_PROTOCOL,
-    ANOMALY_TYPE_RATE_BURST, ANOMALY_TYPE_SCAN, ANOMALY_TYPE_SEASONAL, ANOMALY_TYPE_VOLUME,
+    self, ANOMALY_TYPE_PORT, ANOMALY_TYPE_PROTOCOL, ANOMALY_TYPE_RATE_BURST, ANOMALY_TYPE_SCAN,
+    ANOMALY_TYPE_SEASONAL, ANOMALY_TYPE_VOLUME, SuppressReason, TrackerKind,
 };
 use crate::models::ParsedFlow;
 use chrono::Timelike;
@@ -177,12 +177,12 @@ where
             Err(_) => {
                 warn!("anomaly config: {name} invalid/missing, using default {default}");
                 default
-            }
+            },
         },
         _ => {
             warn!("anomaly config: {name} invalid/missing, using default {default}");
             default
-        }
+        },
     }
 }
 
@@ -206,7 +206,7 @@ fn parse_ports_or_default(name: &str, default: Vec<u16>) -> Vec<u16> {
                 );
                 default
             }
-        }
+        },
         _ => {
             let default_str: Vec<String> = default.iter().map(|p| p.to_string()).collect();
             warn!(
@@ -214,7 +214,7 @@ fn parse_ports_or_default(name: &str, default: Vec<u16>) -> Vec<u16> {
                 default_str.join(",")
             );
             default
-        }
+        },
     }
 }
 
@@ -254,10 +254,7 @@ impl AnomalyThresholds {
             ),
 
             // noise floors
-            rate_burst_min_bytes: parse_or_default(
-                "ANOMALY_RATE_BURST_MIN_BYTES",
-                10_000_000u64,
-            ),
+            rate_burst_min_bytes: parse_or_default("ANOMALY_RATE_BURST_MIN_BYTES", 10_000_000u64),
             seasonal_min_bytes: parse_or_default("ANOMALY_SEASONAL_MIN_BYTES", 5_000_000u64),
 
             // tracker pruning
@@ -677,9 +674,8 @@ impl FlowAnomalyDetector {
                 // Second pass: if still over limit, keep only the most-recent 5,000.
                 if dedup_map.len() > MAX_DEDUP_ENTRIES {
                     // Collect entries sorted by last_seen descending, keep top 5,000.
-                    let mut entries: Vec<(String, Instant)> =
-                        dedup_map.drain().collect();
-                    entries.sort_unstable_by(|a, b| b.1.cmp(&a.1)); // newest first
+                    let mut entries: Vec<(String, Instant)> = dedup_map.drain().collect();
+                    entries.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.1)); // newest first
                     entries.truncate(MAX_DEDUP_ENTRIES / 2);
                     dedup_map.extend(entries);
                 }
@@ -1129,10 +1125,8 @@ impl FlowAnomalyDetector {
             map.retain(|_, hw| hw.last_updated.elapsed() <= ttl);
             // LRU eviction
             if map.len() > max_entries {
-                let mut entries: Vec<(Ipv4Addr, std::time::Instant)> = map
-                    .iter()
-                    .map(|(ip, hw)| (*ip, hw.last_updated))
-                    .collect();
+                let mut entries: Vec<(Ipv4Addr, std::time::Instant)> =
+                    map.iter().map(|(ip, hw)| (*ip, hw.last_updated)).collect();
                 entries.sort_unstable_by_key(|(_, lu)| *lu);
                 let to_remove = map.len() - max_entries;
                 for (ip, _) in entries.into_iter().take(to_remove) {
@@ -2126,10 +2120,7 @@ mod property_tests_safe_port_exclusion {
     /// Build a detector whose safe-port set is `safe_ports`, scan threshold is
     /// `threshold`, scan window is 1 hour (so no window resets during test),
     /// and cooldown is 0 (so a trigger is observable without suppression delay).
-    fn detector_with_safe_ports(
-        safe_ports: Vec<u16>,
-        threshold: usize,
-    ) -> FlowAnomalyDetector {
+    fn detector_with_safe_ports(safe_ports: Vec<u16>, threshold: usize) -> FlowAnomalyDetector {
         FlowAnomalyDetector::with_thresholds(AnomalyThresholds {
             scan_flow_threshold: threshold,
             scan_window: Duration::from_secs(3600),
@@ -2426,7 +2417,9 @@ mod property_tests_safe_port_exclusion {
     /// **Validates: Requirement 3.1**
     #[test]
     fn prop3_default_safe_ports_massive_traffic_no_scan() {
-        let _guard = GLOBAL_TEST_SERIALIZER.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = GLOBAL_TEST_SERIALIZER
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let default_safe = vec![80u16, 443, 53, 8000, 8080, 8443];
         let src_ip = Ipv4Addr::new(10, 9, 0, 1);
         let detector = detector_with_safe_ports(default_safe.clone(), 10_000);
@@ -2798,7 +2791,7 @@ mod property_tests_scan_cooldown {
             scan_window: Duration::from_secs(3600),
             scan_cooldown: Duration::from_micros(1),
             scan_safe_ports: vec![80, 443, 53, 8000, 8080, 8443],
-            dedup_window: Duration::from_micros(1),  // tiny: phase-2 not dedup-suppressed
+            dedup_window: Duration::from_micros(1), // tiny: phase-2 not dedup-suppressed
             ..AnomalyThresholds::default()
         });
 
@@ -2873,7 +2866,12 @@ mod property_tests_rate_burst_noise_floor {
 
     /// Warm the EWMA tracker for `src_ip` with `n_warmup` flows of `baseline_bytes`
     /// each, building a tight baseline so a subsequent burst reliably deviates.
-    fn warm_ewma(detector: &FlowAnomalyDetector, src_ip: Ipv4Addr, baseline_bytes: u64, n_warmup: usize) {
+    fn warm_ewma(
+        detector: &FlowAnomalyDetector,
+        src_ip: Ipv4Addr,
+        baseline_bytes: u64,
+        n_warmup: usize,
+    ) {
         for _ in 0..n_warmup {
             let flow = make_flow(src_ip, baseline_bytes);
             detector.check_flow(&flow);
@@ -3386,7 +3384,11 @@ mod property_tests_scaled_severity {
     /// Call `scaled_severity` through the detector (the method is private, so
     /// we test it via the detector struct directly using the same strategy as
     /// the rest of the test suite).
-    fn call_scaled_severity(detector: &FlowAnomalyDetector, measured: f64, threshold: f64) -> Option<u8> {
+    fn call_scaled_severity(
+        detector: &FlowAnomalyDetector,
+        measured: f64,
+        threshold: f64,
+    ) -> Option<u8> {
         detector.scaled_severity(measured, threshold)
     }
 
@@ -3839,7 +3841,10 @@ mod property_tests_engine_dedup_suppression {
     /// `VolumeAnomaly` without needing multi-GB byte values.
     /// All noise floors are set higher than our flow bytes so only the volume
     /// detector fires (rate-burst and seasonal are not triggered).
-    fn detector_with_long_dedup(dedup_window_secs: u64, max_flow_bytes: u64) -> FlowAnomalyDetector {
+    fn detector_with_long_dedup(
+        dedup_window_secs: u64,
+        max_flow_bytes: u64,
+    ) -> FlowAnomalyDetector {
         FlowAnomalyDetector::with_thresholds(AnomalyThresholds {
             // Volume threshold: the test flow must exceed this value.
             max_flow_bytes,
@@ -4371,9 +4376,8 @@ mod property_tests_detection_counters {
 mod property_tests_suppression_counters {
     use super::*;
     use crate::metrics::{
-        ANOMALY_SUPPRESSIONS_COOLDOWN, ANOMALY_SUPPRESSIONS_DEDUP,
-        ANOMALY_SUPPRESSIONS_NOISEFLOOR, ANOMALY_SUPPRESSIONS_SAFEPORT,
-        GLOBAL_TEST_SERIALIZER,
+        ANOMALY_SUPPRESSIONS_COOLDOWN, ANOMALY_SUPPRESSIONS_DEDUP, ANOMALY_SUPPRESSIONS_NOISEFLOOR,
+        ANOMALY_SUPPRESSIONS_SAFEPORT, GLOBAL_TEST_SERIALIZER,
     };
     use proptest::prelude::*;
     use std::net::Ipv4Addr;
@@ -4724,8 +4728,8 @@ mod property_tests_tracker_size_gauges {
     use crate::metrics::{EWMA_TRACKER_SIZE, HOLT_WINTERS_TRACKER_SIZE, SCAN_TRACKER_SIZE};
     use proptest::prelude::*;
     use std::net::Ipv4Addr;
-    use std::sync::atomic::Ordering;
     use std::sync::Mutex;
+    use std::sync::atomic::Ordering;
 
     /// Serialise all gauge-touching tests to prevent cross-test interference.
     /// The tracker-size gauges are global atomics; parallel tests running on
@@ -4763,7 +4767,12 @@ mod property_tests_tracker_size_gauges {
         if let Ok(mut map) = detector.scan_tracker.write() {
             for i in 0..n {
                 let i = i as u32;
-                let ip = Ipv4Addr::new(10, ((i >> 16) & 0xFF) as u8, ((i >> 8) & 0xFF) as u8, (i & 0xFF) as u8);
+                let ip = Ipv4Addr::new(
+                    10,
+                    ((i >> 16) & 0xFF) as u8,
+                    ((i >> 8) & 0xFF) as u8,
+                    (i & 0xFF) as u8,
+                );
                 map.entry(ip).or_insert(ScanState {
                     count: 1,
                     window_start: Instant::now(),
@@ -4779,7 +4788,12 @@ mod property_tests_tracker_size_gauges {
         if let Ok(mut map) = detector.ewma_tracker.write() {
             for i in 0..n {
                 let i = i as u32;
-                let ip = Ipv4Addr::new(172, ((i >> 16) & 0xFF) as u8, ((i >> 8) & 0xFF) as u8, (i & 0xFF) as u8);
+                let ip = Ipv4Addr::new(
+                    172,
+                    ((i >> 16) & 0xFF) as u8,
+                    ((i >> 8) & 0xFF) as u8,
+                    (i & 0xFF) as u8,
+                );
                 map.entry(ip).or_insert(EwmaTracker::new(0.1));
             }
         }
@@ -4790,7 +4804,12 @@ mod property_tests_tracker_size_gauges {
         if let Ok(mut map) = detector.holt_winters_tracker.write() {
             for i in 0..n {
                 let i = i as u32;
-                let ip = Ipv4Addr::new(192, ((i >> 16) & 0xFF) as u8, ((i >> 8) & 0xFF) as u8, (i & 0xFF) as u8);
+                let ip = Ipv4Addr::new(
+                    192,
+                    ((i >> 16) & 0xFF) as u8,
+                    ((i >> 8) & 0xFF) as u8,
+                    (i & 0xFF) as u8,
+                );
                 map.entry(ip).or_insert(HoltWinters::new(24));
             }
         }
@@ -5047,7 +5066,10 @@ mod test_allowlist_poll_failure {
         // Verify allow-list contains the IP
         {
             let guard = detector.allow_list.read().unwrap();
-            assert!(guard.contains(&ip), "Allow-list should contain the IP after initial refresh");
+            assert!(
+                guard.contains(&ip),
+                "Allow-list should contain the IP after initial refresh"
+            );
         }
 
         // 2. Simulate poll failure: simply do NOT call refresh_allow_list
@@ -5112,9 +5134,12 @@ mod test_allowlist_poll_failure {
             nas_id: None,
         };
         let anomalies = detector.check_flow(&flow);
-        let volume_detected = anomalies.iter().any(|a| {
-            matches!(a.anomaly_type, crate::anomaly::AnomalyType::VolumeAnomaly)
-        });
-        assert!(volume_detected, "Non-allow-listed IP must still trigger VolumeAnomaly");
+        let volume_detected = anomalies
+            .iter()
+            .any(|a| matches!(a.anomaly_type, crate::anomaly::AnomalyType::VolumeAnomaly));
+        assert!(
+            volume_detected,
+            "Non-allow-listed IP must still trigger VolumeAnomaly"
+        );
     }
 }

@@ -11,12 +11,12 @@
 //! - Never trust message source claims without verification
 //! - Rate limiting on incoming requests
 
-use actix_web::{dev::Payload, Error, FromRequest, HttpRequest};
+use actix_web::{Error, FromRequest, HttpRequest, dev::Payload};
 use rustls::server::WebPkiClientVerifier;
 use rustls::{RootCertStore, ServerConfig};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
-use std::future::{ready, Ready};
+use std::future::{Ready, ready};
 use std::io::BufReader;
 use std::path::Path;
 use tracing::{info, warn};
@@ -146,7 +146,7 @@ impl FromRequest for ApiKeyGuard {
         //           (permissive if expected is None; constant-time XOR compare
         //           otherwise).
         // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
-        if check_api_key_header(req.headers(), expected_key.as_deref()) {
+        if check_api_key_header(req.headers(), expected_key) {
             ready(Ok(ApiKeyGuard))
         } else {
             warn!("[security] Unauthorized access attempt to {}", req.path());

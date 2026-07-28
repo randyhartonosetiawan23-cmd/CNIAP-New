@@ -50,7 +50,7 @@
 //! - **Output**: TimescaleDB (flows), Redis (cache), RabbitMQ (events)
 //! - **Query**: REST API for FastAPI to query real-time data
 
-use actix_web::{web, App, HttpServer, HttpResponse};
+use actix_web::{App, HttpResponse, HttpServer, web};
 use sqlx::postgres::PgConnectOptions;
 use tokio::sync::mpsc;
 use tracing::{error, info};
@@ -82,7 +82,7 @@ mod websocket;
 
 use crate::api::AppState;
 use crate::models::ParsedFlow;
-use crate::websocket::{ws_handler, ws_stats, WebSocketHub};
+use crate::websocket::{WebSocketHub, ws_handler, ws_stats};
 use aggregator::AggregationResult;
 use db::{FlowReader, FlowWriter};
 use security::PolicyMatcher;
@@ -113,8 +113,13 @@ async fn main() -> std::io::Result<()> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let config = config::Config::init();
 
-    let log_filter = format!("{},async_snmp::client=off,async_snmp::v3=error", config.log_level);
-    unsafe { std::env::set_var("RUST_LOG", &log_filter); }
+    let log_filter = format!(
+        "{},async_snmp::client=off,async_snmp::v3=error",
+        config.log_level
+    );
+    unsafe {
+        std::env::set_var("RUST_LOG", &log_filter);
+    }
     env_logger::init();
 
     let is_development = std::env::var("ENVIRONMENT")
@@ -136,34 +141,48 @@ async fn main() -> std::io::Result<()> {
     } else {
         let queue_clone = queue_client.clone();
         tokio::spawn(async move {
-            if let Err(e) = queue_clone
-                .consume("rust.flow.control", |body: Vec<u8>| {
-                    match security::validate_envelope::<security::FlowControlMessage>(&body) {
-                        Ok((msg_id, control_msg)) => {
-                            info!("[queue] Processing control message {}: {:?}", msg_id, control_msg);
-                            match control_msg.command {
-                                security::FlowCommand::Start => {
-                                    info!("[control] Starting collectors ({})", control_msg.collector);
-                                    metrics::set_collector_running(true);
+            if let Err(e) =
+                queue_clone
+                    .consume(
+                        "rust.flow.control",
+                        |body: Vec<u8>| match security::validate_envelope::<
+                            security::FlowControlMessage,
+                        >(&body)
+                        {
+                            Ok((msg_id, control_msg)) => {
+                                info!(
+                                    "[queue] Processing control message {}: {:?}",
+                                    msg_id, control_msg
+                                );
+                                match control_msg.command {
+                                    security::FlowCommand::Start => {
+                                        info!(
+                                            "[control] Starting collectors ({})",
+                                            control_msg.collector
+                                        );
+                                        metrics::set_collector_running(true);
+                                    },
+                                    security::FlowCommand::Stop => {
+                                        info!(
+                                            "[control] Stopping collectors ({})",
+                                            control_msg.collector
+                                        );
+                                        metrics::set_collector_running(false);
+                                    },
+                                    security::FlowCommand::Status => {
+                                        let running = metrics::is_collector_running();
+                                        info!("[control] Collector status: running={}", running);
+                                    },
                                 }
-                                security::FlowCommand::Stop => {
-                                    info!("[control] Stopping collectors ({})", control_msg.collector);
-                                    metrics::set_collector_running(false);
-                                }
-                                security::FlowCommand::Status => {
-                                    let running = metrics::is_collector_running();
-                                    info!("[control] Collector status: running={}", running);
-                                }
-                            }
-                            Ok(())
-                        }
-                        Err(e) => {
-                            log::warn!("[security] Rejected invalid message: {:?}", e);
-                            Ok(())
-                        }
-                    }
-                })
-                .await
+                                Ok(())
+                            },
+                            Err(e) => {
+                                log::warn!("[security] Rejected invalid message: {:?}", e);
+                                Ok(())
+                            },
+                        },
+                    )
+                    .await
             {
                 log::error!("Failed to start consumer: {}", e);
             }
@@ -174,7 +193,8 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     // NATS CLIENT (Jetstream)
     // ==================================================================
-    let mut nats_client = queue::NatsClient::new(config.nats_url.clone(), config.nats_token.clone());
+    let mut nats_client =
+        queue::NatsClient::new(config.nats_url.clone(), config.nats_token.clone());
     if let Err(e) = nats_client.connect().await {
         log::error!("Failed to connect to NATS: {}", e);
         log::warn!("Continuing without NATS integration (Telemetry might be degraded)");
@@ -187,7 +207,8 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     let policy_matcher = Arc::new(RwLock::new(PolicyMatcher::new(config.fail_closed)));
     let config_arc = Arc::new(config.clone());
-    let _policy_consumer_handle = spawn_policy_consumer(Arc::clone(&policy_matcher), Arc::clone(&config_arc));
+    let _policy_consumer_handle =
+        spawn_policy_consumer(Arc::clone(&policy_matcher), Arc::clone(&config_arc));
     info!("Policy Engine initialized (listening for updates on rust.policy.update)");
 
     // ==================================================================
@@ -199,20 +220,39 @@ async fn main() -> std::io::Result<()> {
             .rfind('/')
             .map(|pos| {
                 pos > url.find("://").map_or(0, |p| p + 2)
-                    && url[pos + 1..].chars().next().is_some_and(|c| c.is_ascii_digit())
+                    && url[pos + 1..]
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_digit())
             })
             .unwrap_or(false);
-        if has_db_path { url.clone() } else { format!("{}/{}", url.trim_end_matches('/'), config.redis_db) }
+        if has_db_path {
+            url.clone()
+        } else {
+            format!("{}/{}", url.trim_end_matches('/'), config.redis_db)
+        }
     };
 
     let cache_client = match cache::CacheClient::new(&redis_url_with_db).await {
-        Ok(client) => { let shared = Arc::new(client); info!("Cache client initialized (Redis DB: {})", config.redis_db); Some(shared) }
-        Err(e) => { log::error!("Failed to connect to Redis: {}", e); log::warn!("Continuing without cache integration..."); None }
+        Ok(client) => {
+            let shared = Arc::new(client);
+            info!("Cache client initialized (Redis DB: {})", config.redis_db);
+            Some(shared)
+        },
+        Err(e) => {
+            log::error!("Failed to connect to Redis: {}", e);
+            log::warn!("Continuing without cache integration...");
+            None
+        },
     };
 
-    if config.enable_tls { info!("TLS is enabled for secure connections"); }
-    else if is_development { info!("TLS is disabled in development mode"); }
-    else { log::warn!("TLS is disabled - not recommended for production"); }
+    if config.enable_tls {
+        info!("TLS is enabled for secure connections");
+    } else if is_development {
+        info!("TLS is disabled in development mode");
+    } else {
+        log::warn!("TLS is disabled - not recommended for production");
+    }
 
     // ==================================================================
     // AGGREGATION CHANNEL
@@ -229,39 +269,88 @@ async fn main() -> std::io::Result<()> {
         let max_retries = 5u32;
         loop {
             match sqlx::postgres::PgPoolOptions::new()
-                .max_connections(pool_size).min_connections(1)
-                .connect_with(rust_db_connect_options(&config.database_url, "flow").expect("invalid Rust flow database_url")).await
+                .max_connections(pool_size)
+                .min_connections(1)
+                .connect_with(
+                    rust_db_connect_options(&config.database_url, "flow")
+                        .expect("invalid Rust flow database_url"),
+                )
+                .await
             {
-                Ok(pool) => { info!("NetFlow DB pool initialized after {} retries", retry_count); break Some(pool); }
+                Ok(pool) => {
+                    info!("NetFlow DB pool initialized after {} retries", retry_count);
+                    break Some(pool);
+                },
                 Err(e) => {
                     retry_count += 1;
                     if retry_count >= max_retries {
-                        log::warn!("NetFlow DB connection failed after {} retries: {}", max_retries, e);
+                        log::warn!(
+                            "NetFlow DB connection failed after {} retries: {}",
+                            max_retries,
+                            e
+                        );
                         break None;
                     }
                     let delay_secs = retry_count * 5;
-                    log::warn!("NetFlow DB connection attempt {} failed: {}. Retrying in {}s...", retry_count, e, delay_secs);
+                    log::warn!(
+                        "NetFlow DB connection attempt {} failed: {}. Retrying in {}s...",
+                        retry_count,
+                        e,
+                        delay_secs
+                    );
                     let delay = std::time::Duration::from_secs(delay_secs as u64);
                     std::thread::sleep(delay);
-                }
+                },
             }
         }
     };
 
     let syslog_db_pool = match sqlx::postgres::PgPoolOptions::new()
         .max_connections(4)
-        .connect_with(rust_db_connect_options(&config.database_url, "syslog-dns").expect("invalid Rust syslog_dns database_url")).await
-    { Ok(pool) => Some(pool), Err(e) => { log::warn!("Syslog DNS DB connection failed: {}", e); None } };
+        .connect_with(
+            rust_db_connect_options(&config.database_url, "syslog-dns")
+                .expect("invalid Rust syslog_dns database_url"),
+        )
+        .await
+    {
+        Ok(pool) => Some(pool),
+        Err(e) => {
+            log::warn!("Syslog DNS DB connection failed: {}", e);
+            None
+        },
+    };
 
     let snmp_db_pool = match sqlx::postgres::PgPoolOptions::new()
-        .max_connections(4).min_connections(2)
-        .connect_with(rust_db_connect_options(&config.database_url, "snmp-read").expect("invalid Rust snmp_read database_url")).await
-    { Ok(pool) => Some(pool), Err(e) => { log::warn!("SNMP read DB connection failed: {}", e); None } };
+        .max_connections(4)
+        .min_connections(2)
+        .connect_with(
+            rust_db_connect_options(&config.database_url, "snmp-read")
+                .expect("invalid Rust snmp_read database_url"),
+        )
+        .await
+    {
+        Ok(pool) => Some(pool),
+        Err(e) => {
+            log::warn!("SNMP read DB connection failed: {}", e);
+            None
+        },
+    };
 
     let writer_db_pool = match sqlx::postgres::PgPoolOptions::new()
-        .max_connections(6).min_connections(2)
-        .connect_with(rust_db_connect_options(&config.database_url, "writer").expect("invalid Rust writer database_url")).await
-    { Ok(pool) => Some(pool), Err(e) => { log::warn!("Consolidated writer DB connection failed: {}", e); None } };
+        .max_connections(6)
+        .min_connections(2)
+        .connect_with(
+            rust_db_connect_options(&config.database_url, "writer")
+                .expect("invalid Rust writer database_url"),
+        )
+        .await
+    {
+        Ok(pool) => Some(pool),
+        Err(e) => {
+            log::warn!("Consolidated writer DB connection failed: {}", e);
+            None
+        },
+    };
 
     // ==================================================================
     // SYSLOG SERVICE
@@ -271,12 +360,20 @@ async fn main() -> std::io::Result<()> {
         Some(pool) => {
             let dhcp_pool = writer_db_pool.clone();
             tokio::spawn(async move {
-                let svc = services::syslog::service::SyslogService::from_pools(pool, dhcp_pool, syslog_port);
-                if let Err(e) = svc.start().await { log::error!("Syslog service error: {}", e); }
+                let svc = services::syslog::service::SyslogService::from_pools(
+                    pool,
+                    dhcp_pool,
+                    syslog_port,
+                );
+                if let Err(e) = svc.start().await {
+                    log::error!("Syslog service error: {}", e);
+                }
             });
             info!("Syslog DNS Receiver started on UDP {}", syslog_port);
-        }
-        None => { log::warn!("Syslog DNS service unavailable (DB issue): DNS pool not initialized"); }
+        },
+        None => {
+            log::warn!("Syslog DNS service unavailable (DB issue): DNS pool not initialized");
+        },
     }
 
     // ==================================================================
@@ -286,14 +383,22 @@ async fn main() -> std::io::Result<()> {
 
     // SNMP Trap Receiver
     let snmp_trap_engine = crate::snmp::SnmpTrapReceiverEngine::new(
-        config.snmp_trap_port, snmp_engine_state.clone(),
-        cache_client.clone(), Some(nats_client.clone()),
+        config.snmp_trap_port,
+        snmp_engine_state.clone(),
+        cache_client.clone(),
+        Some(nats_client.clone()),
     );
-    tokio::spawn(async move { snmp_trap_engine.start().await; });
+    tokio::spawn(async move {
+        snmp_trap_engine.start().await;
+    });
 
     let credential_manager = if config.snmp_poller_enabled || config.snmp_interface_poller_enabled {
-        Some(Arc::new(crate::security::credential_manager::CredentialManager::new()))
-    } else { None };
+        Some(Arc::new(
+            crate::security::credential_manager::CredentialManager::new(),
+        ))
+    } else {
+        None
+    };
 
     // SNMP Poller
     if config.snmp_poller_enabled {
@@ -303,24 +408,41 @@ async fn main() -> std::io::Result<()> {
             cache_client: cache_client.clone(),
             nats_client: Some(nats_client.clone()),
             db_pool: snmp_db_pool.clone(),
-            credential_manager: credential_manager.as_ref().expect("credential manager initialized when SNMP poller is enabled").clone(),
+            credential_manager: credential_manager
+                .as_ref()
+                .expect("credential manager initialized when SNMP poller is enabled")
+                .clone(),
             max_concurrent_targets: config.snmp_max_concurrent_targets,
             request_timeout_ms: config.snmp_request_timeout_ms,
             request_retries: config.snmp_request_retries,
         });
-        tokio::spawn(async move { poller.start().await; });
-    } else { log::warn!("[snmp_poller] Rust SNMP poller disabled by SNMP_POLLER_ENABLED=false"); }
+        tokio::spawn(async move {
+            poller.start().await;
+        });
+    } else {
+        log::warn!("[snmp_poller] Rust SNMP poller disabled by SNMP_POLLER_ENABLED=false");
+    }
 
     // SNMP Interface Poller
     if config.snmp_interface_poller_enabled {
         let interface_poller = crate::snmp::SnmpInterfacePollerEngine::new(
-            config.snmp_interface_poller_interval_secs, cache_client.clone(),
+            config.snmp_interface_poller_interval_secs,
+            cache_client.clone(),
             snmp_db_pool.clone(),
-            credential_manager.as_ref().expect("credential manager initialized when SNMP interface poller is enabled").clone(),
-            config.snmp_max_concurrent_targets, config.snmp_request_timeout_ms, config.snmp_request_retries,
+            credential_manager
+                .as_ref()
+                .expect("credential manager initialized when SNMP interface poller is enabled")
+                .clone(),
+            config.snmp_max_concurrent_targets,
+            config.snmp_request_timeout_ms,
+            config.snmp_request_retries,
         );
-        tokio::spawn(async move { interface_poller.start().await; });
-    } else { log::warn!("[snmp_interface_poller] Rust interface poller disabled"); }
+        tokio::spawn(async move {
+            interface_poller.start().await;
+        });
+    } else {
+        log::warn!("[snmp_interface_poller] Rust interface poller disabled");
+    }
 
     // ==================================================================
     // WEBSOCKET HUB
@@ -332,9 +454,11 @@ async fn main() -> std::io::Result<()> {
     // ICMP PINGER
     // ==================================================================
     services::pinger::spawn_icmp_pinger(
-        writer_db_pool.clone(), cache_client.clone(),
+        writer_db_pool.clone(),
+        cache_client.clone(),
         Some(nats_client.clone()),
-        config.ping_interval_secs, config.ping_max_concurrent_targets,
+        config.ping_interval_secs,
+        config.ping_max_concurrent_targets,
     );
 
     // ==================================================================
@@ -381,7 +505,9 @@ async fn main() -> std::io::Result<()> {
                 aggregator.run(ipfix_flow_rx).await;
             });
             let collector = crate::ipfix::IpfixCollector::new(ipfix_port, ipfix_flow_tx);
-            if let Err(e) = collector.start().await { log::error!("IPFIX collector error: {}", e); }
+            if let Err(e) = collector.start().await {
+                log::error!("IPFIX collector error: {}", e);
+            }
         });
         info!("IPFIX collector started on UDP {}", config.ipfix_port);
     }
@@ -397,8 +523,11 @@ async fn main() -> std::io::Result<()> {
         let sflow_agg_tx = agg_tx.clone();
         let sflow_nas_cache = nas_ip_cache.clone();
         tokio::spawn(async move {
-            let collector = crate::sflow::SflowCollector::new(sflow_port, sflow_agg_tx, sflow_nas_cache);
-            if let Err(e) = collector.start().await { log::error!("sFlow collector error: {}", e); }
+            let collector =
+                crate::sflow::SflowCollector::new(sflow_port, sflow_agg_tx, sflow_nas_cache);
+            if let Err(e) = collector.start().await {
+                log::error!("sFlow collector error: {}", e);
+            }
         });
         info!("sFlow collector started on UDP {}", sflow_port);
     }
@@ -409,14 +538,23 @@ async fn main() -> std::io::Result<()> {
     let anomaly_detector_for_api = if let Some(ref pool) = netflow_db_pool {
         let netflow_service = std::sync::Arc::new(
             crate::services::netflow::service::NetflowService::with_queue(
-                pool.clone(), config.netflow_port,
+                pool.clone(),
+                config.netflow_port,
                 Some(nats_client.clone()),
-                cache_client.clone(), nas_ip_cache.clone(), agg_tx, config.aggregation_window_secs,
+                cache_client.clone(),
+                nas_ip_cache.clone(),
+                agg_tx,
+                config.aggregation_window_secs,
             ),
         );
         let detector_ref = netflow_service.get_anomaly_detector();
-        tokio::spawn(async move { netflow_service.run().await; });
-        info!("NetFlow Service (v5/v7/v9/IPFIX + Anomaly Detection) on UDP {}", config.netflow_port);
+        tokio::spawn(async move {
+            netflow_service.run().await;
+        });
+        info!(
+            "NetFlow Service (v5/v7/v9/IPFIX + Anomaly Detection) on UDP {}",
+            config.netflow_port
+        );
 
         // Allow-list poller
         let poller_detector = Arc::clone(&detector_ref);
@@ -442,7 +580,9 @@ async fn main() -> std::io::Result<()> {
         });
         info!("Allow-list poller started (60s interval)");
         Some(detector_ref)
-    } else { None };
+    } else {
+        None
+    };
 
     // ==================================================================
     // gRPC SERVER
@@ -453,7 +593,11 @@ async fn main() -> std::io::Result<()> {
     tokio::spawn(async move {
         use crate::grpc::engine::engine_service_server::EngineServiceServer;
         use tonic::transport::Server;
-        if let Err(e) = Server::builder().add_service(EngineServiceServer::new(grpc_service)).serve(grpc_addr).await {
+        if let Err(e) = Server::builder()
+            .add_service(EngineServiceServer::new(grpc_service))
+            .serve(grpc_addr)
+            .await
+        {
             error!("[grpc] Server error: {}", e);
         }
     });
@@ -473,7 +617,9 @@ async fn main() -> std::io::Result<()> {
                     crate::metrics::inc_flows(result.unique_ips);
                     let window_secs = match result.window_type {
                         crate::aggregator::WindowType::Realtime => 2,
-                        crate::aggregator::WindowType::OneMinute => config.aggregation_window_secs.max(1),
+                        crate::aggregator::WindowType::OneMinute => {
+                            config.aggregation_window_secs.max(1)
+                        },
                         crate::aggregator::WindowType::FiveMinute => 300,
                     };
                     let stats = serde_json::json!({
@@ -483,13 +629,18 @@ async fn main() -> std::io::Result<()> {
                         "active_exporters": result.unique_ips as i64,
                         "dropped_packets": 0,
                     });
-                    if let Err(e) = nats_clone_for_db.publish("telemetry.flow.stats", &stats).await {
+                    if let Err(e) = nats_clone_for_db
+                        .publish("telemetry.flow.stats", &stats)
+                        .await
+                    {
                         log::warn!("Failed to publish flow stats to NATS: {}", e);
                     }
                 }
             });
-        }
-        None => { log::warn!("Database not available, flows will not be persisted"); }
+        },
+        None => {
+            log::warn!("Database not available, flows will not be persisted");
+        },
     }
 
     // ==================================================================
@@ -508,8 +659,10 @@ async fn main() -> std::io::Result<()> {
             tokio::spawn(async move {
                 accounting::batch_writer::start_batch_writer(accounting_state, pool, 10).await;
             });
-        }
-        None => { log::warn!("Could not connect to DB for Accounting Batch Writer!"); }
+        },
+        None => {
+            log::warn!("Could not connect to DB for Accounting Batch Writer!");
+        },
     }
 
     // ==================================================================
@@ -545,22 +698,37 @@ async fn main() -> std::io::Result<()> {
                         if let Ok(val) = header_val.to_str() {
                             let k_bytes = val.as_bytes();
                             let e_bytes = key.as_bytes();
-                            if k_bytes.len() != e_bytes.len() { false }
-                            else {
+                            if k_bytes.len() != e_bytes.len() {
+                                false
+                            } else {
                                 let mut diff = 0u8;
-                                for (i, &b) in k_bytes.iter().enumerate() { diff |= b ^ e_bytes[i]; }
+                                for (i, &b) in k_bytes.iter().enumerate() {
+                                    diff |= b ^ e_bytes[i];
+                                }
                                 diff == 0
                             }
-                        } else { false }
-                    } else { false }
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
                 } else {
                     log::error!("Access Denied: INTERNAL_API_KEY not configured in environment.");
                     false
                 };
 
-                type BoxFut = Pin<Box<dyn Future<Output = Result<actix_web::dev::ServiceResponse, actix_web::Error>>>>;
+                type BoxFut = Pin<
+                    Box<
+                        dyn Future<
+                            Output = Result<actix_web::dev::ServiceResponse, actix_web::Error>,
+                        >,
+                    >,
+                >;
                 if !has_valid_key {
-                    let response = req.into_response(HttpResponse::Forbidden().body("Access Denied: Invalid Internal API Key"));
+                    let response = req.into_response(
+                        HttpResponse::Forbidden().body("Access Denied: Invalid Internal API Key"),
+                    );
                     return Box::pin(async move { Ok(response) }) as BoxFut;
                 }
                 let fut = srv.call(req);
@@ -591,17 +759,23 @@ async fn main() -> std::io::Result<()> {
         match security::load_tls_config() {
             Ok(tls_config) => {
                 info!("[security] mTLS enabled - Binding with strict certificate verification");
-                server.bind_rustls_0_23(("0.0.0.0", 8090), tls_config)?.run().await
-            }
+                server
+                    .bind_rustls_0_23(("0.0.0.0", 8090), tls_config)?
+                    .run()
+                    .await
+            },
             Err(err) => {
                 log::error!("[security] TLS config failed: {}", err);
                 log::warn!("[security] Falling back to plain HTTP binding on 8090");
                 server.bind(("0.0.0.0", 8090))?.run().await
-            }
+            },
         }
     } else {
-        if is_development { info!("[security] Development mode: binding plain HTTP on 8090"); }
-        else { log::warn!("[security] TLS disabled - Binding to unsafe plain HTTP"); }
+        if is_development {
+            info!("[security] Development mode: binding plain HTTP on 8090");
+        } else {
+            log::warn!("[security] TLS disabled - Binding to unsafe plain HTTP");
+        }
         server.bind(("0.0.0.0", 8090))?.run().await
     }
 }

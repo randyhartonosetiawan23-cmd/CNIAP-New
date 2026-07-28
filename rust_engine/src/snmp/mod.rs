@@ -318,7 +318,7 @@ pub async fn discover_interfaces(
     pool: &sqlx::PgPool,
     nas_id: i32,
 ) -> Result<Vec<DiscoveredInterface>, String> {
-    use async_snmp::{oid, Client};
+    use async_snmp::{Client, oid};
 
     let target = sqlx::query_as::<_, DiscoveryTarget>(
         r#"
@@ -529,8 +529,8 @@ fn discovery_value_u64(value: &async_snmp::Value) -> Option<u64> {
 
 fn async_snmp_auth_for_target(target: &NasTarget) -> async_snmp::Auth {
     use async_snmp::{
-        v3::{AuthProtocol, PrivProtocol},
         Auth,
+        v3::{AuthProtocol, PrivProtocol},
     };
 
     match target.snmp_version.to_ascii_lowercase().as_str() {
@@ -1410,7 +1410,7 @@ struct NasMetadata {
 
 // 2026-05-25 / Implement dynamic SNMP metadata discovery / Resolves static placeholder MAC/vendor/model from device via standard OIDs (sysDescr/ifPhysAddress) / rust_engine/src/snmp/mod.rs / none
 async fn discover_nas_metadata(target: &NasTarget) -> Result<NasMetadata, String> {
-    use async_snmp::{oid, Auth, AuthProtocol, Client, PrivProtocol};
+    use async_snmp::{Auth, AuthProtocol, Client, PrivProtocol, oid};
     use std::time::Duration;
 
     let auth = if target.snmp_version.to_lowercase() == "v3" || target.snmp_version == "3" {
@@ -1620,17 +1620,18 @@ impl SnmpInterfacePollerEngine {
         loop {
             ticker.tick().await;
 
-            let poll_targets =
-                match load_interface_poll_targets(&pool, &self.credential_manager).await {
-                    Ok(targets) => targets,
-                    Err(error) => {
-                        error!(
+            let poll_targets = match load_interface_poll_targets(&pool, &self.credential_manager)
+                .await
+            {
+                Ok(targets) => targets,
+                Err(error) => {
+                    error!(
                         "[snmp_interface_poller] Failed to load monitored interface targets: {}",
                         error
                     );
-                        continue;
-                    },
-                };
+                    continue;
+                },
+            };
 
             if poll_targets.is_empty() {
                 continue;
@@ -1890,8 +1891,8 @@ impl SnmpInterfacePollerEngine {
         // IMPACT  : Rust interface poller speed persistence.
         // REF     : NAS-IFSPEED-PERSIST-2026-07-19
         let samples_ref: Vec<(i32, Option<i64>)> = samples
-            .iter()
-            .map(|(_, s)| (s.interface_index, s.speed_bps))
+            .values()
+            .map(|s| (s.interface_index, s.speed_bps))
             .collect();
 
         for sample in samples.into_values() {
@@ -2050,9 +2051,8 @@ impl SnmpInterfacePollerEngine {
                     let mut last_check = last_eviction_check.lock().await;
                     if now.duration_since(*last_check).as_secs() >= 60 {
                         let eviction_cutoff = chrono::Utc::now() - chrono::Duration::seconds(60);
-                        previous_counters.retain(|_, baseline| {
-                            baseline.observed_at > eviction_cutoff
-                        });
+                        previous_counters
+                            .retain(|_, baseline| baseline.observed_at > eviction_cutoff);
                         *last_check = now;
                         info!(
                             "[snmp_interface_poller] Evicted stale baselines, remaining: {}",
@@ -2324,9 +2324,9 @@ impl SnmpPollerEngine {
                             Ok(permit) => permit,
                             Err(error) => {
                                 error!(
-                                "[snmp_poller] Failed to acquire concurrency permit: {}",
-                                error
-                            );
+                                    "[snmp_poller] Failed to acquire concurrency permit: {}",
+                                    error
+                                );
                                 return;
                             },
                         };
@@ -2577,7 +2577,10 @@ impl SnmpPollerEngine {
                             if !clean_oid_to_rows.contains_key(&clean) {
                                 clean_oids.push(clean.clone());
                             }
-                            clean_oid_to_rows.entry(clean).or_default().push(row.clone());
+                            clean_oid_to_rows
+                                .entry(clean)
+                                .or_default()
+                                .push(row.clone());
                         }
                     }
 
@@ -2646,7 +2649,8 @@ impl SnmpPollerEngine {
                                                                 value: res_val.clone(),
                                                             });
                                                         }
-                                                        if let Ok(num_val) = res_val.parse::<i64>() {
+                                                        if let Ok(num_val) = res_val.parse::<i64>()
+                                                        {
                                                             snmp_results.insert(
                                                                 row.metric_name.clone(),
                                                                 num_val,
@@ -2781,7 +2785,9 @@ impl SnmpPollerEngine {
                                                 crate::metrics::inc_snmp_poll_errors();
                                                 warn!(
                                                     "[snmp_poller] response from unexpected source {} for target {} (sent req_id={})",
-                                                    src_addr.ip(), target.ip, sent_request_id
+                                                    src_addr.ip(),
+                                                    target.ip,
+                                                    sent_request_id
                                                 );
                                                 continue;
                                             }
@@ -2827,7 +2833,8 @@ impl SnmpPollerEngine {
                                                                 .get(clean_oid)
                                                             {
                                                                 for row in rows {
-                                                                    if let Some(z_key) = &row.zabbix_key
+                                                                    if let Some(z_key) =
+                                                                        &row.zabbix_key
                                                                     {
                                                                         trapper_batch.push(
                                                                             TrapperData {
@@ -2835,7 +2842,8 @@ impl SnmpPollerEngine {
                                                                                     .short_name
                                                                                     .clone(),
                                                                                 key: z_key.clone(),
-                                                                                value: val.to_string(),
+                                                                                value: val
+                                                                                    .to_string(),
                                                                             },
                                                                         );
                                                                     }
@@ -3452,7 +3460,7 @@ mod tests {
         // Construct a mock BER buffer containing a Gauge32 value (0x42)
         // Format: [Type, Length, Big-Endian Bytes...]
         let mut raw_bytes = vec![0x42, 2, 0x05, 0x20]; // 0x0520 = 1312
-                                                       // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
+        // Pad the buffer to bypass standard SNMP minimal packet length validation (20 bytes)
         raw_bytes.resize(25, 0x00);
         let results = SnmpZeroCopyCodec::decode_poller_response(Bytes::from(raw_bytes));
         assert_eq!(results.get("val_0"), Some(&1312));

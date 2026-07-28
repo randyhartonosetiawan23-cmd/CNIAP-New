@@ -2,7 +2,7 @@ use crate::utils::tls;
 use anyhow::Context as _;
 use async_rs::Runtime;
 use futures_util::stream::StreamExt;
-use lapin::{options::*, types::FieldTable, Channel, Connection};
+use lapin::{Channel, Connection, options::*, types::FieldTable};
 use log::{error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -21,7 +21,6 @@ fn rabbitmq_pkcs12_password() -> String {
 
     std::env::var("RABBITMQ_PKCS12_PASSWORD").unwrap_or_else(|_| "changeit".to_string())
 }
-
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct MessageEnvelope<T> {
@@ -78,9 +77,11 @@ impl QueueClient {
                         return Err(e);
                     }
                     let delay = Duration::from_secs(RECONNECT_BASE_DELAY_SECS * attempt as u64);
-                    warn!("[queue] Connection attempt {attempt}/{max_attempts} failed, retrying in {delay:?}: {e}");
+                    warn!(
+                        "[queue] Connection attempt {attempt}/{max_attempts} failed, retrying in {delay:?}: {e}"
+                    );
                     tokio::time::sleep(delay).await;
-                }
+                },
             }
         }
         unreachable!()
@@ -239,7 +240,7 @@ impl QueueClient {
                 warn!("[queue] Publish failed, resetting channel: {e}");
                 *self.channel.write().await = None;
                 return Err(e.into());
-            }
+            },
         }
 
         info!("[queue] Published message to {}", queue);
@@ -287,26 +288,24 @@ impl QueueClient {
         tokio::spawn(async move {
             while let Some(delivery) = consumer.next().await {
                 match delivery {
-                    Ok(delivery) => {
-                        match handler(delivery.data.clone()) {
-                            Ok(_) => {
-                                if let Err(e) = delivery.ack(BasicAckOptions::default()).await {
-                                    error!("[queue] Failed to ack message: {}", e);
-                                }
-                            },
-                            Err(e) => {
-                                error!("[queue] Handler error: {}", e);
-                                if let Err(e) = delivery
-                                    .nack(BasicNackOptions {
-                                        requeue: true,
-                                        ..Default::default()
-                                    })
-                                    .await
-                                {
-                                    error!("[queue] Failed to nack message: {}", e);
-                                }
-                            },
-                        }
+                    Ok(delivery) => match handler(delivery.data.clone()) {
+                        Ok(_) => {
+                            if let Err(e) = delivery.ack(BasicAckOptions::default()).await {
+                                error!("[queue] Failed to ack message: {}", e);
+                            }
+                        },
+                        Err(e) => {
+                            error!("[queue] Handler error: {}", e);
+                            if let Err(e) = delivery
+                                .nack(BasicNackOptions {
+                                    requeue: true,
+                                    ..Default::default()
+                                })
+                                .await
+                            {
+                                error!("[queue] Failed to nack message: {}", e);
+                            }
+                        },
                     },
                     Err(e) => {
                         error!("[queue] Consumer error: {}", e);

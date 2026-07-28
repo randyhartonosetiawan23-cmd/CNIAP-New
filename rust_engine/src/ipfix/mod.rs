@@ -11,11 +11,11 @@
 // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
 use crate::models::ParsedFlow;
 use parking_lot::RwLock; // [PERF] parking_lot::RwLock doesn't poison and is faster
-use tokio::sync::mpsc;
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
 use std::sync::OnceLock;
 use tokio::net::UdpSocket;
+use tokio::sync::mpsc;
 use tracing::{debug, info, warn};
 
 /// Global IPFIX template cache (lazy initialized)
@@ -262,8 +262,9 @@ impl IpfixCollector {
                                         })
                                         .sum();
 
-                                    if record_size > 0 {
-                                        let num_records = (set_length - 4) / record_size;
+                                    if let Some(num_records) =
+                                        (set_length - 4).checked_div(record_size)
+                                    {
                                         let mut record_offset = set_offset;
 
                                         for _record_idx in 0..num_records {

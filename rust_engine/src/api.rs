@@ -1,4 +1,4 @@
-use actix_web::{get, post, web, HttpResponse, Responder};
+use actix_web::{HttpResponse, Responder, get, post, web};
 use chrono::Timelike;
 use serde_json::json;
 use std::sync::Arc;
@@ -17,7 +17,8 @@ pub struct AppState {
 
 #[get("/health")]
 pub async fn health_check() -> impl Responder {
-    let last_write = crate::metrics::LAST_FLOW_WRITE_TIME.load(std::sync::atomic::Ordering::Relaxed);
+    let last_write =
+        crate::metrics::LAST_FLOW_WRITE_TIME.load(std::sync::atomic::Ordering::Relaxed);
     let age_secs = crate::metrics::seconds_since_last_flow_write();
     HttpResponse::Ok().json(json!({
         "status": "healthy",
@@ -27,7 +28,7 @@ pub async fn health_check() -> impl Responder {
         "flow_telemetry": {
             "last_flow_write_time": last_write,
             "last_flow_write_age_seconds": age_secs,
-            "flow_data_fresh": age_secs.map_or(false, |s| s < 600)
+            "flow_data_fresh": age_secs.is_some_and(|s| s < 600)
         }
     }))
 }
@@ -105,7 +106,7 @@ pub async fn discover_snmp_interfaces(
             HttpResponse::BadGateway().json(json!({
                 "nas_id": nas_id, "interfaces": [], "error": error
             }))
-        }
+        },
     }
 }
 
@@ -124,10 +125,11 @@ pub async fn flow_query(data: web::Data<AppState>) -> impl Responder {
                     "status": "error",
                     "message": "Failed to fetch historical flows"
                 }))
-            }
+            },
         }
     } else {
-        let flows_received = crate::metrics::PACKETS_RECEIVED.load(std::sync::atomic::Ordering::Relaxed);
+        let flows_received =
+            crate::metrics::PACKETS_RECEIVED.load(std::sync::atomic::Ordering::Relaxed);
         HttpResponse::Ok().json(json!({
             "status": "offline",
             "total_flows_ingested": flows_received,
@@ -149,7 +151,7 @@ pub async fn allowlist_ips(
     };
 
     match sqlx::query_scalar::<_, String>(
-        "SELECT source_ip FROM anomaly_feedback WHERE allow_listed = true ORDER BY source_ip"
+        "SELECT source_ip FROM anomaly_feedback WHERE allow_listed = true ORDER BY source_ip",
     )
     .fetch_all(pool)
     .await
@@ -164,7 +166,7 @@ pub async fn allowlist_ips(
             HttpResponse::InternalServerError().json(json!({
                 "allow_listed_ips": [], "error": "db_query_failed"
             }))
-        }
+        },
     }
 }
 
@@ -197,7 +199,8 @@ pub async fn prometheus_metrics() -> impl Responder {
 pub async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
     use crate::prediction::PredictionService;
 
-    let current_flows = crate::metrics::PACKETS_RECEIVED.load(std::sync::atomic::Ordering::Relaxed) as f64;
+    let current_flows =
+        crate::metrics::PACKETS_RECEIVED.load(std::sync::atomic::Ordering::Relaxed) as f64;
     let current_hour = chrono::Utc::now().hour();
 
     let mut predictions = Vec::new();
@@ -210,7 +213,7 @@ pub async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
             Err(e) => {
                 log::error!("Failed to fetch history: {}", e);
                 Vec::new()
-            }
+            },
         };
 
         if !history.is_empty() {
@@ -232,12 +235,14 @@ pub async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
 
     if predictions.is_empty() {
         let hourly_factors: [f64; 24] = [
-            0.2, 0.15, 0.1, 0.08, 0.1, 0.15,
-            0.4, 0.7, 0.9, 1.0, 0.95, 0.9,
-            0.85, 0.9, 0.95, 1.0, 0.95, 0.85,
-            0.7, 0.6, 0.5, 0.4, 0.3, 0.25,
+            0.2, 0.15, 0.1, 0.08, 0.1, 0.15, 0.4, 0.7, 0.9, 1.0, 0.95, 0.9, 0.85, 0.9, 0.95, 1.0,
+            0.95, 0.85, 0.7, 0.6, 0.5, 0.4, 0.3, 0.25,
         ];
-        let base_rate = if current_flows > 0.0 { current_flows } else { 10000.0 };
+        let base_rate = if current_flows > 0.0 {
+            current_flows
+        } else {
+            10000.0
+        };
         for hours_ahead in 0..24 {
             let target_hour = ((current_hour as usize) + hours_ahead) % 24;
             predictions.push(json!({
@@ -259,7 +264,10 @@ pub async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
 }
 
 #[get("/api/v1/detect/device/{device_id}")]
-pub async fn detect_device_anomaly(path: web::Path<i32>, data: web::Data<AppState>) -> impl Responder {
+pub async fn detect_device_anomaly(
+    path: web::Path<i32>,
+    data: web::Data<AppState>,
+) -> impl Responder {
     use crate::prediction::PredictionService;
 
     let device_id = path.into_inner();
@@ -269,7 +277,7 @@ pub async fn detect_device_anomaly(path: web::Path<i32>, data: web::Data<AppStat
             Err(e) => {
                 log::error!("DB Error: {}", e);
                 return HttpResponse::InternalServerError().json(json!({"error": "db_error"}));
-            }
+            },
         };
 
         if history.len() < 48 {
@@ -295,7 +303,11 @@ pub async fn detect_device_anomaly(path: web::Path<i32>, data: web::Data<AppStat
             if is_significant {
                 if actual_current > upper_bound {
                     is_anomaly = true;
-                    severity = if actual_current > upper_bound * 2.0 { "critical" } else { "high" };
+                    severity = if actual_current > upper_bound * 2.0 {
+                        "critical"
+                    } else {
+                        "high"
+                    };
                 } else if actual_current < lower_bound {
                     is_anomaly = true;
                     severity = "medium";

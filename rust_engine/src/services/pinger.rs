@@ -5,11 +5,11 @@
 // REF     : none
 
 use crate::cache::{CacheClient, LocalCache};
+use crate::queue::NatsClient;
 use dashmap::DashMap;
 use futures_util::stream::{self, StreamExt};
 use log::{debug, error, info, warn};
 use sqlx::PgPool;
-use crate::queue::NatsClient;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::process::Command;
@@ -246,7 +246,7 @@ async fn ping_single_target(
         )
         .bind(target.id)
         .bind(is_online)
-        .bind(latency_ms.map(|value| value as f64))
+        .bind(latency_ms)
         .execute(pool)
         .await;
         let elapsed = started.elapsed();
@@ -287,41 +287,44 @@ async fn ping_single_target(
     let new_state_str = if is_online { "healthy" } else { "inactive" };
     let prev_state = persisted_state.get(&target.id).map(|s| s.is_online);
     let is_transition = prev_state.map(|p| p != is_online).unwrap_or(true);
-    if is_transition && nats_client.is_some() {
-        let nats = nats_client.as_ref().unwrap();
-        let event = serde_json::json!({
-            "nas_id": target.id,
-            "signal_source": "icmp",
-            "previous_state": prev_state.map(|p| if p { "healthy" } else { "inactive" }).unwrap_or("unknown"),
-            "new_state": new_state_str,
-            "reason_code": reason.unwrap_or("icmp_check"),
-            "confidence": 0.95f64,
-            "observed_at": observed_at,
-            "evidence": {
-                "latency_ms": latency_ms,
-                "method": "rust_icmp",
-            },
-        });
-        let envelope = serde_json::json!({
-            "message_id": uuid::Uuid::new_v4().to_string(),
-            "source": "rust_engine",
-            "destination": "fastapi",
-            "message_type": "NasStatusChanged",
-            "timestamp": chrono::Utc::now().to_rfc3339(),
-            "payload": event,
-        });
-        if let Err(e) = nats.publish("nas.status_changed.v1", &envelope).await {
-            warn!(
-                "[pinger] Failed to publish ICMP transition to NATS for nas_id={}: {}",
-                target.id, e
-            );
-        } else {
-            info!(
-                "[pinger] Published ICMP transition: nas_id={} {} -> {}",
-                target.id,
-                prev_state.map(|p| if p { "healthy" } else { "inactive" }).unwrap_or("unknown"),
-                new_state_str,
-            );
+    if is_transition {
+        if let Some(nats) = nats_client.as_ref() {
+            let event = serde_json::json!({
+                "nas_id": target.id,
+                "signal_source": "icmp",
+                "previous_state": prev_state.map(|p| if p { "healthy" } else { "inactive" }).unwrap_or("unknown"),
+                "new_state": new_state_str,
+                "reason_code": reason.unwrap_or("icmp_check"),
+                "confidence": 0.95f64,
+                "observed_at": observed_at,
+                "evidence": {
+                    "latency_ms": latency_ms,
+                    "method": "rust_icmp",
+                },
+            });
+            let envelope = serde_json::json!({
+                "message_id": uuid::Uuid::new_v4().to_string(),
+                "source": "rust_engine",
+                "destination": "fastapi",
+                "message_type": "NasStatusChanged",
+                "timestamp": chrono::Utc::now().to_rfc3339(),
+                "payload": event,
+            });
+            if let Err(e) = nats.publish("nas.status_changed.v1", &envelope).await {
+                warn!(
+                    "[pinger] Failed to publish ICMP transition to NATS for nas_id={}: {}",
+                    target.id, e
+                );
+            } else {
+                info!(
+                    "[pinger] Published ICMP transition: nas_id={} {} -> {}",
+                    target.id,
+                    prev_state
+                        .map(|p| if p { "healthy" } else { "inactive" })
+                        .unwrap_or("unknown"),
+                    new_state_str,
+                );
+            }
         }
     }
 }

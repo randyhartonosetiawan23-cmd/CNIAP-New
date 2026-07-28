@@ -108,9 +108,12 @@ impl SyslogService {
                                 if let (Some(ip), Some(domain), Some(qtype)) =
                                     (captures.get(1), captures.get(2), captures.get(3))
                                 {
-                                    let dedup_key = format!("{}:{}:{}", nas_ip, ip.as_str(), domain.as_str());
+                                    let dedup_key =
+                                        format!("{}:{}:{}", nas_ip, ip.as_str(), domain.as_str());
                                     let now = Instant::now();
-                                    let is_dup = self.dns_dedup.get(&dedup_key)
+                                    let is_dup = self
+                                        .dns_dedup
+                                        .get(&dedup_key)
                                         .map(|v| now.duration_since(*v) < Duration::from_secs(30))
                                         .unwrap_or(false);
                                     if is_dup {
@@ -119,7 +122,9 @@ impl SyslogService {
                                         self.dns_dedup.insert(dedup_key, now);
                                         // Prune stale entries periodically
                                         if self.dns_dedup.len() > 10_000 {
-                                            self.dns_dedup.retain(|_, v| now.duration_since(*v) < Duration::from_secs(60));
+                                            self.dns_dedup.retain(|_, v| {
+                                                now.duration_since(*v) < Duration::from_secs(60)
+                                            });
                                         }
                                         let log = DNSLog {
                                             timestamp: Utc::now(),
@@ -244,13 +249,18 @@ impl SyslogService {
                 Ok(c) => c,
                 Err(e) => {
                     if attempt < 3 {
-                        warn!("[SYSLOG DNS] acquire failed (attempt {}): {}, retrying in {}ms", attempt + 1, e, backoff_ms);
+                        warn!(
+                            "[SYSLOG DNS] acquire failed (attempt {}): {}, retrying in {}ms",
+                            attempt + 1,
+                            e,
+                            backoff_ms
+                        );
                         tokio::time::sleep(Duration::from_millis(backoff_ms)).await;
                         backoff_ms *= 2;
                         continue;
                     }
                     return Err(e.into());
-                }
+                },
             };
             let execute_started = Instant::now();
             let result = query_builder
@@ -277,17 +287,22 @@ impl SyslogService {
                     }
                     debug!("Flushed DNS logs batch to DB");
                     return Ok(());
-                }
+                },
                 Err(e) => {
                     if attempt < 3 {
-                        warn!("[SYSLOG DNS] execute failed (attempt {}): {}, retrying in {}ms", attempt + 1, e, backoff_ms);
+                        warn!(
+                            "[SYSLOG DNS] execute failed (attempt {}): {}, retrying in {}ms",
+                            attempt + 1,
+                            e,
+                            backoff_ms
+                        );
                         tokio::time::sleep(Duration::from_millis(backoff_ms)).await;
                         backoff_ms *= 2;
                     } else {
                         error!("[SYSLOG DNS] flush failed after 4 attempts: {}", e);
                         return Err(e.into());
                     }
-                }
+                },
             }
         }
         Ok(())
@@ -316,12 +331,14 @@ impl SyslogService {
                     Ok(_) => {
                         debug!("Upserted DHCP fingerprint for {}", log.mac);
                         break;
-                    }
+                    },
                     Err(e) => {
                         if attempt < 3 {
                             warn!(
                                 "[SYSLOG DHCP] write failed (attempt {}): {}, retrying in {}ms",
-                                attempt + 1, e, backoff_ms
+                                attempt + 1,
+                                e,
+                                backoff_ms
                             );
                             tokio::time::sleep(Duration::from_millis(backoff_ms)).await;
                             backoff_ms *= 2;
@@ -331,7 +348,7 @@ impl SyslogService {
                                 log.mac, e
                             );
                         }
-                    }
+                    },
                 }
             }
         }

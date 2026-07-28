@@ -81,7 +81,7 @@ impl TimeBucket {
         // Fast path: existing entry — no clone, just update.
         if let Some(entry) = self.flows.get_mut(&key) {
             entry.packets += flow.packets as u64;
-            entry.bytes += flow.bytes as u64;
+            entry.bytes += flow.bytes;
             entry.flow_count += 1;
             entry.last_seen = flow.timestamp;
             return;
@@ -92,7 +92,7 @@ impl TimeBucket {
         let agg = AggregatedFlow {
             key: Some(key.clone()),
             packets: flow.packets as u64,
-            bytes: flow.bytes as u64,
+            bytes: flow.bytes,
             flow_count: 1,
             nas_id: flow.nas_id,
             first_seen: flow.timestamp,
@@ -223,7 +223,7 @@ impl FlowAggregator {
 
                         let src_private = is_private(&flow.src_ip);
                         let dst_private = is_private(&flow.dst_ip);
-                        let bytes = flow.bytes as u64;
+                        let bytes = flow.bytes;
 
                         if src_private && !dst_private {
                             entry.2 += bytes; // outbound
