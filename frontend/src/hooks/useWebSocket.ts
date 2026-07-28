@@ -239,7 +239,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         ws.onerror = () => {
             // onclose will fire after this — reconnect handled there
         };
-    }, [getWsUrl, maxRetries]);
+    }, [getWsUrl, maxRetries, requestTicket]);
 
     const sendMessage = useCallback((message: Record<string, unknown>) => {
         const activeWs = wsRef.current;
