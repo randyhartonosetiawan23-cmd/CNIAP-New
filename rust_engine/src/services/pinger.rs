@@ -235,11 +235,12 @@ async fn ping_single_target(
         let started = Instant::now();
         let result = sqlx::query(
             r#"
-            INSERT INTO device_status (nas_id, is_online, latency_ms, updated_at)
-            VALUES ($1, $2, $3, NOW())
+            INSERT INTO device_status (nas_id, is_online, latency_ms, last_seen, updated_at)
+            VALUES ($1, $2, $3, NOW(), NOW())
             ON CONFLICT (nas_id) DO UPDATE
             SET is_online = EXCLUDED.is_online,
                 latency_ms = EXCLUDED.latency_ms,
+                last_seen = EXCLUDED.last_seen,
                 updated_at = EXCLUDED.updated_at;
             "#,
         )

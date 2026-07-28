@@ -468,6 +468,10 @@ async def nas_health_check_task() -> dict[str, Any]:
                         status_row.latency_ms = result.latency_ms
                         status_row.updated_at = now_utc
 
+                    # Update last_seen when device is online (primary fix for staleness)
+                    if is_online:
+                        status_row.last_seen = now_utc
+
                     # Determine RADIUS Protocol Status
                     nas_ips = [nas_obj.nasname]
                     if getattr(nas_obj, "aliases", None):
