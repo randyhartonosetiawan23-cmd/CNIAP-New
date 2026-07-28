@@ -102,6 +102,15 @@ class SchedulerService:
             max_instances=1,
         )
 
+        # Job 5: Anomaly Events Cleanup (daily at 02:30 UTC)
+        self.scheduler.add_job(
+            self._job_cleanup_anomaly_events,
+            trigger=CronTrigger(hour=2, minute=30),
+            id="cleanup_anomaly_events",
+            name="Cleanup Old Anomaly Events (90d retention)",
+            max_instances=1,
+        )
+
     # =========================================================================
     # JOB IMPLEMENTATIONS
     # =========================================================================
@@ -139,7 +148,9 @@ class SchedulerService:
         - Updates last_seen timestamp
         """
         if not settings.LEGACY_NAS_PING_ENABLED:
-            logger.debug("scheduler.nas_health_check.skipped", reason="rust_pinger_owner")
+            logger.debug(
+                "scheduler.nas_health_check.skipped", reason="rust_pinger_owner"
+            )
             return
 
         logger.info("scheduler.nas_health_check.start")
@@ -259,6 +270,26 @@ class SchedulerService:
         except Exception:
             logger.exception("scheduler.analytics_aggregation.error")
 
+    async def _job_cleanup_anomaly_events(self) -> None:
+        """Cleanup old anomaly events (older than 90 days).
+
+        Calls the database function cleanup_old_anomaly_events()
+        to maintain 90-day retention policy.
+        """
+        logger.info("scheduler.cleanup_anomaly_events.start")
+
+        try:
+            async with async_session_maker() as session:
+                from sqlalchemy import text
+
+                await session.execute(text("SELECT cleanup_old_anomaly_events()"))
+                await session.commit()
+
+                logger.info("scheduler.cleanup_anomaly_events.completed")
+
+        except Exception:
+            logger.exception("scheduler.cleanup_anomaly_events.error")
+
     # =========================================================================
     # HELPERS
     # =========================================================================
@@ -299,3 +330,4 @@ class SchedulerService:
 
 # Singleton instance
 scheduler_service = SchedulerService()
+
