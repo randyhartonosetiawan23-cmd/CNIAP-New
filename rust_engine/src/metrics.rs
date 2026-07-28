@@ -280,6 +280,7 @@ pub fn seconds_since_last_flow_write() -> Option<u64> {
 /// can race with a concurrent detector construction in prop6, prop7, prop22, etc.,
 /// causing those detectors to cache `enabled=false` and skip all detection/pruning.
 #[cfg(test)]
+#[allow(dead_code)]
 pub static ENV_TEST_MUTEX: Mutex<()> = Mutex::new(());
 
 /// Process-global test serializer.
@@ -775,6 +776,7 @@ mod property_tests_queue_drops {
     // Note: TEST_LOCK (module-local) is kept for reference but all acquisition
     // now goes through GLOBAL_TEST_SERIALIZER so that test_inc_anomaly_queue_drops
     // (in the sibling `tests` module) is serialized with these property tests.
+    #[allow(dead_code)]
     static TEST_LOCK: Mutex<()> = Mutex::new(());
 
     // ── helpers ───────────────────────────────────────────────────────────────

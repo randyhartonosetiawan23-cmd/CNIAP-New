@@ -51,7 +51,6 @@
 //! - **Query**: REST API for FastAPI to query real-time data
 
 use actix_web::{web, App, HttpServer, HttpResponse};
-use serde_json::json;
 use sqlx::postgres::PgConnectOptions;
 use tokio::sync::mpsc;
 use tracing::{error, info};

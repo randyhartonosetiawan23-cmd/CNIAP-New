@@ -173,6 +173,7 @@ impl QueueClient {
         Ok(())
     }
 
+    #[allow(dead_code)]
     async fn create_rustls_config(&self) -> anyhow::Result<rustls::ClientConfig> {
         let cert_path = "/app/certs/rabbitmq/client.crt";
         let key_path = "/app/certs/rabbitmq/client.key";
@@ -317,6 +318,7 @@ impl QueueClient {
         Ok(())
     }
 
+    #[allow(dead_code)]
     pub async fn close(&self) -> anyhow::Result<()> {
         if let Some(conn) = self.connection.write().await.take() {
             conn.close(200, "Normal shutdown".into())

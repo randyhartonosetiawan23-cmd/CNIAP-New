@@ -4,6 +4,7 @@ use std::fs::File;
 use std::io::BufReader;
 
 /// Load certificates from PEM file
+#[allow(dead_code)]
 pub fn load_certs(path: &str) -> Result<Vec<CertificateDer<'static>>> {
     let file =
         File::open(path).with_context(|| format!("Failed to open certificate file: {}", path))?;
@@ -15,6 +16,7 @@ pub fn load_certs(path: &str) -> Result<Vec<CertificateDer<'static>>> {
 }
 
 /// Load private key from PEM file
+#[allow(dead_code)]
 pub fn load_private_key(path: &str) -> Result<PrivateKeyDer<'static>> {
     let file = File::open(path).with_context(|| format!("Failed to open key file: {}", path))?;
     let mut reader = BufReader::new(file);
