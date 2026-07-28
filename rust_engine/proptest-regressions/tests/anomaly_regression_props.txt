@@ -10,3 +10,5 @@ cc 8cf7e39a50e17317321222170c00e562dc7fc884deef067c30217e08ee0944ad # shrinks to
 cc 48ddd273987fe45a7b8b75b9187828b495a873b8025f501154a3aae6688f3f91 # shrinks to proto = 47, dst_port = 8072, bytes = 333806, src_b = 136, dst_b = 90
 cc 6f4a95406104588c25e5418b333baeebaa5510d1173b2dfd051bcc3810c13770 # shrinks to proto = 51, dst_port = 8664, bytes = 26720, src_b = 197, dst_b = 106
 cc ec4cd1598cf0786d579d1da51fe299a5e395f3954387fcf87d404c7be8a9c883 # shrinks to bytes = 80651080, dst_port = 28335, protocol = 6, src_b = 221, dst_b = 199
+cc ae204b8e3f593da6fa652696b6eff7a2303644d4a59d2fd4aa36661ba64b1d44 # shrinks to bytes = 214840620, dst_port = 57685, protocol = 6, src_b = 83, dst_b = 210
+cc e41b52bd1f51aa81e56f3de27ac3f1fee60964a67463451f6a8f0cf6b449826a # shrinks to bytes = 344432298, dst_port = 63316, protocol = 6, src_b = 237, dst_b = 171

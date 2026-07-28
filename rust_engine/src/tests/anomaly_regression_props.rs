@@ -14,10 +14,15 @@ use std::net::Ipv4Addr;
 use std::sync::Mutex;
 use std::time::Duration;
 
-// Serialise all tests that touch environment variables.
-// Note: ENV_MUTEX (file-local) guards tests in this file; ENV_TEST_MUTEX (from
-// metrics.rs) is shared with other test files (e.g. anomaly_pruning_props.rs)
-// so they are serialized with prop23's DISABLE_ANOMALIES mutations.
+// [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Serialize detector construction that reads process-global anomaly environment flags.
+// REASON  : Property 23 mutates DISABLE_ANOMALIES; concurrent Property 21 cases could cache enabled=false and fail nondeterministically.
+// IMPACT  : Rust anomaly regression tests only; production anomaly detection behavior is unchanged.
+// REF     : CNIAP-0154
+// Serialise all tests that read or mutate environment variables.
+// Note: ENV_MUTEX (file-local) guards mutations within this file; ENV_TEST_MUTEX
+// is shared with other test files and protects detector construction from
+// prop23's process-global DISABLE_ANOMALIES mutation.
 static ENV_MUTEX: Mutex<()> = Mutex::new(());
 
 // -------------------------------------------------------------------------
@@ -82,6 +87,7 @@ proptest! {
         let safe: &[u16] = &[80, 443, 22, 53, 8080, 8443, 3306, 5432, 6379];
         prop_assume!(!safe.contains(&dst_port));
 
+        let _guard_global = ENV_TEST_MUTEX.lock().unwrap_or_else(|p| p.into_inner());
         let detector = FlowAnomalyDetector::with_thresholds(AnomalyThresholds {
             // Keep max_flow_bytes above test bytes range to avoid VolumeAnomaly
             // overshadowing the test — it won't, since we return Some early for both,
@@ -131,6 +137,7 @@ proptest! {
         let safe: &[u16] = &[80, 443, 22, 53, 8080, 8443, 3306, 5432, 6379];
         prop_assume!(!safe.contains(&dst_port));
 
+        let _guard_global = ENV_TEST_MUTEX.lock().unwrap_or_else(|p| p.into_inner());
         let detector = FlowAnomalyDetector::with_thresholds(AnomalyThresholds {
             // Keep volume threshold above test bytes to avoid VolumeAnomaly noise
             max_flow_bytes: u64::MAX / 2,
