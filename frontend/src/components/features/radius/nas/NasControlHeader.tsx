@@ -97,7 +97,7 @@ export function NasControlHeader({
 }: NasControlHeaderProps) {
 
   return (
-    <header className="relative z-10 flex h-14 items-center justify-between border-b border-zinc-800/80 bg-[#0d0e12] px-4 md:px-5">
+    <header className="relative z-10 flex h-14 items-center justify-between border-b border-zinc-800/80 bg-[#0d0e12] px-3 md:px-4">
       {/* Left: Identity & Status */}
       <div className="flex items-center gap-3 min-w-0">
         <div className="h-9 w-9 bg-zinc-900 border border-zinc-800/80 flex items-center justify-center rounded shrink-0">
