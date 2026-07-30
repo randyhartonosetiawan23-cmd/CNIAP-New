@@ -91,50 +91,54 @@ import {
 type NasTelemetryBadgeState = 'healthy' | 'degraded' | 'stale' | 'inactive' | 'unknown';
 
 function NasTelemetryBadge({ label, state, title }: { label: string; state: NasTelemetryBadgeState; title: string }) {
- return (
- <span
- title={title}
- className={cn(
- 'px-1.5 py-0.5 text-[8px] font-semibold tracking-tight border rounded whitespace-nowrap',
- state === 'healthy' && 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
- state === 'degraded' && 'text-amber-400 border-amber-500/30 bg-amber-500/10',
- state === 'stale' && 'text-sky-400 border-sky-500/25 bg-sky-500/10',
- state === 'inactive' && 'text-zinc-500 border-zinc-700/40 bg-zinc-800/30',
- state === 'unknown' && 'text-rose-400 border-rose-500/25 bg-rose-500/10',
- )}
- >
- {label}
- </span>
- );
+  return (
+    <span
+      title={title}
+      className={cn(
+        'px-1.5 py-0.5 text-[8px] font-mono font-bold tracking-tight rounded-[3px] whitespace-nowrap cursor-help transition-colors',
+        state === 'healthy' && 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20',
+        state === 'degraded' && 'text-amber-400 bg-amber-500/10 border border-amber-500/20',
+        state === 'stale' && 'text-sky-400 bg-sky-500/10 border border-sky-500/20',
+        state === 'inactive' && 'text-zinc-500 bg-zinc-900/60 border border-zinc-800/40',
+        state === 'unknown' && 'text-rose-400 bg-rose-500/10 border border-rose-500/20',
+      )}
+    >
+      {label}
+    </span>
+  );
 }
 
 type NasSlaTone = 'success' | 'warning' | 'danger' | 'neutral';
 
-function getNasSlaToneClasses(color: NasSlaTone): { status: string; dot: string; value: string } {
+function getNasSlaToneClasses(color: NasSlaTone): { status: string; dot: string; value: string; badgeBg: string } {
  switch (color) {
  case 'success':
  return {
  status: 'text-emerald-400',
  dot: 'bg-emerald-400',
  value: 'text-zinc-100',
+ badgeBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
  };
  case 'warning':
  return {
  status: 'text-amber-400',
  dot: 'bg-amber-400',
  value: 'text-zinc-100',
+ badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
  };
  case 'danger':
  return {
  status: 'text-rose-400',
  dot: 'bg-rose-400',
  value: 'text-zinc-100',
+ badgeBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
  };
  default:
  return {
  status: 'text-zinc-500',
  dot: 'bg-zinc-500',
  value: 'text-zinc-400',
+ badgeBg: 'bg-zinc-800/50 text-zinc-400 border-zinc-700/40',
  };
  }
 }
@@ -415,25 +419,23 @@ export function NasTable({
  } else {
  tooltip = `RADIUS traffic missing. ${sessions} active session(s). Check secret and ports.`;
  }
- } else if (hasSeen) {
- label = 'RADIUS Idle';
- bg = 'bg-zinc-900';
- color = 'text-zinc-400';
- dotColor = 'bg-zinc-500';
- animateDot = false;
- tooltip = `Healthy and idle. Last RADIUS activity: ${lastSeenStr}.`;
  } else {
- label = 'Not Seen';
- bg = 'bg-zinc-900';
- color = 'text-zinc-500';
- dotColor = 'bg-zinc-600';
- animateDot = false;
- if (!hasSecret) {
- tooltip = 'No RADIUS traffic yet. Shared secret not set.';
- } else {
- tooltip = 'No RADIUS traffic yet.';
- }
- }
+        // [DATE: 2026-07-30] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Keep primary device status as 'Online' (green dot) when ICMP/SNMP are healthy, even if RADIUS stream is idle.
+        // REASON  : Eliminate confusing gray 'RADIUS Idle' pill that made healthy devices look dead/disabled despite 5 green telemetry badges.
+        // IMPACT  : NAS table status badge clarity and visual reachability consistency.
+        // REF     : NAS-TABLE-STATUS-ACCURACY-2026-07-30
+        label = 'Online';
+        bg = 'bg-emerald-500/10';
+        color = 'text-emerald-400';
+        dotColor = 'bg-emerald-400';
+        animateDot = false;
+        tooltip = hasSeen
+          ? `Operational (Ping & SNMP healthy). RADIUS idle. Last activity: ${lastSeenStr}.`
+          : !hasSecret
+          ? 'Operational (Ping & SNMP healthy). RADIUS idle. Shared secret not set.'
+          : 'Operational (Ping & SNMP healthy). RADIUS idle.';
+      }
  }
 
  // ── LAYERED BORDER STATUS (Ping/SNMP Infrastructure Health) ───
@@ -564,47 +566,60 @@ export function NasTable({
  }
  },
  {
- header: 'Traffic (Rx / Tx)',
- accessorKey: 'traffic_in_bps',
- sortable: true,
- align: 'center',
- size: 175,
- cell: (n) => {
- const formatBandwidth = (bps: number) => {
- if (!n.is_enabled) return '--';
- const mbps = bps / 1000000;
- return mbps >= 1000
- ? `${(mbps / 1000).toFixed(2)} Gbps`
- : `${mbps.toFixed(1)} Mbps`;
- };
+    header: 'Traffic (Rx / Tx)',
+    accessorKey: 'traffic_in_bps',
+    sortable: true,
+    align: 'center',
+    size: 175,
+    cell: (n) => {
+      // [DATE: 2026-07-30] [randyhartonosetiawan23@mhs.politala.ac.id]
+      // CHANGE  : Standardized Traffic (Rx/Tx) column label formatting with whitespace-nowrap and NOC arrows.
+      // REASON  : Fix inconsistent line breaks ('Transmitted' / '(Tx)' wrapping on some rows while 'Received (Rx)' stayed 1 line) and eliminate redundant text clutter.
+      // IMPACT  : NAS table Traffic column visual consistency and row alignment across all devices.
+      // REF     : NAS-TABLE-TRAFFIC-FORMAT-2026-07-30
+      const formatBandwidth = (bps: number) => {
+        if (!n.is_enabled) return '--';
+        const mbps = bps / 1000000;
+        return mbps >= 1000
+          ? `${(mbps / 1000).toFixed(2)} Gbps`
+          : `${mbps.toFixed(1)} Mbps`;
+      };
 
- const traffic = rowTrafficById.get(n.id) || { ingress: n.traffic_in_bps || 0, egress: n.traffic_out_bps || 0, wanAggregated: false };
- const rxBps = traffic.ingress;
- const txBps = traffic.egress;
- const isWanAggregated = traffic.wanAggregated;
- const directionLabels = getTrafficDirectionLabels(isWanAggregated);
+      const traffic = rowTrafficById.get(n.id) || { ingress: n.traffic_in_bps || 0, egress: n.traffic_out_bps || 0, wanAggregated: false };
+      const rxBps = traffic.ingress;
+      const txBps = traffic.egress;
+      const isWanAggregated = traffic.wanAggregated;
+      const directionLabels = getTrafficDirectionLabels(isWanAggregated);
 
- return (
- <div className="flex items-center gap-2 tabular-nums text-[11px] font-semibold justify-center">
- {isWanAggregated && (
- <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.5 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter" title="Sum of tagged WAN uplink interfaces">
- WAN
- </span>
- )}
- <div className="flex items-center gap-3">
- <div className="flex flex-col items-end">
- <span className="text-zinc-300 text-[8px] font-semibold tracking-tight opacity-50">{directionLabels.received}</span>
- <span className={cn("leading-none whitespace-nowrap", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>{formatBandwidth(rxBps)}</span>
- </div>
- <div className="flex flex-col items-end">
- <span className="text-zinc-300 text-[8px] font-semibold tracking-tight opacity-50">{directionLabels.transmitted}</span>
- <span className={cn("leading-none whitespace-nowrap", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>{formatBandwidth(txBps)}</span>
- </div>
- </div>
- </div>
- );
- }
- },
+      return (
+        <div className="flex items-center gap-2 tabular-nums text-[11px] font-semibold justify-center">
+          {isWanAggregated && (
+            <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.5 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter shrink-0" title="Sum of tagged WAN uplink interfaces">
+              WAN
+            </span>
+          )}
+          <div className="flex items-center gap-3">
+            <div className="flex flex-col items-end">
+              <span className="text-zinc-500 text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.received}>
+                ↓ {isWanAggregated ? 'Down' : 'Rx'}
+              </span>
+              <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>
+                {formatBandwidth(rxBps)}
+              </span>
+            </div>
+            <div className="flex flex-col items-end">
+              <span className="text-zinc-500 text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.transmitted}>
+                ↑ {isWanAggregated ? 'Up' : 'Tx'}
+              </span>
+              <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>
+                {formatBandwidth(txBps)}
+              </span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+  },
  {
  header: 'Latency',
  accessorKey: 'latency_ms',
@@ -653,49 +668,44 @@ export function NasTable({
  }
  },
  {
- header: 'Outage / SLA',
- id: 'outage_sla',
- size: 210,
- align: 'left',
- cell: (n) => {
- // [2026-07-06] OpenCode
- // CHANGE : Restyled the per-row SLA cell into a flat dense NOC table field without card borders or pill badges.
- // REASON : The prior amber mini-card pattern looked like AI/vibecoder decoration and reduced scanability in a high-density NAS table.
- // IMPACT : NAS table Outage / SLA column readability and visual hierarchy only; API contracts and SLA calculations are unchanged.
- // REF : NAS-TABLE-SLA-UX-2026-07-06
- const slaData = nasSlaMap.get(n.id);
- const period24h = slaData?.periods?.find((p: NasSlaPeriodSummary) => p.period_label === '24h');
- const uptime24h = period24h?.uptime_percentage ?? null;
- const slaTarget = slaData?.sla_target_pct ?? 99.9;
- const slaDisplay = formatNasSlaCell(uptime24h, slaTarget);
- const slaTone = getNasSlaToneClasses(slaDisplay.badge.color);
- return (
- <div
- className="flex min-h-[38px] flex-col items-start justify-center gap-0.5 py-1"
- aria-label={slaDisplay.ariaLabel}
- title={slaDisplay.ariaLabel}
- >
- <div className="flex items-center gap-1.5 whitespace-nowrap">
- <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', slaTone.dot)} />
- <span className={cn('text-[11px] font-medium leading-none tracking-normal', slaTone.status)}>
- {slaDisplay.badge.label}
- </span>
- </div>
- <div className="flex items-baseline gap-1.5 whitespace-nowrap">
- <span className={cn('font-bold tabular-nums text-[12px] leading-none tracking-tight', slaTone.value)}>
- {slaDisplay.valueLabel}
- </span>
- <span className="text-[10px] font-medium text-zinc-500 leading-none">
- {slaDisplay.periodLabel}
- </span>
- </div>
- <span className="text-[10px] text-zinc-600 leading-none whitespace-nowrap">
- {slaDisplay.contextLabel}
- </span>
- </div>
- );
- }
- }
+    header: 'Outage / SLA',
+    id: 'outage_sla',
+    size: 160,
+    align: 'left',
+    cell: (n) => {
+      // [DATE: 2026-07-30] [randyhartonosetiawan23@mhs.politala.ac.id]
+      // CHANGE  : Redesigned Outage / SLA table cell from 3-line bloated layout into sleek 2-line inline enterprise NOC layout.
+      // REASON  : Eliminate redundant context subtext ('24h' repeated twice, 3-line cell height) and reduce AI slop aesthetic.
+      // IMPACT  : NAS table Outage / SLA column density and visual professionalism.
+      // REF     : NAS-TABLE-SLA-REDESIGN-2026-07-30
+      const slaData = nasSlaMap.get(n.id);
+      const period24h = slaData?.periods?.find((p: NasSlaPeriodSummary) => p.period_label === '24h');
+      const uptime24h = period24h?.uptime_percentage ?? null;
+      const slaTarget = slaData?.sla_target_pct ?? 99.9;
+      const slaDisplay = formatNasSlaCell(uptime24h, slaTarget);
+      const slaTone = getNasSlaToneClasses(slaDisplay.badge.color);
+      return (
+        <div
+          className="flex flex-col items-start justify-center py-0.5 gap-1"
+          aria-label={slaDisplay.ariaLabel}
+          title={slaDisplay.ariaLabel}
+        >
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <span className={cn('font-bold tabular-nums text-[12px] leading-none tracking-tight', slaTone.value)}>
+              {slaDisplay.valueLabel}
+            </span>
+            <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-mono font-semibold leading-none', slaTone.badgeBg)}>
+              <span className={cn('h-1 w-1 rounded-full shrink-0', slaTone.dot)} />
+              {slaDisplay.badge.label}
+            </span>
+          </div>
+          <span className="text-[10px] font-medium text-zinc-500 leading-none tabular-nums whitespace-nowrap">
+            24h · Tgt {slaTarget.toFixed(1)}%
+          </span>
+        </div>
+      );
+    }
+  }
  ], [siteNameById, onAnalytics, rowTrafficById, nasSlaMap]);
 
  return (

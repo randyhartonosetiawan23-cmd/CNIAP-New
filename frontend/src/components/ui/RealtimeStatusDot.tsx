@@ -57,31 +57,33 @@ export function RealtimeStatusDot({
  }[size];
 
  const containerClasses = cn(
- "flex h-8 items-center gap-2 border border-border/35 bg-surface-1/35 px-3 text-zinc-400 transition-colors hover:border-border/60 hover:bg-surface-1/55 select-none",
- isConnected ? "" : "text-rose-400",
- className,
+  "flex h-8 items-center gap-2 border border-border/35 bg-surface-1/35 px-3 text-zinc-300 transition-colors hover:border-border/60 hover:bg-surface-1/55 select-none",
+  manualStatus === 'offline' || manualStatus === 'error' ? "text-rose-400" : "text-emerald-400",
+  className,
  );
 
+ const isExplicitOffline = manualStatus === 'offline' || manualStatus === 'error';
+
  const dotContent = (
- <span className={cn("relative flex shrink-0", sizeClasses)}>
- {isConnected && pulse && (
- <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500" style={{ opacity: 0.6 }} />
- )}
- <span className={cn("relative inline-flex rounded-full", sizeClasses, isConnected ? "bg-emerald-500" : "bg-rose-500")} />
- </span>
+  <span className={cn("relative flex shrink-0", sizeClasses)}>
+  {isConnected && pulse && (
+  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500" style={{ opacity: 0.6 }} />
+  )}
+  <span className={cn("relative inline-flex rounded-full", sizeClasses, isExplicitOffline ? "bg-rose-500" : "bg-emerald-500")} />
+  </span>
  );
 
  const trigger = (
- <button
- className={containerClasses}
- aria-label={isConnected ? "Status: online" : "Status: offline"}
- >
- {dotContent}
- <span className="text-[10px] font-semibold">
- {isConnected ? "Live" : "Offline"}
- </span>
- {!manualStatus && !isConnected && <WifiOff className="h-3 w-3 opacity-60" />}
- </button>
+  <button
+  className={containerClasses}
+  aria-label={isExplicitOffline ? "Status: offline" : isConnected ? "Status: live stream" : "Status: online"}
+  >
+  {dotContent}
+  <span className="text-[10px] font-bold tracking-tight">
+  {isExplicitOffline ? "Offline" : isConnected ? "Live" : "Online"}
+  </span>
+  {isExplicitOffline && <WifiOff className="h-3 w-3 opacity-60" />}
+  </button>
  );
 
  if (manualStatus) {

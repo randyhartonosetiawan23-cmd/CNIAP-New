@@ -128,66 +128,66 @@ export function NasControlHeader({
  </div>
 
  {/* Right: Utility Actions */}
- <div className="flex items-center gap-1 shrink-0">
+ <div className="flex items-center gap-1.5 shrink-0">
  <button 
- type="button"
- onClick={onRefresh}
- className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded bg-zinc-900 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 sm:w-auto sm:px-2.5"
- title="Refresh NAS registry"
- aria-label="Refresh NAS registry"
+   type="button"
+   onClick={onRefresh}
+   className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded border border-zinc-800/80 bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-400 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 sm:w-auto"
+   title="Refresh NAS registry"
+   aria-label="Refresh NAS registry"
  >
- <Refresh size={15} className={cn(isRefreshing && "animate-spin [animation-direction:reverse]")} />
- <span className="hidden md:inline">Refresh</span>
+   <Refresh size={15} className={cn(isRefreshing && "animate-spin [animation-direction:reverse]")} />
+   <span className="hidden md:inline">Refresh</span>
  </button>
 
  <div className="hidden sm:block">
- <Select
- value={refreshCadence}
- onValueChange={(val) => onRefreshCadenceChange?.(val as '30' | '45' | '60')}
- >
- <SelectTrigger 
- className="h-9 w-auto min-w-[60px] bg-zinc-900 hover:bg-zinc-800 text-zinc-400 text-[11px] font-medium px-2 rounded transition-colors cursor-pointer justify-between gap-1.5"
- title="UI refresh cadence"
- >
- <SelectValue />
- </SelectTrigger>
- <SelectContent className="bg-zinc-950 border border-zinc-800 rounded min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-2xl">
- <SelectItem value="30" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">30s</SelectItem>
- <SelectItem value="45" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">45s</SelectItem>
- <SelectItem value="60" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">60s</SelectItem>
- </SelectContent>
- </Select>
+   <Select
+     value={refreshCadence}
+     onValueChange={(val) => onRefreshCadenceChange?.(val as '30' | '45' | '60')}
+   >
+     <SelectTrigger 
+       className="h-9 w-auto min-w-[60px] border border-zinc-800/80 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 text-[11px] font-medium px-2 rounded transition-colors cursor-pointer justify-between gap-1.5"
+       title="UI refresh cadence"
+     >
+       <SelectValue />
+     </SelectTrigger>
+     <SelectContent className="bg-zinc-950 border border-zinc-800 rounded min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-2xl">
+       <SelectItem value="30" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">30s</SelectItem>
+       <SelectItem value="45" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">45s</SelectItem>
+       <SelectItem value="60" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">60s</SelectItem>
+     </SelectContent>
+   </Select>
  </div>
 
  <button 
- type="button"
- onClick={onExport}
- className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
- title="Export registry"
- aria-label="Export registry"
+   type="button"
+   onClick={onExport}
+   className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded border border-zinc-800/80 bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-400 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
+   title="Export registry"
+   aria-label="Export registry"
  >
- <Export size={15} />
- <span className="hidden md:inline">Export</span>
+   <Export size={15} />
+   <span className="hidden md:inline">Export</span>
  </button>
 
  <button 
- type="button"
- onClick={onBatchImport}
- className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded bg-zinc-800 px-2.5 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
- title="Batch import NAS"
- aria-label="Batch import NAS"
+   type="button"
+   onClick={onBatchImport}
+   className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded border border-zinc-800/80 bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
+   title="Batch import NAS"
+   aria-label="Batch import NAS"
  >
- <Import size={15} />
- <span className="hidden md:inline">Import</span>
+   <Import size={15} />
+   <span className="hidden md:inline">Import</span>
  </button>
 
  <button 
- type="button"
- onClick={onAddNas}
- className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded bg-zinc-200 px-2.5 text-[11px] font-semibold text-zinc-950 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 md:px-3"
+   type="button"
+   onClick={onAddNas}
+   className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded bg-emerald-500 px-3 text-[11px] font-bold text-zinc-950 transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
  >
- <Plus size={15} />
- <span>Add NAS</span>
+   <Plus size={15} />
+   <span>Add NAS</span>
  </button>
  </div>
  </header>

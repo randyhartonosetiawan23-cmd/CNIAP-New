@@ -52,73 +52,69 @@ function TrendWidget({ title, value, change: _change, negativeIsBad: _negativeIs
  neutral: 'text-zinc-500/70'
  };
 
-return (
- <div className="flex min-h-[118px] flex-col gap-4 rounded border border-zinc-800/40 bg-zinc-900/50 p-3 transition-colors hover:border-zinc-700/50">
- <div className="flex items-center justify-between">
- <div className="flex items-center gap-3">
- <span className={cn(
- iconColors[color],
- false
- )}>
- {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
- </span>
- <span className="text-[10px] font-semibold tracking-[0.08em] text-zinc-500">
- {title}
- </span>
- </div>
+  return (
+    <div className="flex min-h-[118px] flex-col gap-4 rounded border border-zinc-800/40 bg-zinc-900/50 p-3 transition-colors hover:border-zinc-700/50">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className={cn(iconColors[color])}>
+            {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
+          </span>
+          <span className="text-[10px] font-semibold tracking-[0.08em] text-zinc-400">
+            {title}
+          </span>
+        </div>
+      </div>
 
- </div>
+      <div className="flex items-end justify-between gap-5">
+        <div className="flex flex-col gap-1">
+          <span className={cn("text-[22px] font-bold tabular-nums leading-none", color === 'neutral' ? 'text-zinc-100' : colors[color])}>
+            {value}
+          </span>
+          {subInfo && (
+            <span className="text-[10px] text-zinc-400 font-medium tabular-nums whitespace-nowrap">
+              {subInfo}
+            </span>
+          )}
+        </div>
 
- <div className="flex items-end justify-between gap-5">
- <div className="flex flex-col gap-0.5">
- <span className={cn("text-[22px] font-bold tabular-nums leading-none", color === 'neutral' ? 'text-zinc-100' : colors[color])}>
- {value}
- </span>
- {subInfo && (
- <span className="text-[10px] text-zinc-600 tabular-nums">
- {subInfo}
- </span>
- )}
- </div>
+        {sparklineData && sparklineData.length > 1 && (
+          <div className="flex-1 h-8 max-w-[88px] relative opacity-45">
+            {(() => {
+              // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
+              // CHANGE : Normalize KPI sparklines by recent min/max instead of zero-to-max.
+              // REASON : High baseline values (for example 2.44 Gbps or 97 sessions) made real small changes render as a visually flat line.
+              // IMPACT : NAS observability Network Traffic and Active Sessions sparkline readability only.
+              // REF : NAS-SPARKLINE-MINMAX-SCALE-2026-07-06
+              const data = sparklineData!.map(value => Number.isFinite(value) ? value : 0);
+              const minVal = Math.min(...data);
+              const maxVal = Math.max(...data);
+              const range = maxVal - minVal;
+              const points = data.map((d, i) => {
+                const x = (i / (data.length - 1)) * 100;
+                const normalized = range > 0 ? (d - minVal) / range : 0.5;
+                const y = 36 - normalized * 32;
+                return `${x} ${y}`;
+              }).join(' L ');
 
- {sparklineData && sparklineData.length > 1 && (
- <div className="flex-1 h-8 max-w-[88px] relative opacity-45">
- {(() => {
- // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
- // CHANGE : Normalize KPI sparklines by recent min/max instead of zero-to-max.
- // REASON : High baseline values (for example 2.44 Gbps or 97 sessions) made real small changes render as a visually flat line.
- // IMPACT : NAS observability Network Traffic and Active Sessions sparkline readability only.
- // REF : NAS-SPARKLINE-MINMAX-SCALE-2026-07-06
- const data = sparklineData!.map(value => Number.isFinite(value) ? value : 0);
- const minVal = Math.min(...data);
- const maxVal = Math.max(...data);
- const range = maxVal - minVal;
- const points = data.map((d, i) => {
- const x = (i / (data.length - 1)) * 100;
- const normalized = range > 0 ? (d - minVal) / range : 0.5;
- const y = 36 - normalized * 32; // safe 4px margins to prevent line clipping at top/bottom
- return `${x} ${y}`;
- }).join(' L ');
-
- return (
- <svg className="w-full h-full overflow-visible" viewBox="0 0 100 40" preserveAspectRatio="none">
- <path
- d={`M ${points}`}
- fill="none"
- stroke="currentColor"
- strokeWidth="2.5"
- strokeLinecap="round"
- strokeLinejoin="round"
- className={cn(colors[color])}
- />
- </svg>
- );
- })()}
- </div>
- )}
- </div>
- </div>
- );
+              return (
+                <svg className="w-full h-full overflow-visible" viewBox="0 0 100 40" preserveAspectRatio="none">
+                  <path
+                    d={`M ${points}`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={cn(colors[color])}
+                  />
+                </svg>
+              );
+            })()}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 interface NasObservabilityGridProps {
@@ -206,8 +202,6 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
  <TrendWidget
  title="Network Traffic"
  value={safeStats.throughput}
- change={trafficChange}
- negativeIsBad={true}
  icon={<ArrowUpRight />}
  color={trafficColor}
  sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
@@ -215,8 +209,6 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
  <TrendWidget
  title="Active Sessions"
  value={safeStats.sessions.toLocaleString()}
- change={sessionsChange}
- negativeIsBad={true}
  icon={<Users />}
  color={sessionsColor}
  sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
@@ -226,7 +218,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
  value={safeStats.unreachable.toString()}
  icon={<AlertCircle />}
  color={alertColor}
- subInfo={safeStats.unknown > 0 ? `${safeStats.unknown} unknown` : undefined}
+ subInfo={safeStats.unknown > 0 ? `${safeStats.unknown} unknown` : 'All nodes reachable'}
  />
  <TrendWidget
  title="Current Reachability"
