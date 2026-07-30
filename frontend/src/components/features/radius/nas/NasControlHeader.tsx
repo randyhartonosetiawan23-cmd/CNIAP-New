@@ -96,36 +96,36 @@ export function NasControlHeader({
  onRefreshCadenceChange
 }: NasControlHeaderProps) {
 
- return (
- <header className="relative z-10 flex h-14 items-center justify-between border-b border-zinc-800/50 bg-zinc-950 px-4 md:px-5 mb-0.5">
- {/* Left: Identity & Status */}
- <div className="flex items-center gap-2.5 min-w-0">
- <div className="h-9 w-9 bg-zinc-900/80 flex items-center justify-center rounded shrink-0">
- <IconServer size={16} className="text-zinc-500" />
- </div>
- <div className="flex flex-col min-w-0">
- <h1 className="text-[14px] font-semibold text-zinc-200 tracking-tight leading-none truncate">
- NAS Inventory
- </h1>
- <div className="hidden sm:flex items-center gap-2.5 mt-1">
- <span className="text-[10px] text-zinc-500 font-medium">
- RADIUS access nodes and telemetry registry
- </span>
- <span className="text-zinc-700/60 text-[9px] mx-0.5">|</span>
- <div className="flex items-center gap-1.5">
- <span className={cn(
- "w-1.5 h-1.5 rounded-full",
- isApiHealthy ? "bg-emerald-500" : "bg-rose-500"
- )} />
- <span className="text-[10px] text-zinc-400 font-medium">
- {isApiHealthy ? 'API active' : 'API offline'}
- </span>
- </div>
- <span className="text-zinc-700/60 text-[9px] mx-0.5">|</span>
- <span className="text-[10px] text-zinc-400 font-mono tabular-nums">{lastSyncTime}</span>
- </div>
- </div>
- </div>
+  return (
+    <header className="relative z-10 flex h-14 items-center justify-between border-b border-zinc-800/80 bg-[#0d0e12] px-4 md:px-5">
+      {/* Left: Identity & Status */}
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="h-9 w-9 bg-zinc-900 border border-zinc-800/80 flex items-center justify-center rounded shrink-0">
+          <IconServer size={16} className="text-zinc-400" />
+        </div>
+        <div className="flex flex-col justify-center min-w-0">
+          <h1 className="text-[14px] font-bold text-zinc-100 tracking-tight leading-none truncate">
+            NAS Inventory
+          </h1>
+          <div className="hidden sm:flex items-center gap-2 mt-0.5">
+            <span className="text-[10px] text-zinc-400 font-medium leading-none">
+              RADIUS access nodes and telemetry registry
+            </span>
+            <span className="text-zinc-700 text-[9px] leading-none">|</span>
+            <div className="flex items-center gap-1.5 leading-none">
+              <span className={cn(
+                "w-1.5 h-1.5 rounded-full shrink-0",
+                isApiHealthy ? "bg-emerald-500" : "bg-rose-500"
+              )} />
+              <span className="text-[10px] text-zinc-300 font-medium leading-none">
+                {isApiHealthy ? 'API active' : 'API offline'}
+              </span>
+            </div>
+            <span className="text-zinc-700 text-[9px] leading-none">|</span>
+            <span className="text-[10px] text-zinc-400 font-mono tabular-nums leading-none">{lastSyncTime}</span>
+          </div>
+        </div>
+      </div>
 
  {/* Right: Utility Actions */}
  <div className="flex items-center gap-1.5 shrink-0">
