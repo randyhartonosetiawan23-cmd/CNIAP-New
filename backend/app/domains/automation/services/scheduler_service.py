@@ -3,8 +3,9 @@
 Responsibilities:
 - Quota enforcement (check & disconnect exceeded users)
 - NAS health checks (periodic ping/SNMP)
-- Cleanup tasks (old sessions, logs)
+- Cleanup tasks (old sessions, logs, notifications, anomaly events)
 - Periodic aggregations
+- DLQ monitoring
 
 Uses APScheduler for job scheduling.
 """
@@ -108,6 +109,21 @@ class SchedulerService:
             trigger=CronTrigger(hour=2, minute=30),
             id="cleanup_anomaly_events",
             name="Cleanup Old Anomaly Events (90d retention)",
+            max_instances=1,
+        )
+
+        # Job 6: Notification Cleanup (daily at 03:00 UTC)
+        # [DATE: 2026-07-30] [ICT Admin]
+        # CHANGE  : Add daily notification cleanup to prevent unbounded table growth.
+        # REASON  : 93K+ notifications accumulated in ~43 days without any purge mechanism.
+        #           All were broadcast (user_id=NULL) "Firewall Block Applied" warnings.
+        # IMPACT  : Retains 30 days of notifications, purges older entries.
+        # REF     : CNIAP-0160
+        self.scheduler.add_job(
+            self._job_cleanup_notifications,
+            trigger=CronTrigger(hour=3, minute=0),
+            id="cleanup_notifications",
+            name="Cleanup Old Notifications (30d retention)",
             max_instances=1,
         )
 
@@ -290,6 +306,38 @@ class SchedulerService:
         except Exception:
             logger.exception("scheduler.cleanup_anomaly_events.error")
 
+    # [DATE: 2026-07-30] [ICT Admin]
+    # NEW JOB: Notification Cleanup
+    async def _job_cleanup_notifications(self) -> None:
+        """Cleanup old notifications (older than 30 days).
+
+        Calls the database function cleanup_old_notifications()
+        to maintain 30-day retention policy.
+        Prevents unbounded table growth from broadcast notifications.
+        """
+        logger.info("scheduler.cleanup_notifications.start")
+
+        try:
+            async with async_session_maker() as session:
+                from sqlalchemy import text
+
+                # Call PL/pgSQL function: cleanup_old_notifications(30)
+                result = await session.execute(
+                    text("SELECT cleanup_old_notifications(:days)"),
+                    {"days": 30},
+                )
+                row = result.fetchone()
+                deleted = row[0] if row else 0
+                await session.commit()
+
+                logger.info(
+                    "scheduler.cleanup_notifications.completed",
+                    deleted=deleted,
+                )
+
+        except Exception:
+            logger.exception("scheduler.cleanup_notifications.error")
+
     # =========================================================================
     # HELPERS
     # =========================================================================
@@ -330,4 +378,3 @@ class SchedulerService:
 
 # Singleton instance
 scheduler_service = SchedulerService()
-

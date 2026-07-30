@@ -12,6 +12,8 @@ Jobs:
 - Quota Enforcement
 - NAS Health Check
 - AI Analysis
+- Notification Cleanup
+- Dead Letter Cleanup
 """
 
 import re
@@ -377,15 +379,6 @@ async def enforce_quotas_task() -> dict[str, Any]:
     schedule=[{"cron": "*/2 * * * *"}],  # Every 2 mins
 )
 async def nas_health_check_task() -> dict[str, Any]:
-    # [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
-    # CHANGE  : Skip the legacy TaskIQ ICMP loop unless rollback is explicitly enabled.
-    # REASON  : Rust pinger exclusively owns ICMP reachability and device_status freshness.
-    # IMPACT  : Eliminates duplicate probes and conflicting DB status writes by default.
-    # REF     : CNIAP-0155
-    if not settings.LEGACY_NAS_PING_ENABLED:
-        logger.debug("maintenance.nas_health.skipped", reason="rust_pinger_owner")
-        return {"status": "skipped", "reason": "rust_pinger_owner"}
-
     # [2026-05-19] engineer@sistem.id
     # CHANGE  : Refactored nas_health_check_task to use nas_health_service and update DeviceStatus model.
     # REASON  : Legacy logic was calling ping via subprocess directly, writing to a non-existent column, and failing to update the status table.
@@ -420,12 +413,16 @@ async def nas_health_check_task() -> dict[str, Any]:
 
             async with get_async_session() as session:
                 # 1. Fetch active, monitored NAS devices to resolve IPs and aliases
-                stmt_nas = select(Nas).where(Nas.is_monitored, Nas.is_deleted.is_(False))
+                stmt_nas = select(Nas).where(
+                    Nas.is_monitored, Nas.is_deleted.is_(False)
+                )
                 nas_res = await session.execute(stmt_nas)
                 nas_list = nas_res.scalars().all()
                 nas_map = {n.id: n for n in nas_list}
 
-                summary = await nas_health_service.check_all_nas(session, concurrent_limit=15)
+                summary = await nas_health_service.check_all_nas(
+                    session, concurrent_limit=15
+                )
 
                 for result in summary.results:
                     nas_obj = nas_map.get(result.nas_id)
@@ -433,16 +430,20 @@ async def nas_health_check_task() -> dict[str, Any]:
                         continue
 
                     # Query existing DeviceStatus or create new
-                    stmt = select(DeviceStatus).where(DeviceStatus.nas_id == result.nas_id)
+                    stmt = select(DeviceStatus).where(
+                        DeviceStatus.nas_id == result.nas_id
+                    )
                     db_res = await session.execute(stmt)
                     status_row = db_res.scalars().first()
 
                     if not status_row:
                         status_row = DeviceStatus(nas_id=result.nas_id)
 
-                    is_online = (result.status == NasHealthStatus.ONLINE)
+                    is_online = result.status == NasHealthStatus.ONLINE
                     now_utc = datetime.now(UTC)
-                    ping_interval = max(int(getattr(settings, "PING_INTERVAL_SECS", 2) or 2), 1)
+                    ping_interval = max(
+                        int(getattr(settings, "PING_INTERVAL_SECS", 2) or 2), 1
+                    )
                     ping_stale_after = timedelta(seconds=max(ping_interval * 5, 30))
 
                     # Determine SNMP Protocol Status
@@ -458,7 +459,7 @@ async def nas_health_check_task() -> dict[str, Any]:
 
                             # If SNMP reported in the last 5 minutes, mark SNMP active.
                             time_diff = (now_utc - last_seen_tz).total_seconds()
-                            status_row.is_snmp_active = (time_diff < 300)
+                            status_row.is_snmp_active = time_diff < 300
                         else:
                             # Fallback if no telemetry has ever been recorded.
                             status_row.is_snmp_active = False
@@ -473,15 +474,12 @@ async def nas_health_check_task() -> dict[str, Any]:
                     else:
                         ping_age_seconds = None
 
-                    if ping_age_seconds is None or ping_age_seconds > ping_stale_after.total_seconds():
+                    if (
+                        ping_age_seconds is None
+                        or ping_age_seconds > ping_stale_after.total_seconds()
+                    ):
                         status_row.latency_ms = result.latency_ms
-                        # NOTE: updated_at is NOT written here ??? Rust pinger is the
-                        # authoritative writer. Only last_seen is updated to avoid
-                        # conflating health-check writes with pinger writes.
-
-                    # Update last_seen when device is online (primary fix for staleness)
-                    if is_online:
-                        status_row.last_seen = now_utc
+                        status_row.updated_at = now_utc
 
                     # Determine RADIUS Protocol Status
                     nas_ips = [nas_obj.nasname]
@@ -492,7 +490,9 @@ async def nas_health_check_task() -> dict[str, Any]:
                             nas_ips.append(nas_obj.aliases)
 
                     # Query the last accounting packet for this NAS IP
-                    stmt_acct = select(func.max(RadAcct.acctstarttime)).where(RadAcct.nasipaddress.in_(nas_ips))
+                    stmt_acct = select(func.max(RadAcct.acctstarttime)).where(
+                        RadAcct.nasipaddress.in_(nas_ips)
+                    )
                     acct_res = await session.execute(stmt_acct)
                     last_act = acct_res.scalar()
 
@@ -501,15 +501,19 @@ async def nas_health_check_task() -> dict[str, Any]:
                         if last_act.tzinfo is None:
                             last_act = last_act.replace(tzinfo=UTC)
                         # Mark active if there was a RADIUS packet in the last 2 hours
-                        time_diff_radius = (datetime.now(UTC) - last_act).total_seconds()
-                        is_radius_active = (time_diff_radius < 7200)
+                        time_diff_radius = (
+                            datetime.now(UTC) - last_act
+                        ).total_seconds()
+                        is_radius_active = time_diff_radius < 7200
                         status_row.last_radius_seen = last_act
 
                     status_row.is_radius_active = is_radius_active
 
                     if not is_online and result.error:
                         # Store offline reason in metrics
-                        current_metrics = dict(status_row.metrics) if status_row.metrics else {}
+                        current_metrics = (
+                            dict(status_row.metrics) if status_row.metrics else {}
+                        )
                         current_metrics["ping_error"] = result.error
                         status_row.metrics = current_metrics
 
@@ -522,7 +526,11 @@ async def nas_health_check_task() -> dict[str, Any]:
                 online=summary.online,
                 offline=summary.offline,
             )
-            return {"status": "success", "online": summary.online, "offline": summary.offline}
+            return {
+                "status": "success",
+                "online": summary.online,
+                "offline": summary.offline,
+            }
         except Exception as e:
             logger.exception("maintenance.nas_health.failed", error=str(e))
             return {"status": "failed", "error": str(e)}
@@ -592,7 +600,9 @@ async def monitor_taskiq_dlq_task() -> dict[str, Any]:
                     )
                     return {"status": "skipped", "reason": "table_not_found"}
 
-                total = await session.scalar(text("SELECT count(*) FROM task_dead_letter"))
+                total = await session.scalar(
+                    text("SELECT count(*) FROM task_dead_letter")
+                )
                 recent = await session.scalar(
                     text(
                         """
@@ -612,11 +622,15 @@ async def monitor_taskiq_dlq_task() -> dict[str, Any]:
                 "status": "success",
                 "total_dlq": total_count,
                 "recent_15m": recent_count,
-                "last_failed_at": last_failed_at.isoformat() if last_failed_at else None,
+                "last_failed_at": last_failed_at.isoformat()
+                if last_failed_at
+                else None,
             }
 
             if recent_count > 0:
-                logger.warning("maintenance.taskiq_dlq_monitor.recent_failures", **payload)
+                logger.warning(
+                    "maintenance.taskiq_dlq_monitor.recent_failures", **payload
+                )
             elif total_count > 0:
                 logger.info("maintenance.taskiq_dlq_monitor.historical_only", **payload)
             else:
@@ -625,4 +639,89 @@ async def monitor_taskiq_dlq_task() -> dict[str, Any]:
             return payload
         except Exception as e:
             logger.exception("maintenance.taskiq_dlq_monitor.failed", error=str(e))
+            return {"status": "failed", "error": str(e)}
+
+
+# ==============================================================================
+# 4. NOTIFICATION & DEAD LETTER CLEANUP
+# ==============================================================================
+
+
+@broker.task(
+    task_name="maintenance.cleanup_notifications",
+    schedule=[{"cron": "0 3 * * *"}],  # Daily at 3 AM UTC
+)
+async def cleanup_old_notifications_task() -> dict[str, Any]:
+    """Purge notifications older than 30 days.
+
+    Prevents unbounded table growth from broadcast notifications
+    (user_id=NULL) such as "Firewall Block Applied" alerts.
+    Calls the PL/pgSQL function cleanup_old_notifications(30).
+    """
+    async with cache.distributed_lock(
+        "maintenance:cleanup_notifications",
+        ttl=600,
+        blocking=False,
+    ) as acquired:
+        if not acquired:
+            return {"status": "skipped", "reason": "lock_not_acquired"}
+
+        logger.info("maintenance.cleanup_notifications.started")
+        try:
+            async with get_async_session() as session:
+                from sqlalchemy import text
+
+                result = await session.execute(
+                    text("SELECT cleanup_old_notifications(:days)"),
+                    {"days": 30},
+                )
+                row = result.fetchone()
+                deleted = row[0] if row else 0
+                await session.commit()
+
+            logger.info("maintenance.cleanup_notifications.success", deleted=deleted)
+            return {"status": "success", "deleted_count": deleted}
+        except Exception as e:
+            logger.exception("maintenance.cleanup_notifications.failed", error=str(e))
+            return {"status": "failed", "error": str(e)}
+
+
+@broker.task(
+    task_name="maintenance.cleanup_dead_letters",
+    schedule=[{"cron": "0 4 * * *"}],  # Daily at 4 AM UTC
+)
+async def cleanup_old_dead_letters_task() -> dict[str, Any]:
+    """Purge dead letter entries older than 30 days.
+
+    Keeps the task_dead_letter table manageable while preserving
+    recent failures for debugging.
+    """
+    async with cache.distributed_lock(
+        "maintenance:cleanup_dead_letters",
+        ttl=600,
+        blocking=False,
+    ) as acquired:
+        if not acquired:
+            return {"status": "skipped", "reason": "lock_not_acquired"}
+
+        logger.info("maintenance.cleanup_dead_letters.started")
+        try:
+            async with get_async_session() as session:
+                from sqlalchemy import text
+
+                result = await session.execute(
+                    text(
+                        """
+                        DELETE FROM task_dead_letter
+                        WHERE failed_at < NOW() - INTERVAL '30 days'
+                        """
+                    ),
+                )
+                count = result.rowcount or 0
+                await session.commit()
+
+            logger.info("maintenance.cleanup_dead_letters.success", deleted=count)
+            return {"status": "success", "deleted_count": count}
+        except Exception as e:
+            logger.exception("maintenance.cleanup_dead_letters.failed", error=str(e))
             return {"status": "failed", "error": str(e)}

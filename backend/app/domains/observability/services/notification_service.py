@@ -1,9 +1,16 @@
 """Notification Service - CNIAP Enterprise v0.9.
+
+Supports two notification scopes:
+- **Targeted** (user_id set): visible only to the specified user.
+- **Broadcast** (user_id=None): system-wide notifications visible to all users
+  (e.g. "Firewall Block Applied", SOC alerts).  The frontend bell icon polls
+  these alongside per-user notifications.
 """
 
 import uuid
 from typing import TYPE_CHECKING
 
+from sqlalchemy import or_
 from sqlmodel import col, select
 from structlog import get_logger
 
@@ -17,7 +24,15 @@ logger = get_logger("service.notification")
 
 class NotificationService:
     """Service for managing user notifications.
+
+    Broadcast notifications (user_id=None) are returned alongside
+    per-user notifications so the UI bell icon always shows system-wide
+    alerts.
     """
+
+    # ------------------------------------------------------------------
+    # CREATE
+    # ------------------------------------------------------------------
 
     async def create_notification(
         self,
@@ -30,6 +45,10 @@ class NotificationService:
         link: str | None = None,
     ) -> Notification:
         """Create a new notification.
+
+        Args:
+            user_id: Recipient user ID.  ``None`` creates a broadcast
+                notification visible to every user.
         """
         notification = Notification(
             title=title,
@@ -50,6 +69,10 @@ class NotificationService:
         )
         return notification
 
+    # ------------------------------------------------------------------
+    # READ
+    # ------------------------------------------------------------------
+
     async def get_recent_notifications(
         self,
         session: AsyncSession,
@@ -57,9 +80,18 @@ class NotificationService:
         limit: int = 50,
         unread_only: bool = False,
     ) -> list[Notification]:
-        """Get notifications for a specific user.
+        """Get notifications for a user **including** broadcast notifications.
+
+        Returns both:
+        1. Notifications targeted to *user_id*.
+        2. Broadcast notifications (``user_id IS NULL``) – system-wide alerts.
         """
-        stmt = select(Notification).where(Notification.user_id == user_id)
+        stmt = select(Notification).where(
+            or_(
+                Notification.user_id == user_id,
+                Notification.user_id.is_(None),  # broadcast
+            )
+        )
 
         if unread_only:
             stmt = stmt.where(not Notification.read)
@@ -76,7 +108,10 @@ class NotificationService:
         notification_id: str | uuid.UUID,
         user_id: int,
     ) -> bool:
-        """Mark a notification as read.
+        """Mark a specific notification as read.
+
+        Accepts both targeted and broadcast notifications – any user can
+        acknowledge a broadcast notification.
         """
         # Ensure we check ownership
         if isinstance(notification_id, str):
@@ -85,9 +120,13 @@ class NotificationService:
             except ValueError:
                 return False
 
+        # Match: (user-specific) OR (broadcast)
         stmt = select(Notification).where(
             Notification.id == notification_id,
-            Notification.user_id == user_id,
+            or_(
+                Notification.user_id == user_id,
+                Notification.user_id.is_(None),
+            ),
         )
         result = await session.execute(stmt)
         notification = result.scalar_one_or_none()
@@ -107,10 +146,15 @@ class NotificationService:
         session: AsyncSession,
         user_id: int,
     ) -> int:
-        """Mark all notifications for a user as read.
+        """Mark all unread notifications for a user as read.
+
+        Includes both targeted and broadcast notifications.
         """
         stmt = select(Notification).where(
-            Notification.user_id == user_id,
+            or_(
+                Notification.user_id == user_id,
+                Notification.user_id.is_(None),
+            ),
             not Notification.read,
         )
         result = await session.execute(stmt)

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from structlog import get_logger
 
 from app.core.config import settings
+from app.core.cache import cache
 from app.domains.analytics.services.forensic_engine import ActionType, ResponseAction
 from app.domains.observability.models.notification import NotificationType
 from app.domains.observability.services.notification_service import (
@@ -18,6 +19,15 @@ if TYPE_CHECKING:
     from sqlmodel.ext.asyncio.session import AsyncSession
 
 logger = get_logger("ai.action_executor")
+
+
+# [DATE: 2026-07-30] [ICT Admin]
+# CHANGE  : Add notification deduplication to prevent flood.
+# REASON  : 93K identical "Firewall Block Applied" notifications accumulated
+#           in ~43 days because every XDP block triggered a new notification.
+# IMPACT  : Deduplicates by IP+type within a 1-hour window via Redis key.
+# REF     : CNIAP-0160
+_FIREWALL_BLOCK_DEDUP_TTL = 3600  # 1 hour in seconds
 
 
 class ActionExecutor:
@@ -113,13 +123,23 @@ class ActionExecutor:
                     ip=target_ip,
                     correlation_id=response.correlation_id,
                 )
-                await notification_service.create_notification(
-                    session=session,
-                    title="Firewall Block Applied",
-                    message=f"Automated block executed for {target_ip}. Reason: {action.description}",
-                    type=NotificationType.WARNING,
-                    link="/dashboard/network/firewall",
-                )
+                # [DEDUP] Skip notification if same IP was blocked within the TTL window
+                dedup_key = f"action:block:notify:{target_ip}"
+                already_notified = await cache.get(dedup_key)
+                if not already_notified:
+                    await notification_service.create_notification(
+                        session=session,
+                        title="Firewall Block Applied",
+                        message=f"Automated block executed for {target_ip}. Reason: {action.description}",
+                        type=NotificationType.WARNING,
+                        link="/dashboard/network/firewall",
+                    )
+                    await cache.set(dedup_key, "1", ttl=_FIREWALL_BLOCK_DEDUP_TTL)
+                else:
+                    logger.info(
+                        "action.firewall_block_notify_dedup",
+                        ip=target_ip,
+                    )
                 return True
             logger.error("action.firewall_block_failed", result=response.result)
             return False

@@ -1,3 +1,9 @@
+// [2026-07-30] Antigravity
+// CHANGE  : Redesigned NasInventoryTab.tsx with high-contrast NOC cards, font-mono values, and segment tag badges.
+// REASON  : User requested complete UI/UX polish and enterprise best-practice design across all tabs.
+// IMPACT  : NAS Detail Inventory tab visual density, readability, and contrast.
+// REF     : NAS-DETAIL-INVENTORY-POLISH-2026-07-30
+
 import React from 'react';
 import { cn, formatMacAddress } from '@/lib/utils';
 import {
@@ -6,20 +12,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/Tooltip';
-import { Information } from '@carbon/icons-react';
+import { Information, Chip, Location, Security, Notebook } from '@carbon/icons-react';
 import type { Nas } from '@/types';
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// NasInventoryTab.tsx — Extracted from NasDetailModal
-// DATE      : 2026-07-27
-// CHANGE    : Extract inventory tab (Hardware Identity, Location, Compliance, Notes)
-// REASON    : NasDetailModal was 1278 lines; extracting tabs improves maintainability.
-// IMPACT    : NasDetailModal ~60 lines smaller; NasInventoryTab self-contained.
-// ═══════════════════════════════════════════════════════════════════════════════
-
 interface NasInventoryTabProps {
-  // Use Nas & Record to match parent behavior — some fields (serial_number) exist at runtime
-  // but aren't in the Nas type definition. Parent already accesses them freely.
   liveNas: Nas & { serial_number?: string | null };
 }
 
@@ -30,27 +26,27 @@ function TechnicalRow({
   tooltip,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   status?: 'success' | 'warning' | 'danger';
   tooltip?: string;
 }) {
   return (
-    <div className="group/row flex min-h-[48px] items-start justify-between rounded border-b border-zinc-900/50 py-3 last:border-0">
-      <div className="flex items-center gap-1.5 mt-[2px]">
-        <span className="text-[11px] font-bold tracking-tight text-zinc-500 transition-colors group-hover/row:text-zinc-400">
+    <div className="group/row flex min-h-[42px] items-center justify-between border-b border-zinc-800/60 py-2 last:border-0">
+      <div className="flex items-center gap-1.5">
+        <span className="text-[10px] font-bold tracking-wider uppercase text-zinc-400 group-hover/row:text-zinc-300 transition-colors">
           {label}
         </span>
         {tooltip && (
           <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" className="text-zinc-600 hover:text-primary cursor-help">
-                  <Information className="w-2.5 h-2.5" />
+                <button type="button" className="text-zinc-500 hover:text-emerald-400 transition-colors cursor-help">
+                  <Information className="w-3 h-3" />
                 </button>
               </TooltipTrigger>
               <TooltipContent
                 side="top"
-                className="bg-zinc-900 border-zinc-800 text-[9px] font-bold tracking-tight text-zinc-100 max-w-[200px]"
+                className="bg-[#14161d] border border-zinc-700/80 text-[10px] font-bold tracking-tight text-zinc-100 max-w-[220px] p-2.5 shadow-2xl z-50"
               >
                 {tooltip}
               </TooltipContent>
@@ -60,13 +56,13 @@ function TechnicalRow({
       </div>
       <span
         className={cn(
-          'text-[11px] font-bold tabular-nums text-right max-w-[65%] leading-relaxed',
+          'text-[11px] font-bold font-mono tabular-nums text-right max-w-[65%] leading-relaxed',
           status === 'success'
-            ? 'text-emerald-500'
+            ? 'text-emerald-400'
             : status === 'warning'
-              ? 'text-amber-500'
+              ? 'text-amber-400'
               : status === 'danger'
-                ? 'text-rose-500'
+                ? 'text-rose-400'
                 : 'text-zinc-200',
         )}
       >
@@ -79,109 +75,100 @@ function TechnicalRow({
 export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
   return (
     <div className="space-y-6 pb-6">
-      {/* Hardware Identity */}
-      <div className="space-y-1">
-        <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">
-          Hardware Identity
-        </h4>
-        <div className="grid grid-cols-2 gap-x-12 border-t border-zinc-900 pt-1">
-          <TechnicalRow label="Hardware Model" value={liveNas.model || 'Not Discovered'} />
-          <TechnicalRow
-            label="Firmware Version"
-            value={liveNas.firmware_version || 'Not Discovered'}
-          />
-          <TechnicalRow
-            label="Hardware Serial"
-            value={liveNas.serial_number || 'Not Discovered'}
-          />
-          <TechnicalRow
-            label="Interface MAC"
-            value={
-              liveNas.mac_address ? formatMacAddress(liveNas.mac_address) : 'Not Discovered'
-            }
-          />
-          <TechnicalRow
-            label="Storage Capacity"
-            value={
-              liveNas.storage_size_bytes
-                ? `${(liveNas.storage_size_bytes / 1024 ** 3).toFixed(1)} GB`
-                : 'Not Discovered'
-            }
-          />
-          <TechnicalRow label="Vendor" value={liveNas.vendor || 'Not Discovered'} />
-        </div>
-      </div>
-
-      {/* Physical Location */}
-      <div className="space-y-1 pt-4 border-t border-zinc-900">
-        <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">
-          Physical Location
-        </h4>
-        <div className="grid grid-cols-2 gap-x-12 pt-1">
-          <TechnicalRow
-            label="Site"
-            value={liveNas.site_name || 'Unassigned'}
-            status={liveNas.site_name ? undefined : 'warning'}
-          />
-          <TechnicalRow
-            label="Rack"
-            value={
-              liveNas.rack_name
-                ? `${liveNas.rack_name}${liveNas.rack_position ? ` — U${liveNas.rack_position}` : ''} (${liveNas.rack_face || 'front'})`
-                : 'Not Racked'
-            }
-          />
-        </div>
-      </div>
-
-      {/* Security Compliance */}
-      <div className="space-y-1 pt-4 border-t border-zinc-900">
-        <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">
-          Security Compliance
-        </h4>
-        <div className="grid grid-cols-2 gap-x-12 pt-1">
-          <TechnicalRow
-            label="RADIUS Secret"
-            value={liveNas.has_secret ? 'Configured' : '⚠ Not Set'}
-            status={liveNas.has_secret ? 'success' : 'danger'}
-            tooltip="Shared RADIUS secret must be set for NAS to authenticate users"
-          />
-          <TechnicalRow
-            label="Monitoring"
-            value={liveNas.is_monitored ? 'Rust Telemetry Enabled' : 'Not Monitored'}
-            status={liveNas.is_monitored ? 'success' : 'warning'}
-          />
-          <TechnicalRow
-            label="Segment Tags"
-            value={liveNas.tags?.length > 0 ? liveNas.tags.join(', ') : 'Untagged'}
-          />
-        </div>
-      </div>
-
-      {/* Operational Role */}
-      {liveNas.description && (
-        <div className="space-y-3 pt-4 border-t border-zinc-900">
-          <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">
-            Operational Role
-          </h4>
-          <div className="bg-black/40 border border-zinc-900 p-4 rounded">
-            <p className="text-[11px] text-zinc-400 leading-relaxed font-medium">
-              {liveNas.description}
-            </p>
+      {/* Hardware & Location Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Hardware Identity Card */}
+        <div className="bg-[#0e1017] border border-zinc-800/80 p-4 rounded-md shadow-md space-y-3">
+          <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+            <Chip size={15} className="text-emerald-400" />
+            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Hardware &amp; Firmware Identity</h4>
           </div>
+          <div className="space-y-0.5">
+            <TechnicalRow label="Hardware Model" value={liveNas.model || 'Not Discovered'} />
+            <TechnicalRow label="Firmware Version" value={liveNas.firmware_version || 'Not Discovered'} />
+            <TechnicalRow label="Hardware Serial" value={liveNas.serial_number || 'Not Discovered'} />
+            <TechnicalRow label="Interface MAC" value={liveNas.mac_address ? formatMacAddress(liveNas.mac_address) : 'Not Discovered'} />
+            <TechnicalRow
+              label="Storage Capacity"
+              value={liveNas.storage_size_bytes ? `${(liveNas.storage_size_bytes / 1024 ** 3).toFixed(1)} GB` : 'Not Discovered'}
+            />
+            <TechnicalRow label="Vendor" value={liveNas.vendor || 'Not Discovered'} />
+          </div>
+        </div>
+
+        {/* Physical Location & Compliance Card */}
+        <div className="bg-[#0e1017] border border-zinc-800/80 p-4 rounded-md shadow-md space-y-3">
+          <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+            <Location size={15} className="text-blue-400" />
+            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Physical Location &amp; Compliance</h4>
+          </div>
+          <div className="space-y-0.5">
+            <TechnicalRow
+              label="Site"
+              value={liveNas.site_name || 'Unassigned'}
+              status={liveNas.site_name ? undefined : 'warning'}
+            />
+            <TechnicalRow
+              label="Rack Position"
+              value={
+                liveNas.rack_name
+                  ? `${liveNas.rack_name}${liveNas.rack_position ? ` — U${liveNas.rack_position}` : ''} (${liveNas.rack_face || 'front'})`
+                  : 'Not Racked'
+              }
+            />
+            <TechnicalRow
+              label="RADIUS Secret"
+              value={liveNas.has_secret ? 'Configured' : '⚠ Not Set'}
+              status={liveNas.has_secret ? 'success' : 'danger'}
+              tooltip="Shared RADIUS secret must be configured for NAS user authentication"
+            />
+            <TechnicalRow
+              label="Monitoring Mode"
+              value={liveNas.is_monitored ? 'Rust Telemetry Active' : 'Not Monitored'}
+              status={liveNas.is_monitored ? 'success' : 'warning'}
+            />
+            <TechnicalRow
+              label="Segment Tags"
+              value={
+                liveNas.tags && liveNas.tags.length > 0 ? (
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {liveNas.tags.map(tag => (
+                      <span key={tag} className="px-1.5 py-0.5 text-[9.5px] font-bold font-mono text-zinc-200 bg-[#14161d] border border-zinc-700/60 rounded">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-zinc-500 font-normal">Untagged</span>
+                )
+              }
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Operational Role & Description */}
+      {liveNas.description && (
+        <div className="bg-[#0e1017] border border-zinc-800/80 p-4 rounded-md shadow-md space-y-2">
+          <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+            <Security size={15} className="text-purple-400" />
+            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Operational Role</h4>
+          </div>
+          <p className="text-[11px] font-medium text-zinc-300 leading-relaxed pt-1">
+            {liveNas.description}
+          </p>
         </div>
       )}
 
       {/* Administrative Notes */}
-      <div className="space-y-3 pt-4 border-t border-zinc-900">
-        <h4 className="text-[11.5px] font-bold text-zinc-400 tracking-tight">
-          Administrative Notes
-        </h4>
-        <div className="bg-black/40 border border-zinc-900 p-6 rounded">
-          <p className="text-[11px] text-zinc-500 leading-relaxed italic font-medium">
-            {liveNas.comment || 'No operational notes documented.'}
-          </p>
+      <div className="bg-[#0e1017] border border-zinc-800/80 p-4 rounded-md shadow-md space-y-2">
+        <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+          <Notebook size={15} className="text-amber-400" />
+          <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Administrative Notes &amp; Audit Comments</h4>
         </div>
+        <p className="text-[11px] font-medium text-zinc-400 italic leading-relaxed pt-1">
+          {liveNas.comment || 'No operational notes documented for this network access server.'}
+        </p>
       </div>
     </div>
   );

@@ -633,9 +633,9 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  className: 'w-full',
  cell: (row) => (
  <div className="flex flex-col gap-0.5">
- <span className="font-bold text-zinc-200 text-[11px]">{row.name}</span>
+ <span className="font-bold text-zinc-100 text-[11px] font-mono">{row.name}</span>
  {row.description && (
- <span className="text-[9px] text-zinc-600 font-medium truncate max-w-[120px]" title={row.description}>{row.description}</span>
+ <span className="text-[9px] text-zinc-400 font-medium truncate max-w-[140px]" title={row.description}>{row.description}</span>
  )}
  </div>
  )
@@ -683,20 +683,20 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  <Tooltip>
  <TooltipTrigger asChild>
  <div className={cn(
- "inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 text-[9px] font-semibold tracking-tight",
- tone === 'success' && "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
- tone === 'danger' && "border-rose-500/20 bg-rose-500/10 text-rose-400",
- tone === 'warning' && "border-amber-500/20 bg-amber-500/10 text-amber-400",
- tone === 'muted' && "border-zinc-800 bg-zinc-900/70 text-zinc-500",
+ "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[9px] font-bold tracking-tight uppercase font-mono select-none",
+ tone === 'success' && "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
+ tone === 'danger' && "border-rose-500/30 bg-rose-500/10 text-rose-400",
+ tone === 'warning' && "border-amber-500/30 bg-amber-500/10 text-amber-400",
+ tone === 'muted' && "border-zinc-800 bg-zinc-900/70 text-zinc-400",
  )}>
  <span className={cn(
- "h-1.5 w-1.5 rounded-full",
- tone === 'success' ? "bg-emerald-500" : tone === 'danger' ? "bg-rose-500" : tone === 'warning' ? "bg-amber-500" : "bg-zinc-600"
+ "h-1.5 w-1.5 rounded-full shrink-0",
+ tone === 'success' ? "bg-emerald-400" : tone === 'danger' ? "bg-rose-500" : tone === 'warning' ? "bg-amber-400" : "bg-zinc-600"
  )} />
  {label}
  </div>
  </TooltipTrigger>
- <TooltipContent side="top" className="bg-zinc-900 border-zinc-800 text-[9px] font-bold tracking-tight text-zinc-100">
+ <TooltipContent side="top" className="bg-[#14161d] border-zinc-700/80 text-[9px] font-bold text-zinc-100 shadow-2xl">
  {tooltip}
  </TooltipContent>
  </Tooltip>
@@ -710,7 +710,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  sortable: true,
  align: 'center',
  cell: (row) => (
- <span className="text-[10px] font-bold text-zinc-500 tabular-nums">
+ <span className="text-[10px] font-bold font-mono text-zinc-300 tabular-nums">
  {row.speed_bps > 0 ? formatThroughput(row.speed_bps) : '---'}
  </span>
  )
@@ -732,13 +732,13 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  return (
  <div className="flex w-20 flex-col items-center gap-1 mx-auto">
  <span className={cn(
- "text-[10px] font-semibold tabular-nums",
- utilPct === null ? 'text-zinc-600' : utilPct > 80 ? 'text-rose-400' : utilPct > 50 ? 'text-amber-400' : 'text-emerald-400'
+ "text-[10px] font-bold tabular-nums font-mono",
+ utilPct === null ? 'text-zinc-500' : utilPct > 80 ? 'text-rose-400' : utilPct > 50 ? 'text-amber-400' : 'text-emerald-400'
  )}>
  {utilPct !== null ? `${utilPct.toFixed(0)}%` : row.sample_state === 'no_sample' ? 'No sample' : 'No speed'}
  </span>
  {utilPct !== null && (
- <div className="h-1 w-full bg-zinc-800 rounded-full overflow-hidden">
+ <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
  <div className={cn("h-full rounded-full transition-all", utilColor)} style={{ width: `${utilPct}%` }} />
  </div>
  )}
@@ -755,12 +755,12 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  const hasCanonicalSample = row.sample_state !== 'no_sample';
  const hasOverlayTraffic = (row.traffic_in_bps || 0) > 0 || (row.traffic_out_bps || 0) > 0;
  if (!hasCanonicalSample && !hasOverlayTraffic) {
- return <span className="text-[10px] font-bold text-zinc-600">No sample</span>;
+ return <span className="text-[10px] font-bold text-zinc-500 font-mono">No sample</span>;
  }
  return (
- <div className="flex flex-col items-end tabular-nums">
- <span className="text-emerald-500 font-bold leading-none mb-0.5 text-[10px]">{formatThroughput(row.traffic_in_bps)}</span>
- <span className="text-blue-500 font-bold leading-none text-[10px]">{formatThroughput(row.traffic_out_bps)}</span>
+ <div className="flex flex-col items-end tabular-nums font-mono whitespace-nowrap">
+ <span className="text-emerald-400 font-bold leading-none mb-0.5 text-[10px]">↓ {formatThroughput(row.traffic_in_bps)}</span>
+ <span className="text-blue-400 font-bold leading-none text-[10px]">↑ {formatThroughput(row.traffic_out_bps)}</span>
  </div>
  );
  }
@@ -773,11 +773,10 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  cell: (row) => {
  const errors = (row.errors_in || 0) + (row.errors_out || 0);
  const discards = (row.discards_in || 0) + (row.discards_out || 0);
- const hasFaults = errors + discards > 0;
  return (
- <div className="flex flex-col items-end tabular-nums">
- <span className={cn("text-[10px] font-semibold", hasFaults ? 'text-rose-400' : 'text-zinc-500')}>{errors}</span>
- <span className="text-[8px] font-bold text-zinc-600">err / {discards} drop</span>
+ <div className="flex flex-col items-end tabular-nums font-mono whitespace-nowrap">
+ <span className={cn("text-[10px] font-bold", errors > 0 ? 'text-rose-400' : 'text-zinc-400')}>{errors} err</span>
+ <span className={cn("text-[9px] font-medium", discards > 0 ? 'text-amber-400' : 'text-zinc-500')}>{discards} drop</span>
  </div>
  );
  }
@@ -855,22 +854,23 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
 
  return (
  <Dialog open={!!liveNas} onOpenChange={onClose}>
- <DialogContent aria-describedby={undefined} className="w-full max-w-none sm:w-[calc(100vw-32px)] xl:w-[1120px] mx-auto bg-zinc-950 border border-zinc-800 p-0 overflow-hidden shadow-none rounded-none sm:rounded [&>button]:hidden sm:my-6 max-h-screen sm:max-h-[calc(100vh-48px)]">
+ <DialogContent aria-describedby={undefined} className="w-full max-w-none sm:w-[calc(100vw-32px)] xl:w-[1120px] mx-auto bg-[#0c0d11] border border-zinc-800/80 p-0 overflow-hidden shadow-2xl rounded-none sm:rounded-md [&>button]:hidden sm:my-6 max-h-screen sm:max-h-[calc(100vh-48px)]">
+ <TooltipProvider delayDuration={0}>
  <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
- <div className="bg-zinc-950 px-4 py-2 flex items-center justify-between border-b border-zinc-800 select-none">
- <div className="flex items-center gap-2">
+ <div className="bg-[#0d0e12] px-5 py-3 flex items-center justify-between border-b border-zinc-800/80 select-none">
+ <div className="flex items-center gap-2.5">
  <div className={cn(
- "w-5 h-5 flex items-center justify-center text-zinc-400 rounded border border-zinc-700/50 shadow-inner",
- liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/25 text-rose-400" : "bg-zinc-900"
+ "w-6 h-6 flex items-center justify-center rounded border",
+ liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-zinc-900 border-zinc-800 text-zinc-400"
  )}>
  <Information size={14} />
  </div>
- <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
+ <span className="text-[13px] font-bold text-zinc-100 tracking-tight">
  NAS Details: {liveNas.shortname || liveNas.nasname} {liveNas.is_online ? '(Connected)' : liveNas.is_enabled ? '(Ping Failed)' : '(Disabled)'}
  </span>
  </div>
  <div className="flex items-center gap-3">
- <div className="flex items-center gap-1 bg-zinc-950/80 px-1.5 py-0.5 rounded border border-zinc-800/80 shadow-inner">
+ <div className="flex items-center gap-1 bg-[#14161d] px-1.5 py-0.5 rounded border border-zinc-800/80">
  <span className="text-[8px] font-bold text-zinc-500 px-1">UI:</span>
  {(['30', '45', '60'] as const).map(mode => (
  <button
@@ -888,35 +888,36 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </button>
  ))}
  </div>
- <DialogClose className="hover:bg-rose-500/20 p-1 transition-colors group rounded">
- <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
+ <DialogClose className="p-1 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition-colors rounded">
+ <Close size={15} />
  </DialogClose>
  </div>
  </div>
 
  <div className="flex flex-col h-[calc(100vh-40px)] sm:h-[calc(100vh-96px)] xl:h-[760px] max-h-screen">
- <div className="bg-zinc-950 border-b border-zinc-800 px-5 pt-2.5 pb-0 flex items-end gap-1 overflow-x-auto scrollbar-hidden shrink-0 shadow-none z-10 select-none">
+ <div className="bg-[#0d0e12] border-b border-zinc-800/80 px-5 pt-3 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 select-none">
  {navTabs.map(tab => (
  <button
  key={tab.id}
+ type="button"
  onClick={() => setActiveTab(tab.id)}
  className={cn(
- "flex items-center gap-2.5 px-4 text-[11px] font-semibold tracking-tight transition-colors rounded-t shrink-0 relative outline-none select-none focus-visible:ring-2 focus-visible:ring-blue-500/50",
+ "flex items-center gap-2 px-4 text-[11px] font-bold tracking-tight transition-colors rounded-t shrink-0 relative outline-none select-none h-[34px] -mb-[1px]",
  activeTab === tab.id
- ? "bg-zinc-900 border border-zinc-700 border-b-zinc-900 text-zinc-100 h-[32px] z-20 -mb-[1px]"
- : "border border-transparent text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/60 h-[32px] -mb-[1px]"
+ ? "bg-[#14161d] border border-zinc-700/80 border-b-[#14161d] text-zinc-100 z-20"
+ : "border border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60"
  )}
  >
- <span className={cn("transition-colors", activeTab === tab.id ? "text-zinc-100" : "text-zinc-600")}>
- {React.cloneElement(tab.icon as React.ReactElement<{ size?: number; stroke?: number }>, { size: 12 })}
+ <span className={cn("transition-colors", activeTab === tab.id ? "text-emerald-400" : "text-zinc-500")}>
+ {React.cloneElement(tab.icon as React.ReactElement<{ size?: number }>, { size: 13 })}
  </span>
  {tab.label}
  </button>
  ))}
  </div>
 
- <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
- <div className="flex-1 overflow-y-auto p-5 scrollbar-hidden">
+ <div className="flex-1 bg-[#0a0b0e] flex flex-col overflow-hidden">
+ <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
 
   <TabPanel value="overview" activeTab={activeTab}>
   <NasOverviewTab
@@ -998,25 +999,26 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </TabPanel>
  </div>
 
- <div className="h-[52px] bg-zinc-950 border-t border-zinc-800 flex items-center justify-between px-5 shrink-0">
- <div className="flex items-center gap-3">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">Sessions: <span className="text-zinc-300 font-semibold">{liveNas.active_sessions || 0}</span></span>
- <span className="text-zinc-800">|</span>
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">RTT: <span className="text-zinc-300 font-semibold">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'}</span></span>
- <span className="text-zinc-800">|</span>
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↓ <span className="text-emerald-400 font-semibold">{formatThroughput(trafficIntelligence.ingressBps)}</span></span>
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">↑ <span className="text-blue-400 font-semibold">{formatThroughput(trafficIntelligence.egressBps)}</span></span>
- </div>
- <div className="flex items-center gap-2">
- <div className={cn("w-1.5 h-1.5 rounded-full", liveNas.is_online ? "bg-emerald-500" : "bg-rose-500")} />
- <span className={cn("text-[10px] font-semibold tracking-tight", liveNas.is_online ? "text-emerald-500" : "text-rose-500")}>
- {liveNas.is_online ? "Operational" : "Offline"}
- </span>
- </div>
- </div>
- </div>
- </div>
- </DialogContent>
- </Dialog>
- );
+ <div className="h-[52px] bg-[#0d0e12] border-t border-zinc-800/80 flex items-center justify-between px-5 shrink-0 select-none">
+            <div className="flex items-center gap-3">
+              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">Sessions: <span className="text-zinc-100 font-bold tabular-nums">{liveNas.active_sessions || 0}</span></span>
+              <span className="text-zinc-700">|</span>
+              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">RTT: <span className="text-zinc-100 font-bold tabular-nums">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'}</span></span>
+              <span className="text-zinc-700">|</span>
+              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">↓ <span className="text-emerald-400 font-bold font-mono tabular-nums">{formatThroughput(trafficIntelligence.ingressBps)}</span></span>
+              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">↑ <span className="text-blue-400 font-bold font-mono tabular-nums">{formatThroughput(trafficIntelligence.egressBps)}</span></span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className={cn("w-1.5 h-1.5 rounded-full", liveNas.is_online ? "bg-emerald-500" : "bg-rose-500")} />
+              <span className={cn("text-[10px] font-bold tracking-tight", liveNas.is_online ? "text-emerald-400" : "text-rose-400")}>
+                {liveNas.is_online ? "Operational" : "Offline"}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </TooltipProvider>
+  </DialogContent>
+</Dialog>
+);
 }
