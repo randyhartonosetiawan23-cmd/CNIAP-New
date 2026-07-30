@@ -118,8 +118,8 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
             />
             <TechnicalRow
               label="RADIUS Secret"
-              value={liveNas.has_secret ? 'Configured' : '⚠ Not Set'}
-              status={liveNas.has_secret ? 'success' : 'danger'}
+              value={(liveNas.has_secret || (liveNas.secret && liveNas.secret !== '')) ? 'Configured' : '⚠ Not Set'}
+              status={(liveNas.has_secret || (liveNas.secret && liveNas.secret !== '')) ? 'success' : 'danger'}
               tooltip="Shared RADIUS secret must be configured for NAS user authentication"
             />
             <TechnicalRow

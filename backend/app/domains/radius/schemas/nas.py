@@ -721,6 +721,24 @@ class NasRead(NasBase):
         description="Indikator apakah shared secret sudah dikonfigurasi.",
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def compute_has_secret(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            sec = data.get("secret")
+            data["has_secret"] = bool(sec and str(sec).strip())
+        elif hasattr(data, "secret"):
+            sec = getattr(data, "secret", None)
+            if hasattr(sec, "get_secret_value"):
+                sec = sec.get_secret_value()
+            data_dict = getattr(data, "__dict__", {})
+            if "has_secret" not in data_dict:
+                try:
+                    setattr(data, "has_secret", bool(sec and str(sec).strip()))
+                except Exception:
+                    pass
+        return data
+
     # [TELEMETRY] Real-time operational data (cached from DeviceStatus)
     # [2026-05-19] engineer@sistem.id
     # CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen fields to NasRead schema.

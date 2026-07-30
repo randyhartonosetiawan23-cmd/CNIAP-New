@@ -1,175 +1,176 @@
-// [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Restyled NAS SLA cards to the dense enterprise NAS baseline.
-// REASON  : The Phase 1 SLA cards used oversized typography and rounded card styling inconsistent with the NAS detail surface.
-// IMPACT  : NAS detail SLA readability, card density, and visual consistency.
-// REF     : NAS-UI-BASELINE-2026-07-12
+// [2026-07-30] Antigravity
+// CHANGE  : Redesigned NasSlaPanel.tsx with high-contrast NOC period cards, font-mono percentage indicators, MTTR, MTBF, and SLA compliance pills.
+// REASON  : User requested enterprise NOC audit quality across SLA & uptime metrics.
+// IMPACT  : NAS SLA panel visual contrast, typography, and period comparison readability.
+// REF     : NAS-SLA-PANEL-POLISH-2026-07-30
 
-/**
- * NAS SLA Panel — Phase 1
- * 
- * Displays SLA metrics for a NAS device across multiple time periods (24h, 7d, 30d).
- * Shows uptime percentage, downtime, MTTR, MTBF, and SLA compliance status.
- * 
- * [2026-07-03] OpenCode
- * CHANGE : Initial Phase 1 NAS SLA panel component.
- * REASON : Enable SLA tracking per NAS device.
- * REF : Phase 1 — NAS Outage Audit & SLA
- */
+"use client";
 
 import React from 'react';
 import { useNasSla } from '@/hooks/useNasOutageData';
 import { cn } from '@/lib/utils';
-
-// ─── Helpers ───────────────────────────────────────────────────────────────
+import { ChartLine, CheckmarkFilled, WarningAlt, Information } from '@carbon/icons-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/Tooltip';
 
 function formatDuration(seconds: number | null | undefined): string {
- if (!seconds && seconds !== 0) return '—';
- if (seconds < 60) return `${seconds}s`;
- if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
- const h = Math.floor(seconds / 3600);
- const m = Math.floor((seconds % 3600) / 60);
- return `${h}h ${m}m`;
+  if (!seconds && seconds !== 0) return '—';
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return `${h}h ${m}m`;
 }
 
 function slaColor(pct: number, target: number): string {
- if (pct >= target) return 'text-emerald-400';
- if (pct >= target - 0.5) return 'text-amber-400';
- return 'text-rose-400';
+  if (pct >= target) return 'text-emerald-400';
+  if (pct >= target - 0.5) return 'text-amber-400';
+  return 'text-rose-400';
 }
 
-function slaBgColor(pct: number, target: number): string {
- if (pct >= target) return 'bg-zinc-950 border-emerald-500/25';
- if (pct >= target - 0.5) return 'bg-zinc-950 border-amber-500/25';
- return 'bg-zinc-950 border-rose-500/25';
+function slaBorderColor(pct: number, target: number): string {
+  if (pct >= target) return 'border-emerald-500/30';
+  if (pct >= target - 0.5) return 'border-amber-500/30';
+  return 'border-rose-500/30';
 }
-
-// ─── Props ─────────────────────────────────────────────────────────────────
 
 interface NasSlaPanelProps {
- nasId: number;
+  nasId: number;
 }
-
-// ─── Period Card ───────────────────────────────────────────────────────────
 
 function SlaPeriodCard({
- period,
- target,
+  period,
+  target,
 }: {
- period: {
- period_label: string;
- uptime_percentage: number;
- total_downtime_hours: number;
- sla_met: boolean;
- outage_count: number;
- mttr_seconds: number | null;
- mtbf_seconds: number | null;
- };
- target: number;
+  period: {
+    period_label: string;
+    uptime_percentage: number;
+    total_downtime_hours: number;
+    sla_met: boolean;
+    outage_count: number;
+    mttr_seconds: number | null;
+    mtbf_seconds: number | null;
+  };
+  target: number;
 }) {
- return (
- <div className={cn(
- 'border rounded p-3',
- slaBgColor(period.uptime_percentage, target),
- )}>
- <div className="flex items-center justify-between mb-2">
- <span className="text-[11px] font-semibold text-zinc-200">{period.period_label}</span>
- <span className={cn(
- 'text-[10px] px-1.5 py-0.5 rounded font-mono',
- period.sla_met
- ? 'bg-emerald-500/20 text-emerald-300'
- : 'bg-rose-500/20 text-rose-300',
- )}>
- {period.sla_met ? 'MET' : 'BREACHED'}
- </span>
- </div>
+  return (
+    <div className={cn(
+      'bg-[#0e1017] border rounded-md p-3.5 space-y-3 shadow-md select-none',
+      slaBorderColor(period.uptime_percentage, target),
+    )}>
+      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
+        <span className="text-[11.5px] font-bold text-zinc-100">{period.period_label}</span>
+        <span className={cn(
+          'text-[9px] font-bold font-mono px-2 py-0.5 rounded border uppercase tracking-wider',
+          period.sla_met
+            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+            : 'bg-rose-500/10 text-rose-400 border-rose-500/30 animate-pulse',
+        )}>
+          {period.sla_met ? 'SLA MET' : 'SLA BREACHED'}
+        </span>
+      </div>
 
- <div className="text-xl font-bold font-mono mb-1">
- <span className={slaColor(period.uptime_percentage, target)}>
- {period.uptime_percentage.toFixed(2)}%
- </span>
- </div>
+      <div className="flex items-baseline justify-between">
+        <span className={cn("text-[26px] font-bold font-mono tracking-tight leading-none", slaColor(period.uptime_percentage, target))}>
+          {period.uptime_percentage.toFixed(2)}%
+        </span>
+        <span className="text-[10px] font-mono text-zinc-400">Target: <strong className="text-zinc-200">{target.toFixed(1)}%</strong></span>
+      </div>
 
- <div className="space-y-1 text-[10px] text-zinc-400">
- <div className="flex justify-between">
- <span>Target</span>
- <span className="text-zinc-300">{target.toFixed(1)}%</span>
- </div>
- <div className="flex justify-between">
- <span>Downtime</span>
- <span className="text-zinc-300">{period.total_downtime_hours.toFixed(2)}h</span>
- </div>
- <div className="flex justify-between">
- <span>Outages</span>
- <span className="text-zinc-300">{period.outage_count}</span>
- </div>
- {period.mttr_seconds != null && (
- <div className="flex justify-between">
- <span>MTTR</span>
- <span className="text-zinc-300">{formatDuration(period.mttr_seconds)}</span>
- </div>
- )}
- {period.mtbf_seconds != null && (
- <div className="flex justify-between">
- <span>MTBF</span>
- <span className="text-zinc-300">{formatDuration(period.mtbf_seconds)}</span>
- </div>
- )}
- </div>
- </div>
- );
+      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-800/80 text-[10px] font-mono">
+        <div className="flex flex-col">
+          <span className="text-[8.5px] uppercase font-bold text-zinc-400 mb-0.5">Total Downtime</span>
+          <span className={cn("font-bold", period.total_downtime_hours > 0 ? "text-rose-400" : "text-emerald-400")}>
+            {period.total_downtime_hours.toFixed(2)} hrs
+          </span>
+        </div>
+        <div className="flex flex-col">
+          <span className="text-[8.5px] uppercase font-bold text-zinc-400 mb-0.5">Outage Incidents</span>
+          <span className="font-bold text-zinc-200">{period.outage_count} events</span>
+        </div>
+        <div className="flex flex-col">
+          <span className="text-[8.5px] uppercase font-bold text-zinc-400 mb-0.5">MTTR (Avg Repair)</span>
+          <span className="font-bold text-zinc-200">{formatDuration(period.mttr_seconds)}</span>
+        </div>
+        <div className="flex flex-col">
+          <span className="text-[8.5px] uppercase font-bold text-zinc-400 mb-0.5">MTBF (Avg Between)</span>
+          <span className="font-bold text-zinc-200">{formatDuration(period.mtbf_seconds)}</span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-// ─── Main Component ────────────────────────────────────────────────────────
-
 export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
- const { data, isLoading, error } = useNasSla(nasId);
+  const { data, isLoading, error } = useNasSla(nasId);
 
- if (isLoading) {
- return (
- <div className="text-[11px] text-zinc-500 p-4 text-center">
- Loading SLA data...
- </div>
- );
- }
+  if (isLoading) {
+    return (
+      <div className="p-6 bg-[#0e1017] border border-zinc-800/80 rounded-md text-center">
+        <div className="w-2 h-2 rounded-full bg-emerald-400 animate-ping mx-auto mb-2" />
+        <span className="text-[11px] font-bold text-zinc-400">Calculating SLA &amp; availability metrics...</span>
+      </div>
+    );
+  }
 
- if (error) {
- return (
- <div className="text-[11px] text-rose-400 p-4 text-center">
- Failed to load SLA data.
- </div>
- );
- }
+  if (error) {
+    return (
+      <div className="p-6 bg-rose-950/20 border border-rose-500/40 rounded-md text-center">
+        <span className="text-[11px] font-bold text-rose-400">Failed to load SLA compliance metrics.</span>
+      </div>
+    );
+  }
 
- if (!data || data.periods.length === 0) {
- return (
- <div className="text-[11px] text-zinc-500 p-6 text-center border border-dashed border-zinc-700/50 rounded">
- No SLA data available yet. Data will be calculated after outage incidents are recorded.
- </div>
- );
- }
+  if (!data || data.periods.length === 0) {
+    return (
+      <div className="p-6 bg-[#0e1017] border border-zinc-800/80 rounded-md text-center space-y-1">
+        <ChartLine size={22} className="text-zinc-500 mx-auto mb-1" />
+        <p className="text-[11.5px] font-bold text-zinc-200">No SLA Compliance History</p>
+        <p className="text-[10.5px] text-zinc-400 font-medium max-w-sm mx-auto">
+          SLA availability targets are automatically evaluated continuously over 24h, 7d, and 30d observation windows.
+        </p>
+      </div>
+    );
+  }
 
- return (
- <div className="space-y-3">
- {/* Header */}
- <div className="flex items-center justify-between">
- <h3 className="text-[11px] font-semibold text-zinc-200">
- SLA Performance
- </h3>
- <span className="text-[10px] text-zinc-500">
- Target: {data.sla_target_pct.toFixed(1)}%
- </span>
- </div>
+  return (
+    <div className="space-y-3">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
+        <div className="flex items-center gap-2">
+          <ChartLine size={14} className="text-emerald-400" />
+          <h3 className="text-[12px] font-bold text-zinc-100 tracking-tight">
+            SLA &amp; Availability Compliance (Target: {data.sla_target_pct.toFixed(1)}%)
+          </h3>
+        </div>
+        <TooltipProvider delayDuration={100}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" className="text-zinc-400 hover:text-zinc-200">
+                <Information size={13} />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="bg-[#14161d] border border-zinc-700 text-[10px] text-zinc-100 p-2 shadow-xl z-50">
+              Uptime percentage = (Total Window Time - Outage Time) / Total Window Time * 100
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
 
- {/* Period Cards */}
- <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
- {data.periods.map((period) => (
- <SlaPeriodCard
- key={period.period_label}
- period={period}
- target={data.sla_target_pct}
- />
- ))}
- </div>
- </div>
- );
+      {/* Grid of SLA Periods */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {data.periods.map((period) => (
+          <SlaPeriodCard
+            key={period.period_label}
+            period={period}
+            target={data.sla_target_pct}
+          />
+        ))}
+      </div>
+    </div>
+  );
 }

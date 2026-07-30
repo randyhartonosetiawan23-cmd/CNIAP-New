@@ -70,6 +70,7 @@ import { NasOperationalEvents } from './NasOperationalEvents';
 import { NasAuditTimeline } from './NasAuditTimeline';
 import { NasSlaPanel } from './NasSlaPanel';
 import { NasServiceImpactPanel } from './NasServiceImpactPanel';
+import { NasDiagnosticAuditHeader } from './NasDiagnosticAuditHeader';
 import {
  Tooltip,
  TooltipContent,
@@ -984,19 +985,26 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  </div>
  </TabPanel>
 
- <TabPanel value="audit-sla" activeTab={activeTab}>
- <div className="h-full min-h-[500px] flex flex-col pb-6 space-y-4 p-4">
- <NasAuditTimeline nasId={liveNas.id} />
+  <TabPanel value="audit-sla" activeTab={activeTab}>
+  <div className="h-full min-h-[500px] flex flex-col pb-6 space-y-5">
+  <NasDiagnosticAuditHeader
+  liveNas={liveNas}
+  sortedInterfaces={sortedInterfaces}
+  interfaceSummary={interfaceSummary}
+  snmpLastSample={snmpLastSample}
+  />
 
- <div className="border-t border-zinc-800/50" />
+  <NasAuditTimeline nasId={liveNas.id} />
 
- <NasSlaPanel nasId={liveNas.id} />
+  <div className="border-t border-zinc-800/80" />
 
- <div className="border-t border-zinc-800/50" />
+  <NasSlaPanel nasId={liveNas.id} />
 
- <NasServiceImpactPanel nasId={liveNas.id} />
- </div>
- </TabPanel>
+  <div className="border-t border-zinc-800/80" />
+
+  <NasServiceImpactPanel nasId={liveNas.id} />
+  </div>
+  </TabPanel>
  </div>
 
  <div className="h-[52px] bg-[#0d0e12] border-t border-zinc-800/80 flex items-center justify-between px-5 shrink-0 select-none">
