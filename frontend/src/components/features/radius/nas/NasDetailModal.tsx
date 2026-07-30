@@ -557,7 +557,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  tags = deriveInterfaceTags(name, configuredWanNames.includes(name));
  }
 
- const availableRoles = ['WAN', 'Local/LAN', 'VLAN', 'SFP', 'Trunk', 'Management'];
+ const availableRoles = ['WAN', 'Local/LAN', 'VLAN', 'SFP', 'Trunk', 'Management', 'Ignore'];
 
  return (
  <div className="flex flex-col items-end gap-2">
@@ -575,6 +575,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  tag === 'SFP' ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
  tag === 'Trunk' ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" :
  tag === 'Management' ? "bg-rose-500/10 text-rose-400 border-rose-500/20" :
+ tag === 'Ignore' ? "bg-zinc-800 text-zinc-400 border-zinc-700/60 font-bold" :
  "bg-zinc-800/40 text-zinc-500 border-zinc-700/30"
  )}
  >
@@ -646,26 +647,41 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  accessorKey: 'status',
  align: 'center',
  cell: (row) => {
+ const info = (liveNas?.interface_info as Record<string, unknown>) || {};
+ const tagsRegistry = (info.interface_tags as Record<string, string[]>) || {};
+ const configuredWanNames = getWanInterfaceNames(info);
+ let tags = tagsRegistry[row.name];
+ if (!tags) {
+ tags = deriveInterfaceTags(row.name, configuredWanNames.includes(row.name));
+ }
+ const isIgnored = tags.includes('Ignore');
+
  const normalizedStatus = String(row.status || 'unknown').toLowerCase();
  const normalizedAdmin = String(row.admin_status || '').toLowerCase();
- const linkState = row.sample_state !== 'fresh'
+ const linkState = isIgnored
+ ? 'ignored'
+ : row.sample_state !== 'fresh'
  ? row.sample_state
  : !row.enabled || normalizedAdmin === 'down'
  ? 'admin_down'
  : normalizedStatus;
+
  const label = linkState === 'up'
- ? 'Up'
+ ? 'UP'
  : linkState === 'down'
- ? 'Down'
+ ? 'DOWN'
+ : linkState === 'ignored'
+ ? 'IGNORED'
  : linkState === 'not_present'
- ? 'Not present'
+ ? 'NOT PRESENT'
  : linkState === 'admin_down'
- ? 'Admin down'
+ ? 'ADMIN DOWN'
  : linkState === 'stale'
- ? 'Stale'
+ ? 'STALE'
  : linkState === 'no_sample'
- ? 'No sample'
- : 'Unknown';
+ ? 'NO SAMPLE'
+ : 'UNKNOWN';
+
  const tone = linkState === 'up'
  ? 'success'
  : linkState === 'down'
@@ -678,7 +694,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  : row.sample_state === 'stale'
  ? `stale${row.observed_at ? ` / ${formatTime(row.observed_at)}` : ''}`
  : row.sample_reason || 'no telemetry sample';
- const tooltip = `Link: ${normalizedStatus || 'unknown'} / Admin: ${normalizedAdmin || 'unknown'} / Telemetry: ${sampleLabel}`;
+ const tooltip = `Link: ${normalizedStatus || 'unknown'} / Admin: ${normalizedAdmin || 'unknown'} / Telemetry: ${sampleLabel}${isIgnored ? ' (Status Ignored)' : ''}`;
  return (
  <TooltipProvider delayDuration={100}>
  <Tooltip>
@@ -706,7 +722,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  }
  },
  {
- header: 'Max Speed',
+ header: 'Link Speed',
  accessorKey: 'speed_bps',
  sortable: true,
  align: 'center',
