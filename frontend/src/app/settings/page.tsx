@@ -302,20 +302,11 @@ export default function SettingsPage() {
  </div>
  </BentoCard>
  )}
- {/* Captive Portal Editor */}
- {userRole === "admin" && (
- <BentoCard colSpan={6} title="Captive Portal" icon={Globe}>
- <div className="flex items-center justify-between">
- <div>
- <p className="font-medium text-zinc-200">Portal Customization</p>
- <p className="text-sm text-zinc-500">Logo, colors, terms, and auth settings.</p>
- </div>
- <Button variant="outline" onClick={() => navRouter.push("/settings/portal")}>
- Edit Portal
- </Button>
- </div>
- </BentoCard>
- )}
+// [DATE: 2026-08-17] engineer@sistem.id
+// CHANGE  : Removed obsolete Captive Portal BentoCard from settings overview.
+// REASON  : Captive portal is handled natively by hardware access points/routers.
+// IMPACT  : Settings dashboard card layout.
+// REF     : PORTAL-DEPRECATION-2026-08-17
  </BentoGrid>
 
  <div className="text-center text-sm text-zinc-600 pt-8 pb-4">

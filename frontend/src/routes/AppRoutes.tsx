@@ -1,7 +1,12 @@
+// [DATE: 2026-08-17] engineer@sistem.id
+// CHANGE  : Removed obsolete captive portal routes (/portal, /portal/register, /portal/reset) and PortalLayout.
+// REASON  : Captive portal is handled by internal device firmware (e.g. MikroTik hotspot).
+// IMPACT  : Frontend route registry size and bundle cleanup.
+// REF     : PORTAL-DEPRECATION-2026-08-17
+
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { RootLayout } from "@/layouts/RootLayout";
-import { PortalLayout } from "@/layouts/PortalLayout";
 import { RadiusSessionsLayout } from "@/layouts/RadiusSessionsLayout";
 
 const HomePage = lazy(() => import("@/app/page"));
@@ -48,9 +53,6 @@ const NetworkmapPage = lazy(() => import("@/app/network-map/page"));
 const NocPage = lazy(() => import("@/app/noc/page"));
 const NocWallboardPage = lazy(() => import("@/app/noc/wallboard/page"));
 const PolicyPage = lazy(() => import("@/app/policy/page"));
-const PortalPage = lazy(() => import("@/app/portal/page"));
-const PortalRegisterPage = lazy(() => import("@/app/portal/register/page"));
-const PortalResetPage = lazy(() => import("@/app/portal/reset/page"));
 const PrivacyPage = lazy(() => import("@/app/privacy/page"));
 const ProfilePage = lazy(() => import("@/app/profile/page"));
 const RadiusGuestsPage = lazy(() => import("@/app/radius/guests/page"));
@@ -144,11 +146,6 @@ export function AppRoutes() {
           <Route path="users" element={<UsersPage />} />
           <Route path="users/import" element={<UsersImportPage />} />
 
-          <Route element={<PortalLayout />}>
-            <Route path="portal" element={<PortalPage />} />
-            <Route path="portal/register" element={<PortalRegisterPage />} />
-            <Route path="portal/reset" element={<PortalResetPage />} />
-          </Route>
 
           <Route element={<RadiusSessionsLayout />}>
             <Route path="radius/sessions" element={<RadiusSessionsPage />} />

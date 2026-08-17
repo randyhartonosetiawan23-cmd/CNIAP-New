@@ -17,7 +17,7 @@ import {
 import type { NasOutageIncident } from '@/types';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './nas-inventory.utils';
-import { WarningAlt, Time, CheckmarkFilled, Add, ArrowUpRight } from '@carbon/icons-react';
+import { WarningAlt, CheckmarkFilled, Add } from '@carbon/icons-react';
 
 function formatTimestamp(ts: string | null | undefined): string {
   if (!ts) return '—';

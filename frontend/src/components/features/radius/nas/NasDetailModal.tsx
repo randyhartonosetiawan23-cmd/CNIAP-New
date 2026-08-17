@@ -805,7 +805,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  align: 'right',
  cell: (row) => renderInterfaceTags(row.name)
  }
- ], [renderInterfaceTags]);
+ ], [renderInterfaceTags, liveNas?.interface_info]);
 
  const formatBytes = React.useCallback((bytes: number) => {
  if (!bytes || isNaN(bytes) || bytes === 0) return '0.00 B';

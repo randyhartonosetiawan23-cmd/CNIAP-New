@@ -7,7 +7,7 @@
 "use client";
 
 import React from 'react';
-import { RecentlyViewed, Network_2, Download, BareMetalServer, Activity } from '@carbon/icons-react';
+import { Network_2, Download, Activity } from '@carbon/icons-react';
 import { cn } from '@/lib/utils';
 import { formatTime } from '@/lib/formatters';
 import { DataTable, type Column } from '@/components/ui/DataTable';

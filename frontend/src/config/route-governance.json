@@ -6,22 +6,14 @@
     "/forgot-password",
     "/auth/login",
     "/auth/force-password-change",
-    "/portal",
-    "/portal/register",
-    "/portal/reset",
     "/terms",
     "/privacy"
   ],
-  "publicPrefixes": [
-    "/portal"
-  ],
+  "publicPrefixes": [],
   "structureExemptions": [
     "/",
     "/login",
     "/auth/force-password-change",
-    "/portal",
-    "/portal/register",
-    "/portal/reset",
     "/noc",
     "/noc/wallboard",
     "/dashboard/showcase",
@@ -44,7 +36,6 @@
   "routeAllowlistWithoutDirectNav": [
     "/settings/general",
     "/settings/system",
-    "/settings/portal",
     "/settings/features",
     "/settings/sessions",
     "/settings/password",

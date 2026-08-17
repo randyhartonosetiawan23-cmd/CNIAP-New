@@ -78,7 +78,6 @@ export function TrafficTrendChart({
   const [internalInterval, setInternalInterval] = useState<"hour" | "day" | "week" | "month" | "year" | "custom">("day");
   const [chartType, setChartType] = useState<"line" | "bar">("line");
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [lastSyncedAt, setLastSyncedAt] = useState<Date>(new Date());
 
   const intervalSelection = controlledGranularity !== undefined ? controlledGranularity : internalInterval;
   const [customRange, setCustomRange] = useState<DateRange | undefined>(customDateRange);
@@ -144,15 +143,6 @@ export function TrafficTrendChart({
     groupname: groupName,
     start_date: dateRange.from.toISOString(),
     end_date: dateRange.to.toISOString(),
-  });
-
-  const { data: yearlyMonthlyReportData } = useNetworkUsageTrends({
-    granularity: "month",
-    nas_ip: nasIp,
-    groupname: groupName,
-    start_date: startOfYear(new Date(selectedYear, 0, 1)).toISOString(),
-    end_date: endOfYear(new Date(selectedYear, 0, 1)).toISOString(),
-    limit: 24,
   });
 
   const { chartData, xAxisData, totalDown, totalUp, peakDown, peakUp, avgDown, avgUp } = useMemo(() => {
@@ -470,7 +460,6 @@ export function TrafficTrendChart({
                 type="button"
                 onClick={() => {
                   refetch();
-                  setLastSyncedAt(new Date());
                 }}
                 className="flex items-center justify-center w-7 h-7 bg-[#14161d] text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-all rounded group"
                 title="Refresh Stream"

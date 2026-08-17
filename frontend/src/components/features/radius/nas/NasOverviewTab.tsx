@@ -164,7 +164,7 @@ export function NasOverviewTab({
   snmpLastSample,
   snmpPollDuration,
   snmpReason,
-  refreshMode,
+  refreshMode: _refreshMode,
   trafficIntelligence,
 }: NasOverviewTabProps) {
   const telemetryChannels = liveNas.telemetry_channels;

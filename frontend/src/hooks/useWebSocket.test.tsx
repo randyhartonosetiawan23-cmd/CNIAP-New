@@ -76,6 +76,11 @@ async function flushEffects() {
 describe("useWebSocket", () => {
     beforeEach(() => {
         MockWebSocket.reset();
+        vi.stubGlobal("WebSocket", MockWebSocket);
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ ticket: "mock-ticket-xyz" })
+        }));
         localStorage.setItem("campus_nms_token", "fake-token");
     });
 

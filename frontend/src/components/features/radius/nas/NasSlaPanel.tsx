@@ -9,7 +9,7 @@
 import React from 'react';
 import { useNasSla } from '@/hooks/useNasOutageData';
 import { cn } from '@/lib/utils';
-import { ChartLine, CheckmarkFilled, WarningAlt, Information } from '@carbon/icons-react';
+import { ChartLine, Information } from '@carbon/icons-react';
 import {
   Tooltip,
   TooltipContent,
