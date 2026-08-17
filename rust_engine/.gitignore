@@ -1,10 +1,14 @@
 # Rust Engine Build Artifacts
 /target/
+scratch/
 
-# IDE
+# IDE & Editor
 .idea/
 *.iml
 .vscode/
 
-# Debug files
+# Debug files & Logs
 *.pdb
+*.rs.bk
+*.log
+

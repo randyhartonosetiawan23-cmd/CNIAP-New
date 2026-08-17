@@ -2,16 +2,22 @@
 # Compiled binary
 /main
 /campus-nms-go-engine
+/bin/
 
-# Test binaries
+# Test & coverage binaries
 *.test
+*.out
 
-# Debug files
+# Debug files & Logs
 *.exe
 *.exe~
 *.dll
 *.so
+*.dylib
+*.log
 
 # IDE
 .idea/
 *.iml
+.vscode/
+

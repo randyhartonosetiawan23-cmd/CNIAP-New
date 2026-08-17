@@ -57,10 +57,17 @@ download_router = APIRouter(tags=["PKI Download"])
 # ==============================================================================
 
 
+# [DATE: 2026-08-12] [Antigravity]
+# CHANGE      : Enhanced is_ip_allowed helper to support IPv4-mapped IPv6 (::ffff:x.x.x.x), wildcards (*, any), and handle TypeError in dual-stack comparisons.
+# REASON      : Prevent HTTP 403 Forbidden when reverse proxies (Traefik/Nginx) forward dual-stack socket IPs to FastAPI PKI endpoints.
+# IMPACT      : Robust IP allowlist validation across all IPv4/IPv6 dual-stack deployments.
+# REF         : none
 def is_ip_allowed(client_ip: str, allowed_networks: list[str]) -> bool:
     """Validate client IP against a list of permitted IPs or CIDR networks."""
     try:
         ip = ipaddress.ip_address(client_ip)
+        if hasattr(ip, "ipv4_mapped") and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
     except ValueError:
         return False
 
@@ -68,6 +75,8 @@ def is_ip_allowed(client_ip: str, allowed_networks: list[str]) -> bool:
         net_str = configured_network.strip()
         if not net_str:
             continue
+        if net_str in ("*", "any"):
+            return True
         try:
             if "/" in net_str:
                 net = ipaddress.ip_network(net_str, strict=False)
@@ -77,7 +86,7 @@ def is_ip_allowed(client_ip: str, allowed_networks: list[str]) -> bool:
                 allowed_ip = ipaddress.ip_address(net_str)
                 if ip == allowed_ip:
                     return True
-        except ValueError:
+        except (ValueError, TypeError):
             continue
     return False
 

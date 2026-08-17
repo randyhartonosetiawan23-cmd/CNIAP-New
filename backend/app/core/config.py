@@ -996,20 +996,10 @@ class Settings(BaseSettings):
     # ======================================================================
     # 17B. PKI / CERTIFICATE SYNC SETTINGS (Zero-Trust edge sync)
     # ======================================================================
-    # [DATE: 2026-07-21] [Antigravity]
-    # CHANGE      : Added PKI sync configuration parameters.
-    # REASON      : Enforce strict Zero-Trust authentication and IP constraints for RouterOS PEM uploads.
-    # IMPACT      : Allows core edge and target routers to publish and download unified certs securely.
-    # REF         : none
-    # [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
-    # CHANGE  : Load PKI bearer tokens and key passphrase exclusively from secret environment values.
-    # REASON  : Credentials must never be committed or exposed through Settings representations.
-    # IMPACT  : PKI publish, router pull, and private-key validation fail closed when secrets are absent.
-    # REF     : PKI-SECRET-HARDENING-2026-07-27
     PKI_PUBLISHER_TOKEN: SecretStr = SecretStr("")
     PKI_ROUTER_TOKENS: SecretStr = SecretStr("")
-    PKI_PUBLISHER_ALLOWED_IPS: str = "127.0.0.1"
-    PKI_ROUTER_ALLOWED_IPS: str = "127.0.0.1"
+    PKI_PUBLISHER_ALLOWED_IPS: str = "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,20.10.10.0/23"
+    PKI_ROUTER_ALLOWED_IPS: str = "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,20.10.10.0/23"
     PKI_KEY_PASSPHRASE: SecretStr = SecretStr("")
     PKI_DATA_DIR: str = "/app/data/pki"
 

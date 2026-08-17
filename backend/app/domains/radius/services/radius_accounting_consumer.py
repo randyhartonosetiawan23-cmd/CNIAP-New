@@ -236,10 +236,17 @@ class RadiusAccountingConsumer:
             if not raw_id:
                 return
 
+            # [DATE: 2026-08-17] [Antigravity]
+            # CHANGE  : Enclosed multiple exception types in tuple for standard Python 3 exception handling.
+            # REASON  : Fix SyntaxError during byte-compilation (invalid Python 2 syntax).
+            # IMPACT  : Zero runtime SyntaxError during NAS radius accounting message consumption.
+            # REF     : none
             try:
                 nas_id = int(json.loads(raw_id))
-            except ValueError, TypeError, json.JSONDecodeError:
+            except (ValueError, TypeError, json.JSONDecodeError):
                 nas_id = int(raw_id)
+
+
 
             # [DATE: 2026-07-28] [randyhartonosetiawan23@mhs.politala.ac.id]
             # CHANGE  : Write the canonical plain-ID NAS RADIUS projection key.

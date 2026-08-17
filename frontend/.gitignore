@@ -1,6 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -9,44 +7,47 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
+.pnpm-store/
 
-# testing
+# Testing & Coverage
 /coverage
-
-# next.js
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-
-# Playwright
-node_modules/
 /test-results/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
 
-# CNIAP Audit & Lint Reports
+# Build & Bundler Outputs
+/dist/
+/dist-ssr/
+/out/
+/build/
+/.next/
+/.next-*/
+/.next-docker/
+/.vite/
+
+# TypeScript & Linters
+*.tsbuildinfo
+.eslintcache
+
+# Environment Variables
+.env
+.env.*
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+!*.env.example
+!*.env.template
+
+# Debug Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Audit, Reports & Temporary Probes
 /audit_report.json
 /final_audit_report.json
 /full_lint_report*.json
@@ -54,17 +55,15 @@ node_modules/
 /lint_results.txt
 /updated_lint_report.txt
 /final_lint_check*.txt
-/final_audit_report.json
+.probe*.mjs
+scratch/
+tmp/
+dev/
 
-# Generated CSS & Temporary Files
-/src/app/compiled-globals.css
-/src/app/test-out.css
-/src/app/globals.css.bak
+# OS & Generic Temporary Files
+.DS_Store
+*.pem
 *.bak
 *.tmp
 *.old
-.pnpm-store/
 
-
-# Build output
-dist/

@@ -1,1 +1,49 @@
+# Python Virtual Environments
 .venv/
+.venv*/
+env/
+venv/
+
+# Bytecode & C extensions
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+
+# Testing & Quality
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+
+# Logs & Debugging
+*.log
+logs/
+
+# Databases & Dumps
+*.sqlite3
+*.db
+scripts/data_dump/
+
+# ML Snapshots & Scratch
+models/anomaly/*.joblib
+scratch/
+.deploy-backups/
+data/pki/
+
+# Secrets & Certs
+certs/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+.env
+.env.*
+!*.env.example
+!*.env.template
+
