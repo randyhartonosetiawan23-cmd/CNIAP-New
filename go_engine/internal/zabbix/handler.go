@@ -16,8 +16,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strconv"
+	"strings"
 	"time"
 )
+
 
 // Publisher interface for dependency injection
 type Publisher interface {
@@ -84,6 +87,57 @@ type HostSpec struct {
 	PrivPassword string   `json:"snmp_priv_password"` // v3
 	Groups       []string `json:"groups"`
 	Templates    []string `json:"templates"`
+}
+
+var authProtoMap = map[string]int{
+	"MD5": 0, "SHA": 1, "SHA1": 1, "SHA224": 2, "SHA256": 3, "SHA384": 4, "SHA512": 5,
+}
+
+var privProtoMap = map[string]int{
+	"DES": 0, "AES": 1, "AES128": 1, "AES192": 2, "AES256": 3, "AES192C": 4, "AES256C": 5,
+}
+
+func parseProto(val any, defaultVal int, strMap map[string]int) int {
+	if val == nil {
+		return defaultVal
+	}
+	switch v := val.(type) {
+	case float64:
+		return int(v)
+	case int:
+		return v
+	case string:
+		if num, err := strconv.Atoi(v); err == nil {
+			return num
+		}
+		if mapped, ok := strMap[strings.ToUpper(strings.TrimSpace(v))]; ok {
+			return mapped
+		}
+	}
+	return defaultVal
+}
+
+// UnmarshalJSON provides flexible deserialization for HostSpec supporting either string or integer protocol definitions.
+// [DATE: 2026-08-17] [Antigravity]
+// CHANGE  : Added custom JSON unmarshaling to handle polymorphic string/integer SNMPv3 auth & priv protocols.
+// REASON  : Prevent unmarshal failure when upstream services send string protocol names (e.g. "SHA", "AES").
+// IMPACT  : Seamless compatibility and resilient parsing for all Zabbix sync requests.
+// REF     : ZABBIX-SNMPV3-POLYMORPHIC-UNMARSHAL
+func (h *HostSpec) UnmarshalJSON(data []byte) error {
+	type Alias HostSpec
+	aux := &struct {
+		AuthProto any `json:"snmp_auth_protocol"`
+		PrivProto any `json:"snmp_priv_protocol"`
+		*Alias
+	}{
+		Alias: (*Alias)(h),
+	}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	h.AuthProtocol = parseProto(aux.AuthProto, 1, authProtoMap)
+	h.PrivProtocol = parseProto(aux.PrivProto, 1, privProtoMap)
+	return nil
 }
 
 // SyncResponse contains sync results

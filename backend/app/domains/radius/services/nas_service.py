@@ -2108,16 +2108,31 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 "templates": ["Network Generic Device by SNMP"],
             }
             if snmp_ver == "v3":
+                # [DATE: 2026-08-17] [Antigravity]
+                # CHANGE  : Map SNMPv3 auth/priv protocol strings to integer constants for Zabbix RPC sync.
+                # REASON  : Prevent json unmarshal errors on Go Engine (cannot unmarshal string into int).
+                # IMPACT  : Zero error sync when provisioning/updating SNMPv3 NAS devices.
+                # REF     : ZABBIX-SNMPV3-PAYLOAD-FIX
                 host_spec.update(
                     {
                         "snmp_security_name": nas.snmp_security_name or "",
-                        "snmp_auth_protocol": nas.snmp_auth_protocol or 1,
+                        "snmp_auth_protocol": auth_proto_map.get(
+                            str(nas.snmp_auth_protocol).upper(),
+                            1,
+                        )
+                        if nas.snmp_auth_protocol
+                        else 1,
                         "snmp_auth_password": field_encryption.decrypt(
                             nas.snmp_auth_password,
                         )
                         if nas.snmp_auth_password
                         else "",
-                        "snmp_priv_protocol": nas.snmp_priv_protocol or 1,
+                        "snmp_priv_protocol": priv_proto_map.get(
+                            str(nas.snmp_priv_protocol).upper(),
+                            1,
+                        )
+                        if nas.snmp_priv_protocol
+                        else 1,
                         "snmp_priv_password": field_encryption.decrypt(
                             nas.snmp_priv_password,
                         )
@@ -2126,6 +2141,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     },
                 )
             await zabbix_rpc_service.sync_hosts([host_spec])
+
 
             # [2026-05-17] engineer@sistem.id
             # CHANGE  : Trigger Zabbix dynamic template cache sync for the Rust SNMP Engine.
