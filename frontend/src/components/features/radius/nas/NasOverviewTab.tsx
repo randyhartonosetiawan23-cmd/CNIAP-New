@@ -25,7 +25,7 @@ import {
 } from "./nas-inventory.utils";
 import { formatTime } from "@/lib/formatters";
 import { apiFetch } from "@/lib/api-client";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/context/ToastContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import type { NasRow } from "../nas-inventory.types";
@@ -193,7 +193,7 @@ export function NasOverviewTab({
   onRefresh,
 }: NasOverviewTabProps) {
   const telemetryChannels = liveNas.telemetry_channels;
-  const toast = useToast();
+  const { showSuccess, showError } = useToast();
 
   const [prevNasId, setPrevNasId] = React.useState(liveNas.id);
   const [activeCapabilities, setActiveCapabilities] = React.useState<('icmp' | 'snmp' | 'flow' | 'radius')[]>(() =>
@@ -244,11 +244,11 @@ export function NasOverviewTab({
         }),
       });
 
-      toast.success('Service capabilities updated successfully.');
+      showSuccess('Capabilities Updated', 'Service capabilities updated successfully.');
       onRefresh?.();
     } catch (err: unknown) {
       const error = err as Error;
-      toast.error(error.message || 'Failed to update capabilities.');
+      showError('Update Failed', error.message || 'Failed to update capabilities.');
     } finally {
       setIsSavingCapabilities(false);
     }
@@ -268,7 +268,7 @@ export function NasOverviewTab({
 
   const handleUpdateIp = async () => {
     if (!quickIpValue.trim()) {
-      toast.error('Address cannot be empty.');
+      showError('Validation Error', 'Address cannot be empty.');
       return;
     }
     setIsUpdatingIp(true);
@@ -279,12 +279,12 @@ export function NasOverviewTab({
           nasname: quickIpValue.trim(),
         }),
       });
-      toast.success('Address updated successfully. Telemetry poller re-targeted.');
+      showSuccess('Address Updated', 'Address updated successfully. Telemetry poller re-targeted.');
       setIsEditingIp(false);
       onRefresh?.();
     } catch (err: unknown) {
       const error = err as Error;
-      toast.error(error.message || 'Failed to update address.');
+      showError('Update Failed', error.message || 'Failed to update address.');
     } finally {
       setIsUpdatingIp(false);
     }
