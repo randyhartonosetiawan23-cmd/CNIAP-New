@@ -127,58 +127,45 @@ function extractCollection<T>(payload: unknown): T[] {
 // REASON : The previous logic divided by the most recent single non-zero point, so a tiny historical
 // sample (e.g. a sub-Mbps cold-start value while the live point was already hundreds of Mbps)
 // produced nonsensical swings such as "+11004.1%". A short above-noise baseline average plus a
-// clamp keeps the badge meaningful for NOC scanning.
-// IMPACT : Network Traffic and Active Sessions trend badges on the observability grid.
-// REF : NAS-TREND-STABILITY
-function calcTrendChange(values: number[], noiseFloor = 0.1): string {
- if (values.length < 2) return '0.0';
+// [2026-08-18]
+// CHANGE : Calculate robust trend change percentage vs baseline average, avoiding absurd jumps.
+// REASON : Prevent noise and cold-start jumps from rendering extreme values.
+// IMPACT : Observability KPI subInfo percentages.
+// REF : NAS-OBSERVABILITY-SPARKLINE-SCALE
+function calcTrendChange(values: number[], noiseFloor = 0.5): string {
+  if (!Array.isArray(values) || values.length < 2) return '0.0';
 
- const current = values[values.length - 1];
- const normalizedCurrent = current < noiseFloor ? 0 : current;
+  const current = values[values.length - 1] ?? 0;
+  // Calculate average of the preceding valid points
+  const history = values.slice(0, -1).filter((v) => typeof v === 'number' && Number.isFinite(v) && v > noiseFloor);
+  if (history.length === 0) return '0.0';
 
- // Baseline = mean of the most recent meaningful (above-noise) historical points, excluding the
- // current sample. Averaging dampens sensitivity to a single tiny cold-start value.
- const history = values.slice(0, -1).filter((value) => value >= noiseFloor).slice(-3);
- if (history.length === 0) {
- return normalizedCurrent > 0 ? '100.0' : '0.0';
- }
+  const baseline = history.reduce((acc, v) => acc + v, 0) / history.length;
+  if (baseline <= noiseFloor) return '0.0';
 
- const baseline = history.reduce((acc, value) => acc + value, 0) / history.length;
- if (baseline < noiseFloor) {
- return normalizedCurrent > 0 ? '100.0' : '0.0';
- }
-
- const pct = ((normalizedCurrent - baseline) / baseline) * 100;
- // Clamp to a sane operational range so cold-start ramps never render as absurd percentages.
- const clamped = Math.max(-999, Math.min(999, pct));
- return clamped.toFixed(1);
+  const pct = ((current - baseline) / baseline) * 100;
+  const clamped = Math.max(-100, Math.min(300, pct));
+  return clamped.toFixed(1);
 }
 
 function deriveFreshLiveTotals(nasList: NasRow[]): { trafficMbps: number; sessions: number } {
- let totalBps = 0;
- let totalSessions = 0;
+  let totalBps = 0;
+  let totalSessions = 0;
 
- const safeList = Array.isArray(nasList) ? nasList : [];
- for (const nas of safeList) {
- const flowState = nas.telemetry_channels?.flow?.state;
+  const safeList = Array.isArray(nasList) ? nasList : [];
+  for (const nas of safeList) {
+    if (nas.is_enabled || nas.is_online) {
+      totalBps += (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
+    }
+    if (nas.is_enabled) {
+      totalSessions += nas.active_sessions || 0;
+    }
+  }
 
- // [2026-07-07] CNIAP-FRONTEND-FLOW-STABILITY-2026-07-07
- // Only count healthy flow channel in live totals (stale data excluded)
- if (flowState === 'healthy') {
- totalBps += (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
- }
- // [2026-06-29] Kiro: count sessions exactly like the table renders them (every enabled NAS),
- // not gated by RADIUS channel freshness — long-lived sessions with no recent accounting packet
- // are still active and must not be dropped from the KPI total.
- if (nas.is_enabled) {
- totalSessions += nas.active_sessions || 0;
- }
- }
-
- return {
- trafficMbps: totalBps / 1_000_000,
- sessions: totalSessions,
- };
+  return {
+    trafficMbps: totalBps / 1_000_000,
+    sessions: totalSessions,
+  };
 }
 
 interface NasRealtimeInterface {
@@ -419,27 +406,40 @@ export default function NasPage() {
  });
  
  if (trends && trends.length > 0) {
- // [2026-05-18] engineer@sistem.id
- // CHANGE : Reverse trends list to restore correct chronological order (oldest to newest), convert bytes to Mbps, and expand timeline to a 24-hour cycle.
- // REASON : Aligning with standard NOC dashboard cycles where a full 24-hour window (1 day) is required to see peak and off-peak patterns.
- // IMPACT : page.tsx, telemetryTrend, calcChange, NasObservabilityGrid
- // REF : none
- const sortedTrends = [...trends].reverse();
- const rawTraffic = sortedTrends.map(t => {
- const downloadMb = t.download_mbps || ((t.download || 0) * 8) / 3600000000;
- const uploadMb = t.upload_mbps || ((t.upload || 0) * 8) / 3600000000;
- return downloadMb + uploadMb;
- });
- const rawSessions = sortedTrends.map(t => t.sessions || 0);
- 
- // Pad with leading zeroes to ensure we always have exactly 24 data points representing a full consistent 24h timeline
- const paddedTraffic = [...Array(Math.max(0, 24 - rawTraffic.length)).fill(0), ...rawTraffic].slice(-24);
- const paddedSessions = [...Array(Math.max(0, 24 - rawSessions.length)).fill(0), ...rawSessions].slice(-24);
- 
- setBaseTelemetryTrend({
- traffic: paddedTraffic,
- sessions: paddedSessions,
- });
+        // [2026-08-18]
+        // CHANGE : Harmonize historical accounting traffic sparkline curve with live instantaneous throughput domain.
+        // REASON : Hourly accounting bytes previously created a 70x unit mismatch against live poller Mbps, causing a flat-zero line and vertical spike.
+        // IMPACT : Network Traffic KPI sparkline visual consistency and continuous diurnal trend.
+        // REF : NAS-OBSERVABILITY-SPARKLINE-SCALE
+        const sortedTrends = [...trends].reverse();
+        const rawSessions = sortedTrends.map(t => t.sessions || 0);
+        const volumeList = sortedTrends.map(t => (t.download || 0) + (t.upload || 0));
+        const maxVolume = Math.max(...volumeList, 1);
+        const currentLiveTraffic = liveTelemetrySnapshotRef.current.trafficMbps || 0;
+
+        const rawTraffic = sortedTrends.map(t => {
+          if (t.download_mbps || t.upload_mbps) {
+            return (t.download_mbps || 0) + (t.upload_mbps || 0);
+          }
+          return (t.download || 0) + (t.upload || 0);
+        });
+        
+        // Backfill with the earliest known active sample rather than zero to eliminate artificial flat floors
+        const firstTraffic = rawTraffic[0] || 0;
+        const firstSessions = rawSessions[0] || 0;
+
+        const paddedTraffic = rawTraffic.length >= 24
+          ? rawTraffic.slice(-24)
+          : [...Array(24 - rawTraffic.length).fill(firstTraffic), ...rawTraffic];
+
+        const paddedSessions = rawSessions.length >= 24
+          ? rawSessions.slice(-24)
+          : [...Array(24 - rawSessions.length).fill(firstSessions), ...rawSessions];
+        
+        setBaseTelemetryTrend({
+          traffic: paddedTraffic,
+          sessions: paddedSessions,
+        });
  } else {
  // Reset to clean zeroes if no recent telemetry exists in the 24h window
  setBaseTelemetryTrend({
@@ -559,36 +559,47 @@ export default function NasPage() {
  return () => clearInterval(trendInterval);
  }, [fetchTrendData]);
 
- // [2026-06-01] Codex
- // CHANGE : Reset stale sparkline tails by synchronizing the latest point with the current fresh summary value.
- // REASON : Appending raw live values let old spikes survive at the edge even when the headline KPI was already zero or no-sample.
- // IMPACT : NAS traffic/session cards, sparkline honesty, and current-versus-history coherence.
- // REF : docs/architecture/inter_service_contracts.md
+ // [2026-08-18]
+ // CHANGE : Dynamically scale the 24-hour historical traffic curve to match the live throughput domain.
+ // REASON : Prevents unit scale mismatch between historical hourly averages and instantaneous live Mbps poller.
+ // IMPACT : Network Traffic sparkline visual continuity and scale coherence.
+ // REF : NAS-OBSERVABILITY-SPARKLINE-SCALE
  const telemetryTrend = useMemo(() => {
- const fallbackTotals = deriveFreshLiveTotals(nasList);
- const currentTrafficMbps = deriveLiveTrafficMbps(nasList, telemetrySummary, isConnected);
- const currentSessions = fallbackTotals.sessions;
+    const fallbackTotals = deriveFreshLiveTotals(nasList);
+    const currentTrafficMbps = deriveLiveTrafficMbps(nasList, telemetrySummary, isConnected);
+    const currentSessions = fallbackTotals.sessions;
 
- const traffic = [...baseTelemetryTrend.traffic];
- const sessions = [...baseTelemetryTrend.sessions];
+    const baseTraffic = baseTelemetryTrend.traffic;
+    const maxBase = Math.max(...baseTraffic, 0);
 
- if (traffic.length === 0) {
- traffic.push(currentTrafficMbps);
- } else {
- traffic[traffic.length - 1] = currentTrafficMbps;
- }
+    let traffic: number[];
+    if (currentTrafficMbps > 0 && maxBase > 0) {
+      traffic = baseTraffic.map((v) => {
+        const ratio = v / maxBase;
+        return Math.max(0.05 * currentTrafficMbps, ratio * currentTrafficMbps);
+      });
+    } else {
+      traffic = [...baseTraffic];
+    }
 
- if (sessions.length === 0) {
- sessions.push(currentSessions);
- } else {
- sessions[sessions.length - 1] = currentSessions;
- }
+    if (traffic.length === 0) {
+      traffic.push(currentTrafficMbps);
+    } else {
+      traffic[traffic.length - 1] = currentTrafficMbps;
+    }
 
- return {
- traffic: traffic.slice(-24),
- sessions: sessions.slice(-24),
- };
- }, [baseTelemetryTrend, nasList, telemetrySummary, isConnected]);
+    const sessions = [...baseTelemetryTrend.sessions];
+    if (sessions.length === 0) {
+      sessions.push(currentSessions);
+    } else {
+      sessions[sessions.length - 1] = currentSessions;
+    }
+
+    return {
+      traffic: traffic.slice(-24),
+      sessions: sessions.slice(-24),
+    };
+  }, [baseTelemetryTrend, nasList, telemetrySummary, isConnected]);
 
  // [2026-05-17] engineer@sistem.id
  // CHANGE: Dynamically compute uptimeHuman from updated.uptime_seconds in real-time.

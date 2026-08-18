@@ -1031,9 +1031,15 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
               <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">↑ <span className="text-blue-400 font-bold font-mono tabular-nums">{formatThroughput(trafficIntelligence.egressBps)}</span></span>
             </div>
             <div className="flex items-center gap-2">
-              <div className={cn("w-1.5 h-1.5 rounded-full", liveNas.is_online ? "bg-emerald-500" : "bg-rose-500")} />
-              <span className={cn("text-[10px] font-bold tracking-tight", liveNas.is_online ? "text-emerald-400" : "text-rose-400")}>
-                {liveNas.is_online ? "Operational" : "Offline"}
+              <div className={cn("w-1.5 h-1.5 rounded-full", 
+                !liveNas.is_enabled ? "bg-zinc-500" :
+                liveNas.is_online ? "bg-emerald-500" : "bg-rose-500"
+              )} />
+              <span className={cn("text-[10px] font-bold tracking-tight", 
+                !liveNas.is_enabled ? "text-zinc-400" :
+                liveNas.is_online ? "text-emerald-400" : "text-rose-400"
+              )}>
+                {!liveNas.is_enabled ? "Unmanaged" : liveNas.is_online ? "Operational" : "Offline"}
               </span>
             </div>
           </div>

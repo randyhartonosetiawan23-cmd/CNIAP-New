@@ -187,18 +187,23 @@ export function UserConfigModal({
  setIsDirty(true);
  };
 
- const handleClose = () => {
- if (isDirty) {
- confirmWarning(
- 'Discard unsaved changes?',
- 'Your edits to this identity config have not been saved and will be lost.',
- () => onClose(),
- 'Discard',
- );
- } else {
- onClose();
- }
- };
+  const handleClose = (openOrEvent?: boolean | React.MouseEvent) => {
+    if (openOrEvent === true) return;
+    if (isDirty) {
+      confirmWarning(
+        'Discard unsaved changes?',
+        'Your edits to this identity config have not been saved and will be lost.',
+        () => {
+          setIsDirty(false);
+          onClose();
+        },
+        'Discard',
+      );
+    } else {
+      setIsDirty(false);
+      onClose();
+    }
+  };
 
  const validate = () => {
  const errors: Record<string, string> = {};

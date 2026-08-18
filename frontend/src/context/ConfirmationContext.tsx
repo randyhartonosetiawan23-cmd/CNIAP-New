@@ -9,6 +9,7 @@ import {
 } from '@carbon/icons-react';
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import { cn } from '@/lib/utils';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 
 // =============================================================================
 // CONFIRMATION DIALOG TYPES
@@ -107,32 +108,32 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
  <ConfirmationContext.Provider value={value}>
  {children}
 
- {isOpen && options && (
- <div className="fixed inset-0 z-[9999] flex items-center justify-center">
- {/* Backdrop - Static */}
- <div 
- className="absolute inset-0 bg-zinc-950/80 backdrop-blur-sm"
- onClick={handleCancel}
- />
-
- {/* Dialog - Industrial Geometry */}
- <div data-testid="confirmation-dialog" className="relative w-full max-w-[440px] bg-[#0c0c0e] border border-zinc-800 shadow-2xl rounded-sm overflow-hidden">
+ {options && (
+ <DialogPrimitive.Root open={isOpen} onOpenChange={(open) => { if (!open) handleCancel(); }}>
+ <DialogPrimitive.Portal>
+ <DialogPrimitive.Overlay className="fixed inset-0 z-[9999] bg-zinc-950/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+ <DialogPrimitive.Content
+ data-testid="confirmation-dialog"
+ aria-describedby={undefined}
+ className="fixed left-[50%] top-[50%] z-[10000] w-full max-w-[440px] translate-x-[-50%] translate-y-[-50%] bg-[#0c0c0e] border border-zinc-800 shadow-2xl rounded-sm overflow-hidden outline-none duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+ >
  {/* Header Section */}
  <div className="p-6 pb-2 flex items-start gap-4">
  <div className={cn("flex-shrink-0 flex items-center justify-center w-10 h-10 border rounded-sm", config.iconBg, config.borderColor)}>
  <IconComponent size={20} className={config.iconColor} />
  </div>
  <div className="flex-1 pt-0.5">
- <h3 className="text-[15px] font-bold text-white tracking-tight leading-none">
+ <DialogPrimitive.Title className="text-[15px] font-bold text-white tracking-tight leading-none">
  {options.title}
- </h3>
+ </DialogPrimitive.Title>
  <p className="text-[12px] text-zinc-300 mt-3 leading-relaxed">
  {options.message}
  </p>
  </div>
  <button
+ type="button"
  onClick={handleCancel}
- className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-none"
+ className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-none rounded"
  >
  <Close size={18} />
  </button>
@@ -141,16 +142,18 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
  {/* Actions Section - Compact NOC Style */}
  <div className="px-6 py-4 mt-4 flex gap-3 justify-end border-t border-zinc-800/50 bg-zinc-900/20">
  <button
+ type="button"
  onClick={handleCancel}
  disabled={isLoading}
- className="h-8 px-5 text-[12px] font-bold text-zinc-200 hover:text-white border border-zinc-700 bg-zinc-800/50 hover:bg-zinc-700 transition-none disabled:opacity-50"
+ className="h-8 px-5 text-[12px] font-bold text-zinc-200 hover:text-white border border-zinc-700 bg-zinc-800/50 hover:bg-zinc-700 transition-none disabled:opacity-50 rounded"
  >
  {options.cancelLabel || 'Cancel'}
  </button>
  <button
+ type="button"
  onClick={handleConfirm}
  disabled={isLoading}
- className={cn("h-8 px-5 text-[12px] font-bold border transition-none flex items-center gap-2 disabled:opacity-50", config.confirmBtn)}
+ className={cn("h-8 px-5 text-[12px] font-bold border transition-none flex items-center gap-2 disabled:opacity-50 rounded", config.confirmBtn)}
  >
  {isLoading && (
  <Renew size={14} className="animate-spin" />
@@ -158,8 +161,9 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
  {options.confirmLabel || 'Confirm'}
  </button>
  </div>
- </div>
- </div>
+ </DialogPrimitive.Content>
+ </DialogPrimitive.Portal>
+ </DialogPrimitive.Root>
  )}
  </ConfirmationContext.Provider>
  );

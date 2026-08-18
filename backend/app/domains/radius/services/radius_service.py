@@ -1,34 +1,6 @@
 from datetime import UTC, datetime, timedelta
-
-async def _exec_raw(
-    session: "AsyncSession",
-    statement,
-    params: dict | None = None,
-):
-    """Execute raw SQL via connection, bypassing SQLModel ORM warning."""
-    conn = await session.connection()
-    if params is not None:
-        return await conn.execute(statement, params)
-    return await conn.execute(statement)
-
-
-async def _exec_model(session, statement):
-    """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
-    if hasattr(session, "exec"):
-        return await session.exec(statement)
-    import warnings
-
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message=r".*session\.exec\(\).*",
-            category=DeprecationWarning,
-        )
-        result = await session.execute(statement)
-    return result.scalars()
-
-
 from typing import TYPE_CHECKING, Any, Literal
+import warnings
 
 from sqlalchemy import cast, distinct, func, String, text
 from sqlalchemy.exc import SQLAlchemyError as SAError
@@ -64,6 +36,33 @@ from app.domains.radius.schemas.radius_user import (
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
+
+
+async def _exec_raw(
+    session: "AsyncSession",
+    statement,
+    params: dict | None = None,
+):
+    """Execute raw SQL via connection, bypassing SQLModel ORM warning."""
+    conn = await session.connection()
+    if params is not None:
+        return await conn.execute(statement, params)
+    return await conn.execute(statement)
+
+
+async def _exec_model(session, statement):
+    """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
+    if hasattr(session, "exec"):
+        return await session.exec(statement)
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r".*session\.exec\(\).*",
+            category=DeprecationWarning,
+        )
+        result = await session.execute(statement)
+    return result.scalars()
 
 logger = get_logger("service.radius")
 
@@ -1510,18 +1509,14 @@ class RadiusService:
             )
             window_end: datetime = datetime.now(UTC)
 
-            nas_filter = ""
             params: dict[str, Any] = {
                 "window_start": window_start,
                 "window_end": window_end,
+                "nas_ip": nas_ip,
+                "limit": limit,
             }
-            if nas_ip:
-                nas_filter = "AND r.nasipaddress = :nas_ip"
-                params["nas_ip"] = nas_ip
 
-            # Single query: generate continuous hourly slots + concurrent sessions.
-            # cast() used instead of :: to avoid SQLAlchemy asyncpg param-prefix conflict.
-            continuous_sql = text(f"""
+            continuous_sql = text("""
                 WITH slots AS (
                     SELECT generate_series(
                         date_trunc('hour', cast(:window_start AS timestamptz)),
@@ -1536,13 +1531,12 @@ class RadiusService:
                 LEFT JOIN radacct r ON (
                     r.acctstarttime < s.slot + '1 hour'::interval
                     AND (r.acctstoptime IS NULL OR r.acctstoptime > s.slot)
-                    {nas_filter}
+                    AND (cast(:nas_ip AS text) IS NULL OR cast(r.nasipaddress AS text) = cast(:nas_ip AS text))
                 )
                 GROUP BY s.slot
                 ORDER BY s.slot DESC
                 LIMIT :limit
             """)
-            params["limit"] = limit
 
             try:
                 continuous_result = await _exec_raw(session, continuous_sql, params)

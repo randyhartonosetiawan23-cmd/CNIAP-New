@@ -200,18 +200,20 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
  subInfo={`${safeStats.online}/${safeStats.monitored || 0} monitored online`}
  />
  <TrendWidget
- title="Network Traffic"
- value={safeStats.throughput}
- icon={<ArrowUpRight />}
- color={trafficColor}
- sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
+   title="Network Traffic"
+   value={safeStats.throughput}
+   icon={<ArrowUpRight />}
+   color={trafficColor}
+   subInfo={!Number.isNaN(trafficChangeNum) && trafficChangeNum !== 0 ? `${trafficChangeNum > 0 ? '+' : ''}${trafficChange}% vs baseline` : 'Real-time telemetry'}
+   sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
  />
  <TrendWidget
- title="Active Sessions"
- value={safeStats.sessions.toLocaleString()}
- icon={<Users />}
- color={sessionsColor}
- sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
+   title="Active Sessions"
+   value={safeStats.sessions.toLocaleString()}
+   icon={<Users />}
+   color={sessionsColor}
+   subInfo={!Number.isNaN(sessionsChangeNum) && sessionsChangeNum !== 0 ? `${sessionsChangeNum > 0 ? '+' : ''}${sessionsChange}% vs baseline` : 'Active subscriber count'}
+   sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
  />
  <TrendWidget
  title="Unreachable Nodes"

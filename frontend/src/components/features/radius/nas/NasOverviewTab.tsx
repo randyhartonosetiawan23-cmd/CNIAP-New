@@ -215,6 +215,16 @@ export function NasOverviewTab({
     setParentNasId(getNasParentId(liveNas));
   }
 
+  const initialCaps = React.useMemo(() => getNasCapabilities(liveNas), [liveNas]);
+  const initialRole = React.useMemo(() => getNasDeviceRole(liveNas), [liveNas]);
+  const initialParent = React.useMemo(() => getNasParentId(liveNas), [liveNas]);
+
+  const hasCapabilitiesChanges = React.useMemo(() => {
+    const s1 = [...activeCapabilities].sort().join(',');
+    const s2 = [...initialCaps].sort().join(',');
+    return s1 !== s2 || deviceRole !== initialRole || parentNasId !== initialParent;
+  }, [activeCapabilities, initialCaps, deviceRole, initialRole, parentNasId, initialParent]);
+
   const toggleCap = (cap: 'icmp' | 'snmp' | 'flow' | 'radius') => {
     setActiveCapabilities(prev => {
       if (prev.includes(cap)) {
@@ -354,13 +364,27 @@ export function NasOverviewTab({
               <BareMetalServer size={13} className="text-sky-400" />
               <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Service Capabilities &amp; Hierarchy Controls</span>
             </div>
-            <Button
-              onClick={handleSaveCapabilities}
-              isLoading={isSavingCapabilities}
-              className="h-7 px-3 text-[10px] font-semibold bg-sky-500 hover:bg-sky-400 text-zinc-950 rounded shadow-sm transition-colors"
-            >
-              Apply Service Settings
-            </Button>
+            <div className="flex items-center gap-2">
+              {hasCapabilitiesChanges && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 animate-pulse">
+                  <span className="w-1 h-1 rounded-full bg-amber-400" />
+                  Unsaved Changes
+                </span>
+              )}
+              <Button
+                onClick={handleSaveCapabilities}
+                isLoading={isSavingCapabilities}
+                disabled={!hasCapabilitiesChanges || isSavingCapabilities}
+                className={cn(
+                  "h-7 px-3 text-[10px] font-semibold rounded shadow-sm transition-colors",
+                  hasCapabilitiesChanges
+                    ? "bg-sky-500 hover:bg-sky-400 text-zinc-950"
+                    : "bg-zinc-800/80 text-zinc-500 cursor-not-allowed border border-zinc-700/50"
+                )}
+              >
+                Apply Service Settings
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -477,9 +501,20 @@ export function NasOverviewTab({
                         type="text"
                         value={quickIpValue}
                         onChange={(e) => setQuickIpValue(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleUpdateIp();
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setQuickIpValue(liveNas.nasname);
+                            setIsEditingIp(false);
+                          }
+                        }}
                         disabled={isUpdatingIp}
                         placeholder="IP or FQDN"
-                        className="h-6 w-32 bg-[#090a0d] border border-sky-500/70 px-1.5 text-[10px] font-mono text-zinc-100 rounded outline-none"
+                        className="h-6 w-32 bg-[#090a0d] border border-sky-500/70 px-1.5 text-[10px] font-mono text-zinc-100 rounded outline-none focus:ring-1 focus:ring-sky-500/50"
+                        autoFocus
                       />
                       <button
                         type="button"

@@ -254,15 +254,20 @@ export function NasRegistrationModal({
     setIsDirty(true);
   };
 
-  const handleClose = () => {
+  const handleClose = (openOrEvent?: boolean | React.MouseEvent) => {
+    if (openOrEvent === true) return;
     if (isDirty) {
       confirmWarning(
         'Discard unsaved changes?',
         'Your edits to this NAS registry have not been saved and will be lost.',
-        () => onClose(),
+        () => {
+          setIsDirty(false);
+          onClose();
+        },
         'Discard',
       );
     } else {
+      setIsDirty(false);
       onClose();
     }
   };
@@ -559,6 +564,7 @@ export function NasRegistrationModal({
                             ...prev,
                             extra_data: { ...currentExtra, ip_discovery_mode: val }
                           }));
+                          setIsDirty(true);
                         }}
                       >
                         <SelectTrigger className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 rounded font-medium text-[11px] text-zinc-100">

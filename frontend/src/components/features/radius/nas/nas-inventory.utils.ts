@@ -617,17 +617,17 @@ export function mergeNasDetailState(
 }
 
 export function deriveLiveTrafficMbps(
- nasList: NasRow[],
- summary: Pick<NasTelemetrySummary, 'traffic_in_bps' | 'traffic_out_bps'> | null,
- websocketConnected: boolean,
+  nasList: NasRow[],
+  summary: Pick<NasTelemetrySummary, 'traffic_in_bps' | 'traffic_out_bps'> | null,
+  websocketConnected: boolean,
 ): number {
- if (!websocketConnected && summary) {
-  return ((summary.traffic_in_bps ?? 0) + (summary.traffic_out_bps ?? 0)) / 1_000_000;
- }
- return (Array.isArray(nasList) ? nasList : []).reduce((total, nas) => {
-  if (nas.telemetry_channels?.flow?.state !== 'healthy') return total;
-  return total + (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
- }, 0) / 1_000_000;
+  if (!websocketConnected && summary) {
+    return ((summary.traffic_in_bps ?? 0) + (summary.traffic_out_bps ?? 0)) / 1_000_000;
+  }
+  return (Array.isArray(nasList) ? nasList : []).reduce((total, nas) => {
+    if (!nas.is_enabled && !nas.is_online) return total;
+    return total + (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
+  }, 0) / 1_000_000;
 }
 
 export function sanitizeNasUpdateCredentials(payload: Record<string, unknown>): Record<string, unknown> {

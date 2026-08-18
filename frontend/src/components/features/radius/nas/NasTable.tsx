@@ -93,10 +93,10 @@ function NasTelemetryBadge({ label, state, title }: { label: string; state: NasT
         state === 'stale' && 'text-sky-400 bg-sky-500/10 border border-sky-500/20',
         state === 'inactive' && 'text-zinc-500 bg-zinc-900/60 border border-zinc-800/40',
         state === 'unknown' && 'text-rose-400 bg-rose-500/10 border border-rose-500/20',
-        state === 'disabled' && 'text-zinc-600 bg-zinc-950/40 border border-zinc-800/30 opacity-50',
+        state === 'disabled' && 'text-zinc-600 bg-zinc-950/40 border border-zinc-800/30 opacity-40',
       )}
     >
-      {state === 'disabled' ? '—' : label}
+      {label}
     </span>
   );
 }
