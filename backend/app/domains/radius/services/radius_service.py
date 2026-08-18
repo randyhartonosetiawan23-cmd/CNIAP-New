@@ -1479,35 +1479,18 @@ class RadiusService:
                 )
                 rows = await _query_from_radacct()
 
-        # [2026-06-08] Codex
-        # CHANGE  : For hourly granularity, return 24 continuous slots and replace
-        #           login-count sessions with concurrent active sessions per slot.
-        # REASON  : _query_usage / _query_from_radacct only return slots that have
-        #           data (GROUP BY). Missing hours are absent → frontend pads them
-        #           as zero on the LEFT → sparkline shows flat-long + spike on right.
-        #           Generating 24 continuous slots ensures the sparkline fills the
-        #           full width instead of being right-aligned.
-        #           Additionally, session_count in analytics tables counts logins
-        #           STARTED in that hour, not concurrent active users. The NAS KPI
-        #           card shows "Active Sessions" so it must reflect concurrent.
-        # IMPACT  : /stats/network/trends?granularity=hour — sessions + continuity.
-        #           Traffic (upload/download) is unaffected.
-        # REF     : NAS-SESSION-COUNT-GAP
+        # [2026-08-18]
+        # CHANGE  : Unify 24-hour continuous slots, hourly traffic (upload/download), and concurrent active sessions in single CTE.
+        # REASON  : Eliminate Python dictionary timestamp-lookup key mismatches and ensure 100% data fidelity across all 24 slots.
+        # IMPACT  : /stats/network/trends?granularity=hour — accurate traffic, sessions, and throughput trends.
+        # REF     : NAS-TREND-FIDELITY-2026-08-18
         if granularity == "hour":
-            # Build lookup from sparse rows for traffic data.
-            traffic_by_slot: dict[Any, tuple[int, int]] = {
-                row.time: (int(row.upload or 0), int(row.download or 0))
-                for row in rows
-                if row.time is not None
-            }
-
-            # Determine window: start_date or 24h ago, end = now (top of current hour).
             window_start: datetime = (
                 start_date
                 if start_date is not None
                 else datetime.now(UTC) - timedelta(hours=limit - 1)
             )
-            window_end: datetime = datetime.now(UTC)
+            window_end: datetime = end_date if end_date is not None else datetime.now(UTC)
 
             params: dict[str, Any] = {
                 "window_start": window_start,
@@ -1523,17 +1506,37 @@ class RadiusService:
                         date_trunc('hour', cast(:window_end AS timestamptz)),
                         '1 hour'::interval
                     ) AS slot
+                ),
+                traffic AS (
+                    SELECT
+                        date_trunc('hour', bucket) AS slot,
+                        COALESCE(SUM(total_upload), 0) AS upload,
+                        COALESCE(SUM(total_download), 0) AS download
+                    FROM analytics_hourly_usage
+                    WHERE (cast(:nas_ip AS text) IS NULL OR cast(nas_ip AS text) = cast(:nas_ip AS text))
+                    GROUP BY date_trunc('hour', bucket)
+                ),
+                active_sess AS (
+                    SELECT
+                        s.slot,
+                        COUNT(r.radacctid) AS sessions
+                    FROM slots s
+                    LEFT JOIN radacct r ON (
+                        r.acctstarttime < s.slot + '1 hour'::interval
+                        AND (r.acctstoptime IS NULL OR r.acctstoptime > s.slot)
+                        AND (cast(:nas_ip AS text) IS NULL OR cast(r.nasipaddress AS text) = cast(:nas_ip AS text))
+                    )
+                    GROUP BY s.slot
                 )
                 SELECT
                     s.slot AS time,
-                    COUNT(r.radacctid) AS sessions
+                    COALESCE(t.upload, 0) AS upload,
+                    COALESCE(t.download, 0) AS download,
+                    COALESCE(t.upload, 0) + COALESCE(t.download, 0) AS total,
+                    COALESCE(a.sessions, 0) AS sessions
                 FROM slots s
-                LEFT JOIN radacct r ON (
-                    r.acctstarttime < s.slot + '1 hour'::interval
-                    AND (r.acctstoptime IS NULL OR r.acctstoptime > s.slot)
-                    AND (cast(:nas_ip AS text) IS NULL OR cast(r.nasipaddress AS text) = cast(:nas_ip AS text))
-                )
-                GROUP BY s.slot
+                LEFT JOIN traffic t ON t.slot = s.slot
+                LEFT JOIN active_sess a ON a.slot = s.slot
                 ORDER BY s.slot DESC
                 LIMIT :limit
             """)
@@ -1545,10 +1548,12 @@ class RadiusService:
                 return [
                     {
                         "time": crow["time"],
-                        "upload": traffic_by_slot.get(crow["time"], (0, 0))[0],
-                        "download": traffic_by_slot.get(crow["time"], (0, 0))[1],
-                        "total": sum(traffic_by_slot.get(crow["time"], (0, 0))),
+                        "upload": int(crow["upload"] or 0),
+                        "download": int(crow["download"] or 0),
+                        "total": int(crow["total"] or 0),
                         "sessions": int(crow["sessions"] or 0),
+                        "upload_mbps": round((float(crow["upload"] or 0) * 8) / 3_600_000_000, 3),
+                        "download_mbps": round((float(crow["download"] or 0) * 8) / 3_600_000_000, 3),
                     }
                     for crow in continuous_rows
                 ]

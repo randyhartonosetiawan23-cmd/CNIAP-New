@@ -272,6 +272,11 @@ export function NasTable({
                 <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-sky-300" title={n.shortname || n.nasname}>
                   {n.shortname || n.nasname}
                 </span>
+                {role === 'core_nas' && (
+                  <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase shrink-0">
+                    CORE
+                  </span>
+                )}
                 {role === 'access_point' && (
                   <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase shrink-0">
                     AP

@@ -204,7 +204,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
    value={safeStats.throughput}
    icon={<ArrowUpRight />}
    color={trafficColor}
-   subInfo={!Number.isNaN(trafficChangeNum) && trafficChangeNum !== 0 ? `${trafficChangeNum > 0 ? '+' : ''}${trafficChange}% vs baseline` : 'Real-time telemetry'}
+   subInfo={!Number.isNaN(trafficChangeNum) && trafficChangeNum !== 0 ? `${trafficChangeNum > 0 ? '+' : ''}${trafficChange}% vs prev hr` : 'Real-time telemetry'}
    sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
  />
  <TrendWidget
@@ -212,7 +212,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
    value={safeStats.sessions.toLocaleString()}
    icon={<Users />}
    color={sessionsColor}
-   subInfo={!Number.isNaN(sessionsChangeNum) && sessionsChangeNum !== 0 ? `${sessionsChangeNum > 0 ? '+' : ''}${sessionsChange}% vs baseline` : 'Active subscriber count'}
+   subInfo={!Number.isNaN(sessionsChangeNum) && sessionsChangeNum !== 0 ? `${sessionsChangeNum > 0 ? '+' : ''}${sessionsChange}% vs prev hr` : 'Active subscriber count'}
    sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
  />
  <TrendWidget

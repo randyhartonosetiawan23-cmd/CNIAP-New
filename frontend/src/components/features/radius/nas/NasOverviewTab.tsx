@@ -316,7 +316,7 @@ export function NasOverviewTab({
               <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Active Telemetry Channels</span>
             </div>
             <span className="text-[9px] font-mono text-zinc-400">
-              {activeCapabilities.length} of 4 channels active · {deviceRole === 'access_point' ? 'Access Point' : deviceRole === 'switch' ? 'Switch' : 'Core NAS'}
+              {activeCapabilities.length} of 4 channels active · {deviceRole === 'access_point' ? 'Access Point' : deviceRole === 'switch' ? 'Switch' : 'Core Router'}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
@@ -378,7 +378,7 @@ export function NasOverviewTab({
                 className={cn(
                   "h-7 px-3 text-[10px] font-semibold rounded shadow-sm transition-colors",
                   hasCapabilitiesChanges
-                    ? "bg-sky-500 hover:bg-sky-400 text-zinc-950"
+                    ? "bg-sky-500 hover:bg-sky-400 text-zinc-950 shadow-sky-500/20"
                     : "bg-zinc-800/80 text-zinc-500 cursor-not-allowed border border-zinc-700/50"
                 )}
               >
@@ -387,84 +387,115 @@ export function NasOverviewTab({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {/* Device Role Selector */}
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Device Operational Role</span>
-              <Select
-                value={deviceRole}
-                onValueChange={(val) => {
-                  const role = val as 'core_nas' | 'access_point' | 'switch';
-                  setDeviceRole(role);
-                  if (role === 'access_point' && activeCapabilities.includes('radius')) {
-                    setActiveCapabilities(prev => prev.filter(c => c !== 'radius'));
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8 bg-[#090a0d] border border-zinc-800 hover:border-zinc-700 text-zinc-200 font-medium text-[11px] rounded">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
-                  <SelectItem value="core_nas" className="text-[11px] text-zinc-200">Core Gateway / BRAS (Full AAA)</SelectItem>
-                  <SelectItem value="access_point" className="text-[11px] text-zinc-200">Access Point (AP)</SelectItem>
-                  <SelectItem value="switch" className="text-[11px] text-zinc-200">Distribution / Access Switch</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Parent Controller Selector */}
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Parent Gateway / Controller</span>
-              <Select
-                value={parentNasId ? String(parentNasId) : 'none'}
-                onValueChange={(val) => setParentNasId(val === 'none' ? null : Number(val))}
-              >
-                <SelectTrigger className="h-8 bg-[#090a0d] border border-zinc-800 hover:border-zinc-700 text-zinc-200 font-medium text-[11px] rounded">
-                  <SelectValue placeholder="Standalone (No Parent Controller)" />
-                </SelectTrigger>
-                <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
-                  <SelectItem value="none" className="text-[11px] text-zinc-400">Standalone (No Parent Controller)</SelectItem>
-                  {nasList.filter(n => n.id !== liveNas.id).map(nas => (
-                    <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
-                      {nas.shortname || nas.nasname} ({nas.nasname})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Capabilities Pill Buttons */}
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Telemetry Services</span>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  { id: 'icmp', label: 'ICMP' },
-                  { id: 'radius', label: 'RADIUS' },
-                  { id: 'snmp', label: 'SNMP' },
-                  { id: 'flow', label: 'FLOW' },
-                ].map(cap => {
-                  const active = activeCapabilities.includes(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius');
-                  return (
-                    <button
-                      key={cap.id}
-                      type="button"
-                      onClick={() => toggleCap(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius')}
-                      className={cn(
-                        "h-8 flex items-center justify-between px-2.5 rounded border text-[10.5px] font-bold transition-all select-none",
-                        active
-                          ? "bg-sky-500/10 border-sky-500/40 text-sky-400 font-semibold"
-                          : "bg-[#090a0d] border-zinc-800/80 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"
-                      )}
-                    >
-                      <span>{cap.label}</span>
-                      <div className={cn(
-                        "w-1.5 h-1.5 rounded-full",
-                        active ? "bg-sky-400" : "bg-zinc-700"
-                      )} />
-                    </button>
-                  );
-                })}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
+            {/* Column 1: Device Role Selector */}
+            <div className="bg-[#090a0d] border border-zinc-800/70 rounded p-2.5 flex flex-col justify-between space-y-2">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Device Operational Role</span>
+                  <span className="text-[8.5px] font-mono font-bold px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase">
+                    {deviceRole === 'access_point' ? 'Edge AP' : deviceRole === 'switch' ? 'L2/L3 Switch' : 'Core Router'}
+                  </span>
+                </div>
+                <Select
+                  value={deviceRole}
+                  onValueChange={(val) => {
+                    const role = val as 'core_nas' | 'access_point' | 'switch';
+                    setDeviceRole(role);
+                    if (role === 'access_point' && activeCapabilities.includes('radius')) {
+                      setActiveCapabilities(prev => prev.filter(c => c !== 'radius'));
+                    }
+                  }}
+                >
+                  <SelectTrigger className="h-8 bg-[#12141d] border border-zinc-700/80 hover:border-zinc-600 text-zinc-200 font-medium text-[11px] rounded">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
+                    <SelectItem value="core_nas" className="text-[11px] text-zinc-200">Core Router / Gateway (Full AAA)</SelectItem>
+                    <SelectItem value="access_point" className="text-[11px] text-zinc-200">Access Point (AP / Wireless)</SelectItem>
+                    <SelectItem value="switch" className="text-[11px] text-zinc-200">Distribution / Access Switch</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+              <p className="text-[9.5px] text-zinc-500 leading-tight">
+                {deviceRole === 'core_nas' && 'Autonomous gateway handling subscriber AAA sessions & network routing.'}
+                {deviceRole === 'access_point' && 'Wireless edge device passing client traffic to upstream gateway.'}
+                {deviceRole === 'switch' && 'L2/L3 aggregation switch providing port & interface discovery.'}
+              </p>
+            </div>
+
+            {/* Column 2: Parent Controller Selector */}
+            <div className="bg-[#090a0d] border border-zinc-800/70 rounded p-2.5 flex flex-col justify-between space-y-2">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Parent Gateway / Controller</span>
+                  <span className="text-[8.5px] font-mono text-zinc-500">
+                    {parentNasId ? 'Subordinate Node' : 'Root Controller'}
+                  </span>
+                </div>
+                <Select
+                  value={parentNasId ? String(parentNasId) : 'none'}
+                  onValueChange={(val) => setParentNasId(val === 'none' ? null : Number(val))}
+                >
+                  <SelectTrigger className="h-8 bg-[#12141d] border border-zinc-700/80 hover:border-zinc-600 text-zinc-200 font-medium text-[11px] rounded">
+                    <SelectValue placeholder="Standalone (No Parent Controller)" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl max-h-56">
+                    <SelectItem value="none" className="text-[11px] text-zinc-400">Standalone (No Parent Controller)</SelectItem>
+                    {nasList.filter(n => n.id !== liveNas.id).map(nas => (
+                      <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
+                        {nas.shortname || nas.nasname} ({nas.nasname})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-[9.5px] text-zinc-500 leading-tight">
+                {parentNasId ? 'Aggregates statistics and topology through selected parent gateway.' : 'Operates independently as top-level network root node.'}
+              </p>
+            </div>
+
+            {/* Column 3: Capabilities Pill Buttons */}
+            <div className="bg-[#090a0d] border border-zinc-800/70 rounded p-2.5 flex flex-col justify-between space-y-2">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Active Telemetry Services</span>
+                  <span className="text-[8.5px] font-mono text-zinc-500">{activeCapabilities.length} Enabled</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { id: 'icmp', label: 'ICMP Ping', desc: 'Reachability & latency' },
+                    { id: 'radius', label: 'RADIUS AAA', desc: 'Auth & accounting' },
+                    { id: 'snmp', label: 'SNMP Poller', desc: 'Health & interfaces' },
+                    { id: 'flow', label: 'Flow Engine', desc: 'Traffic throughput' },
+                  ].map(cap => {
+                    const active = activeCapabilities.includes(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius');
+                    return (
+                      <button
+                        key={cap.id}
+                        type="button"
+                        onClick={() => toggleCap(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius')}
+                        title={cap.desc}
+                        className={cn(
+                          "h-8 flex items-center justify-between px-2.5 rounded border text-[10.5px] font-bold transition-all select-none",
+                          active
+                            ? "bg-sky-500/10 border-sky-500/40 text-sky-400 font-semibold"
+                            : "bg-[#12141d]/80 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"
+                        )}
+                      >
+                        <span className="tracking-tight">{cap.label}</span>
+                        <div className={cn(
+                          "w-1.5 h-1.5 rounded-full transition-colors",
+                          active ? "bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.6)]" : "bg-zinc-700"
+                        )} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <p className="text-[9.5px] text-zinc-500 leading-tight">
+                Click any service to toggle active polling channels for this device.
+              </p>
             </div>
           </div>
         </div>

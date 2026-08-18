@@ -418,16 +418,16 @@ export function NasRegistrationModal({
                     <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
                       <span className="text-[11px] font-bold text-zinc-200 tracking-tight">Device Role &amp; Service Profile</span>
                       <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25 uppercase">
-                        {deviceRole === 'access_point' ? 'Edge AP' : deviceRole === 'switch' ? 'Switch' : 'Core Gateway'}
+                        {deviceRole === 'access_point' ? 'Edge AP' : deviceRole === 'switch' ? 'L2/L3 Switch' : 'Core Router'}
                       </span>
                     </div>
 
                     {/* Role Selector Pills */}
                     <div className="grid grid-cols-3 gap-2">
                       {[
-                        { id: 'core_nas', label: 'Core Gateway / BRAS', desc: 'Full AAA + Telemetry' },
-                        { id: 'access_point', label: 'Access Point (AP)', desc: 'ICMP / Local AP' },
-                        { id: 'switch', label: 'Distribution Switch', desc: 'ICMP / SNMP Port Discovery' }
+                        { id: 'core_nas', label: 'Core Router / Gateway', desc: 'Full AAA + Telemetry' },
+                        { id: 'access_point', label: 'Access Point (AP / Wireless)', desc: 'ICMP / Local AP' },
+                        { id: 'switch', label: 'Distribution / Access Switch', desc: 'ICMP / SNMP Port Discovery' }
                       ].map(r => (
                         <button
                           key={r.id}

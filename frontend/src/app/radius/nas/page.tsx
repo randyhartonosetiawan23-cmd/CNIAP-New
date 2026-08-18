@@ -128,23 +128,21 @@ function extractCollection<T>(payload: unknown): T[] {
 // sample (e.g. a sub-Mbps cold-start value while the live point was already hundreds of Mbps)
 // produced nonsensical swings such as "+11004.1%". A short above-noise baseline average plus a
 // [2026-08-18]
-// CHANGE : Calculate robust trend change percentage vs baseline average, avoiding absurd jumps.
-// REASON : Prevent noise and cold-start jumps from rendering extreme values.
-// IMPACT : Observability KPI subInfo percentages.
-// REF : NAS-OBSERVABILITY-SPARKLINE-SCALE
+// CHANGE : Calculate hour-over-hour rate of change vs preceding sample rather than 24h average.
+// REASON : Prevents wild swings (+300%) caused by comparing peak midday traffic against early morning trough.
+// IMPACT : Observability KPI trend percentage clarity.
+// REF : NAS-OBSERVABILITY-TREND-CALC
 function calcTrendChange(values: number[], noiseFloor = 0.5): string {
   if (!Array.isArray(values) || values.length < 2) return '0.0';
 
   const current = values[values.length - 1] ?? 0;
-  // Calculate average of the preceding valid points
-  const history = values.slice(0, -1).filter((v) => typeof v === 'number' && Number.isFinite(v) && v > noiseFloor);
-  if (history.length === 0) return '0.0';
+  const previous = values[values.length - 2] ?? 0;
 
-  const baseline = history.reduce((acc, v) => acc + v, 0) / history.length;
-  if (baseline <= noiseFloor) return '0.0';
+  if (previous <= noiseFloor && current <= noiseFloor) return '0.0';
+  if (previous <= noiseFloor) return current > noiseFloor ? '100.0' : '0.0';
 
-  const pct = ((current - baseline) / baseline) * 100;
-  const clamped = Math.max(-100, Math.min(300, pct));
+  const pct = ((current - previous) / previous) * 100;
+  const clamped = Math.max(-100, Math.min(100, pct));
   return clamped.toFixed(1);
 }
 
@@ -519,44 +517,18 @@ export default function NasPage() {
  liveTelemetrySnapshotRef.current = liveTelemetrySnapshot;
  }, [liveTelemetrySnapshot]);
 
- // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
- // CHANGE : Append live NAS traffic/session snapshots to KPI sparklines at the selected refresh cadence.
- // REASON : The previous 1-hour append interval made the graph appear stagnant while headline values updated every 30-60 seconds.
- // IMPACT : NAS observability Network Traffic and Active Sessions sparklines; no API contract changes.
- // REF : NAS-SPARKLINE-LIVE-CADENCE-2026-07-06
+ // [2026-08-18]
+ // CHANGE : Telemetry trends are strictly 24-hour hourly snapshots from DB; real-time live synchronization is handled cleanly in telemetryTrend useMemo without shifting the 24-hour timeline.
+ // REASON : Pushing 30-second poller samples into a 24-hour array previously corrupted the 24h timeline and produced needle spikes.
+ // IMPACT : Network Traffic & Active Sessions sparklines maintain smooth, continuous 24h diurnal curves.
+ // REF : NAS-SPARKLINE-STABILITY-2026-08-18
  useEffect(() => {
- const appendLiveTelemetryPoint = () => {
- const { trafficMbps, sessions } = liveTelemetrySnapshotRef.current;
- setBaseTelemetryTrend(prev => ({
- traffic: [...prev.traffic, trafficMbps].slice(-24),
- sessions: [...prev.sessions, sessions].slice(-24),
- }));
- };
-
- appendLiveTelemetryPoint();
-
- const refreshMs = Math.max(30, Number.parseInt(refreshCadence, 10) || 30) * 1000;
- const interval = setInterval(() => {
- if (document.visibilityState === 'visible') {
- appendLiveTelemetryPoint();
- }
- }, refreshMs);
-
- return () => clearInterval(interval);
- }, [refreshCadence]);
-
- // [2026-05-18] engineer@sistem.id
- // CHANGE : Added periodic polling interval for fetchTrendData to pull fresh trend statistics from DB.
- // REASON : Prevents telemetry trends from becoming stale when the browser tab is left open for extended periods.
- // IMPACT : page.tsx, telemetryTrend, NasObservabilityGrid
- // REF : none
- useEffect(() => {
- const trendInterval = setInterval(() => {
- if (document.visibilityState === 'visible') {
- void fetchTrendData();
- }
- }, 5 * 60 * 1000); // Poll every 5 minutes
- return () => clearInterval(trendInterval);
+   const trendInterval = setInterval(() => {
+     if (document.visibilityState === 'visible') {
+       void fetchTrendData();
+     }
+   }, 5 * 60 * 1000); // Refresh 24h trend from DB every 5 minutes
+   return () => clearInterval(trendInterval);
  }, [fetchTrendData]);
 
  // [2026-08-18]
