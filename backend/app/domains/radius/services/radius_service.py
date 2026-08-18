@@ -1441,47 +1441,9 @@ class RadiusService:
             res = await _exec_raw(session, stmt)
             return res.all()
 
-        if granularity == "hour":
-            rows = await _query_usage(AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket)
-            if not rows:
-                logger.info(
-                    "radius.usage.trends.fallback_radacct",
-                    granularity=granularity,
-                    reason="hourly_empty",
-                    nas_ip=nas_ip,
-                    groupname=groupname,
-                )
-                rows = await _query_from_radacct()
-        else:
-            rows = await _query_usage(
-                AnalyticsDailyUsage, AnalyticsDailyUsage.day_bucket,
-            )
-            if not rows:
-                # Fallback: derive higher-level buckets from hourly analytics.
-                # This keeps day/week/month/year charts populated even when daily
-                # rollup jobs are delayed or unavailable.
-                logger.info(
-                    "radius.usage.trends.fallback_hourly",
-                    granularity=granularity,
-                    nas_ip=nas_ip,
-                    groupname=groupname,
-                )
-                rows = await _query_usage(
-                    AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket,
-                )
-            if not rows:
-                logger.info(
-                    "radius.usage.trends.fallback_radacct",
-                    granularity=granularity,
-                    reason="daily_and_hourly_empty",
-                    nas_ip=nas_ip,
-                    groupname=groupname,
-                )
-                rows = await _query_from_radacct()
-
         # [2026-08-18]
-        # CHANGE  : Unify 24-hour continuous slots, hourly traffic (upload/download), and concurrent active sessions in single CTE.
-        # REASON  : Eliminate Python dictionary timestamp-lookup key mismatches and ensure 100% data fidelity across all 24 slots.
+        # CHANGE  : For hourly granularity, execute the continuous 24-hour CTE directly and return immediately.
+        # REASON  : Prevents mapper initialization exceptions and guarantees continuous 24-hour data fidelity directly from PostgreSQL.
         # IMPACT  : /stats/network/trends?granularity=hour — accurate traffic, sessions, and throughput trends.
         # REF     : NAS-TREND-FIDELITY-2026-08-18
         if granularity == "hour":
@@ -1562,10 +1524,31 @@ class RadiusService:
                     "radius.usage.trends.continuous_query_failed",
                     error=str(e),
                 )
-                # Fallthrough to sparse return below if query fails.
 
-        # Non-hourly granularities: return sparse rows as-is (no fill needed,
-        # day/week/month charts are expected to have gaps).
+        # Non-hourly granularities (day, week, month):
+        rows = await _query_usage(
+            AnalyticsDailyUsage, AnalyticsDailyUsage.day_bucket,
+        )
+        if not rows:
+            logger.info(
+                "radius.usage.trends.fallback_hourly",
+                granularity=granularity,
+                nas_ip=nas_ip,
+                groupname=groupname,
+            )
+            rows = await _query_usage(
+                AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket,
+            )
+        if not rows:
+            logger.info(
+                "radius.usage.trends.fallback_radacct",
+                granularity=granularity,
+                reason="daily_and_hourly_empty",
+                nas_ip=nas_ip,
+                groupname=groupname,
+            )
+            rows = await _query_from_radacct()
+
         return [
             {
                 "time": row.time,

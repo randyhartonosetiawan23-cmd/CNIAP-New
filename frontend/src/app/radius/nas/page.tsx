@@ -138,10 +138,11 @@ function calcTrendChange(values: number[], noiseFloor = 0.5): string {
   const current = values[values.length - 1] ?? 0;
   const previous = values[values.length - 2] ?? 0;
 
+  if (Math.abs(current - previous) < 0.05) return '0.0';
   if (previous <= noiseFloor && current <= noiseFloor) return '0.0';
-  if (previous <= noiseFloor) return current > noiseFloor ? '100.0' : '0.0';
 
-  const pct = ((current - previous) / previous) * 100;
+  const denom = Math.max(previous, noiseFloor);
+  const pct = ((current - previous) / denom) * 100;
   const clamped = Math.max(-100, Math.min(100, pct));
   return clamped.toFixed(1);
 }
@@ -416,10 +417,11 @@ export default function NasPage() {
         const currentLiveTraffic = liveTelemetrySnapshotRef.current.trafficMbps || 0;
 
         const rawTraffic = sortedTrends.map(t => {
-          if (t.download_mbps || t.upload_mbps) {
+          if (typeof t.download_mbps === 'number' || typeof t.upload_mbps === 'number') {
             return (t.download_mbps || 0) + (t.upload_mbps || 0);
           }
-          return (t.download || 0) + (t.upload || 0);
+          const vol = (t.download || 0) + (t.upload || 0);
+          return (vol * 8) / 3_600_000_000;
         });
         
         // Backfill with the earliest known active sample rather than zero to eliminate artificial flat floors

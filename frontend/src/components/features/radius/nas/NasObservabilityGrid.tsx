@@ -78,13 +78,13 @@ function TrendWidget({ title, value, change: _change, negativeIsBad: _negativeIs
         </div>
 
         {sparklineData && sparklineData.length > 1 && (
-          <div className="flex-1 h-8 max-w-[88px] relative opacity-45">
+          <div className="flex-1 h-8 max-w-[88px] relative opacity-70">
             {(() => {
-              // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
-              // CHANGE : Normalize KPI sparklines by recent min/max instead of zero-to-max.
-              // REASON : High baseline values (for example 2.44 Gbps or 97 sessions) made real small changes render as a visually flat line.
-              // IMPACT : NAS observability Network Traffic and Active Sessions sparkline readability only.
-              // REF : NAS-SPARKLINE-MINMAX-SCALE-2026-07-06
+              // [2026-08-18]
+              // CHANGE : Smooth Catmull-Rom cubic bezier curve with subtle gradient area fill for observability sparklines.
+              // REASON : Eliminates jagged line segments and renders enterprise-grade smooth diurnal telemetry waves.
+              // IMPACT : Visual clarity and premium aesthetic across all KPI cards.
+              // REF : NAS-OBSERVABILITY-SMOOTH-CURVE-2026-08-18
               const data = sparklineData!.map(value => Number.isFinite(value) ? value : 0);
               const minVal = Math.min(...data);
               const maxVal = Math.max(...data);
@@ -92,17 +92,48 @@ function TrendWidget({ title, value, change: _change, negativeIsBad: _negativeIs
               const points = data.map((d, i) => {
                 const x = (i / (data.length - 1)) * 100;
                 const normalized = range > 0 ? (d - minVal) / range : 0.5;
-                const y = 36 - normalized * 32;
-                return `${x} ${y}`;
-              }).join(' L ');
+                const y = 35 - normalized * 28;
+                return { x, y };
+              });
+
+              if (points.length < 2) return null;
+
+              let linePath = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+              for (let i = 0; i < points.length - 1; i++) {
+                const p0 = points[Math.max(0, i - 1)];
+                const p1 = points[i];
+                const p2 = points[i + 1];
+                const p3 = points[Math.min(points.length - 1, i + 2)];
+
+                const cp1x = p1.x + (p2.x - p0.x) / 6;
+                const cp1y = p1.y + (p2.y - p0.y) / 6;
+                const cp2x = p2.x - (p3.x - p1.x) / 6;
+                const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+                linePath += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+              }
+
+              const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} 38 L ${points[0].x.toFixed(1)} 38 Z`;
+              const gradId = `kpi-grad-${title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
 
               return (
                 <svg className="w-full h-full overflow-visible" viewBox="0 0 100 40" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="currentColor" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
+                    </linearGradient>
+                  </defs>
                   <path
-                    d={`M ${points}`}
+                    d={areaPath}
+                    fill={`url(#${gradId})`}
+                    className={cn(colors[color])}
+                  />
+                  <path
+                    d={linePath}
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2.5"
+                    strokeWidth="2.2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     className={cn(colors[color])}
