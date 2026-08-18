@@ -35,21 +35,21 @@ interface TrendWidgetProps {
 
 function TrendWidget({ title, value, change: _change, negativeIsBad: _negativeIsBad = false, icon, color, sparklineData, subInfo }: TrendWidgetProps) {
  const colors = {
- success: 'text-emerald-400', // Emerald: Healthy/Sessions
- info: 'text-blue-400', // Blue: Metrics/Info
- live: 'text-emerald-400', // Unified with health for positive throughput
- warning: 'text-amber-400', // Amber: Warning
- danger: 'text-rose-400', // Rose: Critical
- neutral: 'text-zinc-100' // White/Zinc: Primary Info
+    success: 'text-emerald-400', // Emerald: Healthy/Sessions
+    info: 'text-sky-400',       // Sky: Metrics/Info
+    live: 'text-sky-400',       // Sky: Positive network throughput
+    warning: 'text-amber-400',   // Amber: Warning
+    danger: 'text-rose-400',     // Rose: Critical
+    neutral: 'text-zinc-100'     // White/Zinc: Primary Info
  };
 
  const iconColors = {
- success: 'text-emerald-400/70',
- info: 'text-blue-400/70',
- live: 'text-emerald-400/70',
- warning: 'text-amber-400/70',
- danger: 'text-rose-400/70',
- neutral: 'text-zinc-500/70'
+    success: 'text-emerald-400/70',
+    info: 'text-sky-400/70',
+    live: 'text-sky-400/70',
+    warning: 'text-amber-400/70',
+    danger: 'text-rose-400/70',
+    neutral: 'text-zinc-500/70'
  };
 
   return (

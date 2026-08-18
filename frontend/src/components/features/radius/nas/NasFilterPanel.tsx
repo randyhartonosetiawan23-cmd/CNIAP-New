@@ -520,14 +520,14 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => toggleSite(site.id.toString())}
  aria-pressed={active}
  className={cn(
- "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
  active
- ? "bg-blue-500/5 border-blue-500/20 text-blue-400"
+ ? "bg-sky-500/10 border-sky-500/30 text-sky-400 font-semibold"
  : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200"
  )}
  >
  <span className="truncate">{site.name}</span>
- {active && <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" />}
+ {active && <div className="w-1.5 h-1.5 bg-sky-400 rounded-full" />}
  </button>
  );
  })

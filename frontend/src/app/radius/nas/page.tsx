@@ -839,7 +839,7 @@ export default function NasPage() {
  };
 
  return (
- <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-0">
+ <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-sky-500/25 selection:text-sky-200 flex flex-col gap-0">
  {/* [2026-05-18] engineer@sistem.id
  CHANGE : Removed search/filter props from NasControlHeader — header is now identity + utility only.
  REASON : Search/filter moved to table toolbar for contextual proximity.
@@ -899,12 +899,12 @@ export default function NasPage() {
  </div>
 
  <div className="relative flex-1 min-w-0 group">
- <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-zinc-300 transition-colors" size={13} />
+ <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-sky-400 transition-colors" size={13} />
  <input
  id="nas-table-search"
  type="search"
  placeholder="Search IP, identity, vendor, or site"
- className="h-9 w-full rounded border border-zinc-800 bg-zinc-900 pl-7 pr-3 text-[12px] text-zinc-200 transition-colors placeholder:text-zinc-600 focus:border-zinc-600 focus:bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+ className="h-9 w-full rounded border border-zinc-800 bg-zinc-900 pl-7 pr-3 text-[12px] text-zinc-200 transition-colors placeholder:text-zinc-600 focus:border-sky-500/70 focus:bg-zinc-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/30"
  value={inventoryFilters.query}
  onChange={(e) => setInventoryFilters({ ...inventoryFilters, query: e.target.value })}
  />
@@ -915,7 +915,7 @@ export default function NasPage() {
  type="button"
  onClick={() => setIsFilterPanelOpen((open) => !open)}
  className={cn(
- "relative flex h-9 shrink-0 items-center gap-1.5 rounded border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "relative flex h-9 shrink-0 items-center gap-1.5 rounded border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
  isFilterPanelOpen
  ? "bg-zinc-800 border-zinc-600 text-zinc-100"
  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
@@ -926,7 +926,7 @@ export default function NasPage() {
  <FilterIcon size={13} />
  <span>Filter</span>
  {activeFilterCount > 0 && (
- <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
+ <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[8px] font-bold text-zinc-950 leading-none">
  {activeFilterCount}
  </span>
  )}
@@ -936,7 +936,7 @@ export default function NasPage() {
  <button
  type="button"
  onClick={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
- className="h-9 rounded border border-zinc-800 bg-zinc-950 px-3 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-zinc-700 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+ className="h-9 rounded border border-zinc-800 bg-zinc-950 px-3 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-zinc-700 hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
  >
  Reset
  </button>
@@ -981,6 +981,7 @@ export default function NasPage() {
  <NasDetailModal 
  key={liveActiveNas?.id ?? 'nas-detail-empty'}
  nas={liveActiveNas} 
+ nasList={nasList}
  onClose={handleCloseNasDetail} 
  />
 
@@ -1027,6 +1028,7 @@ export default function NasPage() {
  sites={sites}
  racks={racks as never[]}
  rooms={rooms as never[]}
+ nasList={nasList}
  isSubmitting={isSubmitting}
  />
  )}

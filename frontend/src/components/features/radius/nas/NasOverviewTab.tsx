@@ -7,9 +7,9 @@
 "use client";
 
 import React from "react";
-import { cn } from "@/lib/utils";
+import { cn, formatMacAddress } from "@/lib/utils";
 import { format } from "date-fns";
-import { RecentlyViewed, ArrowDownLeft, ArrowUpRight, BareMetalServer, Activity, Network_2 } from "@carbon/icons-react";
+import { RecentlyViewed, ArrowDownLeft, ArrowUpRight, BareMetalServer, Activity, Network_2, Edit, Checkmark, Close } from "@carbon/icons-react";
 import {
   Tooltip,
   TooltipContent,
@@ -19,8 +19,15 @@ import {
 } from "@/components/ui/Tooltip";
 import {
   formatThroughput,
+  getNasCapabilities,
+  getNasDeviceRole,
+  getNasParentId,
 } from "./nas-inventory.utils";
 import { formatTime } from "@/lib/formatters";
+import { apiFetch } from "@/lib/api-client";
+import { useToast } from "@/components/ui/Toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
+import { Button } from "@/components/ui/Button";
 import type { NasRow } from "../nas-inventory.types";
 import type { NasTelemetryChannel } from "@/types";
 
@@ -46,7 +53,7 @@ function TechnicalRow({
             <TooltipTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center justify-center w-3.5 h-3.5 text-[8.5px] font-bold font-mono text-zinc-400 bg-zinc-800/80 border border-zinc-700/60 rounded-full hover:text-emerald-400 hover:border-emerald-500/50 hover:bg-emerald-500/10 cursor-help transition-all select-none shrink-0"
+                className="inline-flex items-center justify-center w-3.5 h-3.5 text-[8.5px] font-bold font-mono text-zinc-400 bg-zinc-800/80 border border-zinc-700/60 rounded-full hover:text-sky-400 hover:border-sky-500/50 hover:bg-sky-500/10 cursor-help transition-all select-none shrink-0"
                 aria-label={`Tooltip info for ${label}`}
               >
                 ?
@@ -84,13 +91,15 @@ function TelemetryChannelBadge({
   subtext,
   tooltip,
   channel,
+  isDisabled = false,
 }: {
   label: string;
   subtext: string;
   tooltip: string;
   channel?: NasTelemetryChannel;
+  isDisabled?: boolean;
 }) {
-  const state = channel?.state || "inactive";
+  const state = isDisabled ? "disabled" : (channel?.state || "inactive");
   const isHealthy = state === "healthy";
   const isWarning = state === "degraded" || state === "stale";
   const isInactive = state === "inactive" || state === "unknown";
@@ -98,29 +107,39 @@ function TelemetryChannelBadge({
   return (
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild>
-        <div className="flex items-center justify-between px-3 py-2 rounded border border-zinc-800/80 bg-[#0a0b0e] hover:border-zinc-700 hover:bg-[#12141d] transition-all select-none group cursor-help">
+        <div className={cn(
+          "flex items-center justify-between px-3 py-2 rounded border transition-all select-none group cursor-help",
+          isDisabled
+            ? "border-zinc-800/40 bg-[#090a0d] opacity-60"
+            : "border-zinc-800/80 bg-[#0a0b0e] hover:border-zinc-700 hover:bg-[#12141d]"
+        )}>
           <div className="flex items-center gap-2 min-w-0">
             <div className={cn(
               "w-1.5 h-1.5 rounded-full shrink-0",
-              isHealthy && "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]",
-              isWarning && "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.6)]",
-              isInactive && "bg-zinc-600"
+              isDisabled && "bg-zinc-600",
+              !isDisabled && isHealthy && "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]",
+              !isDisabled && isWarning && "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.6)]",
+              !isDisabled && isInactive && "bg-zinc-600"
             )} />
             <div className="flex flex-col">
-              <span className="text-[10.5px] font-bold text-zinc-200 tracking-tight group-hover:text-zinc-100 transition-colors leading-none">
+              <span className={cn(
+                "text-[10.5px] font-bold tracking-tight transition-colors leading-none",
+                isDisabled ? "text-zinc-500" : "text-zinc-200 group-hover:text-zinc-100"
+              )}>
                 {label}
               </span>
               <span className="text-[8.5px] font-medium text-zinc-500 leading-none mt-1 truncate">
-                {subtext}
+                {isDisabled ? "Monitoring Disabled" : subtext}
               </span>
             </div>
           </div>
 
           <span className={cn(
             "px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold tracking-wider uppercase border transition-colors shrink-0 ml-2",
-            isHealthy && "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
-            isWarning && "text-amber-400 bg-amber-500/10 border-amber-500/25",
-            isInactive && "text-zinc-400 bg-zinc-800/40 border-zinc-700/40"
+            isDisabled && "text-zinc-500 bg-zinc-900/60 border-zinc-800/60",
+            !isDisabled && isHealthy && "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
+            !isDisabled && isWarning && "text-amber-400 bg-amber-500/10 border-amber-500/25",
+            !isDisabled && isInactive && "text-zinc-400 bg-zinc-800/40 border-zinc-700/40"
           )}>
             {state}
           </span>
@@ -128,7 +147,9 @@ function TelemetryChannelBadge({
       </TooltipTrigger>
       <TooltipPortal>
         <TooltipContent side="top" sideOffset={6} className="bg-[#14161d] border border-zinc-700/80 shadow-2xl z-[9999] p-2.5 max-w-[240px] pointer-events-none">
-          <p className="text-[10px] leading-snug text-zinc-200">{tooltip}</p>
+          <p className="text-[10px] leading-snug text-zinc-200">
+            {isDisabled ? "This telemetry channel is disabled in this device capability profile." : tooltip}
+          </p>
         </TooltipContent>
       </TooltipPortal>
     </Tooltip>
@@ -153,6 +174,7 @@ interface NasOverviewTabProps {
     sourceLabel: string;
     sourceDetail: string;
   };
+  nasList?: NasRow[];
 }
 
 // ─── Overview Tab Component ─────────────────────────────────────────────────
@@ -166,8 +188,108 @@ export function NasOverviewTab({
   snmpReason,
   refreshMode: _refreshMode,
   trafficIntelligence,
+  nasList = [],
 }: NasOverviewTabProps) {
   const telemetryChannels = liveNas.telemetry_channels;
+  const toast = useToast();
+
+  const [prevNasId, setPrevNasId] = React.useState(liveNas.id);
+  const [activeCapabilities, setActiveCapabilities] = React.useState<('icmp' | 'snmp' | 'flow' | 'radius')[]>(() =>
+    getNasCapabilities(liveNas)
+  );
+  const [deviceRole, setDeviceRole] = React.useState<'core_nas' | 'access_point' | 'switch'>(() =>
+    getNasDeviceRole(liveNas)
+  );
+  const [parentNasId, setParentNasId] = React.useState<number | null>(() =>
+    getNasParentId(liveNas)
+  );
+  const [isSavingCapabilities, setIsSavingCapabilities] = React.useState(false);
+
+  // Sync state if liveNas ID changes
+  if (liveNas.id !== prevNasId) {
+    setPrevNasId(liveNas.id);
+    setActiveCapabilities(getNasCapabilities(liveNas));
+    setDeviceRole(getNasDeviceRole(liveNas));
+    setParentNasId(getNasParentId(liveNas));
+  }
+
+  const toggleCap = (cap: 'icmp' | 'snmp' | 'flow' | 'radius') => {
+    setActiveCapabilities(prev => {
+      if (prev.includes(cap)) {
+        if (prev.length === 1 && prev[0] === cap) return prev; // keep at least 1
+        return prev.filter(c => c !== cap);
+      }
+      return [...prev, cap];
+    });
+  };
+
+  const handleSaveCapabilities = async () => {
+    setIsSavingCapabilities(true);
+    try {
+      const extra = (liveNas.extra_data as Record<string, unknown>) || {};
+      const updatedExtra = {
+        ...extra,
+        capabilities: activeCapabilities,
+        device_role: deviceRole,
+        parent_nas_id: parentNasId,
+      };
+
+      await apiFetch(`/radius/nas/${liveNas.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          extra_data: updatedExtra,
+          is_enabled: activeCapabilities.includes('radius'),
+        }),
+      });
+
+      toast.success('Service capabilities updated successfully.');
+    } catch (err: unknown) {
+      const error = err as Error;
+      toast.error(error.message || 'Failed to update capabilities.');
+    } finally {
+      setIsSavingCapabilities(false);
+    }
+  };
+
+  const [isEditingIp, setIsEditingIp] = React.useState(false);
+  const [prevNasname, setPrevNasname] = React.useState(liveNas.nasname);
+  const [quickIpValue, setQuickIpValue] = React.useState(liveNas.nasname);
+  const [isUpdatingIp, setIsUpdatingIp] = React.useState(false);
+
+  // Sync quickIpValue if liveNas address changes
+  if (liveNas.nasname !== prevNasname) {
+    setPrevNasname(liveNas.nasname);
+    setQuickIpValue(liveNas.nasname);
+    setIsEditingIp(false);
+  }
+
+  const handleUpdateIp = async () => {
+    if (!quickIpValue.trim()) {
+      toast.error('Address cannot be empty.');
+      return;
+    }
+    setIsUpdatingIp(true);
+    try {
+      await apiFetch(`/radius/nas/${liveNas.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          nasname: quickIpValue.trim(),
+        }),
+      });
+      toast.success('Address updated successfully. Telemetry poller re-targeted.');
+      setIsEditingIp(false);
+    } catch (err: unknown) {
+      const error = err as Error;
+      toast.error(error.message || 'Failed to update address.');
+    } finally {
+      setIsUpdatingIp(false);
+    }
+  };
+
+  const parentNas = React.useMemo(() => {
+    if (!parentNasId) return null;
+    return nasList.find(n => n.id === parentNasId) || null;
+  }, [parentNasId, nasList]);
 
   return (
     <TooltipProvider delayDuration={0}>
@@ -176,10 +298,12 @@ export function NasOverviewTab({
         <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3 space-y-2 shadow-md">
           <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
             <div className="flex items-center gap-2">
-              <Activity size={13} className="text-emerald-400" />
+              <Activity size={13} className="text-sky-400" />
               <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Active Telemetry Channels</span>
             </div>
-            <span className="text-[9px] font-mono text-zinc-500">5 channels monitored</span>
+            <span className="text-[9px] font-mono text-zinc-400">
+              {activeCapabilities.length} of 4 channels active · {deviceRole === 'access_point' ? 'Access Point' : deviceRole === 'switch' ? 'Switch' : 'Core NAS'}
+            </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
             <TelemetryChannelBadge 
@@ -187,18 +311,21 @@ export function NasOverviewTab({
               subtext={`Port ${liveNas.snmp_port || 161} · ${liveNas.snmp_version?.toUpperCase() || 'V2C'}`}
               tooltip="SNMP channel querying system resources, hardware health, and interface traffic statistics."
               channel={snmpChannel} 
+              isDisabled={!activeCapabilities.includes('snmp')}
             />
             <TelemetryChannelBadge 
               label="ICMP Ping" 
               subtext={typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(2)}ms RTT` : 'ICMP Active'}
               tooltip="ICMP echo probe channel measuring L3 network reachability and packet round-trip time."
               channel={telemetryChannels?.icmp} 
+              isDisabled={!activeCapabilities.includes('icmp')}
             />
             <TelemetryChannelBadge 
               label="Flow / Traffic" 
               subtext={formatThroughput(trafficIntelligence.ingressBps + trafficIntelligence.egressBps)}
               tooltip="NetFlow/sFlow telemetry stream aggregating active subscriber data throughput."
               channel={telemetryChannels?.flow} 
+              isDisabled={!activeCapabilities.includes('flow')}
             />
             <TelemetryChannelBadge 
               label="DNS Resolver" 
@@ -211,7 +338,106 @@ export function NasOverviewTab({
               subtext={`Port ${liveNas.ports || 1812} · ${liveNas.active_sessions || 0} active`}
               tooltip="RADIUS authentication and accounting service channel handling subscriber sessions."
               channel={telemetryChannels?.radius} 
+              isDisabled={!activeCapabilities.includes('radius')}
             />
+          </div>
+        </div>
+
+        {/* Service Capabilities & Hierarchy Configuration Card */}
+        <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3.5 space-y-3 shadow-md">
+          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
+            <div className="flex items-center gap-2">
+              <BareMetalServer size={13} className="text-sky-400" />
+              <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Service Capabilities &amp; Hierarchy Controls</span>
+            </div>
+            <Button
+              onClick={handleSaveCapabilities}
+              isLoading={isSavingCapabilities}
+              className="h-7 px-3 text-[10px] font-semibold bg-sky-500 hover:bg-sky-400 text-zinc-950 rounded shadow-sm transition-colors"
+            >
+              Apply Service Settings
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {/* Device Role Selector */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Device Operational Role</span>
+              <Select
+                value={deviceRole}
+                onValueChange={(val) => {
+                  const role = val as 'core_nas' | 'access_point' | 'switch';
+                  setDeviceRole(role);
+                  if (role === 'access_point' && activeCapabilities.includes('radius')) {
+                    setActiveCapabilities(prev => prev.filter(c => c !== 'radius'));
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8 bg-[#090a0d] border border-zinc-800 hover:border-zinc-700 text-zinc-200 font-medium text-[11px] rounded">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
+                  <SelectItem value="core_nas" className="text-[11px] text-zinc-200">Core Gateway / BRAS (Full AAA)</SelectItem>
+                  <SelectItem value="access_point" className="text-[11px] text-zinc-200">Access Point (AP)</SelectItem>
+                  <SelectItem value="switch" className="text-[11px] text-zinc-200">Distribution / Access Switch</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Parent Controller Selector */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Parent Gateway / Controller</span>
+              <Select
+                value={parentNasId ? String(parentNasId) : 'none'}
+                onValueChange={(val) => setParentNasId(val === 'none' ? null : Number(val))}
+              >
+                <SelectTrigger className="h-8 bg-[#090a0d] border border-zinc-800 hover:border-zinc-700 text-zinc-200 font-medium text-[11px] rounded">
+                  <SelectValue placeholder="Standalone (No Parent Controller)" />
+                </SelectTrigger>
+                <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
+                  <SelectItem value="none" className="text-[11px] text-zinc-400">Standalone (No Parent Controller)</SelectItem>
+                  {nasList.filter(n => n.id !== liveNas.id).map(nas => (
+                    <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
+                      {nas.shortname || nas.nasname} ({nas.nasname})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Capabilities Pill Buttons */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Telemetry Services</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { id: 'icmp', label: 'ICMP' },
+                  { id: 'radius', label: 'RADIUS' },
+                  { id: 'snmp', label: 'SNMP' },
+                  { id: 'flow', label: 'FLOW' },
+                ].map(cap => {
+                  const active = activeCapabilities.includes(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius');
+                  return (
+                    <button
+                      key={cap.id}
+                      type="button"
+                      onClick={() => toggleCap(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius')}
+                      className={cn(
+                        "h-8 flex items-center justify-between px-2.5 rounded border text-[10.5px] font-bold transition-all select-none",
+                        active
+                          ? "bg-sky-500/10 border-sky-500/40 text-sky-400 font-semibold"
+                          : "bg-[#090a0d] border-zinc-800/80 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"
+                      )}
+                    >
+                      <span>{cap.label}</span>
+                      <div className={cn(
+                        "w-1.5 h-1.5 rounded-full",
+                        active ? "bg-sky-400" : "bg-zinc-700"
+                      )} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -221,7 +447,7 @@ export function NasOverviewTab({
           <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3 space-y-2 shadow-md flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2 mb-1">
-                <BareMetalServer size={13} className="text-emerald-400" />
+                <BareMetalServer size={13} className="text-sky-400" />
                 <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Node Identity &amp; State</span>
               </div>
               <div className="space-y-0.5">
@@ -237,11 +463,72 @@ export function NasOverviewTab({
                   status={liveNas.is_enabled ? "success" : "danger"} 
                   tooltip="Provisioned means RADIUS authentication & accounting is enabled for this NAS."
                 />
+                
+                {/* Identity IP with Quick Re-bind Action */}
+                <div className="flex min-h-[30px] items-center justify-between rounded border-b border-zinc-800/40 py-1 px-1.5 hover:bg-zinc-900/40 transition-colors select-none">
+                  <span className="text-[10.5px] font-medium text-zinc-400 tracking-tight">Identity IP / FQDN</span>
+                  {isEditingIp ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={quickIpValue}
+                        onChange={(e) => setQuickIpValue(e.target.value)}
+                        disabled={isUpdatingIp}
+                        placeholder="IP or FQDN"
+                        className="h-6 w-32 bg-[#090a0d] border border-sky-500/70 px-1.5 text-[10px] font-mono text-zinc-100 rounded outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleUpdateIp}
+                        disabled={isUpdatingIp}
+                        className="h-6 px-1.5 bg-sky-500 hover:bg-sky-400 text-zinc-950 text-[9px] font-bold rounded flex items-center gap-0.5 transition-colors"
+                        title="Save IP"
+                      >
+                        <Checkmark size={11} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickIpValue(liveNas.nasname);
+                          setIsEditingIp(false);
+                        }}
+                        className="h-6 px-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[9px] rounded flex items-center transition-colors"
+                        title="Cancel"
+                      >
+                        <Close size={11} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10.5px] font-bold tabular-nums font-mono text-zinc-100">
+                        {liveNas.nasname}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingIp(true)}
+                        className="p-1 text-zinc-500 hover:text-sky-400 transition-colors rounded hover:bg-sky-500/10"
+                        title="Quick re-bind / update device IP"
+                      >
+                        <Edit size={11} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <TechnicalRow 
-                  label="Identity IP" 
-                  value={liveNas.nasname} 
-                  tooltip="Primary IP address or FQDN used to identify and communicate with this NAS."
+                  label="Management MAC" 
+                  value={liveNas.management_mac ? formatMacAddress(liveNas.management_mac) : "Not registered"} 
+                  tooltip="Physical hardware MAC address used for DHCP lease matching and ARP discovery."
                 />
+
+                {parentNas && (
+                  <TechnicalRow 
+                    label="Parent Controller" 
+                    value={`${parentNas.shortname || parentNas.nasname} (${parentNas.nasname})`} 
+                    tooltip="Gateway router or controller managing this access point/switch."
+                  />
+                )}
+
                 <TechnicalRow 
                   label="Vendor Profile" 
                   value={liveNas.vendor || "Generic"} 

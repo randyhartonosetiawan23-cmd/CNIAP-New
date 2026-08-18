@@ -39,17 +39,26 @@ def upgrade() -> None:
     1. Rename old 'version' (OS Version) to 'os_version'
     2. Add new 'version' (Optimistic Locking) as Integer
     """
-    # 1. Add new column for OS version
-    op.add_column('config_backups', sa.Column('os_version', sqlmodel.sql.sqltypes.AutoString(length=100), nullable=True))
-    
-    # 2. Migrate existing data
-    op.execute("UPDATE config_backups SET os_version = version")
-    
-    # 3. Drop the old column to make room for the mixin's version column
-    op.drop_column('config_backups', 'version')
-    
-    # 4. Add the new optimistic locking column (standard for VersionedModelMixin)
-    op.add_column('config_backups', sa.Column('version', sa.Integer(), server_default=sa.text('1'), nullable=False))
+    bind = op.get_bind()
+    insp = sa.inspect(bind)
+
+    def col_exists(tbl: str, col: str) -> bool:
+        try:
+            return any(c["name"] == col for c in insp.get_columns(tbl))
+        except Exception:
+            return False
+
+    if not col_exists('config_backups', 'os_version'):
+        op.add_column('config_backups', sa.Column('os_version', sqlmodel.sql.sqltypes.AutoString(length=100), nullable=True))
+        if col_exists('config_backups', 'version'):
+            try:
+                op.execute("UPDATE config_backups SET os_version = version WHERE os_version IS NULL")
+                op.drop_column('config_backups', 'version')
+            except Exception:
+                pass
+
+    if not col_exists('config_backups', 'version'):
+        op.add_column('config_backups', sa.Column('version', sa.Integer(), server_default=sa.text('1'), nullable=False))
 
 
 def downgrade() -> None:

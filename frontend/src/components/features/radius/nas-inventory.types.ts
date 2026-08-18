@@ -9,15 +9,21 @@
 import type { Nas, NasHealthResult } from '@/types';
 export type { NasHealthResult };
 
+export type DeviceRole = 'core_nas' | 'access_point' | 'switch';
+export type TelemetryChannelKey = 'icmp' | 'snmp' | 'flow' | 'radius';
+
 // NasRow extends Nas with optional overrides for optional telemetry fields
 // in the inventory table context. All canonical fields are in Nas base type.
 export type NasRow = Nas & {
- // These are canonical in Nas but declared as optional here because
- // inventory list responses may omit them for performance reasons.
- cpu_temperature?: number | null;
- storage_size_bytes?: number | null;
- serial_number?: string | null;
- zabbix_status?: string | null;
+  // These are canonical in Nas but declared as optional here because
+  // inventory list responses may omit them for performance reasons.
+  cpu_temperature?: number | null;
+  storage_size_bytes?: number | null;
+  serial_number?: string | null;
+  zabbix_status?: string | null;
+  device_role?: DeviceRole;
+  capabilities?: TelemetryChannelKey[];
+  parent_nas_id?: number | null;
 };
 
 export type NasInventoryStatus = 'operational' | 'warning' | 'critical' | 'offline' | 'maintenance' | 'unmanaged';

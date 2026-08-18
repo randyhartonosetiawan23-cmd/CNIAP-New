@@ -72,23 +72,15 @@ import { useToast } from '@/context/ToastContext';
 import type { NasSlaPeriodSummary, NasSlaResponse } from '@/types';
 import type { NasRow } from '../nas-inventory.types';
 import {
- formatUptime,
- deriveSlaBadge,
- getTrafficDirectionLabels,
- getWanInterfaceNames,
+  formatUptime,
+  deriveSlaBadge,
+  getTrafficDirectionLabels,
+  getWanInterfaceNames,
+  getNasCapabilities,
+  getNasDeviceRole,
 } from './nas-inventory.utils';
 
-// [2026-05-19] engineer@sistem.id
-// CHANGE : Added onRefresh to NasTableProps and integrated useToast/apiPost for active loopback testing.
-// REASON : Satisfy user requirements for an dynamic, interactive NOC status view with on-demand zero-user active link validation.
-// IMPACT : NAS operational view.
-// REF : none
-// [2026-05-21] Codex
-// CHANGE : Add compact protocol health badges for NAS telemetry channels.
-// REASON : Operators need SNMP/flow/DNS/RADIUS state without per-row drilldowns.
-// IMPACT : NAS table density and telemetry scanability.
-// REF : NAS-RUST-TELEMETRY-CONTRACT
-type NasTelemetryBadgeState = 'healthy' | 'degraded' | 'stale' | 'inactive' | 'unknown';
+type NasTelemetryBadgeState = 'healthy' | 'degraded' | 'stale' | 'inactive' | 'unknown' | 'disabled';
 
 function NasTelemetryBadge({ label, state, title }: { label: string; state: NasTelemetryBadgeState; title: string }) {
   return (
@@ -101,9 +93,10 @@ function NasTelemetryBadge({ label, state, title }: { label: string; state: NasT
         state === 'stale' && 'text-sky-400 bg-sky-500/10 border border-sky-500/20',
         state === 'inactive' && 'text-zinc-500 bg-zinc-900/60 border border-zinc-800/40',
         state === 'unknown' && 'text-rose-400 bg-rose-500/10 border border-rose-500/20',
+        state === 'disabled' && 'text-zinc-600 bg-zinc-950/40 border border-zinc-800/30 opacity-50',
       )}
     >
-      {label}
+      {state === 'disabled' ? '—' : label}
     </span>
   );
 }
@@ -251,300 +244,287 @@ export function NasTable({
 
  const clearBtnRef = useRef<HTMLButtonElement | null>(null);
 
- useEffect(() => {
- if (data.length === 0 && hasActiveFilters) {
- // Focus the Clear Filters CTA for keyboard users
- clearBtnRef.current?.focus();
- }
- }, [data.length, hasActiveFilters]);
+  useEffect(() => {
+    if (data.length === 0 && hasActiveFilters) {
+      // Focus the Clear Filters CTA for keyboard users
+      clearBtnRef.current?.focus();
+    }
+  }, [data.length, hasActiveFilters]);
 
- const columns: Column<NasRow>[] = useMemo(() => [
- {
- header: 'Identity',
- accessorKey: 'shortname',
- sortable: true,
- size: 320,
- className: 'w-full',
- // [2026-06-01] Codex
- // CHANGE : Polished the NAS identity cell with clearer name/IP hierarchy and a more readable hover target.
- // REASON : Identity is the primary scan target in the NAS table and needs stronger contrast without changing table density.
- // IMPACT : NAS table identity column only.
- // REF : none
- cell: (n) => (
- <button
- type="button"
- onClick={() => onAnalytics(n)}
- title={`Open analytics for ${n.shortname || n.nasname}`}
- className="group/id flex w-full min-w-0 items-center gap-2 rounded py-1.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-blue-500/40"
- >
- <div className="flex min-w-0 flex-col gap-0.5">
- <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-blue-300" title={n.shortname || n.nasname}>
- {n.shortname || n.nasname}
- </span>
- <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
- {n.nasname}
- </span>
- </div>
- <ExternalLink size={10} className="mt-0.5 shrink-0 opacity-0 transition-opacity text-blue-400 group-hover/id:opacity-70" />
- </button>
- )
- },
- {
- header: 'Device Info',
- accessorKey: 'vendor',
- sortable: true,
- size: 220,
- cell: (n) => (
- <div className="flex flex-col">
- <span className="text-zinc-400 font-medium tabular-nums text-[11px] whitespace-nowrap">
- {n.vendor || n.type || 'Generic'} {n.model ? `/ ${n.model}` : ''}
- </span>
- <span className="text-[10px] text-zinc-400 font-medium tabular-nums whitespace-nowrap">
- MAC: {formatMacAddress(n.management_mac)}
- </span>
- </div>
- )
- },
- {
- header: 'Connectivity',
- accessorKey: 'nasname',
- sortable: true,
- size: 210,
- cell: (n) => (
- <div className="flex flex-col">
- <span className="text-zinc-300 font-medium tabular-nums text-[11px] whitespace-nowrap">
- Port: {n.ports || 1812} / SNMP: {n.snmp_version?.startsWith('v') ? n.snmp_version : `v${n.snmp_version || '2c'}`}
- </span>
- <span className="text-[10px] text-zinc-400 font-medium whitespace-nowrap">
- {n.site_id ? siteNameById.get(n.site_id) || 'Default Site' : 'Default Site'}
- </span>
- </div>
- )
- },
- {
- header: 'Uptime',
- accessorKey: 'uptime_seconds',
- sortable: true,
- size: 130,
- cell: (n) => (
- <div className="flex flex-col justify-center min-h-[32px]">
- {/* [2026-05-24] Antigravity
- CHANGE : Simplified uptime cell to hide raw seconds and display human-readable format or 'no telemetry'
- REASON : Clean up table UI and remove redundant raw seconds sub-label per user request.
- IMPACT : NasTable.tsx column definitions
- REF : none */}
- <span className="text-zinc-100 font-semibold tabular-nums text-[11px] whitespace-nowrap">
- {n.uptime_seconds ? formatUptime(n.uptime_seconds) : 'no telemetry'}
- </span>
- </div>
- )
- },
- {
- header: 'Status & Telemetry',
- accessorKey: 'is_online',
- sortable: true,
- size: 220,
- cell: (n) => {
- // [2026-05-24] Antigravity
- // CHANGE : Merged Telemetry and Status columns to remove information redundancy and optimize NOC workspace density.
- // REASON : Stacking the logical Status badge on top and the individual Telemetry channel badges (SNMP/FLOW/DNS/RAD) directly below provides a clear, cohesive hierarchical relationship while saving significant screen real-estate.
- // IMPACT : NAS table layout column optimization.
- // REF : none
-
- let label = 'Online';
- let bg = 'bg-emerald-500/10';
- let color = 'text-emerald-400';
- let dotColor = 'bg-emerald-400';
- let tooltip = 'Operational: ping, SNMP, and RADIUS are healthy.';
- let animateDot = false;
- // [2026-05-26] Codex
- // CHANGE : Use normalized backend SNMP channel before legacy boolean fallback.
- // REASON : Rust poller now provides explicit stale/timeout/no-sample states for table badges.
- // IMPACT : NAS status label accuracy and SNMP troubleshooting tooltips.
- // REF : NAS-RUST-SNMP-STABILITY
- const channels = n.telemetry_channels;
- const snmpChannel = channels?.snmp;
- const snmpState = snmpChannel?.state || (n.is_snmp_active ? 'healthy' : 'inactive');
-
- if (!n.is_enabled) {
- label = 'Disabled';
- bg = 'bg-zinc-900';
- color = 'text-zinc-500';
- dotColor = 'bg-zinc-600';
- tooltip = 'Administratively disabled.';
-
- } else if (!n.is_online) {
- label = 'Offline';
- bg = 'bg-rose-500/10';
- color = 'text-rose-400';
- dotColor = 'bg-rose-400';
- animateDot = true;
- const secretNote = !n.has_secret ? ' Shared RADIUS secret is also missing.' : '';
- tooltip = `No ICMP response.${secretNote}`;
-
- } else if (snmpState !== 'healthy') {
- label = snmpState === 'stale' ? 'SNMP Stale' : snmpState === 'degraded' ? 'SNMP Degraded' : 'SNMP Timeout';
- bg = 'bg-amber-500/10';
- color = 'text-amber-400';
- dotColor = 'bg-amber-400';
- animateDot = true;
- const snmpVer = n.snmp_version?.toUpperCase() || 'v2c';
- const snmpPort = n.snmp_port || 161;
- const reason = snmpChannel?.reason || 'snmp_poll_inactive';
- const lastSeen = snmpChannel?.last_seen ? ` Last sample: ${snmpChannel.last_seen}.` : '';
- if (n.snmp_version === 'v3') {
- const secName = n.snmp_security_name || '(none)';
- tooltip = `SNMP ${snmpVer} ${snmpState}. Reason: ${reason}. Security name ${secName}. Port ${snmpPort}.${lastSeen}`;
- } else {
- const community = n.community ? 'configured' : 'empty';
- tooltip = `SNMP ${snmpVer} ${snmpState}. Reason: ${reason}. Community ${community}. Port ${snmpPort}.${lastSeen}`;
- }
-
- } else if (!n.is_radius_active) {
- const sessions = n.active_sessions ?? 0;
- const hasSeen = !!n.last_radius_seen;
- const hasSecret = n.has_secret;
- const lastSeenStr = hasSeen
- ? new Date(n.last_radius_seen!).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })
- : null;
-
- if (sessions > 0) {
- label = 'RADIUS Silent';
- bg = 'bg-orange-500/10';
- color = 'text-orange-400';
- dotColor = 'bg-orange-400';
- animateDot = true;
- if (!hasSecret) {
- tooltip = `RADIUS traffic missing. ${sessions} active session(s). Shared secret not set.`;
- } else {
- tooltip = `RADIUS traffic missing. ${sessions} active session(s). Check secret and ports.`;
- }
- } else {
-        // [DATE: 2026-07-30] [randyhartonosetiawan23@mhs.politala.ac.id]
-        // CHANGE  : Keep primary device status as 'Online' (green dot) when ICMP/SNMP are healthy, even if RADIUS stream is idle.
-        // REASON  : Eliminate confusing gray 'RADIUS Idle' pill that made healthy devices look dead/disabled despite 5 green telemetry badges.
-        // IMPACT  : NAS table status badge clarity and visual reachability consistency.
-        // REF     : NAS-TABLE-STATUS-ACCURACY-2026-07-30
-        label = 'Online';
-        bg = 'bg-emerald-500/10';
-        color = 'text-emerald-400';
-        dotColor = 'bg-emerald-400';
-        animateDot = false;
-        tooltip = hasSeen
-          ? `Operational (Ping & SNMP healthy). RADIUS idle. Last activity: ${lastSeenStr}.`
-          : !hasSecret
-          ? 'Operational (Ping & SNMP healthy). RADIUS idle. Shared secret not set.'
-          : 'Operational (Ping & SNMP healthy). RADIUS idle.';
+  const columns: Column<NasRow>[] = useMemo(() => [
+    {
+      header: 'Identity',
+      accessorKey: 'shortname',
+      sortable: true,
+      size: 320,
+      className: 'w-full',
+      cell: (n) => {
+        const role = getNasDeviceRole(n);
+        return (
+          <button
+            type="button"
+            onClick={() => onAnalytics(n)}
+            title={`Open analytics for ${n.shortname || n.nasname}`}
+            className="group/id flex w-full min-w-0 items-center gap-2 rounded py-1.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-sky-500/40"
+          >
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-sky-300" title={n.shortname || n.nasname}>
+                  {n.shortname || n.nasname}
+                </span>
+                {role === 'access_point' && (
+                  <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase shrink-0">
+                    AP
+                  </span>
+                )}
+                {role === 'switch' && (
+                  <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase shrink-0">
+                    SW
+                  </span>
+                )}
+              </div>
+              <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
+                {n.nasname}
+              </span>
+            </div>
+            <ExternalLink size={10} className="mt-0.5 shrink-0 opacity-0 transition-opacity text-sky-400 group-hover/id:opacity-70" />
+          </button>
+        );
       }
- }
+    },
+    {
+      header: 'Device Info',
+      accessorKey: 'vendor',
+      sortable: true,
+      size: 220,
+      cell: (n) => (
+        <div className="flex flex-col">
+          <span className="text-zinc-400 font-medium tabular-nums text-[11px] whitespace-nowrap">
+            {n.vendor || n.type || 'Generic'} {n.model ? `/ ${n.model}` : ''}
+          </span>
+          <span className="text-[10px] text-zinc-400 font-medium tabular-nums whitespace-nowrap">
+            MAC: {formatMacAddress(n.management_mac)}
+          </span>
+        </div>
+      )
+    },
+    {
+      header: 'Connectivity',
+      accessorKey: 'nasname',
+      sortable: true,
+      size: 210,
+      cell: (n) => (
+        <div className="flex flex-col">
+          <span className="text-zinc-300 font-medium tabular-nums text-[11px] whitespace-nowrap">
+            Port: {n.ports || 1812} / SNMP: {n.snmp_version?.startsWith('v') ? n.snmp_version : `v${n.snmp_version || '2c'}`}
+          </span>
+          <span className="text-[10px] text-zinc-400 font-medium whitespace-nowrap">
+            {n.site_id ? siteNameById.get(n.site_id) || 'Default Site' : 'Default Site'}
+          </span>
+        </div>
+      )
+    },
+    {
+      header: 'Uptime',
+      accessorKey: 'uptime_seconds',
+      sortable: true,
+      size: 130,
+      cell: (n) => (
+        <div className="flex flex-col justify-center min-h-[32px]">
+          <span className="text-zinc-100 font-semibold tabular-nums text-[11px] whitespace-nowrap">
+            {n.uptime_seconds ? formatUptime(n.uptime_seconds) : 'no telemetry'}
+          </span>
+        </div>
+      )
+    },
+    {
+      header: 'Status & Telemetry',
+      accessorKey: 'is_online',
+      sortable: true,
+      size: 220,
+      cell: (n) => {
+        let label = 'Online';
+        let bg = 'bg-emerald-500/10';
+        let color = 'text-emerald-400';
+        let dotColor = 'bg-emerald-400';
+        let tooltip = 'Operational: active services are healthy.';
+        let animateDot = false;
 
- // ── LAYERED BORDER STATUS (Ping/SNMP Infrastructure Health) ───
- let borderColor = 'border-emerald-500/30';
- if (!n.is_enabled) {
- borderColor = 'border-zinc-800';
- } else {
- const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
- const isLossHigh = typeof n.packet_loss === 'number' && n.packet_loss > 10;
- const isPingFailed = !n.is_online;
+        const caps = getNasCapabilities(n);
+        const channels = n.telemetry_channels;
+        const snmpChannel = channels?.snmp;
+        const rawSnmpState = snmpChannel?.state || (n.is_snmp_active ? 'healthy' : 'inactive');
+        const snmpState: NasTelemetryBadgeState = !caps.includes('snmp') ? 'disabled' : rawSnmpState;
 
- if (isPingFailed || isPingHigh || isLossHigh) {
- borderColor = 'border-rose-500/80 border-2';
- tooltip = `Infrastructure Issue: ${tooltip}`;
- } else if (!n.is_snmp_active) {
- borderColor = 'border-amber-500/80 border-2';
- tooltip = `Telemetry Issue: ${tooltip}`;
- } else {
- tooltip = `Healthy Infrastructure: ${tooltip}`;
- }
- }
+        if (!n.is_enabled && caps.includes('radius')) {
+          label = 'Disabled';
+          bg = 'bg-zinc-900';
+          color = 'text-zinc-500';
+          dotColor = 'bg-zinc-600';
+          tooltip = 'Administratively disabled.';
+        } else if (!n.is_online && caps.includes('icmp')) {
+          label = 'Offline';
+          bg = 'bg-rose-500/10';
+          color = 'text-rose-400';
+          dotColor = 'bg-rose-400';
+          animateDot = true;
+          const secretNote = caps.includes('radius') && !n.has_secret ? ' Shared RADIUS secret is also missing.' : '';
+          tooltip = `No ICMP response.${secretNote}`;
+        } else if (caps.includes('snmp') && snmpState !== 'healthy') {
+          label = snmpState === 'stale' ? 'SNMP Stale' : snmpState === 'degraded' ? 'SNMP Degraded' : 'SNMP Timeout';
+          bg = 'bg-amber-500/10';
+          color = 'text-amber-400';
+          dotColor = 'bg-amber-400';
+          animateDot = true;
+          const snmpVer = n.snmp_version?.toUpperCase() || 'v2c';
+          const snmpPort = n.snmp_port || 161;
+          const reason = snmpChannel?.reason || 'snmp_poll_inactive';
+          const lastSeen = snmpChannel?.last_seen ? ` Last sample: ${snmpChannel.last_seen}.` : '';
+          if (n.snmp_version === 'v3') {
+            const secName = n.snmp_security_name || '(none)';
+            tooltip = `SNMP ${snmpVer} ${snmpState}. Reason: ${reason}. Security name ${secName}. Port ${snmpPort}.${lastSeen}`;
+          } else {
+            const community = n.community ? 'configured' : 'empty';
+            tooltip = `SNMP ${snmpVer} ${snmpState}. Reason: ${reason}. Community ${community}. Port ${snmpPort}.${lastSeen}`;
+          }
+        } else if (caps.includes('radius') && !n.is_radius_active) {
+          const sessions = n.active_sessions ?? 0;
+          const hasSeen = !!n.last_radius_seen;
+          const hasSecret = n.has_secret;
+          const lastSeenStr = hasSeen
+            ? new Date(n.last_radius_seen!).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })
+            : null;
 
- 
- // Determine ICMP Reachability state from the canonical channel first.
- const isPingFailed = !n.is_online;
- const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
- const icmpChannelState = channels?.icmp?.state;
- // [2026-06-29] Kiro
- // CHANGE : Honor the 'stale' ICMP channel state instead of silently defaulting to 'healthy'.
- // REASON : The backend marks ICMP 'stale' when the last ping sample is older than the freshness
- // window (2 min, _activity_channel). The previous derivation omitted 'stale' from the
- // accepted channel states, so a stale-but-online device fell through to the default
- // 'healthy' and rendered a green ICMP badge that contradicted the CURRENT REACHABILITY
- // KPI (which counts stale ICMP as unknown). Mapping 'stale' through makes them agree.
- // IMPACT : NAS table ICMP badge accuracy vs. reachability summary card.
- // REF : backend/app/domains/radius/services/nas_service.py:_activity_channel
- let icmpState: 'healthy' | 'degraded' | 'stale' | 'inactive' | 'unknown' = 'healthy';
- if (!n.is_enabled) icmpState = 'inactive';
- else if (icmpChannelState === 'healthy' || icmpChannelState === 'degraded' || icmpChannelState === 'stale' || icmpChannelState === 'inactive' || icmpChannelState === 'unknown') icmpState = icmpChannelState;
- else if (isPingFailed) icmpState = 'unknown';
- else if (isPingHigh) icmpState = 'degraded';
+          if (sessions > 0) {
+            label = 'RADIUS Silent';
+            bg = 'bg-orange-500/10';
+            color = 'text-orange-400';
+            dotColor = 'bg-orange-400';
+            animateDot = true;
+            if (!hasSecret) {
+              tooltip = `RADIUS traffic missing. ${sessions} active session(s). Shared secret not set.`;
+            } else {
+              tooltip = `RADIUS traffic missing. ${sessions} active session(s). Check secret and ports.`;
+            }
+          } else {
+            label = 'Online';
+            bg = 'bg-emerald-500/10';
+            color = 'text-emerald-400';
+            dotColor = 'bg-emerald-400';
+            animateDot = false;
+            tooltip = hasSeen
+              ? `Operational (Ping & SNMP healthy). RADIUS idle. Last activity: ${lastSeenStr}.`
+              : !hasSecret
+              ? 'Operational (Ping & SNMP healthy). RADIUS idle. Shared secret not set.'
+              : 'Operational (Ping & SNMP healthy). RADIUS idle.';
+          }
+        }
 
- const pingLatencyStr = typeof n.latency_ms === 'number' ? `${n.latency_ms.toFixed(3)} ms` : 'N/A';
- const packetLossStr = typeof n.packet_loss === 'number' ? `${n.packet_loss}%` : 'No Data';
+        // ── LAYERED BORDER STATUS (Ping/SNMP Infrastructure Health) ───
+        let borderColor = 'border-emerald-500/30';
+        if (!n.is_enabled && caps.includes('radius')) {
+          borderColor = 'border-zinc-800';
+        } else {
+          const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
+          const isLossHigh = typeof n.packet_loss === 'number' && n.packet_loss > 10;
+          const isPingFailed = !n.is_online;
 
- const rows = [
- [
- 'ICMP',
- icmpState,
- `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'stale' ? 'STALE (no recent ping)' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}${channels?.icmp?.last_seen ? ` | Last Seen: ${channels.icmp.last_seen}` : ''}${channels?.icmp?.reason ? ` | Reason: ${channels.icmp.reason}` : ''}`
- ],
- [
- 'SNMP',
- channels?.snmp?.state || (n.is_snmp_active ? 'healthy' : 'inactive'),
- `SNMP Query Poller: ${channels?.snmp?.state ? channels.snmp.state.toUpperCase() : (n.is_snmp_active ? 'HEALTHY' : 'TIMEOUT')} | Fetching system metrics and interface states.${channels?.snmp?.last_seen ? ` | Last Seen: ${channels.snmp.last_seen}` : ''}`
- ],
- [
- 'FLOW',
- channels?.flow?.state || 'inactive',
- `NetFlow Traffic Engine: ${channels?.flow?.state ? channels.flow.state.toUpperCase() : 'INACTIVE'} | Capturing aggregate flow telemetry and traffic attribution.${channels?.flow?.last_seen ? ` | Last Seen: ${channels.flow.last_seen}` : ''}`
- ],
- [
- 'DNS',
- channels?.dns?.state || 'inactive',
- `DNS Traffic Telemetry: ${channels?.dns?.state ? channels.dns.state.toUpperCase() : 'INACTIVE'} | Processing client DNS queries.${channels?.dns?.last_seen ? ` | Last Seen: ${channels.dns.last_seen}` : ''}`
- ],
- [
- 'RAD',
- channels?.radius?.state || (n.is_radius_active ? 'healthy' : 'inactive'),
- `RADIUS AAA Engine: ${channels?.radius?.state ? channels.radius.state.toUpperCase() : (n.is_radius_active ? 'HEALTHY' : 'IDLE')} | Handling user authentication and accounting sessions.${n.last_radius_seen ? ` | Last Active: ${new Date(n.last_radius_seen).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`
- ],
- ] as const;
+          if (caps.includes('icmp') && (isPingFailed || isPingHigh || isLossHigh)) {
+            borderColor = 'border-rose-500/80 border-2';
+            tooltip = `Infrastructure Issue: ${tooltip}`;
+          } else if (caps.includes('snmp') && !n.is_snmp_active) {
+            borderColor = 'border-amber-500/80 border-2';
+            tooltip = `Telemetry Issue: ${tooltip}`;
+          } else {
+            tooltip = `Healthy Infrastructure: ${tooltip}`;
+          }
+        }
 
- return (
- <div className="flex flex-col gap-1.5 py-1 select-none">
- <div className="flex justify-start">
- <div className={cn(
- "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-semibold border cursor-help whitespace-nowrap",
- bg, color, borderColor
- )} title={tooltip}>
- <div className={cn(
- "w-1.5 h-1.5 rounded-full shrink-0",
- dotColor,
- animateDot && "animate-pulse"
- )} />
- {label}
- </div>
- </div>
- <div className="flex items-center gap-1">
- {rows.map(([lbl, state, badgeTitle]) => (
- <NasTelemetryBadge
- key={lbl}
- label={lbl}
- state={state}
- title={badgeTitle}
- />
- ))}
- </div>
- </div>
- );
- }
- },
- {
- header: 'Sessions',
- accessorKey: 'active_sessions',
- sortable: true,
- align: 'center',
- size: 100,
- cell: (n) => {
+        // Determine ICMP Reachability state from the canonical channel first.
+        const isPingFailed = !n.is_online;
+        const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
+        const icmpChannelState = channels?.icmp?.state;
+        let icmpState: NasTelemetryBadgeState = 'healthy';
+        if (!caps.includes('icmp')) icmpState = 'disabled';
+        else if (!n.is_enabled && caps.includes('radius')) icmpState = 'inactive';
+        else if (icmpChannelState === 'healthy' || icmpChannelState === 'degraded' || icmpChannelState === 'stale' || icmpChannelState === 'inactive' || icmpChannelState === 'unknown') icmpState = icmpChannelState;
+        else if (isPingFailed) icmpState = 'unknown';
+        else if (isPingHigh) icmpState = 'degraded';
+
+        const pingLatencyStr = typeof n.latency_ms === 'number' ? `${n.latency_ms.toFixed(3)} ms` : 'N/A';
+        const packetLossStr = typeof n.packet_loss === 'number' ? `${n.packet_loss}%` : 'No Data';
+
+        const flowState: NasTelemetryBadgeState = !caps.includes('flow') ? 'disabled' : (channels?.flow?.state || 'inactive');
+        const radState: NasTelemetryBadgeState = !caps.includes('radius') ? 'disabled' : (channels?.radius?.state || (n.is_radius_active ? 'healthy' : 'inactive'));
+
+        const rows = [
+          [
+            'ICMP',
+            icmpState,
+            icmpState === 'disabled'
+              ? 'ICMP Monitoring: DISABLED'
+              : `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'stale' ? 'STALE (no recent ping)' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}${channels?.icmp?.last_seen ? ` | Last Seen: ${channels.icmp.last_seen}` : ''}${channels?.icmp?.reason ? ` | Reason: ${channels.icmp.reason}` : ''}`
+          ],
+          [
+            'SNMP',
+            snmpState,
+            snmpState === 'disabled'
+              ? 'SNMP Poller: DISABLED for this device'
+              : `SNMP Query Poller: ${channels?.snmp?.state ? channels.snmp.state.toUpperCase() : (n.is_snmp_active ? 'HEALTHY' : 'TIMEOUT')} | Fetching system metrics and interface states.${channels?.snmp?.last_seen ? ` | Last Seen: ${channels.snmp.last_seen}` : ''}`
+          ],
+          [
+            'FLOW',
+            flowState,
+            flowState === 'disabled'
+              ? 'Flow Telemetry: DISABLED'
+              : `NetFlow Traffic Engine: ${channels?.flow?.state ? channels.flow.state.toUpperCase() : 'INACTIVE'} | Capturing aggregate flow telemetry and traffic attribution.${channels?.flow?.last_seen ? ` | Last Seen: ${channels.flow.last_seen}` : ''}`
+          ],
+          [
+            'DNS',
+            channels?.dns?.state || 'inactive',
+            `DNS Traffic Telemetry: ${channels?.dns?.state ? channels.dns.state.toUpperCase() : 'INACTIVE'} | Processing client DNS queries.${channels?.dns?.last_seen ? ` | Last Seen: ${channels.dns.last_seen}` : ''}`
+          ],
+          [
+            'RAD',
+            radState,
+            radState === 'disabled'
+              ? 'RADIUS AAA: DISABLED (Standalone AP/Switch)'
+              : `RADIUS AAA Engine: ${channels?.radius?.state ? channels.radius.state.toUpperCase() : (n.is_radius_active ? 'HEALTHY' : 'IDLE')} | Handling user authentication and accounting sessions.${n.last_radius_seen ? ` | Last Active: ${new Date(n.last_radius_seen).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`
+          ],
+        ] as const;
+
+        return (
+          <div className="flex flex-col gap-1.5 py-1 select-none">
+            <div className="flex justify-start">
+              <div className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-semibold border cursor-help whitespace-nowrap",
+                bg, color, borderColor
+              )} title={tooltip}>
+                <div className={cn(
+                  "w-1.5 h-1.5 rounded-full shrink-0",
+                  dotColor,
+                  animateDot && "animate-pulse"
+                )} />
+                <span>{label}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1">
+              {rows.map(([lbl, st, title]) => (
+                <NasTelemetryBadge key={lbl} label={lbl} state={st} title={title} />
+              ))}
+            </div>
+          </div>
+        );
+      }
+    },
+    {
+      header: 'Sessions',
+      accessorKey: 'active_sessions',
+      sortable: true,
+      align: 'center',
+      size: 100,
+      cell: (n) => {
  const sessions = n.active_sessions ?? 0;
  const isHigh = sessions > 800;
  return (
@@ -739,15 +719,15 @@ export function NasTable({
  >
  <Edit size={14} />
  </button>
- <button
- type="button"
- onClick={() => onAnalytics(n)}
- title={`Open analytics for ${n.shortname || n.nasname}`}
- aria-label={`Open analytics for ${n.shortname || n.nasname}`}
- className="p-1.5 text-zinc-500 hover:text-blue-400 hover:bg-zinc-800 transition-all rounded"
- >
- <ExternalLink size={14} />
- </button>
+        <button
+          type="button"
+          onClick={() => onAnalytics(n)}
+          title={`Open analytics for ${n.shortname || n.nasname}`}
+          aria-label={`Open analytics for ${n.shortname || n.nasname}`}
+          className="p-1.5 text-zinc-500 hover:text-sky-400 hover:bg-zinc-800 transition-all rounded"
+        >
+          <ExternalLink size={14} />
+        </button>
  <button
  type="button"
  onClick={() => onDelete(n)}

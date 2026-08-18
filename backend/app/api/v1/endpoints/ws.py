@@ -91,7 +91,7 @@ async def request_ws_ticket(
     cache_key = f"{WS_TICKET_PREFIX}{ticket}"
 
     # Store username in Redis with TTL
-    await cache.set(cache_key, current_user.username, ex=WS_TICKET_TTL_SECONDS)
+    await cache.set(cache_key, current_user.username, ttl=WS_TICKET_TTL_SECONDS)
 
     logger.info(
         "ws.ticket.issued",

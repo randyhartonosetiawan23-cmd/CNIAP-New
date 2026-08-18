@@ -7,15 +7,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NasRow, NasInventoryFilters } from '../nas-inventory.types';
 import {
- deriveAuthBucket,
- deriveLiveTrafficMbps,
- derivePollingBucket,
- getTrafficDirectionLabels,
- getWanInterfaceNames,
- matchesNasInventoryFilters,
- normalizeNasInventoryFilters,
- sanitizeNasUpdateCredentials,
- toggleInterfaceTag,
+  deriveAuthBucket,
+  deriveLiveTrafficMbps,
+  derivePollingBucket,
+  deriveStandardStatus,
+  getNasCapabilities,
+  getNasDeviceRole,
+  getNasParentId,
+  getTrafficDirectionLabels,
+  getWanInterfaceNames,
+  matchesNasInventoryFilters,
+  normalizeNasInventoryFilters,
+  sanitizeNasUpdateCredentials,
+  toggleInterfaceTag,
 } from './nas-inventory.utils';
 
 const NOW = '2026-05-31T12:00:00.000Z';
@@ -272,4 +276,107 @@ describe('NAS live traffic and credential contracts', () => {
    snmp_priv_password: null,
   })).toEqual({ shortname: 'edge' });
  });
+});
+
+describe('NAS adaptive telemetry capabilities & hierarchy derivation', () => {
+  it('extracts default capabilities when not specified in extra_data', () => {
+    const nas = makeNas({ extra_data: {} });
+    expect(getNasCapabilities(nas)).toEqual(['icmp', 'snmp', 'flow', 'radius']);
+  });
+
+  it('extracts custom capabilities from extra_data', () => {
+    const ap = makeNas({
+      extra_data: {
+        capabilities: ['icmp', 'snmp'],
+        device_role: 'access_point',
+        parent_nas_id: 10,
+      },
+    });
+    expect(getNasCapabilities(ap)).toEqual(['icmp', 'snmp']);
+    expect(getNasDeviceRole(ap)).toBe('access_point');
+    expect(getNasParentId(ap)).toBe(10);
+  });
+
+  it('extracts role-based default capabilities when capabilities array is omitted', () => {
+    const apWithoutCaps = makeNas({
+      extra_data: {
+        device_role: 'access_point',
+      },
+    });
+    expect(getNasCapabilities(apWithoutCaps)).toEqual(['icmp']);
+    expect(getNasDeviceRole(apWithoutCaps)).toBe('access_point');
+    expect(getNasParentId(apWithoutCaps)).toBeNull();
+
+    const switchWithoutCaps = makeNas({
+      extra_data: {
+        device_role: 'switch',
+      },
+    });
+    expect(getNasCapabilities(switchWithoutCaps)).toEqual(['icmp', 'snmp']);
+    expect(getNasDeviceRole(switchWithoutCaps)).toBe('switch');
+  });
+
+  it('handles empty or missing extra_data cleanly', () => {
+    const legacyNas = makeNas({ extra_data: undefined });
+    expect(getNasCapabilities(legacyNas)).toEqual(['icmp', 'snmp', 'flow', 'radius']);
+    expect(getNasDeviceRole(legacyNas)).toBe('core_nas');
+    expect(getNasParentId(legacyNas)).toBeNull();
+  });
+
+  it('derives standard status without false-positive alarms when non-active channels are inactive', () => {
+    // AP with only ICMP active
+    const ap = makeNas({
+      is_online: true,
+      is_snmp_active: false,
+      is_radius_active: false,
+      extra_data: {
+        capabilities: ['icmp'],
+        device_role: 'access_point',
+      },
+    });
+
+    const status = deriveStandardStatus(ap);
+    expect(status).toBe('operational');
+  });
+
+  it('derives warning only if snmp is active in capabilities and failing', () => {
+    const snmpNas = makeNas({
+      is_online: true,
+      is_snmp_active: false,
+      telemetry_channels: {
+        icmp: { state: 'healthy', last_seen: NOW },
+        snmp: { state: 'inactive', last_seen: NOW },
+      } as NasRow['telemetry_channels'],
+      extra_data: {
+        capabilities: ['icmp', 'snmp'],
+        device_role: 'switch',
+      },
+    });
+
+    const status = deriveStandardStatus(snmpNas);
+    expect(status).toBe('warning');
+  });
+
+  it('derives outage when is_online is false regardless of role', () => {
+    const offlineAp = makeNas({
+      is_online: false,
+      extra_data: {
+        capabilities: ['icmp'],
+        device_role: 'access_point',
+      },
+    });
+    expect(deriveStandardStatus(offlineAp)).toBe('outage');
+  });
+
+  it('derives disabled when is_enabled is false', () => {
+    const disabledAp = makeNas({
+      is_enabled: false,
+      is_online: false,
+      extra_data: {
+        capabilities: ['icmp'],
+        device_role: 'access_point',
+      },
+    });
+    expect(deriveStandardStatus(disabledAp)).toBe('disabled');
+  });
 });

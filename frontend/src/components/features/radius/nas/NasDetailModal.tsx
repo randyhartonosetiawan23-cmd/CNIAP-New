@@ -91,8 +91,9 @@ import { useNasAnalytics, useNasFlowSummary, useNasPortStats, useNasPortMonthlyS
 import { useToast } from '@/context/ToastContext';
 
 interface NasDetailModalProps {
- nas: NasRow | null;
- onClose: () => void;
+  nas: NasRow | null;
+  onClose: () => void;
+  nasList?: NasRow[];
 }
 
 // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -203,7 +204,7 @@ export function deriveTrafficIntelligenceDisplay(nas: Nas | null): TrafficIntell
  };
 }
 
-export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
+export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalProps) {
  const { activeTab, setActiveTab } = useTabs('overview');
  const { showError } = useToast();
  const [refreshMode, setRefreshMode] = React.useState<'30' | '45' | '60'>('30');
@@ -897,7 +898,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  className={cn(
  "px-1.5 py-0.5 rounded text-[8px] font-bold transition-all",
  refreshMode === mode 
- ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" 
+ ? "bg-sky-500/20 text-sky-400 border border-sky-500/30" 
  : "text-zinc-500 hover:text-zinc-300"
  )}
  >
@@ -925,7 +926,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
  : "border border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60"
  )}
  >
- <span className={cn("transition-colors", activeTab === tab.id ? "text-emerald-400" : "text-zinc-500")}>
+ <span className={cn("transition-colors", activeTab === tab.id ? "text-sky-400" : "text-zinc-500")}>
  {React.cloneElement(tab.icon as React.ReactElement<{ size?: number }>, { size: 13 })}
  </span>
  {tab.label}
@@ -946,6 +947,7 @@ export function NasDetailModal({ nas, onClose }: NasDetailModalProps) {
    snmpReason={snmpReason}
    refreshMode={refreshMode}
    trafficIntelligence={trafficIntelligence}
+   nasList={nasList}
   />
  </TabPanel>
 

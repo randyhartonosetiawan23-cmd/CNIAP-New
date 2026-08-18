@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import os
 import ssl
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
@@ -123,7 +124,13 @@ if settings.POSTGRES_SSL_MODE != "disable":
     # asyncpg does NOT accept 'ssl_ca', 'ssl_cert', etc. as direct kwargs.
     # It requires an ssl.SSLContext object passed purely as 'ssl'.
 
-    if settings.DB_SSL_ROOT_CERT:
+    has_valid_ca = (
+        bool(settings.DB_SSL_ROOT_CERT)
+        and os.path.exists(settings.DB_SSL_ROOT_CERT)
+        and os.path.getsize(settings.DB_SSL_ROOT_CERT) > 0
+    )
+
+    if has_valid_ca:
         # Custom CA Trust (e.g. self-signed)
         ssl_context = ssl.create_default_context(
             purpose=ssl.Purpose.SERVER_AUTH,

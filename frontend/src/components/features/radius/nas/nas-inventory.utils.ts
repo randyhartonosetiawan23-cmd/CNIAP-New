@@ -115,44 +115,81 @@ function getFreshnessTimestamp(nas: NasRow): string | null {
  );
 }
 
+export function getNasCapabilities(nas: NasRow): ('icmp' | 'snmp' | 'flow' | 'radius')[] {
+  const extra = extractExtraData(nas);
+  if (Array.isArray(extra.capabilities) && extra.capabilities.length > 0) {
+    return extra.capabilities as ('icmp' | 'snmp' | 'flow' | 'radius')[];
+  }
+  const role = getNasDeviceRole(nas);
+  if (role === 'access_point') {
+    return ['icmp'];
+  }
+  return ['icmp', 'snmp', 'flow', 'radius'];
+}
+
+export function getNasDeviceRole(nas: NasRow): 'core_nas' | 'access_point' | 'switch' {
+  const extra = extractExtraData(nas);
+  if (typeof extra.device_role === 'string' && ['core_nas', 'access_point', 'switch'].includes(extra.device_role)) {
+    return extra.device_role as 'core_nas' | 'access_point' | 'switch';
+  }
+  return 'core_nas';
+}
+
+export function getNasParentId(nas: NasRow): number | null {
+  const extra = extractExtraData(nas);
+  if (typeof extra.parent_nas_id === 'number') return extra.parent_nas_id;
+  if (typeof extra.parent_nas_id === 'string') {
+    const parsed = parseInt(extra.parent_nas_id, 10);
+    if (!isNaN(parsed)) return parsed;
+  }
+  return null;
+}
+
 export function deriveStandardStatus(nas: NasRow): NasInventoryStatus {
- if (!nas.is_enabled) return 'unmanaged';
+  if (!nas.is_enabled) return 'unmanaged';
 
- const icmpState = getChannelState(nas, 'icmp');
- const snmpState = getChannelState(nas, 'snmp');
- if (icmpState === 'inactive' || (!nas.is_online && icmpState !== 'stale')) return 'offline';
+  const capabilities = getNasCapabilities(nas);
+  const icmpState = getChannelState(nas, 'icmp');
+  const snmpState = getChannelState(nas, 'snmp');
 
- const latency = typeof nas.latency_ms === 'number' ? nas.latency_ms : null;
- const cpu = typeof nas.cpu_percent === 'number' ? nas.cpu_percent : null;
- const mem = typeof nas.memory_percent === 'number' ? nas.memory_percent : null;
- const temp = typeof nas.cpu_temperature === 'number' ? nas.cpu_temperature : null;
+  // If ICMP is monitored and offline, the device is offline
+  if (capabilities.includes('icmp')) {
+    if (icmpState === 'inactive' || (!nas.is_online && icmpState !== 'stale')) return 'offline';
+  }
 
- if (
- (latency !== null && latency > 250) ||
- (cpu !== null && cpu > 95) ||
- (mem !== null && mem > 98) ||
- (temp !== null && temp > 85)
- ) {
- return 'critical';
- }
+  const latency = typeof nas.latency_ms === 'number' ? nas.latency_ms : null;
+  const cpu = typeof nas.cpu_percent === 'number' ? nas.cpu_percent : null;
+  const mem = typeof nas.memory_percent === 'number' ? nas.memory_percent : null;
+  const temp = typeof nas.cpu_temperature === 'number' ? nas.cpu_temperature : null;
 
- if (
- icmpState === 'stale' ||
- snmpState === 'stale' ||
- (latency !== null && latency > 100) ||
- (cpu !== null && cpu > 85) ||
- (mem !== null && mem > 90) ||
- (temp !== null && temp > 70)
- ) {
- return 'warning';
- }
+  if (
+    (latency !== null && latency > 250) ||
+    (capabilities.includes('snmp') && cpu !== null && cpu > 95) ||
+    (capabilities.includes('snmp') && mem !== null && mem > 98) ||
+    (temp !== null && temp > 85)
+  ) {
+    return 'critical';
+  }
 
- return 'operational';
+  const isSnmpFailing = snmpState ? (snmpState === 'stale' || snmpState === 'inactive' || snmpState === 'unknown') : !nas.is_snmp_active;
+
+  if (
+    (capabilities.includes('icmp') && icmpState === 'stale') ||
+    (capabilities.includes('snmp') && isSnmpFailing) ||
+    (latency !== null && latency > 100) ||
+    (capabilities.includes('snmp') && cpu !== null && cpu > 85) ||
+    (capabilities.includes('snmp') && mem !== null && mem > 90) ||
+    (temp !== null && temp > 70)
+  ) {
+    return 'warning';
+  }
+
+  return 'operational';
 }
 
 export function formatLatency(ms: number | null | undefined): string {
- if (ms === null || ms === undefined) return '---';
- return `${ms.toFixed(2)} ms`;
+  if (ms === null || ms === undefined) return '---';
+  return `${ms.toFixed(2)} ms`;
 }
 
 /**

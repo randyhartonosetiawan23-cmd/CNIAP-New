@@ -209,21 +209,19 @@ class Cache:
         value: Any,
         ttl: int | None = 300,
         db_index: int | None = None,
+        ex: int | None = None,
     ) -> None:
         """[PERF] Set value in cache with JSON serialization.
         Supports routing to specific Redis DB for engine sync.
+        Accepts ttl or ex parameter for expiration seconds.
         """
         target_redis = await self._get_target_redis(db_index)
         if not target_redis:
             return
         try:
             val_str = json.dumps(value, default=str)
-            # [2026-06-05] Codex
-            # CHANGE  : Allow selected Redis keys to be written without an expiry.
-            # REASON  : NAS reverse lookup keys are canonical runtime indexes, not short-lived response cache entries.
-            # IMPACT  : Existing cache callers keep the 300s default TTL; callers can pass ttl=None for persistent lookup indexes.
-            # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
-            set_kwargs = {"ex": ttl} if ttl is not None else {}
+            effective_ttl = ex if ex is not None else ttl
+            set_kwargs = {"ex": effective_ttl} if effective_ttl is not None else {}
             await target_redis.set(key, val_str, **set_kwargs)
         except (RedisError, TypeError) as e:
             logger.exception("cache.set.failed", key=key, db=db_index, error=str(e))

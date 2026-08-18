@@ -186,23 +186,29 @@ def run_alembic_upgrade() -> None:
     in-process can OOM-kill the container (exit 137).
     """
     logger.info("🚀 Running 'alembic upgrade head'…")
-    result = subprocess.run(
-        ["alembic", "upgrade", "head"],
-        capture_output=True,
-        text=True,
-    )
-    if result.stdout:
-        logger.info("📋 alembic stdout: %s", result.stdout.strip())
-    if result.stderr:
-        logger.info("📋 alembic stderr: %s", result.stderr.strip())
-
-    if result.returncode == 0:
-        logger.info("✅ Alembic upgrade completed.")
-    else:
-        logger.warning(
-            "⚠️  alembic upgrade returned code %d. Continuing.",
-            result.returncode,
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
+        if result.stdout:
+            logger.info("📋 alembic stdout: %s", result.stdout.strip())
+        if result.stderr:
+            logger.info("📋 alembic stderr: %s", result.stderr.strip())
+
+        if result.returncode == 0:
+            logger.info("✅ Alembic upgrade completed.")
+        else:
+            logger.warning(
+                "⚠️  alembic upgrade returned code %d. Continuing.",
+                result.returncode,
+            )
+    except subprocess.TimeoutExpired:
+        logger.warning("⚠️  alembic upgrade timed out after 60s. Continuing.")
+    except Exception as exc:
+        logger.warning("⚠️  alembic upgrade error: %s. Continuing.", exc)
 
 
 async def _table_exists(conn: Any, table_name: str) -> bool:
@@ -230,8 +236,6 @@ async def _is_hypertable(conn: Any, table_name: str) -> bool:
     return bool(res.scalar())
 
 
-
-
 async def _repair_alembic_version() -> None:
     """Remove stale rows from alembic_version to avoid multi-head upgrade errors."""
     async with engine.connect() as conn:
@@ -240,13 +244,17 @@ async def _repair_alembic_version() -> None:
     if len(versions) <= 1:
         return
     logger.warning(
-        "\u26a0\ufe0f  alembic_version has %d rows \u2014 checking for stale entries\u2026",
+        "⚠️  alembic_version has %d rows — checking for stale entries…",
         len(versions),
     )
-    result = subprocess.run(["alembic", "heads"], capture_output=True, text=True)
-    heads = [line.split()[0] for line in result.stdout.strip().split("\n") if line.strip()]
-    logger.info("\U0001f4cb Alembic heads: %s", heads)
-    stale = [v for v in versions if v not in heads]
+    try:
+        result = subprocess.run([sys.executable, "-m", "alembic", "heads"], capture_output=True, text=True, timeout=20)
+        heads = [line.split()[0] for line in result.stdout.strip().split("\n") if line.strip()]
+        logger.info("📋 Alembic heads: %s", heads)
+        stale = [v for v in versions if v not in heads]
+    except Exception as exc:
+        logger.warning("⚠️  Failed to check alembic heads: %s", exc)
+        stale = []
     if stale:
         logger.warning("\U0001f5d1\ufe0f  Deleting stale alembic_version entries: %s", stale)
         for v in stale:
@@ -407,25 +415,15 @@ async def main() -> None:
     # ── 5. Hypertables ────────────────────────────────────────────────────────
     await ensure_hypertables()
 
-    # ── 6. Advisory-locked final upgrade (idempotent catch-all)
-    logger.info("🔒 Acquiring pg_advisory_lock(1000)…")
-    async with session_scope() as session:
-        await session.execute(text("SELECT pg_advisory_lock(1000)"))
-
+    # ── 6. TimescaleDB Optimizations
     try:
-        logger.info("📦 Running final Alembic upgrade (idempotent)…")
-        run_alembic_upgrade()
-
         from app.db.timescale import ensure_optimization  # noqa: PLC0415
 
         logger.info("🔧 Enforcing TimescaleDB optimizations…")
         async with session_scope() as session:
             await ensure_optimization(session)
-
-    finally:
-        logger.info("🔓 Releasing pg_advisory_lock(1000)…")
-        async with session_scope() as session:
-            await session.execute(text("SELECT pg_advisory_unlock(1000)"))
+    except Exception as exc:
+        logger.warning("⚠️  TimescaleDB optimization skipped: %s", exc)
 
     logger.info("✅ Database migration & optimization complete!")
 

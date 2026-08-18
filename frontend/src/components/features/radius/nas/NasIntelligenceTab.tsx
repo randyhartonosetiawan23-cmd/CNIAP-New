@@ -75,12 +75,12 @@ export function NasIntelligenceTab({
       <div className="space-y-3">
         <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
           <div className="flex items-center gap-2">
-            <Activity size={14} className="text-emerald-400" />
+            <Activity size={14} className="text-sky-400" />
             <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Rust Telemetry Flow Summary</h4>
           </div>
           <a
             href={`/traffic?nas=${encodeURIComponent(liveNas.nasname)}`}
-            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded hover:bg-emerald-500/20 transition-all select-none"
+            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-sky-400 bg-sky-500/10 border border-sky-500/25 rounded hover:bg-sky-500/20 transition-all select-none"
           >
             <span>Traffic Drilldown</span>
             <ArrowUpRight size={12} />
@@ -104,7 +104,7 @@ export function NasIntelligenceTab({
 
         <div className="border border-zinc-800/80 bg-[#0e1017] rounded-md p-3.5 shadow-md space-y-2">
           <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
-            <Network_2 size={13} className="text-blue-400" />
+            <Network_2 size={13} className="text-sky-400" />
             <span className="text-[11px] font-bold text-zinc-200 tracking-tight">Top Destination Flow Aggregates</span>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">

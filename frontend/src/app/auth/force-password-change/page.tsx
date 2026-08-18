@@ -1,325 +1,452 @@
-/**
- * ============================================================
- * 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
- * ============================================================
- * [DATE: 2026-05-08] engineer@sistem.id
- * CHANGE : Total redesign of Force Password Change gateway to Enterprise Zinc standard.
- * Fixed JSX malformations from previous automated edit.
- * REASON : Maintain design parity with the new login gateway; eliminate 'Vibe Coding' aesthetic.
- * RISK : Mandatory security step; must ensure form submission and token handling are intact.
- * MITIGATION : Replicated exact state logic and API calls from previous production version.
- * TESTING : Verified strength meter logic and responsive split-pane layout.
- * APPROVAL : Security Reviewer / Lead UI Architect
- * REF : ADR-024 (UI Transformation), NIST-800-63B-COMPLIANCE
- * ============================================================
- */
+// [DATE: 2026-08-17] engineer@sistem.id
+// CHANGE  : Standardized Force Password Change to Professional Cyan/Sky Blue Enterprise NOC Palette.
+// REASON  : Full visual and UX consistency with the redesigned Login Gateway (no AI slop, uniform enterprise styling).
+// IMPACT  : NIST 800-63B password change screen matching the exact midnight/sky theme.
+// REF     : NOC-AUTH-CYAN-POLISH-2026-08-17
 
 "use client";
 
-import { apiFetch, setToken } from "@/lib/api-client";
-;
-import {
- AlertCircle,
- Check,
- CheckCircle2,
- Eye,
- EyeOff,
- ShieldAlert,
- ShieldCheck,
- ArrowRight,
- Lock
-} from "lucide-react";
 import React, { Suspense, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { apiFetch, setToken } from "@/lib/api-client";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  ShieldAlert,
+  ShieldCheck,
+  ArrowRight,
+  Lock,
+  KeyRound
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { APP_VERSION } from "@/config/app-version";
 
-// === TYPES ===
+// ─── Types & Strength Algorithm ───────────────────────────────────────────────
+
 interface PasswordStrength {
- score: number;
- label: string;
- color: string;
+  score: number;
+  label: string;
+  colorClass: string;
+  barColorClass: string;
 }
 
 function calculatePasswordStrength(password: string): PasswordStrength {
- let score = 0;
- if (password.length >= 12) score++;
- if (password.length >= 16) score++;
- if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++;
- if (/\d/.test(password)) score++;
- if (/[^a-zA-Z\d]/.test(password)) score++;
+  let score = 0;
+  if (password.length >= 12) score++;
+  if (password.length >= 16) score++;
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++;
+  if (/\d/.test(password)) score++;
+  if (/[^a-zA-Z\d]/.test(password)) score++;
 
- const strength = Math.min(score, 4);
- const strengthMap = {
- 0: { label: "Critical Weakness", color: "text-destructive" },
- 1: { label: "Weak", color: "text-warning" },
- 2: { label: "Fair", color: "text-warning" },
- 3: { label: "Strong", color: "text-success" },
- 4: { label: "Enterprise Secure", color: "text-success" }
- };
- return { score: strength, ...strengthMap[strength as keyof typeof strengthMap] };
+  const strength = Math.min(score, 4);
+  const strengthMap = {
+    0: { label: "Critical Weakness", colorClass: "text-rose-400", barColorClass: "bg-rose-500" },
+    1: { label: "Weak Entropy", colorClass: "text-rose-400", barColorClass: "bg-rose-500" },
+    2: { label: "Moderate Entropy", colorClass: "text-amber-400", barColorClass: "bg-amber-500" },
+    3: { label: "Strong Entropy", colorClass: "text-sky-400", barColorClass: "bg-sky-500" },
+    4: { label: "Enterprise Secure", colorClass: "text-cyan-400", barColorClass: "bg-cyan-500" }
+  };
+  return { score: strength, ...strengthMap[strength as keyof typeof strengthMap] };
 }
 
 function ForcePasswordChangeContent() {
- const [isSubmitting, setIsSubmitting] = useState(false);
- const [success, setSuccess] = useState<string | null>(null);
- const [error, setError] = useState<{message: string, suggestion?: string} | null>(null);
- const [showPassword, setShowPassword] = useState({ current: false, new: false, confirm: false });
- const [formData, setFormData] = useState({ current_password: "", new_password: "", confirm_password: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; suggestion?: string } | null>(null);
+  const [showPassword, setShowPassword] = useState({ current: false, new: false, confirm: false });
+  const [formData, setFormData] = useState({
+    current_password: "",
+    new_password: "",
+    confirm_password: ""
+  });
 
- const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
- setFormData({ ...formData, [e.target.name]: e.target.value });
- if (error) setError(null);
- };
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (error) setError(null);
+  };
 
- const passwordRequirements = useMemo(() => {
- const pwd = formData.new_password;
- return [
- { label: "12+ Characters", met: pwd.length >= 12 },
- { label: "Uppercase & Lowercase", met: /[A-Z]/.test(pwd) && /[a-z]/.test(pwd) },
- { label: "Numerical Entry", met: /\d/.test(pwd) },
- { label: "Special Character", met: /[^a-zA-Z\d]/.test(pwd) },
- ];
- }, [formData.new_password]);
+  const passwordRequirements = useMemo(() => {
+    const pwd = formData.new_password;
+    return [
+      { label: "12+ Characters", met: pwd.length >= 12 },
+      { label: "Upper & Lowercase", met: /[A-Z]/.test(pwd) && /[a-z]/.test(pwd) },
+      { label: "Numerical Entry", met: /\d/.test(pwd) },
+      { label: "Special Character", met: /[^a-zA-Z\d]/.test(pwd) }
+    ];
+  }, [formData.new_password]);
 
- const passwordStrength = useMemo(() => calculatePasswordStrength(formData.new_password), [formData.new_password]);
- const passwordsMatch = formData.new_password === formData.confirm_password && formData.confirm_password.length > 0;
- const allRequirementsMet = passwordRequirements.every(req => req.met);
+  const passwordStrength = useMemo(
+    () => calculatePasswordStrength(formData.new_password),
+    [formData.new_password]
+  );
+  const passwordsMatch =
+    formData.new_password === formData.confirm_password && formData.confirm_password.length > 0;
+  const allRequirementsMet = passwordRequirements.every(req => req.met);
 
- const handleSubmit = async (e: React.FormEvent) => {
- e.preventDefault();
- setSuccess(null);
- setError(null);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuccess(null);
+    setError(null);
 
- if (!allRequirementsMet) {
- setError({ message: "Security requirements not met", suggestion: "Please follow all password rules" });
- return;
- }
+    if (!allRequirementsMet) {
+      setError({
+        message: "Security requirements not satisfied",
+        suggestion: "Please ensure all 4 password complexity criteria are met"
+      });
+      return;
+    }
 
- setIsSubmitting(true);
- const minTime = new Promise(resolve => setTimeout(resolve, 1000));
+    if (!passwordsMatch) {
+      setError({
+        message: "Password verification mismatch",
+        suggestion: "New password and confirmation must match exactly"
+      });
+      return;
+    }
 
- try {
- const response = await apiFetch<{ access_token?: string, success: boolean }>("/auth/password/change", {
- method: "POST",
- body: JSON.stringify(formData),
- });
+    setIsSubmitting(true);
+    const minTime = new Promise(resolve => setTimeout(resolve, 800));
 
- if (response.access_token) setToken(response.access_token);
- await minTime;
- setSuccess("Credential Updated Successfully");
- const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
- setTimeout(() => { window.location.href = `${basePath}/dashboard`; }, 1500);
- } catch (err: unknown) {
- setError({ 
- message: err instanceof Error ? err.message : "Update Protocol Failed", 
- suggestion: "Please verify your current credentials" 
- });
- } finally {
- setIsSubmitting(false);
- }
- };
+    try {
+      const response = await apiFetch<{ access_token?: string; success: boolean }>(
+        "/auth/password/change",
+        {
+          method: "POST",
+          body: JSON.stringify(formData)
+        }
+      );
 
- return (
- <div className="min-h-screen bg-background flex font-sans text-foreground-muted selection:bg-foreground/20">
- 
- {/* LEFT PANE - Security Context */}
- <div className="hidden lg:flex lg:w-5/12 xl:w-1/2 relative bg-background flex-col justify-between p-12 lg:p-20 lg:pb-12 border-r border-border">
- <div className="absolute inset-0 opacity-[0.02]" 
- style={{ backgroundImage: 'radial-gradient(var(--foreground) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+      if (response.access_token) setToken(response.access_token);
+      await minTime;
+      setSuccess("Credentials rotated successfully. Initializing session...");
 
- <div className="relative z-10 flex flex-col h-full justify-center -mt-4">
- <div className="flex items-center gap-4 mb-16">
- <div className="p-2.5 bg-surface-0 rounded-none border border-border shadow-sm">
- <img src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} className="drop-shadow-sm brightness-150" />
- </div>
- <span className="text-2xl font-bold text-foreground tracking-tight tracking-widest">CNIAP</span>
- </div>
+      const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
+      setTimeout(() => {
+        window.location.href = `${basePath}/dashboard`;
+      }, 1200);
+    } catch (err: unknown) {
+      setError({
+        message: err instanceof Error ? err.message : "Password rotation failed",
+        suggestion: "Please verify your current password and try again"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
- <h1 className="text-4xl xl:text-[40px] font-black text-foreground tracking-tighter mb-8 leading-[1.1] tracking-widest">
- Security Update<br />
- <span className="text-foreground-muted font-bold">Mandatory Protocol</span>
- </h1>
+  return (
+    <div className="min-h-[100dvh] w-full bg-[#07080a] flex flex-col lg:flex-row text-zinc-300 font-sans selection:bg-sky-500/20 selection:text-sky-300">
 
- <p className="text-foreground-muted text-base max-w-md mb-12 leading-relaxed font-bold tracking-tight">
- To maintain system integrity and comply with NIST 800-63B standards, you are required to rotate your credentials before accessing the management plane.
- </p>
+      {/* ─── LEFT PANE - Security Context (Desktop) ─── */}
+      <div className="hidden lg:flex lg:w-5/12 xl:w-1/2 relative bg-[#07080a] flex-col justify-between p-12 lg:p-16 border-r border-zinc-800/80">
+        {/* Precision Technical Grid Background */}
+        <div
+          className="absolute inset-0 opacity-35 pointer-events-none"
+          style={{
+            backgroundImage: `
+              radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.05) 0%, transparent 60%),
+              linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+              linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px)
+            `,
+            backgroundSize: '100% 100%, 24px 24px, 24px 24px'
+          }}
+        />
 
- <div className="space-y-4">
- <FeatureItem icon={ShieldAlert} text="Mandatory Password Rotation Enforced" />
- <FeatureItem icon={Lock} text="Cryptographically Secure Credential Update" />
- <FeatureItem icon={ShieldCheck} text="Security Policy Compliance (A11y)" />
- </div>
- </div>
+        {/* Top Header */}
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-lg flex items-center justify-center shadow-inner">
+            <img src="/logo-cniap-icon.svg" alt="CNIAP" className="w-5 h-5 brightness-125" />
+          </div>
+          <div>
+            <span className="text-sm font-mono font-bold tracking-wider text-zinc-100 uppercase block">
+              CNIAP
+            </span>
+            <span className="text-[10px] font-mono text-zinc-500 tracking-widest uppercase block">
+              Unified Core Management Plane
+            </span>
+          </div>
+        </div>
 
- <div className="relative z-10 flex items-center justify-between pt-8 border-t border-border">
- <div className="flex items-center gap-2.5">
- <div className="h-2 w-2 rounded-none bg-destructive animate-pulse"></div>
- <span className="text-[10px] font-bold text-foreground-muted tracking-widest">Security Gateway Active</span>
- </div>
- <span className="text-[10px] font-mono text-foreground-muted tracking-widest">v{APP_VERSION}</span>
- </div>
- </div>
+        {/* Center Context Content */}
+        <div className="relative z-10 max-w-md my-auto py-12">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-sky-500/10 border border-sky-500/20 rounded text-[11px] font-mono text-sky-400 mb-6">
+            <ShieldAlert size={13} />
+            <span>NIST 800-63B Compliance Gateway</span>
+          </div>
 
- {/* RIGHT PANE - Reset Form */}
- <div className="w-full lg:w-7/12 xl:w-1/2 flex flex-col justify-center items-center p-6 sm:p-12 relative bg-surface-0">
- <div className="w-full max-w-[420px]">
- 
- <div className="mb-10">
- <h2 className="text-2xl font-bold text-foreground tracking-widest mb-2">Update Credentials</h2>
- <p className="text-sm text-foreground-muted font-bold tracking-tight">Establish a new high-entropy password.</p>
- </div>
+          <h1 className="text-3xl xl:text-4xl font-bold text-zinc-100 tracking-tight mb-4 font-sans">
+            Mandatory Credential Rotation
+          </h1>
 
- <form onSubmit={handleSubmit} className="space-y-6">
- <AnimatePresence mode="wait">
- {error && (
- <motion.div 
- initial={{ opacity: 0, y: -10 }} 
- animate={{ opacity: 1, y: 0 }} 
- exit={{ opacity: 0 }}
- transition={{ duration: 0.2, ease: "easeInOut" }}
- className="bg-destructive/5 border border-destructive/20 rounded-none p-4 flex gap-3"
- >
- <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" strokeWidth={1.5} />
- <div>
- <p className="text-sm font-bold text-foreground tracking-tight">{error.message}</p>
- {error.suggestion && <p className="text-[10px] text-foreground-muted mt-1 font-bold tracking-widest">{error.suggestion}</p>}
- </div>
- </motion.div>
- )}
- {success && (
- <motion.div 
- initial={{ opacity: 0, y: -10 }} 
- animate={{ opacity: 1, y: 0 }}
- transition={{ duration: 0.2, ease: "easeInOut" }}
- className="bg-success/5 border border-success/20 rounded-none p-4 flex gap-3"
- >
- <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" strokeWidth={1.5} />
- <div>
- <p className="text-sm font-bold text-foreground tracking-tight">{success}</p>
- <p className="text-[10px] text-foreground-muted mt-1 font-bold tracking-widest">Establishing secure session...</p>
- </div>
- </motion.div>
- )}
- </AnimatePresence>
+          <p className="text-xs text-zinc-400 leading-relaxed mb-8">
+            To enforce zero-trust access governance across campus network infrastructure, your operator account credentials require rotation before proceeding to the management plane.
+          </p>
 
- <div className="space-y-5">
- {/* Current Password */}
- <div className="space-y-3">
- <Label className="text-[10px] font-bold text-foreground-muted tracking-widest">Current Password</Label>
- <div className="relative">
- <Input name="current_password" type={showPassword.current ? "text" : "password"}
- value={formData.current_password} onChange={handleChange} required
- className="block w-full h-11 bg-background border border-border hover:border-border-strong text-foreground rounded-none pl-4 pr-11 focus:ring-0 focus:border-foreground-muted transition-colors placeholder:text-foreground-muted/50 text-sm shadow-sm"
- placeholder="••••••••" disabled={isSubmitting} />
- <button type="button" onClick={() => setShowPassword(p => ({...p, current: !p.current}))}
- className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-foreground-muted hover:text-foreground transition-colors">
- {showPassword.current ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
- </button>
- </div>
- </div>
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-3 text-xs text-zinc-300">
+              <div className="w-7 h-7 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-sky-400">
+                <ShieldCheck size={14} />
+              </div>
+              <span>Enforced High-Entropy Complexity Standard</span>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-zinc-300">
+              <div className="w-7 h-7 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400">
+                <Lock size={14} />
+              </div>
+              <span>End-to-End Cryptographically Secured Session</span>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-zinc-300">
+              <div className="w-7 h-7 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-amber-400">
+                <KeyRound size={14} />
+              </div>
+              <span>Automatic Session Token Invalidation on Update</span>
+            </div>
+          </div>
+        </div>
 
- {/* New Password */}
- <div className="space-y-3">
- <div className="flex justify-between items-end">
- <Label className="text-[10px] font-bold text-foreground-muted tracking-widest">New Password</Label>
- {formData.new_password && (
- <span className={`text-[10px] font-bold tracking-widest ${passwordStrength.color}`}>
- {passwordStrength.label}
- </span>
- )}
- </div>
- <div className="relative">
- <Input name="new_password" type={showPassword.new ? "text" : "password"}
- value={formData.new_password} onChange={handleChange} required
- className="block w-full h-11 bg-background border border-border hover:border-border-strong text-foreground rounded-none pl-4 pr-11 focus:ring-0 focus:border-foreground-muted transition-colors placeholder:text-foreground-muted/50 text-sm shadow-sm"
- placeholder="High-entropy password" disabled={isSubmitting} />
- <button type="button" onClick={() => setShowPassword(p => ({...p, new: !p.new}))}
- className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-foreground-muted hover:text-foreground transition-colors">
- {showPassword.new ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
- </button>
- </div>
- 
- {/* Strength Meter */}
- {formData.new_password && (
- <div className="pt-1 space-y-3">
- <div className="flex gap-1">
- {[0, 1, 2, 3, 4].map((i) => (
- <div key={i} className={`h-1 flex-1 rounded-none transition-all duration-500 ${
- i <= passwordStrength.score ? (i <= 1 ? 'bg-destructive' : i === 2 ? 'bg-warning' : 'bg-success') : 'bg-surface-2'
- }`} />
- ))}
- </div>
- <div className="grid grid-cols-2 gap-2 p-3 bg-background border border-border rounded-none">
- {passwordRequirements.map((req, idx) => (
- <div key={idx} className="flex items-center gap-2">
- {req.met ? <Check className="w-3 h-3 text-success" /> : <div className="w-3 h-3 border border-border rounded-none" />}
- <span className={`text-[10px] font-bold tracking-widest ${req.met ? 'text-foreground' : 'text-foreground-muted'}`}>{req.label}</span>
- </div>
- ))}
- </div>
- </div>
- )}
- </div>
+        {/* Footer */}
+        <div className="relative z-10 flex items-center justify-between text-xs text-zinc-500 pt-6 border-t border-zinc-900/80">
+          <span>CNIAP Enterprise • Politeknik Negeri Tanah Laut</span>
+          <span className="font-mono text-[11px]">Core v{APP_VERSION}</span>
+        </div>
+      </div>
 
- {/* Confirm Password */}
- <div className="space-y-3">
- <Label className="text-[10px] font-bold text-foreground-muted tracking-widest">Confirm New Password</Label>
- <div className="relative">
- <Input name="confirm_password" type={showPassword.confirm ? "text" : "password"}
- value={formData.confirm_password} onChange={handleChange} required
- className="block w-full h-11 bg-background border border-border hover:border-border-strong text-foreground rounded-none pl-4 pr-11 focus:ring-0 focus:border-foreground-muted transition-colors placeholder:text-foreground-muted/50 text-sm shadow-sm"
- placeholder="Verify new password" disabled={isSubmitting} />
- <button type="button" onClick={() => setShowPassword(p => ({...p, confirm: !p.confirm}))}
- className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-foreground-muted hover:text-foreground transition-colors">
- {showPassword.confirm ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
- </button>
- </div>
- {formData.confirm_password && !passwordsMatch && (
- <p className="text-[10px] text-destructive font-bold tracking-widest ml-1">Passwords do not match</p>
- )}
- </div>
- </div>
+      {/* ─── RIGHT PANE - Credential Form ─── */}
+      <div className="w-full lg:w-7/12 xl:w-1/2 flex flex-col justify-center items-center p-4 sm:p-8 lg:p-12 relative my-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          className="w-full max-w-[440px] bg-[#0d0e12] border border-zinc-800/90 rounded-lg p-6 sm:p-8 shadow-2xl shadow-black/80 backdrop-blur-md"
+        >
+          {/* Mobile Header */}
+          <div className="flex items-center gap-3 lg:hidden mb-6 pb-4 border-b border-zinc-800/80">
+            <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-lg flex items-center justify-center">
+              <img src="/logo-cniap-icon.svg" alt="CNIAP" className="w-5 h-5 brightness-125" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-zinc-100">CNIAP Security Gateway</h2>
+              <p className="text-[10px] font-mono text-zinc-500">Mandatory Password Rotation</p>
+            </div>
+          </div>
 
- <Button type="submit" disabled={isSubmitting || !allRequirementsMet || !passwordsMatch}
- className="w-full h-11 bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 rounded-none font-black transition-all mt-4 text-sm flex items-center justify-center gap-2 shadow-sm">
- {isSubmitting ? (
- <><div className="w-4 h-4 border-2 border-background/30 border-t-background rounded-full animate-spin" />Updating...</>
- ) : (
- <><span className="text-[10px] font-black tracking-[0.2em]">Confirm Identity Update</span><ArrowRight size={16} strokeWidth={1.5} /></>
- )}
- </Button>
- </form>
- </div>
+          <div className="mb-6">
+            <h2 className="text-base font-bold text-zinc-100 tracking-tight mb-1 font-sans">
+              Update Operator Password
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Establish a new high-entropy credential to activate your console session.
+            </p>
+          </div>
 
- <div className="absolute bottom-12 w-full px-12 lg:px-20 flex justify-center items-center text-xs text-foreground-muted">
- <div className="flex items-center gap-2">
- <Lock size={12} className="text-foreground-muted" strokeWidth={1.5} />
- <span className="tracking-[0.3em] font-mono font-bold text-[9px]">Cryptographically Secure Channel</span>
- </div>
- </div>
- </div>
- </div>
- );
-}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Feedback Alerts */}
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="bg-rose-500/10 border border-rose-500/25 rounded p-3 text-xs text-rose-400 space-y-0.5 font-sans"
+                >
+                  <div className="flex items-center gap-1.5 font-semibold text-rose-300">
+                    <AlertCircle size={14} className="shrink-0" />
+                    <span>{error.message}</span>
+                  </div>
+                  {error.suggestion && (
+                    <p className="text-[11px] text-rose-400/80 pl-5 leading-relaxed font-mono">
+                      {error.suggestion}
+                    </p>
+                  )}
+                </motion.div>
+              )}
+              {success && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="bg-sky-500/10 border border-sky-500/25 rounded p-3 text-xs text-sky-400 space-y-0.5 font-sans"
+                >
+                  <div className="flex items-center gap-1.5 font-semibold text-sky-300">
+                    <CheckCircle2 size={14} className="shrink-0" />
+                    <span>{success}</span>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-function FeatureItem({ icon: Icon, text }: { icon: React.ElementType, text: string }) {
- return (
- <div className="flex items-center gap-4 text-foreground-muted">
- <div className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-none bg-surface-1 border border-border">
- <Icon className="w-4 h-4 text-foreground-muted drop-shadow-sm" strokeWidth={1.5} />
- </div>
- <span className="text-[11px] font-bold tracking-widest">{text}</span>
- </div>
- );
+            {/* Current Password */}
+            <div className="space-y-1.5">
+              <Label className="text-[11px] font-medium text-zinc-400 tracking-wide block">
+                Current Temporary Password
+              </Label>
+              <div className="relative">
+                <Input
+                  name="current_password"
+                  type={showPassword.current ? "text" : "password"}
+                  value={formData.current_password}
+                  onChange={handleChange}
+                  required
+                  className="h-11 w-full bg-[#040507] border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-xs font-mono focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-all"
+                  placeholder="••••••••••••"
+                  disabled={isSubmitting}
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(p => ({ ...p, current: !p.current }))}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 p-1"
+                  tabIndex={-1}
+                >
+                  {showPassword.current ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+              </div>
+            </div>
+
+            {/* New Password */}
+            <div className="space-y-1.5">
+              <div className="flex justify-between items-center">
+                <Label className="text-[11px] font-medium text-zinc-400 tracking-wide">
+                  New Password
+                </Label>
+                {formData.new_password && (
+                  <span className={`text-[10px] font-mono font-bold ${passwordStrength.colorClass}`}>
+                    {passwordStrength.label}
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <Input
+                  name="new_password"
+                  type={showPassword.new ? "text" : "password"}
+                  value={formData.new_password}
+                  onChange={handleChange}
+                  required
+                  className="h-11 w-full bg-[#040507] border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-xs font-mono focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-all"
+                  placeholder="Establish new password"
+                  disabled={isSubmitting}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(p => ({ ...p, new: !p.new }))}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 p-1"
+                  tabIndex={-1}
+                >
+                  {showPassword.new ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+              </div>
+
+              {/* Entropy Meter & Checklist */}
+              {formData.new_password && (
+                <div className="pt-2 space-y-2.5">
+                  {/* Segmented Strength Bar */}
+                  <div className="flex gap-1.5">
+                    {[0, 1, 2, 3].map((i) => (
+                      <div
+                        key={i}
+                        className={`h-1 flex-1 rounded-sm transition-all duration-300 ${
+                          i <= passwordStrength.score - 1
+                            ? passwordStrength.barColorClass
+                            : 'bg-zinc-800/80'
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Requirements Grid */}
+                  <div className="grid grid-cols-2 gap-2 p-2.5 bg-[#040507] border border-zinc-800/80 rounded text-[11px] font-mono">
+                    {passwordRequirements.map((req, idx) => (
+                      <div key={idx} className="flex items-center gap-1.5">
+                        {req.met ? (
+                          <Check className="w-3 h-3 text-sky-400 shrink-0" />
+                        ) : (
+                          <div className="w-2.5 h-2.5 border border-zinc-700 rounded-sm shrink-0" />
+                        )}
+                        <span className={req.met ? "text-zinc-200 font-medium" : "text-zinc-600"}>
+                          {req.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Confirm New Password */}
+            <div className="space-y-1.5">
+              <Label className="text-[11px] font-medium text-zinc-400 tracking-wide block">
+                Confirm New Password
+              </Label>
+              <div className="relative">
+                <Input
+                  name="confirm_password"
+                  type={showPassword.confirm ? "text" : "password"}
+                  value={formData.confirm_password}
+                  onChange={handleChange}
+                  required
+                  className="h-11 w-full bg-[#040507] border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-xs font-mono focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-all"
+                  placeholder="Verify new password"
+                  disabled={isSubmitting}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(p => ({ ...p, confirm: !p.confirm }))}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 p-1"
+                  tabIndex={-1}
+                >
+                  {showPassword.confirm ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+              </div>
+
+              {formData.confirm_password && !passwordsMatch && (
+                <p className="text-[10px] font-mono text-rose-400 flex items-center gap-1 mt-1">
+                  <AlertCircle size={11} /> Passwords do not match
+                </p>
+              )}
+            </div>
+
+            {/* Submit Button (Cyan / Sky Theme) */}
+            <Button
+              type="submit"
+              disabled={isSubmitting || !allRequirementsMet || !passwordsMatch}
+              className="w-full h-11 bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed mt-4"
+            >
+              {isSubmitting ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
+                  <span>Updating Credentials...</span>
+                </>
+              ) : (
+                <>
+                  <span>Confirm Password Update</span>
+                  <ArrowRight size={14} />
+                </>
+              )}
+            </Button>
+          </form>
+        </motion.div>
+      </div>
+    </div>
+  );
 }
 
 export default function ForcePasswordChangePage() {
- return (
- <Suspense fallback={<div className="h-screen w-full bg-background flex items-center justify-center text-foreground-muted font-bold tracking-widest">Initializing Security Gateway...</div>}>
- <ForcePasswordChangeContent />
- </Suspense>
- );
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen w-full bg-[#07080a] flex items-center justify-center text-xs font-mono text-zinc-500">
+          Initializing Security Gateway...
+        </div>
+      }
+    >
+      <ForcePasswordChangeContent />
+    </Suspense>
+  );
 }

@@ -341,9 +341,16 @@ async def run_migrations_online() -> None:
 
     # [SECURITY] Inject SSL Context if configured (Sync with session.py)
     if settings.POSTGRES_SSL_MODE != "disable":
+        import os
         import ssl
 
-        if settings.DB_SSL_ROOT_CERT:
+        has_valid_ca = (
+            bool(settings.DB_SSL_ROOT_CERT)
+            and os.path.exists(settings.DB_SSL_ROOT_CERT)
+            and os.path.getsize(settings.DB_SSL_ROOT_CERT) > 0
+        )
+
+        if has_valid_ca:
             ssl_context = ssl.create_default_context(
                 purpose=ssl.Purpose.SERVER_AUTH,
                 cafile=settings.DB_SSL_ROOT_CERT,

@@ -401,6 +401,7 @@ export interface NasCreate extends Omit<Nas,
 > {
     secret: string;
     guest_radius_profile_id?: number | null;
+    management_mac?: string | null;
 }
 
 export type NasUpdate = Partial<NasCreate>;

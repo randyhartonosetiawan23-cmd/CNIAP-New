@@ -1,565 +1,743 @@
-/**
- * ============================================================
- * 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
- * ============================================================
- * [DATE: 2026-04-30]
- * CHANGE : Full polish pass on Authentication Gateway.
- * Refined spacing, visual hierarchy, FeatureItem treatment,
- * form section proportions, and modal layout.
- * REASON : Achieve production-grade Enterprise UI fidelity. Eliminate
- * remaining visual inconsistencies identified in UX review.
- * RISK : Low — purely visual/layout changes, no logic touched.
- * MITIGATION : Verified locally. All form logic and auth flow unchanged.
- * TESTING : Verified layout, spacing, and responsive behavior.
- * APPROVAL : Security Reviewer / Lead Frontend Architect
- * REF : ADR-024 (UI Transformation), CNIAP-UIX-2026-REDESIGN
- * ============================================================
- */
+// [DATE: 2026-08-17] engineer@sistem.id
+// CHANGE  : Finalized 3-Column Unified Footer Bar and consolidated sub-card links into the footer.
+// REASON  : Professional visual balance, unified navigation, and elimination of fragmented link bars.
+// IMPACT  : Clean, authoritative, 3-column NOC bottom footer with institutional branding, modal triggers, and security notice.
+// REF     : NOC-FOOTER-POLISH-2026-08-17
 
 "use client";
 
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import {
- Eye,
- EyeOff,
- AlertCircle,
- UserCog,
- Server
+  Eye,
+  EyeOff,
+  AlertCircle,
+  Server,
+  ShieldCheck,
+  HelpCircle,
+  ArrowRight,
+  Check,
+  X,
+  ExternalLink,
+  Mail,
+  Phone,
+  FileText,
+  KeyRound,
+  ArrowLeft
 } from "lucide-react";
-import React, { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
 import { APP_VERSION } from "@/config/app-version";
-;
 
-// === TYPES ===
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+type AuthTab = 'credentials' | 'sso';
 type ErrorType = 'auth' | 'network' | 'validation' | 'rate_limit' | 'server';
-interface LoginError { type: ErrorType; message: string; suggestion?: string; }
 
-interface TelemetryData {
- active_assets: number;
- core_uplink: string;
- geo_routing: string;
- threat_defense: string;
- latency?: number;
+interface LoginError {
+  type: ErrorType;
+  message: string;
+  suggestion?: string;
 }
 
 export default function LoginPage() {
- const { login, submitMfaCode, mfaChallenge, user, loading } = useAuth();
+  const { login, submitMfaCode, cancelMfa, mfaChallenge, user, loading } = useAuth();
 
- // Form State
- const [identifier, setIdentifier] = useState("");
- const [password, setPassword] = useState("");
- const [otpValues, setOtpValues] = useState<string[]>(Array(6).fill(""));
- const [showPassword, setShowPassword] = useState(false);
- const [isSubmitting, setIsSubmitting] = useState(false);
- const [error, setError] = useState<LoginError | null>(null);
- const [loginAttempts, setLoginAttempts] = useState(0);
- const [capsLockOn, setCapsLockOn] = useState(false);
- const [showForgotModal, setShowForgotModal] = useState(false);
- const [infoModal, setInfoModal] = useState<{ open: boolean; type: 'legal' | 'privacy' | 'support' }>({ open: false, type: 'legal' });
- const [termsContent, setTermsContent] = useState<string>("");
- const [telemetry, setTelemetry] = useState<TelemetryData>({
- active_assets: 0,
- core_uplink: "0 Gbps",
- geo_routing: "Enabled",
- threat_defense: "Active",
- latency: 0
- });
- const [apiStatus, setApiStatus] = useState<'ONLINE' | 'DEGRADED' | 'OFFLINE'>('ONLINE');
+  // Active Tab
+  const [activeTab, setActiveTab] = useState<AuthTab>('credentials');
 
- // [2026-05-01] engineer@sistem.id
- // CHANGE : Derive active step from local state and MFA challenge presence.
- // REASON : Avoid cascading renders from setState in useEffect.
- const step = useMemo(() => {
- if (mfaChallenge) return 'mfa';
- return 'login';
- }, [mfaChallenge]);
+  // Form States
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [otpValues, setOtpValues] = useState<string[]>(Array(6).fill(""));
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<LoginError | null>(null);
+  const [loginAttempts, setLoginAttempts] = useState(0);
+  const [capsLockOn, setCapsLockOn] = useState(false);
 
- useEffect(() => {
- const handleKeyDown = (e: KeyboardEvent) => {
- if (e.getModifierState) setCapsLockOn(e.getModifierState('CapsLock'));
- };
- window.addEventListener('keydown', handleKeyDown);
- return () => window.removeEventListener('keydown', handleKeyDown);
- }, []);
+  // Modals
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [infoModal, setInfoModal] = useState<{ open: boolean; type: 'legal' | 'privacy' | 'support' }>({
+    open: false,
+    type: 'legal'
+  });
+  const [termsContent, setTermsContent] = useState<string>("");
 
- // [2026-05-18] engineer@sistem.id
- // CHANGE : Prepended basePath to public fetch endpoints and added data envelope unwrapping.
- // REASON : Prevent 404 Offline errors on public portal when basePath config is /cniap, and correctly parse wrapped API responses.
- // IMPACT : login telemetry and terms fetch reliability
- // REF : none
- useEffect(() => {
- const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
- const fetchTelemetry = async () => {
- const start = performance.now();
- try {
- const res = await fetch(`${basePath}/api/v1/public/telemetry`);
- if (!res.ok) throw new Error("API Offline");
- const resJson = await res.json();
- const telemetryData = resJson && typeof resJson === 'object' && 'data' in resJson ? resJson.data : resJson;
- setTelemetry({ ...telemetryData, latency: Math.round(performance.now() - start) });
- setApiStatus('ONLINE');
- } catch (err) {
- setApiStatus('OFFLINE');
- console.error("Telemetry fetch failed:", err);
- }
- };
+  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
- const fetchTerms = async () => {
- try {
- const res = await fetch(`${basePath}/api/public/portal/terms`);
- if (res.ok) {
- const resJson = await res.json();
- const termsData = resJson && typeof resJson === 'object' && 'data' in resJson ? resJson.data : resJson;
- setTermsContent(termsData.content);
- }
- } catch (err) {
- console.error("Terms fetch failed:", err);
- }
- };
+  // Step Resolution
+  const isMfaStep = useMemo(() => Boolean(mfaChallenge), [mfaChallenge]);
 
- fetchTelemetry();
- fetchTerms();
- const interval = setInterval(fetchTelemetry, 30000); // Update every 30s
- return () => clearInterval(interval);
- }, []);
+  // CapsLock Listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.getModifierState) setCapsLockOn(e.getModifierState('CapsLock'));
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
- // Close modal on Escape key
- useEffect(() => {
- const handleEsc = (e: KeyboardEvent) => {
- if (e.key === 'Escape') {
- setShowForgotModal(false);
- setInfoModal(prev => ({ ...prev, open: false }));
- }
- };
- window.addEventListener('keydown', handleEsc);
- return () => window.removeEventListener('keydown', handleEsc);
- }, []);
+  // Fetch Terms on Mount
+  useEffect(() => {
+    const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
+    const fetchTerms = async () => {
+      try {
+        const res = await fetch(`${basePath}/api/v1/public/terms`);
+        if (res.ok) {
+          const resJson = await res.json();
+          const termsData = resJson && typeof resJson === 'object' && 'data' in resJson ? resJson.data : resJson;
+          if (termsData?.content) setTermsContent(termsData.content);
+        }
+      } catch {
+        // Fallback handled in render
+      }
+    };
+    fetchTerms();
+  }, []);
 
+  // Modal Escape Listener
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowForgotModal(false);
+        setInfoModal(prev => ({ ...prev, open: false }));
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, []);
 
- const handleLoginAction = async (e: React.FormEvent) => {
- e.preventDefault();
- setError(null);
- 
- if (!identifier) {
- setError({ type: 'validation', message: "Identifier is required" });
- return;
- }
+  // Auto-focus first OTP input on MFA step enter
+  useEffect(() => {
+    if (isMfaStep) {
+      const timer = setTimeout(() => {
+        otpInputRefs.current[0]?.focus();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isMfaStep]);
 
- // Home Realm Discovery (HRD) Logic
- const institutionalDomains = ['politala.ac.id', 'campus.id', 'mitra.link'];
- const domain = identifier.split('@')[1];
+  // Submit Handler
+  const handleLoginAction = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
 
- if (domain && institutionalDomains.includes(domain.toLowerCase())) {
- // Kinetic Redirect to SSO
- const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
- window.location.assign(`${basePath}/api/v1/auth/saml/login`);
- return;
- }
+    if (!identifier.trim()) {
+      setError({ type: 'validation', message: "Username or email is required" });
+      return;
+    }
 
- // Proceed to Local Admin login
- await handleSubmit(e);
- };
+    if (!password) {
+      setError({ type: 'validation', message: "Password is required" });
+      return;
+    }
 
- const handleSubmit = async (e: React.FormEvent) => {
- e.preventDefault();
- setError(null);
- setIsSubmitting(true);
+    // Home Realm Discovery (HRD) Logic
+    const institutionalDomains = ['politala.ac.id', 'campus.id', 'mitra.link'];
+    const domain = identifier.split('@')[1];
 
- const minTime = new Promise(resolve => setTimeout(resolve, 800));
+    if (domain && institutionalDomains.includes(domain.toLowerCase())) {
+      setIsSubmitting(true);
+      const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
+      window.location.assign(`${basePath}/api/v1/auth/saml/login`);
+      return;
+    }
 
- try {
- if (step === 'mfa') {
- if (otpValues.some((v: string) => !v)) throw new Error("Complete verification code");
- await Promise.all([submitMfaCode(otpValues.join('')), minTime]);
- } else {
- if (!identifier || !password) throw new Error("Credentials required");
- await Promise.all([login(identifier, password), minTime]);
- }
- } catch (err: unknown) {
- const newAttempts = loginAttempts + 1;
- setLoginAttempts(newAttempts);
- 
- const errorMessage = err instanceof Error ? err.message : 'Authentication Failed';
- setError({
- type: 'auth',
- message: errorMessage,
- suggestion: newAttempts >= 3 
- ? `Final attempt before temporary account lockout.` 
- : `Identity verification failed. ${5 - newAttempts} attempts remaining.`
- });
- } finally {
- setIsSubmitting(false);
- }
- };
+    await executeLogin();
+  };
 
- if (user && !loading) return null;
+  const executeLogin = async () => {
+    setError(null);
+    setIsSubmitting(true);
+    const minTime = new Promise(resolve => setTimeout(resolve, 500));
 
- return (
- <div className="min-h-screen bg-background flex items-center justify-center font-sans text-foreground-muted selection:bg-foreground/20 relative overflow-hidden">
- 
- {/* Pure Solid NOC Background */}
- <div className="absolute inset-0 opacity-[0.02] pointer-events-none"
- style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '64px 64px' }} />
+    try {
+      if (isMfaStep) {
+        if (otpValues.some((v: string) => !v)) {
+          throw new Error("Please enter all 6 digits of the authenticator code");
+        }
+        await Promise.all([submitMfaCode(otpValues.join('')), minTime]);
+      } else {
+        await Promise.all([login(identifier, password), minTime]);
+      }
+    } catch (err: unknown) {
+      const newAttempts = loginAttempts + 1;
+      setLoginAttempts(newAttempts);
 
- {/* ─── CENTERED CONSOLE — Authentication Module ─── */}
- <motion.div 
- initial={{ opacity: 0, y: 12 }}
- animate={{ opacity: 1, y: 0 }}
- transition={{ duration: 0.4, ease: "easeOut" }}
- className="w-full max-w-[400px] z-10 px-6"
- >
- <div className="flex flex-col items-center mb-10">
- <div className="flex items-center justify-center w-14 h-14 bg-surface-0 border border-border shadow-lg mb-5 rounded-none">
- <img src="/logo-cniap-icon.svg" alt="CNIAP" width={32} height={32} />
- </div>
- <h1 className="text-3xl font-black text-foreground tracking-tighter leading-none mb-2.5">CNIAP</h1>
- <p className="text-[10px] font-bold text-foreground-muted tracking-[0.25em] opacity-80">Unified Core Management Plane</p>
- </div>
+      const errorMessage = err instanceof Error ? err.message : 'Authentication failed';
+      setError({
+        type: 'auth',
+        message: errorMessage,
+        suggestion: newAttempts >= 3
+          ? "Repeated failed attempts may trigger temporary IP throttling."
+          : `Invalid credentials. ${Math.max(0, 5 - newAttempts)} attempts remaining.`
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
- <div className="bg-surface-0 border border-border rounded-none p-8 shadow-[0_10px_14px_-10px_rgba(0,0,0,0.8)] relative overflow-hidden">
- {/* [2026-05-04] Antigravity — CHANGE: Removed top-edge glow; REASON: No-Glow Policy / NOC consistency */}
+  // OTP Paste Handler
+  const handleOtpPaste = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
 
- {/* Form header */}
- <div className="mb-6">
- <h2 className="text-lg font-bold text-foreground tracking-tight tracking-widest">
- {step === 'mfa' ? "Verify identity" : "Authenticate to continue"}
- </h2>
- </div>
+    const newOtp = [...otpValues];
+    for (let i = 0; i < pasted.length; i++) {
+      newOtp[i] = pasted[i];
+    }
+    setOtpValues(newOtp);
 
- <AnimatePresence mode="wait">
- {step !== 'mfa' && (
- <motion.form
- key="login-form"
- initial={{ opacity: 0, x: 10 }}
- animate={{ opacity: 1, x: 0 }}
- exit={{ opacity: 0, x: -10 }}
- onSubmit={handleLoginAction}
- className="space-y-6"
- >
- <div>
- <Label htmlFor="identifier" className="text-[10px] font-bold text-foreground-muted mb-1.5 block tracking-widest">
- Email or username
- </Label>
- <Input
- id="identifier"
- type="text"
- autoFocus
- value={identifier}
- onChange={(e) => {
- const val = e.target.value;
- setIdentifier(val);
- if (error) setError(null);
- 
- // Immediate HRD detection
- const institutionalDomains = ['politala.ac.id', 'campus.id', 'mitra.link'];
- const domain = val.split('@')[1];
- if (domain && institutionalDomains.includes(domain.toLowerCase())) {
- setIsSubmitting(true);
- const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
- window.location.href = `${basePath}/api/v1/auth/saml/login`;
- }
- }}
- className={`block w-full h-[44px] bg-background border ${error ? 'border-destructive/40 focus:border-destructive' : 'border-border focus:border-border-strong'} text-foreground ${error ? 'caret-destructive' : 'caret-foreground'} rounded-none px-4 focus:outline-none focus:ring-0 transition-all placeholder:text-foreground-muted/50 text-sm font-mono`}
- placeholder="user@organization.id"
- disabled={isSubmitting}
- />
- </div>
+    const nextIndex = Math.min(pasted.length, 5);
+    otpInputRefs.current[nextIndex]?.focus();
+  };
 
- <div>
- <div className="flex items-center justify-between mb-1.5">
- <Label htmlFor="password" className="text-[10px] font-bold text-foreground-muted tracking-widest">
- Password
- </Label>
- </div>
- <div className="relative">
- <Input
- id="password"
- type={showPassword ? "text" : "password"}
- value={password}
- onChange={(e) => {
- setPassword(e.target.value);
- if (error) setError(null);
- }}
- className={`block w-full h-[44px] bg-background border ${error ? 'border-destructive/40 focus:border-destructive' : 'border-border focus:border-border-strong'} text-foreground ${error ? 'caret-destructive' : 'caret-foreground'} rounded-none px-4 focus:outline-none focus:ring-0 transition-all placeholder:text-foreground-muted/50 text-sm font-mono`}
- placeholder="••••••••••••"
- disabled={isSubmitting}
- />
- <button
- type="button"
- onClick={() => setShowPassword(!showPassword)}
- className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
- >
- {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
- </button>
- </div>
- {capsLockOn && (
- <p className="text-[9px] font-bold text-amber-500/80 tracking-widest mt-2 flex items-center gap-1">
- <AlertCircle size={10} /> Caps Lock Active
- </p>
- )}
- </div>
+  const handleCancelMfa = () => {
+    cancelMfa();
+    setError(null);
+    setOtpValues(Array(6).fill(""));
+  };
 
- {/* Error Display - Positioned for immediate contextual awareness */}
- <AnimatePresence>
- {error && (
- <motion.div
- initial={{ opacity: 0, x: -4 }}
- animate={{ opacity: 1, x: [0, -4, 4, -4, 4, 0] }}
- exit={{ opacity: 0, scale: 0.95 }}
- transition={{ duration: 0.4 }}
- role="alert"
- aria-live="assertive"
- className="mb-4 p-4 bg-destructive/5 border border-destructive/20 rounded-none flex gap-3"
- >
- <div className="p-1.5 bg-destructive/10 rounded-none shrink-0 h-fit">
- <AlertCircle className="w-4 h-4 text-destructive" strokeWidth={2.5} />
- </div>
- <div className="space-y-1">
- <p className="text-sm font-bold text-foreground leading-none" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>{error.message}</p>
- {error.suggestion && <p className="text-[11px] text-foreground-muted leading-relaxed font-bold tracking-tight">{error.suggestion}</p>}
- </div>
- </motion.div>
- )}
- </AnimatePresence>
+  if (user && !loading) return null;
 
- <Button
- type="submit"
- variant="default"
- disabled={isSubmitting || !identifier || !password}
- className="w-full h-[46px] rounded-none font-black text-[11px] tracking-[0.2em] transition-all bg-foreground text-background hover:bg-foreground/90 active:scale-[0.98] disabled:opacity-40"
- >
- {isSubmitting ? "Signing in..." : "Sign In"}
- </Button>
+  return (
+    <div className="min-h-[100dvh] w-full bg-[#07080a] text-zinc-300 font-sans flex flex-col justify-between selection:bg-sky-500/20 selection:text-sky-300 antialiased relative overflow-x-hidden">
 
- <div className="pt-6 flex flex-col items-center gap-4">
- <div className="flex items-center gap-4 w-full">
- <div className="h-px bg-zinc-800/60 flex-1" />
- <span className="text-[10px] text-zinc-600 font-bold tracking-[0.2em]">Platform SSO</span>
- <div className="h-px bg-zinc-800/60 flex-1" />
- </div>
- 
- <button
- type="button"
- onClick={() => {
- setIsSubmitting(true);
- const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
- window.location.href = `${basePath}/api/v1/auth/saml/login`;
- }}
- className="w-full h-11 bg-surface-1 border border-border hover:border-border-strong text-foreground-muted hover:text-foreground rounded-none font-bold text-[11px] tracking-widest transition-all flex items-center justify-center gap-2 hover:bg-surface-2"
- >
- <Server size={14} className="text-foreground-muted" />
- Continue with SSO
- </button>
+      {/* Precision Technical Grid Background with Subtle Cyan Glow */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-35"
+        style={{
+          backgroundColor: '#07080a',
+          backgroundImage: `
+            radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.06) 0%, transparent 65%),
+            linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px)
+          `,
+          backgroundSize: '100% 100%, 24px 24px, 24px 24px'
+        }}
+      />
 
- <button
- type="button"
- onClick={() => setShowForgotModal(true)}
- className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors mt-1 tracking-widest"
- >
- Forgot password?
- </button>
- </div>
- </motion.form>
- )}
+      {/* ─── Main Content Container ─── */}
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 my-auto z-10 w-full">
+        <div className="w-full max-w-[420px] flex flex-col items-center">
 
- {step === 'mfa' && (
- <motion.form
- key="mfa"
- initial={{ opacity: 0, x: 10 }}
- animate={{ opacity: 1, x: 0 }}
- exit={{ opacity: 0, x: -10 }}
- onSubmit={handleSubmit}
- className="space-y-6"
- >
- <div className="space-y-4">
- <Label className="text-[11px] font-medium text-zinc-400 mb-3 block text-center">Multi-factor token</Label>
- <div className="flex gap-2 justify-center">
- {otpValues.map((digit, idx) => (
- <input
- key={idx}
- id={`otp-${idx}`}
- type="text"
- maxLength={1}
- className="w-10 h-12 text-center text-lg font-bold font-mono bg-surface-1 border border-border rounded-none focus:border-border-strong outline-none transition-all text-foreground"
- value={digit}
- onChange={(e) => {
- const val = e.target.value.replace(/\D/g, '').slice(-1);
- const newOtp = [...otpValues];
- newOtp[idx] = val;
- setOtpValues(newOtp);
- if (val && idx < 5) document.getElementById(`otp-${idx + 1}`)?.focus();
- }}
- onKeyDown={(e) => {
- if (e.key === 'Backspace' && !digit && idx > 0) document.getElementById(`otp-${idx - 1}`)?.focus();
- }}
- autoFocus={idx === 0}
- />
- ))}
- </div>
- <p className="text-[10px] text-zinc-400 text-center tracking-widest">
- Enter 6-digit authenticator code
- </p>
- </div>
+          {/* Brand Logo & Header */}
+          <div className="flex flex-col items-center mb-6 text-center">
+            <div className="w-12 h-12 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-3 shadow-lg group">
+              <img src="/logo-cniap-icon.svg" alt="CNIAP" className="w-6 h-6 brightness-125" />
+            </div>
 
- <Button
- type="submit"
- variant="default"
- disabled={isSubmitting || otpValues.some(v => !v)}
- className="w-full h-[44px] rounded-none font-black text-[11px] tracking-[0.2em] transition-all bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
- >
- {isSubmitting ? "Verifying..." : "Complete verification"}
- </Button>
- </motion.form>
- )}
- </AnimatePresence>
+            <h1 className="text-2xl font-bold tracking-wider text-zinc-100 font-mono">CNIAP</h1>
+            <p className="text-[11px] text-zinc-400 mt-0.5 uppercase tracking-widest font-mono">
+              Unified Core Management Plane
+            </p>
+          </div>
 
+          {/* Auth Form Card */}
+          <div className="w-full bg-[#0d0e12] border border-zinc-800/90 rounded-lg p-5 sm:p-6 shadow-2xl relative backdrop-blur-md">
 
- </div>
+            {/* Authentication Mode Tabs (Hidden during MFA step) */}
+            {!isMfaStep && (
+              <div className="grid grid-cols-2 gap-1 p-1 bg-[#050608] border border-zinc-800/80 rounded mb-5 text-[11px] font-mono">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('credentials');
+                    setError(null);
+                  }}
+                  className={`py-1.5 px-2 rounded font-medium text-center transition-all ${
+                    activeTab === 'credentials'
+                      ? 'bg-zinc-800 text-zinc-100 shadow-sm'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  LOCAL / LDAP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('sso');
+                    setError(null);
+                  }}
+                  className={`py-1.5 px-2 rounded font-medium text-center transition-all ${
+                    activeTab === 'sso'
+                      ? 'bg-zinc-800 text-zinc-100 shadow-sm'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  CAMPUS SSO (SAML)
+                </button>
+              </div>
+            )}
 
- {/* Footer Disclaimer */}
- <div className="mt-8 flex flex-col items-center gap-5">
- <div className="flex items-center gap-3">
- <div className="h-px w-8 bg-border" />
- <span className="text-[9px] font-black text-foreground-muted tracking-[0.3em]">CNIAP Core Infrastructure</span>
- <div className="h-px w-8 bg-border" />
- </div>
- <div className="flex items-center gap-8">
- <button onClick={() => setInfoModal({ open: true, type: 'legal' })} className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors tracking-widest">Legal Framework</button>
- <button onClick={() => setInfoModal({ open: true, type: 'privacy' })} className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors tracking-widest">Privacy Protocol</button>
- <button onClick={() => setInfoModal({ open: true, type: 'support' })} className="text-[10px] font-bold text-foreground-muted hover:text-foreground transition-colors tracking-widest">NOC Support</button>
- </div>
- </div>
- </motion.div>
+            {/* Form Subheader / Context */}
+            <div className="pb-3 mb-4 border-b border-zinc-800/60 flex items-center justify-between">
+              <h2 className="text-xs font-semibold text-zinc-300 tracking-wide font-sans flex items-center gap-2">
+                {isMfaStep ? (
+                  <KeyRound className="w-4 h-4 text-sky-400" />
+                ) : (
+                  <ShieldCheck className="w-4 h-4 text-sky-400" />
+                )}
+                <span>
+                  {isMfaStep
+                    ? "Two-Factor Verification (TOTP)"
+                    : activeTab === 'credentials'
+                    ? "Operator Authentication"
+                    : "Institutional Single Sign-On"}
+                </span>
+              </h2>
 
- {/* ─── PERIPHERAL INTELLIGENCE — Edges ─── */}
- 
- <div className="absolute bottom-8 left-8 z-20 flex flex-col gap-2">
- <div className="flex items-center gap-4 font-mono text-[10px] tabular-nums">
- <span className="flex items-center gap-2">
- <span className={`h-1.5 w-1.5 rounded-none ${apiStatus === 'ONLINE' ? 'bg-success' : 'bg-destructive'}`} />
- <span className="text-foreground font-bold tracking-widest">API:{apiStatus}</span>
- <span className="text-foreground-muted">/ {telemetry.latency}ms</span>
- </span>
- <span className="text-border">|</span>
- <span className="flex items-center gap-1.5">
- <Server className="w-3 h-3 text-foreground-muted" />
- <span className="text-foreground-secondary tracking-widest">Auth:NODE-01</span>
- </span>
- </div>
- <div className="text-[9px] font-mono text-foreground-muted tracking-[0.4em]">
- CNIAP Platform | Core v{APP_VERSION}
- </div>
- </div>
+              {isMfaStep && (
+                <button
+                  type="button"
+                  onClick={handleCancelMfa}
+                  className="text-[11px] text-zinc-500 hover:text-sky-400 font-mono flex items-center gap-1 transition-colors"
+                >
+                  <ArrowLeft className="w-3 h-3" /> Back
+                </button>
+              )}
+            </div>
 
+            {/* TAB 1: Standard Credentials Form */}
+            {!isMfaStep && activeTab === 'credentials' && (
+              <form onSubmit={handleLoginAction} className="min-h-[220px] flex flex-col justify-between space-y-4">
+                <div className="space-y-4">
+                  {/* Username / Email Field */}
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <label htmlFor="username" className="text-[11px] font-medium text-zinc-400">
+                        Username or Email
+                      </label>
+                      <span className="text-[10px] font-mono text-zinc-500">UID / EMAIL</span>
+                    </div>
+                    <input
+                      type="text"
+                      id="username"
+                      name="username"
+                      required
+                      autoFocus
+                      autoComplete="username"
+                      value={identifier}
+                      onChange={(e) => {
+                        setIdentifier(e.target.value);
+                        if (error) setError(null);
+                      }}
+                      placeholder="admin@politala.ac.id"
+                      disabled={isSubmitting}
+                      className="w-full bg-[#040507] border border-zinc-800 rounded px-3 py-2 text-xs text-zinc-100 font-mono placeholder-zinc-600 focus:outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-all duration-150"
+                    />
+                  </div>
 
- {/* ─── Forgot Password Modal ─── */}
- <AnimatePresence>
- {showForgotModal && (
- <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
- <motion.div
- initial={{ opacity: 0 }}
- animate={{ opacity: 1 }}
- exit={{ opacity: 0 }}
- onClick={() => setShowForgotModal(false)}
- className="absolute inset-0 bg-black/80 backdrop-blur-md"
- />
- <motion.div
- initial={{ opacity: 0, scale: 0.98, y: 8 }}
- animate={{ opacity: 1, scale: 1, y: 0 }}
- exit={{ opacity: 0, scale: 0.98, y: 8 }}
- className="relative w-full max-w-[400px] bg-surface-0 border border-border rounded-none shadow-2xl overflow-hidden p-8"
- >
- <div className="flex items-center gap-3 mb-6">
- <div className="p-2 bg-surface-1 rounded-none border border-border">
- <UserCog className="w-5 h-5 text-foreground-muted" />
- </div>
- <h3 className="text-lg font-bold text-foreground tracking-widest">Credential Recovery</h3>
- </div>
- 
- <div className="space-y-4">
- <div className="p-4 bg-surface-1 border border-border rounded-none">
- <h4 className="text-[10px] font-bold text-foreground-muted tracking-widest mb-2">Standard Protocol</h4>
- <p className="text-sm text-foreground-muted leading-relaxed font-bold tracking-tight">
- Automated recovery is restricted. Please contact the <span className="text-foreground">Network Operations Center</span> or your immediate supervisor to initiate a manual identity verification.
- </p>
- </div>
- <Button
- onClick={() => setShowForgotModal(false)}
- className="w-full h-11 bg-foreground text-background hover:bg-foreground/90 rounded-none font-black text-[11px] tracking-widest"
- >
- Return to Console
- </Button>
- </div>
- </motion.div>
- </div>
- )}
- </AnimatePresence>
+                  {/* Password Field */}
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <label htmlFor="password" className="text-[11px] font-medium text-zinc-400">
+                        Password
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowForgotModal(true)}
+                        className="text-[11px] text-zinc-500 hover:text-sky-400 transition-colors"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        id="password"
+                        name="password"
+                        required
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (error) setError(null);
+                        }}
+                        placeholder="••••••••••••"
+                        disabled={isSubmitting}
+                        className="w-full bg-[#040507] border border-zinc-800 rounded px-3 py-2 text-xs text-zinc-100 font-mono placeholder-zinc-600 focus:outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-all duration-150 pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors p-1"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        tabIndex={-1}
+                      >
+                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
 
- {/* ─── Info Modals (Legal, Privacy, Support) ─── */}
- <AnimatePresence>
- {infoModal.open && (
- <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
- <motion.div
- initial={{ opacity: 0 }}
- animate={{ opacity: 1 }}
- exit={{ opacity: 0 }}
- onClick={() => setInfoModal(prev => ({ ...prev, open: false }))}
- className="absolute inset-0 bg-black/80 backdrop-blur-md"
- />
- <motion.div
- initial={{ opacity: 0, scale: 0.98, y: 8 }}
- animate={{ opacity: 1, scale: 1, y: 0 }}
- exit={{ opacity: 0, scale: 0.98, y: 8 }}
- className="relative w-full max-w-[500px] bg-surface-0 border border-border rounded-none shadow-2xl overflow-hidden p-10"
- >
- <h3 className="text-lg font-bold text-foreground tracking-widest mb-6">
- {infoModal.type === 'legal' ? "Legal Framework" : infoModal.type === 'privacy' ? "Privacy Protocol" : "NOC Support"}
- </h3>
- 
- <div className="space-y-4 max-h-[300px] overflow-y-auto pr-4 font-mono text-xs text-zinc-400 leading-relaxed scrollbar-thin scrollbar-thumb-zinc-800">
- {infoModal.type === 'legal' && (
- <div className="whitespace-pre-wrap">
- {termsContent || (
- <>
- <p>This system is restricted to authorized personnel only. All access and activity is logged and monitored.</p>
- <p>Unauthorized access is a violation of the Computer Misuse Act and organizational policy.</p>
- <p>Jurisdiction: Republic of Indonesia / Institutional Charter.</p>
- </>
- )}
- </div>
- )}
- {infoModal.type === 'privacy' && (
- <>
- <p>We process personal identifiers solely for security audit and access control purposes.</p>
- <p>Data retention is governed by the CNIAP Retention Policy (Standard: 90 days for audit logs).</p>
- <p>IP addresses and MAC addresses are tracked to ensure network integrity.</p>
- </>
- )}
- {infoModal.type === 'support' && (
- <>
- <p>For authentication issues or account lockouts, contact the Network Operations Center.</p>
- <p>Emergency Line: <span className="text-foreground">+62 123-4567-890</span></p>
- <p>Email: <span className="text-foreground">noc@politala.ac.id</span></p>
- <p>Support Ticket: <span className="text-foreground">https://support.campus.id</span></p>
- </>
- )}
- </div>
- 
- <Button
- onClick={() => setInfoModal(prev => ({ ...prev, open: false }))}
- className="w-full h-11 bg-foreground text-background hover:bg-foreground/90 rounded-none font-black text-[11px] tracking-widest mt-8"
- >
- Acknowledge
- </Button>
- </motion.div>
- </div>
- )}
- </AnimatePresence>
- </div>
- );
+                    {capsLockOn && (
+                      <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 flex items-center gap-1 mt-1.5 w-fit">
+                        <AlertCircle className="w-3 h-3" /> CAPS LOCK IS ACTIVE
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Error Banner */}
+                  <AnimatePresence>
+                    {error && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="bg-rose-500/10 border border-rose-500/25 rounded p-2.5 text-xs text-rose-400 space-y-0.5 font-sans"
+                      >
+                        <div className="flex items-center gap-1.5 font-semibold text-rose-300">
+                          <AlertCircle size={13} className="shrink-0" />
+                          <span>{error.message}</span>
+                        </div>
+                        {error.suggestion && (
+                          <p className="text-[10px] text-rose-400/80 pl-4 leading-relaxed font-mono">
+                            {error.suggestion}
+                          </p>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Submit Button (Cyan / Sky Theme) */}
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !identifier.trim() || !password}
+                  className="w-full bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-zinc-950 font-semibold text-xs py-2.5 px-4 rounded transition-all duration-150 flex items-center justify-center gap-2 shadow-sm uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed mt-2"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="w-3.5 h-3.5 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
+                      <span>Authenticating...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Sign In to Console</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+
+            {/* TAB 2: Campus SSO / SAML View (Zero Layout Shift) */}
+            {!isMfaStep && activeTab === 'sso' && (
+              <div className="min-h-[220px] flex flex-col justify-between py-1">
+                <div className="space-y-3">
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    Authenticate using your institutional SAML identity provider for single sign-on access across campus network infrastructure.
+                  </p>
+
+                  <div className="p-3 bg-[#040507] border border-zinc-800/80 rounded space-y-1">
+                    <div className="text-[11px] font-mono text-zinc-300 flex items-center gap-2">
+                      <Server className="w-3.5 h-3.5 text-sky-400" />
+                      <span>Politeknik Negeri Tanah Laut</span>
+                    </div>
+                    <p className="text-[10px] text-zinc-500">
+                      Standard SAML 2.0 / Campus Federation Profile
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSubmitting(true);
+                    const basePath = import.meta.env.VITE_BASE_PATH || "/cniap";
+                    window.location.assign(`${basePath}/api/v1/auth/saml/login`);
+                  }}
+                  disabled={isSubmitting}
+                  className="w-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-semibold py-2.5 px-3.5 rounded text-xs transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+                >
+                  <Server className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Authenticate with Campus SSO</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300" />
+                </button>
+              </div>
+            )}
+
+            {/* Step 2: MFA / TOTP Challenge (Cyan / Sky Theme) */}
+            {isMfaStep && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  executeLogin();
+                }}
+                className="space-y-4 min-h-[220px] flex flex-col justify-between"
+              >
+                <div className="space-y-3">
+                  <p className="text-xs text-zinc-400 text-center">
+                    Enter the 6-digit verification code generated by your authenticator app for <span className="text-sky-400 font-mono font-bold">{identifier || "operator"}</span>:
+                  </p>
+
+                  <div className="flex justify-between gap-1.5 sm:gap-2 my-2" onPaste={handleOtpPaste}>
+                    {otpValues.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => {
+                          otpInputRefs.current[idx] = el;
+                        }}
+                        id={`otp-${idx}`}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={1}
+                        className="w-10 sm:w-11 h-11 text-center bg-[#040507] border border-zinc-800 rounded text-sm text-zinc-100 font-mono font-bold focus:outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-all"
+                        value={digit}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, '').slice(-1);
+                          const newOtp = [...otpValues];
+                          newOtp[idx] = val;
+                          setOtpValues(newOtp);
+                          if (val && idx < 5) {
+                            otpInputRefs.current[idx + 1]?.focus();
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Backspace' && !digit && idx > 0) {
+                            otpInputRefs.current[idx - 1]?.focus();
+                          }
+                        }}
+                        autoFocus={idx === 0}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Error Banner */}
+                  <AnimatePresence>
+                    {error && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="bg-rose-500/10 border border-rose-500/25 rounded p-2.5 text-xs text-rose-400 space-y-0.5 font-sans"
+                      >
+                        <div className="flex items-center gap-1.5 font-semibold text-rose-300">
+                          <AlertCircle size={13} className="shrink-0" />
+                          <span>{error.message}</span>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                <div className="space-y-2">
+                  <button
+                    type="submit"
+                    disabled={isSubmitting || otpValues.some(v => !v)}
+                    className="w-full bg-sky-500 hover:bg-sky-400 text-zinc-950 font-semibold text-xs py-2.5 px-4 rounded transition-all flex items-center justify-center gap-2 uppercase tracking-wider disabled:opacity-40"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
+                        <span>Verifying...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Verify TOTP Token</span>
+                        <Check className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCancelMfa}
+                    className="w-full text-center text-xs text-zinc-500 hover:text-zinc-300 pt-1"
+                  >
+                    Return to login credentials
+                  </button>
+                </div>
+              </form>
+            )}
+
+          </div>
+
+          {/* Sub-Card Institutional & Support Links */}
+          <div className="mt-5 text-center">
+            <div className="flex items-center justify-center gap-3 text-xs text-zinc-500 font-sans">
+              <button
+                type="button"
+                onClick={() => setInfoModal({ open: true, type: 'support' })}
+                className="hover:text-sky-400 transition-colors flex items-center gap-1"
+              >
+                <Server className="w-3.5 h-3.5" /> NOC Helpdesk
+              </button>
+              <span className="text-zinc-800">•</span>
+              <button
+                type="button"
+                onClick={() => setInfoModal({ open: true, type: 'legal' })}
+                className="hover:text-sky-400 transition-colors flex items-center gap-1"
+              >
+                <FileText className="w-3.5 h-3.5" /> System Terms
+              </button>
+              <span className="text-zinc-800">•</span>
+              <button
+                type="button"
+                onClick={() => setInfoModal({ open: true, type: 'privacy' })}
+                className="hover:text-sky-400 transition-colors flex items-center gap-1"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" /> Privacy Policy
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* ─── Bottom Clean Minimal Footer ─── */}
+      <footer className="w-full border-t border-zinc-800/80 bg-[#050608]/90 backdrop-blur-md px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-400 gap-2 sm:gap-0 z-10 font-sans">
+        {/* Left: Campus & Platform Affiliation */}
+        <div className="flex items-center gap-2">
+          <span className="text-zinc-300 font-medium">CNIAP Enterprise</span>
+          <span className="text-zinc-700">•</span>
+          <span className="text-zinc-400">Politeknik Negeri Tanah Laut</span>
+        </div>
+
+        {/* Right: Core Version */}
+        <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-500">
+          <span>Core v{APP_VERSION}</span>
+        </div>
+      </footer>
+
+      {/* ─── Credential Recovery Modal ─── */}
+      <AnimatePresence>
+        {showForgotModal && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              className="bg-[#0d0e12] border border-zinc-800 rounded-lg max-w-sm w-full p-6 shadow-2xl relative font-sans"
+            >
+              <div className="flex items-center justify-between pb-3 mb-4 border-b border-zinc-800">
+                <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+                  <HelpCircle className="w-4 h-4 text-amber-400" />
+                  <span>Credential Recovery Protocol</span>
+                </div>
+                <button
+                  onClick={() => setShowForgotModal(false)}
+                  className="text-zinc-500 hover:text-zinc-300 p-1"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-3.5 bg-[#040507] border border-zinc-800/80 rounded mb-4 text-xs text-zinc-300 leading-relaxed space-y-2">
+                <p>
+                  Direct self-service password reset is disabled to enforce enterprise security governance.
+                </p>
+                <p>
+                  Please contact the <strong className="text-zinc-100">Network Operations Center (NOC)</strong> or your system administrator to issue an authorized credential reset ticket.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(false)}
+                className="w-full bg-zinc-100 hover:bg-white text-zinc-950 font-semibold py-2 px-4 rounded text-xs transition-colors"
+              >
+                Return to Login
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ─── Legal / Privacy / Support Modal ─── */}
+      <AnimatePresence>
+        {infoModal.open && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              className="bg-[#0d0e12] border border-zinc-800 rounded-lg max-w-md w-full p-6 shadow-2xl relative font-sans flex flex-col max-h-[85vh]"
+            >
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-800">
+                <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+                  {infoModal.type === 'legal' && <FileText className="w-4 h-4 text-sky-400" />}
+                  {infoModal.type === 'privacy' && <ShieldCheck className="w-4 h-4 text-sky-400" />}
+                  {infoModal.type === 'support' && <Server className="w-4 h-4 text-sky-400" />}
+                  <span>
+                    {infoModal.type === 'legal' && "System Terms of Service"}
+                    {infoModal.type === 'privacy' && "Privacy & Audit Protocol"}
+                    {infoModal.type === 'support' && "NOC Support & Contact"}
+                  </span>
+                </div>
+                <button
+                  onClick={() => setInfoModal(prev => ({ ...prev, open: false }))}
+                  className="text-zinc-500 hover:text-zinc-300 p-1"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto pr-2 space-y-3 text-xs text-zinc-300 leading-relaxed scrollbar-thin scrollbar-thumb-zinc-800 my-2">
+                {infoModal.type === 'legal' && (
+                  <div className="space-y-2.5">
+                    {termsContent ? (
+                      <div className="whitespace-pre-wrap">{termsContent}</div>
+                    ) : (
+                      <>
+                        <p>
+                          Access to this core network management plane is strictly restricted to authorized network administrators and operators.
+                        </p>
+                        <p>
+                          All configuration mutations, session events, and operational queries are cryptographically logged for security audit compliance.
+                        </p>
+                        <div className="p-2.5 bg-[#040507] border border-zinc-800/80 rounded text-zinc-400 text-[11px]">
+                          Governing Entity: Information & Communication Technology Unit, Politeknik Negeri Tanah Laut.
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {infoModal.type === 'privacy' && (
+                  <div className="space-y-2.5">
+                    <p>
+                      Operator identifiers, IP addresses, and session telemetry are collected solely for security auditing, network forensics, and role-based access enforcement.
+                    </p>
+                    <p>
+                      Audit logs are retained in accordance with standard 90-day retention policies and are not shared with external third parties without administrative authorization.
+                    </p>
+                  </div>
+                )}
+
+                {infoModal.type === 'support' && (
+                  <div className="space-y-2.5">
+                    <div className="p-3 bg-[#040507] rounded border border-zinc-800/80 space-y-2">
+                      <div className="flex items-center gap-2 text-zinc-200">
+                        <Mail className="w-3.5 h-3.5 text-sky-400" />
+                        <span>noc@politala.ac.id</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-zinc-200">
+                        <Phone className="w-3.5 h-3.5 text-blue-400" />
+                        <span>Campus Hotline / VoIP: Ext. 404 (Internal)</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-zinc-200">
+                        <Server className="w-3.5 h-3.5 text-zinc-400" />
+                        <span>Directorate Building 2nd Floor — NOC & Server Room</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setInfoModal(prev => ({ ...prev, open: false }))}
+                className="w-full mt-4 bg-zinc-100 hover:bg-white text-zinc-950 font-semibold py-2 px-4 rounded text-xs transition-colors"
+              >
+                Close
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+    </div>
+  );
 }
-
