@@ -1,15 +1,15 @@
 'use client';
 
 import { 
- TrashCan, 
- WarningAlt, 
- Information, 
- Close,
- Renew 
+  TrashCan, 
+  WarningAlt, 
+  Information, 
+  Close, 
+  Renew 
 } from '@carbon/icons-react';
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import { cn } from '@/lib/utils';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { DialogPrimitive } from '@/components/ui/Dialog';
 
 // =============================================================================
 // CONFIRMATION DIALOG TYPES

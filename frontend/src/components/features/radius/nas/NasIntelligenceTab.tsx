@@ -58,11 +58,11 @@ export function NasIntelligenceTab({
           <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{formatNumber(analytics?.total_sessions)}</span>
         </div>
         <div className="space-y-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Cumulative Identities</span>
+          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Unique Users</span>
           <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{formatNumber(analytics?.unique_users)}</span>
         </div>
         <div className="space-y-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Policy Success</span>
+          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">CoA Success Rate</span>
           <span className="text-base font-bold font-mono text-emerald-400 tabular-nums">{coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : "100.0%"}</span>
         </div>
         <div className="space-y-1">
@@ -76,7 +76,7 @@ export function NasIntelligenceTab({
         <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
           <div className="flex items-center gap-2">
             <Activity size={14} className="text-sky-400" />
-            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Rust Telemetry Flow Summary</h4>
+            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">NetFlow &amp; IPFIX Telemetry Summary</h4>
           </div>
           <a
             href={`/traffic?nas=${encodeURIComponent(liveNas.nasname)}`}
@@ -89,15 +89,15 @@ export function NasIntelligenceTab({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="p-3.5 border border-zinc-800/80 bg-[#0e1017] rounded-md shadow-md space-y-1">
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Window Bytes</span>
+            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Total Monitored Volume</span>
             <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{flowSummary ? formatBytes(flowSummary.bytes) : "---"}</span>
           </div>
           <div className="p-3.5 border border-zinc-800/80 bg-[#0e1017] rounded-md shadow-md space-y-1">
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Aggregated Flows</span>
+            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Flow Records</span>
             <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{flowSummary ? formatNumber(flowSummary.flows) : "---"}</span>
           </div>
           <div className="p-3.5 border border-zinc-800/80 bg-[#0e1017] rounded-md shadow-md space-y-1">
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Latest Flow Timestamp</span>
+            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Last Telemetry Flow</span>
             <span className="text-[11.5px] font-bold font-mono text-zinc-200 block truncate mt-1">{flowSummary?.latest_seen ? formatTime(flowSummary.latest_seen) : flowSummary?.reason || "No sample"}</span>
           </div>
         </div>
@@ -105,11 +105,11 @@ export function NasIntelligenceTab({
         <div className="border border-zinc-800/80 bg-[#0e1017] rounded-md p-3.5 shadow-md space-y-2">
           <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
             <Network_2 size={13} className="text-sky-400" />
-            <span className="text-[11px] font-bold text-zinc-200 tracking-tight">Top Destination Flow Aggregates</span>
+            <span className="text-[11px] font-bold text-zinc-200 tracking-tight">Top Destination IP Endpoints</span>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
             {(flowSummary?.top_destinations || []).length === 0 ? (
-              <span className="text-[10px] font-medium text-zinc-500">No flow aggregates recorded for this NAS window.</span>
+              <span className="text-[10px] font-medium text-zinc-500">No flow records recorded for this NAS window.</span>
             ) : flowSummary?.top_destinations.map(peer => (
               <span key={peer.ip} className="px-2.5 py-1 text-[10px] font-bold font-mono text-zinc-200 bg-[#14161d] border border-zinc-700/60 rounded shadow-sm hover:border-emerald-500/40 transition-colors">
                 {peer.ip} <span className="text-zinc-500">/</span> <span className="text-emerald-400">{formatBytes(peer.bytes)}</span>
@@ -124,7 +124,7 @@ export function NasIntelligenceTab({
         <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
           <div className="flex items-center gap-2">
             <Activity size={14} className="text-emerald-400" />
-            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Throughput &amp; SLA Volume Analytics</h4>
+            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Traffic &amp; Throughput Telemetry</h4>
           </div>
           <div className="flex items-center gap-1.5 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/25 rounded">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />

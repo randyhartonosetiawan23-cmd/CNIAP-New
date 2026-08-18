@@ -249,8 +249,25 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
   }, [nas?.id, setLocalInterfaceInfo]);
 
   React.useEffect(() => {
-    void refreshNasDetail();
-  }, [refreshNasDetail]);
+    let ignore = false;
+    const currentNasId = nas?.id;
+    if (!currentNasId) return;
+
+    void apiFetch<Nas>(`/radius/nas/${currentNasId}`)
+      .then((freshNas) => {
+        if (!ignore) {
+          setNasDetailState({ nasId: currentNasId, nas: freshNas as NasRow });
+          setLocalInterfaceInfoState({ nasId: currentNasId, value: (freshNas.interface_info || {}) as Record<string, unknown> });
+        }
+      })
+      .catch(() => {
+        // Keep the live overlay if the canonical refresh fails.
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [nas?.id]);
 
   const detailedNas = nasDetailState.nasId === nas?.id ? nasDetailState.nas : null;
   const liveNas = React.useMemo(() => {
@@ -871,17 +888,28 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  <TooltipProvider delayDuration={0}>
  <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
  <div className="bg-[#0d0e12] px-5 py-3 flex items-center justify-between border-b border-zinc-800/80 select-none">
- <div className="flex items-center gap-2.5">
- <div className={cn(
- "w-6 h-6 flex items-center justify-center rounded border",
- liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-zinc-900 border-zinc-800 text-zinc-400"
- )}>
- <Information size={14} />
- </div>
- <span className="text-[13px] font-bold text-zinc-100 tracking-tight">
- NAS Details: {liveNas.shortname || liveNas.nasname} {liveNas.is_online ? '(Connected)' : liveNas.is_enabled ? '(Ping Failed)' : '(Disabled)'}
- </span>
- </div>
+            <div className="flex items-center gap-2.5">
+              <div className={cn(
+                "w-6 h-6 flex items-center justify-center rounded border",
+                liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-zinc-900 border-zinc-800 text-zinc-400"
+              )}>
+                <Information size={14} />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[13px] font-bold text-zinc-100 tracking-tight">
+                  {liveNas.shortname || liveNas.nasname}
+                </span>
+                <span className="text-[11px] font-mono text-zinc-500">
+                  {liveNas.nasname}
+                </span>
+                <span className={cn(
+                  "px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold uppercase border",
+                  liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-zinc-900 border-zinc-800 text-zinc-400"
+                )}>
+                  {liveNas.is_online ? 'Online' : liveNas.is_enabled ? 'Unreachable' : 'Disabled'}
+                </span>
+              </div>
+            </div>
  <div className="flex items-center gap-3">
  <div className="flex items-center gap-1 bg-[#14161d] px-1.5 py-0.5 rounded border border-zinc-800/80">
  <span className="text-[8px] font-bold text-zinc-500 px-1">UI:</span>

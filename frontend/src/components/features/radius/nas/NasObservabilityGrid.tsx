@@ -222,46 +222,45 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
 
  return (
  <>
- <div className="grid grid-cols-2 gap-2 bg-zinc-950 p-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:p-4">
- <TrendWidget
- title="Total NAS Assets"
- value={safeStats.total.toLocaleString()}
- icon={<BareMetalServer />}
- color="neutral"
- subInfo={`${safeStats.online}/${safeStats.monitored || 0} monitored online`}
- />
- <TrendWidget
-   title="Network Traffic"
-   value={safeStats.throughput}
-   icon={<ArrowUpRight />}
-   color={trafficColor}
-   subInfo={!Number.isNaN(trafficChangeNum) && trafficChangeNum !== 0 ? `${trafficChangeNum > 0 ? '+' : ''}${trafficChange}% vs prev hr` : 'Real-time telemetry'}
-   sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
- />
- <TrendWidget
-   title="Active Sessions"
-   value={safeStats.sessions.toLocaleString()}
-   icon={<Users />}
-   color={sessionsColor}
-   subInfo={!Number.isNaN(sessionsChangeNum) && sessionsChangeNum !== 0 ? `${sessionsChangeNum > 0 ? '+' : ''}${sessionsChange}% vs prev hr` : 'Active subscriber count'}
-   sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
- />
- <TrendWidget
- title="Unreachable Nodes"
- value={safeStats.unreachable.toString()}
- icon={<AlertCircle />}
- color={alertColor}
- subInfo={safeStats.unknown > 0 ? `${safeStats.unknown} unknown` : 'All nodes reachable'}
- />
- <TrendWidget
- title="Current Reachability"
- value={`${safeStats.availability.toFixed(2)}%`}
- icon={<Time />}
- color={slaColor}
- subInfo={`${safeStats.reachable}/${safeStats.monitored || 0} monitored reachable`}
- />
- </div>
-
+      <div className="grid grid-cols-2 gap-2 bg-zinc-950 p-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:p-4">
+        <TrendWidget
+          title="Managed NAS Nodes"
+          value={safeStats.total.toLocaleString()}
+          icon={<BareMetalServer />}
+          color="neutral"
+          subInfo={`${safeStats.online}/${safeStats.monitored || 0} monitored online`}
+        />
+        <TrendWidget
+          title="Aggregated Traffic"
+          value={safeStats.throughput}
+          icon={<ArrowUpRight />}
+          color={trafficColor}
+          subInfo={!Number.isNaN(trafficChangeNum) && trafficChangeNum !== 0 ? `${trafficChangeNum > 0 ? '+' : ''}${trafficChange}% vs prev hr` : 'Real-time telemetry'}
+          sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
+        />
+        <TrendWidget
+          title="Active Sessions"
+          value={safeStats.sessions.toLocaleString()}
+          icon={<Users />}
+          color={sessionsColor}
+          subInfo={!Number.isNaN(sessionsChangeNum) && sessionsChangeNum !== 0 ? `${sessionsChangeNum > 0 ? '+' : ''}${sessionsChange}% vs prev hr` : 'Active subscriber count'}
+          sparklineData={telemetryTrend?.sessions || [0, 0, 0, 0, 0]}
+        />
+        <TrendWidget
+          title="Unreachable Nodes"
+          value={safeStats.unreachable.toString()}
+          icon={<AlertCircle />}
+          color={alertColor}
+          subInfo={safeStats.unknown > 0 ? `${safeStats.unknown} unknown` : 'All nodes reachable'}
+        />
+        <TrendWidget
+          title="Fleet Reachability"
+          value={`${safeStats.availability.toFixed(2)}%`}
+          icon={<Time />}
+          color={slaColor}
+          subInfo={`${safeStats.reachable}/${safeStats.monitored || 0} monitored reachable`}
+        />
+      </div>
  </>
  );
 }

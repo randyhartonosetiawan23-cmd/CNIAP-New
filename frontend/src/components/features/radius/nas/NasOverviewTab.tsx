@@ -1,3 +1,9 @@
+// [2026-08-18] Antigravity
+// CHANGE : Enhanced TechnicalRow with one-click copy affordance for MAC and IP address.
+// REASON : Allow operators to immediately copy networking identifiers during deep-dive investigation.
+// IMPACT : NasOverviewTab technical property rows and clipboard UX.
+// REF : NAS-OVERVIEW-QUICK-COPY-2026-08-18
+
 // [2026-07-30] Antigravity
 // CHANGE  : Fixed Radix Tooltip rendering using TooltipPortal, z-[9999], and button trigger in NasOverviewTab.
 // REASON  : User reported "tidkak ada tooltip nya". Tooltips inside Radix Dialog require TooltipPortal and z-[9999] elevation to render above dialog backdrop.
@@ -9,7 +15,7 @@
 import React from "react";
 import { cn, formatMacAddress } from "@/lib/utils";
 import { format } from "date-fns";
-import { RecentlyViewed, ArrowDownLeft, ArrowUpRight, BareMetalServer, Activity, Network_2, Edit, Checkmark, Close } from "@carbon/icons-react";
+import { RecentlyViewed, ArrowDownLeft, ArrowUpRight, BareMetalServer, Activity, Network_2, Edit, Checkmark, Close, Copy } from "@carbon/icons-react";
 import {
   Tooltip,
   TooltipContent,
@@ -38,14 +44,29 @@ function TechnicalRow({
   value,
   status,
   tooltip,
+  copyable = false,
+  copyText,
 }: {
   label: string;
   value: string;
   status?: "success" | "warning" | "danger";
   tooltip?: string;
+  copyable?: boolean;
+  copyText?: string;
 }) {
+  const [copied, setCopied] = React.useState(false);
+  const textToCopy = copyText || value;
+
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!textToCopy || textToCopy === 'Not registered' || textToCopy === '---' || textToCopy === 'No Data') return;
+    void navigator.clipboard.writeText(textToCopy);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
   return (
-    <div className="flex min-h-[30px] items-center justify-between rounded border-b border-zinc-800/40 py-1 px-1.5 last:border-0 hover:bg-zinc-900/40 transition-colors select-none">
+    <div className="flex min-h-[30px] items-center justify-between rounded border-b border-zinc-800/40 py-1 px-1.5 last:border-0 hover:bg-zinc-900/40 transition-colors select-none group/tech-row">
       <div className="flex items-center gap-1.5 min-w-0">
         <span className="text-[10.5px] font-medium text-zinc-400 tracking-tight truncate">{label}</span>
         {tooltip && (
@@ -67,7 +88,7 @@ function TechnicalRow({
           </Tooltip>
         )}
       </div>
-      <div className="flex items-center justify-end shrink-0 pl-2">
+      <div className="flex items-center justify-end shrink-0 pl-2 gap-1">
         <span
           className={cn(
             "text-[10.5px] font-bold tabular-nums whitespace-nowrap text-right",
@@ -79,6 +100,21 @@ function TechnicalRow({
         >
           {value}
         </span>
+        {copyable && (
+          <button
+            type="button"
+            onClick={handleCopy}
+            title={copied ? 'Copied!' : `Copy ${label}`}
+            aria-label={copied ? 'Copied to clipboard' : `Copy ${label}`}
+            className="inline-flex items-center justify-center p-0.5 rounded text-zinc-500 hover:text-sky-300 hover:bg-zinc-800 transition-colors focus:outline-none shrink-0 opacity-0 group-hover/tech-row:opacity-100"
+          >
+            {copied ? (
+              <Checkmark size={11} className="text-emerald-400 shrink-0" />
+            ) : (
+              <Copy size={11} className="shrink-0 text-zinc-400" />
+            )}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -517,10 +553,10 @@ export function NasOverviewTab({
                   tooltip="Live connectivity state derived from ICMP ping responses and SNMP probe status."
                 />
                 <TechnicalRow 
-                  label="Operational Mode" 
-                  value={liveNas.is_enabled ? "Provisioned" : "Disabled"} 
-                  status={liveNas.is_enabled ? "success" : "danger"} 
-                  tooltip="Provisioned means RADIUS authentication & accounting is enabled for this NAS."
+                  label="AAA Service Mode" 
+                  value={liveNas.is_enabled ? "Active AAA" : "Bypass (Monitor Only)"} 
+                  status={liveNas.is_enabled ? "success" : "warning"} 
+                  tooltip="Indicates whether RADIUS AAA authentication & accounting is active on this gateway."
                 />
                 
                 {/* Identity IP with Quick Re-bind Action */}
@@ -569,15 +605,28 @@ export function NasOverviewTab({
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <span className="text-[10.5px] font-bold tabular-nums font-mono text-zinc-100">
                         {liveNas.nasname}
                       </span>
                       <button
                         type="button"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(liveNas.nasname);
+                          showSuccess('Copied', 'IP address copied to clipboard.');
+                        }}
+                        className="p-1 text-zinc-500 hover:text-sky-300 transition-colors rounded hover:bg-sky-500/10"
+                        title="Copy IP address"
+                        aria-label="Copy IP address"
+                      >
+                        <Copy size={11} />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setIsEditingIp(true)}
                         className="p-1 text-zinc-500 hover:text-sky-400 transition-colors rounded hover:bg-sky-500/10"
                         title="Quick re-bind / update device IP"
+                        aria-label="Edit IP address"
                       >
                         <Edit size={11} />
                       </button>
@@ -588,6 +637,8 @@ export function NasOverviewTab({
                 <TechnicalRow 
                   label="Management MAC" 
                   value={liveNas.management_mac ? formatMacAddress(liveNas.management_mac) : "Not registered"} 
+                  copyable={!!liveNas.management_mac}
+                  copyText={liveNas.management_mac ? formatMacAddress(liveNas.management_mac) : undefined}
                   tooltip="Physical hardware MAC address used for DHCP lease matching and ARP discovery."
                 />
 
@@ -627,13 +678,13 @@ export function NasOverviewTab({
               </div>
               <div className="space-y-0.5">
                 <TechnicalRow
-                  label="CPU Commitment"
+                  label="CPU Load"
                   value={typeof liveNas.cpu_percent === "number" ? `${liveNas.cpu_percent.toFixed(1)}%` : "No Data"}
                   status={typeof liveNas.cpu_percent !== "number" ? undefined : liveNas.cpu_percent > 80 ? "danger" : liveNas.cpu_percent > 50 ? "warning" : "success"}
                   tooltip="Current CPU processing load percentage reported by SNMP host resource agent."
                 />
                 <TechnicalRow
-                  label="Core Temperature"
+                  label="CPU Temperature"
                   value={(liveNas.cpu_temperature !== undefined && liveNas.cpu_temperature !== null && liveNas.cpu_temperature !== 0)
                     ? `${liveNas.cpu_temperature}°C (${(liveNas.cpu_temperature || 0) > 75 ? "Critical" : (liveNas.cpu_temperature || 0) > 60 ? "High" : "Optimal"})`
                     : "No Data"}
@@ -641,13 +692,13 @@ export function NasOverviewTab({
                   tooltip="CPU hardware thermal state. Optimal: <60°C, High: 60-75°C, Critical: >75°C."
                 />
                 <TechnicalRow
-                  label="Memory Commitment"
+                  label="Memory Usage"
                   value={typeof liveNas.memory_percent === "number" ? `${liveNas.memory_percent.toFixed(1)}%` : "No Data"}
                   status={typeof liveNas.memory_percent !== "number" ? undefined : liveNas.memory_percent > 90 ? "danger" : liveNas.memory_percent > 70 ? "warning" : "success"}
                   tooltip="Percentage of physical RAM allocated on this router."
                 />
                 <TechnicalRow
-                  label="Storage Commitment"
+                  label="Storage / Flash"
                   value={typeof liveNas.storage_percent === "number" ? `${liveNas.storage_percent.toFixed(1)}%` : "No Data"}
                   status={typeof liveNas.storage_percent !== "number" ? undefined : liveNas.storage_percent > 90 ? "danger" : liveNas.storage_percent > 75 ? "warning" : "success"}
                   tooltip="Percentage of system storage/flash partition utilized."

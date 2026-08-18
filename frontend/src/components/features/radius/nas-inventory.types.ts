@@ -1,3 +1,9 @@
+// [2026-08-18] Antigravity
+// CHANGE : Exported Rack and Room topology interfaces.
+// REASON : Provide strict type safety for topology data across NasPage and NasRegistrationModal, eliminating loose casting.
+// IMPACT : nas-inventory.types.ts, page.tsx, NasRegistrationModal.tsx.
+// REF : NAS-TOPOLOGY-TYPE-SAFETY-2026-08-18
+
 // [2026-05-16] Antigravity
 // CHANGE : Simplified NasRow to eliminate field duplication with Nas base type
 // REASON : After syncing Nas base interface with NasRead backend schema (GAP-4),
@@ -11,6 +17,18 @@ export type { NasHealthResult };
 
 export type DeviceRole = 'core_nas' | 'access_point' | 'switch';
 export type TelemetryChannelKey = 'icmp' | 'snmp' | 'flow' | 'radius';
+
+export interface Rack {
+  id: number;
+  name: string;
+  site_id?: number | null;
+}
+
+export interface Room {
+  id: number;
+  name: string;
+  floor?: string;
+}
 
 // NasRow extends Nas with optional overrides for optional telemetry fields
 // in the inventory table context. All canonical fields are in Nas base type.

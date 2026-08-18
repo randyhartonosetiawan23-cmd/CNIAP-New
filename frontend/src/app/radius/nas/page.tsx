@@ -1,3 +1,9 @@
+// [2026-08-18] Antigravity
+// CHANGE : Implemented debounced search input, chunked bulk action concurrency, explicit Rack/Room types, and enabled flexible rows-per-page pagination.
+// REASON : Optimize rendering performance during fast typing on large registries, prevent HTTP connection starvation on bulk actions, harden type-safety, and restore multi-page density controls.
+// IMPACT : NasPage search responsiveness, bulk action reliability, table pagination controls, and component contract typing.
+// REF : NAS-PERF-POLISH-2026-08-18
+
 // [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Reduced decorative filter toolbar glass treatment for the NAS design baseline.
 // REASON  : The NAS page is becoming the reference layout; the toolbar should read as a structural control strip, not a glass overlay.
@@ -61,7 +67,7 @@
 
 'use client';
 
-import React, { useEffect, useState, useCallback, useMemo, useRef, startTransition } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef, useDeferredValue, startTransition } from 'react';
 import { Filter as FilterIcon, Search as SearchIcon } from '@carbon/icons-react';
 import { useRouter, useSearchParams } from '@/lib/next-compat';
 import { apiFetch } from '@/lib/api-client';
@@ -75,10 +81,12 @@ import { NasControlHeader } from '@/components/features/radius/nas/NasControlHea
 import { NasObservabilityGrid } from '@/components/features/radius/nas/NasObservabilityGrid';
 import { NasDetailModal } from '@/components/features/radius/nas/NasDetailModal';
 import {
- DEFAULT_NAS_INVENTORY_FILTERS,
- type NasInventoryFilters,
- type NasRow,
- type NasTelemetrySummary
+  DEFAULT_NAS_INVENTORY_FILTERS,
+  type NasInventoryFilters,
+  type NasRow,
+  type NasTelemetrySummary,
+  type Rack,
+  type Room,
 } from '@/components/features/radius/nas-inventory.types';
 import {
  deriveLiveTrafficMbps,
@@ -239,8 +247,8 @@ export default function NasPage() {
  const [nasList, setNasList] = useState<NasRow[]>([]);
  const [telemetrySummary, setTelemetrySummary] = useState<NasTelemetrySummary | null>(null);
  const [sites, setSites] = useState<Site[]>([]);
- const [racks, setRacks] = useState<unknown[]>([]);
- const [rooms, setRooms] = useState<unknown[]>([]);
+ const [racks, setRacks] = useState<Rack[]>([]);
+ const [rooms, setRooms] = useState<Room[]>([]);
  const [loading, setLoading] = useState(true);
  const [isRefreshing, setIsRefreshing] = useState(false);
  const [isModalOpen, setIsModalOpen] = useState(false);
@@ -275,6 +283,7 @@ export default function NasPage() {
  const [inventoryFilters, setInventoryFilters] = useState<NasInventoryFilters>(() =>
  normalizeNasInventoryFilters(readStoredJson(FILTER_STORAGE_KEY, DEFAULT_NAS_INVENTORY_FILTERS)),
  );
+ const deferredQuery = useDeferredValue(inventoryFilters.query);
  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
  const [baseTelemetryTrend, setBaseTelemetryTrend] = useState({
  traffic: Array(24).fill(0),
@@ -322,11 +331,11 @@ export default function NasPage() {
  // REF : NAS-SEARCH-SYNC
  useEffect(() => {
    const q = searchParams.get('search') || searchParams.get('query');
-   if (q !== null && q !== undefined) {
+   if (q !== null && q !== undefined && q !== inventoryFilters.query) {
      // eslint-disable-next-line react-hooks/set-state-in-effect
      setInventoryFilters(prev => ({ ...prev, query: q }));
    }
- }, [searchParams]);
+ }, [searchParams, inventoryFilters.query]);
 
  const fetchInfrastructure = useCallback(async () => {
  try {
@@ -336,8 +345,8 @@ export default function NasPage() {
  apiFetch<unknown>('/topology/rooms', {}).catch(() => [])
  ]);
  setSites(extractCollection<Site>(sitesData));
- setRacks(extractCollection<unknown>(racksData));
- setRooms(extractCollection<unknown>(roomsData));
+ setRacks(extractCollection<Rack>(racksData));
+ setRooms(extractCollection<Room>(roomsData));
  } catch { }
  }, []);
 
@@ -369,6 +378,9 @@ export default function NasPage() {
  const summary = await summaryPromise;
  if (summary) {
  setTelemetrySummary(summary);
+ if (typeof summary.failed_auth === 'number') {
+   setStatsState(prev => ({ ...prev, failedAuth: summary.failed_auth }));
+ }
  }
  
  setIsApiHealthy(true);
@@ -378,13 +390,15 @@ export default function NasPage() {
  .join(':');
  setLastSyncTime(timeStr);
 
- // Fetch Auth Logs occasionally or on demand
- getAuthLogs({ limit: 100, start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() })
- .then(res => {
- const failedCount = (res.items || []).filter((entry) => !entry.is_success).length;
- setStatsState(prev => ({ ...prev, failedAuth: failedCount }));
- })
- .catch(() => { });
+ // Fetch Auth Logs occasionally or on demand if summary did not provide failed_auth
+ if (!summary || typeof summary.failed_auth !== 'number') {
+   getAuthLogs({ limit: 100, start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() })
+     .then(res => {
+       const failedCount = (res.items || []).filter((entry) => !entry.is_success).length;
+       setStatsState(prev => ({ ...prev, failedAuth: failedCount }));
+     })
+     .catch(() => { });
+ }
  } catch {
  showError('Failed to synchronize infrastructure registry.');
  setIsApiHealthy(false);
@@ -412,9 +426,6 @@ export default function NasPage() {
         // REF : NAS-OBSERVABILITY-SPARKLINE-SCALE
         const sortedTrends = [...trends].reverse();
         const rawSessions = sortedTrends.map(t => t.sessions || 0);
-        const volumeList = sortedTrends.map(t => (t.download || 0) + (t.upload || 0));
-        const maxVolume = Math.max(...volumeList, 1);
-        const currentLiveTraffic = liveTelemetrySnapshotRef.current.trafficMbps || 0;
 
         const rawTraffic = sortedTrends.map(t => {
           if (typeof t.download_mbps === 'number' || typeof t.upload_mbps === 'number') {
@@ -635,15 +646,20 @@ export default function NasPage() {
  inventoryFilters.lastSeenBuckets.length,
  ]);
 
- const hasActiveFilters = activeFilterCount > 0 || inventoryFilters.query.trim().length > 0;
+  const hasActiveFilters = activeFilterCount > 0 || inventoryFilters.query.trim().length > 0;
 
- const filteredNasList = useMemo(() => {
- const safeList = Array.isArray(nasList) ? nasList : [];
- return safeList.filter((nas) => {
- const siteName = nas.site_id ? siteNameById.get(nas.site_id) ?? null : null;
- return matchesNasInventoryFilters(nas, siteName, inventoryFilters);
- });
- }, [nasList, siteNameById, inventoryFilters]);
+  const effectiveFilters = useMemo(() => ({
+    ...inventoryFilters,
+    query: deferredQuery,
+  }), [inventoryFilters, deferredQuery]);
+
+  const filteredNasList = useMemo(() => {
+    const safeList = Array.isArray(nasList) ? nasList : [];
+    return safeList.filter((nas) => {
+      const siteName = nas.site_id ? siteNameById.get(nas.site_id) ?? null : null;
+      return matchesNasInventoryFilters(nas, siteName, effectiveFilters);
+    });
+  }, [nasList, siteNameById, effectiveFilters]);
 
  const trafficChange = useMemo(() => calcTrendChange(telemetryTrend.traffic), [telemetryTrend.traffic]);
  const sessionsChange = useMemo(() => calcTrendChange(telemetryTrend.sessions), [telemetryTrend.sessions]);
@@ -792,237 +808,219 @@ export default function NasPage() {
  };
 
  const handleBulkAction = async (action: 'enable' | 'disable' | 'delete') => {
- if (action === 'delete') {
- confirmDelete(`${selectedNas.length} Assets`, async () => {
- try {
- await Promise.all(selectedNas.map(n => apiFetch(`/radius/nas/${n.id}`, { method: 'DELETE' })));
- showSuccess('Batch decommission complete.');
- setSelectedNas([]);
- void fetchNas();
- } catch { showError('Some operations failed.'); }
- });
- return;
- }
+    if (action === 'delete') {
+      confirmDelete(`${selectedNas.length} Assets`, async () => {
+        try {
+          const chunkSize = 10;
+          for (let i = 0; i < selectedNas.length; i += chunkSize) {
+            const chunk = selectedNas.slice(i, i + chunkSize);
+            await Promise.all(chunk.map(n => apiFetch(`/radius/nas/${n.id}`, { method: 'DELETE' })));
+          }
+          showSuccess('Batch decommission complete.');
+          setSelectedNas([]);
+          void fetchNas();
+        } catch { showError('Some operations failed.'); }
+      });
+      return;
+    }
 
- setIsRefreshing(true);
- try {
- await Promise.all(selectedNas.map(n => apiFetch(`/radius/nas/${n.id}`, {
- method: 'PATCH',
- body: JSON.stringify({ is_enabled: action === 'enable' })
- })));
- showSuccess(`Batch ${action} complete.`);
- setSelectedNas([]);
- void fetchNas();
- } catch { showError('Orchestration failed.'); } finally { setIsRefreshing(false); }
- };
+    setIsRefreshing(true);
+    try {
+      const chunkSize = 10;
+      for (let i = 0; i < selectedNas.length; i += chunkSize) {
+        const chunk = selectedNas.slice(i, i + chunkSize);
+        await Promise.all(chunk.map(n => apiFetch(`/radius/nas/${n.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ is_enabled: action === 'enable' })
+        })));
+      }
+      showSuccess(`Batch ${action} complete.`);
+      setSelectedNas([]);
+      void fetchNas();
+    } catch { showError('Orchestration failed.'); } finally { setIsRefreshing(false); }
+  };
 
- const handleExport = async () => {
- try {
- await exportNasXlsx();
- showSuccess('Exported infrastructure registry.');
- } catch { showError('Failed to generate export.'); }
- };
+  const handleExport = async () => {
+    try {
+      await exportNasXlsx();
+      showSuccess('Exported infrastructure registry.');
+    } catch { showError('Failed to generate export.'); }
+  };
 
- return (
- <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-sky-500/25 selection:text-sky-200 flex flex-col gap-0">
- {/* [2026-05-18] engineer@sistem.id
- CHANGE : Removed search/filter props from NasControlHeader — header is now identity + utility only.
- REASON : Search/filter moved to table toolbar for contextual proximity.
- IMPACT : NasControlHeader props, NasPage layout.
- REF : NAS-SEARCH-CONTEXTUAL-PLACEMENT */}
- <NasControlHeader 
- onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
- onBatchImport={() => setIsImportModalOpen(true)}
- onRefresh={() => fetchNas({ silent: true })}
- onExport={handleExport}
- isApiHealthy={isApiHealthy}
- lastSyncTime={lastSyncTime}
- isRefreshing={isRefreshing}
- refreshCadence={refreshCadence}
- onRefreshCadenceChange={setRefreshCadence}
- />
+  return (
+    <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-sky-500/25 selection:text-sky-200 flex flex-col gap-0">
+      <NasControlHeader 
+        onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
+        onBatchImport={() => setIsImportModalOpen(true)}
+        onRefresh={() => fetchNas({ silent: true })}
+        onExport={handleExport}
+        isApiHealthy={isApiHealthy}
+        lastSyncTime={lastSyncTime}
+        isRefreshing={isRefreshing}
+        refreshCadence={refreshCadence}
+        onRefreshCadenceChange={setRefreshCadence}
+      />
 
- <NasFilterPanel 
- isOpen={isFilterPanelOpen}
- onClose={() => setIsFilterPanelOpen(false)}
- filters={inventoryFilters}
- onFiltersChange={setInventoryFilters}
- sites={sites}
- nasList={nasList}
- />
+      <NasFilterPanel 
+        isOpen={isFilterPanelOpen}
+        onClose={() => setIsFilterPanelOpen(false)}
+        filters={inventoryFilters}
+        onFiltersChange={setInventoryFilters}
+        sites={sites}
+        nasList={nasList}
+      />
 
- <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-zinc-950">
- <div className="flex flex-col min-h-full">
- 
- {/* 1. Observability Grid (Minimalist Stats) */}
- <section className="bg-zinc-950 border-b border-zinc-800/50">
- <NasObservabilityGrid 
- stats={stats} 
- telemetryTrend={telemetryTrend} 
- trafficChange={trafficChange}
- sessionsChange={sessionsChange}
- />
- </section>
+      <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-zinc-950">
+        <div className="flex flex-col min-h-full">
+          
+          <section className="bg-zinc-950 border-b border-zinc-800/50">
+            <NasObservabilityGrid 
+              stats={stats} 
+              telemetryTrend={telemetryTrend} 
+              trafficChange={trafficChange}
+              sessionsChange={sessionsChange}
+            />
+          </section>
 
- {/* 2. Main Workspace */}
- <div className="flex-1 flex flex-col">
- <div className="flex flex-col bg-zinc-950">
- {/* [2026-05-18] engineer@sistem.id
- CHANGE : Added table toolbar with search + filter above NasTable.
- REASON : Contextual placement — search/filter should be adjacent to the data they affect (proximity principle).
- IMPACT : NAS inventory UX, mobile responsiveness.
- REF : NAS-SEARCH-CONTEXTUAL-PLACEMENT */}
- {/* [2026-05-18] engineer@sistem.id
- CHANGE : Toolbar visibility improved — bg-zinc-950, stronger border, higher contrast input/filter.
- REASON : Toolbar was invisible against bg-[#111113] background. User reported search area not visible.
- IMPACT : NAS table toolbar aesthetics and usability.
- REF : NAS-TOOLBAR-VISIBILITY */}
- <div className="flex flex-col gap-3 border-b border-zinc-800 bg-zinc-950 px-3 py-2.5 sm:flex-row sm:items-center">
- <div className="hidden w-44 shrink-0 flex-col lg:flex">
- <span className="text-[10px] font-bold tracking-[0.08em] text-zinc-500">Registry controls</span>
- <span className="text-[10px] text-zinc-600 tabular-nums">{filteredNasList.length}/{nasList.length} devices visible</span>
- </div>
+          <div className="flex-1 flex flex-col">
+            <div className="flex flex-col bg-zinc-950">
+              <div className="flex flex-col gap-3 border-b border-zinc-800 bg-zinc-950 px-3 py-2.5 sm:flex-row sm:items-center">
+                <div className="hidden shrink-0 items-center lg:flex">
+                  <span className="text-[11px] font-mono text-zinc-400 tabular-nums">
+                    <span className="text-zinc-100 font-bold">{filteredNasList.length}</span> / {nasList.length} devices
+                  </span>
+                </div>
 
- <div className="relative flex-1 min-w-0 group">
- <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-sky-400 transition-colors" size={13} />
- <input
- id="nas-table-search"
- type="search"
- placeholder="Search IP, identity, vendor, or site"
- className="h-9 w-full rounded border border-zinc-800 bg-zinc-900 pl-7 pr-3 text-[12px] text-zinc-200 transition-colors placeholder:text-zinc-600 focus:border-sky-500/70 focus:bg-zinc-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/30"
- value={inventoryFilters.query}
- onChange={(e) => setInventoryFilters({ ...inventoryFilters, query: e.target.value })}
- />
- </div>
+                <div className="relative flex-1 min-w-0 group">
+                  <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-sky-400 transition-colors" size={13} />
+                  <input
+                    id="nas-table-search"
+                    type="search"
+                    placeholder="Filter by IP, hostname, vendor, or site..."
+                    className="h-9 w-full rounded border border-zinc-800 bg-zinc-900 pl-7 pr-3 text-[12px] text-zinc-200 transition-colors placeholder:text-zinc-500 focus:border-sky-500/70 focus:bg-zinc-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/30"
+                    value={inventoryFilters.query}
+                    onChange={(e) => setInventoryFilters({ ...inventoryFilters, query: e.target.value })}
+                  />
+                </div>
 
- <div className="flex items-center gap-2 shrink-0">
- <button
- type="button"
- onClick={() => setIsFilterPanelOpen((open) => !open)}
- className={cn(
- "relative flex h-9 shrink-0 items-center gap-1.5 rounded border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
- isFilterPanelOpen
- ? "bg-zinc-800 border-zinc-600 text-zinc-100"
- : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
- )}
- title="Advanced filters"
- aria-expanded={isFilterPanelOpen}
- >
- <FilterIcon size={13} />
- <span>Filter</span>
- {activeFilterCount > 0 && (
- <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[8px] font-bold text-zinc-950 leading-none">
- {activeFilterCount}
- </span>
- )}
- </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsFilterPanelOpen((open) => !open)}
+                    className={cn(
+                      "relative flex h-9 shrink-0 items-center gap-1.5 rounded border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
+                      isFilterPanelOpen
+                        ? "bg-zinc-800 border-zinc-600 text-zinc-100"
+                        : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
+                    )}
+                    title="Advanced filters"
+                    aria-expanded={isFilterPanelOpen}
+                  >
+                    <FilterIcon size={13} />
+                    <span>Filter</span>
+                    {activeFilterCount > 0 && (
+                      <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[8px] font-bold text-zinc-950 leading-none">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </button>
 
- {hasActiveFilters && (
- <button
- type="button"
- onClick={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
- className="h-9 rounded border border-zinc-800 bg-zinc-950 px-3 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-zinc-700 hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
- >
- Reset
- </button>
- )}
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
+                      className="h-9 rounded border border-zinc-800 bg-zinc-950 px-3 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-zinc-700 hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
 
- <span className="hidden whitespace-nowrap text-[10px] font-bold tabular-nums text-zinc-500 sm:inline">
- {filteredNasList.length} device{filteredNasList.length !== 1 ? 's' : ''}
- </span>
- </div>
- </div>
+              <NasBulkActions
+                selectedCount={selectedNas.length}
+                onAction={handleBulkAction}
+                onClear={() => setSelectedNas([])}
+                loading={isRefreshing}
+              />
+              <div className="border-t border-zinc-800/30 overflow-x-auto">
+                <NasTable
+                  data={filteredNasList}
+                  sites={sites}
+                  loading={loading}
+                  onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
+                  onDelete={handleDelete}
+                  onAnalytics={handleOpenNasDetail}
+                  selectedNas={selectedNas}
+                  onSelectionChange={setSelectedNas}
+                  hidePagination={false}
+                  onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
+                  onRefresh={() => fetchNas({ silent: true })}
+                  hasActiveFilters={hasActiveFilters}
+                  onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
+                  nasSlaMap={nasSlaMap}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
 
- <NasBulkActions
- selectedCount={selectedNas.length}
- onAction={handleBulkAction}
- onClear={() => setSelectedNas([])}
- loading={isRefreshing}
- />
- <div className="border-t border-zinc-800/30 overflow-x-auto">
- <NasTable
- data={filteredNasList}
- sites={sites}
- loading={loading}
- onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
- onDelete={handleDelete}
- onAnalytics={handleOpenNasDetail}
- selectedNas={selectedNas}
- onSelectionChange={setSelectedNas}
- hidePagination={true}
- onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
- onRefresh={() => fetchNas({ silent: true })}
- hasActiveFilters={hasActiveFilters}
- onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
- nasSlaMap={nasSlaMap}
- />
- </div>
- </div>
- </div>
- </div>
- </main>
+      <NasDetailModal 
+        key={liveActiveNas?.id ?? 'nas-detail-empty'}
+        nas={liveActiveNas} 
+        nasList={nasList}
+        onClose={handleCloseNasDetail} 
+      />
 
- {/* Administrative Command Overlays */}
- <NasDetailModal 
- key={liveActiveNas?.id ?? 'nas-detail-empty'}
- nas={liveActiveNas} 
- nasList={nasList}
- onClose={handleCloseNasDetail} 
- />
+      {isModalOpen && (
+        <NasRegistrationModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onSubmit={handleSubmit}
+          initialData={editingNas || {
+            nasname: '',
+            shortname: '',
+            type: 'mikrotik',
+            ports: 1812,
+            server: null,
+            community: 'public',
+            snmp_version: 'v2c',
+            snmp_port: 161,
+            zabbix_host_id: null,
+            rack_id: null,
+            room_id: null,
+            is_monitored: true,
+            is_enabled: true,
+            description: '',
+            comment: '',
+            tags: [],
+            extra_data: {},
+            aliases: [],
+            site_id: null,
+            rack_position: null,
+            rack_face: 'front',
+            secret: '',
+            snmp_security_name: null,
+            snmp_auth_protocol: null,
+            snmp_auth_password: null,
+            snmp_priv_protocol: null,
+            snmp_priv_password: null
+          } as NasCreate}
+          isEditing={!!editingNas}
+          sites={sites}
+          racks={racks}
+          rooms={rooms}
+          nasList={nasList}
+          isSubmitting={isSubmitting}
+        />
+      )}
 
- {isModalOpen && (
- <NasRegistrationModal
- isOpen={isModalOpen}
- onClose={() => setIsModalOpen(false)}
- onSubmit={handleSubmit}
- initialData={editingNas || {
- nasname: '',
- shortname: '',
- type: 'mikrotik',
- ports: 1812,
- server: null,
- community: 'public',
- snmp_version: 'v2c',
- snmp_port: 161,
- zabbix_host_id: null,
- rack_id: null,
- room_id: null,
- is_monitored: true,
- is_enabled: true,
- description: '',
- comment: '',
- tags: [],
- extra_data: {},
- aliases: [],
- site_id: null,
- rack_position: null,
- rack_face: 'front',
- secret: '',
- // [2026-05-17] engineer@sistem.id
- // CHANGE : Satisfied required SNMP v3 fields on NasCreate fallback object.
- // REASON : Prevents TypeScript compilation errors for the NAS inventory registration modal.
- // IMPACT : NAS Inventory page compile stability.
- // REF : none
- snmp_security_name: null,
- snmp_auth_protocol: null,
- snmp_auth_password: null,
- snmp_priv_protocol: null,
- snmp_priv_password: null
- } as NasCreate}
- isEditing={!!editingNas}
- sites={sites}
- racks={racks as never[]}
- rooms={rooms as never[]}
- nasList={nasList}
- isSubmitting={isSubmitting}
- />
- )}
-
- <NasImportModal
- isOpen={isImportModalOpen}
- onClose={() => setIsImportModalOpen(false)}
- onSuccess={fetchNas}
- />
- </div>
- );
+      <NasImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onSuccess={fetchNas}
+      />
+    </div>
+  );
 }

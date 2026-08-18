@@ -3,7 +3,7 @@
  * Verifies the confirmation overlay: open/close, confirm/cancel callbacks,
  * async handler, loading state, and the useDeleteConfirmation helper.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import React from 'react';
 import {
@@ -134,7 +134,7 @@ describe('ConfirmationContext', () => {
 
  // Click the backdrop (the fixed overlay div behind the dialog)
  const backdrop = screen.getByTestId('confirmation-dialog').parentElement!.firstElementChild!;
- await user.click(backdrop);
+ fireEvent.pointerDown(backdrop);
 
  await waitFor(() => {
  expect(screen.queryByText('Delete Item?')).toBeNull();

@@ -1,3 +1,9 @@
+// [2026-08-18] Antigravity
+// CHANGE : Added QuickCopy helper for one-click IP/MAC copying and tightened cell affordances.
+// REASON : Enable fast terminal/SSH/WinBox copy-paste workflows directly from the NAS table rows.
+// IMPACT : NasTable Identity and Device Info columns interactivity and operator ergonomics.
+// REF : NAS-TABLE-QUICK-COPY-2026-08-18
+
 // [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Scope NAS traffic by effective WAN tags and label SNMP directions as Rx/Tx or WAN download/upload.
 // REASON  : Ingress/egress was interpreted as subscriber direction even when the observation point was LAN-facing.
@@ -57,14 +63,16 @@
 import React, { useMemo, useEffect, useRef, useState } from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
- Edit,
- TrashCan as Trash,
- Launch as ExternalLink,
- ChevronLeft,
- ChevronRight,
- Filter,
- BareMetalServer,
- Activity
+  Edit,
+  TrashCan as Trash,
+  Launch as ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  BareMetalServer,
+  Activity,
+  Copy,
+  Checkmark
 } from '@carbon/icons-react';
 import { cn, formatMacAddress } from '@/lib/utils';
 import { apiPost } from '@/lib/api-client';
@@ -79,6 +87,33 @@ import {
   getNasCapabilities,
   getNasDeviceRole,
 } from './nas-inventory.utils';
+
+function QuickCopy({ text, label }: { text: string; label?: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!text || text === 'N/A' || text === '--') return;
+    void navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      title={copied ? 'Copied to clipboard!' : `Copy ${label || text}`}
+      aria-label={copied ? 'Copied to clipboard' : `Copy ${label || text}`}
+      className="inline-flex items-center justify-center p-1 rounded text-zinc-500 hover:text-sky-300 hover:bg-zinc-800/60 transition-colors focus:outline-none shrink-0"
+    >
+      {copied ? (
+        <Checkmark size={11} className="text-emerald-400 shrink-0" />
+      ) : (
+        <Copy size={11} className="opacity-40 hover:opacity-100 transition-opacity shrink-0 text-zinc-400" />
+      )}
+    </button>
+  );
+}
 
 type NasTelemetryBadgeState = 'healthy' | 'degraded' | 'stale' | 'inactive' | 'unknown' | 'disabled';
 
@@ -261,39 +296,42 @@ export function NasTable({
       cell: (n) => {
         const role = getNasDeviceRole(n);
         return (
-          <button
-            type="button"
-            onClick={() => onAnalytics(n)}
-            title={`Open analytics for ${n.shortname || n.nasname}`}
-            className="group/id flex w-full min-w-0 items-center gap-2 rounded py-1.5 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-sky-500/40"
-          >
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-sky-300" title={n.shortname || n.nasname}>
-                  {n.shortname || n.nasname}
+          <div className="group/id flex w-full min-w-0 items-center justify-between gap-1.5 py-1">
+            <button
+              type="button"
+              onClick={() => onAnalytics(n)}
+              title={`Open analytics for ${n.shortname || n.nasname}`}
+              className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-sky-500/40 rounded py-0.5"
+            >
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-sky-300" title={n.shortname || n.nasname}>
+                    {n.shortname || n.nasname}
+                  </span>
+                  {role === 'core_nas' && (
+                    <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase shrink-0">
+                      CORE
+                    </span>
+                  )}
+                  {role === 'access_point' && (
+                    <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase shrink-0">
+                      AP
+                    </span>
+                  )}
+                  {role === 'switch' && (
+                    <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase shrink-0">
+                      SW
+                    </span>
+                  )}
+                </div>
+                <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
+                  {n.nasname}
                 </span>
-                {role === 'core_nas' && (
-                  <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase shrink-0">
-                    CORE
-                  </span>
-                )}
-                {role === 'access_point' && (
-                  <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase shrink-0">
-                    AP
-                  </span>
-                )}
-                {role === 'switch' && (
-                  <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase shrink-0">
-                    SW
-                  </span>
-                )}
               </div>
-              <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
-                {n.nasname}
-              </span>
-            </div>
-            <ExternalLink size={10} className="mt-0.5 shrink-0 opacity-0 transition-opacity text-sky-400 group-hover/id:opacity-70" />
-          </button>
+              <ExternalLink size={10} className="mt-0.5 shrink-0 opacity-0 transition-opacity text-sky-400 group-hover/id:opacity-70" />
+            </button>
+            <QuickCopy text={n.nasname} label="IP address" />
+          </div>
         );
       }
     },
@@ -303,13 +341,18 @@ export function NasTable({
       sortable: true,
       size: 220,
       cell: (n) => (
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-0.5">
           <span className="text-zinc-400 font-medium tabular-nums text-[11px] whitespace-nowrap">
             {n.vendor || n.type || 'Generic'} {n.model ? `/ ${n.model}` : ''}
           </span>
-          <span className="text-[10px] text-zinc-400 font-medium tabular-nums whitespace-nowrap">
-            MAC: {formatMacAddress(n.management_mac)}
-          </span>
+          <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium tabular-nums whitespace-nowrap">
+            <span>MAC:</span>
+            {n.management_mac ? (
+              <QuickCopy text={formatMacAddress(n.management_mac)} label="MAC address" />
+            ) : (
+              <span className="text-zinc-500">--</span>
+            )}
+          </div>
         </div>
       )
     },
@@ -773,23 +816,23 @@ export function NasTable({
  </button>
  )
  ) : null}
- emptyIcon={hasActiveFilters ? <Filter size={28} className="text-zinc-700" /> : <BareMetalServer size={28} className="text-zinc-700" />}
- emptyTitle={hasActiveFilters ? "No NAS matches current filters" : "No NAS registered"}
- emptyDescription={hasActiveFilters ? "Try adjusting or clearing your active filters" : "Infrastructure registry is currently empty"}
- footer={(table) => (
- <td colSpan={11} className="px-4 py-3 bg-zinc-950 border-t border-zinc-800/50">
- {data.length > 0 && (
- <div className="flex items-center justify-between">
- <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
- <span>Registry navigation</span>
- <div className="w-1 h-1 rounded-full bg-zinc-800" />
- <span className="text-zinc-300 font-mono">
- {table.getPageCount() > 1
- ? `Page ${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
- : `${data.length} assets synchronized`
- }
- </span>
- </div>
+      emptyIcon={hasActiveFilters ? <Filter size={28} className="text-zinc-700" /> : <BareMetalServer size={28} className="text-zinc-700" />}
+      emptyTitle={hasActiveFilters ? "No matching NAS devices found" : "No NAS devices registered"}
+      emptyDescription={hasActiveFilters ? "Adjust search query or filter criteria to view devices." : "Register a NAS router or gateway to begin RADIUS authentication & telemetry."}
+      footer={(table) => (
+        <td colSpan={11} className="px-4 py-3 bg-zinc-950 border-t border-zinc-800/50">
+          {data.length > 0 && (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
+                <span>Registry navigation</span>
+                <div className="w-1 h-1 rounded-full bg-zinc-800" />
+                <span className="text-zinc-300 font-mono">
+                  {table.getPageCount() > 1
+                    ? `Page ${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
+                    : `${data.length} devices synchronized`
+                  }
+                </span>
+              </div>
 
  <div className="flex items-center gap-6">
  {!hidePagination && (

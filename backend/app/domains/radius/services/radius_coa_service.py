@@ -560,6 +560,9 @@ class RadiusCoAService:
 
         # Filter stale sessions via Redis per-user before sending CoA
         from collections import defaultdict
+        from app.domains.radius.services.redis_session_validator import (
+            filter_active_sessions_redis,
+        )
 
         by_user: dict[str, list[tuple]] = defaultdict(list)
         for entry in active_entries:

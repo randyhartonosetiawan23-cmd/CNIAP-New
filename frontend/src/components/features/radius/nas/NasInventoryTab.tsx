@@ -118,13 +118,13 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
             />
             <TechnicalRow
               label="RADIUS Secret"
-              value={(liveNas.has_secret || (liveNas.secret && liveNas.secret !== '')) ? 'Configured' : '⚠ Not Set'}
+              value={(liveNas.has_secret || (liveNas.secret && liveNas.secret !== '')) ? 'Configured' : 'Not Set'}
               status={(liveNas.has_secret || (liveNas.secret && liveNas.secret !== '')) ? 'success' : 'danger'}
-              tooltip="Shared RADIUS secret must be configured for NAS user authentication"
+              tooltip="RADIUS shared secret for RFC 2865 authentication"
             />
             <TechnicalRow
               label="Monitoring Mode"
-              value={liveNas.is_monitored ? 'Rust Telemetry Active' : 'Not Monitored'}
+              value={liveNas.is_monitored ? 'Telemetry Active' : 'Not Monitored'}
               status={liveNas.is_monitored ? 'success' : 'warning'}
             />
             <TechnicalRow
