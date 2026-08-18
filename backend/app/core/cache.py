@@ -4,8 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 import redis.asyncio as redis
 from redis.exceptions import ConnectionError as RedisConnectionError
-from redis.exceptions import RedisError
-from redis.exceptions import ResponseError
+from redis.exceptions import RedisError, ResponseError
 from structlog import get_logger
 
 from app.core.config import settings

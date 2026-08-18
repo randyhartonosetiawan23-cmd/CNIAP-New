@@ -131,13 +131,14 @@ async def _get_user_permissions(user_id: str) -> set[str]:
     Returns the set of permission strings the user has, or empty set on failure.
     """
     try:
+        from sqlalchemy import select
+
         from app.db.session import AsyncSessionLocal
         from app.domains.identity.models.user_model import AdminUser
-        from sqlalchemy import select
 
         async with AsyncSessionLocal() as session:
             result = await session.execute(
-                select(AdminUser).where(AdminUser.username == user_id)
+                select(AdminUser).where(AdminUser.username == user_id),
             )
             user = result.scalars().first()
             if user is None:

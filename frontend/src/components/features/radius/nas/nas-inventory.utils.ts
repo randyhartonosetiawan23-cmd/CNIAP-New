@@ -115,6 +115,11 @@ function getFreshnessTimestamp(nas: NasRow): string | null {
  );
 }
 
+// [2026-08-18]
+// CHANGE : Added switch role fallback in getNasCapabilities.
+// REASON : Switches default to ICMP and SNMP capabilities when explicit capabilities array is omitted.
+// IMPACT : Prevents false-alarm radius/flow polling on switch devices.
+// REF : frontend/src/components/features/radius/nas/nas-inventory.types.ts
 export function getNasCapabilities(nas: NasRow): ('icmp' | 'snmp' | 'flow' | 'radius')[] {
   const extra = extractExtraData(nas);
   if (Array.isArray(extra.capabilities) && extra.capabilities.length > 0) {
@@ -123,6 +128,9 @@ export function getNasCapabilities(nas: NasRow): ('icmp' | 'snmp' | 'flow' | 'ra
   const role = getNasDeviceRole(nas);
   if (role === 'access_point') {
     return ['icmp'];
+  }
+  if (role === 'switch') {
+    return ['icmp', 'snmp'];
   }
   return ['icmp', 'snmp', 'flow', 'radius'];
 }

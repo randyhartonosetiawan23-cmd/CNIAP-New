@@ -31,7 +31,7 @@ from typing import Any
 # [PATCH] Python 3.14 Compatibility — must be before any app imports
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 try:
-    import app.patch_314  # noqa: F401
+    import app.patch_314
 except ImportError:
     pass
 
@@ -94,7 +94,7 @@ async def ensure_extensions() -> None:
     try:
         async with engine.begin() as conn:
             await conn.execute(
-                text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;")
+                text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"),
             )
             # [2026-06-02] Codex
             # CHANGE  : Enable pg_stat_statements during bootstrap for live query profiling in DEV.
@@ -102,12 +102,12 @@ async def ensure_extensions() -> None:
             # IMPACT  : Postgres observability for device_status, radacct, traffic_dns_logs, and SNMP catalog reads.
             # REF     : DATABASE-CONNECTION-POOL-OPTIMIZATION
             await conn.execute(
-                text("CREATE EXTENSION IF NOT EXISTS pg_stat_statements;")
+                text("CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"),
             )
         logger.info("✅ Extensions verified (timescaledb, pg_stat_statements).")
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning(
-            "⚠️  Could not create extensions (may need superuser): %s", exc
+            "⚠️  Could not create extensions (may need superuser): %s", exc,
         )
 
 
@@ -131,7 +131,7 @@ async def ensure_enums() -> None:
                             CREATE TYPE {enum_name} AS ENUM {enum_values};
                         END IF;
                     END $$;
-                """)
+                """),
             )
         await conn.commit()
     logger.info("✅ ENUM types verified.")
@@ -141,8 +141,8 @@ async def sync_metadata() -> None:
     """Merge Base metadata into SQLModel.metadata for complete create_all."""
     for table in Base.metadata.sorted_tables:
         if table.name not in SQLModel.metadata.tables:
-            SQLModel.metadata._add_table(  # noqa: SLF001
-                table.name, table.schema, table
+            SQLModel.metadata._add_table(
+                table.name, table.schema, table,
             )
 
 
@@ -217,7 +217,7 @@ async def _table_exists(conn: Any, table_name: str) -> bool:
         text(
             "SELECT count(*) FROM pg_class c"
             " JOIN pg_namespace n ON n.oid = c.relnamespace"
-            " WHERE c.relname = :t AND n.nspname = 'public'"
+            " WHERE c.relname = :t AND n.nspname = 'public'",
         ),
         {"t": table_name},
     )
@@ -229,7 +229,7 @@ async def _is_hypertable(conn: Any, table_name: str) -> bool:
     res = await conn.execute(
         text(
             "SELECT count(*) FROM timescaledb_information.hypertables"
-            " WHERE hypertable_name = :t"
+            " WHERE hypertable_name = :t",
         ),
         {"t": table_name},
     )
@@ -275,7 +275,7 @@ async def ensure_hypertables() -> None:
           # ── radacct ──────────────────────────────────────────────────────────
           if not await _table_exists(conn, "radacct"):
               logger.warning(
-                  "⚠️  'radacct' not yet created — skipping hypertable conversion."
+                  "⚠️  'radacct' not yet created — skipping hypertable conversion.",
               )
           elif not await _is_hypertable(conn, "radacct"):
               logger.info("🚀 Converting 'radacct' to hypertable…")
@@ -283,30 +283,30 @@ async def ensure_hypertables() -> None:
               await conn.execute(
                   text(
                       "ALTER TABLE radacct"
-                      " DROP CONSTRAINT IF EXISTS radacct_pkey CASCADE;"
-                  )
+                      " DROP CONSTRAINT IF EXISTS radacct_pkey CASCADE;",
+                  ),
               )
               await conn.execute(
                   text(
                       "ALTER TABLE radacct"
-                      " ADD PRIMARY KEY (radacctid, acctstarttime);"
-                  )
+                      " ADD PRIMARY KEY (radacctid, acctstarttime);",
+                  ),
               )
               await conn.execute(
-                  text("DROP INDEX IF EXISTS ix_radacct_unique_session;")
+                  text("DROP INDEX IF EXISTS ix_radacct_unique_session;"),
               )
               await conn.execute(
                   text(
                       "CREATE UNIQUE INDEX IF NOT EXISTS ix_radacct_unique_session"
-                      " ON radacct (acctuniqueid, acctstarttime);"
-                  )
+                      " ON radacct (acctuniqueid, acctstarttime);",
+                  ),
               )
               await conn.execute(
                   text(
                       "SELECT create_hypertable("
                       "  'radacct', 'acctstarttime', if_not_exists => TRUE, migrate_data => TRUE"
-                      ");"
-                  )
+                      ");",
+                  ),
               )
               logger.info("✅ 'radacct' is now a hypertable.")
           else:
@@ -315,25 +315,25 @@ async def ensure_hypertables() -> None:
           # ── radpostauth ───────────────────────────────────────────────────────
           if not await _table_exists(conn, "radpostauth"):
               logger.warning(
-                  "⚠️  'radpostauth' not yet created — skipping hypertable conversion."
+                  "⚠️  'radpostauth' not yet created — skipping hypertable conversion.",
               )
           elif not await _is_hypertable(conn, "radpostauth"):
               logger.info("🚀 Converting 'radpostauth' to hypertable…")
               await conn.execute(
                   text(
                       "ALTER TABLE radpostauth"
-                      " DROP CONSTRAINT IF EXISTS radpostauth_pkey CASCADE;"
-                  )
+                      " DROP CONSTRAINT IF EXISTS radpostauth_pkey CASCADE;",
+                  ),
               )
               await conn.execute(
-                  text("ALTER TABLE radpostauth ADD PRIMARY KEY (id, authdate);")
+                  text("ALTER TABLE radpostauth ADD PRIMARY KEY (id, authdate);"),
               )
               await conn.execute(
                   text(
                       "SELECT create_hypertable("
                       "  'radpostauth', 'authdate', if_not_exists => TRUE, migrate_data => TRUE"
-                      ");"
-                  )
+                      ");",
+                  ),
               )
               logger.info("✅ 'radpostauth' is now a hypertable.")
           else:
@@ -364,15 +364,15 @@ async def main() -> None:
     # ── 3. Detect DB state ───────────────────────────────────────────────────
     async with engine.connect() as conn:
         alembic_row = await conn.execute(
-            text("SELECT to_regclass('public.alembic_version')")
+            text("SELECT to_regclass('public.alembic_version')"),
         )
         alembic_tracked: bool = bool(alembic_row.scalar())
 
         count_row = await conn.execute(
             text(
                 "SELECT count(*) FROM information_schema.tables"
-                " WHERE table_schema = 'public'"
-            )
+                " WHERE table_schema = 'public'",
+            ),
         )
         table_count: int = count_row.scalar() or 0
 
@@ -383,7 +383,7 @@ async def main() -> None:
     )
 
     # A: create PG ENUM types in a committed transaction BEFORE create_all/upgrade
-    # REASON: Must exist before table creation or incremental migrations that 
+    # REASON: Must exist before table creation or incremental migrations that
     # add columns with these types.
     await ensure_enums()
 
@@ -417,7 +417,7 @@ async def main() -> None:
 
     # ── 6. TimescaleDB Optimizations
     try:
-        from app.db.timescale import ensure_optimization  # noqa: PLC0415
+        from app.db.timescale import ensure_optimization
 
         logger.info("🔧 Enforcing TimescaleDB optimizations…")
         async with session_scope() as session:

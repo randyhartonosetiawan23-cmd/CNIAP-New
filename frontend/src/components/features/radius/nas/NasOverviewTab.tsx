@@ -175,6 +175,7 @@ interface NasOverviewTabProps {
     sourceDetail: string;
   };
   nasList?: NasRow[];
+  onRefresh?: () => void;
 }
 
 // ─── Overview Tab Component ─────────────────────────────────────────────────
@@ -189,6 +190,7 @@ export function NasOverviewTab({
   refreshMode: _refreshMode,
   trafficIntelligence,
   nasList = [],
+  onRefresh,
 }: NasOverviewTabProps) {
   const telemetryChannels = liveNas.telemetry_channels;
   const toast = useToast();
@@ -243,6 +245,7 @@ export function NasOverviewTab({
       });
 
       toast.success('Service capabilities updated successfully.');
+      onRefresh?.();
     } catch (err: unknown) {
       const error = err as Error;
       toast.error(error.message || 'Failed to update capabilities.');
@@ -278,6 +281,7 @@ export function NasOverviewTab({
       });
       toast.success('Address updated successfully. Telemetry poller re-targeted.');
       setIsEditingIp(false);
+      onRefresh?.();
     } catch (err: unknown) {
       const error = err as Error;
       toast.error(error.message || 'Failed to update address.');

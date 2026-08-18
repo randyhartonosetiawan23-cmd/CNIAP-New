@@ -357,7 +357,7 @@ describe('NAS adaptive telemetry capabilities & hierarchy derivation', () => {
     expect(status).toBe('warning');
   });
 
-  it('derives outage when is_online is false regardless of role', () => {
+  it('derives offline when is_online is false regardless of role', () => {
     const offlineAp = makeNas({
       is_online: false,
       extra_data: {
@@ -365,10 +365,10 @@ describe('NAS adaptive telemetry capabilities & hierarchy derivation', () => {
         device_role: 'access_point',
       },
     });
-    expect(deriveStandardStatus(offlineAp)).toBe('outage');
+    expect(deriveStandardStatus(offlineAp)).toBe('offline');
   });
 
-  it('derives disabled when is_enabled is false', () => {
+  it('derives unmanaged when is_enabled is false', () => {
     const disabledAp = makeNas({
       is_enabled: false,
       is_online: false,
@@ -377,6 +377,6 @@ describe('NAS adaptive telemetry capabilities & hierarchy derivation', () => {
         device_role: 'access_point',
       },
     });
-    expect(deriveStandardStatus(disabledAp)).toBe('disabled');
+    expect(deriveStandardStatus(disabledAp)).toBe('unmanaged');
   });
 });

@@ -16,9 +16,9 @@
 
 from __future__ import annotations
 
-import os
 import ssl
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import orjson
@@ -126,8 +126,8 @@ if settings.POSTGRES_SSL_MODE != "disable":
 
     has_valid_ca = (
         bool(settings.DB_SSL_ROOT_CERT)
-        and os.path.exists(settings.DB_SSL_ROOT_CERT)
-        and os.path.getsize(settings.DB_SSL_ROOT_CERT) > 0
+        and Path(settings.DB_SSL_ROOT_CERT).is_file()
+        and Path(settings.DB_SSL_ROOT_CERT).stat().st_size > 0
     )
 
     if has_valid_ca:

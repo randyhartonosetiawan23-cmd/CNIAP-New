@@ -236,32 +236,27 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
 // REASON : The modal previously depended on the list row payload, which could be partial or stale for SNMP and Zabbix fields.
 // IMPACT : NAS detail overview accuracy, SNMP telemetry freshness, and Zabbix integration validation.
 // REF : NAS-DETAIL-OVERVIEW-2026-07-06
- React.useEffect(() => {
- let cancelled = false;
- const currentNasId = nas?.id;
- if (!currentNasId) return;
+  const refreshNasDetail = React.useCallback(async () => {
+    const currentNasId = nas?.id;
+    if (!currentNasId) return;
+    try {
+      const freshNas = await apiFetch<Nas>(`/radius/nas/${currentNasId}`);
+      setNasDetailState({ nasId: currentNasId, nas: freshNas as NasRow });
+      setLocalInterfaceInfo((freshNas.interface_info || {}) as Record<string, unknown>);
+    } catch {
+      // Keep the live overlay if the canonical refresh fails.
+    }
+  }, [nas?.id, setLocalInterfaceInfo]);
 
- void apiFetch<Nas>(`/radius/nas/${currentNasId}`)
- .then((freshNas) => {
- if (!cancelled) {
- setNasDetailState({ nasId: currentNasId, nas: freshNas as NasRow });
- setLocalInterfaceInfo((freshNas.interface_info || {}) as Record<string, unknown>);
- }
- })
- .catch(() => {
- // Keep the live overlay if the canonical refresh fails.
- });
+  React.useEffect(() => {
+    void refreshNasDetail();
+  }, [refreshNasDetail]);
 
- return () => {
- cancelled = true;
- };
- }, [nas?.id, setLocalInterfaceInfo]);
-
- const detailedNas = nasDetailState.nasId === nas?.id ? nasDetailState.nas : null;
- const liveNas = React.useMemo(() => {
- if (!nas) return null;
- return mergeNasDetailState(nas, detailedNas, localInterfaceInfo);
- }, [nas, detailedNas, localInterfaceInfo]);
+  const detailedNas = nasDetailState.nasId === nas?.id ? nasDetailState.nas : null;
+  const liveNas = React.useMemo(() => {
+    if (!nas) return null;
+    return mergeNasDetailState(nas, detailedNas, localInterfaceInfo);
+  }, [nas, detailedNas, localInterfaceInfo]);
 
  React.useEffect(() => {
  let cancelled = false;
@@ -948,6 +943,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
    refreshMode={refreshMode}
    trafficIntelligence={trafficIntelligence}
    nasList={nasList}
+   onRefresh={refreshNasDetail}
   />
  </TabPanel>
 

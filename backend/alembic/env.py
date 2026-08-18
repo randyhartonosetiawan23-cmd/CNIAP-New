@@ -341,13 +341,13 @@ async def run_migrations_online() -> None:
 
     # [SECURITY] Inject SSL Context if configured (Sync with session.py)
     if settings.POSTGRES_SSL_MODE != "disable":
-        import os
         import ssl
+        from pathlib import Path
 
         has_valid_ca = (
             bool(settings.DB_SSL_ROOT_CERT)
-            and os.path.exists(settings.DB_SSL_ROOT_CERT)
-            and os.path.getsize(settings.DB_SSL_ROOT_CERT) > 0
+            and Path(settings.DB_SSL_ROOT_CERT).is_file()
+            and Path(settings.DB_SSL_ROOT_CERT).stat().st_size > 0
         )
 
         if has_valid_ca:
