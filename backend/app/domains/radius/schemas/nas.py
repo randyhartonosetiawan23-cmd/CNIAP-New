@@ -823,6 +823,14 @@ class NasRead(NasBase):
     last_seen: datetime | None = Field(
         default=None, description="Last telemetry synchronization.",
     )
+
+    # [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Expose topology join labels in the NAS read contract.
+    # REASON  : Cursor inventory joins site/rack names before applying telemetry overlays.
+    # IMPACT  : /radius/nas/page response schema and frontend inventory display.
+    # REF     : NAS-CURSOR-INVENTORY-2026-08-20
+    site_name: str | None = None
+    rack_name: str | None = None
     uptime_human: str | None = Field(default=None, description="Human readable uptime.")
 
     created_at: datetime | None = None

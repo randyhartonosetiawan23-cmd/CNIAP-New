@@ -72,6 +72,7 @@ import {
   Filter,
   BareMetalServer,
   Activity,
+  Network_2,
   Copy,
   Checkmark,
   Tree,
@@ -90,6 +91,7 @@ import {
   getNasCapabilities,
   getNasDeviceRole,
   getNasParentId,
+  extractExtraData,
   buildNasHierarchy,
   type NasTreeNode,
 } from './nas-inventory.utils';
@@ -326,7 +328,7 @@ export function NasTable({
       header: 'Identity',
       accessorKey: 'shortname',
       sortable: true,
-      size: 320,
+      size: 330,
       className: 'w-full',
       cell: (n) => {
         const role = getNasDeviceRole(n);
@@ -335,15 +337,23 @@ export function NasTable({
         const hasChildren = Boolean(treeNode._hasChildren);
         const isCollapsed = hasChildren && collapsedParentIds.has(n.id);
         const childCount = treeNode._childCount ?? 0;
+        const isLastChild = Boolean(treeNode._isLastChild);
 
         return (
           <div className={cn(
             "group/id flex w-full min-w-0 items-center justify-between gap-1.5 py-1",
-            isChild && "pl-5 relative"
+            isChild && "pl-6 relative"
           )}>
             {/* Tree Branch Connector Line */}
             {isChild && (
-              <div className="absolute left-1.5 top-0 bottom-1/2 w-3 border-l-2 border-b-2 border-zinc-700/80 rounded-bl-sm pointer-events-none" />
+              <div
+                className={cn(
+                  "absolute left-2.5 top-0 w-3.5 border-l-2 border-zinc-700/80 pointer-events-none",
+                  isLastChild
+                    ? "h-1/2 border-b-2 rounded-bl-sm"
+                    : "h-full border-b-2 rounded-bl-sm"
+                )}
+              />
             )}
 
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -356,6 +366,7 @@ export function NasTable({
                     toggleParentCollapse(n.id);
                   }}
                   title={isCollapsed ? `Expand ${childCount} sub-devices` : `Collapse ${childCount} sub-devices`}
+                  aria-label={isCollapsed ? `Expand ${childCount} sub-devices` : `Collapse ${childCount} sub-devices`}
                   className="p-1 -ml-1 text-zinc-400 hover:text-sky-300 hover:bg-zinc-800/60 rounded transition-colors"
                 >
                   {isCollapsed ? <ChevronRight size={13} className="text-sky-400" /> : <ChevronDown size={13} className="text-zinc-400" />}
@@ -373,34 +384,42 @@ export function NasTable({
                     <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-sky-300" title={n.shortname || n.nasname}>
                       {n.shortname || n.nasname}
                     </span>
+
+                    {/* Role Badges with Distinct Semantic Colors */}
                     {role === 'core_nas' && (
-                      <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase shrink-0">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 uppercase shrink-0">
+                        <BareMetalServer size={10} className="shrink-0" />
                         CORE
                       </span>
                     )}
                     {role === 'access_point' && (
-                      <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase shrink-0">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-bold rounded bg-sky-500/10 text-sky-400 border border-sky-500/25 uppercase shrink-0">
+                        <Activity size={10} className="shrink-0" />
                         AP
                       </span>
                     )}
                     {role === 'switch' && (
-                      <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase shrink-0">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/25 uppercase shrink-0">
+                        <Network_2 size={10} className="shrink-0" />
                         SW
                       </span>
                     )}
+
+                    {/* Child Count Tag on Parent */}
                     {hasChildren && (
-                      <span className="px-1.5 py-0.2 text-[8px] font-mono font-bold rounded bg-sky-950/60 text-sky-300 border border-sky-800/40 tracking-tight shrink-0">
+                      <span className="inline-flex items-center px-1.5 py-0.5 text-[8.5px] font-mono font-bold rounded bg-sky-950/70 text-sky-300 border border-sky-700/50 tracking-tight shrink-0">
                         {childCount} {childCount === 1 ? 'sub-device' : 'sub-devices'}
                       </span>
                     )}
                   </div>
+
                   <div className="flex items-center gap-1.5">
                     <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
                       {n.nasname}
                     </span>
                     {isChild && treeNode._parentNas && (
-                      <span className="text-[9px] text-zinc-500 font-sans truncate" title={`Managed under ${treeNode._parentNas.shortname || treeNode._parentNas.nasname}`}>
-                        ↳ {treeNode._parentNas.shortname || treeNode._parentNas.nasname}
+                      <span className="text-[9.5px] text-zinc-400 font-sans truncate hover:text-sky-300 transition-colors" title={`Managed under ${treeNode._parentNas.shortname || treeNode._parentNas.nasname}`}>
+                        ↳ Uplink: <strong className="text-zinc-300 font-medium">{treeNode._parentNas.shortname || treeNode._parentNas.nasname}</strong>
                       </span>
                     )}
                   </div>
@@ -438,17 +457,35 @@ export function NasTable({
       header: 'Connectivity',
       accessorKey: 'nasname',
       sortable: true,
-      size: 210,
-      cell: (n) => (
-        <div className="flex flex-col">
-          <span className="text-zinc-300 font-medium tabular-nums text-[11px] whitespace-nowrap">
-            Port: {n.ports || 1812} / SNMP: {n.snmp_version?.startsWith('v') ? n.snmp_version : `v${n.snmp_version || '2c'}`}
-          </span>
-          <span className="text-[10px] text-zinc-400 font-medium whitespace-nowrap">
-            {n.site_id ? siteNameById.get(n.site_id) || 'Default Site' : 'Default Site'}
-          </span>
-        </div>
-      )
+      size: 220,
+      cell: (n) => {
+        const treeNode = n as NasTreeNode;
+        const extra = extractExtraData(n);
+        const isDhcp = extra.ip_discovery_mode === 'dhcp_mac';
+
+        return (
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="text-zinc-300 font-medium tabular-nums text-[11px]">
+                Port: {n.ports || 1812} / SNMP: {n.snmp_version?.startsWith('v') ? n.snmp_version : `v${n.snmp_version || '2c'}`}
+              </span>
+              {isDhcp && (
+                <span className="px-1 py-0.2 rounded text-[8px] font-mono font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+                  DHCP
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium whitespace-nowrap">
+              <span>{n.site_id ? siteNameById.get(n.site_id) || 'Default Site' : 'Default Site'}</span>
+              {treeNode._isChild && treeNode._parentNas && (
+                <span className="text-[9px] text-sky-400/80 font-mono">
+                  · {treeNode._parentNas.nasname}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      }
     },
     {
       header: 'Uptime',

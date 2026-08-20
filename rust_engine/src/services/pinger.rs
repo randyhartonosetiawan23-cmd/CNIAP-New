@@ -85,8 +85,13 @@ pub fn spawn_icmp_pinger(
                             shortname: Option<String>,
                         }
 
+                        // [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+                        // CHANGE  : Include monitored devices (is_monitored = true) in ICMP ping target list.
+                        // REASON  : Access Points and switches require ICMP ping telemetry even when RADIUS (is_enabled) is disabled.
+                        // IMPACT  : Rust ICMP pinger coverage for APs and edge switches.
+                        // REF     : NAS-AP-ICMP-PINGER-2026-08-20
                         match sqlx::query_as::<_, NasPingRow>(
-                            "SELECT id, nasname, shortname FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_enabled = true",
+                            "SELECT id, nasname, shortname FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND (is_enabled = true OR is_monitored = true) AND nasname != '' AND nasname != '0.0.0.0'",
                         )
                         .fetch_all(pool)
                         .await

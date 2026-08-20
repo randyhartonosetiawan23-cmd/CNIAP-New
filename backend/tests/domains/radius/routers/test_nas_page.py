@@ -8,6 +8,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+# [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Normalize the standard API envelope in cursor-inventory contract tests.
+# REASON  : The application response middleware wraps successful responses under data, while apiFetch unwraps it for the frontend.
+# IMPACT  : NAS pagination endpoint regression tests.
+# REF     : NAS-CURSOR-INVENTORY-2026-08-20
+
 
 @pytest.fixture
 def client(monkeypatch):
@@ -64,7 +70,8 @@ class TestNasPageEndpoint:
         try:
             response = client.get("/api/v1/radius/nas/page?limit=5")
             assert response.status_code == 200
-            data = response.json()
+            payload = response.json()
+            data = payload.get("data", payload)
             assert "items" in data
             assert "meta" in data
             meta = data["meta"]
@@ -92,7 +99,8 @@ class TestNasPageEndpoint:
         try:
             response = client.get("/api/v1/radius/nas/page?limit=2")
             assert response.status_code == 200
-            data = response.json()
+            payload = response.json()
+            data = payload.get("data", payload)
             assert len(data["items"]) <= 2
             assert data["meta"]["page_size"] == 2
         finally:

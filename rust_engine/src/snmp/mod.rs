@@ -2239,8 +2239,13 @@ impl SnmpPollerEngine {
                     management_mac: Option<String>,
                     firmware_version: Option<String>,
                 }
+                // [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+                // CHANGE  : Query targets where is_monitored = true (regardless of whether RADIUS is_enabled is true).
+                // REASON  : Access Points and switches with SNMP enabled must be polled even if they do not act as RADIUS clients.
+                // IMPACT  : Rust SNMP telemetry for APs, switches, and non-AAA network assets.
+                // REF     : NAS-AP-SNMP-POLLER-2026-08-20
                 match sqlx::query_as::<_, NasRow>(
-                    "SELECT id, nasname, shortname, community, snmp_version, snmp_port, snmp_security_name, snmp_auth_protocol, snmp_auth_password, snmp_priv_protocol, snmp_priv_password, model, vendor, management_mac, firmware_version FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_enabled = true AND is_monitored = true"
+                    "SELECT id, nasname, shortname, community, snmp_version, snmp_port, snmp_security_name, snmp_auth_protocol, snmp_auth_password, snmp_priv_protocol, snmp_priv_password, model, vendor, management_mac, firmware_version FROM nas WHERE (is_deleted = false OR is_deleted IS NULL) AND is_monitored = true AND nasname != '' AND nasname != '0.0.0.0'"
                 )
                 .fetch_all(pool)
                 .await

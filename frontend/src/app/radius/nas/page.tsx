@@ -106,7 +106,7 @@ import type { NasCreate, NasSlaResponse, Site } from '@/types';
 // REASON : Resolves compile failure due to standard filename casing in active repo.
 // IMPACT : NAS Inventory page compile stability.
 // REF : none
-import { exportNasXlsx, getAuthLogs, getNetworkUsageTrends, getNasTelemetrySummary } from '@/services/radius-api';
+import { exportNasXlsx, fetchNasInventory, getAuthLogs, getNetworkUsageTrends, getNasTelemetrySummary } from '@/services/radius-api';
 import { getNasSlaBulk } from '@/services/nas-outage-api';
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
@@ -256,19 +256,55 @@ export default function NasPage() {
  const [editingNas, setEditingNas] = useState<NasRow | null>(null);
  const [isSubmitting, setIsSubmitting] = useState(false);
  const [selectedNas, setSelectedNas] = useState<NasRow[]>([]);
+ const [nasCursor, setNasCursor] = useState<number | null>(null);
+ const [nasHasMore, setNasHasMore] = useState(false);
+ const [nasTotal, setNasTotal] = useState<number | null>(null);
+ const [isLoadingMore, setIsLoadingMore] = useState(false);
+ const [deepLinkedNas, setDeepLinkedNas] = useState<NasRow | null>(null);
  // [2026-05-18] engineer@sistem.id
  // CHANGE : Replaced activeNas useState with derived useMemo from URL query parameter, and replaced telemetryTrend useState with baseTelemetryTrend to use derived memo.
  // REASON : Resolve react-hooks/set-state-in-effect ESLint warnings, completely eliminating cascading renders and synchronizing state declaratively.
  // IMPACT : page.tsx, telemetryTrend, activeNas modal synchronization
  // REF : none
  const detailId = searchParams.get('detail');
- const activeNas = useMemo(() => {
+ const listActiveNas = useMemo(() => {
  if (!detailId || nasList.length === 0) return null;
  const byId = nasList.find(n => n.id.toString() === detailId);
  if (byId) return byId;
  const lowerQuery = detailId.toLowerCase();
  return nasList.find(n => n.nasname.toLowerCase() === lowerQuery || (n.shortname && n.shortname.toLowerCase() === lowerQuery)) || null;
  }, [detailId, nasList]);
+
+ // [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Fetch a detail record when a deep-linked NAS is outside the current cursor page.
+ // REASON  : Cursor pagination cannot guarantee that ?detail={id} is present in the first page.
+ // IMPACT  : NAS detail deep links, bookmarks, and direct route redirects.
+ // REF     : NAS-CURSOR-INVENTORY-2026-08-20
+ useEffect(() => {
+ const nasId = Number(detailId);
+ if (!detailId || listActiveNas || !Number.isInteger(nasId) || nasId < 1) return;
+ let cancelled = false;
+ void apiFetch<NasRow>(`/radius/nas/${encodeURIComponent(detailId)}`)
+ .then((nas) => {
+ if (!cancelled) setDeepLinkedNas(nas);
+ })
+ .catch(() => { });
+ return () => {
+ cancelled = true;
+ };
+ }, [detailId, listActiveNas]);
+
+ const activeNas = useMemo(() => {
+ if (!detailId) return null;
+ if (listActiveNas) return listActiveNas;
+ if (!deepLinkedNas) return null;
+ const normalized = detailId.toLowerCase();
+ return deepLinkedNas.id.toString() === detailId
+ || deepLinkedNas.nasname.toLowerCase() === normalized
+ || deepLinkedNas.shortname?.toLowerCase() === normalized
+ ? deepLinkedNas
+ : null;
+ }, [deepLinkedNas, detailId, listActiveNas]);
 
  const [statsState, setStatsState] = useState(() => ({ failedAuth: 0 }));
  // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -294,10 +330,11 @@ export default function NasPage() {
  const { showSuccess, showError } = useToast();
  const { confirmDelete } = useConfirmAction();
 
- const fetchNasSla = useCallback(async (list: NasRow[]) => {
+ const fetchNasSla = useCallback(async (list: NasRow[], options?: { merge?: boolean }) => {
+ const merge = options?.merge ?? false;
  const ids = list.map((nas) => nas.id).filter((id): id is number => typeof id === 'number');
  if (ids.length === 0) {
- setNasSlaMap(new Map());
+ if (!merge) setNasSlaMap(new Map());
  return;
  }
 
@@ -305,9 +342,9 @@ export default function NasPage() {
  const responses = await getNasSlaBulk(ids);
  const next = new Map<number, NasSlaResponse>();
  responses.forEach((sla) => next.set(sla.nas_id, sla));
- setNasSlaMap(next);
+ setNasSlaMap((previous) => merge ? new Map([...previous, ...next]) : next);
  } catch {
- setNasSlaMap(new Map());
+ if (!merge) setNasSlaMap(new Map());
  }
  }, []);
 
@@ -350,20 +387,26 @@ export default function NasPage() {
  } catch { }
  }, []);
 
- const fetchNas = useCallback(async (options?: { silent?: boolean }) => {
+ const fetchNas = useCallback(async (options?: { silent?: boolean; query?: string }) => {
  const silent = options?.silent ?? false;
  if (!silent) setLoading(true);
  else setIsRefreshing(true);
 
  try {
- // [2026-05-18] engineer@sistem.id
- // CHANGE : Fetch both NAS list (increasing default limit to 1000) and live telemetry summary concurrently.
- // REASON : Prevent data truncation (backend limit 100) and offload summary aggregates to high-performance Redis Pipeline.
- // IMPACT : fetchNas, table records rendering, telemetry dashboard cards
- // REF : none
+ // [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Fetch the bounded cursor-based NAS inventory page alongside live telemetry summary.
+ // REASON  : Replace the legacy limit=1000 request with the deployed keyset pagination contract.
+ // IMPACT  : fetchNas, table records rendering, search query, cursor state, and telemetry dashboard cards.
+ // REF     : NAS-CURSOR-INVENTORY-2026-08-20
  const summaryPromise = getNasTelemetrySummary().catch(() => null);
- const nasData = await apiFetch<unknown>('/radius/nas?limit=1000', {});
- const list = extractCollection<NasRow>(nasData);
+ const inventoryPage = await fetchNasInventory({
+ limit: 100,
+ query: options?.query?.trim() || undefined,
+ });
+ const list: NasRow[] = inventoryPage.items;
+ setNasCursor(inventoryPage.meta.next_cursor);
+ setNasHasMore(inventoryPage.meta.has_more);
+ setNasTotal(inventoryPage.meta.total);
  setNasList(list);
  void fetchNasSla(list);
 
@@ -407,6 +450,29 @@ export default function NasPage() {
  setIsRefreshing(false);
  }
  }, [fetchNasSla, showError]);
+
+ const loadMoreNas = useCallback(async () => {
+ if (!nasHasMore || nasCursor === null || isLoadingMore || isRefreshing) return;
+ setIsLoadingMore(true);
+ setIsRefreshing(true);
+ try {
+ const inventoryPage = await fetchNasInventory({
+ cursor: nasCursor,
+ limit: 100,
+ query: deferredQuery.trim() || undefined,
+ });
+ const nextItems: NasRow[] = inventoryPage.items;
+ setNasList(previous => [...previous, ...nextItems]);
+ setNasCursor(inventoryPage.meta.next_cursor);
+ setNasHasMore(inventoryPage.meta.has_more);
+ void fetchNasSla(nextItems, { merge: true });
+ } catch {
+ showError('Failed to load the next NAS inventory page.');
+ } finally {
+ setIsLoadingMore(false);
+ setIsRefreshing(false);
+ }
+ }, [deferredQuery, fetchNasSla, isLoadingMore, isRefreshing, nasCursor, nasHasMore, showError]);
 
  const fetchTrendData = useCallback(async () => {
  try {
@@ -466,12 +532,18 @@ export default function NasPage() {
  const init = async () => {
  await Promise.all([
  fetchInfrastructure(),
- fetchNas(),
  fetchTrendData()
  ]);
  };
  void init();
- }, [fetchInfrastructure, fetchNas, fetchTrendData]);
+ }, [fetchInfrastructure, fetchTrendData]);
+
+ useEffect(() => {
+ const timer = window.setTimeout(() => {
+ void fetchNas({ query: deferredQuery });
+ }, 300);
+ return () => window.clearTimeout(timer);
+ }, [deferredQuery, fetchNas]);
 
  // [2026-05-25] Codex
  // CHANGE : Only accept latency updates from the ICMP-backed host.status_change event.
@@ -510,11 +582,11 @@ export default function NasPage() {
  const ms = parseInt(refreshCadence, 10) * 1000;
  const interval = setInterval(() => {
  if (document.visibilityState === 'visible' && !isConnected) {
- void fetchNas({ silent: true });
+ void fetchNas({ silent: true, query: deferredQuery });
  }
  }, ms);
  return () => clearInterval(interval);
- }, [fetchNas, refreshCadence, isConnected]);
+ }, [deferredQuery, fetchNas, refreshCadence, isConnected]);
 
  const liveTelemetrySnapshot = useMemo(() => {
  const fallbackTotals = deriveFreshLiveTotals(nasList);
@@ -789,7 +861,7 @@ export default function NasPage() {
  showSuccess('New asset registered.');
  }
  setIsModalOpen(false);
- void fetchNas();
+ void fetchNas({ query: deferredQuery });
  } catch (_err) {
  throw _err;
  } finally {
@@ -802,7 +874,7 @@ export default function NasPage() {
  try {
  await apiFetch(`/radius/nas/${n.id}`, { method: 'DELETE' });
  showSuccess('Asset removed.');
- void fetchNas();
+ void fetchNas({ query: deferredQuery });
  } catch { showError('Failed to remove asset.'); }
  });
  };
@@ -818,7 +890,7 @@ export default function NasPage() {
           }
           showSuccess('Batch decommission complete.');
           setSelectedNas([]);
-          void fetchNas();
+          void fetchNas({ query: deferredQuery });
         } catch { showError('Some operations failed.'); }
       });
       return;
@@ -836,7 +908,7 @@ export default function NasPage() {
       }
       showSuccess(`Batch ${action} complete.`);
       setSelectedNas([]);
-      void fetchNas();
+      void fetchNas({ query: deferredQuery });
     } catch { showError('Orchestration failed.'); } finally { setIsRefreshing(false); }
   };
 
@@ -852,7 +924,7 @@ export default function NasPage() {
       <NasControlHeader 
         onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
         onBatchImport={() => setIsImportModalOpen(true)}
-        onRefresh={() => fetchNas({ silent: true })}
+        onRefresh={() => fetchNas({ silent: true, query: deferredQuery })}
         onExport={handleExport}
         isApiHealthy={isApiHealthy}
         lastSyncTime={lastSyncTime}
@@ -955,12 +1027,24 @@ export default function NasPage() {
                   onSelectionChange={setSelectedNas}
                   hidePagination={false}
                   onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
-                  onRefresh={() => fetchNas({ silent: true })}
+                  onRefresh={() => fetchNas({ silent: true, query: deferredQuery })}
                   hasActiveFilters={hasActiveFilters}
                   onClearFilters={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
                   nasSlaMap={nasSlaMap}
                 />
               </div>
+              {nasHasMore && (
+                <div className="flex justify-center border-t border-zinc-800/30 bg-zinc-950 px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => void loadMoreNas()}
+                    disabled={isLoadingMore || isRefreshing}
+                    className="min-h-9 rounded border border-zinc-700 px-4 text-[11px] font-semibold text-zinc-300 hover:bg-zinc-900 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60"
+                  >
+                    {isLoadingMore ? "Loading..." : `Load more (${nasList.length}/${nasTotal ?? "—"})`}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1019,7 +1103,7 @@ export default function NasPage() {
       <NasImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
-        onSuccess={fetchNas}
+        onSuccess={() => void fetchNas({ query: deferredQuery })}
       />
     </div>
   );

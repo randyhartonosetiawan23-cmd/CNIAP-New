@@ -337,11 +337,17 @@ describe('NAS adaptive telemetry capabilities & hierarchy derivation', () => {
     expect(tree[0]._childCount).toBe(2);
     expect(tree[1].id).toBe(2);
     expect(tree[1]._isChild).toBe(true);
+    expect(tree[1]._isLastChild).toBe(false);
     expect(tree[1]._parentNas?.id).toBe(1);
     expect(tree[2].id).toBe(3);
     expect(tree[2]._isChild).toBe(true);
+    expect(tree[2]._isLastChild).toBe(true);
     expect(tree[3].id).toBe(4);
     expect(tree[3]._hasChildren).toBe(false);
+
+    // Hierarchical sorting by shortname descending
+    const sortedDescTree = buildNasHierarchy([parent, child1, child2, standalone], new Set(), { key: 'shortname', desc: true });
+    expect(sortedDescTree.map(n => n.id)).toEqual([4, 1, 3, 2]); // Core-02, Core-01 (SW-01, AP-01)
 
     // Collapsing parent 1 should hide children
     const collapsedTree = buildNasHierarchy([parent, child1, child2, standalone], new Set([1]));

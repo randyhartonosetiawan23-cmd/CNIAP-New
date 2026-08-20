@@ -539,11 +539,16 @@ async def read_nas_page(
     has_more = len(rows) > limit
     items = rows[:limit]  # Trim to requested page size
 
+    # [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Apply joined telemetry fields to the response model instead of the ORM entity.
+    # REASON  : SQLModel Nas rejects response-only telemetry attributes such as is_online and site_name.
+    # IMPACT  : /radius/nas/page response serialization and cursor-based NAS inventory consumers.
+    # REF     : NAS-CURSOR-INVENTORY-2026-08-20
     # Build NasRead list
     nas_list = []
     for row in items:
         nas_obj = row[0]
-        # Set telemetry fields on the NAS object
+        nas_read = NasRead.model_validate(nas_obj)
         telemetry_fields = {
             "is_online": row[1] or False,
             "is_snmp_active": row[2] or False,
@@ -565,8 +570,8 @@ async def read_nas_page(
             "rack_name": row[18],
         }
         for key, val in telemetry_fields.items():
-            setattr(nas_obj, key, val)
-        nas_list.append(NasRead.model_validate(nas_obj))
+            setattr(nas_read, key, val)
+        nas_list.append(nas_read)
 
     # Next cursor
     next_cursor = nas_list[-1].id if nas_list and has_more else None

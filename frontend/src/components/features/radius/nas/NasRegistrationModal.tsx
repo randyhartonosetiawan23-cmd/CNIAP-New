@@ -167,7 +167,9 @@ export function NasRegistrationModal({
   const deviceRole = (extra.device_role as 'core_nas' | 'access_point' | 'switch') || 'core_nas';
   const capabilities: ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[] = Array.isArray(extra.capabilities)
     ? (extra.capabilities as ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[])
-    : (deviceRole === 'access_point' ? ['icmp'] : ['icmp', 'radius', 'dns']);
+    : (formData.is_monitored 
+        ? ['icmp', 'snmp', 'radius', 'dns'] 
+        : (deviceRole === 'access_point' ? ['icmp'] : ['icmp', 'radius', 'dns']));
   const parentNasId = typeof extra.parent_nas_id === 'number' ? extra.parent_nas_id : null;
   const ipDiscoveryMode = ((extra.ip_discovery_mode as string) || 'static') as 'static' | 'dhcp_mac' | 'ddns';
 
@@ -269,6 +271,7 @@ export function NasRegistrationModal({
     setFormData(prev => ({
       ...prev,
       is_enabled: nextCaps.includes('radius'),
+      is_monitored: cap === 'snmp' ? !exists : prev.is_monitored,
       extra_data: {
         ...currentExtra,
         capabilities: nextCaps,
@@ -339,8 +342,8 @@ export function NasRegistrationModal({
     }
     if (!formData.type?.trim()) errors.type = "Vendor profile required";
 
-    // SNMPv3 Validation only if SNMP is active, not in dhcp_mac mode, and v3
-    if (capabilities.includes('snmp') && ipDiscoveryMode !== 'dhcp_mac' && formData.snmp_version === 'v3') {
+    // SNMPv3 Validation only if SNMP is active and v3
+    if (capabilities.includes('snmp') && formData.snmp_version === 'v3') {
       if (!formData.snmp_security_name?.trim()) errors.snmp_security_name = "Security Name required";
       if (!isEditing && !formData.snmp_auth_password?.trim()) errors.snmp_auth_password = "Auth Password required";
       if (!isEditing && !formData.snmp_priv_password?.trim()) errors.snmp_priv_password = "Privacy Password required";
@@ -535,7 +538,7 @@ export function NasRegistrationModal({
                         {[
                           { id: 'icmp', label: 'ICMP Ping', desc: 'Reachability baseline' },
                           { id: 'radius', label: 'RADIUS AAA', desc: 'Auth & Accounting' },
-                          ...(ipDiscoveryMode !== 'dhcp_mac' ? [{ id: 'snmp', label: 'SNMP Poller', desc: 'CPU/RAM/Ports' }] : []),
+                          { id: 'snmp', label: 'SNMP Poller', desc: 'CPU/RAM/Ports' },
                           { id: 'flow', label: 'Flow Engine', desc: 'IPFIX/NetFlow' },
                           { id: 'dns', label: 'DNS Tracker', desc: 'L7 Query Forensic' },
                         ].map(cap => {
@@ -606,16 +609,11 @@ export function NasRegistrationModal({
                         value={ipDiscoveryMode}
                         onValueChange={(val) => {
                           const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
-                          let updatedCaps = [...capabilities];
-                          if (val === 'dhcp_mac') {
-                            updatedCaps = updatedCaps.filter(c => c !== 'snmp');
-                          }
                           setFormData(prev => ({
                             ...prev,
                             extra_data: {
                               ...currentExtra,
                               ip_discovery_mode: val,
-                              capabilities: updatedCaps,
                             }
                           }));
                           setIsDirty(true);
@@ -859,8 +857,8 @@ export function NasRegistrationModal({
                     </div>
                   )}
 
-                  {/* SNMP Telemetry Service Block (Hidden on Dynamic DHCP) */}
-                  {capabilities.includes('snmp') && ipDiscoveryMode !== 'dhcp_mac' && (
+                  {/* SNMP Telemetry Service Block */}
+                  {capabilities.includes('snmp') && (
                     <div className="rounded-md border border-zinc-800/80 bg-[#0a0b0e] p-3 space-y-3">
                       <div 
                         className="flex items-center justify-between cursor-pointer select-none"

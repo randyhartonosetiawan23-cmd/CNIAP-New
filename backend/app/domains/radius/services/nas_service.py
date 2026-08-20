@@ -1338,12 +1338,12 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     error=str(exc),
                 )
 
-        # [2026-05-19] engineer@sistem.id
-        # CHANGE  : Added is_snmp_active, is_radius_active, and last_radius_seen cleanup for disabled devices.
-        # REASON  : Ensuring consistent offline state representations when a NAS is administratively disabled.
-        # IMPACT  : _overlay_telemetry NAS service, API responses
-        # REF     : none
-        if not nas_obj.is_enabled:
+        # [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Only force offline if both RADIUS (is_enabled) and Telemetry (is_monitored) are disabled.
+        # REASON  : Access Points and switches are monitored via ICMP/SNMP without acting as RADIUS AAA clients.
+        # IMPACT  : AP and Switch telemetry, ICMP ping reachability, and online status overlay.
+        # REF     : NAS-AP-ICMP-TELEMETRY-2026-08-20
+        if not nas_obj.is_enabled and not nas_obj.is_monitored:
             tel_data["is_online"] = False
             tel_data["is_snmp_active"] = False
             tel_data["is_radius_active"] = False
@@ -1355,6 +1355,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             tel_data["traffic_out_bps"] = None
             tel_data["active_sessions"] = None
             tel_data.pop("interfaces", None)
+        elif not nas_obj.is_enabled:
+            tel_data["is_radius_active"] = False
+            tel_data["last_radius_seen"] = None
+            tel_data["active_sessions"] = None
 
         # [2026-05-19] engineer@sistem.id
         # CHANGE  : Enforce None for empty string last_seen after all merges.

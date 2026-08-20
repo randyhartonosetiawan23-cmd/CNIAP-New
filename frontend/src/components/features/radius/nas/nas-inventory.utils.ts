@@ -153,6 +153,12 @@ export function getNasParentId(nas: NasRow): number | null {
   return null;
 }
 
+// [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Added hierarchical sorting support and branch connection metadata (_isLastChild) to buildNasHierarchy.
+// REASON  : Prevent flat sorting from detaching child APs from their parent routers in Tree View mode.
+// IMPACT  : NAS table tree view stability, parent-child topological retention, branch connector aesthetics.
+// REF     : NAS-HIERARCHICAL-SORTING-2026-08-20
+
 export interface NasTreeNode extends NasRow {
   _treeDepth?: number;
   _isChild?: boolean;
@@ -160,11 +166,18 @@ export interface NasTreeNode extends NasRow {
   _childCount?: number;
   _parentNas?: NasRow | null;
   _children?: NasRow[];
+  _isLastChild?: boolean;
+}
+
+export interface HierarchySortConfig {
+  key?: string;
+  desc?: boolean;
 }
 
 export function buildNasHierarchy(
   devices: NasRow[],
-  collapsedParentIds: Set<number> = new Set()
+  collapsedParentIds: Set<number> = new Set(),
+  sortConfig?: HierarchySortConfig
 ): NasTreeNode[] {
   if (!devices || devices.length === 0) return [];
 
@@ -186,12 +199,45 @@ export function buildNasHierarchy(
     }
   });
 
+  const compareNodes = (a: NasRow, b: NasRow): number => {
+    if (!sortConfig?.key) {
+      const nameA = (a.shortname || a.nasname || '').toLowerCase();
+      const nameB = (b.shortname || b.nasname || '').toLowerCase();
+      return nameA.localeCompare(nameB);
+    }
+
+    const key = sortConfig.key as keyof NasRow;
+    const valA = a[key];
+    const valB = b[key];
+
+    let result = 0;
+    if (typeof valA === 'number' && typeof valB === 'number') {
+      result = valA - valB;
+    } else if (typeof valA === 'string' && typeof valB === 'string') {
+      result = valA.localeCompare(valB);
+    } else if (typeof valA === 'boolean' && typeof valB === 'boolean') {
+      result = valA === valB ? 0 : valA ? 1 : -1;
+    } else if (valA != null && valB == null) {
+      result = 1;
+    } else if (valA == null && valB != null) {
+      result = -1;
+    }
+
+    return sortConfig.desc ? -result : result;
+  };
+
+  rootDevices.sort(compareNodes);
+
   const flatResult: NasTreeNode[] = [];
 
   rootDevices.forEach(root => {
     const children = parentToChildren.get(root.id) || [];
     const hasChildren = children.length > 0;
     const isCollapsed = collapsedParentIds.has(root.id);
+
+    if (hasChildren) {
+      children.sort(compareNodes);
+    }
 
     flatResult.push({
       ...root,
@@ -203,11 +249,12 @@ export function buildNasHierarchy(
     });
 
     if (hasChildren && !isCollapsed) {
-      children.forEach(child => {
+      children.forEach((child, idx) => {
         flatResult.push({
           ...child,
           _treeDepth: 1,
           _isChild: true,
+          _isLastChild: idx === children.length - 1,
           _parentNas: root,
         });
       });
