@@ -29,6 +29,7 @@ import { formatTime } from '@/lib/formatters';
 
 interface NasDnsForensicsProps {
   nasIp: string;
+  isEnabled?: boolean;
 }
 
 // ─── Helper: extract root domain from FQDN ───────────────────────────────────
@@ -40,7 +41,7 @@ function getRootDomain(fqdn: string): string {
 
 const EMPTY_SUBDOMAINS: Record<string, { fqdn: string; count: number; last: string }[]> = {};
 
-export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
+export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProps) {
   const [granularity, setGranularity] = useState<'1h' | '1d' | '1w' | '1m' | '1y'>('1d');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedDomain, setExpandedDomain] = useState<string | null>(null);
@@ -98,54 +99,68 @@ export function NasDnsForensics({ nasIp }: NasDnsForensicsProps) {
 
     const filtered = allDomains.filter(d => {
       if (d.domain.toLowerCase().includes(q)) return true;
-      const subs = subdomainMap[d.domain];
-      if (subs && subs.some(sub => sub.fqdn.toLowerCase().includes(q))) {
-        return true;
-      }
+      const subdomains = subdomainMap[d.domain];
+      if (subdomains && subdomains.some(s => s.fqdn.toLowerCase().includes(q))) return true;
       return false;
     });
 
     return filtered.sort((a, b) => b.hits - a.hits);
   }, [forensics, searchQuery, subdomainMap]);
 
-  // ─── Filtered recent_logs by logSearch ───────────────────────────────────
+  // ─── Filtered recent_logs by search ──────────────────────────────────────
   const filteredLogs = useMemo(() => {
     if (!forensics?.recent_logs) return [];
     const q = logSearch.toLowerCase().trim();
     if (!q) return forensics.recent_logs;
-    return forensics.recent_logs.filter(l =>
-      l.domain.toLowerCase().includes(q) ||
-      l.client_ip.includes(q) ||
-      (l.username || '').toLowerCase().includes(q)
+    return forensics.recent_logs.filter(log =>
+      log.domain.toLowerCase().includes(q) ||
+      log.client_ip.toLowerCase().includes(q) ||
+      (log.query_type && log.query_type.toLowerCase().includes(q))
     );
   }, [forensics, logSearch]);
 
   const maxHits = useMemo(() => filteredDomains.length > 0 ? Math.max(...filteredDomains.map(d => d.hits), 1) : 1, [filteredDomains]);
   const isMonthly = useMemo(() => granularity === '1m' || granularity === '1y', [granularity]);
 
+  // ─── Disabled State ───────────────────────────────────────────────────────
+  if (!isEnabled) {
+    return (
+      <div className="flex flex-col items-center justify-center flex-1 gap-3 p-8 min-h-[380px] bg-[#0e1017] border border-zinc-800/80 rounded-md select-none">
+        <div className="w-12 h-12 rounded-full bg-[#14161d] border border-zinc-800 flex items-center justify-center">
+          <Globe size={24} className="text-zinc-600" />
+        </div>
+        <div className="text-center space-y-1 max-w-sm">
+          <p className="text-[12px] font-bold text-zinc-200">DNS Resolution Tracker is Disabled</p>
+          <p className="text-[10.5px] text-zinc-400 leading-relaxed font-medium">
+            L7 domain resolution and query forensics tracking is currently disabled for this NAS node. To capture and audit domain queries, toggle on DNS Tracker in the NAS registration configuration.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   // ─── Loading State ────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="h-0.5 bg-zinc-900 overflow-hidden relative w-full rounded">
-          <div className="absolute top-0 bottom-0 left-0 bg-emerald-500/40 w-1/3 animate-pulse" />
-        </div>
-        
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="p-4 bg-[#0e1017] border border-zinc-800/80 rounded-md space-y-3">
-            <div className="h-3 w-1/3 bg-zinc-800 rounded" />
-            <div className="space-y-2 pt-2">
-              <div className="h-7 bg-[#14161d] rounded w-full" />
-              <div className="h-7 bg-[#14161d] rounded w-[92%]" />
-              <div className="h-7 bg-[#14161d] rounded w-[85%]" />
+      <div className="flex flex-col gap-4 flex-1 p-2">
+        <div className="h-9 bg-zinc-900/60 rounded animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
+          <div className="h-[360px] bg-zinc-900/40 rounded border border-zinc-800/60 animate-pulse flex flex-col p-4 gap-3">
+            <div className="h-4 w-32 bg-zinc-800 rounded" />
+            <div className="h-8 bg-zinc-800/60 rounded" />
+            <div className="space-y-2 flex-1">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-7 bg-zinc-800/30 rounded" />
+              ))}
             </div>
           </div>
-          <div className="p-4 bg-[#0e1017] border border-zinc-800/80 rounded-md space-y-3">
-            <div className="h-3 w-1/2 bg-zinc-800 rounded" />
-            <div className="space-y-2 pt-2">
-              <div className="h-7 bg-[#14161d] rounded w-full" />
-              <div className="h-7 bg-[#14161d] rounded w-full" />
-              <div className="h-7 bg-[#14161d] rounded w-full" />
+          <div className="h-[360px] bg-zinc-900/40 rounded border border-zinc-800/60 animate-pulse flex flex-col p-4 gap-3">
+            <div className="h-4 w-32 bg-zinc-800 rounded" />
+            <div className="h-8 bg-zinc-800/60 rounded" />
+            <div className="space-y-2 flex-1">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-7 bg-zinc-800/30 rounded" />
+              ))}
             </div>
           </div>
         </div>

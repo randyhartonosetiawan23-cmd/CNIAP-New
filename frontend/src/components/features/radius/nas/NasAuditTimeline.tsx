@@ -1,8 +1,8 @@
-// [2026-07-30] Antigravity
-// CHANGE  : Redesigned NasAuditTimeline.tsx with high-contrast NOC cards, cause confidence indicators, and duration tracking.
-// REASON  : User requested complete audit tracking covering outage causes, open/closed duration, and timestamps.
-// IMPACT  : NAS Audit Timeline visual contrast, readability, and audit log interactivity.
-// REF     : NAS-AUDIT-TIMELINE-POLISH-2026-07-30
+// [2026-08-20] Antigravity
+// CHANGE  : Refactored NasAuditTimeline into a high-density industrial NOC incident log with compact ACK workflow and clear audit trails.
+// REASON  : Eliminate AI-style decorative glow and overly large badges in favor of professional network management UI.
+// IMPACT  : NAS Outage Timeline readability, compact density, and operational speed.
+// REF     : NOC-TIMELINE-PURPOSE-BUILT-2026-08-20
 
 "use client";
 
@@ -17,7 +17,8 @@ import {
 import type { NasOutageIncident } from '@/types';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './nas-inventory.utils';
-import { WarningAlt, CheckmarkFilled, Add } from '@carbon/icons-react';
+import { CheckmarkFilled, Add, Time } from '@carbon/icons-react';
+import { useToast } from '@/context/ToastContext';
 
 function formatTimestamp(ts: string | null | undefined): string {
   if (!ts) return '—';
@@ -29,152 +30,146 @@ function formatTimestamp(ts: string | null | undefined): string {
   }
 }
 
-function severityColor(severity: string): string {
-  switch (severity.toLowerCase()) {
-    case 'critical': return 'text-rose-400 border-rose-500/30 bg-rose-500/10';
-    case 'major': return 'text-orange-400 border-orange-500/30 bg-orange-500/10';
-    case 'minor': return 'text-amber-400 border-amber-500/30 bg-amber-500/10';
-    case 'warning': return 'text-yellow-400 border-yellow-500/30 bg-yellow-500/10';
-    default: return 'text-zinc-300 border-zinc-700/60 bg-zinc-800/40';
-  }
-}
-
-function statusBadge(status: string): { label: string; className: string } {
-  switch (status.toLowerCase()) {
-    case 'open':
-      return { label: 'OPEN', className: 'bg-rose-500/10 text-rose-400 border-rose-500/30 font-bold animate-pulse' };
-    case 'acknowledged':
-      return { label: 'ACKNOWLEDGED', className: 'bg-amber-500/10 text-amber-400 border-amber-500/30 font-bold' };
-    case 'closed':
-      return { label: 'CLOSED', className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 font-bold' };
-    case 'maintenance':
-      return { label: 'MAINTENANCE', className: 'bg-blue-500/10 text-blue-400 border-blue-500/30 font-bold' };
-    default:
-      return { label: status.toUpperCase(), className: 'bg-zinc-800 text-zinc-300 border-zinc-700' };
-  }
-}
-
 interface NasAuditTimelineProps {
   nasId: number;
 }
 
 function OutageCard({ incident }: { incident: NasOutageIncident }) {
-  const badge = statusBadge(incident.status);
   const { data: annotations } = useNasOutageAnnotations(incident.id);
   const [showAnnotate, setShowAnnotate] = useState(false);
   const [annotationText, setAnnotationText] = useState('');
+  const { showSuccess, showError } = useToast();
   const annotateMutation = useAnnotateOutage();
 
   const handleAnnotate = () => {
     if (!annotationText.trim()) return;
     annotateMutation.mutate(
       { outageId: incident.id, data: { annotation: annotationText.trim() } },
-      { onSuccess: () => { setAnnotationText(''); setShowAnnotate(false); } },
+      { 
+        onSuccess: () => { 
+          setAnnotationText(''); 
+          setShowAnnotate(false);
+          showSuccess('Audit Note Recorded', `Annotation saved for Incident #${incident.id}`);
+        },
+        onError: (err: unknown) => {
+          showError('Failed to Save Note', err instanceof Error ? err.message : 'Could not add audit annotation.');
+        }
+      },
     );
   };
 
+  const isClosed = incident.status.toLowerCase() === 'closed';
+
   return (
-    <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3.5 space-y-2.5 shadow-md hover:border-zinc-700 transition-colors select-none">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
+    <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-3 space-y-2 text-[11px] select-none hover:border-zinc-700 transition-colors">
+      {/* Header Row */}
+      <div className="flex items-center justify-between border-b border-zinc-800/60 pb-1.5 font-mono">
         <div className="flex items-center gap-2">
-          <span className={cn('text-[9.5px] font-mono px-2 py-0.5 rounded border uppercase tracking-wider', badge.className)}>
-            {badge.label}
+          <span className={cn(
+            "px-1.5 py-0.2 text-[9.5px] font-bold rounded uppercase",
+            isClosed
+              ? "bg-zinc-800 text-zinc-300 border border-zinc-700"
+              : "bg-rose-950/60 text-rose-300 border border-rose-800/60"
+          )}>
+            {incident.status.toUpperCase()}
           </span>
-          <span className={cn('text-[9.5px] font-bold font-mono px-2 py-0.5 rounded border uppercase tracking-wider', severityColor(incident.severity))}>
-            {incident.severity.toUpperCase()}
+          <span className="text-zinc-400 font-bold text-[10.5px]">
+            INC #{incident.id}
+          </span>
+          <span className="text-zinc-500">·</span>
+          <span className={cn(
+            "text-[10px] uppercase font-semibold",
+            incident.severity.toLowerCase() === 'critical' ? 'text-rose-400' : 'text-amber-400'
+          )}>
+            {incident.severity}
           </span>
         </div>
-        <span className="text-[10px] font-mono text-zinc-400 font-bold">
-          Incident #{incident.id}
-        </span>
+
+        <div className="flex items-center gap-1.5 text-zinc-400 text-[10px]">
+          <span>Duration:</span>
+          <span className="text-zinc-200 font-bold tabular-nums">
+            {formatDuration(incident.duration_seconds)}
+          </span>
+        </div>
       </div>
 
-      {/* Cause */}
+      {/* Cause & Primary Signal */}
       {incident.estimated_cause && (
-        <div className="text-[11px] font-medium text-zinc-200">
-          <span className="text-zinc-400 text-[10px] font-bold uppercase tracking-wider">Estimated Cause:</span>{' '}
-          <span className="text-zinc-100 font-semibold">{incident.estimated_cause}</span>
+        <div className="text-[11px] text-zinc-300 flex items-center justify-between gap-2 font-mono">
+          <div className="truncate">
+            <span className="text-zinc-500 text-[10px]">DIAGNOSTIC:</span>{' '}
+            <span className="text-zinc-200 font-medium">{incident.estimated_cause}</span>
+          </div>
           {incident.cause_confidence != null && (
-            <span className="text-emerald-400 font-mono text-[10px] font-bold ml-1.5 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/25">
-              {Math.round(incident.cause_confidence * 100)}% Confidence
+            <span className="text-zinc-400 text-[10px] tabular-nums shrink-0">
+              {Math.round(incident.cause_confidence * 100)}% conf
             </span>
           )}
         </div>
       )}
 
-      {/* Primary Signal */}
-      {incident.primary_signal && (
-        <div className="text-[10px] text-zinc-400 font-mono">
-          Primary Signal: <span className="text-zinc-200 font-bold">{incident.primary_signal}</span>
-        </div>
-      )}
-
-      {/* Duration Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 p-2 bg-[#14161d] border border-zinc-800/80 rounded font-mono text-[10px]">
+      {/* Timestamps Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 py-1.5 px-2 bg-zinc-950/60 border border-zinc-800/60 rounded font-mono text-[10px] text-zinc-400">
         <div>
-          <span className="text-zinc-400 block text-[8.5px] uppercase font-bold">Opened At</span>
-          <span className="text-zinc-200 font-bold">{formatTimestamp(incident.opened_at)}</span>
+          <span className="block text-[9px] text-zinc-500 uppercase font-semibold">Start</span>
+          <span className="text-zinc-200 tabular-nums">{formatTimestamp(incident.opened_at)}</span>
         </div>
         <div>
-          <span className="text-zinc-400 block text-[8.5px] uppercase font-bold">Downtime Duration</span>
-          <span className="text-amber-400 font-bold">{formatDuration(incident.duration_seconds)}</span>
+          <span className="block text-[9px] text-zinc-500 uppercase font-semibold">End</span>
+          <span className="text-zinc-200 tabular-nums">{formatTimestamp(incident.closed_at)}</span>
         </div>
-        {incident.closed_at && (
-          <div>
-            <span className="text-zinc-400 block text-[8.5px] uppercase font-bold">Closed At</span>
-            <span className="text-emerald-400 font-bold">{formatTimestamp(incident.closed_at)}</span>
-          </div>
-        )}
-        {incident.sla_impact_seconds != null && (
-          <div>
-            <span className="text-zinc-400 block text-[8.5px] uppercase font-bold">SLA Impact</span>
-            <span className="text-rose-400 font-bold">{formatDuration(incident.sla_impact_seconds)}</span>
-          </div>
-        )}
+        <div>
+          <span className="block text-[9px] text-zinc-500 uppercase font-semibold">Signal</span>
+          <span className="text-zinc-300 truncate block">{incident.primary_signal || 'ICMP / SNMP'}</span>
+        </div>
+        <div>
+          <span className="block text-[9px] text-zinc-500 uppercase font-semibold">SLA Impact</span>
+          <span className={cn("tabular-nums", (incident.sla_impact_seconds ?? 0) > 0 ? "text-rose-400 font-semibold" : "text-zinc-400")}>
+            {formatDuration(incident.sla_impact_seconds ?? 0)}
+          </span>
+        </div>
       </div>
 
       {/* Annotations List */}
       {annotations && annotations.length > 0 && (
-        <div className="border-t border-zinc-800/80 pt-2 space-y-1">
-          <div className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400">Audit Notes &amp; Annotations ({annotations.length}):</div>
-          {annotations.slice(0, 5).map((ann) => (
-            <div key={ann.id} className="text-[10.5px] text-zinc-300 flex items-start gap-1.5 bg-[#14161d] p-1.5 rounded border border-zinc-800/80 font-mono">
-              <span className="text-emerald-400 font-bold shrink-0">[{ann.created_by}]</span>
-              <span className="font-medium text-zinc-200">{ann.annotation}</span>
+        <div className="pt-1 space-y-1">
+          {annotations.map((ann) => (
+            <div key={ann.id} className="text-[10px] text-zinc-300 flex items-start gap-1.5 bg-zinc-900/40 px-2 py-1 rounded border border-zinc-800/50 font-mono">
+              <span className="text-sky-400 font-semibold shrink-0">{ann.created_by}:</span>
+              <span className="text-zinc-200">{ann.annotation}</span>
             </div>
           ))}
         </div>
       )}
 
-      {/* Annotate Button & Form */}
-      <div className="pt-1">
+      {/* Annotate Button & Compact Form */}
+      <div className="pt-0.5 flex items-center justify-between">
         <button
           type="button"
           onClick={() => setShowAnnotate(!showAnnotate)}
-          className="text-[10px] font-bold text-sky-400 hover:text-sky-300 transition-colors flex items-center gap-1"
+          className="text-[10px] font-mono text-zinc-400 hover:text-zinc-200 transition-colors flex items-center gap-1"
         >
-          <Add size={12} />
-          <span>{showAnnotate ? 'Cancel Annotation' : 'Add Audit Annotation'}</span>
+          <Add size={11} />
+          <span>{showAnnotate ? 'Cancel Note' : 'Add Note'}</span>
         </button>
 
         {showAnnotate && (
-          <div className="flex gap-2 mt-2">
+          <div className="flex items-center gap-1.5 w-full max-w-sm">
             <input
               type="text"
               value={annotationText}
               onChange={(e) => setAnnotationText(e.target.value)}
-              placeholder="Enter operator audit comment..."
-              className="flex-1 bg-[#14161d] border border-zinc-700/60 rounded px-3 py-1.5 text-[11px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-sky-500/60"
+              placeholder="Operator comment..."
+              className="flex-1 bg-zinc-950 border border-zinc-700/80 rounded px-2 py-1 text-[10.5px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
               onKeyDown={(e) => { if (e.key === 'Enter') handleAnnotate(); }}
             />
             <button
               type="button"
               onClick={handleAnnotate}
               disabled={!annotationText.trim() || annotateMutation.isPending}
-              className="px-3 py-1.5 bg-emerald-500 text-zinc-950 hover:bg-emerald-400 font-bold text-[10px] rounded transition-all disabled:opacity-50"
+              className="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-mono font-medium text-[10px] rounded transition-colors disabled:opacity-50"
             >
-              Submit Note
+              Save
             </button>
           </div>
         )}
@@ -189,48 +184,75 @@ function CurrentOutageBanner({ nasId }: { nasId: number }) {
   const { data, isLoading } = useCurrentNasOutage(nasId);
   const acknowledgeMutation = useAcknowledgeOutage();
   const [ackNote, setAckNote] = useState('');
+  const { showSuccess, showError } = useToast();
 
   if (isLoading) return null;
   if (!data?.has_open_outage || !data.outage) return null;
 
   const incident = data.outage;
 
+  const handleAcknowledge = () => {
+    acknowledgeMutation.mutate(
+      {
+        outageId: incident.id,
+        data: { annotation: ackNote.trim() || 'Acknowledged by operator' },
+      },
+      {
+        onSuccess: () => {
+          setAckNote('');
+          showSuccess('Outage Acknowledged', `Incident #${incident.id} acknowledged.`);
+        },
+        onError: (err: unknown) => {
+          showError('ACK Failed', err instanceof Error ? err.message : 'Could not acknowledge outage.');
+        },
+      }
+    );
+  };
+
   return (
-    <div className="border border-rose-500/40 bg-rose-950/20 rounded-md p-4 space-y-3 shadow-lg select-none">
-      <div className="flex items-center justify-between border-b border-rose-500/30 pb-2">
+    <div className="border-l-2 border-l-rose-500 border border-zinc-800 bg-[#0f0b0d] rounded p-3 space-y-2 text-xs select-none">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-1.5 font-mono">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
-          <span className="text-[12px] font-bold text-rose-300">ACTIVE DOWNTIME INCIDENT IN PROGRESS</span>
+          <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+          <span className="font-bold text-rose-300 text-[11px] uppercase">
+            Active Outage #{incident.id}
+          </span>
+          <span className="text-zinc-500">·</span>
+          <span className="text-rose-400 font-semibold text-[10.5px]">
+            {incident.severity.toUpperCase()}
+          </span>
         </div>
-        <span className="text-[10px] font-bold font-mono text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/30">
-          {incident.severity.toUpperCase()} · DURATION: {formatDuration(incident.duration_seconds)}
-        </span>
+        <div className="flex items-center gap-1 text-zinc-400 text-[10.5px]">
+          <Time size={12} className="text-zinc-500" />
+          <span>Active for:</span>
+          <span className="text-zinc-100 font-bold tabular-nums">
+            {formatDuration(incident.duration_seconds)}
+          </span>
+        </div>
       </div>
+
       {incident.estimated_cause && (
-        <p className="text-[11px] font-semibold text-zinc-200">
-          Root Cause Hypothesis: <span className="text-rose-300 font-bold">{incident.estimated_cause}</span>
-        </p>
+        <div className="font-mono text-[11px] text-zinc-300">
+          <span className="text-zinc-500">Hypothesis:</span> {incident.estimated_cause}
+        </div>
       )}
-      <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
+
+      <div className="flex items-center gap-2 pt-0.5">
         <input
           type="text"
           value={ackNote}
           onChange={(e) => setAckNote(e.target.value)}
-          placeholder="Operator ACK Note (e.g. Technician dispatched to site)..."
-          className="flex-1 bg-[#14161d] border border-zinc-700/60 rounded px-3 py-1.5 text-[11px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500/60 w-full sm:w-auto"
+          placeholder="Acknowledge note (e.g. Technician on site)..."
+          className="flex-1 bg-zinc-950 border border-zinc-700/80 rounded px-2.5 py-1 text-[11px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+          onKeyDown={(e) => { if (e.key === 'Enter') handleAcknowledge(); }}
         />
         <button
           type="button"
-          onClick={() => {
-            acknowledgeMutation.mutate({
-              outageId: incident.id,
-              data: { annotation: ackNote || 'Acknowledged by NOC operator' },
-            });
-          }}
+          onClick={handleAcknowledge}
           disabled={acknowledgeMutation.isPending}
-          className="px-4 py-1.5 bg-amber-500 text-zinc-950 font-bold hover:bg-amber-400 text-[10px] rounded transition-all disabled:opacity-50 w-full sm:w-auto shrink-0 shadow-sm"
+          className="px-3 py-1 bg-rose-700 hover:bg-rose-600 text-white font-mono font-medium text-[10.5px] rounded transition-colors disabled:opacity-50 shrink-0"
         >
-          {acknowledgeMutation.isPending ? 'ACKing...' : 'Acknowledge Incident'}
+          {acknowledgeMutation.isPending ? 'Saving...' : 'Acknowledge'}
         </button>
       </div>
     </div>
@@ -244,17 +266,16 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
 
   if (isLoading) {
     return (
-      <div className="p-8 bg-[#0e1017] border border-zinc-800/80 rounded-md text-center">
-        <div className="w-2 h-2 rounded-full bg-emerald-400 animate-ping mx-auto mb-2" />
-        <span className="text-[11px] font-bold text-zinc-400">Loading NAS outage audit history...</span>
+      <div className="p-6 bg-[#0b0c10] border border-zinc-800/80 rounded text-center text-xs font-mono text-zinc-400">
+        Loading incident logs...
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-6 bg-rose-950/20 border border-rose-500/40 rounded-md text-center">
-        <span className="text-[11px] font-bold text-rose-400">Failed to load outage audit history from database.</span>
+      <div className="p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
+        Failed to load incident history.
       </div>
     );
   }
@@ -262,37 +283,31 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
   const incidents = data?.items ?? [];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {/* Current Outage Banner */}
       <CurrentOutageBanner nasId={nasId} />
 
       {/* Section Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
-        <div className="flex items-center gap-2">
-          <WarningAlt size={14} className="text-amber-400" />
-          <h3 className="text-[12px] font-bold text-zinc-100 tracking-tight">
-            Auditable Downtime Incident History
-          </h3>
-          <span className="text-[9.5px] font-bold font-mono text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded">
-            {incidents.length} incidents
-          </span>
-        </div>
+      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 text-xs">
+        <span className="font-mono font-semibold text-zinc-200 uppercase tracking-wider text-[11px]">
+          Incident History ({incidents.length})
+        </span>
       </div>
 
       {/* Empty State */}
       {incidents.length === 0 && (
-        <div className="p-6 bg-[#0e1017] border border-zinc-800/80 rounded-md text-center space-y-1">
-          <CheckmarkFilled size={22} className="text-emerald-400 mx-auto mb-1" />
-          <p className="text-[11.5px] font-bold text-zinc-200">Zero Outage Incidents Recorded</p>
-          <p className="text-[10.5px] text-zinc-400 font-medium max-w-sm mx-auto">
-            This NAS device has maintained 100% telemetry reachability with no recorded downtime events.
+        <div className="p-5 bg-[#0b0c10] border border-zinc-800/80 rounded text-center space-y-1">
+          <CheckmarkFilled size={18} className="text-emerald-400 mx-auto" />
+          <p className="text-[11px] font-mono text-zinc-300 font-semibold">No Outage Incidents</p>
+          <p className="text-[10px] font-mono text-zinc-500">
+            NAS device maintained uninterrupted reachability across observation windows.
           </p>
         </div>
       )}
 
       {/* Timeline */}
       {incidents.length > 0 && (
-        <div className="space-y-2.5 max-h-[420px] overflow-y-auto custom-scrollbar pr-1">
+        <div className="space-y-2 max-h-[380px] overflow-y-auto custom-scrollbar pr-1">
           {incidents.map((incident) => (
             <OutageCard key={incident.id} incident={incident} />
           ))}

@@ -776,7 +776,7 @@ export function NasOverviewTab({
           <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Traffic Intelligence &amp; Throughput</span>
+              <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Live Traffic &amp; Interface Throughput</span>
               <span className="text-[8.5px] font-bold font-mono tracking-wider text-zinc-400 border border-zinc-800 bg-zinc-900/80 rounded px-1.5 py-0.5 uppercase">{trafficIntelligence.sourceLabel}</span>
             </div>
             {liveNas.last_seen && (

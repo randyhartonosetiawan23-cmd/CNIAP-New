@@ -118,8 +118,20 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
             />
             <TechnicalRow
               label="RADIUS Secret"
-              value={(liveNas.has_secret || (liveNas.secret && liveNas.secret !== '')) ? 'Configured' : 'Not Set'}
-              status={(liveNas.has_secret || (liveNas.secret && liveNas.secret !== '')) ? 'success' : 'danger'}
+              value={
+                liveNas.is_enabled === false
+                  ? 'Not Required (Bypass)'
+                  : (liveNas.has_secret || (liveNas.secret && liveNas.secret !== ''))
+                    ? 'Configured'
+                    : 'Not Set'
+              }
+              status={
+                liveNas.is_enabled === false
+                  ? undefined
+                  : (liveNas.has_secret || (liveNas.secret && liveNas.secret !== ''))
+                    ? 'success'
+                    : 'danger'
+              }
               tooltip="RADIUS shared secret for RFC 2865 authentication"
             />
             <TechnicalRow

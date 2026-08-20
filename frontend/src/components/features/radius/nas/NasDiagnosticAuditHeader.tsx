@@ -1,27 +1,19 @@
-// [2026-07-30] Antigravity
-// CHANGE  : Created NasDiagnosticAuditHeader.tsx for NOC-grade failure diagnostics, last-seen auditing, ICMP reachability, and port down tracking.
-// REASON  : User requested complete failure audit capabilities covering ICMP reachability, port link down states, server shutdown last-seen timestamps, and outage durations.
-// IMPACT  : NAS Detail Audit & SLA tab operational diagnostics and failure auditing.
-// REF     : NAS-AUDIT-SLA-DIAGNOSTICS-2026-07-30
+// [2026-08-20] Antigravity
+// CHANGE  : Added direct forensic drill-down link to Global Audit Trail for this specific NAS device.
+// REASON  : Enable 1-click investigation from NAS telemetry to immutable governance logs.
+// IMPACT  : NAS Diagnostic header operator workflow and cross-workspace integration.
+// REF     : NOC-AUDIT-DRILLDOWN-2026-08-20
 
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { formatTimestamp } from '@/lib/formatters';
 import {
   Activity,
-  WarningAlt,
-  CheckmarkFilled,
   Time,
   Network_2,
   Plug,
-  Information,
+  Launch,
 } from '@carbon/icons-react';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/Tooltip';
 import type { Nas } from '@/types';
 
 interface NasDiagnosticAuditHeaderProps {
@@ -62,200 +54,187 @@ export function NasDiagnosticAuditHeader({
   const isServerDown = !liveNas.is_online;
   const isIcmpFailed = (liveNas.packet_loss ?? 0) >= 100 || (liveNas.latency_ms === null && isServerDown);
 
-  // Automated Root Cause Analysis
-  let rootCauseText = 'All operational telemetry probes healthy (ICMP 0% loss, SNMP & RADIUS active)';
-  let rootCauseSeverity: 'success' | 'warning' | 'danger' = 'success';
+  // Precise Root Cause Diagnostic
+  let rootCauseText = 'Probes normal (ICMP 0% loss, SNMP & RADIUS responsive)';
+  let statusSeverity: 'operational' | 'degraded' | 'critical' = 'operational';
 
   if (isServerDown && isIcmpFailed) {
-    rootCauseText = 'Critical: Device unresponsive to ICMP ping probe. Server power loss or upstream backhaul disconnect detected.';
-    rootCauseSeverity = 'danger';
+    rootCauseText = 'ICMP ping timeout. Device unreachable — verify power / uplink';
+    statusSeverity = 'critical';
   } else if (isServerDown && !isIcmpFailed) {
-    rootCauseText = 'Warning: ICMP ping reachable, but SNMP management poller or RADIUS engine unresponsive.';
-    rootCauseSeverity = 'warning';
+    rootCauseText = 'ICMP responsive, but RADIUS / SNMP daemon unresponsive';
+    statusSeverity = 'degraded';
+  } else if ((liveNas.packet_loss ?? 0) > 0) {
+    rootCauseText = `ICMP link loss at ${(liveNas.packet_loss ?? 0).toFixed(1)}%`;
+    statusSeverity = 'degraded';
+  } else if (typeof liveNas.latency_ms === 'number' && liveNas.latency_ms > 100) {
+    rootCauseText = `High RTT latency: ${liveNas.latency_ms.toFixed(1)} ms`;
+    statusSeverity = 'degraded';
   } else if (downInterfaces.length > 0) {
-    rootCauseText = `Warning: ${downInterfaces.length} port link down detected (${downInterfaces.map(i => i.name).slice(0, 3).join(', ')}${downInterfaces.length > 3 ? '...' : ''}).`;
-    rootCauseSeverity = 'warning';
+    rootCauseText = `${downInterfaces.length} port link down (${downInterfaces.map(i => i.name).slice(0, 3).join(', ')}${downInterfaces.length > 3 ? '...' : ''})`;
+    statusSeverity = 'degraded';
   } else if (interfaceSummary.totalFaults > 0) {
-    rootCauseText = `Minor: ${interfaceSummary.totalFaults} packet errors/discards recorded on interface ports.`;
-    rootCauseSeverity = 'warning';
+    rootCauseText = `${interfaceSummary.totalFaults} interface error/discard counters recorded`;
+    statusSeverity = 'degraded';
   }
 
   return (
-    <div className="space-y-4">
-      {/* Root Cause Failure & Telemetry Audit Banner */}
-      <div
-        className={cn(
-          'p-4 rounded-md border shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3',
-          rootCauseSeverity === 'danger'
-            ? 'bg-rose-950/20 border-rose-500/40 text-rose-200'
-            : rootCauseSeverity === 'warning'
-              ? 'bg-amber-950/20 border-amber-500/40 text-amber-200'
-              : 'bg-[#0e1017] border-zinc-800/80 text-zinc-100'
-        )}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className={cn(
-              'w-8 h-8 rounded flex items-center justify-center shrink-0 border',
-              rootCauseSeverity === 'danger'
-                ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-                : rootCauseSeverity === 'warning'
-                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
-                  : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-            )}
-          >
-            {rootCauseSeverity === 'danger' ? (
-              <WarningAlt size={18} />
-            ) : rootCauseSeverity === 'warning' ? (
-              <Activity size={18} />
-            ) : (
-              <CheckmarkFilled size={18} />
-            )}
-          </div>
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <span className="text-[12px] font-bold tracking-tight">Failure &amp; Root Cause Diagnostic</span>
-              <span
-                className={cn(
-                  'text-[9px] font-bold font-mono px-1.5 py-0.5 rounded border uppercase tracking-wider',
-                  rootCauseSeverity === 'danger'
-                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
-                    : rootCauseSeverity === 'warning'
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                      : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                )}
-              >
-                {rootCauseSeverity === 'danger' ? 'CRITICAL DOWN' : rootCauseSeverity === 'warning' ? 'DEGRADED' : 'OPERATIONAL'}
-              </span>
-            </div>
-            <p className="text-[10.5px] font-medium text-zinc-300 leading-relaxed">
-              {rootCauseText}
-            </p>
-          </div>
+    <div className="space-y-2 select-none">
+      {/* NOC Diagnostic Status Banner */}
+      <div className={cn(
+        "flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded border text-xs",
+        statusSeverity === 'critical'
+          ? "bg-rose-950/30 border-rose-800/60 text-rose-200"
+          : statusSeverity === 'degraded'
+            ? "bg-amber-950/25 border-amber-800/50 text-amber-200"
+            : "bg-zinc-900/60 border-zinc-800 text-zinc-200"
+      )}>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className={cn(
+            "w-2 h-2 rounded-full shrink-0",
+            statusSeverity === 'critical'
+              ? "bg-rose-500"
+              : statusSeverity === 'degraded'
+                ? "bg-amber-400"
+                : "bg-emerald-400"
+          )} />
+          <span className="font-mono font-bold uppercase tracking-wider text-[11px] shrink-0 text-zinc-100">
+            {statusSeverity === 'critical' ? 'CRITICAL DOWN' : statusSeverity === 'degraded' ? 'DEGRADED' : 'OPERATIONAL'}
+          </span>
+          <span className="text-zinc-500 shrink-0">|</span>
+          <span className="font-mono text-zinc-300 truncate text-[11px]">
+            {rootCauseText}
+          </span>
         </div>
 
-        {/* Server Shutdown Last Seen Stamp */}
-        <div className="flex items-center gap-2 bg-[#14161d] border border-zinc-800 px-3 py-1.5 rounded shrink-0">
-          <Time size={14} className="text-zinc-400" />
-          <div className="flex flex-col">
-            <span className="text-[8.5px] font-bold uppercase tracking-wider text-zinc-400">Last System Activity</span>
-            <span className="text-[10.5px] font-bold font-mono text-zinc-100 tabular-nums">
-              {liveNas.last_seen ? formatTimestamp(liveNas.last_seen) : 'Never Reported'}
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 text-zinc-400 font-mono text-[10.5px]">
+            <Time size={12} className="text-zinc-500" />
+            <span>Last Contact:</span>
+            <span className="text-zinc-200 font-semibold tabular-nums">
+              {liveNas.last_seen ? formatTimestamp(liveNas.last_seen) : 'Never'}
             </span>
           </div>
+          <a
+            href={`/audit?search=${encodeURIComponent(liveNas.nasname || '')}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800/80 hover:bg-zinc-700 text-[10px] font-mono text-zinc-300 hover:text-zinc-100 border border-zinc-700 transition-colors"
+            title="Open Security Audit Logs for this NAS in new tab"
+          >
+            <Launch size={11} className="text-zinc-400" />
+            <span>Security Logs</span>
+          </a>
         </div>
       </div>
 
-      {/* 4 NOC Audit & Failure Tracking Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* Card 1: Server Shutdown & Reachability Audit */}
-        <div className="p-3.5 bg-[#0e1017] border border-zinc-800/80 rounded-md shadow-sm space-y-2">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
-            <div className="flex items-center gap-1.5">
-              <Plug size={14} className={liveNas.is_online ? "text-emerald-400" : "text-rose-400"} />
-              <span className="text-[10.5px] font-bold text-zinc-300">Server Operational State</span>
-            </div>
+      {/* 4 NOC Telemetry Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        {/* Card 1: Server State */}
+        <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px]">
+          <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
+            <span className="flex items-center gap-1.5 font-medium">
+              <Plug size={12} className={liveNas.is_online ? "text-emerald-400" : "text-rose-400"} />
+              Host Status
+            </span>
             <span className={cn(
-              "text-[9px] font-bold font-mono px-1.5 py-0.5 rounded border uppercase",
-              liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400 animate-pulse"
+              "font-mono font-bold text-[10px]",
+              liveNas.is_online ? "text-emerald-400" : "text-rose-400"
             )}>
               {liveNas.is_online ? "ONLINE" : "OFFLINE"}
             </span>
           </div>
-          <div className="space-y-1 text-[10px]">
+          <div className="space-y-1 font-mono text-[10px] text-zinc-400">
             <div className="flex justify-between">
-              <span className="text-zinc-400">Last RADIUS Activity</span>
-              <span className="text-zinc-200 font-mono font-bold">{liveNas.last_radius_seen ? formatTimestamp(liveNas.last_radius_seen) : 'No Activity'}</span>
+              <span>RADIUS:</span>
+              <span className="text-zinc-200 tabular-nums">
+                {liveNas.last_radius_seen ? formatTimestamp(liveNas.last_radius_seen) : 'No Data'}
+              </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-zinc-400">Last SNMP Response</span>
-              <span className="text-zinc-200 font-mono font-bold">{snmpLastSample ? formatTimestamp(snmpLastSample) : 'No Response'}</span>
+              <span>SNMP:</span>
+              <span className="text-zinc-200 tabular-nums">
+                {snmpLastSample ? formatTimestamp(snmpLastSample) : 'No Data'}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Card 2: ICMP Reachability & Probe Audit */}
-        <div className="p-3.5 bg-[#0e1017] border border-zinc-800/80 rounded-md shadow-sm space-y-2">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
-            <div className="flex items-center gap-1.5">
-              <Activity size={14} className={!isIcmpFailed ? "text-emerald-400" : "text-rose-400"} />
-              <span className="text-[10.5px] font-bold text-zinc-300">ICMP Reachability Probe</span>
-            </div>
+        {/* Card 2: ICMP Probe */}
+        <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px]">
+          <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
+            <span className="flex items-center gap-1.5 font-medium">
+              <Activity size={12} className={!isIcmpFailed ? "text-emerald-400" : "text-rose-400"} />
+              ICMP Reachability
+            </span>
             <span className={cn(
-              "text-[9px] font-bold font-mono px-1.5 py-0.5 rounded border uppercase",
-              !isIcmpFailed ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400"
+              "font-mono font-bold text-[10px]",
+              !isIcmpFailed ? "text-emerald-400" : "text-rose-400"
             )}>
               {!isIcmpFailed ? "REACHABLE" : "UNREACHABLE"}
             </span>
           </div>
-          <div className="space-y-1 text-[10px]">
+          <div className="space-y-1 font-mono text-[10px] text-zinc-400">
             <div className="flex justify-between">
-              <span className="text-zinc-400">RTT Ping Latency</span>
-              <span className="text-zinc-200 font-mono font-bold">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(2)} ms` : 'TIMEOUT'}</span>
+              <span>RTT Latency:</span>
+              <span className="text-zinc-200 tabular-nums">
+                {typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)} ms` : 'TIMEOUT'}
+              </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-zinc-400">ICMP Packet Loss</span>
-              <span className={cn("font-mono font-bold", (liveNas.packet_loss ?? 0) > 0 ? "text-rose-400" : "text-emerald-400")}>
-                {typeof liveNas.packet_loss === 'number' ? `${liveNas.packet_loss.toFixed(1)}%` : '100% Loss'}
+              <span>Packet Loss:</span>
+              <span className={cn("tabular-nums", (liveNas.packet_loss ?? 0) > 0 ? "text-rose-400" : "text-emerald-400")}>
+                {typeof liveNas.packet_loss === 'number' ? `${liveNas.packet_loss.toFixed(1)}%` : '100%'}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Card 3: Port Link Down & Interface Fault Audit */}
-        <div className="p-3.5 bg-[#0e1017] border border-zinc-800/80 rounded-md shadow-sm space-y-2">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
-            <div className="flex items-center gap-1.5">
-              <Network_2 size={14} className={downInterfaces.length === 0 ? "text-blue-400" : "text-amber-400"} />
-              <span className="text-[10.5px] font-bold text-zinc-300">Port Link &amp; Fault Audit</span>
-            </div>
+        {/* Card 3: Port Links */}
+        <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px]">
+          <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
+            <span className="flex items-center gap-1.5 font-medium">
+              <Network_2 size={12} className={downInterfaces.length === 0 ? "text-sky-400" : "text-amber-400"} />
+              Port State
+            </span>
             <span className={cn(
-              "text-[9px] font-bold font-mono px-1.5 py-0.5 rounded border uppercase",
-              downInterfaces.length === 0 ? "bg-blue-500/10 border-blue-500/30 text-blue-400" : "bg-amber-500/10 border-amber-500/30 text-amber-400"
+              "font-mono font-bold text-[10px]",
+              downInterfaces.length === 0 ? "text-emerald-400" : "text-amber-400"
             )}>
-              {downInterfaces.length} Down
+              {downInterfaces.length > 0 ? `${downInterfaces.length} DOWN` : "ALL UP"}
             </span>
           </div>
-          <div className="space-y-1 text-[10px]">
+          <div className="space-y-1 font-mono text-[10px] text-zinc-400">
             <div className="flex justify-between">
-              <span className="text-zinc-400">Total Monitored Ports</span>
-              <span className="text-zinc-200 font-mono font-bold">{interfaceSummary.totalPorts} ports</span>
+              <span>Monitored:</span>
+              <span className="text-zinc-200 tabular-nums">{interfaceSummary.totalPorts} ports</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-zinc-400">Active Fault Counters</span>
-              <span className={cn("font-mono font-bold", interfaceSummary.totalFaults > 0 ? "text-amber-400" : "text-zinc-200")}>
-                {interfaceSummary.totalFaults} errors/discards
+              <span>Fault Counters:</span>
+              <span className={cn("tabular-nums", interfaceSummary.totalFaults > 0 ? "text-amber-400" : "text-zinc-200")}>
+                {interfaceSummary.totalFaults}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Card 4: Down Ports List Detail */}
-        <div className="p-3.5 bg-[#0e1017] border border-zinc-800/80 rounded-md shadow-sm space-y-2">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
-            <span className="text-[10.5px] font-bold text-zinc-300">Down Ports Detail</span>
-            <TooltipProvider delayDuration={100}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button type="button" className="text-zinc-400 hover:text-zinc-200">
-                    <Information size={12} />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="bg-[#14161d] border border-zinc-700 text-[10px] text-zinc-100 p-2 shadow-xl z-50">
-                  Lists interfaces where link state is DOWN.
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+        {/* Card 4: Down Ports List */}
+        <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px]">
+          <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
+            <span className="font-medium">Down Interfaces</span>
+            <span className="font-mono text-[10px] text-zinc-500">
+              {downInterfaces.length} of {interfaceSummary.totalPorts}
+            </span>
           </div>
           {downInterfaces.length === 0 ? (
-            <div className="flex items-center justify-center py-2 text-[10px] font-bold text-emerald-400">
-              All port links UP
+            <div className="text-[10px] font-mono text-emerald-400 py-1">
+              Link state normal
             </div>
           ) : (
-            <div className="flex flex-wrap gap-1 max-h-[45px] overflow-y-auto custom-scrollbar">
+            <div className="flex flex-wrap gap-1 max-h-[38px] overflow-y-auto custom-scrollbar">
               {downInterfaces.map(iface => (
-                <span key={iface.id} className="px-1.5 py-0.5 text-[9px] font-bold font-mono text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded">
-                  {iface.name} (DOWN)
+                <span key={iface.id} className="px-1.5 py-0.2 text-[9.5px] font-mono font-medium text-rose-300 bg-rose-950/40 border border-rose-800/40 rounded">
+                  {iface.name}
                 </span>
               ))}
             </div>

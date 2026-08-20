@@ -823,15 +823,13 @@ export function NasTable({
         <td colSpan={11} className="px-4 py-3 bg-zinc-950 border-t border-zinc-800/50">
           {data.length > 0 && (
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-500 tracking-wider">
-                <span>Registry navigation</span>
-                <div className="w-1 h-1 rounded-full bg-zinc-800" />
-                <span className="text-zinc-300 font-mono">
-                  {table.getPageCount() > 1
-                    ? `Page ${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
-                    : `${data.length} devices synchronized`
-                  }
-                </span>
+              <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
+                <span className="text-zinc-100 font-bold">{data.length}</span> devices synchronized
+                {table.getPageCount() > 1 && (
+                  <span className="text-zinc-500 font-sans text-[10px] pl-1">
+                    (Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()})
+                  </span>
+                )}
               </div>
 
  <div className="flex items-center gap-6">

@@ -56,6 +56,40 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  return new Set(nasList.map((n) => n.site_id).filter(Boolean));
  }, [nasList]);
 
+ const facetCounts = useMemo(() => {
+    const vendorCounts: Record<string, number> = {};
+    const siteCounts: Record<string, number> = {};
+    const statusCounts: Record<NasInventoryStatus, number> = {
+      operational: 0,
+      warning: 0,
+      critical: 0,
+      offline: 0,
+      maintenance: 0,
+      unmanaged: 0,
+    };
+
+    for (const n of nasList) {
+      if (n.vendor) {
+        const v = n.vendor.toLowerCase();
+        vendorCounts[v] = (vendorCounts[v] || 0) + 1;
+      }
+      if (n.site_id) {
+        const s = String(n.site_id);
+        siteCounts[s] = (siteCounts[s] || 0) + 1;
+      }
+      const raw = n as { is_online?: boolean; is_enabled?: boolean };
+      if (raw.is_online === false && raw.is_enabled !== false) {
+        statusCounts.offline++;
+      } else if (raw.is_enabled === false) {
+        statusCounts.warning++;
+      } else {
+        statusCounts.operational++;
+      }
+    }
+
+    return { vendorCounts, siteCounts, statusCounts };
+  }, [nasList]);
+
  const vendorOptions = useMemo(() => {
  const vendors = new Set<string>();
  for (const n of nasList) {
@@ -239,13 +273,18 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => toggleStatus(status)}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
  active
- ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
- : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+ ? "bg-sky-500/10 border-sky-500/30 text-sky-400 font-semibold"
+ : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
  )}
  >
- <span className="block">{statusLabels[status]}</span>
+ <div className="flex items-center justify-between gap-1">
+ <span>{statusLabels[status]}</span>
+ <span className="text-[10px] font-mono tabular-nums text-zinc-500">
+ {facetCounts.statusCounts[status] ?? 0}
+ </span>
+ </div>
  </button>
  );
  })}
@@ -270,13 +309,18 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => toggleVendor(vendor)}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
  active
- ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
- : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+ ? "bg-sky-500/10 border-sky-500/30 text-sky-400 font-semibold"
+ : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
  )}
  >
- <span className="block">{vendorLabel(vendor)}</span>
+ <div className="flex items-center justify-between gap-1">
+ <span className="truncate">{vendorLabel(vendor)}</span>
+ <span className="text-[10px] font-mono tabular-nums text-zinc-500 shrink-0">
+ {facetCounts.vendorCounts[vendor] ?? 0}
+ </span>
+ </div>
  </button>
  );
  })
@@ -523,11 +567,16 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
  active
  ? "bg-sky-500/10 border-sky-500/30 text-sky-400 font-semibold"
- : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200"
+ : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
  )}
  >
  <span className="truncate">{site.name}</span>
+ <div className="flex items-center gap-2 shrink-0">
+ <span className="text-[10px] font-mono tabular-nums text-zinc-500">
+ {facetCounts.siteCounts[site.id.toString()] ?? 0}
+ </span>
  {active && <div className="w-1.5 h-1.5 bg-sky-400 rounded-full" />}
+ </div>
  </button>
  );
  })

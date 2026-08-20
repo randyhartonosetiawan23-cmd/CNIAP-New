@@ -251,7 +251,13 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
           value={safeStats.unreachable.toString()}
           icon={<AlertCircle />}
           color={alertColor}
-          subInfo={safeStats.unknown > 0 ? `${safeStats.unknown} unknown` : 'All nodes reachable'}
+          subInfo={
+            safeStats.unreachable > 0
+              ? `${safeStats.unreachable} node${safeStats.unreachable === 1 ? '' : 's'} unreachable`
+              : safeStats.unknown > 0
+                ? `${safeStats.unknown} state pending`
+                : 'All nodes reachable'
+          }
         />
         <TrendWidget
           title="Fleet Reachability"

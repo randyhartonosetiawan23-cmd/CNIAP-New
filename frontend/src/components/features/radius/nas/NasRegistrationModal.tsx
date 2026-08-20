@@ -1,8 +1,8 @@
 // [2026-08-18] Antigravity
-// CHANGE : Conditioned Shared Secret requirement on active RADIUS service, eliminated warning icon overlap, and polished form validation UI.
-// REASON : When RADIUS service is off (e.g. AP/monitoring only), secret is not required. Fixed warning icon overlapping input toggle buttons.
-// IMPACT : NasRegistrationModal validation rules, IndustrialField error presentation, and RADIUS toggle ergonomics.
-// REF : NAS-MODAL-SECRET-VALIDATION-POLISH-2026-08-18
+// CHANGE : Dynamically hide all sub-fields and configuration parameters when services (RADIUS, SNMP, Flow/IPFIX) are unselected/disabled.
+// REASON : Prevent visual clutter and form confusion by only revealing inputs for actively selected capabilities.
+// IMPACT : NasRegistrationModal form layout, service posture blocks, conditional rendering, and clean NOC UX.
+// REF : NAS-MODAL-CONDITIONAL-SERVICE-HIDING-2026-08-18
 
 // [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Standardized NAS create/edit modal chrome and form controls for the enterprise NAS baseline.
@@ -71,7 +71,8 @@ import {
   View,
   ViewOff,
   BareMetalServer,
-  Password
+  Password,
+  Network_2,
 } from '@carbon/icons-react';
 import { InfoTooltip } from '@/components/ui/Tooltip';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -164,10 +165,11 @@ export function NasRegistrationModal({
   // Extract capabilities and role from extra_data
   const extra = (formData.extra_data as Record<string, unknown>) || {};
   const deviceRole = (extra.device_role as 'core_nas' | 'access_point' | 'switch') || 'core_nas';
-  const capabilities: ('icmp' | 'snmp' | 'flow' | 'radius')[] = Array.isArray(extra.capabilities)
-    ? (extra.capabilities as ('icmp' | 'snmp' | 'flow' | 'radius')[])
-    : (deviceRole === 'access_point' ? ['icmp'] : ['icmp', 'radius']);
+  const capabilities: ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[] = Array.isArray(extra.capabilities)
+    ? (extra.capabilities as ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[])
+    : (deviceRole === 'access_point' ? ['icmp'] : ['icmp', 'radius', 'dns']);
   const parentNasId = typeof extra.parent_nas_id === 'number' ? extra.parent_nas_id : null;
+  const ipDiscoveryMode = ((extra.ip_discovery_mode as string) || 'static') as 'static' | 'dhcp_mac' | 'ddns';
 
   /* eslint-disable react-hooks/set-state-in-effect */
   React.useEffect(() => {
@@ -218,9 +220,9 @@ export function NasRegistrationModal({
 
   const handleRoleChange = (role: 'core_nas' | 'access_point' | 'switch') => {
     const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
-    const newCapabilities: ('icmp' | 'snmp' | 'flow' | 'radius')[] = role === 'access_point'
+    const newCapabilities: ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[] = role === 'access_point'
       ? ['icmp']
-      : ['icmp', 'radius'];
+      : ['icmp', 'radius', 'dns'];
     
     setFieldErrors(prev => {
       const next = { ...prev };
@@ -242,11 +244,11 @@ export function NasRegistrationModal({
     setIsDirty(true);
   };
 
-  const toggleCapability = (cap: 'icmp' | 'snmp' | 'flow' | 'radius') => {
+  const toggleCapability = (cap: 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns') => {
     const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
     const currentCaps = [...capabilities];
     const exists = currentCaps.includes(cap);
-    let nextCaps: ('icmp' | 'snmp' | 'flow' | 'radius')[];
+    let nextCaps: ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[];
     
     if (exists) {
       // Prevent unchecking all services (keep at least icmp)
@@ -312,6 +314,16 @@ export function NasRegistrationModal({
     else if (formData.shortname && !/^[a-zA-Z0-9 _.\-]+$/.test(formData.shortname)) {
       errors.shortname = "Letters, numbers, spaces, dots, underscores, dashes only";
     }
+
+    // Dynamic DHCP MAC tracking validation
+    if (ipDiscoveryMode === 'dhcp_mac') {
+      const mac = formData.management_mac?.trim();
+      if (!mac) {
+        errors.management_mac = "MAC address required for Dynamic DHCP tracking";
+      } else if (!/^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/.test(mac)) {
+        errors.management_mac = "Invalid MAC format (e.g. CC:2D:E0:AB:12:34)";
+      }
+    }
     
     // Secret is only strictly required if RADIUS AAA service is actively enabled on new registration
     if (isRadiusActive && !isEditing && !formData.secret?.trim()) {
@@ -344,6 +356,10 @@ export function NasRegistrationModal({
       if (payload.snmp_version === 'v3') {
         if (!payload.snmp_auth_protocol) payload.snmp_auth_protocol = 'SHA';
         if (!payload.snmp_priv_protocol) payload.snmp_priv_protocol = 'AES';
+      }
+
+      if (payload.management_mac) {
+        payload.management_mac = payload.management_mac.trim().toUpperCase();
       }
 
       // Ensure extra_data contains capabilities, device_role, and parent_nas_id
@@ -383,7 +399,7 @@ export function NasRegistrationModal({
   };
 
   const navTabs = [
-    { id: 'core', label: 'RADIUS & SNMP Config', icon: <UserAccess size={14} /> },
+    { id: 'core', label: 'Services & Telemetry', icon: <UserAccess size={14} /> },
     { id: 'inventory', label: 'Deployment Info', icon: <Workspace size={14} /> }
   ];
 
@@ -501,19 +517,20 @@ export function NasRegistrationModal({
                     {/* Active Capability Toggles */}
                     <div className="space-y-1.5 pt-1">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Monitored Service Capabilities</span>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
                         {[
-                          { id: 'icmp', label: 'ICMP Ping (Default)', desc: 'Reachable baseline' },
+                          { id: 'icmp', label: 'ICMP Ping', desc: 'Reachability baseline' },
                           { id: 'radius', label: 'RADIUS AAA', desc: 'Auth & Accounting' },
-                          { id: 'snmp', label: 'SNMP Poller', desc: 'CPU/RAM/Interfaces' },
-                          { id: 'flow', label: 'Flow Engine', desc: 'sFlow/IPFIX Rates' },
+                          { id: 'snmp', label: 'SNMP Poller', desc: 'CPU/RAM/Ports' },
+                          { id: 'flow', label: 'Flow Engine', desc: 'IPFIX/NetFlow' },
+                          { id: 'dns', label: 'DNS Tracker', desc: 'L7 Query Forensic' },
                         ].map(cap => {
-                          const isActive = capabilities.includes(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius');
+                          const isActive = capabilities.includes(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns');
                           return (
                             <button
                               key={cap.id}
                               type="button"
-                              onClick={() => toggleCapability(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius')}
+                              onClick={() => toggleCapability(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns')}
                               className={cn(
                                 "flex items-start gap-2 p-2 rounded border text-left transition-all",
                                 isActive
@@ -602,17 +619,6 @@ export function NasRegistrationModal({
 
                   <div className="grid grid-cols-2 gap-5">
                     <IndustrialField 
-                      label="Management MAC Address" 
-                      tooltip="Physical MAC address for DHCP lease tracking."
-                    >
-                      <Input
-                        placeholder="e.g. CC:2D:E0:AB:12:34"
-                        value={formData.management_mac || ''}
-                        onChange={(e) => handleChange('management_mac', e.target.value.toUpperCase())}
-                        className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 transition-colors rounded font-mono text-[11px] placeholder:text-zinc-500 text-zinc-100 uppercase"
-                      />
-                    </IndustrialField>
-                    <IndustrialField 
                       label="IP Resolution Strategy" 
                       tooltip="IP discovery method."
                     >
@@ -637,9 +643,79 @@ export function NasRegistrationModal({
                         </SelectContent>
                       </Select>
                     </IndustrialField>
+
+                    <IndustrialField 
+                      label="Management MAC Address" 
+                      required={ipDiscoveryMode === 'dhcp_mac'}
+                      error={fieldErrors.management_mac}
+                      tooltip="Physical MAC address for DHCP lease and ARP tracking."
+                    >
+                      <Input
+                        placeholder="e.g. CC:2D:E0:AB:12:34"
+                        value={formData.management_mac || ''}
+                        onChange={(e) => {
+                          let val = e.target.value.toUpperCase().replace(/[^0-9A-F:]/g, '');
+                          if (val.length === 12 && !val.includes(':')) {
+                            val = val.match(/.{1,2}/g)?.join(':') || val;
+                          }
+                          handleChange('management_mac', val);
+                        }}
+                        className={cn(
+                          "h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 transition-colors rounded font-mono text-[11px] placeholder:text-zinc-500 text-zinc-100 uppercase",
+                          fieldErrors.management_mac && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
+                        )}
+                      />
+                    </IndustrialField>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-5">
+                  {/* Dynamic DHCP Guidance Card */}
+                  {ipDiscoveryMode === 'dhcp_mac' && (
+                    <div className="p-3 bg-[#090b10] border border-sky-500/30 rounded space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Network_2 size={14} className="text-sky-400" />
+                        <span className="text-[11px] font-bold text-sky-400">Dynamic DHCP &amp; MAC Tracking Active</span>
+                      </div>
+                      <p className="text-[10px] text-zinc-400 leading-relaxed font-sans">
+                        IP address will be dynamically assigned and resolved from the parent gateway&apos;s DHCP lease table matching the management MAC address.
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <IndustrialField 
+                          label="Parent DHCP Gateway / Router" 
+                          tooltip="Select upstream NAS/Router holding the DHCP lease table for this device."
+                        >
+                          <Select
+                            value={parentNasId ? String(parentNasId) : 'none'}
+                            onValueChange={(val) => handleParentChange(val === 'none' ? null : Number(val))}
+                          >
+                            <SelectTrigger className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 rounded font-medium text-[11px] text-zinc-100">
+                              <SelectValue placeholder="Auto-detect Gateway" />
+                            </SelectTrigger>
+                            <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
+                              <SelectItem value="none" className="text-[11px] text-zinc-400">Auto-detect from Subnet / ARP</SelectItem>
+                              {nasList.filter(n => n.id !== (formData as { id?: number }).id).map(nas => (
+                                <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
+                                  {nas.shortname || nas.nasname} ({nas.nasname})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </IndustrialField>
+                        <IndustrialField 
+                          label="Initial Fallback IP / Gateway" 
+                          tooltip="Fallback IP or gateway if DHCP lease is not yet synchronized."
+                        >
+                          <Input
+                            placeholder="e.g. 192.168.88.1"
+                            value={formData.nasname || ''}
+                            onChange={(e) => handleChange('nasname', e.target.value)}
+                            className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 rounded font-mono text-[11px] text-zinc-100 placeholder:text-zinc-500"
+                          />
+                        </IndustrialField>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <IndustrialField 
                       label="Vendor Profile" 
                       required
@@ -686,284 +762,516 @@ export function NasRegistrationModal({
                       </div>
                     </IndustrialField>
 
-                    {capabilities.includes('radius') ? (
-                      <IndustrialField 
-                        label="RADIUS Port"
-                        tooltip="Authentication UDP port (default 1812)."
-                      >
-                        <Input
-                          type="number"
-                          value={formData.ports || 1812}
-                          onChange={(e) => handleChange('ports', Number(e.target.value))}
-                          disabled={!formData.is_enabled}
-                          className={cn(
-                            "h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 rounded font-medium text-[11px] text-zinc-100",
-                            !formData.is_enabled && "opacity-50 cursor-not-allowed bg-zinc-950/60"
-                          )}
-                        />
-                      </IndustrialField>
-                    ) : (
-                      <div className="flex flex-col justify-center p-3 rounded bg-[#0e1017] border border-zinc-800 text-zinc-400 space-y-1">
-                        <span className="text-[10px] font-bold text-zinc-300">RADIUS AAA Disabled</span>
-                        <span className="text-[9px] text-zinc-500 leading-tight">No shared secret required. Authentication is routed via parent gateway.</span>
-                      </div>
-                    )}
+                    <div className="flex flex-col justify-center px-3 py-2 rounded bg-[#0a0b0e] border border-zinc-800/80 text-[10px] text-zinc-400 space-y-1">
+                      <span className="font-bold text-zinc-300">Service Activation Posture</span>
+                      <span className="text-[9px] text-zinc-500 leading-normal">
+                        Only enabled services display configuration parameters. Disabled modules remain completely hidden.
+                      </span>
+                    </div>
                   </div>
 
+                  {/* RADIUS AAA Service Block */}
                   {capabilities.includes('radius') && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-start">
-                      <IndustrialField 
-                        label="Shared Secret" 
-                        required={isRadiusActive && !isEditing}
-                        error={fieldErrors.secret}
-                        tooltip="RADIUS shared secret (RFC 2865)."
+                    <div className="rounded-md border border-zinc-800/80 bg-[#0a0b0e] p-3 space-y-3">
+                      <div 
+                        className="flex items-center justify-between cursor-pointer select-none"
+                        onClick={() => handleChange('is_enabled', !formData.is_enabled)}
                       >
-                        <div className="relative">
-                          <Input
-                            type={showSecret ? "text" : "password"}
-                            placeholder={!isRadiusActive ? "Not required (RADIUS off)" : isEditing ? "••••••••" : "Min. 8 characters"}
-                            value={formData.secret || ''}
-                            onChange={(e) => handleChange('secret', e.target.value)}
-                            disabled={!isRadiusActive && !formData.secret}
-                            className={cn(
-                              "h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 pr-10 rounded font-medium text-[11px] text-zinc-100 placeholder:text-zinc-500 transition-colors",
-                              fieldErrors.secret && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30",
-                              !isRadiusActive && !formData.secret && "opacity-50 cursor-not-allowed bg-zinc-950/60 text-zinc-500"
-                            )}
-                            autoComplete="new-password"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowSecret(!showSecret)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300 transition-colors rounded"
-                            title={showSecret ? "Hide secret" : "Show secret"}
-                            aria-label={showSecret ? "Hide secret" : "Show secret"}
-                          >
-                            {showSecret ? <ViewOff size={14} /> : <View size={14} />}
-                          </button>
-                        </div>
-                      </IndustrialField>
-
-                      <div className="flex flex-col justify-end pt-5">
-                        <div 
-                          className="flex items-center gap-3 p-2 rounded border border-zinc-800/80 bg-[#0e1017]/80 hover:bg-[#0e1017] hover:border-zinc-700 transition-colors group/cb cursor-pointer select-none"
-                          onClick={() => {
-                            const nextVal = !formData.is_enabled;
-                            handleChange('is_enabled', nextVal);
-                          }}
-                        >
+                        <div className="flex items-center gap-2.5">
                           <Checkbox
                             id="is_enabled"
                             size="sm"
-                            checked={formData.is_enabled}
+                            checked={Boolean(formData.is_enabled)}
                             onCheckedChange={(val) => handleChange('is_enabled', Boolean(val))}
                             boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-sky-500 peer-checked:border-sky-500"
                             checkClassName="text-zinc-950 stroke-[3]"
                           />
                           <div className="flex flex-col">
                             <Label htmlFor="is_enabled" className="text-[11px] font-bold text-zinc-200 cursor-pointer pointer-events-none">
-                              Enable RADIUS service
+                              Enable RADIUS AAA Service
                             </Label>
-                            <span className="text-[9.5px] text-zinc-500 leading-none mt-0.5">
-                              {formData.is_enabled ? 'Active AAA authentication & accounting' : 'Bypass RADIUS (monitoring & discovery only)'}
+                            <span className="text-[9.5px] text-zinc-500">
+                              {formData.is_enabled ? 'Active authentication and accounting listener' : 'Bypass RADIUS (monitoring only)'}
                             </span>
                           </div>
                         </div>
+                        <span className={cn(
+                          "text-[9px] font-mono font-bold px-2 py-0.5 rounded border uppercase",
+                          formData.is_enabled ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-zinc-900 border-zinc-800 text-zinc-500"
+                        )}>
+                          {formData.is_enabled ? 'Active' : 'Disabled'}
+                        </span>
                       </div>
+
+                      {/* ONLY SHOWN WHEN RADIUS IS ENABLED */}
+                      {Boolean(formData.is_enabled) && (
+                        <div className="pt-2 border-t border-zinc-800/60 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <IndustrialField 
+                            label="RADIUS Port"
+                            tooltip="Authentication UDP port (default 1812)."
+                          >
+                            <Input
+                              type="number"
+                              value={formData.ports || 1812}
+                              onChange={(e) => handleChange('ports', Number(e.target.value))}
+                              className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 rounded font-medium text-[11px] text-zinc-100"
+                            />
+                          </IndustrialField>
+
+                          <IndustrialField 
+                            label="Shared Secret" 
+                            required={!isEditing}
+                            error={fieldErrors.secret}
+                            tooltip="RADIUS shared secret (RFC 2865)."
+                          >
+                            <div className="relative">
+                              <Input
+                                type={showSecret ? "text" : "password"}
+                                placeholder={isEditing ? "••••••••" : "Min. 8 characters"}
+                                value={formData.secret || ''}
+                                onChange={(e) => handleChange('secret', e.target.value)}
+                                className={cn(
+                                  "h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 pr-10 rounded font-medium text-[11px] text-zinc-100 placeholder:text-zinc-500 transition-colors",
+                                  fieldErrors.secret && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
+                                )}
+                                autoComplete="new-password"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowSecret(!showSecret)}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300 transition-colors rounded"
+                                title={showSecret ? "Hide secret" : "Show secret"}
+                                aria-label={showSecret ? "Hide secret" : "Show secret"}
+                              >
+                                {showSecret ? <ViewOff size={14} /> : <View size={14} />}
+                              </button>
+                            </div>
+                          </IndustrialField>
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {/* SNMP Section (Combined) */}
-                  <div className="border-t border-zinc-900 pt-2"></div>
-                  <div className="grid grid-cols-2 gap-5">
-                    <IndustrialField 
-                      label="SNMP Version"
-                      tooltip="SNMP protocol version."
-                    >
-                      <Select
-                        value={formData.snmp_version || 'v2c'}
-                        onValueChange={(val) => handleChange('snmp_version', val)}
+                  {/* SNMP Telemetry Service Block */}
+                  {capabilities.includes('snmp') && (
+                    <div className="rounded-md border border-zinc-800/80 bg-[#0a0b0e] p-3 space-y-3">
+                      <div 
+                        className="flex items-center justify-between cursor-pointer select-none"
+                        onClick={() => handleChange('is_monitored', !formData.is_monitored)}
                       >
-                        <SelectTrigger className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 rounded font-medium text-[11px] text-zinc-100">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
-                          <SelectItem value="v1" className="text-[11px] text-zinc-200">Version 1</SelectItem>
-                          <SelectItem value="v2c" className="text-[11px] text-zinc-200">Version 2c</SelectItem>
-                          <SelectItem value="v3" className="text-[11px] text-zinc-200">Version 3</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </IndustrialField>
-                    <IndustrialField 
-                      label="SNMP Port" 
-                      tooltip="SNMP query UDP port (default 161)."
-                    >
-                      <Input
-                        type="number"
-                        value={formData.snmp_port || 161}
-                        onChange={(e) => handleChange('snmp_port', Number(e.target.value))}
-                        className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 rounded font-medium text-[11px] text-zinc-100"
-                      />
-                    </IndustrialField>
-                  </div>
+                        <div className="flex items-center gap-2.5">
+                          <Checkbox
+                            id="is_monitored"
+                            size="sm"
+                            checked={Boolean(formData.is_monitored)}
+                            onCheckedChange={(val) => handleChange('is_monitored', Boolean(val))}
+                            boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-emerald-500 peer-checked:border-emerald-500"
+                            checkClassName="text-zinc-950 stroke-[3]"
+                          />
+                          <div className="flex flex-col">
+                            <Label htmlFor="is_monitored" className="text-[11px] font-bold text-zinc-200 cursor-pointer pointer-events-none">
+                              Enable SNMP Poller &amp; Health Telemetry
+                            </Label>
+                            <span className="text-[9.5px] text-zinc-500">
+                              {formData.is_monitored ? 'Active CPU, Memory, and interface polling' : 'SNMP polling disabled'}
+                            </span>
+                          </div>
+                        </div>
+                        <span className={cn(
+                          "text-[9px] font-mono font-bold px-2 py-0.5 rounded border uppercase",
+                          formData.is_monitored ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-zinc-900 border-zinc-800 text-zinc-500"
+                        )}>
+                          {formData.is_monitored ? 'Active' : 'Disabled'}
+                        </span>
+                      </div>
 
-                  <div className="grid grid-cols-2 gap-5 items-end">
-                    <IndustrialField 
-                      label="Read Community"
-                      tooltip="SNMP read community string."
-                    >
-                      <div className="relative">
-                        <Input
-                          value={formData.community || ''}
-                          onChange={(e) => handleChange('community', e.target.value)}
-                          className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 pl-10 rounded font-medium text-[11px] text-zinc-100 placeholder:text-zinc-500"
-                          placeholder={formData.snmp_version === 'v3' ? "Not used in v3" : "e.g., public"}
-                          disabled={formData.snmp_version === 'v3'}
-                        />
-                        <Password className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
-                      </div>
-                    </IndustrialField>
-                    <div className="flex h-8.5 items-center pl-2">
-                      <div className="flex items-center gap-3 group/cb">
-                        <Checkbox
-                          id="is_monitored"
-                          size="sm"
-                          checked={formData.is_monitored}
-                          onCheckedChange={(val) => handleChange('is_monitored', Boolean(val))}
-                          boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
-                          checkClassName="text-zinc-950 stroke-[3]"
-                        />
-                        <Label htmlFor="is_monitored" className="text-[11px] font-bold text-zinc-400 group-hover/cb:text-zinc-200 cursor-pointer transition-colors">Enable health telemetry</Label>
-                      </div>
+                      {/* ONLY SHOWN WHEN SNMP TELEMETRY IS ENABLED */}
+                      {Boolean(formData.is_monitored) && (
+                        <div className="pt-2 border-t border-zinc-800/60 space-y-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <IndustrialField 
+                              label="SNMP Version"
+                              tooltip="SNMP protocol version."
+                            >
+                              <Select
+                                value={formData.snmp_version || 'v2c'}
+                                onValueChange={(val) => handleChange('snmp_version', val)}
+                              >
+                                <SelectTrigger className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 rounded font-medium text-[11px] text-zinc-100">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
+                                  <SelectItem value="v1" className="text-[11px] text-zinc-200">Version 1</SelectItem>
+                                  <SelectItem value="v2c" className="text-[11px] text-zinc-200">Version 2c</SelectItem>
+                                  <SelectItem value="v3" className="text-[11px] text-zinc-200">Version 3</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </IndustrialField>
+
+                            <IndustrialField 
+                              label="SNMP Port" 
+                              tooltip="SNMP query UDP port (default 161)."
+                            >
+                              <Input
+                                type="number"
+                                value={formData.snmp_port || 161}
+                                onChange={(e) => handleChange('snmp_port', Number(e.target.value))}
+                                className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 rounded font-medium text-[11px] text-zinc-100"
+                              />
+                            </IndustrialField>
+                          </div>
+
+                          {formData.snmp_version !== 'v3' && (
+                            <IndustrialField 
+                              label="Read Community"
+                              tooltip="SNMP read community string."
+                            >
+                              <div className="relative">
+                                <Input
+                                  value={formData.community || ''}
+                                  onChange={(e) => handleChange('community', e.target.value)}
+                                  className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 pl-10 rounded font-medium text-[11px] text-zinc-100 placeholder:text-zinc-500"
+                                  placeholder="e.g., public"
+                                />
+                                <Password className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
+                              </div>
+                            </IndustrialField>
+                          )}
+
+                          {formData.snmp_version === 'v3' && (
+                            <div className="pt-2 border-t border-zinc-800/60 space-y-3">
+                              <div className="flex items-center gap-2">
+                                <UserAccess size={14} className="text-amber-500" />
+                                <span className="text-[11px] font-semibold text-amber-400">SNMPv3 Security Model (USM)</span>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="col-span-1 sm:col-span-2">
+                                  <IndustrialField 
+                                    label="Security Name (Username)" 
+                                    required
+                                    error={fieldErrors.snmp_security_name}
+                                    tooltip="SNMPv3 security name / username."
+                                  >
+                                    <Input
+                                      placeholder="e.g., snmp-admin"
+                                      value={formData.snmp_security_name || ''}
+                                      onChange={(e) => handleChange('snmp_security_name', e.target.value)}
+                                      className={cn(
+                                        "h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 rounded font-medium text-[11px] text-zinc-200 transition-colors",
+                                        fieldErrors.snmp_security_name && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
+                                      )}
+                                    />
+                                  </IndustrialField>
+                                </div>
+
+                                <IndustrialField 
+                                  label="Authentication Protocol" 
+                                  tooltip="SNMPv3 authentication hash algorithm."
+                                >
+                                  <Select
+                                    value={formData.snmp_auth_protocol || 'SHA'}
+                                    onValueChange={(val) => handleChange('snmp_auth_protocol', val)}
+                                  >
+                                    <SelectTrigger className="h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 rounded font-medium text-[11px] text-zinc-200">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-zinc-950 border border-zinc-700 outline-none">
+                                      <SelectItem value="MD5" className="text-[11px] text-zinc-300">MD5</SelectItem>
+                                      <SelectItem value="SHA" className="text-[11px] text-zinc-300">SHA1</SelectItem>
+                                      <SelectItem value="SHA224" className="text-[11px] text-zinc-300">SHA-224</SelectItem>
+                                      <SelectItem value="SHA256" className="text-[11px] text-zinc-300">SHA-256</SelectItem>
+                                      <SelectItem value="SHA384" className="text-[11px] text-zinc-300">SHA-384</SelectItem>
+                                      <SelectItem value="SHA512" className="text-[11px] text-zinc-300">SHA-512</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </IndustrialField>
+
+                                <IndustrialField 
+                                  label="Authentication Password" 
+                                  required={!isEditing}
+                                  error={fieldErrors.snmp_auth_password}
+                                  tooltip="SNMPv3 authentication key."
+                                >
+                                  <div className="relative">
+                                    <Input
+                                      type={showSnmpAuthPass ? "text" : "password"}
+                                      placeholder={isEditing ? "••••••••" : "Auth Key"}
+                                      value={formData.snmp_auth_password || ''}
+                                      onChange={(e) => handleChange('snmp_auth_password', e.target.value)}
+                                      className={cn(
+                                        "h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 pr-10 rounded font-medium text-[11px] text-zinc-200 transition-colors",
+                                        fieldErrors.snmp_auth_password && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
+                                      )}
+                                      autoComplete="new-password"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowSnmpAuthPass(!showSnmpAuthPass)}
+                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300 transition-colors rounded"
+                                      title={showSnmpAuthPass ? "Hide password" : "Show password"}
+                                      aria-label={showSnmpAuthPass ? "Hide password" : "Show password"}
+                                    >
+                                      {showSnmpAuthPass ? <ViewOff size={14} /> : <View size={14} />}
+                                    </button>
+                                  </div>
+                                </IndustrialField>
+
+                                <IndustrialField 
+                                  label="Privacy Protocol (Encryption)" 
+                                  tooltip="SNMPv3 payload encryption algorithm."
+                                >
+                                  <Select
+                                    value={formData.snmp_priv_protocol || 'AES'}
+                                    onValueChange={(val) => handleChange('snmp_priv_protocol', val)}
+                                  >
+                                    <SelectTrigger className="h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 rounded font-medium text-[11px] text-zinc-200">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-zinc-950 border border-zinc-700 outline-none">
+                                      <SelectItem value="DES" className="text-[11px] text-zinc-300">DES</SelectItem>
+                                      <SelectItem value="AES" className="text-[11px] text-zinc-300">AES-128</SelectItem>
+                                      <SelectItem value="AES192" className="text-[11px] text-zinc-300">AES-192</SelectItem>
+                                      <SelectItem value="AES256" className="text-[11px] text-zinc-300">AES-256</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </IndustrialField>
+
+                                <IndustrialField 
+                                  label="Privacy Password" 
+                                  required={!isEditing}
+                                  error={fieldErrors.snmp_priv_password}
+                                  tooltip="SNMPv3 privacy encryption key."
+                                >
+                                  <div className="relative">
+                                    <Input
+                                      type={showSnmpPrivPass ? "text" : "password"}
+                                      placeholder={isEditing ? "••••••••" : "Priv Key"}
+                                      value={formData.snmp_priv_password || ''}
+                                      onChange={(e) => handleChange('snmp_priv_password', e.target.value)}
+                                      className={cn(
+                                        "h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 pr-10 rounded font-medium text-[11px] text-zinc-200 transition-colors",
+                                        fieldErrors.snmp_priv_password && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
+                                      )}
+                                      autoComplete="new-password"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowSnmpPrivPass(!showSnmpPrivPass)}
+                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300 transition-colors rounded"
+                                      title={showSnmpPrivPass ? "Hide password" : "Show password"}
+                                      aria-label={showSnmpPrivPass ? "Hide password" : "Show password"}
+                                    >
+                                      {showSnmpPrivPass ? <ViewOff size={14} /> : <View size={14} />}
+                                    </button>
+                                  </div>
+                                </IndustrialField>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  )}
 
-                  {formData.snmp_version === 'v3' && (
-                    <div className="pt-4 border-t border-zinc-900">
-                      <div className="flex items-center gap-2 mb-5">
-                        <UserAccess size={14} className="text-amber-500" />
-                        <span className="text-[11px] font-semibold text-amber-400">SNMPv3 Security Model (USM)</span>
+                  {/* NetFlow / IPFIX Telemetry Service Block */}
+                  {capabilities.includes('flow') && (
+                    <div className="rounded-md border border-zinc-800/80 bg-[#0a0b0e] p-3 space-y-3">
+                      <div 
+                        className="flex items-center justify-between cursor-pointer select-none"
+                        onClick={() => {
+                          const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+                          const nextFlow = !(currentExtra.flow_enabled ?? true);
+                          setFormData(prev => ({
+                            ...prev,
+                            extra_data: { ...currentExtra, flow_enabled: nextFlow }
+                          }));
+                          setIsDirty(true);
+                        }}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Checkbox
+                            id="flow_enabled"
+                            size="sm"
+                            checked={Boolean((extra.flow_enabled ?? true))}
+                            onCheckedChange={(val) => {
+                              const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+                              setFormData(prev => ({
+                                ...prev,
+                                extra_data: { ...currentExtra, flow_enabled: Boolean(val) }
+                              }));
+                              setIsDirty(true);
+                            }}
+                            boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-sky-500 peer-checked:border-sky-500"
+                            checkClassName="text-zinc-950 stroke-[3]"
+                          />
+                          <div className="flex flex-col">
+                            <Label htmlFor="flow_enabled" className="text-[11px] font-bold text-zinc-200 cursor-pointer pointer-events-none">
+                              Enable NetFlow / IPFIX Telemetry Listener
+                            </Label>
+                            <span className="text-[9.5px] text-zinc-500">
+                              {(extra.flow_enabled ?? true) ? 'Active traffic flow collection & volume analytics' : 'Flow telemetry disabled'}
+                            </span>
+                          </div>
+                        </div>
+                        <span className={cn(
+                          "text-[9px] font-mono font-bold px-2 py-0.5 rounded border uppercase",
+                          (extra.flow_enabled ?? true) ? "bg-sky-500/10 border-sky-500/30 text-sky-400" : "bg-zinc-900 border-zinc-800 text-zinc-500"
+                        )}>
+                          {(extra.flow_enabled ?? true) ? 'Active' : 'Disabled'}
+                        </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-5">
-                        <div className="col-span-2">
+                      {/* ONLY SHOWN WHEN FLOW IS ENABLED */}
+                      {Boolean((extra.flow_enabled ?? true)) && (
+                        <div className="pt-2 border-t border-zinc-800/60 grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <IndustrialField 
-                            label="Security Name (Username)" 
-                            required
-                            error={fieldErrors.snmp_security_name}
-                            tooltip="SNMPv3 security name / username."
+                            label="Flow Collector Port"
+                            tooltip="UDP port for incoming NetFlow/IPFIX datagrams (default 2055)."
                           >
                             <Input
-                              placeholder="e.g., snmp-admin"
-                              value={formData.snmp_security_name || ''}
-                              onChange={(e) => handleChange('snmp_security_name', e.target.value)}
-                              className={cn(
-                                "h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 rounded font-medium text-[11px] text-zinc-200 transition-colors",
-                                fieldErrors.snmp_security_name && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
-                              )}
+                              type="number"
+                              value={Number(extra.flow_port) || 2055}
+                              onChange={(e) => {
+                                const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+                                setFormData(prev => ({
+                                  ...prev,
+                                  extra_data: { ...currentExtra, flow_port: Number(e.target.value) }
+                                }));
+                                setIsDirty(true);
+                              }}
+                              className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 rounded font-medium text-[11px] text-zinc-100"
+                            />
+                          </IndustrialField>
+
+                          <IndustrialField 
+                            label="Flow Protocol"
+                            tooltip="NetFlow or IPFIX protocol dialect."
+                          >
+                            <Select
+                              value={String(extra.flow_protocol || 'ipfix')}
+                              onValueChange={(val) => {
+                                const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+                                setFormData(prev => ({
+                                  ...prev,
+                                  extra_data: { ...currentExtra, flow_protocol: val }
+                                }));
+                                setIsDirty(true);
+                              }}
+                            >
+                              <SelectTrigger className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 rounded font-medium text-[11px] text-zinc-100">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
+                                <SelectItem value="ipfix" className="text-[11px] text-zinc-200">IPFIX (RFC 7011)</SelectItem>
+                                <SelectItem value="netflow_v9" className="text-[11px] text-zinc-200">NetFlow v9</SelectItem>
+                                <SelectItem value="netflow_v5" className="text-[11px] text-zinc-200">NetFlow v5</SelectItem>
+                                <SelectItem value="sflow" className="text-[11px] text-zinc-200">sFlow v5</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </IndustrialField>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* DNS Query Telemetry Service Block */}
+                  {capabilities.includes('dns') && (
+                    <div className="rounded-md border border-zinc-800/80 bg-[#0a0b0e] p-3 space-y-3">
+                      <div 
+                        className="flex items-center justify-between cursor-pointer select-none"
+                        onClick={() => {
+                          const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+                          const nextDns = !(currentExtra.dns_tracker_enabled ?? true);
+                          setFormData(prev => ({
+                            ...prev,
+                            extra_data: { ...currentExtra, dns_tracker_enabled: nextDns }
+                          }));
+                          setIsDirty(true);
+                        }}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Checkbox
+                            id="dns_tracker_enabled"
+                            size="sm"
+                            checked={Boolean((extra.dns_tracker_enabled ?? true))}
+                            onCheckedChange={(val) => {
+                              const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+                              setFormData(prev => ({
+                                ...prev,
+                                extra_data: { ...currentExtra, dns_tracker_enabled: Boolean(val) }
+                              }));
+                              setIsDirty(true);
+                            }}
+                            boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-emerald-500 peer-checked:border-emerald-500"
+                            checkClassName="text-zinc-950 stroke-[3]"
+                          />
+                          <div className="flex flex-col">
+                            <Label htmlFor="dns_tracker_enabled" className="text-[11px] font-bold text-zinc-200 cursor-pointer pointer-events-none">
+                              Enable DNS Resolution Query Tracker
+                            </Label>
+                            <span className="text-[9.5px] text-zinc-500">
+                              {(extra.dns_tracker_enabled ?? true) ? 'Active L7 domain resolution and query forensic tracking' : 'DNS query tracking disabled for this node'}
+                            </span>
+                          </div>
+                        </div>
+                        <span className={cn(
+                          "text-[9px] font-mono font-bold px-2 py-0.5 rounded border uppercase",
+                          (extra.dns_tracker_enabled ?? true) ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-zinc-900 border-zinc-800 text-zinc-500"
+                        )}>
+                          {(extra.dns_tracker_enabled ?? true) ? 'Active' : 'Disabled'}
+                        </span>
+                      </div>
+
+                      {/* ONLY SHOWN WHEN DNS TRACKER IS ENABLED */}
+                      {Boolean((extra.dns_tracker_enabled ?? true)) && (
+                        <div className="pt-2 border-t border-zinc-800/60 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <IndustrialField 
+                            label="DNS Intercept Mode"
+                            tooltip="Method used to capture client DNS requests from this NAS."
+                          >
+                            <Select
+                              value={String(extra.dns_mode || 'mirror')}
+                              onValueChange={(val) => {
+                                const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+                                setFormData(prev => ({
+                                  ...prev,
+                                  extra_data: { ...currentExtra, dns_mode: val }
+                                }));
+                                setIsDirty(true);
+                              }}
+                            >
+                              <SelectTrigger className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 rounded font-medium text-[11px] text-zinc-100">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
+                                <SelectItem value="mirror" className="text-[11px] text-zinc-200">Port Mirror / TZSP / Packet Capture</SelectItem>
+                                <SelectItem value="resolver" className="text-[11px] text-zinc-200">Internal DNS Forwarder</SelectItem>
+                                <SelectItem value="ebpf" className="text-[11px] text-zinc-200">eBPF Socket Filter</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </IndustrialField>
+
+                          <IndustrialField 
+                            label="DNS Ingestion Port" 
+                            tooltip="Target UDP port for DNS query ingestion (default 53)."
+                          >
+                            <Input
+                              type="number"
+                              value={Number(extra.dns_port) || 53}
+                              onChange={(e) => {
+                                const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+                                setFormData(prev => ({
+                                  ...prev,
+                                  extra_data: { ...currentExtra, dns_port: Number(e.target.value) }
+                                }));
+                                setIsDirty(true);
+                              }}
+                              className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 rounded font-medium text-[11px] text-zinc-100"
                             />
                           </IndustrialField>
                         </div>
-
-                        <IndustrialField 
-                          label="Authentication Protocol" 
-                          tooltip="SNMPv3 authentication hash algorithm."
-                        >
-                          <Select
-                            value={formData.snmp_auth_protocol || 'SHA'}
-                            onValueChange={(val) => handleChange('snmp_auth_protocol', val)}
-                          >
-                            <SelectTrigger className="h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 rounded font-medium text-[11px] text-zinc-200">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent className="bg-zinc-950 border border-zinc-700 outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500/50">
-                              <SelectItem value="MD5" className="text-[11px] text-zinc-300">MD5</SelectItem>
-                              <SelectItem value="SHA" className="text-[11px] text-zinc-300">SHA1</SelectItem>
-                              <SelectItem value="SHA224" className="text-[11px] text-zinc-300">SHA-224</SelectItem>
-                              <SelectItem value="SHA256" className="text-[11px] text-zinc-300">SHA-256</SelectItem>
-                              <SelectItem value="SHA384" className="text-[11px] text-zinc-300">SHA-384</SelectItem>
-                              <SelectItem value="SHA512" className="text-[11px] text-zinc-300">SHA-512</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </IndustrialField>
-                        <IndustrialField 
-                          label="Authentication Password" 
-                          required={!isEditing}
-                          error={fieldErrors.snmp_auth_password}
-                          tooltip="SNMPv3 authentication key."
-                        >
-                          <div className="relative">
-                            <Input
-                              type={showSnmpAuthPass ? "text" : "password"}
-                              placeholder={isEditing ? "••••••••" : "Auth Key"}
-                              value={formData.snmp_auth_password || ''}
-                              onChange={(e) => handleChange('snmp_auth_password', e.target.value)}
-                              className={cn(
-                                "h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 pr-10 rounded font-medium text-[11px] text-zinc-200 transition-colors",
-                                fieldErrors.snmp_auth_password && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
-                              )}
-                              autoComplete="new-password"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowSnmpAuthPass(!showSnmpAuthPass)}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300 transition-colors rounded"
-                              title={showSnmpAuthPass ? "Hide password" : "Show password"}
-                              aria-label={showSnmpAuthPass ? "Hide password" : "Show password"}
-                            >
-                              {showSnmpAuthPass ? <ViewOff size={14} /> : <View size={14} />}
-                            </button>
-                          </div>
-                        </IndustrialField>
-                        <IndustrialField 
-                          label="Privacy Protocol (Encryption)" 
-                          tooltip="SNMPv3 payload encryption algorithm."
-                        >
-                          <Select
-                            value={formData.snmp_priv_protocol || 'AES'}
-                            onValueChange={(val) => handleChange('snmp_priv_protocol', val)}
-                          >
-                            <SelectTrigger className="h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 rounded font-medium text-[11px] text-zinc-200">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent className="bg-zinc-950 border border-zinc-700 outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500/50">
-                              <SelectItem value="DES" className="text-[11px] text-zinc-300">DES</SelectItem>
-                              <SelectItem value="AES" className="text-[11px] text-zinc-300">AES-128</SelectItem>
-                              <SelectItem value="AES192" className="text-[11px] text-zinc-300">AES-192</SelectItem>
-                              <SelectItem value="AES256" className="text-[11px] text-zinc-300">AES-256</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </IndustrialField>
-                        <IndustrialField 
-                          label="Privacy Password" 
-                          required={!isEditing}
-                          error={fieldErrors.snmp_priv_password}
-                          tooltip="SNMPv3 privacy encryption key."
-                        >
-                          <div className="relative">
-                            <Input
-                              type={showSnmpPrivPass ? "text" : "password"}
-                              placeholder={isEditing ? "••••••••" : "Priv Key"}
-                              value={formData.snmp_priv_password || ''}
-                              onChange={(e) => handleChange('snmp_priv_password', e.target.value)}
-                              className={cn(
-                                "h-8 bg-zinc-950 border border-zinc-800 outline-none focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/30 pr-10 rounded font-medium text-[11px] text-zinc-200 transition-colors",
-                                fieldErrors.snmp_priv_password && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
-                              )}
-                              autoComplete="new-password"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowSnmpPrivPass(!showSnmpPrivPass)}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300 transition-colors rounded"
-                              title={showSnmpPrivPass ? "Hide password" : "Show password"}
-                              aria-label={showSnmpPrivPass ? "Hide password" : "Show password"}
-                            >
-                              {showSnmpPrivPass ? <ViewOff size={14} /> : <View size={14} />}
-                            </button>
-                          </div>
-                        </IndustrialField>
-                      </div>
+                      )}
                     </div>
                   )}
                 </div>

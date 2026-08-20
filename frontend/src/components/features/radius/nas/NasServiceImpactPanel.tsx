@@ -1,8 +1,8 @@
-// [2026-07-30] Antigravity
-// CHANGE  : Redesigned NasServiceImpactPanel.tsx with high-contrast NOC cards, impact badges, and duration formatting.
-// REASON  : User requested complete enterprise NOC audit quality across Audit & SLA tab components.
-// IMPACT  : NAS Service Impact panel visual contrast, font readability, and service dependency tracking.
-// REF     : NAS-SERVICE-IMPACT-POLISH-2026-07-30
+// [2026-08-20] Antigravity
+// CHANGE  : Refactored NasServiceImpactPanel into a high-density NOC service impact table.
+// REASON  : Standardize with industrial network management telemetry and remove AI design patterns.
+// IMPACT  : NAS Service Impact panel visual density, readability, and consistency.
+// REF     : NOC-SERVICE-IMPACT-PURPOSE-BUILT-2026-08-20
 
 "use client";
 
@@ -22,21 +22,6 @@ function formatTimestamp(ts: string | null | undefined): string {
   }
 }
 
-function impactBadge(level: string): { label: string; className: string } {
-  switch (level.toLowerCase()) {
-    case 'critical':
-      return { label: 'CRITICAL IMPACT', className: 'text-rose-400 border-rose-500/30 bg-rose-500/10' };
-    case 'high':
-      return { label: 'HIGH IMPACT', className: 'text-orange-400 border-orange-500/30 bg-orange-500/10' };
-    case 'medium':
-      return { label: 'MEDIUM IMPACT', className: 'text-amber-400 border-amber-500/30 bg-amber-500/10' };
-    case 'low':
-      return { label: 'LOW IMPACT', className: 'text-yellow-400 border-yellow-500/30 bg-yellow-500/10' };
-    default:
-      return { label: level.toUpperCase(), className: 'text-zinc-400 border-zinc-700 bg-zinc-800/40' };
-  }
-}
-
 interface NasServiceImpactPanelProps {
   nasId: number;
 }
@@ -46,17 +31,16 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
   if (isLoading) {
     return (
-      <div className="p-6 bg-[#0e1017] border border-zinc-800/80 rounded-md text-center">
-        <div className="w-2 h-2 rounded-full bg-emerald-400 animate-ping mx-auto mb-2" />
-        <span className="text-[11px] font-bold text-zinc-400">Loading service dependency impact data...</span>
+      <div className="p-6 bg-[#0b0c10] border border-zinc-800/80 rounded text-center text-xs font-mono text-zinc-400">
+        Loading service dependency impacts...
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-6 bg-rose-950/20 border border-rose-500/40 rounded-md text-center">
-        <span className="text-[11px] font-bold text-rose-400">Failed to load service impact records.</span>
+      <div className="p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
+        Failed to load service impact records.
       </div>
     );
   }
@@ -65,63 +49,64 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
   if (impacts.length === 0) {
     return (
-      <div className="p-6 bg-[#0e1017] border border-zinc-800/80 rounded-md text-center space-y-1 select-none">
-        <Catalog size={22} className="text-zinc-500 mx-auto mb-1" />
-        <p className="text-[11.5px] font-bold text-zinc-200">No Business Service Impact Records</p>
-        <p className="text-[10.5px] text-zinc-400 font-medium max-w-sm mx-auto">
-          Service impacts are automatically evaluated when outage incidents occur on mapped upstream dependency links.
+      <div className="p-5 bg-[#0b0c10] border border-zinc-800/80 rounded text-center space-y-1 select-none">
+        <Catalog size={18} className="text-zinc-500 mx-auto" />
+        <p className="text-[11px] font-mono font-semibold text-zinc-300">No Service Dependencies Impacted</p>
+        <p className="text-[10px] font-mono text-zinc-500">
+          Downstream subscriber services and network links are operating normally.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-3 select-none">
+    <div className="space-y-2 select-none">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
-        <div className="flex items-center gap-2">
-          <Catalog size={14} className="text-purple-400" />
-          <h3 className="text-[12px] font-bold text-zinc-100 tracking-tight">
-            Impacted Business Services &amp; Dependent Networks
-          </h3>
-          <span className="text-[9.5px] font-bold font-mono text-purple-400 bg-purple-500/10 border border-purple-500/25 px-2 py-0.5 rounded">
-            {impacts.length} services
-          </span>
-        </div>
+      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 text-xs font-mono">
+        <span className="font-semibold text-zinc-200 uppercase tracking-wider text-[11px]">
+          Impacted Services ({impacts.length})
+        </span>
       </div>
 
       {/* Impact List */}
-      <div className="space-y-2.5 max-h-[300px] overflow-y-auto custom-scrollbar pr-1">
+      <div className="space-y-1.5 max-h-[280px] overflow-y-auto custom-scrollbar pr-1">
         {impacts.map((impact) => {
-          const badge = impactBadge(impact.impact_level);
+          const isCritical = impact.impact_level?.toLowerCase() === 'critical';
+          const isHigh = impact.impact_level?.toLowerCase() === 'high';
+
           return (
             <div
               key={impact.id}
-              className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3.5 space-y-2 shadow-md hover:border-zinc-700 transition-colors"
+              className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px] hover:border-zinc-700 transition-colors"
             >
-              <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
-                <span className="text-[11.5px] font-bold text-zinc-100">
+              <div className="flex items-center justify-between border-b border-zinc-800/60 pb-1 font-mono">
+                <span className="font-semibold text-zinc-200 text-[11.5px]">
                   {impact.service_name || `Service #${impact.service_id}`}
                 </span>
-                <span className={cn('text-[9px] font-bold font-mono px-2 py-0.5 rounded border uppercase tracking-wider', badge.className)}>
-                  {badge.label}
+                <span className={cn(
+                  "px-1.5 py-0.2 text-[9.5px] font-bold rounded uppercase",
+                  isCritical
+                    ? "bg-rose-950/60 text-rose-300 border border-rose-800/60"
+                    : isHigh
+                      ? "bg-amber-950/60 text-amber-300 border border-amber-800/60"
+                      : "bg-zinc-800 text-zinc-300 border border-zinc-700"
+                )}>
+                  {impact.impact_level?.toUpperCase()} IMPACT
                 </span>
               </div>
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 p-2 bg-[#14161d] border border-zinc-800/80 rounded font-mono text-[10px]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 py-1 px-1.5 bg-zinc-950/60 border border-zinc-800/60 rounded font-mono text-[10px] text-zinc-400">
                 <div>
-                  <span className="text-zinc-400 block text-[8.5px] uppercase font-bold">Impact Started</span>
-                  <span className="text-zinc-200 font-bold">{formatTimestamp(impact.started_at)}</span>
+                  <span className="block text-[9px] text-zinc-500 uppercase">Started</span>
+                  <span className="text-zinc-200 tabular-nums">{formatTimestamp(impact.started_at)}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-400 block text-[8.5px] uppercase font-bold">Impact Duration</span>
-                  <span className="text-amber-400 font-bold">{formatDuration(impact.duration_seconds)}</span>
+                  <span className="block text-[9px] text-zinc-500 uppercase">Duration</span>
+                  <span className="text-zinc-200 font-semibold tabular-nums">{formatDuration(impact.duration_seconds)}</span>
                 </div>
-                {impact.ended_at && (
-                  <div>
-                    <span className="text-zinc-400 block text-[8.5px] uppercase font-bold">Impact Resolved</span>
-                    <span className="text-emerald-400 font-bold">{formatTimestamp(impact.ended_at)}</span>
-                  </div>
-                )}
+                <div>
+                  <span className="block text-[9px] text-zinc-500 uppercase">Resolved</span>
+                  <span className="text-zinc-200 tabular-nums">{impact.ended_at ? formatTimestamp(impact.ended_at) : 'Active'}</span>
+                </div>
               </div>
             </div>
           );

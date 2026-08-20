@@ -1008,24 +1008,29 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
   />
  </TabPanel>
 
- <TabPanel value="dns" activeTab={activeTab}>
- <div className="h-full min-h-[500px] flex flex-col pb-6">
- <NasDnsForensics nasIp={liveNas.nasname} />
- </div>
- </TabPanel>
+  <TabPanel value="dns" activeTab={activeTab}>
+  <div className="h-full min-h-[500px] flex flex-col pb-6">
+  <NasDnsForensics 
+    nasIp={liveNas.nasname} 
+    isEnabled={Boolean((liveNas.extra_data as Record<string, unknown>)?.dns_tracker_enabled ?? true)}
+  />
+  </div>
+  </TabPanel>
 
  <TabPanel value="inventory" activeTab={activeTab}>
  <NasInventoryTab liveNas={liveNas} />
  </TabPanel>
 
- <TabPanel value="logs" activeTab={activeTab}>
- <div className="h-full min-h-[500px] flex flex-col pb-6">
- <NasOperationalEvents 
- nasIp={liveNas.nasname} 
- onViewFullLogs={() => setActiveTab('logs')}
- />
- </div>
- </TabPanel>
+  <TabPanel value="logs" activeTab={activeTab}>
+  <div className="h-full min-h-[500px] flex flex-col pb-6">
+  <NasOperationalEvents 
+  nasIp={liveNas.nasname} 
+  onViewFullLogs={() => {
+    window.open(`/audit?search=${encodeURIComponent(liveNas.nasname || '')}`, '_blank');
+  }}
+  />
+  </div>
+  </TabPanel>
 
   <TabPanel value="audit-sla" activeTab={activeTab}>
   <div className="h-full min-h-[500px] flex flex-col pb-6 space-y-5">
