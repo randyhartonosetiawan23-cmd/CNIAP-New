@@ -1012,7 +1012,10 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
   <div className="h-full min-h-[500px] flex flex-col pb-6">
   <NasDnsForensics 
     nasIp={liveNas.nasname} 
-    isEnabled={Boolean((liveNas.extra_data as Record<string, unknown>)?.dns_tracker_enabled ?? true)}
+    isEnabled={Boolean(
+      (!Array.isArray((liveNas.extra_data as Record<string, unknown>)?.capabilities) || ((liveNas.extra_data as Record<string, unknown>)?.capabilities as string[]).includes('dns')) &&
+      ((liveNas.extra_data as Record<string, unknown>)?.dns_tracker_enabled ?? true)
+    )}
   />
   </div>
   </TabPanel>

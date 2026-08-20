@@ -153,7 +153,7 @@ export function TrafficTrendChart({
     try {
       if (effectiveInterval === "hour") {
         const intervalObj = {
-          start: startOfDay(dateRange.from),
+          start: dateRange.from,
           end: dateRange.to,
         };
         fullTimeline = eachHourOfInterval(intervalObj);

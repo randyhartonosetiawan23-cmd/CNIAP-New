@@ -232,7 +232,7 @@ export function NasOverviewTab({
   const { showSuccess, showError } = useToast();
 
   const [prevNasId, setPrevNasId] = React.useState(liveNas.id);
-  const [activeCapabilities, setActiveCapabilities] = React.useState<('icmp' | 'snmp' | 'flow' | 'radius')[]>(() =>
+  const [activeCapabilities, setActiveCapabilities] = React.useState<('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[]>(() =>
     getNasCapabilities(liveNas)
   );
   const [deviceRole, setDeviceRole] = React.useState<'core_nas' | 'access_point' | 'switch'>(() =>
@@ -261,7 +261,7 @@ export function NasOverviewTab({
     return s1 !== s2 || deviceRole !== initialRole || parentNasId !== initialParent;
   }, [activeCapabilities, initialCaps, deviceRole, initialRole, parentNasId, initialParent]);
 
-  const toggleCap = (cap: 'icmp' | 'snmp' | 'flow' | 'radius') => {
+  const toggleCap = (cap: 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns') => {
     setActiveCapabilities(prev => {
       if (prev.includes(cap)) {
         if (prev.length === 1 && prev[0] === cap) return prev; // keep at least 1
@@ -498,19 +498,20 @@ export function NasOverviewTab({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Active Telemetry Services</span>
                   <span className="text-[8.5px] font-mono text-zinc-500">{activeCapabilities.length} Enabled</span>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {[
                     { id: 'icmp', label: 'ICMP Ping', desc: 'Reachability & latency' },
                     { id: 'radius', label: 'RADIUS AAA', desc: 'Auth & accounting' },
                     { id: 'snmp', label: 'SNMP Poller', desc: 'Health & interfaces' },
                     { id: 'flow', label: 'Flow Engine', desc: 'Traffic throughput' },
+                    { id: 'dns', label: 'DNS Tracker', desc: 'L7 Query Forensic' },
                   ].map(cap => {
-                    const active = activeCapabilities.includes(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius');
+                    const active = activeCapabilities.includes(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns');
                     return (
                       <button
                         key={cap.id}
                         type="button"
-                        onClick={() => toggleCap(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius')}
+                        onClick={() => toggleCap(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns')}
                         title={cap.desc}
                         className={cn(
                           "h-8 flex items-center justify-between px-2.5 rounded border text-[10.5px] font-bold transition-all select-none",

@@ -68,11 +68,14 @@ import {
   Launch as ExternalLink,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Filter,
   BareMetalServer,
   Activity,
   Copy,
-  Checkmark
+  Checkmark,
+  Tree,
+  List,
 } from '@carbon/icons-react';
 import { cn, formatMacAddress } from '@/lib/utils';
 import { apiPost } from '@/lib/api-client';
@@ -86,6 +89,9 @@ import {
   getWanInterfaceNames,
   getNasCapabilities,
   getNasDeviceRole,
+  getNasParentId,
+  buildNasHierarchy,
+  type NasTreeNode,
 } from './nas-inventory.utils';
 
 function QuickCopy({ text, label }: { text: string; label?: string }) {
@@ -223,61 +229,90 @@ export function NasTable({
 }: NasTableProps): React.ReactElement {
 
 
+  const { showSuccess, showError } = useToast();
+  const [probingNasId, setProbingNasId] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<'hierarchy' | 'flat'>('hierarchy');
+  const [collapsedParentIds, setCollapsedParentIds] = useState<Set<number>>(new Set());
 
- const { showSuccess, showError } = useToast();
- const [probingNasId, setProbingNasId] = useState<number | null>(null);
- const siteNameById = useMemo(() => {
- return new Map(sites.map((site) => [site.id, site.name] as const));
- }, [sites]);
- // [2026-05-26] Codex
- // CHANGE : Precompute WAN-aware traffic values outside table cell renderers.
- // REASON : High-density NAS tables should avoid repeated interface reductions per render/cell.
- // IMPACT : NasTable render cost and traffic column consistency.
- // REF : NAS-RUST-SNMP-STABILITY
- const rowTrafficById = useMemo(() => {
- const values = new Map<number, { ingress: number; egress: number; wanAggregated: boolean }>();
- data.forEach((n) => {
- const wanList = getWanInterfaceNames(n.interface_info);
- let ingress = n.traffic_in_bps || 0;
- let egress = n.traffic_out_bps || 0;
- let wanAggregated = false;
+  const toggleParentCollapse = (id: number) => {
+    setCollapsedParentIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
- if (wanList.length > 0 && Array.isArray(n.interfaces)) {
- const filteredIfaces = n.interfaces.filter((iface) => iface && wanList.includes(iface.name));
- if (filteredIfaces.length > 0) {
- ingress = filteredIfaces.reduce((acc, iface) => acc + (iface.traffic_in_bps || 0), 0);
- egress = filteredIfaces.reduce((acc, iface) => acc + (iface.traffic_out_bps || 0), 0);
- wanAggregated = true;
- }
- }
+  const expandAll = () => setCollapsedParentIds(new Set());
+  const collapseAll = () => {
+    const parentIds = new Set<number>();
+    data.forEach(d => {
+      const children = data.filter(c => getNasParentId(c) === d.id);
+      if (children.length > 0) parentIds.add(d.id);
+    });
+    setCollapsedParentIds(parentIds);
+  };
 
- values.set(n.id, { ingress, egress, wanAggregated });
- });
- return values;
- }, [data]);
+  const processedData = useMemo(() => {
+    if (viewMode === 'hierarchy') {
+      return buildNasHierarchy(data, collapsedParentIds);
+    }
+    return data;
+  }, [data, viewMode, collapsedParentIds]);
 
- const handleProbeRadius = async (n: NasRow) => {
- if (probingNasId !== null) return;
- setProbingNasId(n.id);
- try {
- const res = await apiPost<{ is_active: boolean; message: string }>(`/radius/nas/${n.id}/probe-radius`, {});
- if (res.is_active) {
- showSuccess(res.message);
- if (onRefresh) {
- onRefresh();
- }
- } else {
- showError(res.message);
- }
- } catch (err: unknown) {
- const message = err instanceof Error ? err.message : 'Failed to trigger active RADIUS probe.';
- showError(message);
- } finally {
- setProbingNasId(null);
- }
- };
+  const siteNameById = useMemo(() => {
+    return new Map(sites.map((site) => [site.id, site.name] as const));
+  }, [sites]);
 
- const clearBtnRef = useRef<HTMLButtonElement | null>(null);
+  // [2026-05-26] Codex
+  // CHANGE : Precompute WAN-aware traffic values outside table cell renderers.
+  // REASON : High-density NAS tables should avoid repeated interface reductions per render/cell.
+  // IMPACT : NasTable render cost and traffic column consistency.
+  // REF : NAS-RUST-SNMP-STABILITY
+  const rowTrafficById = useMemo(() => {
+    const values = new Map<number, { ingress: number; egress: number; wanAggregated: boolean }>();
+    data.forEach((n) => {
+      const wanList = getWanInterfaceNames(n.interface_info);
+      let ingress = n.traffic_in_bps || 0;
+      let egress = n.traffic_out_bps || 0;
+      let wanAggregated = false;
+
+      if (wanList.length > 0 && Array.isArray(n.interfaces)) {
+        const filteredIfaces = n.interfaces.filter((iface) => iface && wanList.includes(iface.name));
+        if (filteredIfaces.length > 0) {
+          ingress = filteredIfaces.reduce((acc, iface) => acc + (iface.traffic_in_bps || 0), 0);
+          egress = filteredIfaces.reduce((acc, iface) => acc + (iface.traffic_out_bps || 0), 0);
+          wanAggregated = true;
+        }
+      }
+
+      values.set(n.id, { ingress, egress, wanAggregated });
+    });
+    return values;
+  }, [data]);
+
+  const handleProbeRadius = async (n: NasRow) => {
+    if (probingNasId !== null) return;
+    setProbingNasId(n.id);
+    try {
+      const res = await apiPost<{ is_active: boolean; message: string }>(`/radius/nas/${n.id}/probe-radius`, {});
+      if (res.is_active) {
+        showSuccess(res.message);
+        if (onRefresh) {
+          onRefresh();
+        }
+      } else {
+        showError(res.message);
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to trigger active RADIUS probe.';
+      showError(message);
+    } finally {
+      setProbingNasId(null);
+    }
+  };
+
+  const clearBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (data.length === 0 && hasActiveFilters) {
@@ -295,41 +330,84 @@ export function NasTable({
       className: 'w-full',
       cell: (n) => {
         const role = getNasDeviceRole(n);
+        const treeNode = n as NasTreeNode;
+        const isChild = Boolean(treeNode._isChild);
+        const hasChildren = Boolean(treeNode._hasChildren);
+        const isCollapsed = hasChildren && collapsedParentIds.has(n.id);
+        const childCount = treeNode._childCount ?? 0;
+
         return (
-          <div className="group/id flex w-full min-w-0 items-center justify-between gap-1.5 py-1">
-            <button
-              type="button"
-              onClick={() => onAnalytics(n)}
-              title={`Open analytics for ${n.shortname || n.nasname}`}
-              className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-sky-500/40 rounded py-0.5"
-            >
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-sky-300" title={n.shortname || n.nasname}>
-                    {n.shortname || n.nasname}
-                  </span>
-                  {role === 'core_nas' && (
-                    <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase shrink-0">
-                      CORE
+          <div className={cn(
+            "group/id flex w-full min-w-0 items-center justify-between gap-1.5 py-1",
+            isChild && "pl-5 relative"
+          )}>
+            {/* Tree Branch Connector Line */}
+            {isChild && (
+              <div className="absolute left-1.5 top-0 bottom-1/2 w-3 border-l-2 border-b-2 border-zinc-700/80 rounded-bl-sm pointer-events-none" />
+            )}
+
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              {/* Collapse/Expand Toggle for Parent Nodes */}
+              {hasChildren && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleParentCollapse(n.id);
+                  }}
+                  title={isCollapsed ? `Expand ${childCount} sub-devices` : `Collapse ${childCount} sub-devices`}
+                  className="p-1 -ml-1 text-zinc-400 hover:text-sky-300 hover:bg-zinc-800/60 rounded transition-colors"
+                >
+                  {isCollapsed ? <ChevronRight size={13} className="text-sky-400" /> : <ChevronDown size={13} className="text-zinc-400" />}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => onAnalytics(n)}
+                title={`Open analytics for ${n.shortname || n.nasname}`}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-sky-500/40 rounded py-0.5"
+              >
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-sky-300" title={n.shortname || n.nasname}>
+                      {n.shortname || n.nasname}
                     </span>
-                  )}
-                  {role === 'access_point' && (
-                    <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase shrink-0">
-                      AP
+                    {role === 'core_nas' && (
+                      <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase shrink-0">
+                        CORE
+                      </span>
+                    )}
+                    {role === 'access_point' && (
+                      <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase shrink-0">
+                        AP
+                      </span>
+                    )}
+                    {role === 'switch' && (
+                      <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase shrink-0">
+                        SW
+                      </span>
+                    )}
+                    {hasChildren && (
+                      <span className="px-1.5 py-0.2 text-[8px] font-mono font-bold rounded bg-sky-950/60 text-sky-300 border border-sky-800/40 tracking-tight shrink-0">
+                        {childCount} {childCount === 1 ? 'sub-device' : 'sub-devices'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
+                      {n.nasname}
                     </span>
-                  )}
-                  {role === 'switch' && (
-                    <span className="px-1 py-0.2 text-[8px] font-mono font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase shrink-0">
-                      SW
-                    </span>
-                  )}
+                    {isChild && treeNode._parentNas && (
+                      <span className="text-[9px] text-zinc-500 font-sans truncate" title={`Managed under ${treeNode._parentNas.shortname || treeNode._parentNas.nasname}`}>
+                        ↳ {treeNode._parentNas.shortname || treeNode._parentNas.nasname}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
-                  {n.nasname}
-                </span>
-              </div>
-              <ExternalLink size={10} className="mt-0.5 shrink-0 opacity-0 transition-opacity text-sky-400 group-hover/id:opacity-70" />
-            </button>
+                <ExternalLink size={10} className="mt-0.5 shrink-0 opacity-0 transition-opacity text-sky-400 group-hover/id:opacity-70" />
+              </button>
+            </div>
             <QuickCopy text={n.nasname} label="IP address" />
           </div>
         );
@@ -734,88 +812,148 @@ export function NasTable({
       );
     }
   }
- ], [siteNameById, onAnalytics, rowTrafficById, nasSlaMap]);
+  ], [siteNameById, onAnalytics, rowTrafficById, nasSlaMap, collapsedParentIds]);
 
- return (
- <div className="relative bg-zinc-950">
+  return (
+    <div className="relative bg-zinc-950 space-y-2">
+      {/* Table Hierarchy & Layout Control Strip */}
+      <div className="flex items-center justify-between px-3 py-1.5 bg-[#090b10] border border-zinc-800/80 rounded-md">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">View Layout:</span>
+          <div className="flex items-center bg-[#12151e] border border-zinc-800 rounded p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('hierarchy')}
+              className={cn(
+                "flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold transition-all",
+                viewMode === 'hierarchy'
+                  ? "bg-sky-500 text-zinc-950 shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              )}
+            >
+              <Tree size={12} />
+              <span>Tree Hierarchy</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('flat')}
+              className={cn(
+                "flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold transition-all",
+                viewMode === 'flat'
+                  ? "bg-sky-500 text-zinc-950 shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              )}
+            >
+              <List size={12} />
+              <span>Flat Table</span>
+            </button>
+          </div>
 
- <DataTable<NasRow>
- data={data}
- columns={columns}
- loading={loading}
- actions={(n: NasRow) => (
- <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
- <button
- type="button"
- onClick={() => handleProbeRadius(n)}
- disabled={probingNasId === n.id}
- title="Active Bidirectional RADIUS Probe (UDP 3799 Loopback)"
- aria-label={`Probe RADIUS on ${n.shortname || n.nasname}`}
- className={cn(
- "p-1.5 text-zinc-500 hover:text-amber-400 hover:bg-zinc-800 transition-all rounded",
- probingNasId === n.id && "animate-spin text-amber-500"
- )}
- >
- <Activity size={14} />
- </button>
- <button
- type="button"
- onClick={() => onEdit(n)}
- title={`Edit ${n.shortname || n.nasname}`}
- aria-label={`Edit ${n.shortname || n.nasname}`}
- className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all rounded"
- >
- <Edit size={14} />
- </button>
-        <button
-          type="button"
-          onClick={() => onAnalytics(n)}
-          title={`Open analytics for ${n.shortname || n.nasname}`}
-          aria-label={`Open analytics for ${n.shortname || n.nasname}`}
-          className="p-1.5 text-zinc-500 hover:text-sky-400 hover:bg-zinc-800 transition-all rounded"
-        >
-          <ExternalLink size={14} />
-        </button>
- <button
- type="button"
- onClick={() => onDelete(n)}
- title={`Delete ${n.shortname || n.nasname}`}
- aria-label={`Delete ${n.shortname || n.nasname}`}
- className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all rounded"
- >
- <Trash size={14} />
- </button>
- </div>
- )}
- enableRowSelection
- _selectedRows={selectedNas}
- onSelectionChange={onSelectionChange}
- density="compact"
- hidePagination={hidePagination}
- borderless
- rowClassName={cn("group transition-all duration-200", data.length === 0 && hasActiveFilters ? "opacity-40" : "")}
- pageSize={10}
- minRows={10}
- emptyAction={data.length === 0 ? (
- hasActiveFilters ? (
- <button
- ref={clearBtnRef}
- type="button"
- onClick={onClearFilters}
- className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all"
- >
- Clear filters
- </button>
- ) : (
- <button
- type="button"
- onClick={() => onAddNas?.()}
- className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all"
- >
- Add NAS
- </button>
- )
- ) : null}
+          {viewMode === 'hierarchy' && (
+            <div className="flex items-center gap-1 pl-2 border-l border-zinc-800/80">
+              <button
+                type="button"
+                onClick={expandAll}
+                className="px-2 py-0.5 text-[9.5px] font-medium text-zinc-400 hover:text-sky-300 hover:bg-zinc-800/60 rounded transition-colors"
+              >
+                Expand All
+              </button>
+              <span className="text-zinc-700">·</span>
+              <button
+                type="button"
+                onClick={collapseAll}
+                className="px-2 py-0.5 text-[9.5px] font-medium text-zinc-400 hover:text-sky-300 hover:bg-zinc-800/60 rounded transition-colors"
+              >
+                Collapse All
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] font-mono text-zinc-500">
+            Showing <strong className="text-zinc-300">{processedData.length}</strong> of {data.length} records
+          </span>
+        </div>
+      </div>
+
+      <DataTable<NasRow>
+        data={processedData}
+        columns={columns}
+        loading={loading}
+        actions={(n: NasRow) => (
+          <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
+            <button
+              type="button"
+              onClick={() => handleProbeRadius(n)}
+              disabled={probingNasId === n.id}
+              title="Active Bidirectional RADIUS Probe (UDP 3799 Loopback)"
+              aria-label={`Probe RADIUS on ${n.shortname || n.nasname}`}
+              className={cn(
+                "p-1.5 text-zinc-500 hover:text-amber-400 hover:bg-zinc-800 transition-all rounded",
+                probingNasId === n.id && "animate-spin text-amber-500"
+              )}
+            >
+              <Activity size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onEdit(n)}
+              title={`Edit ${n.shortname || n.nasname}`}
+              aria-label={`Edit ${n.shortname || n.nasname}`}
+              className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all rounded"
+            >
+              <Edit size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onAnalytics(n)}
+              title={`Open analytics for ${n.shortname || n.nasname}`}
+              aria-label={`Open analytics for ${n.shortname || n.nasname}`}
+              className="p-1.5 text-zinc-500 hover:text-sky-400 hover:bg-zinc-800 transition-all rounded"
+            >
+              <ExternalLink size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(n)}
+              title={`Delete ${n.shortname || n.nasname}`}
+              aria-label={`Delete ${n.shortname || n.nasname}`}
+              className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all rounded"
+            >
+              <Trash size={14} />
+            </button>
+          </div>
+        )}
+        enableRowSelection
+        _selectedRows={selectedNas}
+        onSelectionChange={onSelectionChange}
+        density="compact"
+        hidePagination={hidePagination}
+        borderless
+        rowClassName={cn("group transition-all duration-200", data.length === 0 && hasActiveFilters ? "opacity-40" : "")}
+        pageSize={10}
+        minRows={10}
+        emptyAction={data.length === 0 ? (
+          hasActiveFilters ? (
+            <button
+              ref={clearBtnRef}
+              type="button"
+              onClick={onClearFilters}
+              className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all"
+            >
+              Clear filters
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onAddNas?.()}
+              className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all"
+            >
+              Add NAS
+            </button>
+          )
+        ) : null}
       emptyIcon={hasActiveFilters ? <Filter size={28} className="text-zinc-700" /> : <BareMetalServer size={28} className="text-zinc-700" />}
       emptyTitle={hasActiveFilters ? "No matching NAS devices found" : "No NAS devices registered"}
       emptyDescription={hasActiveFilters ? "Adjust search query or filter criteria to view devices." : "Register a NAS router or gateway to begin RADIUS authentication & telemetry."}

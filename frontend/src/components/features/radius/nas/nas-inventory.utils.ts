@@ -115,15 +115,15 @@ function getFreshnessTimestamp(nas: NasRow): string | null {
  );
 }
 
-// [2026-08-18]
-// CHANGE : Added switch role fallback in getNasCapabilities.
-// REASON : Switches default to ICMP and SNMP capabilities when explicit capabilities array is omitted.
-// IMPACT : Prevents false-alarm radius/flow polling on switch devices.
-// REF : frontend/src/components/features/radius/nas/nas-inventory.types.ts
-export function getNasCapabilities(nas: NasRow): ('icmp' | 'snmp' | 'flow' | 'radius')[] {
+// [2026-08-20] Antigravity
+// CHANGE : Added 'dns' capability and buildNasHierarchy helper for hierarchical tree view in NasTable.
+// REASON : Support L7 DNS telemetry capability and parent-child NAS infrastructure tree hierarchy.
+// IMPACT : NAS capability detection and table hierarchy organization.
+// REF : NAS-HIERARCHY-2026-08-20
+export function getNasCapabilities(nas: NasRow): ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[] {
   const extra = extractExtraData(nas);
   if (Array.isArray(extra.capabilities) && extra.capabilities.length > 0) {
-    return extra.capabilities as ('icmp' | 'snmp' | 'flow' | 'radius')[];
+    return extra.capabilities as ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[];
   }
   const role = getNasDeviceRole(nas);
   if (role === 'access_point') {
@@ -132,7 +132,7 @@ export function getNasCapabilities(nas: NasRow): ('icmp' | 'snmp' | 'flow' | 'ra
   if (role === 'switch') {
     return ['icmp', 'snmp'];
   }
-  return ['icmp', 'snmp', 'flow', 'radius'];
+  return ['icmp', 'snmp', 'flow', 'radius', 'dns'];
 }
 
 export function getNasDeviceRole(nas: NasRow): 'core_nas' | 'access_point' | 'switch' {
@@ -151,6 +151,91 @@ export function getNasParentId(nas: NasRow): number | null {
     if (!isNaN(parsed)) return parsed;
   }
   return null;
+}
+
+export interface NasTreeNode extends NasRow {
+  _treeDepth?: number;
+  _isChild?: boolean;
+  _hasChildren?: boolean;
+  _childCount?: number;
+  _parentNas?: NasRow | null;
+  _children?: NasRow[];
+}
+
+export function buildNasHierarchy(
+  devices: NasRow[],
+  collapsedParentIds: Set<number> = new Set()
+): NasTreeNode[] {
+  if (!devices || devices.length === 0) return [];
+
+  const deviceMap = new Map<number, NasRow>();
+  devices.forEach(d => deviceMap.set(d.id, d));
+
+  const parentToChildren = new Map<number, NasRow[]>();
+  const rootDevices: NasRow[] = [];
+
+  devices.forEach(d => {
+    const parentId = getNasParentId(d);
+    if (parentId && deviceMap.has(parentId) && parentId !== d.id) {
+      if (!parentToChildren.has(parentId)) {
+        parentToChildren.set(parentId, []);
+      }
+      parentToChildren.get(parentId)!.push(d);
+    } else {
+      rootDevices.push(d);
+    }
+  });
+
+  const flatResult: NasTreeNode[] = [];
+
+  rootDevices.forEach(root => {
+    const children = parentToChildren.get(root.id) || [];
+    const hasChildren = children.length > 0;
+    const isCollapsed = collapsedParentIds.has(root.id);
+
+    flatResult.push({
+      ...root,
+      _treeDepth: 0,
+      _isChild: false,
+      _hasChildren: hasChildren,
+      _childCount: children.length,
+      _children: children,
+    });
+
+    if (hasChildren && !isCollapsed) {
+      children.forEach(child => {
+        flatResult.push({
+          ...child,
+          _treeDepth: 1,
+          _isChild: true,
+          _parentNas: root,
+        });
+      });
+    }
+  });
+
+  // Track all IDs that are either roots or valid children of existing parents
+  const knownHierarchyIds = new Set<number>();
+  rootDevices.forEach(r => {
+    knownHierarchyIds.add(r.id);
+    (parentToChildren.get(r.id) || []).forEach(c => knownHierarchyIds.add(c.id));
+  });
+
+  // Rescue only genuine orphan / circular loop nodes that were not reachable from any root
+  devices.forEach(d => {
+    if (!knownHierarchyIds.has(d.id)) {
+      flatResult.push({
+        ...d,
+        _treeDepth: 0,
+        _isChild: false,
+        _hasChildren: false,
+        _childCount: 0,
+      });
+      knownHierarchyIds.add(d.id);
+    }
+  });
+
+  return flatResult;
 }
 
 export function deriveStandardStatus(nas: NasRow): NasInventoryStatus {

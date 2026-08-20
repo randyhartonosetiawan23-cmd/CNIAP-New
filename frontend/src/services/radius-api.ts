@@ -28,7 +28,8 @@ import type {
     NasFlowSummary,
     NasInterfaceDiscoveryResult,
     NasPortAnalyticsResponse,
-    NasPortStatsResponse
+    NasPortStatsResponse,
+    Nas
 } from "@/types";
 import type { NasTelemetrySummary } from "@/components/features/radius/nas-inventory.types";
 
@@ -969,28 +970,12 @@ export interface NasInventoryMeta {
     snapshot_at: string;
 }
 
-export interface NasInventoryItem {
-    id: number;
-    nasname: string;
-    shortname: string | null;
-    type_id: number | null;
-    secret: string;
-    last_restart: number | null;
-    is_enabled: boolean;
-    is_deleted: boolean;
-    created_at: string | null;
-    updated_at: string | null;
-    site_id: number | null;
-    rack_id: number | null;
-    nas_type: { id: number; name: string } | null;
-    telemetry?: {
-        is_online: boolean | null;
-        cpu_percent: number | null;
-        memory_percent: number | null;
-        active_sessions: number | null;
-        latency_ms: number | null;
-    };
-}
+// [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align the cursor inventory item type with the canonical NAS response contract.
+// REASON  : The backend /radius/nas/page endpoint returns the full NasRead projection, not the former reduced item shape.
+// IMPACT  : NAS inventory client, page state, detail modal, and telemetry fields.
+// REF     : NAS-CURSOR-INVENTORY-2026-08-20
+export type NasInventoryItem = Nas;
 
 export interface NasInventoryPage {
     items: NasInventoryItem[];

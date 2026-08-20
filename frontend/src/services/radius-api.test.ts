@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getNasPortStats } from './radius-api';
+import { fetchNasInventory, getNasPortStats } from './radius-api';
 import type { NasPortStatsResponse } from '@/types';
 
 // [2026-07-17] OpenCode
@@ -67,5 +67,31 @@ describe('getNasPortStats', () => {
         expect(apiFetch).toHaveBeenCalledWith('/radius/nas/7/ports/stats?hours=2');
         expect(result.overall_sample_state).toBe('fresh');
         expect(result.ports[0]?.metric_meta?.source).toBe('redis_live');
+    });
+});
+
+// [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add a frontend contract regression test for cursor-based NAS inventory.
+// REASON  : The deployed backend exposes /radius/nas/page, but the page must preserve its query and cursor contract.
+// IMPACT  : NAS inventory API client and bounded registry loading.
+// REF     : NAS-CURSOR-INVENTORY-2026-08-20
+describe('fetchNasInventory', () => {
+    it('serializes the bounded inventory query and returns the page envelope', async () => {
+        const { apiFetch } = await import('@/lib/api-client');
+        vi.mocked(apiFetch).mockResolvedValueOnce({
+            items: [],
+            meta: {
+                next_cursor: null,
+                has_more: false,
+                total: 0,
+                page_size: 100,
+                snapshot_at: '2026-08-20T00:00:00Z',
+            },
+        });
+
+        const result = await fetchNasInventory({ limit: 100, query: 'edge' });
+
+        expect(apiFetch).toHaveBeenCalledWith('/radius/nas/page?limit=100&query=edge');
+        expect(result.meta.has_more).toBe(false);
     });
 });

@@ -14,6 +14,7 @@ import {
   getNasCapabilities,
   getNasDeviceRole,
   getNasParentId,
+  buildNasHierarchy,
   getTrafficDirectionLabels,
   getWanInterfaceNames,
   matchesNasInventoryFilters,
@@ -281,7 +282,7 @@ describe('NAS live traffic and credential contracts', () => {
 describe('NAS adaptive telemetry capabilities & hierarchy derivation', () => {
   it('extracts default capabilities when not specified in extra_data', () => {
     const nas = makeNas({ extra_data: {} });
-    expect(getNasCapabilities(nas)).toEqual(['icmp', 'snmp', 'flow', 'radius']);
+    expect(getNasCapabilities(nas)).toEqual(['icmp', 'snmp', 'flow', 'radius', 'dns']);
   });
 
   it('extracts custom capabilities from extra_data', () => {
@@ -318,9 +319,40 @@ describe('NAS adaptive telemetry capabilities & hierarchy derivation', () => {
 
   it('handles empty or missing extra_data cleanly', () => {
     const legacyNas = makeNas({ extra_data: undefined });
-    expect(getNasCapabilities(legacyNas)).toEqual(['icmp', 'snmp', 'flow', 'radius']);
+    expect(getNasCapabilities(legacyNas)).toEqual(['icmp', 'snmp', 'flow', 'radius', 'dns']);
     expect(getNasDeviceRole(legacyNas)).toBe('core_nas');
     expect(getNasParentId(legacyNas)).toBeNull();
+  });
+
+  it('correctly builds NAS hierarchy with parent-child grouping', () => {
+    const parent = makeNas({ id: 1, shortname: 'Core-01', extra_data: { device_role: 'core_nas' } });
+    const child1 = makeNas({ id: 2, shortname: 'AP-01', extra_data: { device_role: 'access_point', parent_nas_id: 1 } });
+    const child2 = makeNas({ id: 3, shortname: 'SW-01', extra_data: { device_role: 'switch', parent_nas_id: 1 } });
+    const standalone = makeNas({ id: 4, shortname: 'Core-02', extra_data: { device_role: 'core_nas' } });
+
+    const tree = buildNasHierarchy([parent, child1, child2, standalone]);
+    expect(tree).toHaveLength(4);
+    expect(tree[0].id).toBe(1);
+    expect(tree[0]._hasChildren).toBe(true);
+    expect(tree[0]._childCount).toBe(2);
+    expect(tree[1].id).toBe(2);
+    expect(tree[1]._isChild).toBe(true);
+    expect(tree[1]._parentNas?.id).toBe(1);
+    expect(tree[2].id).toBe(3);
+    expect(tree[2]._isChild).toBe(true);
+    expect(tree[3].id).toBe(4);
+    expect(tree[3]._hasChildren).toBe(false);
+
+    // Collapsing parent 1 should hide children
+    const collapsedTree = buildNasHierarchy([parent, child1, child2, standalone], new Set([1]));
+    expect(collapsedTree).toHaveLength(2);
+    expect(collapsedTree.map((n: { id: number }) => n.id)).toEqual([1, 4]);
+
+    // Rescues nodes in circular parent loop (A points to B, B points to A)
+    const nodeA = makeNas({ id: 10, shortname: 'Node-A', extra_data: { parent_nas_id: 20 } });
+    const nodeB = makeNas({ id: 20, shortname: 'Node-B', extra_data: { parent_nas_id: 10 } });
+    const circularTree = buildNasHierarchy([nodeA, nodeB]);
+    expect(circularTree).toHaveLength(2);
   });
 
   it('derives standard status without false-positive alarms when non-active channels are inactive', () => {

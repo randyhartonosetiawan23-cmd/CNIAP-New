@@ -307,9 +307,17 @@ export function NasRegistrationModal({
     }
   };
 
+  const formatMacInput = (raw: string): string => {
+    const clean = raw.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 12);
+    const parts = clean.match(/.{1,2}/g);
+    return parts ? parts.join(':') : clean;
+  };
+
   const validate = () => {
     const errors: Record<string, string> = {};
-    if (!formData.nasname?.trim()) errors.nasname = "IP/FQDN required";
+    if (ipDiscoveryMode !== 'dhcp_mac') {
+      if (!formData.nasname?.trim()) errors.nasname = "IP/FQDN required";
+    }
     if (!formData.shortname?.trim()) errors.shortname = "Identity required";
     else if (formData.shortname && !/^[a-zA-Z0-9 _.\-]+$/.test(formData.shortname)) {
       errors.shortname = "Letters, numbers, spaces, dots, underscores, dashes only";
@@ -331,8 +339,8 @@ export function NasRegistrationModal({
     }
     if (!formData.type?.trim()) errors.type = "Vendor profile required";
 
-    // SNMPv3 Validation only if SNMP is active and v3
-    if (capabilities.includes('snmp') && formData.snmp_version === 'v3') {
+    // SNMPv3 Validation only if SNMP is active, not in dhcp_mac mode, and v3
+    if (capabilities.includes('snmp') && ipDiscoveryMode !== 'dhcp_mac' && formData.snmp_version === 'v3') {
       if (!formData.snmp_security_name?.trim()) errors.snmp_security_name = "Security Name required";
       if (!isEditing && !formData.snmp_auth_password?.trim()) errors.snmp_auth_password = "Auth Password required";
       if (!isEditing && !formData.snmp_priv_password?.trim()) errors.snmp_priv_password = "Privacy Password required";
@@ -362,13 +370,19 @@ export function NasRegistrationModal({
         payload.management_mac = payload.management_mac.trim().toUpperCase();
       }
 
-      // Ensure extra_data contains capabilities, device_role, and parent_nas_id
+      // Dynamic DHCP fallback address
+      if (ipDiscoveryMode === 'dhcp_mac' && !payload.nasname?.trim()) {
+        payload.nasname = '0.0.0.0';
+      }
+
+      // Ensure extra_data contains capabilities, device_role, parent_nas_id, and ip_discovery_mode
       const currentExtra = (payload.extra_data as Record<string, unknown>) || {};
       payload.extra_data = {
         ...currentExtra,
         device_role: deviceRole,
         capabilities,
         parent_nas_id: parentNasId,
+        ip_discovery_mode: ipDiscoveryMode,
       };
 
       await onSubmit(payload);
@@ -521,7 +535,7 @@ export function NasRegistrationModal({
                         {[
                           { id: 'icmp', label: 'ICMP Ping', desc: 'Reachability baseline' },
                           { id: 'radius', label: 'RADIUS AAA', desc: 'Auth & Accounting' },
-                          { id: 'snmp', label: 'SNMP Poller', desc: 'CPU/RAM/Ports' },
+                          ...(ipDiscoveryMode !== 'dhcp_mac' ? [{ id: 'snmp', label: 'SNMP Poller', desc: 'CPU/RAM/Ports' }] : []),
                           { id: 'flow', label: 'Flow Engine', desc: 'IPFIX/NetFlow' },
                           { id: 'dns', label: 'DNS Tracker', desc: 'L7 Query Forensic' },
                         ].map(cap => {
@@ -554,22 +568,22 @@ export function NasRegistrationModal({
                       </div>
                     </div>
 
-                    {/* Parent Controller Selector for APs */}
-                    {deviceRole === 'access_point' && (
+                    {/* Parent Controller Selector for child nodes or DHCP MAC tracking */}
+                    {(deviceRole !== 'core_nas' || ipDiscoveryMode === 'dhcp_mac') && (
                       <div className="pt-2 border-t border-zinc-800/80">
                         <IndustrialField 
                           label="Parent Controller / Gateway NAS" 
-                          tooltip="Upstream gateway or BRAS controller managing this access point."
+                          tooltip="Upstream gateway or BRAS router managing this node and its DHCP leases."
                         >
                           <Select
                             value={parentNasId ? String(parentNasId) : 'none'}
                             onValueChange={(val) => handleParentChange(val === 'none' ? null : Number(val))}
                           >
                             <SelectTrigger className="h-8.5 bg-[#090a0d] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 rounded font-medium text-[11px] text-zinc-100">
-                              <SelectValue placeholder="Standalone (No Parent Controller)" />
+                              <SelectValue placeholder="Auto-detect / Standalone (No Parent Controller)" />
                             </SelectTrigger>
                             <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
-                              <SelectItem value="none" className="text-[11px] text-zinc-400">Standalone (No Parent Controller)</SelectItem>
+                              <SelectItem value="none" className="text-[11px] text-zinc-400">Auto-detect from Subnet / ARP</SelectItem>
                               {nasList.filter(n => n.id !== (formData as { id?: number }).id).map(nas => (
                                 <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
                                   {nas.shortname || nas.nasname} ({nas.nasname})
@@ -582,53 +596,27 @@ export function NasRegistrationModal({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-5">
-                    <IndustrialField 
-                      label="Address (IP/FQDN)" 
-                      required
-                      error={fieldErrors.nasname}
-                      tooltip="IP address or FQDN of the device."
-                    >
-                      <Input
-                        placeholder="e.g., 10.10.10.254 or core-router-01.local"
-                        value={formData.nasname || ''}
-                        onChange={(e) => handleChange('nasname', e.target.value)}
-                        className={cn(
-                          "h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 transition-colors rounded font-medium text-[11px] placeholder:text-zinc-500 text-zinc-100",
-                          fieldErrors.nasname && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
-                        )}
-                      />
-                    </IndustrialField>
-                    <IndustrialField 
-                      label="Identity (Short Name)" 
-                      required
-                      error={fieldErrors.shortname}
-                      tooltip="Short identifier used in logs and metrics."
-                    >
-                      <Input
-                        placeholder="Router-Core-01"
-                        value={formData.shortname || ''}
-                        onChange={(e) => handleChange('shortname', e.target.value)}
-                        className={cn(
-                          "h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 transition-colors rounded font-medium text-[11px] placeholder:text-zinc-500 text-zinc-100",
-                          fieldErrors.shortname && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
-                        )}
-                      />
-                    </IndustrialField>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-5">
+                  {/* Network Identity & IP Resolution */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <IndustrialField 
                       label="IP Resolution Strategy" 
-                      tooltip="IP discovery method."
+                      tooltip="Network IP address resolution method for this device."
                     >
                       <Select
-                        value={((formData.extra_data as Record<string, unknown>)?.ip_discovery_mode as string) || 'static'}
+                        value={ipDiscoveryMode}
                         onValueChange={(val) => {
                           const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+                          let updatedCaps = [...capabilities];
+                          if (val === 'dhcp_mac') {
+                            updatedCaps = updatedCaps.filter(c => c !== 'snmp');
+                          }
                           setFormData(prev => ({
                             ...prev,
-                            extra_data: { ...currentExtra, ip_discovery_mode: val }
+                            extra_data: {
+                              ...currentExtra,
+                              ip_discovery_mode: val,
+                              capabilities: updatedCaps,
+                            }
                           }));
                           setIsDirty(true);
                         }}
@@ -645,21 +633,71 @@ export function NasRegistrationModal({
                     </IndustrialField>
 
                     <IndustrialField 
+                      label={
+                        ipDiscoveryMode === 'dhcp_mac' 
+                          ? "Fallback IP (Optional for DHCP)" 
+                          : ipDiscoveryMode === 'ddns' 
+                            ? "Dynamic DNS / FQDN Domain" 
+                            : "Static Address (IP / FQDN)"
+                      } 
+                      required={ipDiscoveryMode !== 'dhcp_mac'}
+                      error={fieldErrors.nasname}
+                      tooltip={
+                        ipDiscoveryMode === 'dhcp_mac'
+                          ? "Optional static fallback IP if DHCP lease has not yet synchronized."
+                          : "IP address or FQDN hostname for communication."
+                      }
+                    >
+                      <Input
+                        placeholder={
+                          ipDiscoveryMode === 'dhcp_mac'
+                            ? "e.g. 192.168.88.1 (Dynamic lease fallback)"
+                            : ipDiscoveryMode === 'ddns'
+                              ? "e.g. branch-ap-01.dynvpn.net"
+                              : "e.g. 10.10.10.254 or router-core.local"
+                        }
+                        value={formData.nasname || ''}
+                        onChange={(e) => handleChange('nasname', e.target.value)}
+                        className={cn(
+                          "h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 transition-colors rounded font-medium text-[11px] placeholder:text-zinc-500 text-zinc-100",
+                          fieldErrors.nasname && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
+                        )}
+                      />
+                    </IndustrialField>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <IndustrialField 
+                      label="Identity (Short Name)" 
+                      required
+                      error={fieldErrors.shortname}
+                      tooltip="Short identifier used in logs and metrics."
+                    >
+                      <Input
+                        placeholder="Router-Core-01"
+                        value={formData.shortname || ''}
+                        onChange={(e) => handleChange('shortname', e.target.value)}
+                        className={cn(
+                          "h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 transition-colors rounded font-medium text-[11px] placeholder:text-zinc-500 text-zinc-100",
+                          fieldErrors.shortname && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
+                        )}
+                      />
+                    </IndustrialField>
+
+                    <IndustrialField 
                       label="Management MAC Address" 
                       required={ipDiscoveryMode === 'dhcp_mac'}
                       error={fieldErrors.management_mac}
-                      tooltip="Physical MAC address for DHCP lease and ARP tracking."
+                      tooltip="Physical hardware MAC address for dynamic DHCP lease and ARP mapping."
                     >
                       <Input
                         placeholder="e.g. CC:2D:E0:AB:12:34"
                         value={formData.management_mac || ''}
                         onChange={(e) => {
-                          let val = e.target.value.toUpperCase().replace(/[^0-9A-F:]/g, '');
-                          if (val.length === 12 && !val.includes(':')) {
-                            val = val.match(/.{1,2}/g)?.join(':') || val;
-                          }
-                          handleChange('management_mac', val);
+                          const formatted = formatMacInput(e.target.value);
+                          handleChange('management_mac', formatted);
                         }}
+                        maxLength={17}
                         className={cn(
                           "h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 transition-colors rounded font-mono text-[11px] placeholder:text-zinc-500 text-zinc-100 uppercase",
                           fieldErrors.management_mac && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
@@ -668,50 +706,19 @@ export function NasRegistrationModal({
                     </IndustrialField>
                   </div>
 
-                  {/* Dynamic DHCP Guidance Card */}
+                  {/* Dynamic DHCP Status Strip */}
                   {ipDiscoveryMode === 'dhcp_mac' && (
-                    <div className="p-3 bg-[#090b10] border border-sky-500/30 rounded space-y-2">
-                      <div className="flex items-center gap-2">
-                        <Network_2 size={14} className="text-sky-400" />
-                        <span className="text-[11px] font-bold text-sky-400">Dynamic DHCP &amp; MAC Tracking Active</span>
+                    <div className="p-3 bg-[#090b10] border border-sky-500/30 rounded flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <Network_2 size={16} className="text-sky-400 shrink-0" />
+                        <div className="flex flex-col">
+                          <span className="text-[11px] font-bold text-sky-400">Dynamic DHCP &amp; MAC Lease Tracking Active</span>
+                          <span className="text-[9.5px] text-zinc-400">IP address dynamically synchronized via Parent Gateway DHCP table using management MAC address.</span>
+                        </div>
                       </div>
-                      <p className="text-[10px] text-zinc-400 leading-relaxed font-sans">
-                        IP address will be dynamically assigned and resolved from the parent gateway&apos;s DHCP lease table matching the management MAC address.
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        <IndustrialField 
-                          label="Parent DHCP Gateway / Router" 
-                          tooltip="Select upstream NAS/Router holding the DHCP lease table for this device."
-                        >
-                          <Select
-                            value={parentNasId ? String(parentNasId) : 'none'}
-                            onValueChange={(val) => handleParentChange(val === 'none' ? null : Number(val))}
-                          >
-                            <SelectTrigger className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-sky-500/70 focus:ring-1 focus:ring-sky-500/30 rounded font-medium text-[11px] text-zinc-100">
-                              <SelectValue placeholder="Auto-detect Gateway" />
-                            </SelectTrigger>
-                            <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
-                              <SelectItem value="none" className="text-[11px] text-zinc-400">Auto-detect from Subnet / ARP</SelectItem>
-                              {nasList.filter(n => n.id !== (formData as { id?: number }).id).map(nas => (
-                                <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
-                                  {nas.shortname || nas.nasname} ({nas.nasname})
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </IndustrialField>
-                        <IndustrialField 
-                          label="Initial Fallback IP / Gateway" 
-                          tooltip="Fallback IP or gateway if DHCP lease is not yet synchronized."
-                        >
-                          <Input
-                            placeholder="e.g. 192.168.88.1"
-                            value={formData.nasname || ''}
-                            onChange={(e) => handleChange('nasname', e.target.value)}
-                            className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 rounded font-mono text-[11px] text-zinc-100 placeholder:text-zinc-500"
-                          />
-                        </IndustrialField>
-                      </div>
+                      <span className="text-[9.5px] font-mono font-bold text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/30 shrink-0">
+                        {parentNasId ? (nasList.find(n => n.id === parentNasId)?.shortname || nasList.find(n => n.id === parentNasId)?.nasname || `Via Gateway #${parentNasId}`) : 'Auto ARP/Subnet'}
+                      </span>
                     </div>
                   )}
 
@@ -852,8 +859,8 @@ export function NasRegistrationModal({
                     </div>
                   )}
 
-                  {/* SNMP Telemetry Service Block */}
-                  {capabilities.includes('snmp') && (
+                  {/* SNMP Telemetry Service Block (Hidden on Dynamic DHCP) */}
+                  {capabilities.includes('snmp') && ipDiscoveryMode !== 'dhcp_mac' && (
                     <div className="rounded-md border border-zinc-800/80 bg-[#0a0b0e] p-3 space-y-3">
                       <div 
                         className="flex items-center justify-between cursor-pointer select-none"
