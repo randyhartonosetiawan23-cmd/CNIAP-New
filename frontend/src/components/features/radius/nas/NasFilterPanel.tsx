@@ -43,13 +43,55 @@ interface NasFilterPanelProps {
 }
 
 export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, sites, nasList }: NasFilterPanelProps) {
+ // [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Full dialog semantics — focus move, Tab trap, Escape, restore.
+ // REASON  : The drawer previously only handled Escape; keyboard and screen
+ //           reader users had no focus containment or restoration.
+ // IMPACT  : NasFilterPanel accessibility (WCAG 2.2 dialog pattern).
+ // REF     : NAS-FILTER-PANEL-A11Y-2026-08-21
+ const panelRef = React.useRef<HTMLElement | null>(null);
+
  useEffect(() => {
- if (!isOpen) return;
- const handleKeyDown = (e: KeyboardEvent) => {
- if (e.key === 'Escape') onClose();
- };
- document.addEventListener('keydown', handleKeyDown);
- return () => document.removeEventListener('keydown', handleKeyDown);
+  if (!isOpen) return;
+  const previouslyFocused = document.activeElement as HTMLElement | null;
+
+  const getFocusable = (): HTMLElement[] =>
+    panelRef.current
+      ? Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null)
+      : [];
+
+  const initial = getFocusable();
+  (initial.length > 0 ? initial[0] : panelRef.current)?.focus();
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      onClose();
+      return;
+    }
+    if (e.key !== 'Tab' || !panelRef.current) return;
+    const items = getFocusable();
+    if (items.length === 0) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    if (e.shiftKey && (active === first || !panelRef.current.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !panelRef.current.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  document.addEventListener('keydown', handleKeyDown);
+  return () => {
+    document.removeEventListener('keydown', handleKeyDown);
+    previouslyFocused?.focus?.();
+  };
  }, [isOpen, onClose]);
 
  const activeSiteIds = useMemo(() => {
@@ -131,6 +173,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  latencyBuckets: [],
  trafficBuckets: [],
  lastSeenBuckets: [],
+ registry: { siteId: null, enabled: 'any', monitored: 'any', capability: null, deviceRole: null },
  });
  };
 
@@ -142,6 +185,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  }, [activeSiteIds, sites]);
 
  const activeFilterCount = useMemo(() => {
+ const reg = filters.registry;
  return [
  filters.statuses.length > 0,
  filters.vendors.length > 0,
@@ -152,6 +196,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  filters.latencyBuckets.length > 0,
  filters.trafficBuckets.length > 0,
  filters.lastSeenBuckets.length > 0,
+ reg.siteId !== null || reg.enabled !== 'any' || reg.monitored !== 'any' || reg.capability !== null || reg.deviceRole !== null,
  ].filter(Boolean).length;
  }, [
  filters.statuses.length,
@@ -163,6 +208,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  filters.latencyBuckets.length,
  filters.trafficBuckets.length,
  filters.lastSeenBuckets.length,
+ filters.registry,
  ]);
 
  const hasActiveFilters = activeFilterCount > 0;
@@ -221,7 +267,14 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  return (
  <>
  <div className="fixed inset-0 z-[59] bg-zinc-950/80" onClick={onClose} />
- <aside className="fixed right-0 top-[80px] z-[60] flex h-[calc(100vh-80px)] w-80 flex-col border-l border-zinc-800/80 bg-zinc-950 shadow-xl">
+ <aside
+ ref={panelRef}
+ role="dialog"
+ aria-modal="true"
+ aria-label="NAS inventory filters"
+ tabIndex={-1}
+ className="fixed right-0 top-[80px] z-[60] flex h-[calc(100vh-80px)] w-80 flex-col border-l border-zinc-800/80 bg-zinc-950 shadow-xl focus-visible:outline-none"
+ >
  <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-zinc-800/60">
  <div className="min-w-0">
  <div className="flex items-center gap-2 text-zinc-400">
@@ -581,6 +634,97 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  );
  })
  )}
+ </div>
+ </section>
+
+ {/* [2026-08-21] Registry group — enforced server-side via /nas/page params.
+     REF: NAS-PAGE-SERVER-FILTERS-2026-08-21 */}
+ <section className="space-y-3">
+ <div className="flex items-center gap-2 text-zinc-500">
+ <Device size={12} />
+ <span className="text-[10px] font-bold tracking-[0.08em]">Registry</span>
+ </div>
+
+ <div className="space-y-2">
+ <label className="block text-[10px] font-bold tracking-wider text-zinc-500">SITE</label>
+ <select
+ value={filters.registry.siteId ?? ''}
+ onChange={(e) => onFiltersChange({ ...filters, registry: { ...filters.registry, siteId: e.target.value === '' ? null : Number(e.target.value) } })}
+ className="w-full h-8 px-2 text-[11px] bg-zinc-950 border border-zinc-800 rounded text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+ >
+ <option value="">Any site</option>
+ {sites.map((site) => (
+ <option key={site.id} value={site.id}>{site.name}</option>
+ ))}
+ </select>
+ </div>
+
+ {([['enabled', 'RADIUS enabled'], ['monitored', 'Monitored']] as const).map(([key, label]) => (
+ <div key={key} className="space-y-1">
+ <span className="block text-[10px] font-bold tracking-wider text-zinc-500">{label.toUpperCase()}</span>
+ <div className="flex gap-1">
+ {(['any', 'yes', 'no'] as const).map((value) => (
+ <button
+ key={value}
+ type="button"
+ onClick={() => onFiltersChange({ ...filters, registry: { ...filters.registry, [key]: value } })}
+ aria-pressed={filters.registry[key] === value}
+ className={cn(
+ "flex-1 px-2 py-1.5 text-[10px] font-bold uppercase border transition-colors rounded",
+ filters.registry[key] === value
+ ? "bg-sky-500/10 border-sky-500/30 text-sky-400"
+ : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:text-zinc-300"
+ )}
+ >
+ {value}
+ </button>
+ ))}
+ </div>
+ </div>
+ ))}
+
+ <div className="space-y-1">
+ <span className="block text-[10px] font-bold tracking-wider text-zinc-500">CAPABILITY</span>
+ <div className="flex flex-wrap gap-1">
+ {(['icmp', 'snmp', 'flow', 'dns', 'radius'] as const).map((cap) => (
+ <button
+ key={cap}
+ type="button"
+ onClick={() => onFiltersChange({ ...filters, registry: { ...filters.registry, capability: filters.registry.capability === cap ? null : cap } })}
+ aria-pressed={filters.registry.capability === cap}
+ className={cn(
+ "px-2 py-1 text-[10px] font-bold uppercase border transition-colors rounded",
+ filters.registry.capability === cap
+ ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+ : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:text-zinc-300"
+ )}
+ >
+ {cap}
+ </button>
+ ))}
+ </div>
+ </div>
+
+ <div className="space-y-1">
+ <span className="block text-[10px] font-bold tracking-wider text-zinc-500">ROLE</span>
+ <div className="flex flex-wrap gap-1">
+ {(['core_nas', 'switch', 'access_point'] as const).map((role) => (
+ <button
+ key={role}
+ type="button"
+ onClick={() => onFiltersChange({ ...filters, registry: { ...filters.registry, deviceRole: filters.registry.deviceRole === role ? null : role } })}
+ aria-pressed={filters.registry.deviceRole === role}
+ className={cn(
+ "px-2 py-1 text-[10px] font-bold uppercase border transition-colors rounded",
+ filters.registry.deviceRole === role
+ ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400"
+ : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:text-zinc-300"
+ )}
+ >
+ {role === 'core_nas' ? 'CORE' : role === 'access_point' ? 'AP' : 'SW'}
+ </button>
+ ))}
+ </div>
  </div>
  </section>
  </div>

@@ -53,16 +53,32 @@ export type NasTrafficBucket = 'light' | 'moderate' | 'heavy' | 'unknown';
 export type NasSeenBucket = 'fresh' | 'recent' | 'stale' | 'expired' | 'unknown';
 
 export interface NasInventoryFilters {
- query: string;
- vendors: string[];
- statuses: NasInventoryStatus[];
- zones: string[];
- healthStates: NasHealthBucket[];
- pollingStates: NasPollingBucket[];
- authStates: NasAuthBucket[];
- latencyBuckets: NasLatencyBucket[];
- trafficBuckets: NasTrafficBucket[];
- lastSeenBuckets: NasSeenBucket[];
+  query: string;
+  vendors: string[];
+  statuses: NasInventoryStatus[];
+  zones: string[];
+  healthStates: NasHealthBucket[];
+  pollingStates: NasPollingBucket[];
+  authStates: NasAuthBucket[];
+  latencyBuckets: NasLatencyBucket[];
+  trafficBuckets: NasTrafficBucket[];
+  lastSeenBuckets: NasSeenBucket[];
+  // [2026-08-21] Registry group is applied SERVER-SIDE via /nas/page params
+  // (NAS-PAGE-SERVER-FILTERS-2026-08-21); the client matcher re-checks it so
+  // saved filters stay consistent even when rows arrive unfiltered.
+  registry: NasRegistryFilters;
+}
+
+export type NasRegistryCapability = 'icmp' | 'snmp' | 'flow' | 'dns' | 'radius';
+export type NasDeviceRole = 'core_nas' | 'access_point' | 'switch';
+export type NasTriState = 'any' | 'yes' | 'no';
+
+export interface NasRegistryFilters {
+  siteId: number | null;
+  enabled: NasTriState;
+  monitored: NasTriState;
+  capability: NasRegistryCapability | null;
+  deviceRole: NasDeviceRole | null;
 }
 
 export interface SavedNasFilter {
@@ -82,6 +98,7 @@ export const DEFAULT_NAS_INVENTORY_FILTERS: NasInventoryFilters = {
  latencyBuckets: [],
  trafficBuckets: [],
  lastSeenBuckets: [],
+ registry: { siteId: null, enabled: 'any', monitored: 'any', capability: null, deviceRole: null },
 };
 
 

@@ -92,7 +92,8 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
  disabled={loading}
  className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 disabled:opacity-30 rounded transition-colors"
  onClick={() => onAction('enable')}
- aria-label="Enable selected devices"
+ aria-label="Enable RADIUS client on selected devices"
+ title="Enable RADIUS client activation"
  >
  <Power size={14} />
  <span>Enable</span>
@@ -102,7 +103,8 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
  disabled={loading}
  className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 disabled:opacity-30 rounded transition-colors"
  onClick={() => onAction('disable')}
- aria-label="Disable selected devices"
+ aria-label="Disable RADIUS client on selected devices"
+ title="Disable RADIUS client activation"
  >
  <PowerOff size={14} />
  <span>Disable</span>

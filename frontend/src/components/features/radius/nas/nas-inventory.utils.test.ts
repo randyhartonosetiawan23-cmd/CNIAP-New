@@ -136,6 +136,7 @@ describe('NAS inventory filter matching', () => {
  latencyBuckets: ['low'],
  trafficBuckets: ['light'],
  lastSeenBuckets: ['fresh'],
+ registry: { siteId: null, enabled: 'any', monitored: 'any', capability: null, deviceRole: null },
  };
 
  expect(matchesNasInventoryFilters(makeNas(), 'Main Site', filters)).toBe(true);
@@ -153,9 +154,52 @@ describe('NAS inventory filter matching', () => {
  latencyBuckets: ['low'],
  trafficBuckets: ['light'],
  lastSeenBuckets: ['fresh'],
+ registry: { siteId: null, enabled: 'any', monitored: 'any', capability: null, deviceRole: null },
  };
 
  expect(matchesNasInventoryFilters(makeNas(), 'Main Site', filters)).toBe(false);
+ });
+
+ // [2026-08-21] Registry group mirrors the server-side /nas/page filters.
+ // REF: NAS-PAGE-SERVER-FILTERS-2026-08-21
+ it('applies the registry group client-side', () => {
+ const base = { siteId: null, enabled: 'any', monitored: 'any', capability: null, deviceRole: null } as const;
+
+ expect(
+ matchesNasInventoryFilters(makeNas(), 'Main Site', {
+ query: '', vendors: [], statuses: [], zones: [], healthStates: [], pollingStates: [],
+ authStates: [], latencyBuckets: [], trafficBuckets: [], lastSeenBuckets: [],
+ registry: { ...base, siteId: 42 },
+ }),
+ ).toBe(true);
+
+ expect(
+ matchesNasInventoryFilters(makeNas(), 'Main Site', {
+ query: '', vendors: [], statuses: [], zones: [], healthStates: [], pollingStates: [],
+ authStates: [], latencyBuckets: [], trafficBuckets: [], lastSeenBuckets: [],
+ registry: { ...base, siteId: 7 },
+ }),
+ ).toBe(false);
+
+ expect(
+ matchesNasInventoryFilters(makeNas({ is_enabled: false }), 'Main Site', {
+ query: '', vendors: [], statuses: [], zones: [], healthStates: [], pollingStates: [],
+ authStates: [], latencyBuckets: [], trafficBuckets: [], lastSeenBuckets: [],
+ registry: { ...base, enabled: 'yes' },
+ }),
+ ).toBe(false);
+
+ expect(
+ matchesNasInventoryFilters(
+ makeNas({ extra_data: { capabilities: ['icmp', 'snmp'], device_role: 'core_nas' } }),
+ 'Main Site',
+ {
+ query: '', vendors: [], statuses: [], zones: [], healthStates: [], pollingStates: [],
+ authStates: [], latencyBuckets: [], trafficBuckets: [], lastSeenBuckets: [],
+ registry: { ...base, capability: 'snmp', deviceRole: 'core_nas' },
+ },
+ ),
+ ).toBe(true);
  });
 });
 
@@ -180,6 +224,7 @@ describe('NAS inventory filter normalization', () => {
  latencyBuckets: [],
  trafficBuckets: [],
  lastSeenBuckets: [],
+ registry: { siteId: null, enabled: 'any', monitored: 'any', capability: null, deviceRole: null },
  });
  });
 
@@ -190,6 +235,7 @@ describe('NAS inventory filter normalization', () => {
  vendors: ['mikrotik', 99],
  pollingStates: 'fresh',
  authStates: [null, 'secure'],
+ registry: { siteId: 'x', enabled: 'maybe', capability: 'telnet' },
  }),
  ).toEqual({
  query: '',
@@ -202,6 +248,7 @@ describe('NAS inventory filter normalization', () => {
  latencyBuckets: [],
  trafficBuckets: [],
  lastSeenBuckets: [],
+ registry: { siteId: null, enabled: 'any', monitored: 'any', capability: null, deviceRole: null },
  });
  });
 });

@@ -72,7 +72,6 @@ import {
   Filter,
   BareMetalServer,
   Activity,
-  Network_2,
   Copy,
   Checkmark,
   Tree,
@@ -325,6 +324,7 @@ export function NasTable({
 
   const columns: Column<NasRow>[] = useMemo(() => [
     {
+      id: 'identity',
       header: 'Identity',
       accessorKey: 'shortname',
       sortable: true,
@@ -344,20 +344,20 @@ export function NasTable({
             "group/id flex w-full min-w-0 items-center justify-between gap-1.5 py-1",
             isChild && "pl-6 relative"
           )}>
-            {/* Tree Branch Connector Line */}
             {isChild && (
-              <div
-                className={cn(
-                  "absolute left-2.5 top-0 w-3.5 border-l-2 border-zinc-700/80 pointer-events-none",
-                  isLastChild
-                    ? "h-1/2 border-b-2 rounded-bl-sm"
-                    : "h-full border-b-2 rounded-bl-sm"
-                )}
-              />
+              <div className="flex items-center text-zinc-500 shrink-0 select-none -ml-1 mr-0.5 pointer-events-none">
+                <svg width="16" height="22" viewBox="0 0 16 22" fill="none" className="text-zinc-500">
+                  <path
+                    d={isLastChild ? "M3 0v11a4 4 0 0 0 4 4h8" : "M3 0v22M3 11a4 4 0 0 0 4 4h8"}
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
             )}
 
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
-              {/* Collapse/Expand Toggle for Parent Nodes */}
               {hasChildren && (
                 <button
                   type="button"
@@ -379,60 +379,72 @@ export function NasTable({
                 title={`Open analytics for ${n.shortname || n.nasname}`}
                 className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-sky-500/40 rounded py-0.5"
               >
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[12.5px] font-semibold tracking-tight text-zinc-50 transition-colors group-hover/id:text-sky-300" title={n.shortname || n.nasname}>
-                      {n.shortname || n.nasname}
-                    </span>
+                <span className="font-semibold text-zinc-200 truncate group-hover/id:text-sky-400 transition-colors text-[13px]">
+                  {n.shortname || n.nasname}
+                </span>
 
-                    {/* Role Badges with Distinct Semantic Colors */}
-                    {role === 'core_nas' && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 uppercase shrink-0">
-                        <BareMetalServer size={10} className="shrink-0" />
-                        CORE
-                      </span>
-                    )}
-                    {role === 'access_point' && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-bold rounded bg-sky-500/10 text-sky-400 border border-sky-500/25 uppercase shrink-0">
-                        <Activity size={10} className="shrink-0" />
-                        AP
-                      </span>
-                    )}
-                    {role === 'switch' && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-bold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/25 uppercase shrink-0">
-                        <Network_2 size={10} className="shrink-0" />
-                        SW
-                      </span>
-                    )}
+                {role === 'core_nas' && (
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold tracking-wider rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0 uppercase">
+                    CORE
+                  </span>
+                )}
+                {role === 'switch' && (
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold tracking-wider rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0 uppercase">
+                    SW
+                  </span>
+                )}
+                {role === 'access_point' && (
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold tracking-wider rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 shrink-0 uppercase">
+                    AP
+                  </span>
+                )}
 
-                    {/* Child Count Tag on Parent */}
-                    {hasChildren && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 text-[8.5px] font-mono font-bold rounded bg-sky-950/70 text-sky-300 border border-sky-700/50 tracking-tight shrink-0">
-                        {childCount} {childCount === 1 ? 'sub-device' : 'sub-devices'}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[10px] font-medium tabular-nums leading-none text-zinc-500">
-                      {n.nasname}
-                    </span>
-                    {isChild && treeNode._parentNas && (
-                      <span className="text-[9.5px] text-zinc-400 font-sans truncate hover:text-sky-300 transition-colors" title={`Managed under ${treeNode._parentNas.shortname || treeNode._parentNas.nasname}`}>
-                        ↳ Uplink: <strong className="text-zinc-300 font-medium">{treeNode._parentNas.shortname || treeNode._parentNas.nasname}</strong>
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <ExternalLink size={10} className="mt-0.5 shrink-0 opacity-0 transition-opacity text-sky-400 group-hover/id:opacity-70" />
+                {hasChildren && (
+                  <span className="text-[10px] text-sky-400/90 font-medium bg-sky-500/10 border border-sky-500/20 px-1.5 py-0.2 rounded-full shrink-0">
+                    {childCount} sub-{childCount === 1 ? 'device' : 'devices'}
+                  </span>
+                )}
               </button>
             </div>
-            <QuickCopy text={n.nasname} label="IP address" />
           </div>
         );
       }
     },
     {
+      id: 'ip_address',
+      header: 'IP Address',
+      accessorKey: 'nasname',
+      sortable: true,
+      size: 200,
+      cell: (n) => {
+        const extra = extractExtraData(n);
+        const isDhcp = extra.ip_discovery_mode === 'dhcp_mac';
+        const treeNode = n as NasTreeNode;
+        const parentName = treeNode._parentNas?.shortname || treeNode._parentNas?.nasname;
+
+        return (
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="font-mono text-zinc-300 tabular-nums text-xs">{n.nasname}</span>
+              <QuickCopy text={n.nasname} label="IP address" />
+              {isDhcp && (
+                <span className="px-1.5 py-0.2 text-[9px] font-bold tracking-tight rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0">
+                  DHCP
+                </span>
+              )}
+            </div>
+            {treeNode._isChild && parentName && (
+              <span className="text-[10px] text-zinc-400 font-medium flex items-center gap-1 truncate" title={`Uplink router: ${parentName}`}>
+                <span className="text-zinc-400">↳</span>
+                <span className="truncate">{parentName}</span>
+              </span>
+            )}
+          </div>
+        );
+      }
+    },
+    {
+      id: 'device_info',
       header: 'Device Info',
       accessorKey: 'vendor',
       sortable: true,
@@ -445,7 +457,10 @@ export function NasTable({
           <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium tabular-nums whitespace-nowrap">
             <span>MAC:</span>
             {n.management_mac ? (
-              <QuickCopy text={formatMacAddress(n.management_mac)} label="MAC address" />
+              <>
+                <span className="font-mono text-zinc-300 text-[10px]">{formatMacAddress(n.management_mac)}</span>
+                <QuickCopy text={formatMacAddress(n.management_mac)} label="MAC address" />
+              </>
             ) : (
               <span className="text-zinc-500">--</span>
             )}
@@ -454,6 +469,7 @@ export function NasTable({
       )
     },
     {
+      id: 'connectivity',
       header: 'Connectivity',
       accessorKey: 'nasname',
       sortable: true,
@@ -488,6 +504,7 @@ export function NasTable({
       }
     },
     {
+      id: 'uptime',
       header: 'Uptime',
       accessorKey: 'uptime_seconds',
       sortable: true,
@@ -501,11 +518,51 @@ export function NasTable({
       )
     },
     {
+      id: 'status_telemetry',
       header: 'Status & Telemetry',
       accessorKey: 'is_online',
       sortable: true,
       size: 220,
       cell: (n) => {
+        const caps = getNasCapabilities(n);
+        const channels = n.telemetry_channels;
+
+        // 1. Precise Protocol Channel States
+        const hasLivePing = typeof n.latency_ms === 'number' && n.latency_ms > 0;
+        const isDeviceOnline = Boolean(n.is_online || hasLivePing);
+        const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
+        const icmpState: NasTelemetryBadgeState = !caps.includes('icmp')
+          ? 'disabled'
+          : isDeviceOnline
+          ? (isPingHigh ? 'degraded' : 'healthy')
+          : (channels?.icmp?.state && channels.icmp.state !== 'unknown' ? channels.icmp.state : 'unknown');
+
+        const snmpState: NasTelemetryBadgeState = !caps.includes('snmp')
+          ? 'disabled'
+          : n.is_snmp_active
+          ? 'healthy'
+          : (channels?.snmp?.state && channels.snmp.state !== 'unknown' ? channels.snmp.state : 'inactive');
+
+        const flowTrafficActive = (n.traffic_in_bps || 0) > 0 || (n.traffic_out_bps || 0) > 0;
+        const flowState: NasTelemetryBadgeState = !caps.includes('flow')
+          ? 'disabled'
+          : flowTrafficActive || channels?.flow?.state === 'healthy'
+          ? 'healthy'
+          : 'inactive';
+
+        const dnsState: NasTelemetryBadgeState = !caps.includes('dns')
+          ? 'disabled'
+          : channels?.dns?.state === 'healthy'
+          ? 'healthy'
+          : 'inactive';
+
+        const radState: NasTelemetryBadgeState = !caps.includes('radius')
+          ? 'disabled'
+          : n.is_radius_active || channels?.radius?.state === 'healthy'
+          ? 'healthy'
+          : 'inactive';
+
+        // 2. Primary Status Badge
         let label = 'Online';
         let bg = 'bg-emerald-500/10';
         let color = 'text-emerald-400';
@@ -513,19 +570,13 @@ export function NasTable({
         let tooltip = 'Operational: active services are healthy.';
         let animateDot = false;
 
-        const caps = getNasCapabilities(n);
-        const channels = n.telemetry_channels;
-        const snmpChannel = channels?.snmp;
-        const rawSnmpState = snmpChannel?.state || (n.is_snmp_active ? 'healthy' : 'inactive');
-        const snmpState: NasTelemetryBadgeState = !caps.includes('snmp') ? 'disabled' : rawSnmpState;
-
         if (!n.is_enabled && caps.includes('radius')) {
           label = 'Disabled';
           bg = 'bg-zinc-900';
           color = 'text-zinc-500';
           dotColor = 'bg-zinc-600';
           tooltip = 'Administratively disabled.';
-        } else if (!n.is_online && caps.includes('icmp')) {
+        } else if (!isDeviceOnline) {
           label = 'Offline';
           bg = 'bg-rose-500/10';
           color = 'text-rose-400';
@@ -533,92 +584,34 @@ export function NasTable({
           animateDot = true;
           const secretNote = caps.includes('radius') && !n.has_secret ? ' Shared RADIUS secret is also missing.' : '';
           tooltip = `No ICMP response.${secretNote}`;
-        } else if (caps.includes('snmp') && snmpState !== 'healthy') {
-          label = snmpState === 'stale' ? 'SNMP Stale' : snmpState === 'degraded' ? 'SNMP Degraded' : 'SNMP Timeout';
+        } else if (caps.includes('snmp') && !n.is_snmp_active) {
+          label = 'SNMP Alert';
           bg = 'bg-amber-500/10';
           color = 'text-amber-400';
           dotColor = 'bg-amber-400';
           animateDot = true;
-          const snmpVer = n.snmp_version?.toUpperCase() || 'v2c';
-          const snmpPort = n.snmp_port || 161;
-          const reason = snmpChannel?.reason || 'snmp_poll_inactive';
-          const lastSeen = snmpChannel?.last_seen ? ` Last sample: ${snmpChannel.last_seen}.` : '';
-          if (n.snmp_version === 'v3') {
-            const secName = n.snmp_security_name || '(none)';
-            tooltip = `SNMP ${snmpVer} ${snmpState}. Reason: ${reason}. Security name ${secName}. Port ${snmpPort}.${lastSeen}`;
-          } else {
-            const community = n.community ? 'configured' : 'empty';
-            tooltip = `SNMP ${snmpVer} ${snmpState}. Reason: ${reason}. Community ${community}. Port ${snmpPort}.${lastSeen}`;
-          }
-        } else if (caps.includes('radius') && !n.is_radius_active) {
-          const sessions = n.active_sessions ?? 0;
-          const hasSeen = !!n.last_radius_seen;
-          const hasSecret = n.has_secret;
-          const lastSeenStr = hasSeen
-            ? new Date(n.last_radius_seen!).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })
-            : null;
-
-          if (sessions > 0) {
-            label = 'RADIUS Silent';
-            bg = 'bg-orange-500/10';
-            color = 'text-orange-400';
-            dotColor = 'bg-orange-400';
-            animateDot = true;
-            if (!hasSecret) {
-              tooltip = `RADIUS traffic missing. ${sessions} active session(s). Shared secret not set.`;
-            } else {
-              tooltip = `RADIUS traffic missing. ${sessions} active session(s). Check secret and ports.`;
-            }
-          } else {
-            label = 'Online';
-            bg = 'bg-emerald-500/10';
-            color = 'text-emerald-400';
-            dotColor = 'bg-emerald-400';
-            animateDot = false;
-            tooltip = hasSeen
-              ? `Operational (Ping & SNMP healthy). RADIUS idle. Last activity: ${lastSeenStr}.`
-              : !hasSecret
-              ? 'Operational (Ping & SNMP healthy). RADIUS idle. Shared secret not set.'
-              : 'Operational (Ping & SNMP healthy). RADIUS idle.';
-          }
+          tooltip = `Host responds to ping, but SNMP polling timed out.`;
+        } else {
+          label = 'Online';
+          bg = 'bg-emerald-500/10';
+          color = 'text-emerald-400';
+          dotColor = 'bg-emerald-400';
+          animateDot = false;
+          tooltip = 'Operational: ping and active telemetry healthy.';
         }
 
-        // ── LAYERED BORDER STATUS (Ping/SNMP Infrastructure Health) ───
+        // Layered border status
         let borderColor = 'border-emerald-500/30';
         if (!n.is_enabled && caps.includes('radius')) {
           borderColor = 'border-zinc-800';
-        } else {
-          const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
-          const isLossHigh = typeof n.packet_loss === 'number' && n.packet_loss > 10;
-          const isPingFailed = !n.is_online;
-
-          if (caps.includes('icmp') && (isPingFailed || isPingHigh || isLossHigh)) {
-            borderColor = 'border-rose-500/80 border-2';
-            tooltip = `Infrastructure Issue: ${tooltip}`;
-          } else if (caps.includes('snmp') && !n.is_snmp_active) {
-            borderColor = 'border-amber-500/80 border-2';
-            tooltip = `Telemetry Issue: ${tooltip}`;
-          } else {
-            tooltip = `Healthy Infrastructure: ${tooltip}`;
-          }
+        } else if (!isDeviceOnline) {
+          borderColor = 'border-rose-500/80 border-2';
+        } else if (caps.includes('snmp') && !n.is_snmp_active) {
+          borderColor = 'border-amber-500/80 border-2';
         }
-
-        // Determine ICMP Reachability state from the canonical channel first.
-        const isPingFailed = !n.is_online;
-        const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
-        const icmpChannelState = channels?.icmp?.state;
-        let icmpState: NasTelemetryBadgeState = 'healthy';
-        if (!caps.includes('icmp')) icmpState = 'disabled';
-        else if (!n.is_enabled && caps.includes('radius')) icmpState = 'inactive';
-        else if (icmpChannelState === 'healthy' || icmpChannelState === 'degraded' || icmpChannelState === 'stale' || icmpChannelState === 'inactive' || icmpChannelState === 'unknown') icmpState = icmpChannelState;
-        else if (isPingFailed) icmpState = 'unknown';
-        else if (isPingHigh) icmpState = 'degraded';
 
         const pingLatencyStr = typeof n.latency_ms === 'number' ? `${n.latency_ms.toFixed(3)} ms` : 'N/A';
         const packetLossStr = typeof n.packet_loss === 'number' ? `${n.packet_loss}%` : 'No Data';
-
-        const flowState: NasTelemetryBadgeState = !caps.includes('flow') ? 'disabled' : (channels?.flow?.state || 'inactive');
-        const radState: NasTelemetryBadgeState = !caps.includes('radius') ? 'disabled' : (channels?.radius?.state || (n.is_radius_active ? 'healthy' : 'inactive'));
 
         const rows = [
           [
@@ -626,33 +619,35 @@ export function NasTable({
             icmpState,
             icmpState === 'disabled'
               ? 'ICMP Monitoring: DISABLED'
-              : `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'stale' ? 'STALE (no recent ping)' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}${channels?.icmp?.last_seen ? ` | Last Seen: ${channels.icmp.last_seen}` : ''}${channels?.icmp?.reason ? ` | Reason: ${channels.icmp.reason}` : ''}`
+              : `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'stale' ? 'STALE (no recent ping)' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}${channels?.icmp?.last_seen ? ` | Last Seen: ${channels.icmp.last_seen}` : ''}`
           ],
           [
             'SNMP',
             snmpState,
             snmpState === 'disabled'
               ? 'SNMP Poller: DISABLED for this device'
-              : `SNMP Query Poller: ${channels?.snmp?.state ? channels.snmp.state.toUpperCase() : (n.is_snmp_active ? 'HEALTHY' : 'TIMEOUT')} | Fetching system metrics and interface states.${channels?.snmp?.last_seen ? ` | Last Seen: ${channels.snmp.last_seen}` : ''}`
+              : `SNMP Query Poller: ${n.is_snmp_active ? 'HEALTHY' : 'TIMEOUT'} | Fetching system metrics and interface states.${channels?.snmp?.last_seen ? ` | Last Seen: ${channels.snmp.last_seen}` : ''}`
           ],
           [
             'FLOW',
             flowState,
             flowState === 'disabled'
               ? 'Flow Telemetry: DISABLED'
-              : `NetFlow Traffic Engine: ${channels?.flow?.state ? channels.flow.state.toUpperCase() : 'INACTIVE'} | Capturing aggregate flow telemetry and traffic attribution.${channels?.flow?.last_seen ? ` | Last Seen: ${channels.flow.last_seen}` : ''}`
+              : `NetFlow Traffic Engine: ${flowState === 'healthy' ? 'ACTIVE' : 'INACTIVE'} | Capturing aggregate flow telemetry and traffic attribution.`
           ],
           [
             'DNS',
-            channels?.dns?.state || 'inactive',
-            `DNS Traffic Telemetry: ${channels?.dns?.state ? channels.dns.state.toUpperCase() : 'INACTIVE'} | Processing client DNS queries.${channels?.dns?.last_seen ? ` | Last Seen: ${channels.dns.last_seen}` : ''}`
+            dnsState,
+            dnsState === 'disabled'
+              ? 'DNS Tracking: DISABLED'
+              : `DNS Traffic Telemetry: ${dnsState === 'healthy' ? 'ACTIVE' : 'INACTIVE'} | Processing client DNS queries.`
           ],
           [
             'RAD',
             radState,
             radState === 'disabled'
               ? 'RADIUS AAA: DISABLED (Standalone AP/Switch)'
-              : `RADIUS AAA Engine: ${channels?.radius?.state ? channels.radius.state.toUpperCase() : (n.is_radius_active ? 'HEALTHY' : 'IDLE')} | Handling user authentication and accounting sessions.${n.last_radius_seen ? ` | Last Active: ${new Date(n.last_radius_seen).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`
+              : `RADIUS AAA Engine: ${n.is_radius_active ? 'HEALTHY' : 'IDLE'} | Handling user authentication and accounting sessions.${n.last_radius_seen ? ` | Last Active: ${new Date(n.last_radius_seen).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`
           ],
         ] as const;
 
@@ -682,6 +677,7 @@ export function NasTable({
       }
     },
     {
+      id: 'sessions',
       header: 'Sessions',
       accessorKey: 'active_sessions',
       sortable: true,
@@ -701,154 +697,146 @@ export function NasTable({
  <div className="h-1 w-12 bg-zinc-800 rounded-full overflow-hidden">
  <div
  className={cn("h-full transition-all duration-500", !n.is_enabled ? "bg-zinc-800" : isHigh ? "bg-amber-500/60" : "bg-blue-500/60")}
- style={{ width: `${!n.is_enabled ? 0 : Math.min(100, (sessions / 1000) * 100)}%` }}
- />
- </div>
- </div>
- );
- }
- },
- {
-    header: 'Traffic (Rx / Tx)',
-    accessorKey: 'traffic_in_bps',
-    sortable: true,
-    align: 'center',
-    size: 175,
-    cell: (n) => {
-      // [DATE: 2026-07-30] [randyhartonosetiawan23@mhs.politala.ac.id]
-      // CHANGE  : Standardized Traffic (Rx/Tx) column label formatting with whitespace-nowrap and NOC arrows.
-      // REASON  : Fix inconsistent line breaks ('Transmitted' / '(Tx)' wrapping on some rows while 'Received (Rx)' stayed 1 line) and eliminate redundant text clutter.
-      // IMPACT  : NAS table Traffic column visual consistency and row alignment across all devices.
-      // REF     : NAS-TABLE-TRAFFIC-FORMAT-2026-07-30
-      const formatBandwidth = (bps: number) => {
-        if (!n.is_enabled) return '--';
-        const mbps = bps / 1000000;
-        return mbps >= 1000
-          ? `${(mbps / 1000).toFixed(2)} Gbps`
-          : `${mbps.toFixed(1)} Mbps`;
-      };
-
-      const traffic = rowTrafficById.get(n.id) || { ingress: n.traffic_in_bps || 0, egress: n.traffic_out_bps || 0, wanAggregated: false };
-      const rxBps = traffic.ingress;
-      const txBps = traffic.egress;
-      const isWanAggregated = traffic.wanAggregated;
-      const directionLabels = getTrafficDirectionLabels(isWanAggregated);
-
-      return (
-        <div className="flex items-center gap-2 tabular-nums text-[11px] font-semibold justify-center">
-          {isWanAggregated && (
-            <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.5 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter shrink-0" title="Sum of tagged WAN uplink interfaces">
-              WAN
-            </span>
-          )}
-          <div className="flex items-center gap-3">
-            <div className="flex flex-col items-end">
-              <span className="text-zinc-500 text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.received}>
-                ↓ {isWanAggregated ? 'Down' : 'Rx'}
-              </span>
-              <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>
-                {formatBandwidth(rxBps)}
-              </span>
-            </div>
-            <div className="flex flex-col items-end">
-              <span className="text-zinc-500 text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.transmitted}>
-                ↑ {isWanAggregated ? 'Up' : 'Tx'}
-              </span>
-              <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>
-                {formatBandwidth(txBps)}
-              </span>
+               />
             </div>
           </div>
-        </div>
-      );
-    }
-  },
- {
- header: 'Latency',
- accessorKey: 'latency_ms',
- sortable: true,
- align: 'center',
- size: 130,
- cell: (n) => {
- const lat = typeof n.latency_ms === 'number' ? n.latency_ms : 0;
- const hasLat = typeof n.latency_ms === 'number' && n.is_enabled;
- return (
- <span className={cn(
- "font-semibold tabular-nums text-[12px] whitespace-nowrap",
- !n.is_enabled ? 'text-zinc-500' : lat > 100 ? 'text-rose-400' : lat > 50 ? 'text-amber-400' : 'text-emerald-400'
- )}>
- {hasLat ? `${lat.toFixed(3)} ms` : '--'}
- </span>
- );
- }
- },
- {
- header: 'CPU / Temp',
- accessorKey: 'cpu_percent',
- sortable: true,
- align: 'center',
- size: 110,
- cell: (n) => {
- const cpu = typeof n.cpu_percent === 'number' ? n.cpu_percent : null;
- const temp = typeof n.cpu_temperature === 'number' ? n.cpu_temperature : null;
- 
- return (
- <div className="flex flex-col items-center gap-0.5 whitespace-nowrap">
- <span className={cn(
- "font-bold tabular-nums text-[12px] leading-none",
- cpu === null ? "text-zinc-600 font-medium" : cpu > 80 ? "text-rose-400 animate-pulse" : cpu > 50 ? "text-amber-400" : "text-zinc-100"
- )}>
- {cpu !== null ? `${cpu.toFixed(1)}%` : '--'}
- </span>
- <span className={cn(
- "text-[10px] tabular-nums font-semibold leading-none mt-0.5",
- temp === null ? "text-zinc-700" : temp > 75 ? "text-rose-400 font-bold" : temp > 55 ? "text-amber-400 font-semibold" : "text-zinc-500"
- )}>
- {temp !== null ? `${temp.toFixed(1)}°C` : '--'}
- </span>
- </div>
- );
- }
- },
- {
-    header: 'Outage / SLA',
-    id: 'outage_sla',
-    size: 160,
-    align: 'left',
-    cell: (n) => {
-      // [DATE: 2026-07-30] [randyhartonosetiawan23@mhs.politala.ac.id]
-      // CHANGE  : Redesigned Outage / SLA table cell from 3-line bloated layout into sleek 2-line inline enterprise NOC layout.
-      // REASON  : Eliminate redundant context subtext ('24h' repeated twice, 3-line cell height) and reduce AI slop aesthetic.
-      // IMPACT  : NAS table Outage / SLA column density and visual professionalism.
-      // REF     : NAS-TABLE-SLA-REDESIGN-2026-07-30
-      const slaData = nasSlaMap.get(n.id);
-      const period24h = slaData?.periods?.find((p: NasSlaPeriodSummary) => p.period_label === '24h');
-      const uptime24h = period24h?.uptime_percentage ?? null;
-      const slaTarget = slaData?.sla_target_pct ?? 99.9;
-      const slaDisplay = formatNasSlaCell(uptime24h, slaTarget);
-      const slaTone = getNasSlaToneClasses(slaDisplay.badge.color);
-      return (
-        <div
-          className="flex flex-col items-start justify-center py-0.5 gap-1"
-          aria-label={slaDisplay.ariaLabel}
-          title={slaDisplay.ariaLabel}
-        >
-          <div className="flex items-center gap-2 whitespace-nowrap">
-            <span className={cn('font-bold tabular-nums text-[12px] leading-none tracking-tight', slaTone.value)}>
-              {slaDisplay.valueLabel}
-            </span>
-            <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-mono font-semibold leading-none', slaTone.badgeBg)}>
-              <span className={cn('h-1 w-1 rounded-full shrink-0', slaTone.dot)} />
-              {slaDisplay.badge.label}
-            </span>
+        );
+      }
+    },
+    {
+      id: 'traffic',
+      header: 'Traffic (Rx / Tx)',
+      accessorKey: 'traffic_in_bps',
+      sortable: true,
+      align: 'center',
+      size: 175,
+      cell: (n) => {
+        const formatBandwidth = (bps: number) => {
+          if (!n.is_enabled) return '--';
+          const mbps = bps / 1000000;
+          return mbps >= 1000
+            ? `${(mbps / 1000).toFixed(2)} Gbps`
+            : `${mbps.toFixed(1)} Mbps`;
+        };
+
+        const traffic = rowTrafficById.get(n.id) || { ingress: n.traffic_in_bps || 0, egress: n.traffic_out_bps || 0, wanAggregated: false };
+        const rxBps = traffic.ingress;
+        const txBps = traffic.egress;
+        const isWanAggregated = traffic.wanAggregated;
+        const directionLabels = getTrafficDirectionLabels(isWanAggregated);
+
+        return (
+          <div className="flex items-center gap-2 tabular-nums text-[11px] font-semibold justify-center">
+            {isWanAggregated && (
+              <span className="text-[8px] font-bold text-cyan-400 px-1 py-0.5 bg-cyan-950/60 border border-cyan-800/40 rounded tracking-tighter shrink-0" title="Sum of tagged WAN uplink interfaces">
+                WAN
+              </span>
+            )}
+            <div className="flex items-center gap-3">
+              <div className="flex flex-col items-end">
+                <span className="text-zinc-500 text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.received}>
+                  ↓ {isWanAggregated ? 'Down' : 'Rx'}
+                </span>
+                <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>
+                  {formatBandwidth(rxBps)}
+                </span>
+              </div>
+              <div className="flex flex-col items-end">
+                <span className="text-zinc-500 text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.transmitted}>
+                  ↑ {isWanAggregated ? 'Up' : 'Tx'}
+                </span>
+                <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>
+                  {formatBandwidth(txBps)}
+                </span>
+              </div>
+            </div>
           </div>
-          <span className="text-[10px] font-medium text-zinc-500 leading-none tabular-nums whitespace-nowrap">
-            24h · Tgt {slaTarget.toFixed(1)}%
+        );
+      }
+    },
+    {
+      id: 'latency',
+      header: 'Latency',
+      accessorKey: 'latency_ms',
+      sortable: true,
+      align: 'center',
+      size: 130,
+      cell: (n) => {
+        const lat = typeof n.latency_ms === 'number' ? n.latency_ms : 0;
+        const hasLat = typeof n.latency_ms === 'number' && n.is_enabled;
+        return (
+          <span className={cn(
+            "font-semibold tabular-nums text-[12px] whitespace-nowrap",
+            !n.is_enabled ? 'text-zinc-500' : lat > 100 ? 'text-rose-400' : lat > 50 ? 'text-amber-400' : 'text-emerald-400'
+          )}>
+            {hasLat ? `${lat.toFixed(3)} ms` : '--'}
           </span>
-        </div>
-      );
+        );
+      }
+    },
+    {
+      id: 'cpu_temp',
+      header: 'CPU / Temp',
+      accessorKey: 'cpu_percent',
+      sortable: true,
+      align: 'center',
+      size: 110,
+      cell: (n) => {
+        const cpu = typeof n.cpu_percent === 'number' ? n.cpu_percent : null;
+        const temp = typeof n.cpu_temperature === 'number' ? n.cpu_temperature : null;
+
+        return (
+          <div className="flex flex-col items-center gap-0.5 whitespace-nowrap">
+            <span className={cn(
+              "font-bold tabular-nums text-[12px] leading-none",
+              cpu === null ? "text-zinc-600 font-medium" : cpu > 80 ? "text-rose-400 animate-pulse" : cpu > 50 ? "text-amber-400" : "text-zinc-100"
+            )}>
+              {cpu !== null ? `${cpu.toFixed(1)}%` : '--'}
+            </span>
+            <span className={cn(
+              "text-[10px] tabular-nums font-semibold leading-none mt-0.5",
+              temp === null ? "text-zinc-700" : temp > 75 ? "text-rose-400 font-bold" : temp > 55 ? "text-amber-400 font-semibold" : "text-zinc-500"
+            )}>
+              {temp !== null ? `${temp.toFixed(1)}°C` : '--'}
+            </span>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'outage_sla',
+      header: 'Outage / SLA',
+      size: 160,
+      align: 'left',
+      cell: (n) => {
+        const slaData = nasSlaMap.get(n.id);
+        const period24h = slaData?.periods?.find((p: NasSlaPeriodSummary) => p.period_label === '24h');
+        const uptime24h = period24h?.uptime_percentage ?? null;
+        const slaTarget = slaData?.sla_target_pct ?? 99.9;
+        const slaDisplay = formatNasSlaCell(uptime24h, slaTarget);
+        const slaTone = getNasSlaToneClasses(slaDisplay.badge.color);
+        return (
+          <div
+            className="flex flex-col items-start justify-center py-0.5 gap-1"
+            aria-label={slaDisplay.ariaLabel}
+            title={slaDisplay.ariaLabel}
+          >
+            <div className="flex items-center gap-2 whitespace-nowrap">
+              <span className={cn('font-bold tabular-nums text-[12px] leading-none tracking-tight', slaTone.value)}>
+                {slaDisplay.valueLabel}
+              </span>
+              <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-mono font-semibold leading-none', slaTone.badgeBg)}>
+                <span className={cn('h-1 w-1 rounded-full shrink-0', slaTone.dot)} />
+                {slaDisplay.badge.label}
+              </span>
+            </div>
+            <span className="text-[10px] font-medium text-zinc-500 leading-none tabular-nums whitespace-nowrap">
+              24h · Tgt {slaTarget.toFixed(1)}%
+            </span>
+          </div>
+        );
+      }
     }
-  }
   ], [siteNameById, onAnalytics, rowTrafficById, nasSlaMap, collapsedParentIds]);
 
   return (
@@ -969,7 +957,11 @@ export function NasTable({
         hidePagination={hidePagination}
         borderless
         rowClassName={cn("group transition-all duration-200", data.length === 0 && hasActiveFilters ? "opacity-40" : "")}
-        pageSize={10}
+        // [2026-08-21] Server-paginated mode renders every received row:
+        // an internal 10-row window over keyset pages hid records and
+        // produced misleading page controls. Legacy client-side mode keeps
+        // pageSize 10. REF: NAS-TABLE-REMOTE-PAGINATION-2026-08-21
+        pageSize={hidePagination ? Math.max(processedData.length, 1) : 10}
         minRows={10}
         emptyAction={data.length === 0 ? (
           hasActiveFilters ? (
@@ -996,16 +988,16 @@ export function NasTable({
       emptyDescription={hasActiveFilters ? "Adjust search query or filter criteria to view devices." : "Register a NAS router or gateway to begin RADIUS authentication & telemetry."}
       footer={(table) => (
         <td colSpan={11} className="px-4 py-3 bg-zinc-950 border-t border-zinc-800/50">
-          {data.length > 0 && (
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
-                <span className="text-zinc-100 font-bold">{data.length}</span> devices synchronized
-                {table.getPageCount() > 1 && (
-                  <span className="text-zinc-500 font-sans text-[10px] pl-1">
-                    (Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()})
-                  </span>
-                )}
-              </div>
+                {data.length > 0 && (
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
+                      <span className="text-zinc-100 font-bold">{data.length}</span> devices synchronized
+                      {!hidePagination && table.getPageCount() > 1 && (
+                        <span className="text-zinc-500 font-sans text-[10px] pl-1">
+                          (Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()})
+                        </span>
+                      )}
+                    </div>
 
  <div className="flex items-center gap-6">
  {!hidePagination && (
@@ -1031,7 +1023,7 @@ export function NasTable({
  </div>
  )}
 
- {table.getPageCount() > 1 && (
+ {!hidePagination && table.getPageCount() > 1 && (
  <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
  <button
  type="button"

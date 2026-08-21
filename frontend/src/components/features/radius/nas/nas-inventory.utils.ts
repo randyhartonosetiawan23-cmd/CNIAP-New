@@ -1,14 +1,18 @@
-import type { 
- NasRow, 
+import type {
+ NasRow,
  NasInventoryFilters,
  NasTelemetrySummary,
- NasInventoryStatus, 
+ NasInventoryStatus,
  NasPollingBucket,
  NasAuthBucket,
  NasSeenBucket,
  NasHealthBucket,
  NasLatencyBucket,
- NasTrafficBucket
+ NasTrafficBucket,
+ NasRegistryFilters,
+ NasTriState,
+ NasRegistryCapability,
+ NasDeviceRole
 } from '../nas-inventory.types';
 
 // [2026-06-01] Codex
@@ -35,8 +39,24 @@ export function normalizeNasInventoryFilters(raw: unknown): NasInventoryFilters 
  latencyBuckets: normalizeStringArray<NasLatencyBucket>(source.latencyBuckets),
  trafficBuckets: normalizeStringArray<NasTrafficBucket>(source.trafficBuckets),
  lastSeenBuckets: normalizeStringArray<NasSeenBucket>(source.lastSeenBuckets),
+ registry: normalizeRegistryFilters(source.registry),
  };
-}
+ }
+
+ // [2026-08-21] Sanitize the persisted registry group (NAS-PAGE-SERVER-FILTERS).
+ function normalizeRegistryFilters(raw: unknown): NasRegistryFilters {
+  const src = raw && typeof raw === 'object' ? raw as Partial<NasRegistryFilters> : {};
+  const tri = (v: unknown): NasTriState => (v === 'yes' || v === 'no' ? v : 'any');
+  const caps: NasRegistryCapability[] = ['icmp', 'snmp', 'flow', 'dns', 'radius'];
+  const roles: NasDeviceRole[] = ['core_nas', 'access_point', 'switch'];
+  return {
+  siteId: typeof src.siteId === 'number' ? src.siteId : null,
+  enabled: tri(src.enabled),
+  monitored: tri(src.monitored),
+  capability: caps.includes(src.capability as NasRegistryCapability) ? (src.capability as NasRegistryCapability) : null,
+  deviceRole: roles.includes(src.deviceRole as NasDeviceRole) ? (src.deviceRole as NasDeviceRole) : null,
+  };
+ }
 
 export function readNumber(data: Record<string, unknown> | null | undefined, keys: string[]): number | null {
  if (!data) return null;
@@ -446,6 +466,19 @@ export function matchesNasInventoryFilters(
  const matchesVendor = filters.vendors.length === 0 || filters.vendors.includes((nas.vendor || 'other').toLowerCase());
  const matchesZone = filters.zones.length === 0 || (nas.site_id !== null && nas.site_id !== undefined && filters.zones.includes(nas.site_id.toString()));
 
+ // [2026-08-21] Registry group mirrors the server-side /nas/page filters so
+ // saved-filter semantics hold even when rows arrive unfiltered.
+ // REF: NAS-PAGE-SERVER-FILTERS-2026-08-21
+ const reg = filters.registry;
+ const extra = extractExtraData(nas);
+ const caps = Array.isArray(extra.capabilities) ? (extra.capabilities as string[]) : [];
+ const matchesRegistry =
+  (reg.siteId === null || nas.site_id === reg.siteId) &&
+  (reg.enabled === 'any' || nas.is_enabled === (reg.enabled === 'yes')) &&
+  (reg.monitored === 'any' || nas.is_monitored === (reg.monitored === 'yes')) &&
+  (reg.capability === null || caps.includes(reg.capability)) &&
+  (reg.deviceRole === null || extra.device_role === reg.deviceRole);
+
  return matchQuery(nas, siteName, filters.query) &&
  matchesStatus &&
  matchesHealth &&
@@ -455,7 +488,8 @@ export function matchesNasInventoryFilters(
  matchesTraffic &&
  matchesSeen &&
  matchesVendor &&
- matchesZone;
+ matchesZone &&
+ matchesRegistry;
 }
 
 export function deriveTrafficBucket(nas: NasRow): NasTrafficBucket {

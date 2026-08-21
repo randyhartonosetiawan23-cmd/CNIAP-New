@@ -962,8 +962,14 @@ export async function exportNasPortAnalytics(
  * Backend: GET /radius/nas/page?cursor=<id>&limit=20&query=<search>
  */
 
+// [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Widen next_cursor to number | string for composite keyset cursors.
+// REASON  : Backend emits an opaque token for non-ID sorts while keeping the
+//           legacy integer cursor for the default id sort.
+// IMPACT  : NAS inventory pagination clients; cursors stay opaque pass-through values.
+// REF     : NAS-PAGE-COMPOSITE-CURSOR-2026-08-21
 export interface NasInventoryMeta {
-    next_cursor: number | null;
+    next_cursor: number | string | null;
     has_more: boolean;
     total: number;
     page_size: number;
@@ -983,11 +989,19 @@ export interface NasInventoryPage {
 }
 
 export async function fetchNasInventory(params?: {
-    cursor?: number;
+    // [2026-08-21] Opaque keyset cursor: legacy int for id-sort, composite token otherwise.
+    cursor?: number | string | null;
     limit?: number;
     query?: string;
-    sort?: 'id' | 'nasname' | 'shortname';
+    sort?: 'id' | 'nasname' | 'shortname' | 'vendor';
     direction?: 'asc' | 'desc';
+    // [2026-08-21] Server-side inventory filters (NAS-PAGE-SERVER-FILTERS).
+    site_id?: number;
+    rack_id?: number;
+    is_enabled?: boolean;
+    is_monitored?: boolean;
+    capability?: 'icmp' | 'snmp' | 'flow' | 'dns' | 'radius';
+    device_role?: 'core_nas' | 'access_point' | 'switch';
 }): Promise<NasInventoryPage> {
     const searchParams = new URLSearchParams();
     if (params?.cursor) searchParams.set('cursor', String(params.cursor));
@@ -995,6 +1009,12 @@ export async function fetchNasInventory(params?: {
     if (params?.query) searchParams.set('query', params.query);
     if (params?.sort) searchParams.set('sort', params.sort);
     if (params?.direction) searchParams.set('direction', params.direction);
+    if (params?.site_id !== undefined) searchParams.set('site_id', String(params.site_id));
+    if (params?.rack_id !== undefined) searchParams.set('rack_id', String(params.rack_id));
+    if (params?.is_enabled !== undefined) searchParams.set('is_enabled', String(params.is_enabled));
+    if (params?.is_monitored !== undefined) searchParams.set('is_monitored', String(params.is_monitored));
+    if (params?.capability) searchParams.set('capability', params.capability);
+    if (params?.device_role) searchParams.set('device_role', params.device_role);
     const qs = searchParams.toString();
     return apiFetch<NasInventoryPage>(`/radius/nas/page${qs ? '?' + qs : ''}`);
 }

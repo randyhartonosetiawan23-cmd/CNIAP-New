@@ -100,6 +100,9 @@ import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel'
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { useWebSocket, type WSEvent } from '@/hooks/useWebSocket';
+// [2026-08-21] Client-side per-channel monotonic reconciliation (P4-2).
+// REF: NAS-REALTIME-ORDERING-2026-08-21
+import { NasChannelWatermarks, channelKeyOf, parseEventTimestamp } from '@/components/features/radius/nas/nas-realtime';
 import type { NasCreate, NasSlaResponse, Site } from '@/types';
 // [2026-05-17] engineer@sistem.id
 // CHANGE : Standardized camelCase import of '@/services/radiusApi' to kebab-case '@/services/radius-api'.
@@ -200,6 +203,7 @@ interface NasRealtimeUpdate {
  interfaces?: NasRealtimeInterface[];
  telemetry_channels?: NasRow['telemetry_channels'];
  timestamp?: string;
+ channel?: string;
 }
 
 // [2026-05-31] Codex
@@ -207,36 +211,57 @@ interface NasRealtimeUpdate {
 // REASON : Live payloads are partial and do not always carry telemetry_channels, so direct inline merges risk overwriting fresher backend-owned fields with incomplete data.
 // IMPACT : NAS live inventory updates, modal state continuity, and backend/frontend contract stability.
 // REF : docs/architecture/inter_service_contracts.md, backend/app/domains/observability/services/nats_telemetry_consumer.py
-function mergeNasRealtimeUpdate(nas: NasRow, data: NasRealtimeUpdate, eventType: string): NasRow {
- const statusFromPayload = typeof data.status === 'string' ? data.status.toLowerCase() : null;
- const hasExplicitStatus = statusFromPayload !== null || typeof data.is_online === 'boolean';
- const nextIsOnline = statusFromPayload
- ? statusFromPayload === 'online' || statusFromPayload === 'degraded'
- : typeof data.is_online === 'boolean'
- ? data.is_online
- : nas.is_online;
+function mergeNasRealtimeUpdate(nas: NasRow, data: NasRealtimeUpdate, _eventType: string): NasRow {
+  const statusFromPayload = typeof data.status === 'string' ? data.status.toLowerCase() : null;
 
- const mergedTelemetryChannels = data.telemetry_channels
- ? {
- ...nas.telemetry_channels,
- ...data.telemetry_channels,
- }
- : nas.telemetry_channels;
+  let nextIsOnline = nas.is_online;
+  if (typeof data.is_online === 'boolean') {
+    nextIsOnline = data.is_online;
+  } else if (statusFromPayload) {
+    if (statusFromPayload === 'online' || statusFromPayload === 'healthy' || statusFromPayload === 'degraded') {
+      nextIsOnline = true;
+    } else if (statusFromPayload === 'offline' || statusFromPayload === 'down') {
+      nextIsOnline = false;
+    }
+  }
 
+  const mergedTelemetryChannels = data.telemetry_channels
+    ? {
+        ...nas.telemetry_channels,
+        ...data.telemetry_channels,
+      }
+    : nas.telemetry_channels;
+
+  return {
+    ...nas,
+    is_online: nextIsOnline,
+    traffic_in_bps: typeof data.traffic_in_bps === 'number' ? data.traffic_in_bps : nas.traffic_in_bps,
+    traffic_out_bps: typeof data.traffic_out_bps === 'number' ? data.traffic_out_bps : nas.traffic_out_bps,
+    cpu_percent: typeof data.cpu_percent === 'number' ? data.cpu_percent : nas.cpu_percent,
+    memory_percent: typeof data.memory_percent === 'number' ? data.memory_percent : nas.memory_percent,
+    active_sessions: typeof data.active_sessions === 'number' ? data.active_sessions : nas.active_sessions,
+    latency_ms: typeof data.latency_ms === 'number' && data.latency_ms > 0 ? data.latency_ms : nas.latency_ms,
+    interfaces: Array.isArray(data.interfaces) ? data.interfaces : nas.interfaces,
+    uptime_seconds: typeof data.uptime_seconds === 'number' ? data.uptime_seconds : nas.uptime_seconds,
+    uptime_human: typeof data.uptime_seconds === 'number' ? null : nas.uptime_human,
+    telemetry_channels: mergedTelemetryChannels,
+    last_seen: data.timestamp || nas.last_seen,
+  };
+}
+
+// [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Map the registry filter group onto /nas/page server-side params.
+// REASON  : Registry filters (site/flags/capability/role) must constrain the
+//           keyset query itself so totals and pages cover the whole inventory.
+// IMPACT  : fetchNas and loadMoreNas request shape (additive params).
+// REF     : NAS-PAGE-SERVER-FILTERS-2026-08-21
+function buildRegistryParams(registry: NasInventoryFilters['registry']) {
  return {
- ...nas,
- is_online: hasExplicitStatus ? nextIsOnline : nas.is_online,
- traffic_in_bps: typeof data.traffic_in_bps === 'number' ? data.traffic_in_bps : nas.traffic_in_bps,
- traffic_out_bps: typeof data.traffic_out_bps === 'number' ? data.traffic_out_bps : nas.traffic_out_bps,
- cpu_percent: typeof data.cpu_percent === 'number' ? data.cpu_percent : nas.cpu_percent,
- memory_percent: typeof data.memory_percent === 'number' ? data.memory_percent : nas.memory_percent,
- active_sessions: typeof data.active_sessions === 'number' ? data.active_sessions : nas.active_sessions,
- latency_ms: eventType === 'host.status_change' && typeof data.latency_ms === 'number' ? data.latency_ms : nas.latency_ms,
- interfaces: Array.isArray(data.interfaces) ? data.interfaces : nas.interfaces,
- uptime_seconds: typeof data.uptime_seconds === 'number' ? data.uptime_seconds : nas.uptime_seconds,
- uptime_human: typeof data.uptime_seconds === 'number' ? null : nas.uptime_human,
- telemetry_channels: mergedTelemetryChannels,
- last_seen: data.timestamp || nas.last_seen,
+ ...(registry.siteId !== null ? { site_id: registry.siteId } : {}),
+ ...(registry.enabled !== 'any' ? { is_enabled: registry.enabled === 'yes' } : {}),
+ ...(registry.monitored !== 'any' ? { is_monitored: registry.monitored === 'yes' } : {}),
+ ...(registry.capability ? { capability: registry.capability } : {}),
+ ...(registry.deviceRole ? { device_role: registry.deviceRole } : {}),
  };
 }
 
@@ -256,7 +281,13 @@ export default function NasPage() {
  const [editingNas, setEditingNas] = useState<NasRow | null>(null);
  const [isSubmitting, setIsSubmitting] = useState(false);
  const [selectedNas, setSelectedNas] = useState<NasRow[]>([]);
- const [nasCursor, setNasCursor] = useState<number | null>(null);
+ // [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE : Widen nasCursor to number | string | null for opaque composite cursors.
+ // REASON : /nas/page emits an opaque token for non-ID sorts; the cursor is an
+ // opaque pass-through value and must not be assumed numeric.
+ // IMPACT : NAS inventory load-more pagination state.
+ // REF : NAS-PAGE-COMPOSITE-CURSOR-2026-08-21
+ const [nasCursor, setNasCursor] = useState<number | string | null>(null);
  const [nasHasMore, setNasHasMore] = useState(false);
  const [nasTotal, setNasTotal] = useState<number | null>(null);
  const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -399,9 +430,12 @@ export default function NasPage() {
  // IMPACT  : fetchNas, table records rendering, search query, cursor state, and telemetry dashboard cards.
  // REF     : NAS-CURSOR-INVENTORY-2026-08-20
  const summaryPromise = getNasTelemetrySummary().catch(() => null);
+ // [2026-08-21] Registry filters are enforced server-side (NAS-PAGE-SERVER-FILTERS).
+ const registryParams = buildRegistryParams(inventoryFilters.registry);
  const inventoryPage = await fetchNasInventory({
  limit: 100,
  query: options?.query?.trim() || undefined,
+ ...registryParams,
  });
  const list: NasRow[] = inventoryPage.items;
  setNasCursor(inventoryPage.meta.next_cursor);
@@ -449,7 +483,7 @@ export default function NasPage() {
  setLoading(false);
  setIsRefreshing(false);
  }
- }, [fetchNasSla, showError]);
+ }, [fetchNasSla, showError, inventoryFilters.registry]);
 
  const loadMoreNas = useCallback(async () => {
  if (!nasHasMore || nasCursor === null || isLoadingMore || isRefreshing) return;
@@ -460,6 +494,7 @@ export default function NasPage() {
  cursor: nasCursor,
  limit: 100,
  query: deferredQuery.trim() || undefined,
+ ...buildRegistryParams(inventoryFilters.registry),
  });
  const nextItems: NasRow[] = inventoryPage.items;
  setNasList(previous => [...previous, ...nextItems]);
@@ -472,7 +507,7 @@ export default function NasPage() {
  setIsLoadingMore(false);
  setIsRefreshing(false);
  }
- }, [deferredQuery, fetchNasSla, isLoadingMore, isRefreshing, nasCursor, nasHasMore, showError]);
+ }, [deferredQuery, fetchNasSla, inventoryFilters.registry, isLoadingMore, isRefreshing, nasCursor, nasHasMore, showError]);
 
  const fetchTrendData = useCallback(async () => {
  try {
@@ -563,11 +598,18 @@ export default function NasPage() {
  // the same event delivered to both the 'monitoring' and 'dashboard' rooms is idempotent.
  // IMPACT : NAS live updates; Active Sessions KPI stays accurate and consistent with the table.
  // REF : NAS-SESSION-COUNT-GAP
+ const watermarksRef = useRef(new NasChannelWatermarks());
  const { isConnected } = useWebSocket({
  rooms: ['monitoring', 'dashboard'],
  onEvent: useCallback((event: WSEvent) => startTransition(() => {
  if (event.type === 'host.status_change' || event.type === 'metric.update') {
  const data = event.data as unknown as NasRealtimeUpdate;
+ // [2026-08-21] Drop frames older than the per-(nas, channel) watermark —
+ // mirrors the backend fan-out guard (NAS-REALTIME-ORDERING-2026-08-21).
+ const key = channelKeyOf(data.nas_id, data.channel ?? event.type);
+ if (!watermarksRef.current.accept(key, parseEventTimestamp(data.timestamp))) {
+ return;
+ }
  setNasList(prev => prev.map(nas =>
  (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString())
  ? mergeNasRealtimeUpdate(nas, data, event.type)

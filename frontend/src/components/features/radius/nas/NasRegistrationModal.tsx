@@ -222,9 +222,10 @@ export function NasRegistrationModal({
 
   const handleRoleChange = (role: 'core_nas' | 'access_point' | 'switch') => {
     const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
+    const hasSnmp = capabilities.includes('snmp') || Boolean(formData.is_monitored);
     const newCapabilities: ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[] = role === 'access_point'
-      ? ['icmp']
-      : ['icmp', 'radius', 'dns'];
+      ? (hasSnmp ? ['icmp', 'snmp'] : ['icmp'])
+      : (hasSnmp ? ['icmp', 'snmp', 'radius', 'dns'] : ['icmp', 'radius', 'dns']);
     
     setFieldErrors(prev => {
       const next = { ...prev };
@@ -234,9 +235,20 @@ export function NasRegistrationModal({
       return next;
     });
 
+    // [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Derive lifecycle flags from the resulting capability set.
+    // REASON  : is_enabled means RADIUS client activation and is_monitored
+    //           means at least one telemetry channel; binding them to the role
+    //           silently erased explicit operator selections on role change.
+    // IMPACT  : NAS registration/edit semantics for AP/Switch/Core roles.
+    // REF     : NAS-FLAG-SEMANTICS-2026-08-21
+    const nextEnabled = newCapabilities.includes('radius');
+    const nextMonitored = newCapabilities.some((c) => c !== 'radius');
+
     setFormData(prev => ({
       ...prev,
-      is_enabled: role !== 'access_point',
+      is_enabled: nextEnabled,
+      is_monitored: nextMonitored,
       extra_data: {
         ...currentExtra,
         device_role: role,
@@ -377,6 +389,8 @@ export function NasRegistrationModal({
       if (ipDiscoveryMode === 'dhcp_mac' && !payload.nasname?.trim()) {
         payload.nasname = '0.0.0.0';
       }
+
+      payload.is_monitored = capabilities.includes('snmp');
 
       // Ensure extra_data contains capabilities, device_role, parent_nas_id, and ip_discovery_mode
       const currentExtra = (payload.extra_data as Record<string, unknown>) || {};

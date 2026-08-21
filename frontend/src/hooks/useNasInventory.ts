@@ -75,7 +75,10 @@ export function useNasInventory(params: UseNasInventoryParams = {}): UseNasInven
     // [2026-07-27] FIX: Keep pagination state reactive under React 19.
     // Refs were read during render, which violates react-hooks/refs and could
     // leave the query key stale after requesting the next page.
-    const [cursors, setCursors] = useState<(number | undefined)[]>([undefined]);
+    // [2026-08-21] Composite cursors may be opaque strings for non-ID sorts.
+    const [cursors, setCursors] = useState<(number | string | undefined)[]>([
+        undefined,
+    ]);
     const [pageIndex, setPageIndex] = useState(0);
 
     // Current cursor for the active page
