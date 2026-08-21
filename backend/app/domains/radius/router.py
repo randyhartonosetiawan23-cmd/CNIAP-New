@@ -13,7 +13,16 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
+from prometheus_client import Counter
 from fastapi.responses import Response
 from pydantic import BaseModel, SecretStr
 from sqlalchemy import case, func
@@ -358,32 +367,66 @@ async def get_nas_telemetry_summary(
 # ============================================================
 # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
 # ============================================================
-# [2026-05-19] engineer@sistem.id
-# CHANGE      : Added secure internal endpoint /nas/client-lookup for FreeRADIUS
-# REASON      : Allows FreeRADIUS to query dynamic client details, returning the
-#               decrypted secret to eliminate the Message-Authenticator signature mismatch.
-# RISK        : Exposing decrypted client secrets if the endpoint is not properly restricted.
-# MITIGATION  : Standardised on Zero Trust token validation using comparison against settings.RADIUS_SECRET.
-# TESTING     : Tested endpoint authentication with mock and actual tokens.
-# APPROVAL    : System Architect
-# REF         : none
+# [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : /nas-lookup accepts the RADIUS_SECRET via the
+#               X-RADIUS-Lookup-Token header (canonical) while keeping the
+#               legacy ?token= query parameter in a deprecated dual-accept
+#               window; deprecated usage is counted and warned.
+# REASON      : Query-string credentials leak into access logs, proxies, and
+#               tracing; header transport removes the credential from URLs.
+# RISK        : FreeRADIUS callers still sending ?token= keep working during
+#               the window; removal of query support is a follow-up after
+#               caller migration is verified.
+# MITIGATION  : Constant-time compare retained; 403 on missing/invalid;
+#               deprecation counter for migration tracking; rollback =
+#               revert this hunk (wire format stays backward compatible).
+# TESTING     : test_nas_client_lookup.py — header success, deprecated query
+#               success, both-missing 403, invalid 403.
+# APPROVAL    : Pending security review.
+# REF         : NAS-LOOKUP-HEADER-AUTH-2026-08-21
 # ============================================================
+NAS_LOOKUP_DEPRECATED_TOKEN_TOTAL = Counter(
+    "radius_nas_lookup_deprecated_query_token_total",
+    "Deprecated ?token= query auth usage on /radius/nas-lookup",
+)
+
+
 @unprotected_router.get("/nas-lookup")
 async def lookup_nas_client(
+    request: Request,
     ip: str,
-    token: str,
     session: deps.SessionDep,
+    token: Annotated[
+        str | None,
+        Query(
+            description="DEPRECATED: legacy query-token auth; use X-RADIUS-Lookup-Token header",
+        ),
+    ] = None,
 ) -> Response:
     """[2026-05-19] Secure internal lookup for dynamic RADIUS clients."""
     from app.core.config import settings
 
     expected_token = settings.RADIUS_SECRET.get_secret_value()
 
+    header_token = request.headers.get("x-radius-lookup-token")
+    provided_token = header_token or token
+
+    if header_token is None and token:
+        NAS_LOOKUP_DEPRECATED_TOKEN_TOTAL.inc()
+        logger.warning("nas.client_lookup.deprecated_query_token", ip=ip)
+
     # Constant-time comparison to prevent timing attacks
     import secrets
 
-    if not secrets.compare_digest(token, expected_token):
-        logger.warning("nas.client_lookup.unauthorized", ip=ip)
+    if not provided_token or not secrets.compare_digest(
+        provided_token,
+        expected_token,
+    ):
+        logger.warning(
+            "nas.client_lookup.unauthorized",
+            ip=ip,
+            via_header=header_token is not None,
+        )
         return Response("Forbidden", status_code=403, media_type="text/plain")
 
     nas = await nas_service.get_by_ip(session, ip=ip)
@@ -1328,6 +1371,12 @@ async def import_nas_bulk(
         bool,
         Query(description="Skip existing NAS instead of error"),
     ] = True,
+    atomic: Annotated[
+        bool,
+        Query(
+            description="Reject the whole batch when any row fails validation",
+        ),
+    ] = True,
 ) -> NasImportResult:
     """Bulk import NAS devices from CSV or XLSX file.
 
@@ -1362,7 +1411,11 @@ async def import_nas_bulk(
         entity_type="Nas",
         entity_id="bulk",
         ip_address=request_context.get("client_ip"),
-        details={"filename": filename, "skip_duplicates": skip_duplicates},
+        details={
+            "filename": filename,
+            "skip_duplicates": skip_duplicates,
+            "atomic": atomic,
+        },
     )
 
     # Perform import
@@ -1373,6 +1426,7 @@ async def import_nas_bulk(
             file_content=content,
             skip_duplicates=skip_duplicates,
             created_by=current_user.username,
+            atomic=atomic,
         )
     else:
         try:
@@ -1389,6 +1443,7 @@ async def import_nas_bulk(
             csv_content=csv_content,
             skip_duplicates=skip_duplicates,
             created_by=current_user.username,
+            atomic=atomic,
         )
 
 

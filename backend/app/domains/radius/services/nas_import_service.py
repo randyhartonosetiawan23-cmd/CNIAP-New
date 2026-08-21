@@ -61,6 +61,26 @@ class NasImportService:
     [ROBUST] Implements batch integrity checks and rigorous validation.
     """
 
+    # [2026-08-21] Resource caps for untrusted manifests.
+    # REF: NAS-IMPORT-HARDENING-2026-08-21
+    MAX_IMPORT_BYTES: int = 2 * 1024 * 1024  # 2 MB per manifest
+    MAX_IMPORT_ROWS: int = 1000
+
+    # Leading characters Excel/LibreOffice may interpret as formulas.
+    _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+    @classmethod
+    def _sanitize_export_cell(cls, value: Any) -> Any:
+        """Neutralize formula-injection for exported spreadsheet cells.
+
+        A literal apostrophe prefix makes Excel/Calc treat the content as
+        text while displaying the original characters.
+        REF: NAS-EXPORT-FORMULA-GUARD-2026-08-21
+        """
+        if isinstance(value, str) and value[:1] in cls._FORMULA_PREFIXES:
+            return "'" + value
+        return value
+
     def _parse_type(self, type_str: Any) -> NasType:
         """Smart parsing of NAS vendor types with fallbacks."""
         if not type_str:
@@ -108,7 +128,8 @@ class NasImportService:
         return prefix + rest
 
     async def _get_topology_cache(
-        self, session: AsyncSession,
+        self,
+        session: AsyncSession,
     ) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
         """Pre-fetch topology data for fast lookup during bulk import."""
         # Site cache (Code -> ID)
@@ -136,13 +157,23 @@ class NasImportService:
         *,
         skip_duplicates: bool = True,
         created_by: str,
+        atomic: bool = True,
     ) -> NasImportResult:
-        """Robust processing engine for NAS infrastructure manifests."""
+        """Robust processing engine for NAS infrastructure manifests.
+
+        [2026-08-21] Two-phase validate-all-then-mutate (P5c):
+        phase 1 normalizes and validates EVERY row without touching the DB;
+        with ``atomic=True`` any validation error aborts the whole batch
+        (created=0). Execution still commits per-row via CRUDBase.create —
+        full single-transaction semantics require a CRUDBase refactor.
+        REF: NAS-IMPORT-ATOMICITY-2026-08-21
+        """
         total_rows = 0
         created = 0
         skipped = 0
         failed = 0
         errors: list[NasImportRowError] = []
+        validated: list[tuple[int, str, NasCreate]] = []
 
         # Track duplicates within the batch
         batch_nasnames: set[str] = set()
@@ -163,7 +194,9 @@ class NasImportService:
             if not nasname:
                 errors.append(
                     NasImportRowError(
-                        row=row_num, nasname="N/A", error="nasname is required",
+                        row=row_num,
+                        nasname="N/A",
+                        error="nasname is required",
                     ),
                 )
                 failed += 1
@@ -283,20 +316,55 @@ class NasImportService:
                     rack_id=rack_id,
                 )
 
-                # 8. Execution
-                await nas_service.create(session, obj_in=nas_in, created_by=created_by)
-                created += 1
+                # 8. Defer execution — P5c validate-all-then-mutate.
+                validated.append((row_num, nasname, nas_in))
 
             except ValidationError as e:
                 error_summary = "; ".join(
                     [f"{err['loc'][-1]}: {err['msg']}" for err in e.errors()],
                 )
                 errors.append(
-                    NasImportRowError(row=row_num, nasname=nasname, error=error_summary),
+                    NasImportRowError(
+                        row=row_num, nasname=nasname, error=error_summary
+                    ),
                 )
                 failed += 1
             except Exception:
                 logger.exception("nas_import.row_failed", row=row_num, nasname=nasname)
+                errors.append(
+                    NasImportRowError(
+                        row=row_num,
+                        nasname=nasname,
+                        error="System integrity fault during provisioning",
+                    ),
+                )
+                failed += 1
+
+        # [2026-08-21] P5c: atomic batches refuse partial application when any
+        # row failed validation. REF: NAS-IMPORT-ATOMICITY-2026-08-21
+        if atomic and errors:
+            return NasImportResult(
+                total_rows=total_rows,
+                created=0,
+                skipped=skipped,
+                failed=len(errors),
+                errors=errors[:100],
+            )
+
+        for row_num, nasname, nas_in in validated:
+            try:
+                await nas_service.create(
+                    session,
+                    obj_in=nas_in,
+                    created_by=created_by,
+                )
+                created += 1
+            except Exception:
+                logger.exception(
+                    "nas_import.row_failed",
+                    row=row_num,
+                    nasname=nasname,
+                )
                 errors.append(
                     NasImportRowError(
                         row=row_num,
@@ -321,8 +389,22 @@ class NasImportService:
         *,
         skip_duplicates: bool = True,
         created_by: str,
+        atomic: bool = True,
     ) -> NasImportResult:
         """Import infrastructure from RFC 4180 CSV manifest."""
+        # [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Enforce manifest size/row caps before any parsing or DB work.
+        # REASON  : Unbounded imports allowed a single request to pin CPU/memory
+        #           and stall the event loop (OWASP A04 resource exhaustion).
+        # IMPACT  : /radius/nas/import contract — oversized manifests now fail
+        #           fast with a typed ValueError the router maps to 400.
+        # REF     : NAS-IMPORT-HARDENING-2026-08-21
+        payload_bytes = len(csv_content.encode("utf-8"))
+        if payload_bytes > self.MAX_IMPORT_BYTES:
+            raise ValueError(
+                f"CSV manifest exceeds the {self.MAX_IMPORT_BYTES // (1024 * 1024)} MB limit",
+            )
+
         reader = csv.DictReader(io.StringIO(csv_content))
         if not reader.fieldnames:
             raise ValueError("CSV manifest is missing structural headers")
@@ -335,8 +417,17 @@ class NasImportService:
             }
             rows.append(normalized)
 
+        if len(rows) > self.MAX_IMPORT_ROWS:
+            raise ValueError(
+                f"CSV manifest exceeds the {self.MAX_IMPORT_ROWS} row limit",
+            )
+
         return await self._process_nas_rows(
-            session, rows, skip_duplicates=skip_duplicates, created_by=created_by,
+            session,
+            rows,
+            skip_duplicates=skip_duplicates,
+            created_by=created_by,
+            atomic=atomic,
         )
 
     async def import_nas_from_xlsx(
@@ -346,8 +437,15 @@ class NasImportService:
         *,
         skip_duplicates: bool = True,
         created_by: str,
+        atomic: bool = True,
     ) -> NasImportResult:
         """Import infrastructure from Microsoft Excel XLSX manifest."""
+        # [2026-08-21] Size cap BEFORE openpyxl touches the bytes (zip bomb /
+        # memory pinning protection). REF: NAS-IMPORT-HARDENING-2026-08-21
+        if len(file_content) > self.MAX_IMPORT_BYTES:
+            raise ValueError(
+                f"XLSX manifest exceeds the {self.MAX_IMPORT_BYTES // (1024 * 1024)} MB limit",
+            )
         try:
             wb = load_workbook(io.BytesIO(file_content), data_only=True)
             sheet = wb.active
@@ -374,8 +472,17 @@ class NasImportService:
                 }
                 rows.append(row_dict)
 
+            if len(rows) > self.MAX_IMPORT_ROWS:
+                raise ValueError(
+                    f"XLSX manifest exceeds the {self.MAX_IMPORT_ROWS} row limit",
+                )
+
             return await self._process_nas_rows(
-                session, rows, skip_duplicates=skip_duplicates, created_by=created_by,
+                session,
+                rows,
+                skip_duplicates=skip_duplicates,
+                created_by=created_by,
+                atomic=atomic,
             )
         except Exception as e:
             if isinstance(e, ValueError):
@@ -407,7 +514,9 @@ class NasImportService:
 
         # Aesthetics
         header_fill = PatternFill(
-            start_color="18181B", end_color="18181B", fill_type="solid",
+            start_color="18181B",
+            end_color="18181B",
+            fill_type="solid",
         )
         header_font = Font(color="FFFFFF", bold=True)
 
@@ -452,17 +561,24 @@ class NasImportService:
 
                     ws.append(
                         [
-                            nas.nasname,
-                            nas.shortname or "",
-                            nas_type,
-                            nas.description or "",
+                            # [2026-08-21] Formula-injection guard: prefix a
+                            # literal apostrophe to spreadsheet-dangerous
+                            # leading characters so exported cells cannot
+                            # execute as formulas on open.
+                            # REF: NAS-EXPORT-FORMULA-GUARD-2026-08-21
+                            self._sanitize_export_cell(nas.nasname),
+                            self._sanitize_export_cell(nas.shortname or ""),
+                            self._sanitize_export_cell(nas_type),
+                            self._sanitize_export_cell(nas.description or ""),
                             "ENABLED" if nas.is_enabled else "DISABLED",
                             "YES" if nas.is_monitored else "NO",
                             "********" if nas.community else "",
                             snmp_v,
-                            site_display,
-                            ", ".join(nas.tags) if nas.tags else "",
-                            nas.comment or "",
+                            self._sanitize_export_cell(site_display),
+                            self._sanitize_export_cell(
+                                ", ".join(nas.tags) if nas.tags else "",
+                            ),
+                            self._sanitize_export_cell(nas.comment or ""),
                         ],
                     )
                 except Exception as e:
@@ -477,7 +593,8 @@ class NasImportService:
                 if lengths:
                     max_len = max(lengths)
                     ws.column_dimensions[column[0].column_letter].width = min(
-                        max_len + 4, 50,
+                        max_len + 4,
+                        50,
                     )
         except Exception:
             logger.exception("nas_export.resize_error")
