@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Column, DateTime, Text, text
+from sqlalchemy import Column, DateTime, Index, Integer, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
@@ -27,6 +27,16 @@ class CoAAudit(SQLModel, table=True):
     """[AUDIT] Track CoA (Change of Authorization) requests and results."""
 
     __tablename__ = "coa_audit"
+    __table_args__ = (
+        # [2026-08-22] ADR-0004 Fase 4: durable dispatch idempotency;
+        # NULL keys stay exempt from uniqueness.
+        Index(
+            "uq_coa_audit_idempotency_key",
+            "idempotency_key",
+            unique=True,
+            postgresql_where=text("idempotency_key IS NOT NULL"),
+        ),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
 
@@ -47,6 +57,19 @@ class CoAAudit(SQLModel, table=True):
     # For correlation with Go Engine
     request_id: str = Field(index=True, max_length=64)
 
+    # [2026-08-22] ADR-0004 Fase 4: audit-before-dispatch support.
+    # Caller-supplied key; duplicate dispatch attempts collapse onto the
+    # original audit row via the partial unique index.
+    idempotency_key: str | None = Field(default=None, max_length=128)
+    retry_count: int = Field(
+        default=0,
+        sa_column=Column(Integer, nullable=False, server_default=text("0")),
+    )
+    dispatched_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True)),
+    )
+
     created_at: datetime = Field(
         default_factory=utcnow,
         sa_column=Column(
@@ -63,7 +86,7 @@ class CoAAudit(SQLModel, table=True):
 
     # Post-action verification
     verification_status: CoAVerificationStatus | None = Field(
-        default=None, max_length=16, index=True
+        default=None, max_length=16, index=True,
     )
     verified_at: datetime | None = Field(
         default=None,

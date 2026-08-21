@@ -600,11 +600,14 @@ class RadAcct(SQLModel, table=True):
             "username",
             postgresql_where=text("acctstoptime IS NULL"),
         ),
-        Index("ix_radacct_unique_session", "acctuniqueid", unique=True),
-        UniqueConstraint(
+        # [2026-08-22] ADR-0004 Fase 4: aligned with runtime schema - a single
+        # composite UNIQUE index on (acctuniqueid, acctstarttime) permits
+        # legitimate FreeRADIUS re-Start generations of the same acctuniqueid.
+        Index(
+            "ix_radacct_unique_session",
             "acctuniqueid",
             "acctstarttime",
-            name="uq_radacct_session_time",
+            unique=True,
         ),
         # [PERF] MAC address lookups (device tracking, spoofing detection)
         Index("ix_radacct_callingstationid", "callingstationid"),
