@@ -389,3 +389,50 @@ These are deliberate warnings, not implementation instructions:
    `radius_nas_lookup_deprecated_query_token_total`.
 3. Query-token support is removed in a follow-up release after caller
    migration is verified in staging.
+
+## RADIUS Accounting Payload Contracts (2026-08-22)
+
+<!--
+[2026-08-22] ox-alpha
+CHANGE  : Added the RADIUS accounting payload versioning contract (schema_version 1 now,
+          AccountingEventV2 planned) and the session identity/projection ownership rules.
+REASON  : ADR-0004 canonicalizes session identity on Acct-Unique-Session-Id plus
+          (acctuniqueid, acctstarttime), and requires an additive, versioned payload so
+          duplicate delivery, reordering, and stale projections become detectable.
+IMPACT  : Documentation only in this phase; backend consumers adopt the contract in Fase 3,
+          Rust producer hardening in Fase 2.
+REF     : docs/adr/0004-radius-session-identity-accounting-v2.md
+-->
+
+### Session identity
+
+| Identifier | Generator | Scope | Use |
+| --- | --- | --- | --- |
+| `Acct-Unique-Session-Id` | FreeRADIUS `acct_unique` policy (`preacct`) | Global per session generation | Row correlation against `radacct`; never recomputed by engines |
+| `(acctuniqueid, acctstarttime)` | FreeRADIUS SQL path | Persisted instance key | Canonical composite key matching the runtime unique index |
+| `Acct-Session-Id` | NAS | NAS-scoped, reusable | Display identifier and CoA selector only |
+
+### FreeRADIUS → Rust REST payload versions
+
+The endpoint is `POST /api/v1/radius/accounting`. Payloads are raw JSON bodies.
+
+| Version | Marker | Contents | Status |
+| --- | --- | --- | --- |
+| V0 (legacy) | no `schema_version` field | `session_id`, `username`, `status_type`, `input_octets`, `output_octets`, `input_gigawords`, `output_gigawords`, `nas_ip`, `framed_ip`, `session_time` | `active`; emitted before 2026-08-22 |
+| V1 (enriched) | `"schema_version": 1` | V0 fields plus `acct_unique_id`, `event_timestamp`, `acct_delay_time`, `nas_identifier`, `calling_station_id`, `called_station_id` | `active` after the next FreeRADIUS restart; ignored by the current Rust receiver model |
+| V2 (planned) | `"schema_version": 2` | Adds deterministic `event_id` (hash of identity + status + event time + counters) and canonical `source`; emitted by Rust after its database write succeeds | `planned` (Fase 2) |
+
+Compatibility rules:
+
+- Consumers must ignore unknown fields; the deployed Rust receiver already does (serde struct without `deny_unknown_fields`).
+- Missing or empty `schema_version` means V0; consumers must not reject legacy payloads during the migration window.
+- `event_timestamp` uses RADIUS `Event-Timestamp` expansion; absent values mean "unknown", and receivers fall back to their own receive time without asserting event order.
+- No RADIUS secret may ever appear in this payload or in any broker envelope derived from it.
+
+### Planned AccountingEventV2 ownership flow
+
+1. FreeRADIUS remains the sole generator of `Acct-Unique-Session-Id`.
+2. Start/Stop stay native SQL writes; Interim stays a Rust write. Enabling REST emission for Start/Stop is deferred until the hardened Rust producer ships; config and Rust code deploy together.
+3. Rust publishes `AccountingEventV2` to the backend accounting queue only after its database commit succeeds.
+4. FastAPI becomes the only writer of the Redis session projection; Go and Rust direct session-count writes are retired after shadow comparison proves parity.
+5. A periodic reconciler rebuilds the projection from `radacct` as authoritative truth.
