@@ -3375,9 +3375,11 @@ mod property_tests_scaled_severity {
     /// Build a `FlowAnomalyDetector` wired with custom severity scale parameters.
     /// All other thresholds are left at their defaults.
     fn detector_with_severity_params(base: f64, step: f64) -> FlowAnomalyDetector {
-        let mut thresholds = AnomalyThresholds::default();
-        thresholds.severity_scale_base = base;
-        thresholds.severity_scale_step = step;
+        let thresholds = AnomalyThresholds {
+            severity_scale_base: base,
+            severity_scale_step: step,
+            ..AnomalyThresholds::default()
+        };
         FlowAnomalyDetector::with_thresholds(thresholds)
     }
 
@@ -3449,7 +3451,7 @@ mod property_tests_scaled_severity {
             );
             let s = result.unwrap();
             prop_assert!(
-                s >= 1 && s <= 5,
+                (1..=5).contains(&s),
                 "Severity {} is out of [1, 5] range for measured={}, threshold={}",
                 s, measured, threshold
             );

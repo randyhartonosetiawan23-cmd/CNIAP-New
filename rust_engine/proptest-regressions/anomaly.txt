@@ -13,3 +13,4 @@ cc a3f2c3af3d3272b03194669b3c907117c53c1b6479667ab39a5e3b512d0bba37 # shrinks to
 cc 12dbcff97fc700fee55dde702e8e4f7b01dbd4089bffaa04d9e1393949a9a1ab # shrinks to n = 6, src_a = 170, src_b = 63
 cc 2446c2451fa3d428909230ddb72923886bab91099435c5894fb7a31babedbdc9 # shrinks to src_a = 3, src_b = 4, max_flow_bytes = 6607
 cc e5bc129404b8dc5a68c86bb622e910329d3be6a5c59b6fae9231edd14fbef44e # shrinks to src_a = 14, src_b = 48, max_flow_bytes = 28826
+cc 95b9d06037dc59be66784512c09da8207b34b0e7ecedf3b674bcea45c66e7d87 # shrinks to floor = 3874244, n = 5, src_a = 112, src_b = 81
