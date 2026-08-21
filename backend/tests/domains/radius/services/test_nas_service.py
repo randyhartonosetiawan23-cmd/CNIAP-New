@@ -156,6 +156,42 @@ class TestNasService:
         # Actually checking if it works.
         assert updated is not None
 
+    # ============================================================
+    # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Add regression coverage for raw NAS update payloads containing the read mask.
+    # REASON      : Internal callers can invoke NasService.update with a dict without Pydantic normalization.
+    # RISK        : The masked SNMP community could overwrite the stored credential and stop polling.
+    # MITIGATION  : The service must discard only the exact mask while preserving explicit replacements.
+    # TESTING     : Focused NAS service regression test and full NAS service suite.
+    # APPROVAL    : Pending security review.
+    # REF         : NAS-SECURITY-COMMUNITY-MASK-2026-08-21
+    # ============================================================
+    @pytest.mark.asyncio
+    async def test_update_nas_dict_ignores_masked_community(
+        self,
+        db_session: AsyncSession,
+    ):
+        nas = Nas(
+            nasname=get_random_ip(),
+            shortname="community-mask",
+            secret="Secret123A1",
+            community="private-community",
+        )
+        db_session.add(nas)
+        await db_session.commit()
+        await db_session.refresh(nas)
+
+        updated = await nas_service.update(
+            db_session,
+            db_obj=nas,
+            obj_in={"community": "********"},
+        )
+
+        await db_session.refresh(updated)
+        assert updated.community == "private-community"
+
     @pytest.mark.asyncio
     async def test_remove_nas_with_zabbix_cleanup(self, db_session: AsyncSession):
         ip = get_random_ip()

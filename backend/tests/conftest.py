@@ -107,7 +107,9 @@ if not IN_DOCKER:
     # 2026-07-20 / Redirect container secret file paths to local host paths / Fix FileAwareEnvSettingsSource errors outside Docker where /run/secrets does not exist / Restores local test stability on host / none
     for key, val in list(os.environ.items()):
         if key.endswith("_FILE") and val.startswith("/run/secrets/"):
-            local_secret_path = val.replace("/run/secrets/", "/home/ict-sysadmin/cniap-project/secrets/dev/")
+            local_secret_path = val.replace(
+                "/run/secrets/", "/home/ict-sysadmin/cniap-project/secrets/dev/"
+            )
             os.environ[key] = local_secret_path
 
     # Ensure localhost overrides for non-docker execution
@@ -130,8 +132,15 @@ if not IN_DOCKER:
 os.environ.setdefault("POSTGRES_USER", "postgres")
 os.environ.setdefault("POSTGRES_PASSWORD", "postgres")
 os.environ.setdefault("POSTGRES_DB", "db_cniap")
-# Disable SSL for local testing to prevent "Event loop is closed" errors request during teardown
-os.environ["POSTGRES_SSL_MODE"] = "disable"
+# [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Force-disable SSL only OUTSIDE Docker.
+# REASON  : Inside Docker the compose env sets POSTGRES_SSL_MODE=require and
+#           PgBouncer rejects plaintext clients; overriding it here made the
+#           real app engine fail with ProtocolViolationError: SSL required.
+# IMPACT  : In-Docker test runs now exercise the production TLS path.
+# REF     : NAS-TEST-SSL-PGBOUNCER-2026-08-21
+if not IN_DOCKER:
+    os.environ["POSTGRES_SSL_MODE"] = "disable"
 
 if not IN_DOCKER:
     # Only set password/user defaults if not in docker (docker uses env files)

@@ -119,7 +119,15 @@ connect_args: dict[str, Any] = {
 }
 
 # [SECURITY] Add SSL/TLS parameters if configured
-if settings.POSTGRES_SSL_MODE != "disable":
+# [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Branch on effective_postgres_ssl instead of the raw field.
+# REASON  : SSL_ENABLED upgrades disable->require at the settings layer, but
+#           this check read the raw value and could build a plaintext engine
+#           while every other consumer (sync URI, fixtures) used TLS —
+#           producing ProtocolViolationError against TLS-only PgBouncer.
+# IMPACT  : Async engine TLS decision consistency across all entrypoints.
+# REF     : NAS-TEST-SSL-PGBOUNCER-2026-08-21
+if settings.effective_postgres_ssl != "disable":
     # [OWASP A02] Create proper SSL Context for asyncpg
     # asyncpg does NOT accept 'ssl_ca', 'ssl_cert', etc. as direct kwargs.
     # It requires an ssl.SSLContext object passed purely as 'ssl'.
@@ -152,7 +160,7 @@ if settings.POSTGRES_SSL_MODE != "disable":
 
     logger.info(
         "database.ssl.enabled",
-        ssl_mode=settings.POSTGRES_SSL_MODE,
+        ssl_mode=settings.effective_postgres_ssl,
         ssl_cert_configured=bool(settings.DB_SSL_CERT),
         ssl_root_cert=settings.DB_SSL_ROOT_CERT,
     )

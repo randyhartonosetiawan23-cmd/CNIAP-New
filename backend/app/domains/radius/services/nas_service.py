@@ -1784,9 +1784,30 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
         # Get new secret value (if in payload)
         if isinstance(obj_in, dict):
-            payload: dict[str, Any] = obj_in
+            payload: dict[str, Any] = dict(obj_in)
         else:
             payload = obj_in.model_dump(exclude_unset=True)
+
+        # ============================================================
+        # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+        # ============================================================
+        # [DATE: 2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE      : Discard read-mask sentinels from every NAS credential update path.
+        # REASON      : Internal callers may pass raw dictionaries and bypass NasUpdate's Pydantic normalization.
+        # RISK        : A round-tripped masked value could overwrite RADIUS or SNMP credentials and break polling.
+        # MITIGATION  : Remove only the exact sentinel; explicit replacement values remain supported.
+        # TESTING     : NAS service regression test plus focused schema and router security tests.
+        # APPROVAL    : Pending security review.
+        # REF         : NAS-SECURITY-CREDENTIAL-MASK-2026-08-21
+        # ============================================================
+        for credential_field in (
+            "secret",
+            "community",
+            "snmp_auth_password",
+            "snmp_priv_password",
+        ):
+            if payload.get(credential_field) == "********":
+                del payload[credential_field]
 
         new_secret = payload.get("secret", None)
 
