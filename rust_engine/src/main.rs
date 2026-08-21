@@ -134,7 +134,10 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     // QUEUE CLIENT (RabbitMQ)
     // ==================================================================
-    let queue_client = queue::QueueClient::new(config.rabbitmq_url.clone());
+    // [2026-08-22] ADR-0004 Fase 2: reserved clone so the accounting event
+    // publisher never depends on later ownership moves of `config`.
+    let rabbitmq_url = config.rabbitmq_url.clone();
+    let queue_client = queue::QueueClient::new(rabbitmq_url.clone());
     if let Err(e) = queue_client.connect().await {
         log::error!("Failed to connect to RabbitMQ: {}", e);
         log::warn!("Continuing without queue integration...");
@@ -654,10 +657,41 @@ async fn main() -> std::io::Result<()> {
     let accounting_state = Arc::new(accounting::AccountingState::new());
     let accounting_data = web::Data::new(accounting_state.clone());
 
+    // ============================================================
+    // CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE      : Batch writer now receives an optional AccountingEventV2
+    //               publisher gated by RUST_ACCOUNTING_EVENT_V2_PUBLISH (OFF).
+    // REASON      : ADR-0004 Fase 2 - lifecycle events may only be emitted after
+    //               the authoritative DB flush succeeds; activation additionally
+    //               waits for RabbitMQ DLX hardening and the backend shadow
+    //               consumer (Fase 3).
+    // RISK        : None while gated OFF; enabling early only adds broker traffic.
+    // MITIGATION  : Unset the env var or rebuild from the previous revision.
+    // TESTING     : cargo fmt/clippy/test gates; staging shadow soak in Fase 3.
+    // APPROVAL    : Randy Hartono Setiawan
+    // REF         : docs/adr/0004-radius-session-identity-accounting-v2.md
+    // ============================================================
     match writer_db_pool.clone() {
         Some(pool) => {
+            let event_publisher: Option<Arc<queue::QueueClient>> =
+                if std::env::var("RUST_ACCOUNTING_EVENT_V2_PUBLISH")
+                    .map(|value| value == "1" || value.eq_ignore_ascii_case("true"))
+                    .unwrap_or(false)
+                {
+                    Some(Arc::new(queue::QueueClient::new(rabbitmq_url.clone())))
+                } else {
+                    None
+                };
             tokio::spawn(async move {
-                accounting::batch_writer::start_batch_writer(accounting_state, pool, 10).await;
+                accounting::batch_writer::start_batch_writer(
+                    accounting_state,
+                    pool,
+                    10,
+                    event_publisher,
+                )
+                .await;
             });
         },
         None => {

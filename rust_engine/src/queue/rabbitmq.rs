@@ -247,6 +247,62 @@ impl QueueClient {
         Ok(())
     }
 
+    /// Publish to an explicit exchange/routing-key pair (ADR-0004 lifecycle events).
+    /// Mirrors `publish` semantics: persistent delivery, publisher confirms, and
+    /// channel reset on failure so the next call reconnects transparently.
+    pub async fn publish_to<T: Serialize>(
+        &self,
+        exchange: &str,
+        routing_key: &str,
+        message_type: &str,
+        payload: &T,
+    ) -> anyhow::Result<()> {
+        self.ensure_connected().await?;
+
+        let channel_guard = self.channel.read().await;
+        let channel = channel_guard.as_ref().context("Channel not initialized")?;
+
+        let envelope = MessageEnvelope {
+            message_id: uuid::Uuid::new_v4().to_string(),
+            source: "rust_engine".to_string(),
+            destination: "fastapi".to_string(),
+            message_type: message_type.to_string(),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            payload,
+            correlation_id: None,
+        };
+
+        let body = serde_json::to_vec(&envelope).context("Failed to serialize message")?;
+
+        match channel
+            .basic_publish(
+                exchange.into(),
+                routing_key.into(),
+                BasicPublishOptions::default(),
+                &body,
+                lapin::BasicProperties::default()
+                    .with_delivery_mode(2)
+                    .with_content_type("application/json".into()),
+            )
+            .await
+        {
+            Ok(confirm) => {
+                confirm.await.context("Failed to confirm publish")?;
+            },
+            Err(e) => {
+                warn!("[queue] Publish failed, resetting channel: {e}");
+                *self.channel.write().await = None;
+                return Err(e.into());
+            },
+        }
+
+        info!(
+            "[queue] Published {} to exchange={} routing_key={}",
+            message_type, exchange, routing_key
+        );
+        Ok(())
+    }
+
     pub async fn consume<F>(&self, queue: &str, mut handler: F) -> anyhow::Result<()>
     where
         F: FnMut(Vec<u8>) -> anyhow::Result<()> + Send + 'static,
