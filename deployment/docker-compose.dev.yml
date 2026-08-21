@@ -244,6 +244,8 @@ services:
       - -ec
       - >
         unset RABBITMQ_DEFAULT_PASS_FILE RABBITMQ_PASS_FILE;
+        export RABBITMQ_DEFAULT_USER="cniap_admin";
+        export RABBITMQ_USER="cniap_admin";
         export RABBITMQ_DEFAULT_PASS="$$(cat /run/secrets/rabbitmq_pass)";
         export RABBITMQ_PASS="$$RABBITMQ_DEFAULT_PASS";
         exec docker-entrypoint.sh rabbitmq-server
