@@ -61,7 +61,8 @@ async def test_disconnect_session_success(mock_session):
             return_value=True,
         ),
         patch(
-            "app.domains.radius.router.nas_service.get_by_ip",
+            # [2026-08-21] Endpoint resolves NAS via get_by_any_ip.
+            "app.domains.radius.router.nas_service.get_by_any_ip",
             new_callable=AsyncMock,
         ) as mock_nas_get,
         patch(
@@ -70,6 +71,10 @@ async def test_disconnect_session_success(mock_session):
         ),
     ):
         mock_nas_get.return_value = MagicMock(secret="password")
+        # RadAcct lookup result: no open session for 'sid' (acct=None path).
+        mock_res = MagicMock()
+        mock_res.scalars.return_value.first.return_value = None
+        mock_session.execute = AsyncMock(return_value=mock_res)
         req = SessionDisconnectRequest(nas_ip="1.1.1.1", username="testuser")
         user = MagicMock()
         ctx = MagicMock()
@@ -92,7 +97,8 @@ async def test_change_bandwidth_success(mock_session):
             new_callable=AsyncMock,
         ) as mock_bw,
         patch(
-            "app.domains.radius.router.nas_service.get_by_ip",
+            # [2026-08-21] Endpoint resolves NAS via get_by_any_ip.
+            "app.domains.radius.router.nas_service.get_by_any_ip",
             new_callable=AsyncMock,
         ) as mock_nas_get,
         patch(

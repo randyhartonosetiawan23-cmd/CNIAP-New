@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from structlog import get_logger
@@ -18,12 +18,15 @@ from app.domains.radius.schemas.nas import NasRealtimeTelemetryEvent
 
 logger = get_logger("observability.nats_telemetry_consumer")
 
+
 # [2026-05-31] Codex
 # CHANGE  : Normalize websocket telemetry payloads with additive contract metadata.
 # REASON  : Realtime producers currently send partial payloads from multiple services, so backend fan-out needs a stable minimum shape without breaking legacy consumers.
 # IMPACT  : WebSocket metric.update events gain explicit source/channel/timestamp metadata while preserving existing telemetry fields.
 # REF     : docs/architecture/inter_service_contracts.md
-def _normalize_metric_payload(payload: dict[str, Any], *, source: str, channel: str, subject: str | None = None) -> dict[str, Any]:
+def _normalize_metric_payload(
+    payload: dict[str, Any], *, source: str, channel: str, subject: str | None = None
+) -> dict[str, Any]:
     normalized = dict(payload)
     normalized.setdefault("source", source)
     normalized.setdefault("channel", channel)
@@ -35,7 +38,6 @@ def _normalize_metric_payload(payload: dict[str, Any], *, source: str, channel: 
     return event.model_dump(mode="json", exclude_none=True)
 
 
-
 class NatsTelemetryConsumer:
     """Consumes NAS telemetry updates from NATS Jetstream
     and broadcasts them via WebSocket for real-time dashboard updates.
@@ -45,6 +47,9 @@ class NatsTelemetryConsumer:
         self._is_running = False
         self._consume_task: asyncio.Task | None = None
         self.subject = "telemetry.>"
+        # Per-(nas, channel) monotonic guard state. Bounded by active NAS count
+        # times channel cardinality (snmp/trap), so no pruning is required.
+        self._last_event_at: dict[tuple[int, str], datetime] = {}
 
     async def start(self) -> None:
         """Start the NATS telemetry consumer."""
@@ -99,7 +104,9 @@ class NatsTelemetryConsumer:
                 "nats_telemetry_consumer.process_failed",
                 error=str(e),
                 subject=getattr(msg, "subject", None),
-                num_delivered=getattr(getattr(msg, "metadata", None), "num_delivered", None),
+                num_delivered=getattr(
+                    getattr(msg, "metadata", None), "num_delivered", None
+                ),
             )
             max_deliver = 5
             num_delivered = getattr(getattr(msg, "metadata", None), "num_delivered", 0)
@@ -126,42 +133,61 @@ class NatsTelemetryConsumer:
 
         if subject.startswith("telemetry.anomaly.detected."):
             from app.domains.ai.services.anomaly_consumer import process_anomaly_message
+
             await process_anomaly_message(msg.data)
         elif subject == "telemetry.flow.stats":
             from app.domains.analytics.services.flow_stats_consumer import (
                 process_flow_stats_message,
             )
+
             await process_flow_stats_message(msg.data)
         elif ".update" in subject or ".trap" in subject:
             channel = "trap" if ".trap" in subject else "snmp"
-            normalized_payload = _normalize_metric_payload(data, source="rust_engine", channel=channel, subject=subject)
+            normalized_payload = _normalize_metric_payload(
+                data, source="rust_engine", channel=channel, subject=subject
+            )
 
             # [2026-07-27] Cross-validate SNMP telemetry with ICMP Redis state.
             # REASON: SNMP being active does not mean the NAS is reachable via ICMP.
             # The Rust SNMP poller previously set is_online=true based solely on SNMP
             # response, which could mask ICMP-detected outages. We now check the
-            # authoritative ICMP Redis channel before broadcasting online status.
+            # authoritative ICMP Redis channel (DB 0) before broadcasting online status.
             # REF: NAS-ICMP-SNMP-CROSS-VALIDATION
             nas_id = data.get("nas_id")
             if nas_id is not None and channel == "snmp":
                 try:
                     from app.core.cache import cache
-                    icmp_key = f"cniap:nas:{nas_id}:icmp"
-                    icmp_raw = await cache.get(icmp_key)
-                    if icmp_raw:
-                        import json as _json
-                        icmp_state = _json.loads(icmp_raw) if isinstance(icmp_raw, str) else icmp_raw
-                        icmp_online = icmp_state.get("is_online", False)
-                        if not icmp_online:
-                            # ICMP says offline — do not let SNMP claim online
-                            normalized_payload["is_online"] = False
-                            normalized_payload["icmp_override"] = True
-                            logger.info(
-                                "nats_telemetry.icmp_override",
-                                nas_id=nas_id,
-                                snmp_active=data.get("is_snmp_active"),
-                                icmp_online=icmp_online,
+
+                    canonical_redis = await cache._get_target_redis(0)
+                    if canonical_redis:
+                        icmp_key = f"cniap:nas:{nas_id}:icmp"
+                        icmp_raw = await canonical_redis.get(icmp_key)
+                        if icmp_raw:
+                            import json as _json
+
+                            icmp_state = (
+                                _json.loads(icmp_raw)
+                                if isinstance(icmp_raw, (str, bytes))
+                                else icmp_raw
                             )
+                            if isinstance(icmp_state, dict):
+                                icmp_online = bool(icmp_state.get("is_online", False))
+                                normalized_payload["is_online"] = icmp_online
+                                if (
+                                    icmp_online
+                                    and icmp_state.get("latency_ms") is not None
+                                ):
+                                    normalized_payload["latency_ms"] = icmp_state.get(
+                                        "latency_ms"
+                                    )
+                                if not icmp_online:
+                                    normalized_payload["icmp_override"] = True
+                                    logger.info(
+                                        "nats_telemetry.icmp_override",
+                                        nas_id=nas_id,
+                                        snmp_active=data.get("is_snmp_active"),
+                                        icmp_online=icmp_online,
+                                    )
                 except Exception as e:
                     logger.warning(
                         "nats_telemetry.icmp_check_failed",
@@ -169,7 +195,25 @@ class NatsTelemetryConsumer:
                         error=str(e),
                     )
 
-            await broadcast_event("metric.update", normalized_payload, room="monitoring")
+            # [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE  : Drop out-of-order telemetry before WebSocket fan-out.
+            # REASON  : Producers (Rust/Go) can emit retried or delayed samples;
+            #           broadcasting them let stale values overwrite fresher UI
+            #           state because clients had no per-channel ordering rule.
+            # IMPACT  : metric.update consumers receive monotonic events per
+            #           (nas_id, channel); ICMP cross-validation above is
+            #           unaffected and runs before this guard.
+            # REF     : NAS-REALTIME-ORDERING-2026-08-21
+            if nas_id is not None and self._is_stale_event(
+                int(nas_id),
+                channel,
+                normalized_payload,
+            ):
+                return
+
+            await broadcast_event(
+                "metric.update", normalized_payload, room="monitoring"
+            )
             await broadcast_event("metric.update", normalized_payload, room="dashboard")
         elif ".threat" in subject:
             logger.warning("sentinel.threat_detected", data=data)
@@ -179,6 +223,62 @@ class NatsTelemetryConsumer:
             await broadcast_event("topology.update", data, room="monitoring")
         elif "go.xdp.metrics" in subject:
             await broadcast_event("xdp.metrics", data, room="monitoring")
+
+    # ============================================================
+    # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Enforce per-(nas_id, channel) monotonic ordering at fan-out.
+    # REASON      : Delayed or retried producer samples could overwrite fresher
+    #               WebSocket state because clients had no ordering rule.
+    # RISK        : Legitimate events with producer clock skew beyond tolerance
+    #               are dropped; unparseable timestamps fail open (broadcast).
+    # MITIGATION  : 2-second skew tolerance; guard runs AFTER the authoritative
+    #               DB0 ICMP cross-validation; state is in-memory per consumer
+    #               instance (JetStream durable = single processor), so rollback
+    #               is a code revert with no persistence impact.
+    # TESTING     : Ordering regression tests — stale dropped, watermark not
+    #               lowered by drops, skew tolerated, channels independent,
+    #               missing timestamp accepted.
+    # APPROVAL    : Pending backend review.
+    # REF         : NAS-REALTIME-ORDERING-2026-08-21
+    # ============================================================
+    _SKEW_TOLERANCE_SECONDS = 2.0
+
+    def _is_stale_event(
+        self,
+        nas_id: int,
+        channel: str,
+        payload: dict[str, Any],
+    ) -> bool:
+        """Return True when payload predates the last event seen for its channel."""
+        raw_ts = payload.get("timestamp")
+        try:
+            event_at = datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            # Fail open: an unusable producer timestamp must not silently
+            # discard live telemetry.
+            return False
+        if event_at.tzinfo is None:
+            event_at = event_at.replace(tzinfo=UTC)
+
+        key = (nas_id, channel)
+        last_at = self._last_event_at.get(key)
+        if last_at is not None and event_at < last_at - timedelta(
+            seconds=self._SKEW_TOLERANCE_SECONDS,
+        ):
+            logger.info(
+                "nats_telemetry.stale_event_dropped",
+                nas_id=nas_id,
+                channel=channel,
+                event_at=event_at.isoformat(),
+                last_at=last_at.isoformat(),
+            )
+            return True
+
+        if last_at is None or event_at > last_at:
+            self._last_event_at[key] = event_at
+        return False
 
 
 # Module-level singleton

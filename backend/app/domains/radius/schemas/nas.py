@@ -239,7 +239,6 @@ class NasBase(BaseModel):
             return {}
         return v
 
-
     site_id: int | None = Field(
         default=None,
         description="FK ke tabel sites (letak gedung NAS).",
@@ -284,7 +283,8 @@ class NasBase(BaseModel):
 
         # RFC 1123 / RFC 1035 compatible regex for hostname/IP
         if not re.match(
-            r"^[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9]$|^[a-zA-Z0-9]$|^[0-9.]+$", val,
+            r"^[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9]$|^[a-zA-Z0-9]$|^[0-9.]+$",
+            val,
         ):
             msg = "nasname must be a valid IP address or hostname (alphanumeric, dots, dashes)."
             raise ValueError(msg)
@@ -506,7 +506,9 @@ class NasUpdate(BaseModel):
         description="Guest RadiusProfile FK (per-NAS mode). NULL = use global default.",
     )
 
-    @field_validator("secret", "snmp_auth_password", "snmp_priv_password", mode="before")
+    @field_validator(
+        "secret", "snmp_auth_password", "snmp_priv_password", mode="before"
+    )
     @classmethod
     def coerce_secret_before(cls, v: Any) -> SecretStr | None:
         """Convert string values to SecretStr before validation."""
@@ -746,9 +748,17 @@ class NasRead(NasBase):
     # IMPACT  : NasRead API response schema, nas list endpoints
     # REF     : none
     is_online: bool = Field(default=False, description="Current operational status.")
-    is_snmp_active: bool = Field(default=False, description="Whether SNMP polling is actively responding.")
-    is_radius_active: bool = Field(default=False, description="Whether the device is successfully communicating with the RADIUS server.")
-    last_radius_seen: datetime | None = Field(default=None, description="Last accounting/auth activity from this device in RADIUS.")
+    is_snmp_active: bool = Field(
+        default=False, description="Whether SNMP polling is actively responding."
+    )
+    is_radius_active: bool = Field(
+        default=False,
+        description="Whether the device is successfully communicating with the RADIUS server.",
+    )
+    last_radius_seen: datetime | None = Field(
+        default=None,
+        description="Last accounting/auth activity from this device in RADIUS.",
+    )
     # [2026-05-26] Codex
     # CHANGE  : Expose Rust SNMP poll latency as diagnostic metadata.
     # REASON  : NAS detail must distinguish ICMP RTT from SNMP request duration.
@@ -760,41 +770,52 @@ class NasRead(NasBase):
     )
     mac_address: str | None = Field(default=None, description="Hardware MAC Address.")
     serial_number: str | None = Field(
-        default=None, description="Hardware Serial Number.",
+        default=None,
+        description="Hardware Serial Number.",
     )
     cpu_percent: float | None = Field(
-        default=None, description="Current CPU utilization.",
+        default=None,
+        description="Current CPU utilization.",
     )
     cpu_temperature: float | None = Field(
-        default=None, description="Current CPU temperature (Celsius).",
+        default=None,
+        description="Current CPU temperature (Celsius).",
     )
     memory_percent: float | None = Field(
-        default=None, description="Current RAM utilization.",
+        default=None,
+        description="Current RAM utilization.",
     )
     storage_percent: float | None = Field(
-        default=None, description="Current Storage/Disk utilization.",
+        default=None,
+        description="Current Storage/Disk utilization.",
     )
     storage_size_bytes: int | None = Field(
-        default=None, description="Total storage size in bytes.",
+        default=None,
+        description="Total storage size in bytes.",
     )
     uptime_seconds: int | None = Field(
-        default=None, description="Device uptime in seconds.",
+        default=None,
+        description="Device uptime in seconds.",
     )
     active_sessions: int | None = Field(
-        default=None, description="Active RADIUS sessions.",
+        default=None,
+        description="Active RADIUS sessions.",
     )
     traffic_in_bps: int | None = Field(
-        default=None, description="Inbound throughput (bps).",
+        default=None,
+        description="Inbound throughput (bps).",
     )
     traffic_out_bps: int | None = Field(
-        default=None, description="Outbound throughput (bps).",
+        default=None,
+        description="Outbound throughput (bps).",
     )
     # [2026-05-13] Antigravity
     # CHANGE  : Exposed dynamic per-port interfaces list in schema.
     # REASON  : Pydantic's extra='ignore' setting strips dynamically injected attributes. Explicit declaration ensures interface metrics array serializes to API responses.
     # IMPACT  : radius_nas_schema, frontend_interface_registry
     interfaces: list[dict[str, Any]] | None = Field(
-        default=None, description="Granular real-time per-port interfaces telemetry.",
+        default=None,
+        description="Granular real-time per-port interfaces telemetry.",
     )
     telemetry_channels: NasTelemetryChannels = Field(
         default_factory=NasTelemetryChannels,
@@ -814,14 +835,17 @@ class NasRead(NasBase):
     # Connectivity
     latency_ms: float | None = Field(default=None, description="Round-trip time (ms).")
     packet_loss: float | None = Field(
-        default=None, description="Packet loss percentage.",
+        default=None,
+        description="Packet loss percentage.",
     )
     availability_pct: float | None = Field(
-        default=None, description="SLA Availability percentage.",
+        default=None,
+        description="SLA Availability percentage.",
     )
 
     last_seen: datetime | None = Field(
-        default=None, description="Last telemetry synchronization.",
+        default=None,
+        description="Last telemetry synchronization.",
     )
 
     # [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -896,6 +920,7 @@ NasRead.model_rebuild()
 # REF     : none
 class NasTelemetrySummary(BaseModel):
     """Schema for aggregated real-time telemetry across all monitored devices."""
+
     total: int
     monitored: int
     online: int
@@ -923,9 +948,19 @@ class NasTelemetrySummary(BaseModel):
 class NasInventoryMeta(BaseModel):
     """Pagination metadata for cursor-based NAS inventory."""
 
-    next_cursor: int | None = Field(
+    # [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Widen next_cursor to int | str for composite keyset cursors.
+    # REASON  : Non-ID sorts emit an opaque (key_value, id) token; id-sort keeps
+    #           the legacy integer cursor so existing consumers stay compatible.
+    # IMPACT  : /radius/nas/page meta contract and pagination clients.
+    # REF     : NAS-PAGE-COMPOSITE-CURSOR-2026-08-21
+    next_cursor: int | str | None = Field(
         default=None,
-        description="Cursor for the next page. Null if no more pages.",
+        description=(
+            "Opaque cursor for the next page. Legacy integer NAS id when sorting"
+            " by 'id'; encoded composite token for any other sort."
+            " Null when no more pages."
+        ),
     )
     has_more: bool = Field(
         default=False,

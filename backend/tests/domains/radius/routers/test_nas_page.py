@@ -4,7 +4,7 @@
 # IMPACT  : NAS inventory API tests; backend/tests/domains/radius/routers/
 # REF     : Phase 3 — Cursor-based Inventory
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -18,6 +18,7 @@ import pytest
 @pytest.fixture
 def client(monkeypatch):
     from app.core.websocket import ws_manager
+
     ws_manager._active_connections.clear()
     ws_manager._user_connections.clear()
     ws_manager._rooms.clear()
@@ -28,13 +29,16 @@ def client(monkeypatch):
     monkeypatch.setattr("app.core.config.settings.ENVIRONMENT", "testing")
 
     from app.core.cache import cache
+
     monkeypatch.setattr(cache, "get", AsyncMock(return_value=None))
     monkeypatch.setattr(cache, "set", AsyncMock())
     monkeypatch.setattr(cache, "delete", AsyncMock())
 
     from importlib import reload
+
     import app.main
     from prometheus_client import REGISTRY
+
     collectors = list(REGISTRY._collector_to_names.keys())
     for collector in collectors:
         REGISTRY.unregister(collector)
@@ -49,62 +53,54 @@ def client(monkeypatch):
 class TestNasPageEndpoint:
     """Test the new cursor-based /nas/page endpoint."""
 
+    @pytest.fixture(autouse=True)
+    def _override_admin(self):
+        from app.api.deps import get_current_user
+        from app.main import app
+
+        app.dependency_overrides[get_current_user] = _admin_user_factory
+        yield
+        app.dependency_overrides.pop(get_current_user, None)
+
     def test_nas_page_requires_auth(self, client):
         """Unauthenticated request should return 401."""
         response = client.get("/api/v1/radius/nas/page")
         assert response.status_code == 401
 
-    def test_nas_page_response_schema(self, client):
+    # [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Move schema/limit checks onto the async_client fixture.
+    # REASON  : The sync client fixture reloads app.main per test while the
+    #           module-level engine singleton survives across event loops;
+    #           pooled connections from a closed loop raised
+    #           "Event loop is closed" intermittently. The old SSL-disable
+    #           workaround merely converted that into a consistent failure.
+    # IMPACT  : Legacy NAS page contract tests are now deterministic.
+    # REF     : NAS-TEST-SSL-PGBOUNCER-2026-08-21
+    @pytest.mark.asyncio
+    async def test_nas_page_response_schema(self, async_client):
         """Verify response has items + meta structure."""
-        from app.api.deps import get_current_user
-        from app.domains.identity.models.user_model import AdminRole, AdminUser
-        from app.main import app as _app
+        response = await async_client.get("/api/v1/radius/nas/page?limit=5")
+        assert response.status_code == 200
+        payload = response.json()
+        data = payload.get("data", payload)
+        assert "items" in data
+        assert "meta" in data
+        meta = data["meta"]
+        assert "next_cursor" in meta
+        assert "has_more" in meta
+        assert "total" in meta
+        assert "page_size" in meta
+        assert "snapshot_at" in meta
 
-        def _admin_user():
-            return AdminUser(
-                id=1, username="admin", email="admin@test.com",
-                admin_role=AdminRole.SUPER_ADMIN, is_active=True,
-            )
-
-        _app.dependency_overrides[get_current_user] = _admin_user
-        try:
-            response = client.get("/api/v1/radius/nas/page?limit=5")
-            assert response.status_code == 200
-            payload = response.json()
-            data = payload.get("data", payload)
-            assert "items" in data
-            assert "meta" in data
-            meta = data["meta"]
-            assert "next_cursor" in meta
-            assert "has_more" in meta
-            assert "total" in meta
-            assert "page_size" in meta
-            assert "snapshot_at" in meta
-        finally:
-            _app.dependency_overrides.pop(get_current_user, None)
-
-    def test_nas_page_respects_limit(self, client):
+    @pytest.mark.asyncio
+    async def test_nas_page_respects_limit(self, async_client):
         """Limit parameter should be respected."""
-        from app.api.deps import get_current_user
-        from app.domains.identity.models.user_model import AdminRole, AdminUser
-        from app.main import app as _app
-
-        def _admin_user():
-            return AdminUser(
-                id=1, username="admin", email="admin@test.com",
-                admin_role=AdminRole.SUPER_ADMIN, is_active=True,
-            )
-
-        _app.dependency_overrides[get_current_user] = _admin_user
-        try:
-            response = client.get("/api/v1/radius/nas/page?limit=2")
-            assert response.status_code == 200
-            payload = response.json()
-            data = payload.get("data", payload)
-            assert len(data["items"]) <= 2
-            assert data["meta"]["page_size"] == 2
-        finally:
-            _app.dependency_overrides.pop(get_current_user, None)
+        response = await async_client.get("/api/v1/radius/nas/page?limit=2")
+        assert response.status_code == 200
+        payload = response.json()
+        data = payload.get("data", payload)
+        assert len(data["items"]) <= 2
+        assert data["meta"]["page_size"] == 2
 
     def test_nas_page_limit_bounds(self, client):
         """Limit must be between 1 and 100."""
@@ -114,8 +110,11 @@ class TestNasPageEndpoint:
 
         def _admin_user():
             return AdminUser(
-                id=1, username="admin", email="admin@test.com",
-                admin_role=AdminRole.SUPER_ADMIN, is_active=True,
+                id=1,
+                username="admin",
+                email="admin@test.com",
+                admin_role=AdminRole.SUPER_ADMIN,
+                is_active=True,
             )
 
         _app.dependency_overrides[get_current_user] = _admin_user
@@ -129,3 +128,345 @@ class TestNasPageEndpoint:
             assert response.status_code == 422
         finally:
             _app.dependency_overrides.pop(get_current_user, None)
+
+
+# ==============================================================================
+# [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add keyset traversal contract tests for composite cursor correctness.
+# REASON  : /nas/page predicates every page on Nas.id > cursor while ordering can
+#           be any column/direction, so descending and non-ID sorts skip or
+#           duplicate rows at page boundaries. These tests encode the required
+#           contract ahead of the Phase 2 inventory read-service fix.
+# IMPACT  : NAS inventory pagination regression coverage.
+# REF     : NAS-PAGE-COMPOSITE-CURSOR-2026-08-21
+# ==============================================================================
+
+import secrets  # noqa: E402
+
+PAGE_URL = "/api/v1/radius/nas/page"
+
+
+def _admin_user_factory():
+    from app.domains.identity.models.user_model import AdminRole, AdminUser
+
+    return AdminUser(
+        id=1,
+        username="admin",
+        email="admin@test.com",
+        admin_role=AdminRole.SUPER_ADMIN,
+        is_active=True,
+    )
+
+
+async def _seed_nas_rows(
+    db_session,
+    count: int,
+    shortname: str,
+    *,
+    reverse_rank: bool = False,
+) -> list[int]:
+    """Seed NAS rows scoped by a unique shortname token prefix.
+
+    ``reverse_rank`` assigns shortnames in the opposite order of insertion IDs so
+    that sorting by shortname cannot accidentally align with the ID-based cursor
+    predicate; this exposes keyset skips deterministically.
+    """
+    from app.domains.radius.models import Nas
+
+    base = secrets.randbelow(200) + 20
+    added: list[Nas] = []
+    for i in range(count):
+        rank = (count - 1 - i) if reverse_rank else i
+        nas = Nas(
+            nasname=f"192.0.2.{base}.{i + 1}",
+            shortname=f"{shortname}{rank:02d}",
+            secret="Secret123A1",
+        )
+        db_session.add(nas)
+        added.append(nas)
+    await db_session.commit()
+    return [int(n.id) for n in added]
+
+
+async def _traverse_page(client, token: str, sort: str, direction: str, limit: int = 2):
+    """Walk every page of the scoped inventory and collect ids plus page metas."""
+    seen_ids: list[int] = []
+    metas: list[dict] = []
+    cursor = None
+    for _ in range(25):
+        params: dict[str, object] = {
+            "query": token,
+            "sort": sort,
+            "direction": direction,
+            "limit": limit,
+        }
+        if cursor is not None:
+            params["cursor"] = str(cursor)
+        response = await client.get(PAGE_URL, params=params)
+        assert response.status_code == 200, response.text
+        data = response.json().get("data", response.json())
+        items = data["items"]
+        meta = data["meta"]
+        seen_ids.extend(int(item["id"]) for item in items)
+        metas.append(meta)
+        if not meta["has_more"]:
+            break
+        assert meta["next_cursor"] is not None
+        cursor = meta["next_cursor"]
+    else:
+        msg = "Pagination did not terminate within the safety bound"
+        raise AssertionError(msg)
+    return seen_ids, metas
+
+
+class TestNasPageKeysetContract:
+    """Full-inventory traversal contracts for /nas/page keyset pagination."""
+
+    @pytest.fixture(autouse=True)
+    def _override_admin(self):
+        from app.api.deps import get_current_user
+        from app.main import app
+
+        app.dependency_overrides[get_current_user] = _admin_user_factory
+        yield
+        app.dependency_overrides.pop(get_current_user, None)
+
+    @pytest.mark.asyncio
+    async def test_desc_id_traversal_covers_all_once(
+        self,
+        async_client,
+        db_session,
+    ):
+        """Descending ID navigation must visit every row exactly once in order."""
+        token = f"p1desc{secrets.token_hex(4)}"
+        seeded = await _seed_nas_rows(db_session, 6, token)
+
+        seen, _metas = await _traverse_page(async_client, token, "id", "desc")
+
+        assert len(seen) == len(set(seen)), f"duplicate rows visited: {seen}"
+        assert seen == sorted(seeded, reverse=True)
+
+    @pytest.mark.asyncio
+    async def test_asc_shortname_ties_visit_every_row_once(
+        self,
+        async_client,
+        db_session,
+    ):
+        """Non-ID ascending sorts must not skip rows across page boundaries.
+
+        Shortname ranks are intentionally inverted against insertion IDs so the
+        ID-based cursor predicate cannot accidentally align with sort order.
+        """
+        token = f"p1tie{secrets.token_hex(4)}"
+        seeded = await _seed_nas_rows(db_session, 6, token, reverse_rank=True)
+
+        seen, _metas = await _traverse_page(async_client, token, "shortname", "asc")
+
+        assert sorted(seen) == sorted(seeded), (
+            f"traversal lost rows: expected {sorted(seeded)}, got {sorted(seen)}"
+        )
+        assert len(seen) == len(set(seen)), f"duplicate rows visited: {seen}"
+
+    @pytest.mark.asyncio
+    async def test_desc_shortname_traversal_covers_all_once(
+        self,
+        async_client,
+        db_session,
+    ):
+        """Descending non-ID sorts must still cover the full inventory."""
+        token = f"p1dsrt{secrets.token_hex(4)}"
+        seeded = await _seed_nas_rows(db_session, 6, token)
+
+        seen, _metas = await _traverse_page(async_client, token, "shortname", "desc")
+
+        assert sorted(seen) == sorted(seeded), (
+            f"traversal lost rows: expected {sorted(seeded)}, got {sorted(seen)}"
+        )
+        assert len(seen) == len(set(seen)), f"duplicate rows visited: {seen}"
+
+    @pytest.mark.asyncio
+    async def test_meta_totals_and_termination(self, async_client, db_session):
+        """First-page totals reflect the filtered inventory and traversal terminates."""
+        token = f"p1meta{secrets.token_hex(4)}"
+        await _seed_nas_rows(db_session, 5, token)
+
+        first = await async_client.get(PAGE_URL, params={"query": token, "limit": 3})
+        assert first.status_code == 200, first.text
+        first_data = first.json().get("data", first.json())
+        assert first_data["meta"]["total"] == 5
+        assert first_data["meta"]["page_size"] == 3
+        assert first_data["meta"]["has_more"] is True
+
+        seen, metas = await _traverse_page(async_client, token, "id", "asc", limit=3)
+
+        assert sorted(seen) == sorted(await _scoped_ids(db_session, token))
+        assert metas[-1]["has_more"] is False
+
+    @pytest.mark.asyncio
+    async def test_unsupported_sort_is_rejected(self, async_client, db_session):
+        """Sort fields outside the allowlist must fail with a typed 422."""
+        response = await async_client.get(
+            PAGE_URL,
+            params={"sort": "traffic_in_bps", "direction": "asc"},
+        )
+        assert response.status_code == 422
+
+    @pytest.mark.asyncio
+    async def test_malformed_cursor_is_rejected(self, async_client, db_session):
+        """Non-ID sorts require well-formed composite cursors."""
+        token = f"p1bad{secrets.token_hex(4)}"
+        await _seed_nas_rows(db_session, 2, token)
+
+        response = await async_client.get(
+            PAGE_URL,
+            params={
+                "query": token,
+                "sort": "shortname",
+                "direction": "asc",
+                "cursor": "!!!not-a-cursor!!!",
+            },
+        )
+        assert response.status_code == 422
+
+        legacy_on_id = await async_client.get(
+            PAGE_URL,
+            params={"sort": "id", "direction": "desc", "cursor": "not-an-int"},
+        )
+        assert legacy_on_id.status_code == 422
+
+
+async def _scoped_ids(db_session, token: str) -> list[int]:
+    from app.domains.radius.models import Nas
+    from sqlmodel import select
+
+    result = await db_session.execute(
+        select(Nas.id).where(Nas.shortname.like(f"{token}%")),
+    )
+    return [int(row[0]) for row in result.all()]
+
+
+# ==============================================================================
+# [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Contract tests for server-side inventory filters on /nas/page.
+# REASON  : Filters must constrain the keyset query itself so results and
+#           totals cover the whole inventory, not only the loaded page.
+# IMPACT  : NAS inventory filter contract and pagination consumers.
+# REF     : NAS-PAGE-SERVER-FILTERS-2026-08-21
+# ==============================================================================
+
+
+class TestNasPageServerFilters:
+    @pytest.fixture(autouse=True)
+    def _override_admin(self):
+        from app.api.deps import get_current_user
+        from app.main import app
+
+        app.dependency_overrides[get_current_user] = _admin_user_factory
+        yield
+        app.dependency_overrides.pop(get_current_user, None)
+
+    @staticmethod
+    async def _seed_varied(db_session) -> tuple[str, dict[str, int]]:
+        from app.domains.radius.models import Nas
+
+        token = f"p4f{secrets.token_hex(4)}"
+        base = secrets.randbelow(200) + 20
+        spec = [
+            ("a", True, True, ["icmp", "snmp"], "core_nas"),
+            ("b", True, False, ["icmp", "radius", "dns"], "access_point"),
+            ("c", False, True, ["icmp"], "switch"),
+            ("d", False, False, [], None),
+        ]
+        created: dict[str, Nas] = {}
+        for suffix, enabled, monitored, caps, role in spec:
+            extra: dict = {"capabilities": caps}
+            if role:
+                extra["device_role"] = role
+            nas = Nas(
+                nasname=f"192.0.2.{base}.{len(created) + 1}",
+                shortname=f"{token}{suffix}",
+                secret="Secret123A1",
+                is_enabled=enabled,
+                is_monitored=monitored,
+                extra_data=extra,
+            )
+            db_session.add(nas)
+            created[suffix] = nas
+        await db_session.commit()
+        return token, {k: int(v.id) for k, v in created.items()}
+
+    @staticmethod
+    async def _filtered_ids(client, **params) -> list[int]:
+        seen: list[int] = []
+        cursor = None
+        for _ in range(20):
+            query = {"limit": 1, "sort": "id", "direction": "asc", **params}
+            if cursor is not None:
+                query["cursor"] = str(cursor)
+            response = await client.get(PAGE_URL, params=query)
+            assert response.status_code == 200, response.text
+            data = response.json().get("data", response.json())
+            seen.extend(int(item["id"]) for item in data["items"])
+            if not data["meta"]["has_more"]:
+                break
+            cursor = data["meta"]["next_cursor"]
+        return seen
+
+    @pytest.mark.asyncio
+    async def test_is_enabled_filter(self, async_client, db_session):
+        token, ids = await self._seed_varied(db_session)
+        qs = {"query": token}
+        assert set(await self._filtered_ids(async_client, is_enabled=True, **qs)) == {
+            ids["a"],
+            ids["b"],
+        }
+        assert set(await self._filtered_ids(async_client, is_enabled=False, **qs)) == {
+            ids["c"],
+            ids["d"],
+        }
+
+    @pytest.mark.asyncio
+    async def test_is_monitored_filter(self, async_client, db_session):
+        token, ids = await self._seed_varied(db_session)
+        got = await self._filtered_ids(
+            async_client,
+            is_monitored=True,
+            query=token,
+        )
+        assert set(got) == {ids["a"], ids["c"]}
+
+    @pytest.mark.asyncio
+    async def test_capability_filter(self, async_client, db_session):
+        token, ids = await self._seed_varied(db_session)
+        assert set(
+            await self._filtered_ids(async_client, capability="snmp", query=token),
+        ) == {ids["a"]}
+        assert set(
+            await self._filtered_ids(async_client, capability="radius", query=token),
+        ) == {ids["b"]}
+
+    @pytest.mark.asyncio
+    async def test_device_role_filter(self, async_client, db_session):
+        token, ids = await self._seed_varied(db_session)
+        got = await self._filtered_ids(
+            async_client,
+            device_role="access_point",
+            query=token,
+        )
+        assert set(got) == {ids["b"]}
+
+    @pytest.mark.asyncio
+    async def test_combined_filters_with_cursor_traversal(
+        self,
+        async_client,
+        db_session,
+    ):
+        """Filters compose with the composite keyset cursor."""
+        token, ids = await self._seed_varied(db_session)
+        got = await self._filtered_ids(
+            async_client,
+            is_enabled=False,
+            capability="icmp",
+            query=token,
+        )
+        assert set(got) == {ids["c"]}

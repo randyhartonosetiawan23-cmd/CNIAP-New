@@ -17,7 +17,8 @@ def mock_radius_deps_errors():
 
     # Configure AsyncMocks for Async Methods
     m_nas.get = AsyncMock(return_value=None)
-    m_nas.get_by_ip = AsyncMock(return_value=None)
+    # [2026-08-21] Endpoint resolves NAS via get_by_any_ip (primary + aliases).
+    m_nas.get_by_any_ip = AsyncMock(return_value=None)
     m_nas.create = AsyncMock(side_effect=Exception("Generic Error"))
     m_nas.update = AsyncMock(return_value=None)
     m_nas.remove = AsyncMock(return_value=None)
@@ -107,9 +108,9 @@ async def test_disconnect_session_gateway_502(
     auth_async_client,
     mock_radius_deps_errors,
 ):
-    # NAS found
+    # NAS found (primary IP or alias)
     mock_nas = SimpleNamespace(secret="s")
-    mock_radius_deps_errors["nas"].get_by_ip.return_value = mock_nas
+    mock_radius_deps_errors["nas"].get_by_any_ip = AsyncMock(return_value=mock_nas)
 
     # But COA fails (return False)
     mock_radius_deps_errors["coa"].send_disconnect_request.return_value = False

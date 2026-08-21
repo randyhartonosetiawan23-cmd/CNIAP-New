@@ -45,6 +45,8 @@ from app.domains.radius.schemas.nas import (
     NasInventoryMeta,
     NasInventoryPage,
     NasRead,
+    NasTelemetryChannel,
+    NasTelemetryChannels,
     NasUpdate,
 )
 
@@ -444,24 +446,67 @@ async def read_nas_list(
 )
 async def read_nas_page(
     session: deps.SessionDep,
-    cursor: int | None = Query(None, description="NAS ID to start after (keyset cursor)"),
-    limit: int = Query(50, ge=1, le=100, description="Page size (1-100)"),
-    query: str | None = Query(None, description="Search by name or IP"),
-    sort: str = Query("id", description="Sort field: id, nasname, shortname"),
-    direction: str = Query("asc", description="Sort direction: asc or desc"),
+    cursor: Annotated[
+        str | None,
+        Query(
+            description="Opaque keyset cursor from meta.next_cursor (legacy int id accepted for id-sort)",
+        ),
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=100, description="Page size (1-100)")] = 50,
+    query: Annotated[str | None, Query(description="Search by name or IP")] = None,
+    sort: Annotated[
+        str,
+        Query(description="Sort field: id, nasname, shortname, vendor"),
+    ] = "id",
+    direction: Annotated[
+        str,
+        Query(pattern="^(asc|desc)$", description="Sort direction: asc or desc"),
+    ] = "asc",
+    site_id: Annotated[int | None, Query(description="Filter by site id")] = None,
+    rack_id: Annotated[int | None, Query(description="Filter by rack id")] = None,
+    is_enabled: Annotated[
+        bool | None,
+        Query(description="Filter by RADIUS client activation flag"),
+    ] = None,
+    is_monitored: Annotated[
+        bool | None,
+        Query(description="Filter by monitoring posture flag"),
+    ] = None,
+    capability: Annotated[
+        str | None,
+        Query(
+            pattern="^(icmp|snmp|flow|dns|radius)$",
+            description="Require telemetry capability in extra_data.capabilities",
+        ),
+    ] = None,
+    device_role: Annotated[
+        str | None,
+        Query(
+            pattern="^(core_nas|access_point|switch)$",
+            description="Filter by extra_data.device_role",
+        ),
+    ] = None,
 ) -> NasInventoryPage:
     """Cursor-based NAS inventory endpoint.
 
-    Uses keyset pagination (id > cursor) for efficient traversal of large datasets.
-    Replaces the legacy /nas endpoint which loads all NAS into memory.
+    Uses composite keyset pagination (sort_key, id) for efficient traversal of
+    large datasets in any supported sort/direction. Replaces the legacy /nas
+    endpoint which loads all NAS into memory.
 
     Performance:
     - O(log n) per page regardless of total NAS count
     - No OFFSET scan — uses index seek via keyset
     - Bounded query: max 100 items per page
+
+    Cursor contract:
+    - Sorting by ``id`` keeps the legacy integer cursor for backward compatibility.
+    - Any other sort emits an opaque base64url token encoding (key_value, id);
+      clients must return it verbatim. Malformed cursors yield 422.
     """
-    from datetime import UTC, datetime
-    from sqlalchemy import and_, or_
+    import base64
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import and_, func, or_, text
 
     from app.domains.observability.models.monitoring_model import DeviceStatus
     from app.domains.radius.models import Nas
@@ -472,13 +517,118 @@ async def read_nas_page(
     # Build base query: non-deleted NAS
     base_filter = [Nas.is_deleted.is_(False)]
 
-    # Cursor: keyset pagination
-    if cursor is not None:
-        base_filter.append(Nas.id > cursor)
+    # [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Add server-side inventory filters applied in SQL before keyset LIMIT.
+    # REASON  : The client filtered only the loaded page, so results and KPIs
+    #           missed the rest of the inventory; filters must constrain the
+    #           keyset query itself to stay correct with pagination.
+    # IMPACT  : /nas/page contract (additive query params) and inventory consumers.
+    # REF     : NAS-PAGE-SERVER-FILTERS-2026-08-21
+    if site_id is not None:
+        base_filter.append(Nas.site_id == site_id)
+    if rack_id is not None:
+        base_filter.append(Nas.rack_id == rack_id)
+    if is_enabled is not None:
+        base_filter.append(Nas.is_enabled.is_(is_enabled))
+    if is_monitored is not None:
+        base_filter.append(Nas.is_monitored.is_(is_monitored))
+    if capability is not None:
+        base_filter.append(
+            Nas.extra_data["capabilities"].astext.like(f'%"{capability}"%'),
+        )
+    if device_role is not None:
+        base_filter.append(
+            Nas.extra_data["device_role"].astext == device_role,
+        )
+
+    # ============================================================
+    # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Replace the ID-only keyset predicate with a composite
+    #               (sort_key, id) cursor and validate sort/direction inputs.
+    # REASON      : The endpoint ordered by any column but paginated with
+    #               Nas.id > cursor, so descending and non-ID sorts skipped or
+    #               duplicated rows at page boundaries (proven by regression
+    #               tests in tests/domains/radius/routers/test_nas_page.py).
+    # RISK        : Cursor wire format changes for non-ID sorts (opaque token);
+    #               id-sort keeps the legacy integer cursor, which is the only
+    #               path the active frontend uses today.
+    # MITIGATION  : Additive opaque tokens; legacy int cursors still accepted
+    #               for id-sort; malformed cursors return typed 422; rollback =
+    #               revert this hunk (no schema/data impact).
+    # TESTING     : Keyset traversal contract suite (asc/desc, ties, meta),
+    #               plus existing limit/auth/bounds tests.
+    # APPROVAL    : Pending backend review.
+    # REF         : NAS-PAGE-COMPOSITE-CURSOR-2026-08-21
+    # ============================================================
+    sortable_columns = {
+        "id": Nas.id,
+        "nasname": Nas.nasname,
+        "shortname": Nas.shortname,
+        "vendor": Nas.vendor,
+    }
+    if sort not in sortable_columns:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported sort field: {sort}. Supported: {sorted(sortable_columns)}",
+        )
+    descending = direction == "desc"
+
+    sort_field = sort
+    raw_sort_column = sortable_columns[sort_field]
+    # Nullable text columns need a coalesced key so NULL rows cannot be
+    # silently skipped by keyset comparisons (NULL > x is never true).
+    uses_coalesce = sort_field in {"shortname", "vendor"}
+    key_col = func.coalesce(raw_sort_column, "") if uses_coalesce else raw_sort_column
+
+    def _encode_cursor(key_value: object, last_id: int) -> int | str:
+        """Emit the legacy int cursor for id-sort, opaque token otherwise."""
+        if sort_field == "id":
+            return int(last_id)
+        raw = f"{key_value}\t{int(last_id)}".encode()
+        return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+    def _decode_cursor(raw_cursor: str) -> tuple[object, int]:
+        """Parse a cursor into (key_value, last_id); id-sort yields (id, id)."""
+        if sort_field == "id":
+            try:
+                last_id = int(raw_cursor)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Invalid pagination cursor",
+                ) from exc
+            return last_id, last_id
+        padded = raw_cursor + "=" * (-len(raw_cursor) % 4)
+        try:
+            decoded = base64.urlsafe_b64decode(padded.encode()).decode()
+            key_value, _, id_part = decoded.rpartition("\t")
+            return key_value, int(id_part)
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid pagination cursor",
+            ) from exc
+
+    # Composite keyset predicate: (key, id) strictly after the last emitted row.
+    if cursor:
+        cursor_key, cursor_id = _decode_cursor(cursor)
+        if descending:
+            page_predicate = or_(
+                key_col < cursor_key,
+                and_(key_col == cursor_key, Nas.id < cursor_id),
+            )
+        else:
+            page_predicate = or_(
+                key_col > cursor_key,
+                and_(key_col == cursor_key, Nas.id > cursor_id),
+            )
+        base_filter.append(page_predicate)
 
     # Search filter
-    if query:
-        search = f"%{query}%"
+    if isinstance(query, str) and query.strip():
+        search = f"%{query.strip()}%"
         base_filter.append(
             or_(
                 Nas.nasname.ilike(search),
@@ -486,21 +636,20 @@ async def read_nas_page(
             )
         )
 
-    # Sort
-    sort_column = getattr(Nas, sort, Nas.id)
-    if direction == "desc":
-        from sqlalchemy import desc
-        order = desc(sort_column)
-    else:
-        order = sort_column
+    # Deterministic ordering: (sort_key dir, id dir)
+    order_cols = [
+        key_col.desc() if descending else key_col.asc(),
+        Nas.id.desc() if descending else Nas.id.asc(),
+    ]
 
-    # Count total (only when cursor is None — first page)
+    # Count total (only on the first page — when no cursor was supplied)
     total = 0
-    if cursor is None:
-        from sqlalchemy import func
+    if not cursor:
         stmt_count = select(func.count(Nas.id)).where(and_(*base_filter))
         result_count = await session.execute(stmt_count)
         total = result_count.scalar_one()
+
+    limit_val = limit if isinstance(limit, int) else 50
 
     # Fetch page + 1 to detect has_more
     stmt = (
@@ -529,52 +678,200 @@ async def read_nas_page(
         .outerjoin(Site, Nas.site_id == Site.id)
         .outerjoin(Rack, Nas.rack_id == Rack.id)
         .where(and_(*base_filter))
-        .order_by(order)
-        .limit(limit + 1)  # Fetch one extra to detect has_more
+        .order_by(*order_cols)
+        .limit(limit_val + 1)  # Fetch one extra to detect has_more
     )
 
     result = await session.execute(stmt)
     rows = result.all()
 
-    has_more = len(rows) > limit
-    items = rows[:limit]  # Trim to requested page size
+    has_more = len(rows) > limit_val
+    items = rows[:limit_val]  # Trim to requested page size
 
-    # [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
-    # CHANGE  : Apply joined telemetry fields to the response model instead of the ORM entity.
-    # REASON  : SQLModel Nas rejects response-only telemetry attributes such as is_online and site_name.
-    # IMPACT  : /radius/nas/page response serialization and cursor-based NAS inventory consumers.
-    # REF     : NAS-CURSOR-INVENTORY-2026-08-20
-    # Build NasRead list
+    # [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Overlay Redis DB0 live telemetry states (traffic, interfaces, cpu, ping, telemetry_channels) in /nas/page keyset pagination.
+    # REASON  : /nas/page previously bypassed Redis channel loader and returned static/stale PostgreSQL device_status rows, freezing traffic metrics and omitting interface arrays in frontend.
+    # IMPACT  : /radius/nas/page response freshness, live traffic throughput, WAN interface aggregation, and real-time dashboard accuracy.
+    # REF     : NAS-PAGE-REDIS-LIVE-OVERLAY-2026-08-21
+    dns_seen: dict[str, bool] = {}
+    flow_seen: dict[int, bool] = {}
+    nas_ids_list = [int(row[0].id) for row in items if row[0].id is not None]
+    state_by_id: dict[int, dict[str, Any]] = {}
+
+    if nas_ids_list:
+        try:
+            state_by_id = await nas_service._load_snmp_states(nas_ids_list)
+        except Exception:
+            state_by_id = {}
+
+    try:
+        dns_cutoff = datetime.now(UTC) - timedelta(hours=2)
+        flow_cutoff = datetime.now(UTC) - timedelta(minutes=15)
+        nas_names_list = [row[0].nasname for row in items]
+        if nas_names_list:
+            dns_result = await session.execute(
+                text("""
+                SELECT DISTINCT nas_ip
+                FROM traffic_dns_logs
+                WHERE nas_ip = ANY(:nas_names)
+                  AND timestamp >= :cutoff
+                """),
+                {"nas_names": nas_names_list, "cutoff": dns_cutoff},
+            )
+            dns_seen = {str(row[0]): True for row in dns_result.all()}
+        if nas_ids_list:
+            flow_result = await session.execute(
+                text("""
+                SELECT DISTINCT device_id
+                FROM flow_stats_1min
+                WHERE device_id = ANY(:nas_ids)
+                  AND time >= :cutoff
+                """),
+                {"nas_ids": nas_ids_list, "cutoff": flow_cutoff},
+            )
+            flow_seen = {int(row[0]): True for row in flow_result.all()}
+    except Exception:
+        pass  # Telemetry probe failure is non-fatal; channels default to inactive
+
+    # Build NasRead list with Redis live telemetry overlay
     nas_list = []
     for row in items:
         nas_obj = row[0]
         nas_read = NasRead.model_validate(nas_obj)
+        nas_id = int(nas_obj.id)
+        tel = state_by_id.get(nas_id, {})
+
+        # Latency resolution (prefer live ICMP latency from Redis)
+        latency_val = tel.get("icmp_latency_ms")
+        if latency_val is None:
+            latency_val = tel.get("latency_ms", row[12])
+        if latency_val is not None:
+            try:
+                latency_val = float(latency_val)
+            except (ValueError, TypeError):
+                latency_val = row[12]
+
+        has_ping = latency_val is not None and latency_val > 0
+        is_online_val = bool(tel.get("is_online", row[1]) or has_ping)
+        is_snmp_val = bool(
+            tel.get("is_snmp_active", row[2] if row[2] is not None else False)
+        )
+        is_rad_val = bool(
+            tel.get("is_radius_active", row[3] if row[3] is not None else False)
+        )
+        last_radius_seen_val = tel.get("radius_last_seen", row[4])
+        last_seen_val = tel.get("last_seen", row[15])
+
+        # Traffic resolution (live Redis flow/SNMP)
+        traffic_in = tel.get("traffic_in_bps")
+        if traffic_in is None:
+            traffic_in = row[10] or 0
+        else:
+            try:
+                traffic_in = int(traffic_in)
+            except (ValueError, TypeError):
+                traffic_in = row[10] or 0
+
+        traffic_out = tel.get("traffic_out_bps")
+        if traffic_out is None:
+            traffic_out = row[11] or 0
+        else:
+            try:
+                traffic_out = int(traffic_out)
+            except (ValueError, TypeError):
+                traffic_out = row[11] or 0
+
+        cpu_percent = tel.get("cpu_percent", row[5])
+        cpu_temp = tel.get("cpu_temperature", row[6])
+        mem_percent = tel.get("memory_percent", row[7])
+        uptime_sec = tel.get("uptime_seconds", row[8])
+        active_sess = tel.get("active_sessions", row[9] or 0)
+        interfaces_list = tel.get("interfaces", [])
+
+        # Channel states
+        icmp_reason = tel.get("icmp_error_reason") or (
+            "ping_ok" if is_online_val else "no_icmp_response"
+        )
+        snmp_reason = tel.get("reason") or (
+            "snmp_ok" if is_snmp_val else "no_snmp_sample"
+        )
+        rad_reason = "radius_active" if is_rad_val else "no_radius_sample"
+        flow_active = bool(traffic_in > 0 or traffic_out > 0 or flow_seen.get(nas_id))
+        dns_active = bool(dns_seen.get(nas_obj.nasname))
+
         telemetry_fields = {
-            "is_online": row[1] or False,
-            "is_snmp_active": row[2] or False,
-            "is_radius_active": row[3] or False,
-            "last_radius_seen": row[4],
-            "cpu_percent": row[5],
-            "cpu_temperature": row[6],
-            "memory_percent": row[7],
-            "uptime_seconds": row[8],
-            "active_sessions": row[9],
-            "traffic_in_bps": row[10],
-            "traffic_out_bps": row[11],
-            "latency_ms": row[12],
+            "is_online": is_online_val,
+            "is_snmp_active": is_snmp_val,
+            "is_radius_active": is_rad_val,
+            "last_radius_seen": last_radius_seen_val,
+            "cpu_percent": cpu_percent,
+            "cpu_temperature": cpu_temp,
+            "memory_percent": mem_percent,
+            "uptime_seconds": uptime_sec,
+            "active_sessions": active_sess,
+            "traffic_in_bps": traffic_in,
+            "traffic_out_bps": traffic_out,
+            "latency_ms": latency_val,
             "packet_loss": row[13],
             "availability_pct": row[14],
-            "last_seen": row[15],
-            "mac_address": row[16],
+            "last_seen": last_seen_val,
+            "mac_address": tel.get("mac_address", row[16]),
             "site_name": row[17],
             "rack_name": row[18],
+            "interfaces": interfaces_list,
+            "telemetry_channels": NasTelemetryChannels(
+                icmp=NasTelemetryChannel(
+                    source="rust_icmp",
+                    state="healthy" if is_online_val else "unknown",
+                    last_seen=tel.get("icmp_last_seen", last_seen_val),
+                    reason=icmp_reason,
+                ),
+                snmp=NasTelemetryChannel(
+                    source="rust_snmp",
+                    state="healthy" if is_snmp_val else "inactive",
+                    last_seen=tel.get("last_seen") if is_snmp_val else None,
+                    reason=snmp_reason,
+                ),
+                radius=NasTelemetryChannel(
+                    source="freeradius",
+                    state="healthy" if is_rad_val else "inactive",
+                    last_seen=last_radius_seen_val,
+                    reason=rad_reason,
+                ),
+                flow=NasTelemetryChannel(
+                    source="rust_flow_aggregate",
+                    state="healthy" if flow_active else "inactive",
+                    reason="flow_active" if flow_active else "no_flow_sample",
+                ),
+                dns=NasTelemetryChannel(
+                    source="rust_dns_syslog",
+                    state="healthy" if dns_active else "inactive",
+                    reason="dns_active" if dns_active else "no_dns_sample",
+                ),
+            ),
         }
+
+        if not nas_obj.is_enabled and not nas_obj.is_monitored:
+            telemetry_fields["is_online"] = False
+            telemetry_fields["is_snmp_active"] = False
+            telemetry_fields["is_radius_active"] = False
+            telemetry_fields["traffic_in_bps"] = None
+            telemetry_fields["traffic_out_bps"] = None
+            telemetry_fields["active_sessions"] = None
+            telemetry_fields["interfaces"] = []
+
         for key, val in telemetry_fields.items():
             setattr(nas_read, key, val)
         nas_list.append(nas_read)
 
-    # Next cursor
-    next_cursor = nas_list[-1].id if nas_list and has_more else None
+    # Next cursor — composite (key_value, id) token; legacy int for id-sort.
+    next_cursor = None
+    if has_more and items:
+        last_nas = items[-1][0]
+        last_key = getattr(last_nas, sort_field, None)
+        if uses_coalesce and last_key is None:
+            last_key = ""
+        next_cursor = _encode_cursor(last_key, int(last_nas.id))
 
     return NasInventoryPage(
         items=nas_list,
@@ -582,7 +879,7 @@ async def read_nas_page(
             next_cursor=next_cursor,
             has_more=has_more,
             total=total,
-            page_size=limit,
+            page_size=limit_val,
             snapshot_at=now,
         ),
     )

@@ -31,7 +31,8 @@ def mock_radius_deps():
     m_nas.get_multi = AsyncMock(return_value=[])
     m_nas.get_multi_with_total = AsyncMock(return_value=([], 0))
     m_nas.get = AsyncMock(return_value=None)
-    m_nas.get_by_ip = AsyncMock(return_value=None)  # Added
+    # [2026-08-21] Endpoint resolves NAS via get_by_any_ip (primary + aliases).
+    m_nas.get_by_any_ip = AsyncMock(return_value=None)
     m_nas.create = AsyncMock()
     m_nas.update = AsyncMock()
     m_nas.remove = AsyncMock()
@@ -249,9 +250,9 @@ async def test_disconnect_session(auth_async_client, mock_radius_deps):
     # Mock return value for sync method
     mock_radius_deps["coa"].send_disconnect_request.return_value = True
 
-    # Mock get_by_ip for resolving secret
+    # Mock get_by_any_ip for resolving secret (primary IP or alias)
     mock_nas = SimpleNamespace(secret="secret123")
-    mock_radius_deps["nas"].get_by_ip.return_value = mock_nas
+    mock_radius_deps["nas"].get_by_any_ip = AsyncMock(return_value=mock_nas)
 
     resp = await auth_async_client.post(
         "/api/v1/radius/sessions/disconnect",  # Try probable path
@@ -400,9 +401,9 @@ async def test_delete_nas(auth_async_client, mock_radius_deps):
 
 @pytest.mark.asyncio
 async def test_change_bandwidth(auth_async_client, mock_radius_deps):
-    # Mock nas lookup for secret
+    # Mock nas lookup for secret (primary IP or alias)
     mock_nas = SimpleNamespace(secret="secret")
-    mock_radius_deps["nas"].get_by_ip.return_value = mock_nas
+    mock_radius_deps["nas"].get_by_any_ip = AsyncMock(return_value=mock_nas)
 
     resp = await auth_async_client.post(
         "/api/v1/radius/sessions/bandwidth",
