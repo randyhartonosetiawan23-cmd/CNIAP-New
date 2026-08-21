@@ -90,7 +90,7 @@ Rules:
 | Backend | Rust Engine | `X-API-Key` | `GET /health`, `GET /api/v1/collectors/status`, `GET /api/v1/cache/stats`, `GET /api/v1/flows`, `GET /api/v1/predictions`, `GET /api/v1/anomalies/recent`, `POST /api/v1/snmp/nas/{nas_id}/interfaces/discover` | Access is mediated by the backend proxy layer, not the browser. `GET /api/v1/predictions` prefers the internal `flow_stats_hourly` aggregate for full hourly buckets and uses raw `flow_stats_5min` only for the leading partial bucket so the 24h result stays exact; it still falls back to `flow_stats_5min` during bootstrap if the aggregate is absent. Rust SNMP interface polling also uses a bounded in-memory cache for `nas_interface_monitoring` rows, so DEV rollout additions are observed automatically without a service restart once the cache TTL expires. NAS port stats are served from Redis live hashes first (`cniap:nas:{nas_id}:interfaces`) and fall back to TimescaleDB only when a live sample is missing. |
 | Backend | Go Engine | `X-API-Key` | `GET /health` and infrastructure checks | Current synchronous use is operational visibility, not the primary command plane. |
 | FreeRADIUS | Rust Engine | Internal network boundary | `POST /api/v1/radius/accounting` | Accepts raw JSON bytes because `rlm_rest` does not reliably send a strict content type. |
-| FreeRADIUS | Backend | `token=<RADIUS_SECRET>` | `GET /api/v1/radius/nas-lookup` | Returns the NAS shared secret as plain text for internal NAS lookup only. |
+| FreeRADIUS | Backend | `X-RADIUS-Lookup-Token: <RADIUS_SECRET>` header (canonical). Legacy `?token=<RADIUS_SECRET>` query is DEPRECATED but still accepted during the migration window; deprecated usage increments `radius_nas_lookup_deprecated_query_token_total`. | `GET /api/v1/radius/nas-lookup` | Returns the NAS shared secret as plain text for internal NAS lookup only. Migrate callers to the header and stop logging the credential in URLs. |
 | FreeRADIUS | Backend | Internal trusted call | `POST /api/v1/radius/admin-accounting` | Inserts or updates admin-device accounting into `radacct`. |
 | Backend | Zabbix | Zabbix credentials or token | JSON-RPC over HTTP(S) | Observer path only. |
 
@@ -351,3 +351,41 @@ These are deliberate warnings, not implementation instructions:
 - For control actions, assume `Backend -> RabbitMQ -> Go`.
 - For telemetry ingestion and NAS drilldown state, assume `Device/FreeRADIUS -> Rust`, then `Rust -> RabbitMQ/NATS/DB`, then `Backend -> Frontend`.
 - When code comments conflict with runtime wiring, trust the runtime wiring first.
+
+## NAS Inventory Contracts (2026-08-21)
+
+### `/api/v1/radius/nas/page` — composite keyset + server-side filters
+
+- Ordering is `(sort_key <asc|desc>, id <asc|desc>)` with an allowlisted sort
+  (`id`, `nasname`, `shortname`, `vendor`); other values return 422.
+- Cursors are opaque: legacy integer NAS id when sorting by `id`; a
+  base64url token encoding `(key_value, id)` for any other sort. Clients must
+  return `meta.next_cursor` verbatim; malformed cursors return 422.
+- Server-side filters applied before LIMIT: `site_id`, `rack_id`,
+  `is_enabled`, `is_monitored`, `capability`
+  (`extra_data.capabilities`), `device_role` (`extra_data.device_role`).
+- Status-bucket filtering remains client-side until status is materialized.
+
+### Realtime ordering (defense-in-depth at both ends)
+
+- Backend fan-out (`nats_telemetry_consumer`) and the frontend NAS page both
+  keep per-`(nas_id, channel)` monotonic watermarks with a 2-second skew
+  tolerance. Events older than the watermark are dropped without lowering it;
+  unusable timestamps fail open.
+- Metric: dropped backend events log `nats_telemetry.stale_event_dropped`.
+
+### Bulk import semantics
+
+- Manifest caps: 2 MB and 1000 rows per file (checked before parsing).
+- Default `atomic=true`: any row-level validation failure rejects the whole
+  batch (`created=0`). `atomic=false` keeps the legacy best-effort behavior.
+- Execution still commits per row via `CRUDBase.create`; single-transaction
+  batches require a future CRUDBase refactor.
+
+### FreeRADIUS → Backend lookup auth migration
+
+1. Callers migrate from `?token=` to the `X-RADIUS-Lookup-Token` header.
+2. Both are accepted during the window; deprecated usage increments
+   `radius_nas_lookup_deprecated_query_token_total`.
+3. Query-token support is removed in a follow-up release after caller
+   migration is verified in staging.
