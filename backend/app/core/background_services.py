@@ -118,6 +118,21 @@ class BackgroundServiceManager:
                     error=str(e),
                 )
 
+            # 7b. Start ADR-0004 Fase 3 shadow accounting projection consumer
+            #     (queue py.radius.accounting.v2 -> radius:v2:* namespace).
+            try:
+                from app.domains.radius.services.accounting_projection_consumer import (
+                    accounting_projection_consumer,
+                )
+
+                await accounting_projection_consumer.start()
+                logger.info("background_services.accounting_projection.started")
+            except Exception as e:
+                logger.exception(
+                    "background_services.accounting_projection.failed",
+                    error=str(e),
+                )
+
             # 8. Start NATS Telemetry Consumer (telemetry.nas.>)
             try:
                 from app.domains.observability.services.nats_telemetry_consumer import (
@@ -220,6 +235,20 @@ class BackgroundServiceManager:
                         "background_services.radius_accounting_consumer.stop_error",
                         error=str(e),
                     )
+
+            # 7b. Stop ADR-0004 shadow accounting projection consumer.
+            try:
+                from app.domains.radius.services.accounting_projection_consumer import (
+                    accounting_projection_consumer,
+                )
+
+                await accounting_projection_consumer.stop()
+                logger.info("background_services.accounting_projection.stopped")
+            except Exception as e:
+                logger.warning(
+                    "background_services.accounting_projection.stop_error",
+                    error=str(e),
+                )
 
             # 8. Stop NAS Status Change Consumer
             try:
