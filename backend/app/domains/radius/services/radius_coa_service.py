@@ -24,13 +24,18 @@ async def _exec_model(session, statement):
         result = await session.execute(statement)
     return result.scalars()
 
+
 from app.common.schemas.messages_schema import (
     CoAAction,
     CoAGenericRequest,
     PoDRequest,
 )
 from app.core.messaging import send_to_go_engine
-from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus, CoAVerificationStatus
+from app.domains.radius.models.coa_audit import (
+    CoAAudit,
+    CoAStatus,
+    CoAVerificationStatus,
+)
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -99,6 +104,7 @@ class RadiusCoAService:
         # REF     : COA-AUDIT-COMMIT-BEFORE-PUBLISH
         if username:
             from app.core.db import get_async_session
+
             try:
                 async with get_async_session() as audit_session:
                     audit_entry = CoAAudit(
@@ -129,6 +135,7 @@ class RadiusCoAService:
         except Exception as e:
             if username:
                 from app.core.db import get_async_session
+
                 try:
                     async with get_async_session() as audit_session:
                         stmt = select(CoAAudit).where(CoAAudit.request_id == task_id)
@@ -153,13 +160,18 @@ class RadiusCoAService:
         """Post-CoA verification: look up audit, check if session actually terminated after disconnect."""
         try:
             from sqlalchemy import text as sa_text
+
             audit = await session.execute(
-                sa_text("SELECT username, request_type FROM coa_audit WHERE request_id = :rid"),
+                sa_text(
+                    "SELECT username, request_type FROM coa_audit WHERE request_id = :rid"
+                ),
                 {"rid": request_id},
             )
             row = audit.first()
             if row is None:
-                logger.warning("radius.coa.verify.audit_not_found", request_id=request_id)
+                logger.warning(
+                    "radius.coa.verify.audit_not_found", request_id=request_id
+                )
                 return False
             username, request_type = row
             if request_type != "disconnect":
@@ -171,7 +183,11 @@ class RadiusCoAService:
                 {"u": username},
             )
             terminated = result.scalar() or False
-            verif_status = CoAVerificationStatus.VERIFIED if terminated else CoAVerificationStatus.FAILED
+            verif_status = (
+                CoAVerificationStatus.VERIFIED
+                if terminated
+                else CoAVerificationStatus.FAILED
+            )
             await session.execute(
                 sa_text(
                     "UPDATE coa_audit SET verification_status = :vs, verified_at = now() WHERE request_id = :rid"
@@ -180,7 +196,9 @@ class RadiusCoAService:
             )
             await session.commit()
             logger.info(
-                "radius.coa.verify", request_id=request_id, username=username,
+                "radius.coa.verify",
+                request_id=request_id,
+                username=username,
                 terminated=terminated,
             )
             return terminated
@@ -208,8 +226,18 @@ class RadiusCoAService:
         else:
             status = CoAStatus.FAILED
 
+        # [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Fetch the audit as an ORM entity via session.execute + scalars.
+        # REASON  : _exec_model prefers SQLModel session.exec(), which returns a
+        #           plain Result (Row) for SQLAlchemy-core select statements —
+        #           making the subsequent attribute mutation raise
+        #           "can't set attribute" at runtime.
+        # IMPACT  : update_request_outcome now reliably mutates the CoAAudit row
+        #           from every caller (Go feedback, FreeRADIUS relay).
+        # REF     : NAS-COA-AUDIT-FIX-2026-08-21
         stmt = select(CoAAudit).where(CoAAudit.request_id == request_id)
-        audit = (await _exec_model(session, stmt)).first()
+        res = await session.execute(stmt)
+        audit = res.scalars().first()
         if audit is None:
             logger.debug(
                 "radius.coa.audit_not_found",
@@ -331,7 +359,9 @@ class RadiusCoAService:
         if session_id:
             raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
         if calling_station_id:
-            raw_attrs.append({"id": 31, "value": calling_station_id, "data_type": "string"})
+            raw_attrs.append(
+                {"id": 31, "value": calling_station_id, "data_type": "string"}
+            )
 
         # VLAN Assignment Attributes (RFC 3580)
         # 64: Tunnel-Type = 13 (VLAN)
