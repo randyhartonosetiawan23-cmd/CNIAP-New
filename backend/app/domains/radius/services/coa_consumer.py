@@ -162,6 +162,17 @@ class CoAResultConsumer:
                     delay = 0.1 * (2 ** attempt)  # 0.1s, 0.2s, 0.4s, 0.8s
                     await asyncio.sleep(delay)
 
+            # [2026-08-22] ADR-0004 Fase 7: correlation ownership check.
+            # If the audit row never appears after all retries, the task_id
+            # is not owned by any dispatch record -> possible spoofed or
+            # stale result from a previous broker lifecycle.
+            if not updated:
+                logger.warning(
+                    "coa_result_consumer.correlation_owner_not_found",
+                    task_id=task_id,
+                    outcome=outcome,
+                )
+
             # Post-CoA verification: check session termination after successful CoA
             if updated and outcome == "success":
                 async with get_async_session() as verif_session:

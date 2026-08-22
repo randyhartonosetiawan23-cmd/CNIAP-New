@@ -22,8 +22,8 @@ from fastapi import (
     UploadFile,
     status,
 )
-from prometheus_client import Counter
 from fastapi.responses import Response
+from prometheus_client import Counter
 from pydantic import BaseModel, SecretStr
 from sqlalchemy import case, func
 from sqlmodel import distinct, select
@@ -31,7 +31,38 @@ from sqlmodel import distinct, select
 from app.api import deps
 from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
+
+# [2026-07-03] OpenCode
+# CHANGE  : Added NAS Outage Audit & SLA imports.
+# REASON  : Phase 1 API endpoints for outage/SLA/service management.
+# REF     : Phase 1 — NAS Outage Audit & SLA
+from app.domains.observability.schemas.nas_outage_schema import (
+    NasOutageAcknowledgeRequest,
+    NasOutageAnnotateRequest,
+    NasOutageAnnotationRead,
+    NasOutageIncidentListResponse,
+    NasOutageIncidentRead,
+    NasOutageOpenResponse,
+    NasOutageOverrideRequest,
+    NasOutageResolveRequest,
+    NasOutageServiceImpactRead,
+    NasServiceStatusResponse,
+    NasSlaResponse,
+    NasSlaSummaryResponse,
+    ServiceCatalogCreate,
+    ServiceCatalogRead,
+    ServiceCatalogUpdate,
+    ServiceNasDependencyCreate,
+    ServiceNasDependencyRead,
+)
+from app.domains.observability.schemas.nas_outage_schema import (
+    PaginationMeta as ObservabilityPaginationMeta,
+)
 from app.domains.observability.services.audit_service import audit_service
+from app.domains.observability.services.nas_outage_service import (
+    SlaCalculator,
+    nas_outage_service,
+)
 
 # [2026-05-03] Antigravity
 # CHANGE  : Restored missing 'from app.domains.radius.models import (' line
@@ -66,6 +97,8 @@ from app.domains.radius.schemas.nas import (
 # REF     : PAGINATION-META-SHADOWING-FIX
 from app.domains.radius.schemas.radius_logs import (
     PaginationMeta as RadiusPaginationMeta,
+)
+from app.domains.radius.schemas.radius_logs import (
     RadiusAccountingListResponse,
     RadiusAuthLogListResponse,
 )
@@ -85,38 +118,6 @@ from app.domains.radius.schemas.radius_user import (
     RadiusUserRead,
     RadiusUserUpdate,
 )
-
-# [2026-07-03] OpenCode
-# CHANGE  : Added NAS Outage Audit & SLA imports.
-# REASON  : Phase 1 API endpoints for outage/SLA/service management.
-# REF     : Phase 1 — NAS Outage Audit & SLA
-from app.domains.observability.schemas.nas_outage_schema import (
-    NasOutageAcknowledgeRequest,
-    NasOutageAnnotateRequest,
-    NasOutageAnnotationRead,
-    NasOutageIncidentListResponse,
-    NasOutageIncidentRead,
-    NasOutageOpenResponse,
-    NasOutageOverrideRequest,
-    NasOutageResolveRequest,
-    NasOutageServiceImpactRead,
-    NasSlaResponse,
-    NasSlaSummaryResponse,
-    NasServiceStatusResponse,
-    ServiceCatalogCreate,
-    ServiceCatalogRead,
-    ServiceCatalogUpdate,
-    ServiceNasDependencyCreate,
-    ServiceNasDependencyRead,
-    PaginationMeta as ObservabilityPaginationMeta,
-)
-from app.domains.observability.services.nas_outage_service import (
-    SlaCalculator,
-    nas_outage_service,
-)
-from app.tasks.nas_outage_tasks import run_single_cycle as run_outage_detection_cycle
-
-
 from app.domains.radius.services.device_intelligence_service import (
     device_intelligence_service,
 )
@@ -127,6 +128,7 @@ from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_profile_service import profile_service
 from app.domains.radius.services.radius_qos_service import qos_service
 from app.domains.radius.services.radius_service import UsageGranularity, radius_service
+from app.tasks.nas_outage_tasks import run_single_cycle as run_outage_detection_cycle
 
 logger = structlog.get_logger(__name__)
 
@@ -396,24 +398,16 @@ async def lookup_nas_client(
     request: Request,
     ip: str,
     session: deps.SessionDep,
-    token: Annotated[
-        str | None,
-        Query(
-            description="DEPRECATED: legacy query-token auth; use X-RADIUS-Lookup-Token header",
-        ),
-    ] = None,
 ) -> Response:
     """[2026-05-19] Secure internal lookup for dynamic RADIUS clients."""
     from app.core.config import settings
 
     expected_token = settings.RADIUS_SECRET.get_secret_value()
 
-    header_token = request.headers.get("x-radius-lookup-token")
-    provided_token = header_token or token
-
-    if header_token is None and token:
-        NAS_LOOKUP_DEPRECATED_TOKEN_TOTAL.inc()
-        logger.warning("nas.client_lookup.deprecated_query_token", ip=ip)
+    # [2026-08-22] ADR-0004 Fase 7: header-only auth.
+    # Verified: dynamic-clients reads secrets via SQL directly;
+    # rest_nas module and this endpoint have zero active callers.
+    provided_token = request.headers.get("x-radius-lookup-token")
 
     # Constant-time comparison to prevent timing attacks
     import secrets
@@ -425,7 +419,6 @@ async def lookup_nas_client(
         logger.warning(
             "nas.client_lookup.unauthorized",
             ip=ip,
-            via_header=header_token is not None,
         )
         return Response("Forbidden", status_code=403, media_type="text/plain")
 

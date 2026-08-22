@@ -1,18 +1,20 @@
 import uuid
 from typing import Any
 
+import structlog
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.api import deps
 from app.common.schemas.messages_schema import CoAAction, CoAGenericRequest, CoARequest
+from app.core.db import get_async_session
 from app.core.messaging import send_to_go_engine, wait_for_result
 from app.domains.identity.models.auth_types_model import Permission
+from app.domains.radius.models.coa_audit import CoAAudit, CoAStatus
 from app.domains.radius.models.radius_models import RadAcct
 from app.domains.radius.services.nas_service import nas_service
-
-# radius_coa_service removed (delegated to Go)
 
 router = APIRouter()
 
@@ -84,6 +86,83 @@ async def _resolve_nas_context(
     return nas_ip, nas.secret
 
 
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : _audit_dispatch() wraps send_to_go_engine with durable
+#               audit-before-dispatch using idempotency keys.
+# REASON      : Three live endpoints dispatched CoA/PoD without any audit
+#               trail; duplicates caused double NAS actions.
+# RISK        : Dispatch fails closed when audit insert fails; duplicate
+#               key returns 409 Conflict.
+# MITIGATION  : Columns nullable; revert restores fire-and-forget.
+# TESTING     : Integration tests pending staging soak.
+# APPROVAL    : Randy Hartono Setiawan
+# REF         : docs/adr/0004-radius-session-identity-accounting-v2.md
+# ============================================================
+async def _audit_dispatch(
+    *,
+    username: str,
+    nas_ip: str,
+    request_type: str,
+    task_id: str,
+    queue: str,
+    message: Any,
+    attributes: Any = None,
+) -> None:
+    """Audit-first dispatch: PENDING row committed before publish."""
+    try:
+        async with get_async_session() as audit_session:
+            audit_entry = CoAAudit(
+                username=username,
+                nas_ip=nas_ip,
+                request_type=request_type,
+                attributes=attributes if isinstance(attributes, dict) else {},
+                status=CoAStatus.PENDING,
+                request_id=task_id,
+                idempotency_key=task_id,
+            )
+            audit_session.add(audit_entry)
+            await audit_session.commit()
+    except IntegrityError as _dup_exc:
+        raise HTTPException(
+            status_code=409,
+            detail="Duplicate dispatch: identical CoA action already in flight.",
+        ) from _dup_exc
+    except Exception as _audit_exc:
+        # Fail-closed.
+        raise HTTPException(
+            status_code=503,
+            detail="Audit persistence unavailable; dispatch aborted.",
+        ) from _audit_exc
+
+    await send_to_go_engine(queue=queue, message=message)
+
+    try:
+        async with get_async_session() as audit_session:
+            from sqlalchemy import select as _sa_select
+
+            stmt = _sa_select(CoAAudit).where(CoAAudit.request_id == task_id)
+            res = await audit_session.execute(stmt)
+            audit = res.scalars().first()
+            if audit and audit.dispatched_at is None:
+                from datetime import UTC as _UTC
+                from datetime import datetime as _dt
+
+                audit.status = CoAStatus.SENT
+                audit.dispatched_at = _dt.now(_UTC)
+                audit.updated_at = _dt.now(_UTC)
+                await audit_session.commit()
+    except Exception as _disp_exc:
+        structlog.get_logger("coa.api").warning(
+            "coa.api.dispatched_at_update_failed",
+            task_id=task_id,
+            error=str(_disp_exc),
+        )
+
+
+
 # --- ENDPOINTS ---
 
 
@@ -117,7 +196,15 @@ async def change_bandwidth_live(
         },
     )
 
-    await send_to_go_engine(queue="go.coa.generic", message=message)
+    await _audit_dispatch(
+        username=request.username,
+        nas_ip=nas_ip,
+        request_type="change_bandwidth",
+        task_id=task_id,
+        queue="go.coa.generic",
+        message=message,
+        attributes=message.attributes,
+    )
 
     result = await wait_for_result(task_id=task_id, result_queue="go.coa.results")
 
@@ -167,7 +254,15 @@ async def change_vlan_live(
         },
     )
 
-    await send_to_go_engine(queue="go.coa.generic", message=message)
+    await _audit_dispatch(
+        username=request.username,
+        nas_ip=nas_ip,
+        request_type="change_vlan",
+        task_id=task_id,
+        queue="go.coa.generic",
+        message=message,
+        attributes=message.attributes,
+    )
 
     result = await wait_for_result(task_id=task_id, result_queue="go.coa.results")
 
@@ -249,7 +344,14 @@ async def disconnect_user(
         calling_station_id=active_session.callingstationid,
     )
 
-    await send_to_go_engine(queue="go.coa.requests", message=message)
+    await _audit_dispatch(
+        username=request.username,
+        nas_ip=nas_ip,
+        request_type="disconnect",
+        task_id=task_id,
+        queue="go.coa.requests",
+        message=message,
+    )
 
     task_result = await wait_for_result(task_id=task_id, result_queue="go.coa.results")
 
