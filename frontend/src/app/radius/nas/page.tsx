@@ -419,6 +419,10 @@ export default function NasPage() {
  }, []);
 
  const fetchNas = useCallback(async (options?: { silent?: boolean; query?: string }) => {
+ // Abort any in-flight request to prevent race conditions.
+ nasAbortRef.current?.abort();
+ const ac = new AbortController();
+ nasAbortRef.current = ac;
  const silent = options?.silent ?? false;
  if (!silent) setLoading(true);
  else setIsRefreshing(true);
@@ -477,11 +481,14 @@ export default function NasPage() {
      .catch(() => { });
  }
  } catch {
+ if (ac.signal.aborted) return; // Superseded by a newer fetch
  showError('Failed to synchronize infrastructure registry.');
  setIsApiHealthy(false);
  } finally {
+ if (!ac.signal.aborted) {
  setLoading(false);
  setIsRefreshing(false);
+ }
  }
  }, [fetchNasSla, showError, inventoryFilters.registry]);
 
@@ -598,6 +605,10 @@ export default function NasPage() {
  // the same event delivered to both the 'monitoring' and 'dashboard' rooms is idempotent.
  // IMPACT : NAS live updates; Active Sessions KPI stays accurate and consistent with the table.
  // REF : NAS-SESSION-COUNT-GAP
+ // // =========================================================...
+ // AbortController prevents stale fetch results from overwriting
+ // fresh ones when deferredQuery changes rapidly.
+ const nasAbortRef = useRef<AbortController | null>(null);
  const watermarksRef = useRef(new NasChannelWatermarks());
  const { isConnected } = useWebSocket({
  rooms: ['monitoring', 'dashboard'],
