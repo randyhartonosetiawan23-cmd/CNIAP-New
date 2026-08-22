@@ -255,7 +255,7 @@ async def get_nas_dns_forensics(
         ORDER BY framedipaddress, acctstarttime DESC
     """)
     rad_result = await session.execute(
-        radacct_stmt, {"nas_ip": nas_ip, "cutoff": cutoff}
+        radacct_stmt, {"nas_ip": nas_ip, "cutoff": cutoff},
     )
     client_map = {str(r.framedipaddress): r.username for r in rad_result.fetchall()}
 
@@ -301,7 +301,7 @@ async def get_nas_dns_forensics(
                 "domain": row.base_domain,
                 "hits": int(row.total_hits),
                 "last_access": row.last_access.isoformat() if row.last_access else None,
-            }
+            },
         )
 
     recent_logs = []
@@ -313,14 +313,14 @@ async def get_nas_dns_forensics(
                 "username": client_map.get(row.client_ip, "Anonymous"),
                 "domain": row.domain,
                 "query_type": row.query_type,
-            }
+            },
         )
 
     return StandardJSONResponse(
         content={
             "top_domains": top_domains,
             "recent_logs": recent_logs,
-        }
+        },
     )
 
 
@@ -676,7 +676,7 @@ async def read_nas_page(
             or_(
                 Nas.nasname.ilike(search),
                 Nas.shortname.ilike(search),
-            )
+            ),
         )
 
     # Deterministic ordering: (sort_key dir, id dir)
@@ -797,10 +797,10 @@ async def read_nas_page(
         has_ping = latency_val is not None and latency_val > 0
         is_online_val = bool(tel.get("is_online", row[1]) or has_ping)
         is_snmp_val = bool(
-            tel.get("is_snmp_active", row[2] if row[2] is not None else False)
+            tel.get("is_snmp_active", row[2] if row[2] is not None else False),
         )
         is_rad_val = bool(
-            tel.get("is_radius_active", row[3] if row[3] is not None else False)
+            tel.get("is_radius_active", row[3] if row[3] is not None else False),
         )
         last_radius_seen_val = tel.get("radius_last_seen", row[4])
         last_seen_val = tel.get("last_seen", row[15])
@@ -2173,7 +2173,7 @@ async def get_active_sessions(
     for session_dict in active_sessions:
         if session_dict["mac_address"]:
             intel = await device_intelligence_service.classify_device(
-                session_dict["mac_address"], db_session=session
+                session_dict["mac_address"], db_session=session,
             )
             session_dict["vendor"] = intel["vendor"]
             session_dict["hostname"] = intel["hostname"]
@@ -2453,7 +2453,7 @@ async def get_user_device_history(
     devices = []
     for row in rows:
         intel = await device_intelligence_service.classify_device(
-            row.mac, db_session=session
+            row.mac, db_session=session,
         )
         devices.append(
             {
@@ -2466,7 +2466,7 @@ async def get_user_device_history(
                 "icon": intel["icon"],
                 "last_seen": row.last_seen.isoformat() if row.last_seen else None,
                 "session_count": row.session_count,
-            }
+            },
         )
 
     return StandardJSONResponse(content=devices)
@@ -3097,7 +3097,7 @@ async def list_nas_outages(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
 ) -> NasOutageIncidentListResponse:
     """List outage incidents for a specific NAS device."""
@@ -3106,7 +3106,7 @@ async def list_nas_outages(
     count_result = await session.execute(
         select(func.count(NasOutageIncident.id)).where(
             NasOutageIncident.nas_id == nas_id,
-        )
+        ),
     )
     total = count_result.scalar()
 
@@ -3116,7 +3116,7 @@ async def list_nas_outages(
         .where(NasOutageIncident.nas_id == nas_id)
         .order_by(NasOutageIncident.opened_at.desc())
         .offset(offset)
-        .limit(page_size)
+        .limit(page_size),
     )
     items = result.scalars().all()
 
@@ -3137,7 +3137,7 @@ async def get_current_nas_outage(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
 ) -> NasOutageOpenResponse:
     """Get the current open outage (if any) for a NAS device."""
@@ -3151,11 +3151,11 @@ async def get_current_nas_outage(
         .where(
             NasOutageIncident.nas_id == nas_id,
             NasOutageIncident.status.in_(
-                [OutageStatus.OPEN, OutageStatus.ACKNOWLEDGED]
+                [OutageStatus.OPEN, OutageStatus.ACKNOWLEDGED],
             ),
         )
         .order_by(NasOutageIncident.opened_at.desc())
-        .limit(1)
+        .limit(1),
     )
     incident = result.scalars().first()
 
@@ -3181,7 +3181,7 @@ async def get_nas_sla_bulk(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
     nas_ids: Annotated[list[int] | None, Query()] = None,
 ) -> list[NasSlaResponse]:
@@ -3200,7 +3200,7 @@ async def get_nas_sla(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
 ) -> NasSlaResponse:
     """Get SLA summary (24h, 7d, 30d) for a NAS device."""
@@ -3219,7 +3219,7 @@ async def get_nas_sla_summary(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
 ) -> NasSlaSummaryResponse:
     """Get aggregated SLA summary across all NAS devices."""
@@ -3231,14 +3231,14 @@ async def get_nas_sla_summary(
 
 
 @router.get(
-    "/nas/{nas_id}/service-impact", response_model=list[NasOutageServiceImpactRead]
+    "/nas/{nas_id}/service-impact", response_model=list[NasOutageServiceImpactRead],
 )
 async def get_nas_service_impact(
     nas_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
 ) -> list[NasOutageServiceImpactRead]:
     """Get service impact records for outages on a NAS device."""
@@ -3251,11 +3251,11 @@ async def get_nas_service_impact(
     result = await session.execute(
         select(NasOutageServiceImpact)
         .join(
-            NasOutageIncident, NasOutageServiceImpact.outage_id == NasOutageIncident.id
+            NasOutageIncident, NasOutageServiceImpact.outage_id == NasOutageIncident.id,
         )
         .where(NasOutageIncident.nas_id == nas_id)
         .order_by(NasOutageServiceImpact.started_at.desc())
-        .limit(50)
+        .limit(50),
     )
     impacts = result.scalars().all()
 
@@ -3272,7 +3272,7 @@ async def get_nas_service_impact(
                 started_at=imp.started_at,
                 ended_at=imp.ended_at,
                 duration_seconds=imp.duration_seconds,
-            )
+            ),
         )
 
     return enriched
@@ -3282,7 +3282,7 @@ async def get_nas_service_impact(
 
 
 @router.post(
-    "/nas/outages/{outage_id}/acknowledge", response_model=NasOutageIncidentRead
+    "/nas/outages/{outage_id}/acknowledge", response_model=NasOutageIncidentRead,
 )
 async def acknowledge_nas_outage(
     outage_id: int,
@@ -3290,7 +3290,7 @@ async def acknowledge_nas_outage(
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> NasOutageIncidentRead:
     """Acknowledge an open outage incident."""
@@ -3313,7 +3313,7 @@ async def resolve_nas_outage(
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> NasOutageIncidentRead:
     """Manually resolve an outage incident."""
@@ -3338,7 +3338,7 @@ async def override_nas_outage_field(
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> NasOutageIncidentRead:
     """Override estimated cause or severity on an outage."""
@@ -3357,7 +3357,7 @@ async def override_nas_outage_field(
 
 
 @router.post(
-    "/nas/outages/{outage_id}/annotate", response_model=NasOutageAnnotationRead
+    "/nas/outages/{outage_id}/annotate", response_model=NasOutageAnnotationRead,
 )
 async def annotate_nas_outage(
     outage_id: int,
@@ -3365,7 +3365,7 @@ async def annotate_nas_outage(
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> NasOutageAnnotationRead:
     """Add a free-form annotation to an outage incident."""
@@ -3382,14 +3382,14 @@ async def annotate_nas_outage(
 
 
 @router.get(
-    "/nas/outages/{outage_id}/annotations", response_model=list[NasOutageAnnotationRead]
+    "/nas/outages/{outage_id}/annotations", response_model=list[NasOutageAnnotationRead],
 )
 async def list_nas_outage_annotations(
     outage_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
 ) -> list[NasOutageAnnotationRead]:
     """List all annotations for an outage incident."""
@@ -3398,7 +3398,7 @@ async def list_nas_outage_annotations(
     result = await session.execute(
         select(NasOutageAnnotation)
         .where(NasOutageAnnotation.outage_id == outage_id)
-        .order_by(NasOutageAnnotation.created_at.desc())
+        .order_by(NasOutageAnnotation.created_at.desc()),
     )
     annotations = result.scalars().all()
     return [NasOutageAnnotationRead.model_validate(a) for a in annotations]
@@ -3412,7 +3412,7 @@ async def trigger_outage_detection_cycle(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> dict:
     """Manually trigger a single outage detection cycle."""
@@ -3428,7 +3428,7 @@ async def list_services(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
 ) -> list[ServiceCatalogRead]:
     """List all services in the service catalog."""
@@ -3445,7 +3445,7 @@ async def create_service(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> ServiceCatalogRead:
     """Create a new service in the service catalog."""
@@ -3465,7 +3465,7 @@ async def update_service(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> ServiceCatalogRead:
     """Update a service in the service catalog."""
@@ -3491,7 +3491,7 @@ async def delete_service(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> None:
     """Delete a service from the service catalog."""
@@ -3518,7 +3518,7 @@ async def add_service_nas_dependency(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> ServiceNasDependencyRead:
     """Add a NAS dependency to a service."""
@@ -3539,7 +3539,7 @@ async def remove_service_nas_dependency(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE)
+        deps.PermissionChecker(Permission.RADIUS_WRITE),
     ),
 ) -> None:
     """Remove a NAS dependency from a service."""
@@ -3561,12 +3561,12 @@ async def get_service_status(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
 ) -> NasServiceStatusResponse:
     """Get current status of a service based on its NAS dependencies."""
     status = await nas_outage_service.impact_mapper.get_service_status(
-        service_id, session
+        service_id, session,
     )
     if not status:
         raise HTTPException(status_code=404, detail="Service not found")
@@ -3584,7 +3584,7 @@ async def get_nas_status_events(
     signal_source: str = Query(None),
     limit: int = Query(100, ge=1, le=1000),
     __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ)
+        deps.PermissionChecker(Permission.RADIUS_READ),
     ),
 ) -> list:
     """Get raw status events (transition ledger) for debugging."""
