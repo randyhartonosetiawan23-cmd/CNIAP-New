@@ -147,7 +147,8 @@ export function useNasPortAnalytics(
     return useQuery({
         queryKey: ['radius', 'nas-port-analytics', nasId, interfaceIndex, interval, window],
         queryFn: () => getNasPortAnalytics(nasId, interfaceIndex, interval, window),
-        enabled: !!nasId && !!interfaceIndex,
+        // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]: interface index zero is valid SNMP ifIndex. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+        enabled: !!nasId && Number.isFinite(interfaceIndex) && interfaceIndex >= 0,
         refetchInterval,
     });
 }
@@ -165,7 +166,8 @@ export function useNasPortMonthlyStats(
     return useQuery({
         queryKey: ['radius', 'nas-port-monthly-stats', nasId, interfaceIndex, year],
         queryFn: () => getNasPortMonthlyStats(nasId, interfaceIndex, year),
-        enabled: !!nasId && !!interfaceIndex,
+        // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]: interface index zero is valid SNMP ifIndex. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+        enabled: !!nasId && Number.isFinite(interfaceIndex) && interfaceIndex >= 0,
         refetchInterval: 300000,
     });
 }

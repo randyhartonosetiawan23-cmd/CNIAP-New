@@ -89,7 +89,7 @@ import {
   type Room,
 } from '@/components/features/radius/nas-inventory.types';
 import {
- deriveLiveTrafficMbps,
+ buildTelemetryTrendSeries,
  deriveStandardStatus,
  formatThroughput,
  matchesNasInventoryFilters,
@@ -113,6 +113,21 @@ import { exportNasXlsx, fetchNasInventory, getAuthLogs, getNetworkUsageTrends, g
 import { getNasSlaBulk } from '@/services/nas-outage-api';
 
 const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
+
+// [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Reuse one immutable create-form baseline across page rerenders.
+// REASON  : Inline defaults changed identity on every WebSocket frame and retriggered modal reset effects.
+// IMPACT  : Add NAS form lifecycle and parent realtime rendering stability.
+// REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+const DEFAULT_NAS_CREATE: NasCreate = {
+ nasname: '', shortname: '', type: 'mikrotik', ports: 1812, server: null,
+ community: 'public', snmp_version: 'v2c', snmp_port: 161, zabbix_host_id: null,
+ rack_id: null, room_id: null, is_monitored: true, is_enabled: true,
+ description: '', comment: '', tags: [], extra_data: {}, aliases: [], site_id: null,
+ rack_position: null, rack_face: 'front', secret: '', snmp_security_name: null,
+ snmp_auth_protocol: null, snmp_auth_password: null, snmp_priv_protocol: null,
+ snmp_priv_password: null,
+};
 
 type ApiCollectionEnvelope<T> = {
  items?: T[];
@@ -156,26 +171,6 @@ function calcTrendChange(values: number[], noiseFloor = 0.5): string {
   const pct = ((current - previous) / denom) * 100;
   const clamped = Math.max(-100, Math.min(100, pct));
   return clamped.toFixed(1);
-}
-
-function deriveFreshLiveTotals(nasList: NasRow[]): { trafficMbps: number; sessions: number } {
-  let totalBps = 0;
-  let totalSessions = 0;
-
-  const safeList = Array.isArray(nasList) ? nasList : [];
-  for (const nas of safeList) {
-    if (nas.is_enabled || nas.is_online) {
-      totalBps += (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
-    }
-    if (nas.is_enabled) {
-      totalSessions += nas.active_sessions || 0;
-    }
-  }
-
-  return {
-    trafficMbps: totalBps / 1_000_000,
-    sessions: totalSessions,
-  };
 }
 
 interface NasRealtimeInterface {
@@ -352,30 +347,40 @@ export default function NasPage() {
  );
  const deferredQuery = useDeferredValue(inventoryFilters.query);
  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Start trend charts empty instead of a fabricated flat zero day.
+ // REASON  : A synthetic 24-point zero baseline rendered before real samples existed.
+ // IMPACT  : NAS observability sparklines initial state.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
  const [baseTelemetryTrend, setBaseTelemetryTrend] = useState({
- traffic: Array(24).fill(0),
- sessions: Array(24).fill(0),
+ traffic: [] as number[],
+ sessions: [] as number[],
  });
  const [refreshCadence, setRefreshCadence] = useState<'30' | '45' | '60'>('30');
+ const nasAbortRef = useRef<AbortController | null>(null);
+ const nasRequestGenerationRef = useRef(0);
+ const lastAppliedUrlQueryRef = useRef<string | null>(null);
 
  const { showSuccess, showError } = useToast();
  const { confirmDelete } = useConfirmAction();
 
- const fetchNasSla = useCallback(async (list: NasRow[], options?: { merge?: boolean }) => {
+ const fetchNasSla = useCallback(async (list: NasRow[], options?: { merge?: boolean; accept?: () => boolean }) => {
  const merge = options?.merge ?? false;
+ const shouldAccept = options?.accept ?? (() => true);
  const ids = list.map((nas) => nas.id).filter((id): id is number => typeof id === 'number');
  if (ids.length === 0) {
- if (!merge) setNasSlaMap(new Map());
+ if (!merge && shouldAccept()) setNasSlaMap(new Map());
  return;
  }
 
  try {
  const responses = await getNasSlaBulk(ids);
+ if (!shouldAccept()) return;
  const next = new Map<number, NasSlaResponse>();
  responses.forEach((sla) => next.set(sla.nas_id, sla));
  setNasSlaMap((previous) => merge ? new Map([...previous, ...next]) : next);
  } catch {
- if (!merge) setNasSlaMap(new Map());
+ if (!merge && shouldAccept()) setNasSlaMap(new Map());
  }
  }, []);
 
@@ -397,13 +402,12 @@ export default function NasPage() {
  // REASON : Enables deep-linking into specific search results from external notification/dashboards.
  // IMPACT : Search filter state consistency.
  // REF : NAS-SEARCH-SYNC
+ const urlSearchQuery = searchParams.get('search') || searchParams.get('query');
  useEffect(() => {
-   const q = searchParams.get('search') || searchParams.get('query');
-   if (q !== null && q !== undefined && q !== inventoryFilters.query) {
-     // eslint-disable-next-line react-hooks/set-state-in-effect
-     setInventoryFilters(prev => ({ ...prev, query: q }));
-   }
- }, [searchParams, inventoryFilters.query]);
+   if (urlSearchQuery === null || lastAppliedUrlQueryRef.current === urlSearchQuery) return;
+   lastAppliedUrlQueryRef.current = urlSearchQuery;
+   setInventoryFilters(prev => prev.query === urlSearchQuery ? prev : { ...prev, query: urlSearchQuery });
+ }, [urlSearchQuery]);
 
  const fetchInfrastructure = useCallback(async () => {
  try {
@@ -419,9 +423,11 @@ export default function NasPage() {
  }, []);
 
  const fetchNas = useCallback(async (options?: { silent?: boolean; query?: string }) => {
- // Abort any in-flight request to prevent race conditions.
+ // Abort any in-flight request and invalidate all continuation callbacks.
  nasAbortRef.current?.abort();
  const ac = new AbortController();
+ const requestGeneration = ++nasRequestGenerationRef.current;
+ const isCurrentRequest = () => !ac.signal.aborted && nasRequestGenerationRef.current === requestGeneration;
  nasAbortRef.current = ac;
  const silent = options?.silent ?? false;
  if (!silent) setLoading(true);
@@ -440,13 +446,14 @@ export default function NasPage() {
  limit: 100,
  query: options?.query?.trim() || undefined,
  ...registryParams,
- });
+ }, { signal: ac.signal });
+ if (!isCurrentRequest()) return;
  const list: NasRow[] = inventoryPage.items;
  setNasCursor(inventoryPage.meta.next_cursor);
  setNasHasMore(inventoryPage.meta.has_more);
  setNasTotal(inventoryPage.meta.total);
  setNasList(list);
- void fetchNasSla(list);
+ void fetchNasSla(list, { accept: isCurrentRequest });
 
  // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
  // CHANGE : Release table loading immediately after registry data arrives.
@@ -457,6 +464,7 @@ export default function NasPage() {
  setIsRefreshing(false);
 
  const summary = await summaryPromise;
+ if (!isCurrentRequest()) return;
  if (summary) {
  setTelemetrySummary(summary);
  if (typeof summary.failed_auth === 'number') {
@@ -475,19 +483,21 @@ export default function NasPage() {
  if (!summary || typeof summary.failed_auth !== 'number') {
    getAuthLogs({ limit: 100, start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() })
      .then(res => {
+       if (!isCurrentRequest()) return;
        const failedCount = (res.items || []).filter((entry) => !entry.is_success).length;
        setStatsState(prev => ({ ...prev, failedAuth: failedCount }));
      })
      .catch(() => { });
  }
  } catch {
- if (ac.signal.aborted) return; // Superseded by a newer fetch
+ if (!isCurrentRequest()) return;
  showError('Failed to synchronize infrastructure registry.');
  setIsApiHealthy(false);
  } finally {
- if (!ac.signal.aborted) {
+ if (isCurrentRequest()) {
  setLoading(false);
  setIsRefreshing(false);
+ nasAbortRef.current = null;
  }
  }
  }, [fetchNasSla, showError, inventoryFilters.registry]);
@@ -526,45 +536,15 @@ export default function NasPage() {
  start_date: startDate
  });
  
- if (trends && trends.length > 0) {
-        // [2026-08-18]
-        // CHANGE : Harmonize historical accounting traffic sparkline curve with live instantaneous throughput domain.
-        // REASON : Hourly accounting bytes previously created a 70x unit mismatch against live poller Mbps, causing a flat-zero line and vertical spike.
-        // IMPACT : Network Traffic KPI sparkline visual consistency and continuous diurnal trend.
-        // REF : NAS-OBSERVABILITY-SPARKLINE-SCALE
-        const sortedTrends = [...trends].reverse();
-        const rawSessions = sortedTrends.map(t => t.sessions || 0);
-
-        const rawTraffic = sortedTrends.map(t => {
-          if (typeof t.download_mbps === 'number' || typeof t.upload_mbps === 'number') {
-            return (t.download_mbps || 0) + (t.upload_mbps || 0);
-          }
-          const vol = (t.download || 0) + (t.upload || 0);
-          return (vol * 8) / 3_600_000_000;
-        });
-        
-        // Backfill with the earliest known active sample rather than zero to eliminate artificial flat floors
-        const firstTraffic = rawTraffic[0] || 0;
-        const firstSessions = rawSessions[0] || 0;
-
-        const paddedTraffic = rawTraffic.length >= 24
-          ? rawTraffic.slice(-24)
-          : [...Array(24 - rawTraffic.length).fill(firstTraffic), ...rawTraffic];
-
-        const paddedSessions = rawSessions.length >= 24
-          ? rawSessions.slice(-24)
-          : [...Array(24 - rawSessions.length).fill(firstSessions), ...rawSessions];
-        
-        setBaseTelemetryTrend({
-          traffic: paddedTraffic,
-          sessions: paddedSessions,
-        });
+ if (Array.isArray(trends) && trends.length > 0) {
+        // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Store the raw hourly accounting series exactly as persisted.
+        // REASON  : Ratio scaling against the live value, zero floors, and newest-point overwrites fabricated history.
+        // IMPACT  : Network Traffic & Active Sessions sparklines truthfulness.
+        // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+        setBaseTelemetryTrend(buildTelemetryTrendSeries(trends));
  } else {
- // Reset to clean zeroes if no recent telemetry exists in the 24h window
- setBaseTelemetryTrend({
- traffic: Array(24).fill(0),
- sessions: Array(24).fill(0),
- });
+ setBaseTelemetryTrend({ traffic: [], sessions: [] });
  }
  } catch { }
  }, []);
@@ -587,6 +567,16 @@ export default function NasPage() {
  return () => window.clearTimeout(timer);
  }, [deferredQuery, fetchNas]);
 
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Abort and invalidate the active inventory request when the page unmounts.
+ // REASON  : Late transport and enrichment callbacks otherwise attempted state writes after navigation.
+ // IMPACT  : NAS page request lifecycle and navigation safety.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+ useEffect(() => () => {
+  nasRequestGenerationRef.current += 1;
+  nasAbortRef.current?.abort();
+ }, []);
+
  // [2026-05-25] Codex
  // CHANGE : Only accept latency updates from the ICMP-backed host.status_change event.
  // REASON : Generic metric streams can carry SNMP poll timings, which should not replace the user-facing RTT field.
@@ -605,10 +595,6 @@ export default function NasPage() {
  // the same event delivered to both the 'monitoring' and 'dashboard' rooms is idempotent.
  // IMPACT : NAS live updates; Active Sessions KPI stays accurate and consistent with the table.
  // REF : NAS-SESSION-COUNT-GAP
- // // =========================================================...
- // AbortController prevents stale fetch results from overwriting
- // fresh ones when deferredQuery changes rapidly.
- const nasAbortRef = useRef<AbortController | null>(null);
  const watermarksRef = useRef(new NasChannelWatermarks());
  const { isConnected } = useWebSocket({
  rooms: ['monitoring', 'dashboard'],
@@ -641,19 +627,11 @@ export default function NasPage() {
  return () => clearInterval(interval);
  }, [deferredQuery, fetchNas, refreshCadence, isConnected]);
 
- const liveTelemetrySnapshot = useMemo(() => {
- const fallbackTotals = deriveFreshLiveTotals(nasList);
- return {
- trafficMbps: deriveLiveTrafficMbps(nasList, telemetrySummary, isConnected),
- sessions: fallbackTotals.sessions,
- };
- }, [nasList, telemetrySummary, isConnected]);
-
- const liveTelemetrySnapshotRef = useRef(liveTelemetrySnapshot);
-
- useEffect(() => {
- liveTelemetrySnapshotRef.current = liveTelemetrySnapshot;
- }, [liveTelemetrySnapshot]);
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Removed the dead live-snapshot memo and mirror ref.
+ // REASON  : No consumer remained after the honest trend pass-through; the duplicate aggregation invited drift.
+ // IMPACT  : NAS page render cost and single-source KPI aggregation.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
 
  // [2026-08-18]
  // CHANGE : Telemetry trends are strictly 24-hour hourly snapshots from DB; real-time live synchronization is handled cleanly in telemetryTrend useMemo without shifting the 24-hour timeline.
@@ -669,47 +647,12 @@ export default function NasPage() {
    return () => clearInterval(trendInterval);
  }, [fetchTrendData]);
 
- // [2026-08-18]
- // CHANGE : Dynamically scale the 24-hour historical traffic curve to match the live throughput domain.
- // REASON : Prevents unit scale mismatch between historical hourly averages and instantaneous live Mbps poller.
- // IMPACT : Network Traffic sparkline visual continuity and scale coherence.
- // REF : NAS-OBSERVABILITY-SPARKLINE-SCALE
- const telemetryTrend = useMemo(() => {
-    const fallbackTotals = deriveFreshLiveTotals(nasList);
-    const currentTrafficMbps = deriveLiveTrafficMbps(nasList, telemetrySummary, isConnected);
-    const currentSessions = fallbackTotals.sessions;
-
-    const baseTraffic = baseTelemetryTrend.traffic;
-    const maxBase = Math.max(...baseTraffic, 0);
-
-    let traffic: number[];
-    if (currentTrafficMbps > 0 && maxBase > 0) {
-      traffic = baseTraffic.map((v) => {
-        const ratio = v / maxBase;
-        return Math.max(0.05 * currentTrafficMbps, ratio * currentTrafficMbps);
-      });
-    } else {
-      traffic = [...baseTraffic];
-    }
-
-    if (traffic.length === 0) {
-      traffic.push(currentTrafficMbps);
-    } else {
-      traffic[traffic.length - 1] = currentTrafficMbps;
-    }
-
-    const sessions = [...baseTelemetryTrend.sessions];
-    if (sessions.length === 0) {
-      sessions.push(currentSessions);
-    } else {
-      sessions[sessions.length - 1] = currentSessions;
-    }
-
-    return {
-      traffic: traffic.slice(-24),
-      sessions: sessions.slice(-24),
-    };
-  }, [baseTelemetryTrend, nasList, telemetrySummary, isConnected]);
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Pass the persisted hourly accounting series through unchanged.
+ // REASON  : Ratio scaling, zero floors, and live-tail overwrites fabricated graph history.
+ // IMPACT  : NAS observability sparkline truthfulness.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+ const telemetryTrend = useMemo(() => baseTelemetryTrend, [baseTelemetryTrend]);
 
  // [2026-05-17] engineer@sistem.id
  // CHANGE: Dynamically compute uptimeHuman from updated.uptime_seconds in real-time.
@@ -1115,35 +1058,7 @@ export default function NasPage() {
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           onSubmit={handleSubmit}
-          initialData={editingNas || {
-            nasname: '',
-            shortname: '',
-            type: 'mikrotik',
-            ports: 1812,
-            server: null,
-            community: 'public',
-            snmp_version: 'v2c',
-            snmp_port: 161,
-            zabbix_host_id: null,
-            rack_id: null,
-            room_id: null,
-            is_monitored: true,
-            is_enabled: true,
-            description: '',
-            comment: '',
-            tags: [],
-            extra_data: {},
-            aliases: [],
-            site_id: null,
-            rack_position: null,
-            rack_face: 'front',
-            secret: '',
-            snmp_security_name: null,
-            snmp_auth_protocol: null,
-            snmp_auth_password: null,
-            snmp_priv_protocol: null,
-            snmp_priv_password: null
-          } as NasCreate}
+          initialData={editingNas || DEFAULT_NAS_CREATE}
           isEditing={!!editingNas}
           sites={sites}
           racks={racks}

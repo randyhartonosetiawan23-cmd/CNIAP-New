@@ -341,14 +341,11 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  const { data: portStats, refetch: refetchPortStats } = useNasPortStats(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 1, refreshIntervalMs);
  const { data: coaMetrics } = useCoAMetrics(24);
 
- // [2026-07-07] FIX: Force refetch port stats when NAS ID becomes available.
- // The useNasPortStats hook may not fire on initial mount due to liveNas being null
- // on first render. This ensures data is fetched as soon as the NAS ID is known.
- React.useEffect(() => {
-   if (liveNas?.id && liveNas.id > 0) {
-     void refetchPortStats();
-   }
- }, [liveNas?.id, refetchPortStats]);
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Removed the forced port-stats refetch effect.
+ // REASON  : TanStack Query already enables the query once nasId exists, so this duplicated every open with an identical GET.
+ // IMPACT  : NAS detail open latency and backend request volume.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
 
  const [isDiscoveringInterfaces, setIsDiscoveringInterfaces] = React.useState(false);
  const [interfaceDiscoveryMessage, setInterfaceDiscoveryMessage] = React.useState<string | null>(null);
@@ -495,13 +492,28 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  // REASON  : Raw interface telemetry expires after retention and cannot be the audit source.
  // IMPACT  : NAS detail historical monthly usage view.
  // REF     : NAS-INTERFACE-AUDIT-PERSISTENCE-2026-07-16
- const { data: portMonthlyStats } = useNasPortMonthlyStats(
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Surface ledger query state and accept interface index zero.
+ // REASON  : Failed queries rendered a silent blank section and ifIndex 0 was unreachable.
+ // IMPACT  : Interface Monthly Traffic Ledger reliability and completeness.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+ const {
+ data: portMonthlyStats,
+ isLoading: ledgerIsLoading,
+ isError: ledgerIsError,
+ refetch: refetchLedgerStats,
+ } = useNasPortMonthlyStats(
  liveNas?.id && liveNas.id > 0 ? liveNas.id : 0,
- selectedLedgerInterface?.index || 0,
+ selectedLedgerInterface?.index ?? -1,
  );
 
   const handleExportMonthly = React.useCallback(() => {
     if (!liveNas?.id || !selectedLedgerInterface || isExporting) return;
+    if (!portMonthlyStats || portMonthlyStats.length === 0) {
+      // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]: refuse header-only audit exports. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+      showError('Nothing to export', 'No monthly samples are recorded for the selected interface yet.');
+      return;
+    }
     setIsExporting(true);
     try {
       const rows = [
@@ -996,6 +1008,9 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
   ledgerData={ledgerData}
   ledgerDirectionLabels={ledgerDirectionLabels}
   formatBytes={formatBytes}
+  ledgerIsLoading={ledgerIsLoading}
+  ledgerIsError={ledgerIsError}
+  onRetryLedger={() => void refetchLedgerStats()}
  />
  </TabPanel>
 

@@ -17,6 +17,7 @@ import {
   buildNasHierarchy,
   getTrafficDirectionLabels,
   getWanInterfaceNames,
+  buildTelemetryTrendSeries,
   matchesNasInventoryFilters,
   normalizeNasInventoryFilters,
   sanitizeNasUpdateCredentials,
@@ -307,12 +308,36 @@ describe('NAS interface traffic semantics', () => {
 // IMPACT  : NAS KPI freshness and NAS edit security.
 // REF     : NAS-LIVE-TRAFFIC-AND-CREDENTIALS-2026-07-20
 describe('NAS live traffic and credential contracts', () => {
- it('uses live row traffic while WebSocket is connected', () => {
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Encode full-fleet traffic parity and flow-gated client fallback.
+ // REASON  : The KPI value used the fleet summary while its sparkline tail summed only loaded rows.
+ // IMPACT  : NAS KPI card consistency for fleets larger than one cursor page.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+ it('prefers the fleet-wide summary regardless of websocket connectivity', () => {
   const rows = [makeNas({ traffic_in_bps: 2_000_000, traffic_out_bps: 1_000_000 })];
   const summary = { traffic_in_bps: 50_000_000, traffic_out_bps: 50_000_000 };
 
-  expect(deriveLiveTrafficMbps(rows, summary, true)).toBe(3);
+  expect(deriveLiveTrafficMbps(rows, summary, true)).toBe(100);
   expect(deriveLiveTrafficMbps(rows, summary, false)).toBe(100);
+ });
+
+ it('falls back to flow-healthy loaded rows without counting disabled devices', () => {
+  const live = makeNas({ id: 1, traffic_in_bps: 2_000_000, traffic_out_bps: 1_000_000 });
+  const staleFlow = makeNas({
+   id: 2,
+   traffic_in_bps: 10_000_000,
+   traffic_out_bps: 0,
+   telemetry_channels: {
+    snmp: { state: 'healthy', last_seen: NOW },
+    icmp: { state: 'healthy', last_seen: NOW },
+    flow: { state: 'stale', last_seen: NOW },
+    radius: { state: 'healthy', last_seen: NOW },
+    dns: { state: 'healthy', last_seen: NOW },
+   } as NasRow['telemetry_channels'],
+  });
+  const disabledOnline = makeNas({ id: 3, is_enabled: false, traffic_in_bps: 7_000_000, traffic_out_bps: 0 });
+
+  expect(deriveLiveTrafficMbps([live, staleFlow, disabledOnline], null, true)).toBe(3);
  });
 
  it('omits unchanged masked or blank credentials from PATCH payloads', () => {
@@ -323,6 +348,34 @@ describe('NAS live traffic and credential contracts', () => {
    snmp_auth_password: '',
    snmp_priv_password: null,
   })).toEqual({ shortname: 'edge' });
+ });
+});
+
+// [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Cover the honest accounting trend series builder.
+// REASON  : Sparklines fabricated floors from the live value and overwrote history tails.
+// IMPACT  : NAS observability graph truthfulness.
+// REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+describe('buildTelemetryTrendSeries', () => {
+ it('keeps zero hours as zero and sorts oldest to newest', () => {
+  const series = buildTelemetryTrendSeries([
+   { download_mbps: 12, upload_mbps: 3, sessions: 4 },
+   { download_mbps: 0, upload_mbps: 0, sessions: 0 },
+  ]);
+  expect(series.traffic).toEqual([15, 0]);
+  expect(series.sessions).toEqual([4, 0]);
+ });
+
+ it('converts hourly byte volumes when throughput fields are absent', () => {
+  const bytesPerHourAtOneMbps = 450_000_000;
+  const series = buildTelemetryTrendSeries([
+   { download: bytesPerHourAtOneMbps, upload: 0, sessions: 1 },
+  ]);
+  expect(series.traffic).toEqual([1]);
+ });
+
+ it('returns empty series for empty input', () => {
+  expect(buildTelemetryTrendSeries([])).toEqual({ traffic: [], sessions: [] });
  });
 });
 

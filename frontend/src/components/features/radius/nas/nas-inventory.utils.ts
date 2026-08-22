@@ -782,18 +782,64 @@ export function mergeNasDetailState(
  };
 }
 
+// [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Prefer the fleet-wide summary unconditionally and gate the client fallback by flow freshness plus enablement.
+// REASON  : The KPI value used the whole-fleet summary while its sparkline summed only loaded rows, so one card mixed sources.
+// IMPACT  : NAS KPI card consistency for fleets larger than one cursor page.
+// REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
 export function deriveLiveTrafficMbps(
   nasList: NasRow[],
   summary: Pick<NasTelemetrySummary, 'traffic_in_bps' | 'traffic_out_bps'> | null,
-  websocketConnected: boolean,
+  _websocketConnected: boolean,
 ): number {
-  if (!websocketConnected && summary) {
+  if (summary) {
     return ((summary.traffic_in_bps ?? 0) + (summary.traffic_out_bps ?? 0)) / 1_000_000;
   }
   return (Array.isArray(nasList) ? nasList : []).reduce((total, nas) => {
-    if (!nas.is_enabled && !nas.is_online) return total;
+    if (!nas.is_enabled || nas.telemetry_channels?.flow?.state !== 'healthy') return total;
     return total + (nas.traffic_in_bps || 0) + (nas.traffic_out_bps || 0);
   }, 0) / 1_000_000;
+}
+
+// [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Build honest hourly trend series straight from backend accounting samples.
+// REASON  : Sparklines previously floored zeros against the live value and overwrote the newest history point.
+// IMPACT  : NAS observability graph truthfulness and zero-hour representation.
+// REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+export interface TelemetryUsageSample {
+  download?: number | null;
+  upload?: number | null;
+  download_mbps?: number | null;
+  upload_mbps?: number | null;
+  sessions?: number | null;
+}
+
+export function buildTelemetryTrendSeries(samples: TelemetryUsageSample[]): {
+  traffic: number[];
+  sessions: number[];
+} {
+  const safeSamples = Array.isArray(samples) ? samples : [];
+  const readableTime = (sample: TelemetryUsageSample): number | null => {
+    const raw = (sample as { time?: unknown }).time;
+    if (typeof raw !== 'string' || raw.length === 0) return null;
+    const parsed = new Date(raw).getTime();
+    return Number.isNaN(parsed) ? null : parsed;
+  };
+  const times = safeSamples.map(readableTime);
+  const ordered = times.every((value) => value !== null)
+    ? [...safeSamples].sort(
+        (a, b) => (readableTime(a) as number) - (readableTime(b) as number),
+      )
+    : [...safeSamples];
+  const traffic = ordered.map((sample) => {
+    if (typeof sample.download_mbps === 'number' || typeof sample.upload_mbps === 'number') {
+      return (sample.download_mbps || 0) + (sample.upload_mbps || 0);
+    }
+    const volumeBytes = (sample.download || 0) + (sample.upload || 0);
+    return (volumeBytes * 8) / 3_600_000_000;
+  });
+  const sessions = ordered.map((sample) => sample.sessions || 0);
+  return { traffic, sessions };
 }
 
 export function sanitizeNasUpdateCredentials(payload: Record<string, unknown>): Record<string, unknown> {

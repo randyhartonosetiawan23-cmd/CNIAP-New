@@ -74,6 +74,14 @@ interface NasNetworkTabProps {
   ledgerData: NasLedgerRow[];
   ledgerDirectionLabels: { received: string; transmitted: string };
   formatBytes: (value: number) => string;
+  // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Optional ledger query state surfaces for loading, error retry, and empty explanation.
+  // REASON  : Failed monthly queries previously rendered a silent blank audit section.
+  // IMPACT  : Interface Monthly Traffic Ledger reliability.
+  // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+  ledgerIsLoading?: boolean;
+  ledgerIsError?: boolean;
+  onRetryLedger?: () => void;
 }
 
 export function NasNetworkTab({
@@ -96,6 +104,9 @@ export function NasNetworkTab({
   ledgerData,
   ledgerDirectionLabels,
   formatBytes,
+  ledgerIsLoading = false,
+  ledgerIsError = false,
+  onRetryLedger,
 }: NasNetworkTabProps) {
   return (
     <div className="space-y-6 pb-6">
@@ -234,7 +245,30 @@ export function NasNetworkTab({
           </div>
         </div>
 
-        {/* Ledger Grid */}
+        {/* [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id] Ledger state surfaces. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22 */}
+        {ledgerIsLoading && (
+          <div className="rounded-md border border-zinc-800/80 bg-[#0e1017] px-3.5 py-6 text-center">
+            <span className="text-[11px] font-semibold text-zinc-400">Loading monthly samples…</span>
+          </div>
+        )}
+        {!ledgerIsLoading && ledgerIsError && (
+          <div className="flex flex-col items-center justify-between gap-2 rounded-md border border-rose-500/30 bg-rose-500/10 px-3.5 py-6 text-center sm:flex-row">
+            <span className="text-[11px] font-semibold text-rose-300">Monthly ledger could not be loaded.</span>
+            <button
+              type="button"
+              onClick={onRetryLedger}
+              className="h-7 rounded border border-rose-500/40 bg-rose-500/10 px-3 text-[10px] font-bold text-rose-200 transition-colors hover:bg-rose-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {!ledgerIsLoading && !ledgerIsError && ledgerData.length === 0 && (
+          <div className="rounded-md border border-zinc-800/80 bg-[#0e1017] px-3.5 py-6 text-center">
+            <span className="text-[11px] font-medium text-zinc-500">No monthly samples recorded for this interface yet.</span>
+          </div>
+        )}
+        {ledgerData.length > 0 && (
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {ledgerData.map(row => (
             <div key={row.month} className="rounded-md border border-zinc-800/80 bg-[#0e1017] p-3 shadow-md space-y-2">
@@ -257,6 +291,7 @@ export function NasNetworkTab({
             </div>
           ))}
         </div>
+        )}
       </div>
     </div>
   );

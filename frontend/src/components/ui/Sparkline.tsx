@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import React, { useMemo } from "react";
+import React, { useId, useMemo } from "react";
 
 // =============================================================================
 // SPARKLINE CHART - Mini inline trend visualization
@@ -26,6 +26,12 @@ export function Sparkline({
  color = "currentColor",
  className,
 }: SparklineProps) {
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Derive the gradient id from React.useId instead of chart geometry.
+ // REASON  : Same-shaped instances shared one DOM id and leaked the first instance color.
+ // IMPACT  : All inline sparkline visualizations.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+ const gradientId = `spark-grad-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
  const path = useMemo(() => {
  if (data.length < 2) return '';
  const max = Math.max(...data);
@@ -54,10 +60,12 @@ export function Sparkline({
  <svg
  width={width}
  height={height}
+ aria-hidden="true"
+ focusable="false"
  className={cn("overflow-visible", animate && "animate-fade-in", className)}
  >
  <defs>
- <linearGradient id={`spark-grad-${width}-${height}-${color}`} x1="0%" y1="0%" x2="0%" y2="100%">
+ <linearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
  <stop offset="0%" stopColor="currentColor" stopOpacity={fillOpacity} />
  <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
  </linearGradient>
@@ -65,7 +73,7 @@ export function Sparkline({
 
  <path
  d={fillPath}
- fill={`url(#spark-grad-${width}-${height}-${color})`}
+ fill={`url(#${gradientId})`}
  className={color === "currentColor" ? defaultStroke : ""}
  style={color !== "currentColor" ? { color } : undefined}
  />

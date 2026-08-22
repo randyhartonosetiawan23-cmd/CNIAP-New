@@ -117,7 +117,7 @@ function TrendWidget({ title, value, change: _change, negativeIsBad: _negativeIs
               const gradId = `kpi-grad-${title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
 
               return (
-                <svg className="w-full h-full overflow-visible" viewBox="0 0 100 40" preserveAspectRatio="none">
+                <svg aria-hidden="true" focusable="false" className="w-full h-full overflow-visible" viewBox="0 0 100 40" preserveAspectRatio="none">
                   <defs>
                     <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="currentColor" stopOpacity="0.25" />
