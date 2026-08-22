@@ -1,13 +1,4 @@
 {
-  "permissions": [
-    {
-      "configure": ".*",
-      "read": ".*",
-      "user": "cniap_admin",
-      "vhost": "/",
-      "write": ".*"
-    }
-  ],
   "bindings": [
     {
       "arguments": {},
@@ -518,6 +509,5 @@
       "name": "cluster_tags",
       "value": []
     }
-  ],
-  "topic_permissions": []
+  ]
 }

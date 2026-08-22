@@ -301,8 +301,6 @@ services:
       - -ec
       - >
         export NATS_TOKEN="$$(cat /run/secrets/nats_token)";
-        # [2026-08-22] ADR-0004 Fase 6: persist JetStream outside /tmp
-        # (previously lost on every container recreation).
         exec nats-server -js -sd /data -m 8222 -auth "$$NATS_TOKEN"
     volumes:
       - *secret_volume_mount
