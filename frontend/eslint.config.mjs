@@ -14,6 +14,12 @@ const eslintConfig = [
       "dev/**",
       "tmp/**",
       "**/.*next*/**",
+      // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+      // CHANGE  : Ignore Vite build output directories used by unit/E2E verification builds.
+      // REASON  : Generated minified bundles under .vite were linted as source, producing thousands of false errors.
+      // IMPACT  : Frontend lint stability for pnpm test and Playwright preview workflows.
+      // REF     : NAS-ACTIVE-SESSIONS-NUMERIC-BOUNDARY-2026-08-22
+      ".vite/**",
       ".probe*.mjs"
     ]
   },

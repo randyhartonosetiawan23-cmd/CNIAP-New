@@ -130,6 +130,29 @@ describe('NasPage inventory lifecycle', () => {
   expect(trend.sessions).toEqual([4, 0]);
  });
 
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Cover numeric-string session totals returned by the NAS inventory boundary.
+ // REASON  : Adding Redis hash strings directly produced concatenated KPI text such as "000000".
+ // IMPACT  : NAS Active Sessions aggregate regression coverage.
+ // REF     : NAS-ACTIVE-SESSIONS-NUMERIC-BOUNDARY-2026-08-22
+ it('sums numeric-string active sessions without concatenating the values', async () => {
+  mocks.fetchNasInventory.mockResolvedValue({
+   items: [
+    { id: 1, nasname: 'first.example', shortname: 'First', is_enabled: true, active_sessions: '2' },
+    { id: 2, nasname: 'second.example', shortname: 'Second', is_enabled: true, active_sessions: '3' },
+    { id: 3, nasname: 'disabled.example', shortname: 'Disabled', is_enabled: false, active_sessions: '99' },
+   ] as unknown as NasRow[],
+   meta: { next_cursor: null, has_more: false, total: 3, page_size: 100, snapshot_at: '2026-08-22T00:00:00Z' },
+  });
+
+  render(<NasPage />);
+  await advanceDebounce();
+  await act(async () => { await Promise.resolve(); });
+
+  const stats = gridProbe.latest?.stats as { sessions: number };
+  expect(stats.sessions).toBe(5);
+ });
+
  it('applies a URL search once without resetting later operator input', async () => {
   mocks.searchParams = new URLSearchParams('search=url-router');
   mocks.fetchNasInventory.mockResolvedValue({

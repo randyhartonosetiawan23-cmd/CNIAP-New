@@ -323,13 +323,18 @@ export function NasTable({
   }, [data.length, hasActiveFilters]);
 
   const columns: Column<NasRow>[] = useMemo(() => [
+    // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Give the leading identity and IP columns explicit minimum widths.
+    // REASON  : Stretching Identity to 100% let the browser shrink leading operator context in the wide table.
+    // IMPACT  : NAS inventory horizontal scrolling and leading-column readability.
+    // REF     : NAS-LEADING-COLUMN-CLIPPING-2026-08-22
     {
       id: 'identity',
       header: 'Identity',
       accessorKey: 'shortname',
       sortable: true,
       size: 330,
-      className: 'w-full',
+      className: 'min-w-[330px]',
       cell: (n) => {
         const role = getNasDeviceRole(n);
         const treeNode = n as NasTreeNode;
@@ -416,6 +421,7 @@ export function NasTable({
       accessorKey: 'nasname',
       sortable: true,
       size: 200,
+      className: 'min-w-[200px]',
       cell: (n) => {
         const extra = extractExtraData(n);
         const isDhcp = extra.ip_discovery_mode === 'dhcp_mac';
@@ -527,21 +533,32 @@ export function NasTable({
         const caps = getNasCapabilities(n);
         const channels = n.telemetry_channels;
 
+        // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Prefer canonical ICMP/SNMP channel freshness over legacy activity booleans.
+        // REASON  : A stale backend channel was promoted to healthy whenever an older boolean or latency value stayed truthy.
+        // IMPACT  : NAS primary status plus ICMP/SNMP badges and tooltips; no API contract change.
+        // REF     : NAS-CANONICAL-CHANNEL-PRECEDENCE-2026-08-22
         // 1. Precise Protocol Channel States
         const hasLivePing = typeof n.latency_ms === 'number' && n.latency_ms > 0;
         const isDeviceOnline = Boolean(n.is_online || hasLivePing);
         const isPingHigh = typeof n.latency_ms === 'number' && n.latency_ms > 100;
+        const canonicalIcmpState = channels?.icmp?.state;
         const icmpState: NasTelemetryBadgeState = !caps.includes('icmp')
           ? 'disabled'
+          : canonicalIcmpState && canonicalIcmpState !== 'unknown'
+          ? (canonicalIcmpState === 'healthy' && isPingHigh ? 'degraded' : canonicalIcmpState)
           : isDeviceOnline
           ? (isPingHigh ? 'degraded' : 'healthy')
-          : (channels?.icmp?.state && channels.icmp.state !== 'unknown' ? channels.icmp.state : 'unknown');
+          : 'unknown';
 
+        const canonicalSnmpState = channels?.snmp?.state;
         const snmpState: NasTelemetryBadgeState = !caps.includes('snmp')
           ? 'disabled'
+          : canonicalSnmpState && canonicalSnmpState !== 'unknown'
+          ? canonicalSnmpState
           : n.is_snmp_active
           ? 'healthy'
-          : (channels?.snmp?.state && channels.snmp.state !== 'unknown' ? channels.snmp.state : 'inactive');
+          : 'inactive';
 
         const flowTrafficActive = (n.traffic_in_bps || 0) > 0 || (n.traffic_out_bps || 0) > 0;
         const flowState: NasTelemetryBadgeState = !caps.includes('flow')
@@ -569,6 +586,12 @@ export function NasTable({
         let dotColor = 'bg-emerald-400';
         let tooltip = 'Operational: active services are healthy.';
         let animateDot = false;
+        const isDeviceUnreachable = caps.includes('icmp')
+          ? icmpState === 'inactive' || icmpState === 'unknown'
+          : !isDeviceOnline;
+        const hasStaleTelemetry = icmpState === 'stale' || snmpState === 'stale';
+        const hasDegradedTelemetry = icmpState === 'degraded' || snmpState === 'degraded';
+        const hasSnmpAlert = caps.includes('snmp') && snmpState !== 'healthy' && snmpState !== 'disabled';
 
         if (!n.is_enabled && caps.includes('radius')) {
           label = 'Disabled';
@@ -576,7 +599,7 @@ export function NasTable({
           color = 'text-zinc-500';
           dotColor = 'bg-zinc-600';
           tooltip = 'Administratively disabled.';
-        } else if (!isDeviceOnline) {
+        } else if (isDeviceUnreachable) {
           label = 'Offline';
           bg = 'bg-rose-500/10';
           color = 'text-rose-400';
@@ -584,7 +607,21 @@ export function NasTable({
           animateDot = true;
           const secretNote = caps.includes('radius') && !n.has_secret ? ' Shared RADIUS secret is also missing.' : '';
           tooltip = `No ICMP response.${secretNote}`;
-        } else if (caps.includes('snmp') && !n.is_snmp_active) {
+        } else if (hasStaleTelemetry) {
+          label = 'Telemetry stale';
+          bg = 'bg-amber-500/10';
+          color = 'text-amber-400';
+          dotColor = 'bg-amber-400';
+          animateDot = true;
+          tooltip = 'One or more canonical telemetry samples are older than the freshness policy.';
+        } else if (hasDegradedTelemetry) {
+          label = 'Degraded';
+          bg = 'bg-amber-500/10';
+          color = 'text-amber-400';
+          dotColor = 'bg-amber-400';
+          animateDot = true;
+          tooltip = 'One or more canonical telemetry channels report degraded health.';
+        } else if (hasSnmpAlert) {
           label = 'SNMP Alert';
           bg = 'bg-amber-500/10';
           color = 'text-amber-400';
@@ -604,9 +641,9 @@ export function NasTable({
         let borderColor = 'border-emerald-500/30';
         if (!n.is_enabled && caps.includes('radius')) {
           borderColor = 'border-zinc-800';
-        } else if (!isDeviceOnline) {
+        } else if (isDeviceUnreachable) {
           borderColor = 'border-rose-500/80 border-2';
-        } else if (caps.includes('snmp') && !n.is_snmp_active) {
+        } else if (hasStaleTelemetry || hasDegradedTelemetry || hasSnmpAlert) {
           borderColor = 'border-amber-500/80 border-2';
         }
 
@@ -619,14 +656,14 @@ export function NasTable({
             icmpState,
             icmpState === 'disabled'
               ? 'ICMP Monitoring: DISABLED'
-              : `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'stale' ? 'STALE (no recent ping)' : icmpState === 'unknown' ? 'HOST UNREACHABLE' : 'DISABLED'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}${channels?.icmp?.last_seen ? ` | Last Seen: ${channels.icmp.last_seen}` : ''}`
+              : `ICMP Reachability Check: ${icmpState === 'healthy' ? 'ONLINE' : icmpState === 'degraded' ? 'LATENCY ALERT' : icmpState === 'stale' ? 'STALE (no recent ping)' : icmpState === 'inactive' ? 'INACTIVE' : 'HOST UNREACHABLE'} | Latency: ${pingLatencyStr} | Packet Loss: ${packetLossStr}${channels?.icmp?.last_seen ? ` | Last Seen: ${channels.icmp.last_seen}` : ''}`
           ],
           [
             'SNMP',
             snmpState,
             snmpState === 'disabled'
               ? 'SNMP Poller: DISABLED for this device'
-              : `SNMP Query Poller: ${n.is_snmp_active ? 'HEALTHY' : 'TIMEOUT'} | Fetching system metrics and interface states.${channels?.snmp?.last_seen ? ` | Last Seen: ${channels.snmp.last_seen}` : ''}`
+              : `SNMP Query Poller: ${snmpState === 'healthy' ? 'HEALTHY' : snmpState === 'degraded' ? 'DEGRADED' : snmpState === 'stale' ? 'STALE' : snmpState === 'inactive' ? 'INACTIVE' : 'UNKNOWN'} | Fetching system metrics and interface states.${channels?.snmp?.last_seen ? ` | Last Seen: ${channels.snmp.last_seen}` : ''}`
           ],
           [
             'FLOW',
@@ -684,7 +721,13 @@ export function NasTable({
       align: 'center',
       size: 100,
       cell: (n) => {
- const sessions = n.active_sessions ?? 0;
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Distinguish a genuine zero from a missing session sample.
+ // REASON  : Null active_sessions rendered as "0", conflating no telemetry sample with an idle device.
+ // IMPACT  : NAS Sessions column display; boundary normalization now supplies number or null only.
+ // REF     : NAS-ACTIVE-SESSIONS-NUMERIC-BOUNDARY-2026-08-22
+ const hasSessionSample = typeof n.active_sessions === 'number';
+ const sessions = typeof n.active_sessions === 'number' ? n.active_sessions : 0;
  const isHigh = sessions > 800;
  return (
  <div className="flex flex-col items-center gap-1">
@@ -692,7 +735,7 @@ export function NasTable({
  "font-bold tabular-nums text-[12px] leading-none",
  !n.is_enabled ? "text-zinc-600 font-medium" : isHigh ? "text-amber-400" : "text-blue-400"
  )}>
- {!n.is_enabled ? '--' : sessions.toLocaleString('en-US')}
+ {!n.is_enabled || !hasSessionSample ? '--' : sessions.toLocaleString('en-US')}
  </span>
  <div className="h-1 w-12 bg-zinc-800 rounded-full overflow-hidden">
  <div

@@ -18,11 +18,12 @@ import {
   getTrafficDirectionLabels,
   getWanInterfaceNames,
   buildTelemetryTrendSeries,
-  matchesNasInventoryFilters,
-  normalizeNasInventoryFilters,
-  sanitizeNasUpdateCredentials,
-  toggleInterfaceTag,
-} from './nas-inventory.utils';
+   matchesNasInventoryFilters,
+   normalizeNasInventoryFilters,
+   normalizeNasTelemetryNumbers,
+   sanitizeNasUpdateCredentials,
+   toggleInterfaceTag,
+ } from './nas-inventory.utils';
 
 const NOW = '2026-05-31T12:00:00.000Z';
 
@@ -515,6 +516,57 @@ describe('NAS adaptive telemetry capabilities & hierarchy derivation', () => {
         device_role: 'access_point',
       },
     });
-    expect(deriveStandardStatus(disabledAp)).toBe('unmanaged');
-  });
+   expect(deriveStandardStatus(disabledAp)).toBe('unmanaged');
+   });
+ });
+
+// [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Regression coverage for the telemetry numeric-boundary normalizer.
+// REASON  : Redis-backed strings reached UI consumers and produced artifacts like the "00300" KPI.
+// IMPACT  : normalizeNasTelemetryNumbers contract used by the NAS inventory fetch paths.
+// REF     : NAS-ACTIVE-SESSIONS-NUMERIC-BOUNDARY-2026-08-22
+describe('normalizeNasTelemetryNumbers', () => {
+ it('coerces Redis-style numeric strings into numbers across live telemetry fields', () => {
+  const raw = makeNas({
+   active_sessions: '12',
+   cpu_percent: '3',
+   cpu_temperature: '43',
+   memory_percent: '18.5',
+   latency_ms: '0.28',
+   traffic_in_bps: '137522284',
+   traffic_out_bps: '3876647',
+   uptime_seconds: '86400',
+  } as unknown as Partial<NasRow>);
+  const normalized = normalizeNasTelemetryNumbers(raw);
+  expect(normalized.active_sessions).toBe(12);
+  expect(normalized.cpu_percent).toBe(3);
+  expect(normalized.cpu_temperature).toBe(43);
+  expect(normalized.memory_percent).toBe(18.5);
+  expect(normalized.latency_ms).toBe(0.28);
+  expect(normalized.traffic_in_bps).toBe(137522284);
+  expect(normalized.traffic_out_bps).toBe(3876647);
+  expect(normalized.uptime_seconds).toBe(86400);
+ });
+
+ it('maps missing or non-numeric telemetry values to null', () => {
+  const raw = makeNas({
+   active_sessions: null,
+   cpu_percent: undefined,
+   cpu_temperature: '',
+   latency_ms: 'not-a-number',
+  } as unknown as Partial<NasRow>);
+  const normalized = normalizeNasTelemetryNumbers(raw);
+  expect(normalized.active_sessions).toBeNull();
+  expect(normalized.cpu_percent).toBeNull();
+  expect(normalized.cpu_temperature).toBeNull();
+  expect(normalized.latency_ms).toBeNull();
+ });
+
+ it('returns a copy without mutating the source row', () => {
+  const raw = makeNas({ active_sessions: '7' } as unknown as Partial<NasRow>);
+  const normalized = normalizeNasTelemetryNumbers(raw);
+  expect((raw as unknown as { active_sessions: unknown }).active_sessions).toBe('7');
+  expect(normalized.shortname).toBe(raw.shortname);
+  expect(normalized.telemetry_channels).toEqual(raw.telemetry_channels);
+ });
 });

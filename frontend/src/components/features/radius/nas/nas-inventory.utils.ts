@@ -70,6 +70,27 @@ export function readNumber(data: Record<string, unknown> | null | undefined, key
  return null;
 }
 
+// [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add a single numeric-boundary normalizer for NAS inventory telemetry rows.
+// REASON  : Redis-backed values cross /radius/nas/page as strings and were dropped by UI typeof guards,
+//           producing artifacts such as the "00300" Active Sessions KPI.
+// IMPACT  : Inventory fetch paths in app/radius/nas/page.tsx; consumers receive number or null only.
+// REF     : NAS-ACTIVE-SESSIONS-NUMERIC-BOUNDARY-2026-08-22
+const NUMERIC_TELEMETRY_FIELDS = [
+ 'latency_ms', 'packet_loss', 'availability_pct', 'cpu_percent', 'cpu_temperature',
+ 'memory_percent', 'storage_percent', 'storage_size_bytes', 'uptime_seconds',
+ 'active_sessions', 'traffic_in_bps', 'traffic_out_bps',
+] as const satisfies readonly (keyof NasRow)[];
+
+export function normalizeNasTelemetryNumbers(row: NasRow): NasRow {
+ const next = { ...row };
+ for (const key of NUMERIC_TELEMETRY_FIELDS) {
+  if (typeof next[key] === 'number') continue;
+  next[key] = readNumber(next as unknown as Record<string, unknown>, [key]);
+ }
+ return next;
+}
+
 export function extractExtraData(nas: NasRow): Record<string, unknown> {
  if (typeof nas.extra_data === 'string') {
  try {

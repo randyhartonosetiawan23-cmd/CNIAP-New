@@ -88,14 +88,15 @@ import {
   type Rack,
   type Room,
 } from '@/components/features/radius/nas-inventory.types';
-import {
- buildTelemetryTrendSeries,
- deriveStandardStatus,
- formatThroughput,
- matchesNasInventoryFilters,
- normalizeNasInventoryFilters,
- sanitizeNasUpdateCredentials
-} from '@/components/features/radius/nas/nas-inventory.utils';
+ import {
+  buildTelemetryTrendSeries,
+  deriveStandardStatus,
+  formatThroughput,
+  matchesNasInventoryFilters,
+  normalizeNasInventoryFilters,
+  normalizeNasTelemetryNumbers,
+  sanitizeNasUpdateCredentials
+ } from '@/components/features/radius/nas/nas-inventory.utils';
 import { NasFilterPanel } from '@/components/features/radius/nas/NasFilterPanel';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -448,7 +449,12 @@ export default function NasPage() {
  ...registryParams,
  }, { signal: ac.signal });
  if (!isCurrentRequest()) return;
- const list: NasRow[] = inventoryPage.items;
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Normalize telemetry numerics at the inventory fetch boundary.
+ // REASON  : Redis-backed strings crossed into state and broke numeric consumers (e.g. "00300" KPI).
+ // IMPACT  : NAS initial inventory load; all downstream table/KPI/realtime consumers receive numbers or null.
+ // REF     : NAS-ACTIVE-SESSIONS-NUMERIC-BOUNDARY-2026-08-22
+ const list: NasRow[] = inventoryPage.items.map(normalizeNasTelemetryNumbers);
  setNasCursor(inventoryPage.meta.next_cursor);
  setNasHasMore(inventoryPage.meta.has_more);
  setNasTotal(inventoryPage.meta.total);
@@ -513,7 +519,7 @@ export default function NasPage() {
  query: deferredQuery.trim() || undefined,
  ...buildRegistryParams(inventoryFilters.registry),
  });
- const nextItems: NasRow[] = inventoryPage.items;
+ const nextItems: NasRow[] = inventoryPage.items.map(normalizeNasTelemetryNumbers);
  setNasList(previous => [...previous, ...nextItems]);
  setNasCursor(inventoryPage.meta.next_cursor);
  setNasHasMore(inventoryPage.meta.has_more);
@@ -741,8 +747,18 @@ export default function NasPage() {
  // IMPACT : Active Sessions KPI accuracy + table consistency; live updates flow through nasList.
  // REF : NAS-SESSION-COUNT-GAP
  const safeNasList = Array.isArray(nasList) ? nasList : [];
+
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Coerce per-device session counts to finite non-negative integers before aggregation.
+ // REASON  : Redis-backed inventory values can cross the JSON boundary as strings, causing addition to concatenate them.
+ // IMPACT  : NAS Active Sessions KPI runtime-boundary safety; no API shape change.
+ // REF     : NAS-ACTIVE-SESSIONS-NUMERIC-BOUNDARY-2026-08-22
  const liveSessions = safeNasList.reduce(
- (acc, n) => acc + (n.is_enabled ? (n.active_sessions || 0) : 0),
+ (acc, n) => {
+  if (!n.is_enabled) return acc;
+  const activeSessions = Number(n.active_sessions);
+  return acc + (Number.isFinite(activeSessions) && activeSessions > 0 ? Math.trunc(activeSessions) : 0);
+ },
  0,
  );
 
