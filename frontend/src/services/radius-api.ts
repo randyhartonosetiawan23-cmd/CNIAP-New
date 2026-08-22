@@ -1002,7 +1002,7 @@ export async function fetchNasInventory(params?: {
     is_monitored?: boolean;
     capability?: 'icmp' | 'snmp' | 'flow' | 'dns' | 'radius';
     device_role?: 'core_nas' | 'access_point' | 'switch';
-}): Promise<NasInventoryPage> {
+}, options?: { signal?: AbortSignal }): Promise<NasInventoryPage> {
     const searchParams = new URLSearchParams();
     if (params?.cursor) searchParams.set('cursor', String(params.cursor));
     if (params?.limit) searchParams.set('limit', String(params.limit));
@@ -1016,5 +1016,8 @@ export async function fetchNasInventory(params?: {
     if (params?.capability) searchParams.set('capability', params.capability);
     if (params?.device_role) searchParams.set('device_role', params.device_role);
     const qs = searchParams.toString();
-    return apiFetch<NasInventoryPage>(`/radius/nas/page${qs ? '?' + qs : ''}`);
+    const endpoint = `/radius/nas/page${qs ? '?' + qs : ''}`;
+    return options?.signal
+        ? apiFetch<NasInventoryPage>(endpoint, { signal: options.signal })
+        : apiFetch<NasInventoryPage>(endpoint);
 }

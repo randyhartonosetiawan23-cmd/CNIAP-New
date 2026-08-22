@@ -157,9 +157,21 @@ export async function apiFetch<T>(
     ...options.headers,
   };
 
-  // [DoS Prevention] Request timeout
+  // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Compose caller cancellation with the API timeout controller.
+  // REASON  : Replacing RequestInit.signal let superseded NAS requests continue and overwrite newer state.
+  // IMPACT  : Shared API cancellation semantics; caller aborts remain distinct from timeout failures.
+  // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const callerSignal = options.signal;
+  let didTimeout = false;
+  const abortFromCaller = () => controller.abort();
+  if (callerSignal?.aborted) abortFromCaller();
+  else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+  const timeoutId = setTimeout(() => {
+    didTimeout = true;
+    controller.abort();
+  }, timeoutMs);
 
   try {
     const finalUrl = `${API_URL}${endpoint}`;
@@ -171,7 +183,6 @@ export async function apiFetch<T>(
       signal: controller.signal,
     });
 
-    clearTimeout(timeoutId);
 
     // Handle errors
     if (!response.ok) {
@@ -255,15 +266,19 @@ export async function apiFetch<T>(
 
     return json;
   } catch (error) {
-    clearTimeout(timeoutId);
+
+    if (callerSignal?.aborted && !didTimeout) throw error;
 
     if (error instanceof ApiError) throw error;
 
-    if (error instanceof DOMException && error.name === "AbortError") {
+    if ((error instanceof DOMException && error.name === "AbortError") || (didTimeout && controller.signal.aborted)) {
       throw new ApiError(408, "Request timed out.");
     }
 
     throw new ApiError(0, "Network error. Please check your connection.");
+  } finally {
+    clearTimeout(timeoutId);
+    callerSignal?.removeEventListener("abort", abortFromCaller);
   }
 }
 

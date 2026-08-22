@@ -94,4 +94,22 @@ describe('fetchNasInventory', () => {
         expect(apiFetch).toHaveBeenCalledWith('/radius/nas/page?limit=100&query=edge');
         expect(result.meta.has_more).toBe(false);
     });
+
+    // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Cover AbortSignal forwarding through the NAS cursor-page service.
+    // REASON  : The page created an AbortController but the service contract discarded it.
+    // IMPACT  : NAS inventory request cancellation and stale-response prevention.
+    // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+    it('forwards the caller AbortSignal to apiFetch', async () => {
+        const controller = new AbortController();
+        const { apiFetch } = await import('@/lib/api-client');
+        vi.mocked(apiFetch).mockResolvedValueOnce({
+            items: [],
+            meta: { next_cursor: null, has_more: false, total: 0, page_size: 25, snapshot_at: '2026-08-22T00:00:00Z' },
+        });
+
+        await fetchNasInventory({ limit: 25 }, { signal: controller.signal });
+
+        expect(apiFetch).toHaveBeenCalledWith('/radius/nas/page?limit=25', { signal: controller.signal });
+    });
 });

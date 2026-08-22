@@ -161,6 +161,9 @@ export function NasRegistrationModal({
   const [isDirty, setIsDirty] = useState(false);
   const { activeTab, setActiveTab } = useTabs('core');
   const { confirmWarning } = useConfirmAction();
+  const editIdentity = (initialData as NasCreate & { id?: number }).id ?? initialData.nasname;
+  const resetKey = isEditing ? `edit:${editIdentity}` : 'create';
+  const lastResetKeyRef = React.useRef<string | null>(null);
 
   // Extract capabilities and role from extra_data
   const extra = (formData.extra_data as Record<string, unknown>) || {};
@@ -173,9 +176,18 @@ export function NasRegistrationModal({
   const parentNasId = typeof extra.parent_nas_id === 'number' ? extra.parent_nas_id : null;
   const ipDiscoveryMode = ((extra.ip_discovery_mode as string) || 'static') as 'static' | 'dhcp_mac' | 'ddns';
 
-  /* eslint-disable react-hooks/set-state-in-effect */
+  // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Reset form state once per modal-open/entity lifecycle instead of per initialData object identity.
+  // REASON  : Parent realtime rerenders recreated create defaults and silently erased dirty operator input.
+  // IMPACT  : NAS create/edit form data-loss prevention and deterministic reopen behavior.
+  // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
   React.useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      lastResetKeyRef.current = null;
+      return;
+    }
+    if (lastResetKeyRef.current === resetKey) return;
+    lastResetKeyRef.current = resetKey;
     setFormData(isEditing
       ? { ...initialData, secret: '', community: '', snmp_auth_password: null, snmp_priv_password: null }
       : initialData);
@@ -188,8 +200,7 @@ export function NasRegistrationModal({
     const currentType = initialData.type || 'mikrotik';
     setIsCustomType(!STANDARD_VENDORS.includes(currentType));
     setActiveTab('core');
-  }, [initialData, isOpen, isEditing, setActiveTab]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  }, [initialData, isOpen, isEditing, resetKey, setActiveTab]);
 
   const isRadiusActive = capabilities.includes('radius') && Boolean(formData.is_enabled);
 

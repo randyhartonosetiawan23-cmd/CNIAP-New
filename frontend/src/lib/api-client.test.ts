@@ -189,6 +189,31 @@ describe("apiFetch", () => {
         });
     });
 
+    // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Cover caller-driven cancellation independently from the API timeout.
+    // REASON  : apiFetch replaced the caller signal, so superseded NAS requests continued and overwrote newer state.
+    // IMPACT  : Shared API cancellation semantics and NAS inventory race safety.
+    // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+    it("propagates caller cancellation to the active fetch without reporting a timeout", async () => {
+        const caller = new AbortController();
+        let receivedSignal: AbortSignal | null | undefined;
+        global.fetch = vi.fn().mockImplementation((_url, opts: RequestInit) => {
+            receivedSignal = opts.signal;
+            return new Promise((_resolve, reject) => {
+                const rejectAbort = () => reject(new DOMException("Aborted", "AbortError"));
+                if (opts.signal?.aborted) rejectAbort();
+                else opts.signal?.addEventListener("abort", rejectAbort, { once: true });
+            });
+        });
+
+        const rejection = apiFetch("/cancelled", { signal: caller.signal }).catch((error: unknown) => error);
+        await Promise.resolve();
+        caller.abort();
+
+        expect(receivedSignal?.aborted).toBe(true);
+        await expect(rejection).resolves.toMatchObject({ name: "AbortError" });
+    });
+
     it("throws ApiError(408) when the request times out", async () => {
         global.fetch = vi.fn().mockImplementation((_url, opts: RequestInit) => {
             return new Promise((_resolve, reject) => {
