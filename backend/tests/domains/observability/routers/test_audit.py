@@ -103,8 +103,8 @@ async def test_get_audit_logs_superuser(client_superuser, mock_audit_service):
     response = await client_superuser.get("/api/v1/audit/logs")
 
     assert response.status_code == status.HTTP_200_OK, response.text
-    data = response.json()
-    # New typed response: {items, total, page, page_size}
+    # [2026-08-21] Envelope: {status, data:{items,total,...}} — unwrap first.
+    data = response.json()["data"]
     assert "items" in data
     assert len(data["items"]) == 1
     assert data["total"] == 1
@@ -125,7 +125,8 @@ async def test_get_logs_count(client_superuser, mock_audit_service):
     response = await client_superuser.get("/api/v1/audit/logs/count")
 
     assert response.status_code == status.HTTP_200_OK, response.text
-    assert response.json()["count"] == 100
+    # Envelope unwrap (NAS-TEST-ENVELOPE-2026-08-21)
+    assert response.json()["data"]["count"] == 100
 
 
 @pytest.mark.asyncio
@@ -138,7 +139,8 @@ async def test_get_ip_rules(client_superuser, mock_audit_service):
     response = await client_superuser.get("/api/v1/audit/ip-rules")
 
     assert response.status_code == status.HTTP_200_OK, response.text
-    assert len(response.json()["data"]) == 1
+    # Envelope unwrap: endpoint dict {status, data:[rules]}
+    assert len(response.json()["data"]["data"]) == 1
 
 
 @pytest.mark.asyncio
@@ -154,7 +156,8 @@ async def test_create_ip_rule_success(client_superuser, mock_audit_service):
     response = await client_superuser.post("/api/v1/audit/ip-rules", params=payload)
 
     assert response.status_code == status.HTTP_201_CREATED, response.text
-    assert response.json()["data"]["ip_address"] == "10.0.0.1"
+    # Envelope unwrap: created rule lives at data.data
+    assert response.json()["data"]["data"]["ip_address"] == "10.0.0.1"
 
     # Verify service call
     mock_audit_service.add_ip_rule.assert_called_once()
@@ -206,6 +209,6 @@ async def test_check_rate_limit(client_superuser, mock_audit_service):
     )
 
     assert response.status_code == status.HTTP_200_OK, response.text
-    data = response.json()
+    data = response.json()["data"]
     assert data["is_rate_limited"] is True
     assert data["reason"] == "Too many requests"

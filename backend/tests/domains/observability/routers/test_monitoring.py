@@ -150,6 +150,19 @@ def mock_correlation_service(monkeypatch):
 
 
 @pytest.fixture
+def mock_webhook_secret(monkeypatch):
+    """Provide a deterministic webhook secret (endpoint requires it when set)."""
+    from app.core.config import settings
+
+    secret_value = "test-webhook-secret"
+    secret = MagicMock()
+    secret.get_secret_value.return_value = secret_value
+    monkeypatch.setattr(settings, "ZABBIX_WEBHOOK_SECRET", secret)
+    monkeypatch.setattr(settings, "WEBHOOK_SECRET", None)
+    return {"X-Webhook-Secret": secret_value}
+
+
+@pytest.fixture
 async def client_monitoring(mock_monitoring_service):
     app.dependency_overrides[get_session] = get_mock_session
     app.dependency_overrides[get_current_user] = get_mock_superuser
@@ -162,7 +175,7 @@ async def client_monitoring(mock_monitoring_service):
 
 
 @pytest.mark.asyncio
-async def test_webhook_zabbix(client_monitoring):
+async def test_webhook_zabbix(client_monitoring, mock_webhook_secret):
     payload = {
         "event_id": "100",
         "trigger_id": "99",
@@ -175,16 +188,17 @@ async def test_webhook_zabbix(client_monitoring):
     response = await client_monitoring.post(
         "/api/v1/monitoring/webhooks/zabbix",
         json=payload,
+        headers=mock_webhook_secret,
     )
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["status"] == "success"
+    assert response.json()["data"]["status"] == "success"
 
 
 @pytest.mark.asyncio
 async def test_list_alerts(client_monitoring):
     response = await client_monitoring.get("/api/v1/monitoring/alerts")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["count"] == 1
+    assert response.json()["data"]["count"] == 1
 
 
 @pytest.mark.asyncio
@@ -202,7 +216,7 @@ async def test_acknowledge_alert(client_monitoring):
         },
     )
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["data"]["id"] == 1
+    assert response.json()["data"]["data"]["id"] == 1
 
 
 @pytest.mark.asyncio
@@ -212,7 +226,9 @@ async def test_monitoring_summary(client_monitoring):
 
 
 @pytest.mark.asyncio
-async def test_webhook_error_handling(client_monitoring, mock_monitoring_service):
+async def test_webhook_error_handling(
+    client_monitoring, mock_monitoring_service, mock_webhook_secret
+):
     mock_monitoring_service.handle_zabbix_webhook.side_effect = Exception(
         "General Error",
     )
@@ -228,10 +244,11 @@ async def test_webhook_error_handling(client_monitoring, mock_monitoring_service
     response = await client_monitoring.post(
         "/api/v1/monitoring/webhooks/zabbix",
         json=payload,
+        headers=mock_webhook_secret,
     )
     # Checks fail-safe return
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["status"] == "error"
+    assert response.json()["data"]["status"] == "error"
 
 
 @pytest.mark.asyncio
@@ -271,7 +288,7 @@ async def test_resolve_alert_not_found(client_monitoring, mock_monitoring_servic
 async def test_network_health(client_monitoring, mock_correlation_service):
     response = await client_monitoring.get("/api/v1/monitoring/network/health")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["data"]["status"] == "healthy"
+    assert response.json()["data"]["data"]["status"] == "healthy"
 
 
 @pytest.mark.asyncio
@@ -286,7 +303,7 @@ async def test_sync_correlations(client_monitoring, mock_correlation_service):
         "/api/v1/monitoring/network/correlations/sync",
     )
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["correlations_found"] == 0
+    assert response.json()["data"]["correlations_found"] == 0
 
 
 @pytest.mark.asyncio

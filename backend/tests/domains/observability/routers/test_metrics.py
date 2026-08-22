@@ -55,7 +55,8 @@ async def test_get_metrics_aggregates(
     """Test aggregated metrics endpoint."""
     resp = await auth_async_client.get("/api/v1/metrics/1/aggregates")
     assert resp.status_code == 200
-    data = resp.json()
+    # [2026-08-21] Envelope unwrap — endpoint dict lives under "data".
+    data = resp.json()["data"]
     assert "data" in data
     assert data["status"] == "success"
     assert data["count"] == 1
@@ -71,14 +72,14 @@ async def test_get_metrics_aggregates_week_period(
         "/api/v1/metrics/1/aggregates?period=week&limit=7",
     )
     assert resp.status_code == 200
-    assert resp.json()["period"] == "week"
+    assert resp.json()["data"]["period"] == "week"
 
 
 async def test_get_peak_speeds(auth_async_client: AsyncClient, mock_metrics_service):
     """Test peak speeds endpoint."""
     resp = await auth_async_client.get("/api/v1/metrics/1/peaks")
     assert resp.status_code == 200
-    data = resp.json()
+    data = resp.json()["data"]
     assert data["data"]["peak_in"] == 100
     assert data["data"]["peak_out"] == 200
     assert data["device_id"] == 1
@@ -91,7 +92,7 @@ async def test_get_peak_speeds_month_period(
     """Test peak speeds with month period."""
     resp = await auth_async_client.get("/api/v1/metrics/2/peaks?period=month")
     assert resp.status_code == 200
-    assert resp.json()["period"] == "month"
+    assert resp.json()["data"]["period"] == "month"
 
 
 @patch("app.api.v1.endpoints.metrics.get_monitored_devices")
@@ -160,7 +161,7 @@ async def test_get_monitored_devices_real_db(auth_async_client: AsyncClient):
     """Test monitored devices with real (empty) test DB."""
     resp = await auth_async_client.get("/api/v1/metrics/devices")
     assert resp.status_code == 200
-    data = resp.json()
+    data = resp.json()["data"]
     assert data["status"] == "success"
     assert isinstance(data["data"], list)  # May be empty
 
@@ -169,7 +170,7 @@ async def test_get_top_bandwidth_real_db(auth_async_client: AsyncClient):
     """Test top bandwidth with real (empty) test DB."""
     resp = await auth_async_client.get("/api/v1/metrics/top-bandwidth")
     assert resp.status_code == 200
-    data = resp.json()
+    data = resp.json()["data"]
     assert data["status"] == "success"
     assert isinstance(data["data"], list)
 
@@ -178,7 +179,7 @@ async def test_get_metrics_summary_real_db(auth_async_client: AsyncClient):
     """Test metrics summary with real (empty) test DB - returns zeros."""
     resp = await auth_async_client.get("/api/v1/metrics/summary")
     assert resp.status_code == 200
-    data = resp.json()
+    data = resp.json()["data"]
     assert data["status"] == "success"
     assert "today" in data["data"]
     assert "comparison" in data["data"]
@@ -195,5 +196,5 @@ async def test_get_metrics_aggregates_no_data(
     mock_metrics_service.get_aggregates = AsyncMock(return_value=[])
     resp = await auth_async_client.get("/api/v1/metrics/99/aggregates")
     assert resp.status_code == 200
-    assert resp.json()["count"] == 0
-    assert resp.json()["data"] == []
+    assert resp.json()["data"]["count"] == 0
+    assert resp.json()["data"]["data"] == []
