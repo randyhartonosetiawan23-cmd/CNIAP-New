@@ -100,11 +100,14 @@ export default defineConfig({
         // },
     ],
 
-    /* Run your local dev server before starting the tests */
+    /* Run an isolated Vite production preview before starting local tests. */
     webServer: process.env.CI ? undefined : {
-        // Use production build for stability (avoids turbopack + PostCSS edge cases in dev mode).
-        // Also ensures NEXT_DIST_DIR is writable (some environments leave `.next/` root-owned).
-        command: `NEXT_DIST_DIR=.next-e2e pnpm build && PORT=${e2ePort} NEXT_DIST_DIR=.next-e2e pnpm start`,
+        // [2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Replace obsolete Next.js start commands with an isolated Vite build and preview.
+        // REASON  : This frontend is Vite-only, has no `start` script, and the shared `dist` directory can be Docker-owned.
+        // IMPACT  : Local Playwright startup and NAS E2E reproducibility; CI still targets its externally managed server.
+        // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+        command: `pnpm exec vite build --outDir .vite/e2e-dist && pnpm exec vite preview --outDir .vite/e2e-dist --port ${e2ePort} --strictPort`,
         url: `${normalizedBaseUrl}/login/`,
         reuseExistingServer: !process.env.CI,
         timeout: 900000,
