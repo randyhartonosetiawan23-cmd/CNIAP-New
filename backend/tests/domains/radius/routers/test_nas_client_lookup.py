@@ -7,13 +7,16 @@
 from unittest.mock import AsyncMock, patch
 import pytest
 from httpx import ASGITransport, AsyncClient
-from app.main import app
 from app.domains.radius.models.radius_models import Nas
 
 
 @pytest.fixture
 async def async_client():
-    transport = ASGITransport(app=app)
+    # [2026-08-21] Resolve app lazily: sibling suites may reload app.main and
+    # swap the instance; a static import would pin the stale object.
+    import app.main as _main
+
+    transport = ASGITransport(app=_main.app)
     async with AsyncClient(transport=transport, base_url="http://localhost") as client:
         yield client
 
