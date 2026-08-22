@@ -46,16 +46,22 @@ import json
 import os
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import aio_pika
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from structlog import get_logger
 
 from app.core.cache import cache
 from app.core.config import settings
 from app.core.db import get_async_session
 from app.core.rabbitmq import get_rabbitmq_ssl_context
+from app.domains.radius.models.accounting_inbox import (
+    InboxStatus,
+    RadiusAccountingEventInbox,
+)
 from app.domains.radius.models.radius_models import RadAcct
 
 logger = get_logger("radius.accounting_projection")
@@ -323,6 +329,29 @@ class AccountingProjectionConsumer:
             )
             return
 
+        # [2026-08-22] ADR-0004 Fase 5: durable cross-restart claim backed by
+        # radius_accounting_event_inbox.UNIQUE(event_id); Redis NX remains the
+        # hot-path fast filter. DB claim failure degrades to Redis-only in
+        # shadow mode and is logged for observability.
+        try:
+            async with get_async_session() as inbox_session:
+                inbox_session.add(
+                    RadiusAccountingEventInbox(
+                        event_id=event.event_id,
+                        source="rust_engine",
+                        routing_key="accounting.interim",
+                    ),
+                )
+                await inbox_session.commit()
+        except IntegrityError:
+            logger.debug(
+                "accounting_projection.inbox_duplicate_skipped",
+                event_id=event.event_id,
+            )
+            return
+        except Exception:
+            logger.exception("accounting_projection.inbox_claim_failed")
+
         session_key = f"{_NS}:session:{event.acct_unique_id}"
         stored_time = await cache.redis.hget(session_key, "session_time")
         if not newest_wins(stored_time, event.session_time):
@@ -366,6 +395,25 @@ class AccountingProjectionConsumer:
             event_id=event.event_id,
             status=event.status_type,
         )
+
+        try:
+            async with get_async_session() as inbox_session:
+                await inbox_session.execute(
+                    update(RadiusAccountingEventInbox)
+                    .where(
+                        RadiusAccountingEventInbox.event_id == event.event_id,
+                    )
+                    .values(
+                        status=InboxStatus.PROCESSED,
+                        processed_at=datetime.now(UTC),
+                    ),
+                )
+                await inbox_session.commit()
+        except Exception:
+            logger.debug(
+                "accounting_projection.inbox_mark_processed_failed",
+                event_id=event.event_id,
+            )
 
     async def _reconcile_loop(self) -> None:
         repair = _env_flag(_REPAIR_ENV)

@@ -1,29 +1,14 @@
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from pydantic import SecretStr
 from sqlalchemy import String, cast, select
+from sqlalchemy.exc import IntegrityError
 from structlog import get_logger
-
-
-async def _exec_model(session, statement):
-    """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
-    if hasattr(session, "exec"):
-        return await session.exec(statement)
-    import warnings
-
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message=r".*session\.exec\(\).*",
-            category=DeprecationWarning,
-        )
-        result = await session.execute(statement)
-    return result.scalars()
-
 
 from app.common.schemas.messages_schema import (
     CoAAction,
@@ -40,7 +25,55 @@ from app.domains.radius.models.coa_audit import (
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
+
+async def _exec_model(session: Any, statement: Any) -> Any:
+    """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
+    if hasattr(session, "exec"):
+        return await session.exec(statement)
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r".*session\.exec\(\).*",
+            category=DeprecationWarning,
+        )
+        result = await session.execute(statement)
+    return result.scalars()
+
+
 logger = get_logger("service.radius_coa")
+
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Added build_dispatch_idempotency_key() used by all CoA/PoD
+#               entrypoints so duplicate UI clicks, retries, and policy
+#               replays collapse onto one durable audit row.
+# REASON      : ADR-0004 Fase 5 - dispatch idempotency backed by the live
+#               uq_coa_audit_idempotency_key index; audit-before-dispatch.
+# RISK        : Low - additive optional parameter; legacy callers unaffected.
+# MITIGATION  : Revert this file; columns are nullable by design.
+# TESTING     : tests/domains/radius/services/test_coa_idempotency.py
+# APPROVAL    : Randy Hartono Setiawan
+# REF         : docs/adr/0004-radius-session-identity-accounting-v2.md
+# ============================================================
+def build_dispatch_idempotency_key(
+    *,
+    action: str,
+    nas_ip: str,
+    session_id: str | None = None,
+    framed_ip: str | None = None,
+    calling_station_id: str | None = None,
+    username: str | None = None,
+) -> str | None:
+    """Deterministic per-target dispatch key for duplicate suppression."""
+    identity = session_id or framed_ip or calling_station_id or username
+    if not identity:
+        return None
+    material = "\0".join([action, nas_ip, identity]).encode()
+    return hashlib.sha256(material).hexdigest()
 
 
 class RadiusCoAService:
@@ -69,6 +102,7 @@ class RadiusCoAService:
         calling_station_id: str | None = None,
         request_type: str = "generic",
         action: CoAAction | None = None,
+        idempotency_key: str | None = None,
     ) -> bool:
         """Send CoA request to Go engine through the unified messaging system."""
 
@@ -105,6 +139,20 @@ class RadiusCoAService:
         if username:
             from app.core.db import get_async_session
 
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Audit-first dispatch with durable idempotency.
+# REASON      : Duplicate PoD/CoA deliveries caused double device actions;
+#               missing audits allowed untraceable dispatches.
+# RISK        : Dispatch now fails closed when the audit row cannot be
+#               written; duplicates return False without re-publishing.
+# MITIGATION  : Columns nullable; revert restores fire-and-forget audit.
+# TESTING     : test_coa_idempotency.py; staging soak on disconnect flow.
+# APPROVAL    : Randy Hartono Setiawan
+# REF         : docs/adr/0004-radius-session-identity-accounting-v2.md
+# ============================================================
             try:
                 async with get_async_session() as audit_session:
                     audit_entry = CoAAudit(
@@ -114,13 +162,24 @@ class RadiusCoAService:
                         attributes=attributes
                         if isinstance(attributes, dict)
                         else {"list": attributes},
-                        status=CoAStatus.SENT,
+                        status=CoAStatus.PENDING,
                         request_id=task_id,
+                        idempotency_key=idempotency_key,
                     )
                     audit_session.add(audit_entry)
                     await audit_session.commit()
+            except IntegrityError:
+                logger.warning(
+                    "radius.coa.duplicate_dispatch_skipped",
+                    idempotency_key=idempotency_key,
+                    task_id=task_id,
+                )
+                return False
             except Exception:
-                logger.exception("radius.coa.audit_insert_failed")
+                # Fail-closed: security actions never dispatch without a
+                # durable audit row (ADR-0004 Fase 5, ASVS L2).
+                logger.exception("radius.coa.audit_insert_failed_no_dispatch")
+                return False
 
         logger.debug(
             "radius.coa.publish",
@@ -131,6 +190,23 @@ class RadiusCoAService:
 
         try:
             await send_to_go_engine(queue=queue, message=message)
+            if username:
+                from app.core.db import get_async_session
+
+                try:
+                    async with get_async_session() as audit_session:
+                        stmt = select(CoAAudit).where(
+                            CoAAudit.request_id == task_id,
+                        )
+                        res = await audit_session.execute(stmt)
+                        audit = res.scalars().first()
+                        if audit and audit.dispatched_at is None:
+                            audit.status = CoAStatus.SENT
+                            audit.dispatched_at = datetime.now(UTC)
+                            audit.updated_at = datetime.now(UTC)
+                            await audit_session.commit()
+                except Exception:
+                    logger.warning("radius.coa.dispatched_at_update_failed")
             return True
         except Exception as e:
             if username:
@@ -163,14 +239,14 @@ class RadiusCoAService:
 
             audit = await session.execute(
                 sa_text(
-                    "SELECT username, request_type FROM coa_audit WHERE request_id = :rid"
+                    "SELECT username, request_type FROM coa_audit WHERE request_id = :rid",
                 ),
                 {"rid": request_id},
             )
             row = audit.first()
             if row is None:
                 logger.warning(
-                    "radius.coa.verify.audit_not_found", request_id=request_id
+                    "radius.coa.verify.audit_not_found", request_id=request_id,
                 )
                 return False
             username, request_type = row
@@ -178,7 +254,7 @@ class RadiusCoAService:
                 return False
             result = await session.execute(
                 sa_text(
-                    "SELECT NOT EXISTS (SELECT 1 FROM radacct WHERE username = :u AND acctstoptime IS NULL) AS terminated"
+                    "SELECT NOT EXISTS (SELECT 1 FROM radacct WHERE username = :u AND acctstoptime IS NULL) AS terminated",
                 ),
                 {"u": username},
             )
@@ -190,7 +266,7 @@ class RadiusCoAService:
             )
             await session.execute(
                 sa_text(
-                    "UPDATE coa_audit SET verification_status = :vs, verified_at = now() WHERE request_id = :rid"
+                    "UPDATE coa_audit SET verification_status = :vs, verified_at = now() WHERE request_id = :rid",
                 ),
                 {"vs": verif_status.value, "rid": request_id},
             )
@@ -278,6 +354,13 @@ class RadiusCoAService:
         IMPLEMENTS THE "HARDCODED" LOGIC requested by User for stability.
         """
         task_id = str(uuid.uuid4())
+        idem_key = build_dispatch_idempotency_key(
+            action="change_bandwidth",
+            nas_ip=nas_ip,
+            session_id=session_id,
+            framed_ip=framed_ip,
+            username=username,
+        )
         raw_attrs: list[dict[str, Any]] = []
 
         # Identify target session/user first.
@@ -332,6 +415,7 @@ class RadiusCoAService:
             nas_port=nas_port,
             acct_session_id=session_id,
             framed_ip=framed_ip,
+            idempotency_key=idem_key,
         )
 
     async def quarantine_session(
@@ -351,6 +435,14 @@ class RadiusCoAService:
         Uses RFC 2868/3580 attributes for dynamic VLAN assignment.
         """
         task_id = str(uuid.uuid4())
+        idem_key = build_dispatch_idempotency_key(
+            action=f"quarantine:{vlan_id}",
+            nas_ip=nas_ip,
+            session_id=session_id,
+            framed_ip=framed_ip,
+            calling_station_id=calling_station_id,
+            username=username,
+        )
         raw_attrs: list[dict[str, Any]] = []
 
         # Target identifiers
@@ -360,7 +452,7 @@ class RadiusCoAService:
             raw_attrs.append({"id": 44, "value": session_id, "data_type": "string"})
         if calling_station_id:
             raw_attrs.append(
-                {"id": 31, "value": calling_station_id, "data_type": "string"}
+                {"id": 31, "value": calling_station_id, "data_type": "string"},
             )
 
         # VLAN Assignment Attributes (RFC 3580)
@@ -392,6 +484,7 @@ class RadiusCoAService:
             nas_port=nas_port,
             framed_ip=framed_ip,
             calling_station_id=calling_station_id,
+            idempotency_key=idem_key,
         )
 
     async def send_pod_request(
@@ -449,6 +542,14 @@ class RadiusCoAService:
                 {"id": 31, "value": calling_station_id, "data_type": "string"},
             )
 
+        idem_key = build_dispatch_idempotency_key(
+            action="disconnect",
+            nas_ip=nas_ip,
+            session_id=session_id,
+            framed_ip=framed_ip,
+            calling_station_id=calling_station_id,
+            username=username,
+        )
         logger.info(
             "radius.disconnect.publish",
             nas_ip=nas_ip,
@@ -472,6 +573,7 @@ class RadiusCoAService:
             nas_port=nas_port,
             framed_ip=framed_ip,
             calling_station_id=calling_station_id,
+            idempotency_key=idem_key,
         )
 
     async def disconnect_user(self, session: Any, username: str) -> int:
@@ -590,6 +692,7 @@ class RadiusCoAService:
 
         # Filter stale sessions via Redis per-user before sending CoA
         from collections import defaultdict
+
         from app.domains.radius.services.redis_session_validator import (
             filter_active_sessions_redis,
         )
