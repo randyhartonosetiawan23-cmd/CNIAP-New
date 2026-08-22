@@ -66,8 +66,24 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
         ]);
     }, [refreshSessions, queryClient]);
 
-    const handleDisconnect = async (session: ActiveSession) => {
-        return new Promise<void>((resolve) => {
+    // // ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+
+    // CHANGE      : handleDisconnect now settles on cancel/error/success.
+    // REASON      : The previous Promise only resolved inside onConfirm,
+    //               leaving callers hanging forever when the user cancelled.
+    //               Fixed setTimeout(1000) replaced with immediate TanStack
+    //               invalidation for deterministic refetch.
+    // RISK        : Low - behavioural fix; no API contract change.
+    // MITIGATION  : Revert this file.
+    // TESTING     : Manual E2E disconnect flow.
+    // APPROVAL    : Randy Hartono Setiawan
+    // REF         : docs/adr/0004-radius-session-identity-accounting-v2.md
+    // ============================================================
+    const handleDisconnect = async (session: ActiveSession): Promise<boolean> => {
+        return new Promise<boolean>((resolve) => {
             confirmAction({
                 title: "Terminate session",
                 message: `Are you sure you want to disconnect ${session.username}? This will send a PoD (packet of disconnect) to ${session.nas_ip_address}.`,
@@ -80,17 +96,15 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
                             username: session.username,
                             session_id: session.acct_session_id || undefined
                         });
-                        showSuccess("Coa request sent", `Disconnect request for ${session.username} acknowledged by engine.`);
-                        
-                        // Optimistic invalidate
-                        setTimeout(() => {
-                            refresh();
-                            resolve();
-                        }, 1000);
+                        showSuccess("CoA request sent", `Disconnect request for ${session.username} acknowledged by engine.`);
+                        await queryClient.invalidateQueries({ queryKey: ['radius', 'active-sessions'] });
+                        resolve(true);
                     } catch (error) {
-                        showError("Coa request failed", (error as Error).message);
+                        showError("CoA request failed", (error as Error).message);
+                        resolve(false);
                     }
-                }
+                },
+                onCancel: () => resolve(false),
             });
         });
     };

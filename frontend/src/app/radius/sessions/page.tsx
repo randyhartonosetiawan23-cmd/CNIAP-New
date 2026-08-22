@@ -544,15 +544,24 @@ export default function SessionsPage() {
 
  const activeStats = useMemo(() => {
  const totalTraffic = sessions.reduce((a, b) => a + (b.acct_input_octets || 0) + (b.acct_output_octets || 0), 0);
+ const acceptRate = authRecords.length > 0
+ ? Math.round((acceptCount / authRecords.length) * 100)
+ : 0;
+ const formatBytes = (b: number): string => {
+ if (b >= 1e12) return `${(b / 1e12).toFixed(1)} TB`;
+ if (b >= 1e9) return `${(b / 1e9).toFixed(1)} GB`;
+ if (b >= 1e6) return `${(b / 1e6).toFixed(1)} MB`;
+ return `${(b / 1e3).toFixed(0)} KB`;
+ };
  return {
  active_sessions: counts.active_sessions,
  unique_users_today: counts.unique_users_today || 0,
  total_traffic: totalTraffic,
- auth_success_rate: 99.8,
- download_speed: "45.2",
- upload_speed: "12.8"
+ auth_success_rate: acceptRate,
+ download_speed: formatBytes(sessions.reduce((a, b) => a + (b.acct_output_octets || 0), 0)),
+ upload_speed: formatBytes(sessions.reduce((a, b) => a + (b.acct_input_octets || 0), 0))
  };
- }, [sessions, counts]);
+ }, [sessions, counts, authRecords.length, acceptCount]);
 
  // Computed Device Metrics
  const deviceMetrics = useMemo(() => {
@@ -701,12 +710,12 @@ export default function SessionsPage() {
  />
  <MetricCard 
  title="Aggregate Download" 
- value="4.2 TB" 
+ value={activeStats.download_speed} 
  icon={<ArrowDown size={20} className="text-emerald-400" />} 
  />
  <MetricCard 
  title="Aggregate Upload" 
- value="1.8 TB" 
+ value={activeStats.upload_speed} 
  icon={<ArrowUp size={20} className="text-cyan-400" />} 
  />
  <MetricCard 
