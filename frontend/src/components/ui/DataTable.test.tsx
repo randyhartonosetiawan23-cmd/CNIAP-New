@@ -4,7 +4,7 @@
 // IMPACT  : Shared table selection state and NAS bulk actions.
 // REF     : NAS-DATATABLE-CONTROLLED-SELECTION-2026-07-20
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { DataTable, type Column } from './DataTable';
@@ -41,5 +41,54 @@ describe('DataTable controlled selection', () => {
 
   expect(firstRowCheckbox).toBeChecked();
   expect(onSelectionChange).toHaveBeenLastCalledWith([rows[0]]);
+ });
+});
+
+
+// [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Cover selection pruning and keyboard-accessible sorting/selection controls.
+// REASON  : Hidden rows remained bulk-selected and table controls were not exposed to keyboard or assistive technology.
+// IMPACT  : Shared DataTable safety and WCAG behavior used by the NAS inventory.
+// REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+
+describe('DataTable safety and accessibility', () => {
+ it('clears selection when the selected row is removed from the current data set', async () => {
+  const user = userEvent.setup();
+  const onSelectionChange = vi.fn();
+  const { rerender } = render(
+   <DataTable data={rows} columns={columns} enableRowSelection onSelectionChange={onSelectionChange} />,
+  );
+
+  await user.click(screen.getAllByRole('checkbox')[1]);
+  expect(onSelectionChange).toHaveBeenLastCalledWith([rows[0]]);
+  onSelectionChange.mockClear();
+
+  rerender(
+   <DataTable data={[rows[1]]} columns={columns} enableRowSelection onSelectionChange={onSelectionChange} />,
+  );
+
+  await waitFor(() => expect(onSelectionChange).toHaveBeenLastCalledWith([]));
+ });
+
+ it('exposes sortable headers as keyboard buttons with aria-sort state', async () => {
+  const user = userEvent.setup();
+  const sortableColumns: Column<Row>[] = [{ header: 'Name', accessorKey: 'name', sortable: true }];
+  render(<DataTable data={rows} columns={sortableColumns} />);
+
+  const sortButton = screen.getByRole('button', { name: 'Sort by Name' });
+  const columnHeader = sortButton.closest('th');
+  expect(columnHeader).toHaveAttribute('aria-sort', 'none');
+
+  sortButton.focus();
+  await user.keyboard('{Enter}');
+  expect(columnHeader).toHaveAttribute('aria-sort', 'ascending');
+ });
+
+ it('gives select-all and row selection checkboxes accessible names', () => {
+  render(<DataTable data={rows} columns={columns} enableRowSelection />);
+
+  expect(screen.getByRole('checkbox', { name: 'Select all rows on this page' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Select row 1' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Select row 2' })).toBeInTheDocument();
  });
 });

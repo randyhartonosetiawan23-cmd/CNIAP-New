@@ -152,6 +152,19 @@ export function DataTable<T extends { id: number | string }>({
   });
  }, [_selectedRows]);
 
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Prune selected row IDs that are absent from the current table data.
+ // REASON  : Filter, hierarchy collapse, and refetch could leave invisible rows eligible for destructive bulk actions.
+ // IMPACT  : Shared DataTable selection lifecycle and NAS bulk-action safety.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+ useEffect(() => {
+  const currentDataIds = new Set(data.map((row) => String(row.id)));
+  setRowSelection((current) => {
+   const nextEntries = Object.entries(current).filter(([id, selected]) => selected && currentDataIds.has(id));
+   return nextEntries.length === Object.keys(current).length ? current : Object.fromEntries(nextEntries);
+  });
+ }, [data]);
+
  const isClientSide = clientSidePagination || (!onPageChange && !totalCount);
  const [pagination, setPagination] = React.useState({
  pageIndex: isClientSide ? 0 : page - 1,
@@ -166,21 +179,9 @@ export function DataTable<T extends { id: number | string }>({
  ...(col.size ? { size: col.size } : {}),
  header: ({ column }: HeaderContext<T, unknown>) => {
  const isSorted = column.getIsSorted?.() || false;
- return (
- <div
- className={cn(
- "flex items-center gap-2 transition-all group py-1",
- col.align === 'right' ? "justify-end" : col.align === 'center' ? "justify-center" : "justify-start",
- col.sortable ? "cursor-pointer select-none" : ""
- )}
- onClick={() => {
- if (!col.sortable) return;
- const current = column.getIsSorted();
- if (!current) column.toggleSorting(false);
- else if (current === 'asc') column.toggleSorting(true);
- else column.clearSorting();
- }}
- >
+ const alignment = col.align === 'right' ? "justify-end" : col.align === 'center' ? "justify-center" : "justify-start";
+ const content = (
+ <>
  <span className={cn(
  "text-[11.5px] font-bold tracking-normal transition-colors",
  isSorted ? "text-primary" : "text-zinc-400 group-hover:text-zinc-200"
@@ -188,16 +189,44 @@ export function DataTable<T extends { id: number | string }>({
  {col.header}
  </span>
  {col.sortable && (
- <div className={cn(
+ <span className={cn(
  "transition-all duration-300",
- isSorted ? "opacity-100 scale-110" : "opacity-0 group-hover:opacity-40 scale-90"
- )}>
+ isSorted ? "opacity-100 scale-110" : "opacity-40 scale-90"
+ )} aria-hidden="true">
  {isSorted === 'asc' && <ArrowUp className="w-3 h-3 text-primary" />}
  {isSorted === 'desc' && <ArrowDown className="w-3 h-3 text-primary" />}
  {!isSorted && <ArrowsSort className="w-3 h-3 text-zinc-500" />}
- </div>
+ </span>
  )}
- </div>
+ </>
+ );
+
+ if (!col.sortable) {
+  return <div className={cn("flex items-center gap-2 transition-all group py-1", alignment)}>{content}</div>;
+ }
+
+ // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Render sortable headers as native keyboard-operable buttons.
+ // REASON  : Mouse-only div handlers exposed neither keyboard activation nor a named control to assistive technology.
+ // IMPACT  : Shared DataTable sorting interaction and WCAG 2.1.1/4.1.2 compliance.
+ // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+ return (
+  <button
+   type="button"
+   className={cn(
+    "group flex w-full items-center gap-2 py-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60",
+    alignment,
+   )}
+   aria-label={`Sort by ${col.header}`}
+   onClick={() => {
+    const current = column.getIsSorted();
+    if (!current) column.toggleSorting(false);
+    else if (current === 'asc') column.toggleSorting(true);
+    else column.clearSorting();
+   }}
+  >
+   {content}
+  </button>
  );
  },
  cell: ({ row }: CellContext<T, unknown>) => {
@@ -243,7 +272,9 @@ export function DataTable<T extends { id: number | string }>({
  <Checkbox
  checked={table.getIsAllPageRowsSelected()}
  onCheckedChange={(val) => table.toggleAllPageRowsSelected(val)}
- className="scale-75"
+ aria-label="Select all rows on this page"
+ size="lg"
+ className="min-h-6 min-w-6"
  boxClassName="border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary"
  />
  </div>
@@ -254,13 +285,15 @@ export function DataTable<T extends { id: number | string }>({
  checked={row.getIsSelected()}
  disabled={!row.getCanSelect()}
  onCheckedChange={(val) => row.toggleSelected(val)}
- className="scale-75"
+ aria-label={`Select row ${row.id}`}
+ size="lg"
+ className="min-h-6 min-w-6"
  boxClassName="border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary"
  />
  </div>
  ),
  enableSorting: false,
- size: 32,
+ size: 40,
  });
  }
 
@@ -488,6 +521,15 @@ export function DataTable<T extends { id: number | string }>({
  meta?.className
  )}
  style={{ width: widthStyle }}
+ aria-sort={
+  header.column.getCanSort()
+   ? header.column.getIsSorted() === 'asc'
+    ? 'ascending'
+    : header.column.getIsSorted() === 'desc'
+     ? 'descending'
+     : 'none'
+   : undefined
+ }
  >
  {headerContent}
  </th>

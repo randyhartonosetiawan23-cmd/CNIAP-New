@@ -987,7 +987,8 @@ export function NasTable({
       emptyTitle={hasActiveFilters ? "No matching NAS devices found" : "No NAS devices registered"}
       emptyDescription={hasActiveFilters ? "Adjust search query or filter criteria to view devices." : "Register a NAS router or gateway to begin RADIUS authentication & telemetry."}
       footer={(table) => (
-        <td colSpan={11} className="px-4 py-3 bg-zinc-950 border-t border-zinc-800/50">
+        <td colSpan={table.getVisibleFlatColumns().length} className="px-4 py-3 bg-zinc-950 border-t border-zinc-800/50">
+          {/* [2026-08-22] Derive span from composed selection/data/action columns. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22 */}
                 {data.length > 0 && (
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
