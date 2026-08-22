@@ -53,6 +53,7 @@ export interface MFAChallenge {
 
 interface AuthContextType {
  user: User | null;
+ hasPermission: (perm: string) => boolean;
  loading: boolean;
  mfaChallenge: MFAChallenge | null;
  login: (username: string, password: string) => Promise<void>;
@@ -305,6 +306,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
  setPendingCredentials(null);
  }, []);
 
+ const hasPermission = React.useCallback((perm: string): boolean => {
+ if (!user) return false;
+ if (user.is_superuser) return true;
+ return (user.permissions ?? []).includes(perm);
+ }, [user]);
+
+ // [2026-08-22] ADR-0004 Fase 8: expose hasPermission for UI-level gating.
  const value = React.useMemo(() => ({
  user,
  loading,
@@ -315,7 +323,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
  logout,
  isAuthenticated: !!user,
  validateSession,
- }), [user, loading, mfaChallenge, login, submitMfaCode, cancelMfa, logout, validateSession]);
+ hasPermission,
+ }), [user, loading, mfaChallenge, login, submitMfaCode, cancelMfa, logout, validateSession, hasPermission]);
 
  return (
  <AuthContext.Provider
