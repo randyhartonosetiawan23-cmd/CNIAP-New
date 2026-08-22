@@ -168,7 +168,17 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     const connect = useCallback(async () => {
         // Don't connect on server or if already connected
         if (typeof window === "undefined") return;
-        if (wsRef.current !== null && wsRef.current.readyState === WebSocket.OPEN) return;
+        // [2026-08-22] ADR-0004 Fase 8: close any existing socket including
+        // CONNECTING to prevent orphan leaks when connect() is called
+        // concurrently (e.g. visibilitychange racing with reconnect timer).
+        if (wsRef.current !== null) {
+            if (wsRef.current.readyState === WebSocket.OPEN ||
+                wsRef.current.readyState === WebSocket.CONNECTING) {
+                if (wsRef.current.readyState === WebSocket.OPEN) return;
+                wsRef.current.close(1000, "superseded");
+                wsRef.current = null;
+            }
+        }
 
         // [SECURITY] Only connect if token exists to avoid refused connections for guests
         if (!getToken()) return;
