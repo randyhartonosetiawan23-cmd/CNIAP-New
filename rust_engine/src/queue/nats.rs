@@ -1,3 +1,6 @@
+use std::time::Duration;
+
+use async_nats::jetstream::stream::{RetentionPolicy, StorageType};
 use async_nats::jetstream::{self, Context, stream};
 use serde::Serialize;
 // [2026-05-16] engineer@sistem.id
@@ -38,9 +41,37 @@ impl NatsClient {
 
         let client = options.connect(&self.url).await?;
         let js = jetstream::new(client);
+        // ============================================================
+        // CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+        // ============================================================
+        // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE      : Explicit TELEMETRY stream configuration instead of
+        //               library defaults, matching the audited runtime
+        //               (limits retention, file storage, 512 MiB / 24 h).
+        // REASON      : With JetStream now persisted under /data (compose
+        //               Fase 6), an implicit-default recreation after a wipe
+        //               would silently change retention semantics.
+        // RISK        : Low - get_or_create_stream on an existing stream with
+        //               identical settings is a no-op; subjects mirror the
+        //               live stream including nas.status_changed.v1.
+        // MITIGATION  : Revert this hunk; stream settings remain broker-side.
+        // TESTING     : cargo fmt/clippy/test gates; jsz inspection after the
+        //               NATS maintenance-window restart.
+        // APPROVAL    : Randy Hartono Setiawan
+        // REF         : docs/adr/0004-radius-session-identity-accounting-v2.md
+        // ============================================================
         js.get_or_create_stream(stream::Config {
             name: "TELEMETRY".to_string(),
-            subjects: vec!["telemetry.>".to_string()],
+            subjects: vec![
+                "telemetry.>".to_string(),
+                "nas.status_changed.v1".to_string(),
+            ],
+            retention: RetentionPolicy::Limits,
+            storage: StorageType::File,
+            discard: stream::DiscardPolicy::Old,
+            max_bytes: 536_870_912,
+            max_age: Duration::from_secs(24 * 60 * 60),
+            num_replicas: 1,
             ..Default::default()
         })
         .await?;

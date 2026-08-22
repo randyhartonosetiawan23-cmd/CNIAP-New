@@ -254,6 +254,9 @@ services:
       - rabbitmq_data_dev:/var/lib/rabbitmq
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ../certs/rabbitmq:/etc/rabbitmq/certs:ro
+      # [2026-08-22] ADR-0004 Fase 6: boot-time topology
+      # (validated via isolated-vhost dry-run import).
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
     ports:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
@@ -298,9 +301,13 @@ services:
       - -ec
       - >
         export NATS_TOKEN="$$(cat /run/secrets/nats_token)";
-        exec nats-server -js -m 8222 -auth "$$NATS_TOKEN"
+        # [2026-08-22] ADR-0004 Fase 6: persist JetStream outside /tmp
+        # (previously lost on every container recreation).
+        exec nats-server -js -sd /data -m 8222 -auth "$$NATS_TOKEN"
     volumes:
       - *secret_volume_mount
+      # [2026-08-22] ADR-0004 Fase 6: durable JetStream storage.
+      - nats_data_dev:/data
     ports:
       - "127.0.0.1:4222:4222" # Client port
       - "127.0.0.1:8222:8222" # Monitoring/HTTP Management
@@ -1016,6 +1023,7 @@ services:
 volumes:
   postgres_data_dev:
   redis_data_dev:
+  nats_data_dev:
   rabbitmq_data_dev:
   pgadmin_data_dev:
   zabbix_db_data_dev:

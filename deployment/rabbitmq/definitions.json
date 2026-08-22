@@ -1,246 +1,523 @@
 {
-    "rabbit_version": "4.2.0",
-    "rabbitmq_version": "4.2.0",
-    "product_name": "RabbitMQ",
-    "users": [
-        {
-            "name": "campus_nms_backend",
-            "password_hash": "[REDACTED_RABBITMQ_PASSWORD_HASH]",
-            "hashing_algorithm": "rabbit_password_hashing_sha256",
-            "tags": [
-                "management"
-            ],
-            "limits": {}
-        },
-        {
-            "name": "campus_nms_go",
-            "password_hash": "[REDACTED_RABBITMQ_PASSWORD_HASH]",
-            "hashing_algorithm": "rabbit_password_hashing_sha256",
-            "tags": [],
-            "limits": {}
-        },
-        {
-            "name": "campus_nms_rust",
-            "password_hash": "[REDACTED_RABBITMQ_PASSWORD_HASH]",
-            "hashing_algorithm": "rabbit_password_hashing_sha256",
-            "tags": [],
-            "limits": {}
-        }
-    ],
-    "vhosts": [
-        {
-            "name": "/"
-        }
-    ],
-    "permissions": [
-        {
-            "user": "campus_nms_backend",
-            "vhost": "/",
-            "configure": ".*",
-            "write": ".*",
-            "read": ".*"
-        },
-        {
-            "user": "campus_nms_go",
-            "vhost": "/",
-            "configure": "^go\\..*",
-            "write": "^go\\..*",
-            "read": "^go\\..*"
-        },
-        {
-            "user": "campus_nms_rust",
-            "vhost": "/",
-            "configure": "^rust\\..*",
-            "write": "^rust\\..*",
-            "read": "^rust\\..*"
-        }
-    ],
-    "topic_permissions": [],
-    "parameters": [],
-    "global_parameters": [
-        {
-            "name": "internal_cluster_id",
-            "value": "rabbitmq-cluster-id-Campus-NIAP"
-        }
-    ],
-    "policies": [
-        {
-            "vhost": "/",
-            "name": "DLX-Policy",
-            "pattern": "^(go|rust|taskiq)\\.",
-            "apply-to": "queues",
-            "definition": {
-                "dead-letter-exchange": "cniap.dlq",
-                "dead-letter-routing-key": "dlq"
-            },
-            "priority": 1
-        },
-        {
-            "vhost": "/",
-            "name": "HA-Policy",
-            "pattern": ".*",
-            "apply-to": "queues",
-            "definition": {
-                "ha-mode": "exactly",
-                "ha-params": 2,
-                "ha-sync-mode": "automatic"
-            },
-            "priority": 0
-        }
-    ],
-    "queues": [
-        {
-            "name": "go.coa.requests",
-            "vhost": "/",
-            "durable": true,
-            "auto_delete": false,
-            "arguments": {
-                "x-message-ttl": 300000,
-                "x-max-length": 10000
-            }
-        },
-        {
-            "name": "go.coa.results",
-            "vhost": "/",
-            "durable": true,
-            "auto_delete": false,
-            "arguments": {
-                "x-message-ttl": 300000
-            }
-        },
-        {
-            "name": "go.snmp.requests",
-            "vhost": "/",
-            "durable": true,
-            "auto_delete": false,
-            "arguments": {
-                "x-message-ttl": 600000
-            }
-        },
-        {
-            "name": "go.snmp.results",
-            "vhost": "/",
-            "durable": true,
-            "auto_delete": false,
-            "arguments": {
-                "x-message-ttl": 600000
-            }
-        },
-        {
-            "name": "go.zabbix.sync",
-            "vhost": "/",
-            "durable": true,
-            "auto_delete": false,
-            "arguments": {}
-        },
-        {
-            "name": "go.zabbix.alerts",
-            "vhost": "/",
-            "durable": true,
-            "auto_delete": false,
-            "arguments": {}
-        },
-        {
-            "name": "rust.flow.control",
-            "vhost": "/",
-            "durable": true,
-            "auto_delete": false,
-            "arguments": {}
-        },
-        {
-            "name": "rust.toptalkers",
-            "vhost": "/",
-            "durable": true,
-            "auto_delete": false,
-            "arguments": {
-                "x-message-ttl": 300000
-            }
-        }
-    ],
-    "exchanges": [
-        {
-            "name": "cniap.direct",
-            "vhost": "/",
-            "type": "direct",
-            "durable": true,
-            "auto_delete": false,
-            "internal": false,
-            "arguments": {}
-        },
-        {
-            "name": "cniap.dlq",
-            "vhost": "/",
-            "type": "fanout",
-            "durable": true,
-            "auto_delete": false,
-            "internal": false,
-            "arguments": {}
-        }
-    ],
-    "bindings": [
-        {
-            "source": "cniap.direct",
-            "vhost": "/",
-            "destination": "go.coa.requests",
-            "destination_type": "queue",
-            "routing_key": "go.coa.requests",
-            "arguments": {}
-        },
-        {
-            "source": "cniap.direct",
-            "vhost": "/",
-            "destination": "go.coa.results",
-            "destination_type": "queue",
-            "routing_key": "go.coa.results",
-            "arguments": {}
-        },
-        {
-            "source": "cniap.direct",
-            "vhost": "/",
-            "destination": "go.snmp.requests",
-            "destination_type": "queue",
-            "routing_key": "go.snmp.requests",
-            "arguments": {}
-        },
-        {
-            "source": "cniap.direct",
-            "vhost": "/",
-            "destination": "go.snmp.results",
-            "destination_type": "queue",
-            "routing_key": "go.snmp.results",
-            "arguments": {}
-        },
-        {
-            "source": "cniap.direct",
-            "vhost": "/",
-            "destination": "go.zabbix.sync",
-            "destination_type": "queue",
-            "routing_key": "go.zabbix.sync",
-            "arguments": {}
-        },
-        {
-            "source": "cniap.direct",
-            "vhost": "/",
-            "destination": "go.zabbix.alerts",
-            "destination_type": "queue",
-            "routing_key": "go.zabbix.alerts",
-            "arguments": {}
-        },
-        {
-            "source": "cniap.direct",
-            "vhost": "/",
-            "destination": "rust.flow.control",
-            "destination_type": "queue",
-            "routing_key": "rust.flow.control",
-            "arguments": {}
-        },
-        {
-            "source": "cniap.direct",
-            "vhost": "/",
-            "destination": "rust.toptalkers",
-            "destination_type": "queue",
-            "routing_key": "rust.toptalkers",
-            "arguments": {}
-        }
-    ]
+  "permissions": [
+    {
+      "configure": ".*",
+      "read": ".*",
+      "user": "cniap_admin",
+      "vhost": "/",
+      "write": ".*"
+    }
+  ],
+  "bindings": [
+    {
+      "arguments": {},
+      "destination": "dlq.go.coa.results",
+      "destination_type": "queue",
+      "routing_key": "go.coa.results",
+      "source": "cniap.dlx",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.coa.generic",
+      "destination_type": "queue",
+      "routing_key": "go.coa.generic",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.topology.crawl",
+      "destination_type": "queue",
+      "routing_key": "go.topology.crawl",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "dlq.go.pod.requests",
+      "destination_type": "queue",
+      "routing_key": "go.pod.requests",
+      "source": "cniap.dlx",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.zabbix.alerts",
+      "destination_type": "queue",
+      "routing_key": "go.zabbix.alerts",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "dlq.go.coa.requests",
+      "destination_type": "queue",
+      "routing_key": "go.coa.requests",
+      "source": "cniap.dlx",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.coa.mass",
+      "destination_type": "queue",
+      "routing_key": "go.coa.mass",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.coa.requests",
+      "destination_type": "queue",
+      "routing_key": "go.coa.requests",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.xdp.block_ip",
+      "destination_type": "queue",
+      "routing_key": "go.xdp.block_ip",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.coa.results",
+      "destination_type": "queue",
+      "routing_key": "go.coa.results",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.xdp.unblock_ip",
+      "destination_type": "queue",
+      "routing_key": "go.xdp.unblock_ip",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.zabbix.sync",
+      "destination_type": "queue",
+      "routing_key": "go.zabbix.sync",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "dlq.go.coa.generic",
+      "destination_type": "queue",
+      "routing_key": "go.coa.generic",
+      "source": "cniap.dlx",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "rust.policy.update",
+      "destination_type": "queue",
+      "routing_key": "rust.policy.update",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.xdp.metrics",
+      "destination_type": "queue",
+      "routing_key": "go.xdp.metrics",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "py.radius.accounting.policy",
+      "destination_type": "queue",
+      "routing_key": "accounting.start",
+      "source": "go.radius.accounting",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "dlq.py.radius.accounting.policy",
+      "destination_type": "queue",
+      "routing_key": "accounting.dead",
+      "source": "cniap.dlx",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "go.pod.requests",
+      "destination_type": "queue",
+      "routing_key": "go.pod.requests",
+      "source": "cniap.direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "py.radius.accounting.policy",
+      "destination_type": "queue",
+      "routing_key": "accounting.interim",
+      "source": "go.radius.accounting",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "taskiq",
+      "destination_type": "queue",
+      "routing_key": "taskiq",
+      "source": "taskiq",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "dlq.go.coa.mass",
+      "destination_type": "queue",
+      "routing_key": "go.coa.mass",
+      "source": "cniap.dlx",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "destination": "py.radius.accounting.policy",
+      "destination_type": "queue",
+      "routing_key": "accounting.stop",
+      "source": "go.radius.accounting",
+      "vhost": "/"
+    }
+  ],
+  "queues": [
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.coa.results",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.coa.mass",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-message-ttl": 604800000,
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "dlq.go.coa.results",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.zabbix.alerts",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "taskiq.dead_letter",
+        "x-queue-type": "quorum"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "taskiq",
+      "type": "quorum",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.pod.requests",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-message-ttl": 604800000,
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "dlq.go.coa.requests",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.xdp.block_ip",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "py.radius.accounting.policy",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-message-ttl": 604800000,
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "dlq.go.pod.requests",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.coa.requests",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-message-ttl": 604800000,
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "dlq.py.radius.accounting.policy",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.ztp.boot_event",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "quorum"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "taskiq.dead_letter",
+      "type": "quorum",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "rust.policy.update",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-message-ttl": 604800000,
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "dlq.go.coa.generic",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-message-ttl": 604800000,
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "dlq.go.coa.mass",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.coa.generic",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "rust.flow.control",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.xdp.metrics",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.topology.crawl",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.zabbix.sync",
+      "type": "classic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.xdp.unblock_ip",
+      "type": "classic",
+      "vhost": "/"
+    }
+  ],
+  "parameters": [],
+  "policies": [
+    {
+      "apply-to": "queues",
+      "definition": {
+        "dead-letter-exchange": "cniap.dlx"
+      },
+      "name": "dlx-coa-critical",
+      "pattern": "^(go\\.coa\\.requests|go\\.coa\\.generic|go\\.coa\\.mass|go\\.coa\\.results|go\\.pod\\.requests)$",
+      "priority": 10,
+      "vhost": "/"
+    },
+    {
+      "apply-to": "queues",
+      "definition": {
+        "dead-letter-exchange": "cniap.dlx",
+        "dead-letter-routing-key": "accounting.dead"
+      },
+      "name": "dlx-accounting-policy",
+      "pattern": "^py\\.radius\\.accounting\\.policy$",
+      "priority": 10,
+      "vhost": "/"
+    }
+  ],
+  "rabbitmq_version": "4.3.2",
+  "rabbit_version": "4.3.2",
+  "exchanges": [
+    {
+      "arguments": {},
+      "auto_delete": false,
+      "durable": true,
+      "name": "amq.rabbitmq.log",
+      "type": "topic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "auto_delete": false,
+      "durable": true,
+      "name": "campus.events",
+      "type": "topic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "auto_delete": false,
+      "durable": true,
+      "name": "cniap.direct",
+      "type": "direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "auto_delete": false,
+      "durable": true,
+      "name": "cniap.dlx",
+      "type": "direct",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "auto_delete": false,
+      "durable": true,
+      "name": "go.radius.accounting",
+      "type": "topic",
+      "vhost": "/"
+    },
+    {
+      "arguments": {},
+      "auto_delete": false,
+      "durable": true,
+      "name": "taskiq",
+      "type": "topic",
+      "vhost": "/"
+    }
+  ],
+  "vhosts": [
+    {
+      "limits": [],
+      "metadata": {
+        "description": "Default virtual host",
+        "tags": [],
+        "default_queue_type": "classic"
+      },
+      "name": "/"
+    }
+  ],
+  "global_parameters": [
+    {
+      "name": "cluster_tags",
+      "value": []
+    }
+  ],
+  "topic_permissions": []
 }
