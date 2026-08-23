@@ -27,10 +27,60 @@ from app.core.cache import cache
 from app.core.config import settings
 from app.core.db import get_async_session
 from app.core.taskiq_broker import broker
+from app.domains.radius.services.nas_service import nas_service
 
 logger = get_logger("tasks.maintenance")
 
 _IDENTIFIER_RE = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+# [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add Rust->DeviceStatus system-metric mirroring helper.
+# REASON  : device_status metric columns had no living writer (legacy Zabbix block frozen),
+#           so freshness-gated /nas/page fallbacks still served ancient CPU values as current.
+# IMPACT  : nas_health_check_task now projects canonical Rust telemetry (Redis overlay)
+#           into DeviceStatus every cycle; numeric strings from the Redis boundary are coerced.
+# REF     : NAS-SNMP-TRUTHFULNESS-AUDIT-2026-08-23
+_RUST_METRIC_MIRROR_FIELDS: tuple[tuple[str, str], ...] = (
+    ("cpu_percent", "cpu_percent"),
+    ("cpu_temperature", "cpu_temperature"),
+    ("memory_percent", "memory_percent"),
+    ("uptime_seconds", "uptime_seconds"),
+    ("traffic_in_bps", "traffic_in_bps"),
+    ("traffic_out_bps", "traffic_out_bps"),
+)
+
+
+def _coerce_mirror_number(raw: Any) -> float | int | None:
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        return int(raw)
+    # Preserve native numeric fidelity (floats must not be truncated by int()).
+    if isinstance(raw, (int, float)):
+        return raw
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        pass
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def mirror_rust_metrics_to_device_status(status_row: Any, tel: Any) -> bool:
+    """Project canonical Rust telemetry values onto a DeviceStatus row.
+
+    Returns True when an overlay was applied. An explicit None in the overlay
+    overwrites stale numbers (honest no-sample); absent keys are untouched;
+    an empty/missing overlay is a no-op so a Redis outage cannot wipe history.
+    """
+    if not isinstance(tel, dict) or not tel:
+        return False
+    for attr, key in _RUST_METRIC_MIRROR_FIELDS:
+        if key in tel:
+            setattr(status_row, attr, _coerce_mirror_number(tel[key]))
+    return True
 
 
 def _safe_identifier(name: str) -> str:
@@ -420,6 +470,18 @@ async def nas_health_check_task() -> dict[str, Any]:
                 nas_list = nas_res.scalars().all()
                 nas_map = {n.id: n for n in nas_list}
 
+                # [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+                # CHANGE  : Batch-load Rust canonical states and mirror system metrics.
+                # REASON  : device_status metrics had no living writer; stale values were
+                #           served as current by freshness-gated fallbacks.
+                # IMPACT  : cpu/temp/memory/uptime/traffic columns become a truthful
+                #           2-minute projection of the Rust-owned Redis overlay.
+                # REF     : NAS-SNMP-TRUTHFULNESS-AUDIT-2026-08-23
+                rust_states = await nas_service._load_snmp_states(
+                    [int(n.id) for n in nas_list]
+                )
+                mirrored_count = 0
+
                 summary = await nas_health_service.check_all_nas(
                     session, concurrent_limit=15
                 )
@@ -438,6 +500,11 @@ async def nas_health_check_task() -> dict[str, Any]:
 
                     if not status_row:
                         status_row = DeviceStatus(nas_id=result.nas_id)
+
+                    if mirror_rust_metrics_to_device_status(
+                        status_row, rust_states.get(result.nas_id)
+                    ):
+                        mirrored_count += 1
 
                     is_online = result.status == NasHealthStatus.ONLINE
                     now_utc = datetime.now(UTC)
@@ -525,6 +592,7 @@ async def nas_health_check_task() -> dict[str, Any]:
                 "maintenance.nas_health.success",
                 online=summary.online,
                 offline=summary.offline,
+                mirrored=mirrored_count,
             )
             return {
                 "status": "success",
