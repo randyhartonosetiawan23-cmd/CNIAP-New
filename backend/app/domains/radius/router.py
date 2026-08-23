@@ -257,7 +257,8 @@ async def get_nas_dns_forensics(
         ORDER BY framedipaddress, acctstarttime DESC
     """)
     rad_result = await session.execute(
-        radacct_stmt, {"nas_ip": nas_ip, "cutoff": cutoff},
+        radacct_stmt,
+        {"nas_ip": nas_ip, "cutoff": cutoff},
     )
     client_map = {str(r.framedipaddress): r.username for r in rad_result.fetchall()}
 
@@ -473,6 +474,30 @@ async def read_nas_list(
     return StandardJSONResponse(
         content=[n.model_dump(mode="json", by_alias=True) for n in nas_list],
     )
+
+
+# [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add numeric coercion helpers for the /nas/page Redis telemetry overlay.
+# REASON  : Redis hashes store values as strings and setattr() on Pydantic models skips
+#           validation, so raw strings reached the JSON contract (e.g. the "00300" KPI).
+# IMPACT  : /radius/nas/page telemetry field types; DB fallback preserved on failure.
+# REF     : NAS-PAGE-NUMERIC-BOUNDARY-2026-08-23
+def _coerce_metric_int(raw: Any, fallback: Any) -> Any:
+    if raw is None:
+        return fallback
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return fallback
+
+
+def _coerce_metric_float(raw: Any, fallback: Any) -> Any:
+    if raw is None:
+        return fallback
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        return fallback
 
 
 @router.get(
@@ -817,11 +842,17 @@ async def read_nas_page(
             except (ValueError, TypeError):
                 traffic_out = row[11] or 0
 
-        cpu_percent = tel.get("cpu_percent", row[5])
-        cpu_temp = tel.get("cpu_temperature", row[6])
-        mem_percent = tel.get("memory_percent", row[7])
-        uptime_sec = tel.get("uptime_seconds", row[8])
-        active_sess = tel.get("active_sessions", row[9] or 0)
+        # [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Coerce Redis overlay metrics before assigning them onto NasRead.
+        # REASON  : setattr() bypasses Pydantic validation; raw hash strings leaked into JSON.
+        # IMPACT  : /nas/page cpu/temperature/memory/uptime/sessions types mirror the
+        #           existing explicit traffic/latency coercion pattern above.
+        # REF     : NAS-PAGE-NUMERIC-BOUNDARY-2026-08-23
+        cpu_percent = _coerce_metric_float(tel.get("cpu_percent"), row[5])
+        cpu_temp = _coerce_metric_float(tel.get("cpu_temperature"), row[6])
+        mem_percent = _coerce_metric_float(tel.get("memory_percent"), row[7])
+        uptime_sec = _coerce_metric_int(tel.get("uptime_seconds"), row[8])
+        active_sess = _coerce_metric_int(tel.get("active_sessions"), row[9] or 0)
         interfaces_list = tel.get("interfaces", [])
 
         # Channel states
@@ -2166,7 +2197,8 @@ async def get_active_sessions(
     for session_dict in active_sessions:
         if session_dict["mac_address"]:
             intel = await device_intelligence_service.classify_device(
-                session_dict["mac_address"], db_session=session,
+                session_dict["mac_address"],
+                db_session=session,
             )
             session_dict["vendor"] = intel["vendor"]
             session_dict["hostname"] = intel["hostname"]
@@ -2446,7 +2478,8 @@ async def get_user_device_history(
     devices = []
     for row in rows:
         intel = await device_intelligence_service.classify_device(
-            row.mac, db_session=session,
+            row.mac,
+            db_session=session,
         )
         devices.append(
             {
@@ -3224,7 +3257,8 @@ async def get_nas_sla_summary(
 
 
 @router.get(
-    "/nas/{nas_id}/service-impact", response_model=list[NasOutageServiceImpactRead],
+    "/nas/{nas_id}/service-impact",
+    response_model=list[NasOutageServiceImpactRead],
 )
 async def get_nas_service_impact(
     nas_id: int,
@@ -3244,7 +3278,8 @@ async def get_nas_service_impact(
     result = await session.execute(
         select(NasOutageServiceImpact)
         .join(
-            NasOutageIncident, NasOutageServiceImpact.outage_id == NasOutageIncident.id,
+            NasOutageIncident,
+            NasOutageServiceImpact.outage_id == NasOutageIncident.id,
         )
         .where(NasOutageIncident.nas_id == nas_id)
         .order_by(NasOutageServiceImpact.started_at.desc())
@@ -3275,7 +3310,8 @@ async def get_nas_service_impact(
 
 
 @router.post(
-    "/nas/outages/{outage_id}/acknowledge", response_model=NasOutageIncidentRead,
+    "/nas/outages/{outage_id}/acknowledge",
+    response_model=NasOutageIncidentRead,
 )
 async def acknowledge_nas_outage(
     outage_id: int,
@@ -3350,7 +3386,8 @@ async def override_nas_outage_field(
 
 
 @router.post(
-    "/nas/outages/{outage_id}/annotate", response_model=NasOutageAnnotationRead,
+    "/nas/outages/{outage_id}/annotate",
+    response_model=NasOutageAnnotationRead,
 )
 async def annotate_nas_outage(
     outage_id: int,
@@ -3375,7 +3412,8 @@ async def annotate_nas_outage(
 
 
 @router.get(
-    "/nas/outages/{outage_id}/annotations", response_model=list[NasOutageAnnotationRead],
+    "/nas/outages/{outage_id}/annotations",
+    response_model=list[NasOutageAnnotationRead],
 )
 async def list_nas_outage_annotations(
     outage_id: int,
@@ -3559,7 +3597,8 @@ async def get_service_status(
 ) -> NasServiceStatusResponse:
     """Get current status of a service based on its NAS dependencies."""
     status = await nas_outage_service.impact_mapper.get_service_status(
-        service_id, session,
+        service_id,
+        session,
     )
     if not status:
         raise HTTPException(status_code=404, detail="Service not found")
