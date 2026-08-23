@@ -1,11 +1,16 @@
 # [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
-# CHANGE  : Regression coverage for /nas/page Redis telemetry numeric coercion.
+# CHANGE  : Regression coverage for /nas/page Redis telemetry numeric coercion and
+#           DB-fallback freshness gating.
 # REASON  : Raw Redis hash strings bypassed Pydantic validation via setattr() and serialized as
 #           JSON strings, producing frontend artifacts such as the "00300" Active Sessions KPI.
-# IMPACT  : Telemetry coercion contract consumed by the NAS inventory page endpoint.
-# REF     : NAS-PAGE-NUMERIC-BOUNDARY-2026-08-23
+#           Frozen device_status rows (legacy Zabbix writer) were also served as current metrics.
+# IMPACT  : Telemetry coercion and staleness contract consumed by the NAS inventory page endpoint.
+# REF     : NAS-PAGE-NUMERIC-BOUNDARY-2026-08-23, NAS-SNMP-TRUTHFULNESS-AUDIT-2026-08-23
+
+from datetime import UTC, datetime, timedelta
 
 from app.domains.radius.router import _coerce_metric_float, _coerce_metric_int
+from app.domains.radius.router import _db_metric_fallback
 
 
 class TestNasPageTelemetryCoercion:
@@ -27,3 +32,21 @@ class TestNasPageTelemetryCoercion:
         assert _coerce_metric_int("not-a-number", 9) == 9
         assert _coerce_metric_int("", 9) == 9
         assert _coerce_metric_float("NaN-ish", 2.5) == 2.5
+
+
+class TestNasPageDbFallbackFreshness:
+    """Frozen device_status rows must never masquerade as current metrics."""
+
+    def test_recent_db_value_is_used_as_fallback(self):
+        fresh = datetime.now(UTC) - timedelta(seconds=30)
+        assert _db_metric_fallback(3.0, fresh.isoformat()) == 3.0
+
+    def test_stale_or_missing_last_seen_returns_none(self):
+        stale = datetime.now(UTC) - timedelta(hours=6)
+        assert _db_metric_fallback(3.0, stale.isoformat()) is None
+        assert _db_metric_fallback(3.0, None) is None
+        assert _db_metric_fallback(3.0, "not-a-date") is None
+
+    def test_none_raw_value_never_becomes_a_number(self):
+        fresh = datetime.now(UTC) - timedelta(seconds=10)
+        assert _db_metric_fallback(None, fresh.isoformat()) is None

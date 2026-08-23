@@ -500,6 +500,28 @@ def _coerce_metric_float(raw: Any, fallback: Any) -> Any:
         return fallback
 
 
+# [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Gate device_status metric fallbacks behind a freshness window.
+# REASON  : The legacy Zabbix writer froze metrics while stamping last_seen, so frozen
+#           values were served as current telemetry (fake fallbacks on /nas/page).
+# IMPACT  : /nas/page cpu/temp/memory/uptime/sessions DB fallbacks; returns None when the
+#           device_status row is stale so the UI renders an honest empty state instead.
+# REF     : NAS-SNMP-TRUTHFULNESS-AUDIT-2026-08-23
+_DB_FALLBACK_STALE_AFTER_SECONDS = 600
+
+
+def _db_metric_fallback(raw: Any, last_seen: Any) -> Any:
+    if raw is None:
+        return None
+    parsed = nas_service._parse_telemetry_datetime(last_seen)
+    if parsed is None:
+        return None
+    age_seconds = (datetime.now(UTC) - parsed).total_seconds()
+    if age_seconds > _DB_FALLBACK_STALE_AFTER_SECONDS:
+        return None
+    return raw
+
+
 @router.get(
     "/nas/page",
     summary="NAS Inventory (Cursor-based Pagination)",
@@ -843,16 +865,31 @@ async def read_nas_page(
                 traffic_out = row[11] or 0
 
         # [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
-        # CHANGE  : Coerce Redis overlay metrics before assigning them onto NasRead.
+        # CHANGE  : Coerce Redis overlay metrics and gate DB fallbacks behind freshness.
         # REASON  : setattr() bypasses Pydantic validation; raw hash strings leaked into JSON.
-        # IMPACT  : /nas/page cpu/temperature/memory/uptime/sessions types mirror the
-        #           existing explicit traffic/latency coercion pattern above.
-        # REF     : NAS-PAGE-NUMERIC-BOUNDARY-2026-08-23
-        cpu_percent = _coerce_metric_float(tel.get("cpu_percent"), row[5])
-        cpu_temp = _coerce_metric_float(tel.get("cpu_temperature"), row[6])
-        mem_percent = _coerce_metric_float(tel.get("memory_percent"), row[7])
-        uptime_sec = _coerce_metric_int(tel.get("uptime_seconds"), row[8])
-        active_sess = _coerce_metric_int(tel.get("active_sessions"), row[9] or 0)
+        #           Frozen device_status rows additionally masqueraded as live metrics.
+        # IMPACT  : /nas/page telemetry types and honesty; live Redis values always win.
+        # REF     : NAS-PAGE-NUMERIC-BOUNDARY-2026-08-23, NAS-SNMP-TRUTHFULNESS-AUDIT-2026-08-23
+        cpu_percent = _coerce_metric_float(
+            tel.get("cpu_percent"),
+            _db_metric_fallback(row[5], row[15]),
+        )
+        cpu_temp = _coerce_metric_float(
+            tel.get("cpu_temperature"),
+            _db_metric_fallback(row[6], row[15]),
+        )
+        mem_percent = _coerce_metric_float(
+            tel.get("memory_percent"),
+            _db_metric_fallback(row[7], row[15]),
+        )
+        uptime_sec = _coerce_metric_int(
+            tel.get("uptime_seconds"),
+            _db_metric_fallback(row[8], row[15]),
+        )
+        active_sess = _coerce_metric_int(
+            tel.get("active_sessions"),
+            _db_metric_fallback(row[9] or 0, row[15]) or 0,
+        )
         interfaces_list = tel.get("interfaces", [])
 
         # Channel states

@@ -53,10 +53,14 @@ ZABBIX_METRIC_KEYS: list[str] = [
     "sysUpTimeInstance",
     "hrSystemUptime.0",
     # Traffic (Discovery fallbacks)
-    "net.if.in[ether1]", "net.if.out[ether1]",
-    "net.if.in[ifHCInOctets.1]", "net.if.out[ifHCOutOctets.1]",
-    "net.if.in[ifInOctets.1]", "net.if.out[ifOutOctets.1]",
-    "net.if.in[eth0]", "net.if.out[eth0]",
+    "net.if.in[ether1]",
+    "net.if.out[ether1]",
+    "net.if.in[ifHCInOctets.1]",
+    "net.if.out[ifHCOutOctets.1]",
+    "net.if.in[ifInOctets.1]",
+    "net.if.out[ifOutOctets.1]",
+    "net.if.in[eth0]",
+    "net.if.out[eth0]",
 ]
 
 
@@ -72,7 +76,14 @@ def _extract_interface_bytes(
     Ruijie, and generic Linux templates.
     """
     # Priority order: prefer ether1 (WAN) > ifHCInOctets > ether0 > eth0 > eth1
-    interface_candidates = ["ether1", "ifHCInOctets.1", "ether0", "eth0", "eth1", "bond0"]
+    interface_candidates = [
+        "ether1",
+        "ifHCInOctets.1",
+        "ether0",
+        "eth0",
+        "eth1",
+        "bond0",
+    ]
     for iface in interface_candidates:
         key = f"net.if.{direction}[{iface}]"
         val = host_metrics.get(key, 0)
@@ -90,7 +101,12 @@ def _extract_cpu_percent(
     (common for MikroTik/SNMP templates).
     """
     # 1. Try known aggregate keys
-    for key in ("system.cpu.util", "system.cpu.load[percpu,avg1]", "system.cpu.load[all,avg1]", "hrProcessorLoad.1"):
+    for key in (
+        "system.cpu.util",
+        "system.cpu.load[percpu,avg1]",
+        "system.cpu.load[all,avg1]",
+        "hrProcessorLoad.1",
+    ):
         val = host_metrics.get(key)
         if val is not None:
             return float(val)
@@ -113,7 +129,11 @@ def _extract_memory_percent(
     host_metrics: dict[str, float],
 ) -> float | None:
     """Extract memory utilization percent, trying multiple possible Zabbix item keys."""
-    for key in ("vm.memory.utilization", "vm.memory.used.percentage", "vm.memory.util[memoryUsedPercentage.Memory]"):
+    for key in (
+        "vm.memory.utilization",
+        "vm.memory.used.percentage",
+        "vm.memory.util[memoryUsedPercentage.Memory]",
+    ):
         val = host_metrics.get(key)
         if val is not None:
             return float(val)
@@ -192,14 +212,23 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                 # Match by IP (Second Best) - Now supports Aliases
                 if not matched_nas and z_ip:
                     matched_nas = next(
-                        (n for n in local_nas_list if n.nasname == z_ip or (n.aliases and z_ip in n.aliases)),
+                        (
+                            n
+                            for n in local_nas_list
+                            if n.nasname == z_ip or (n.aliases and z_ip in n.aliases)
+                        ),
                         None,
                     )
 
                 # Match by Hostname (Fallback)
                 if not matched_nas:
                     matched_nas = next(
-                        (n for n in local_nas_list if n.nasname == z_name or (n.aliases and z_name in n.aliases)),
+                        (
+                            n
+                            for n in local_nas_list
+                            if n.nasname == z_name
+                            or (n.aliases and z_name in n.aliases)
+                        ),
                         None,
                     )
 
@@ -243,13 +272,22 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                     is_online = str(z_host.get("available")) == "1"
 
                     d_status.is_online = is_online
-                    d_status.last_seen = datetime.now(UTC)
+                    # [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+                    # CHANGE  : Stamp last_seen only when the device is actually reachable.
+                    # REASON  : Unconditional stamping made offline/frozen rows look fresh,
+                    #           defeating downstream staleness gates and enabling fake fallbacks.
+                    # IMPACT  : Zabbix availability sync; device_status freshness semantics.
+                    # REF     : NAS-SNMP-TRUTHFULNESS-AUDIT-2026-08-23
+                    if is_online:
+                        d_status.last_seen = datetime.now(UTC)
 
                     # Metrics from inventory or error
                     inventory = z_host.get("inventory", {})
                     if isinstance(inventory, list):
                         inventory = {}
-                    mac_addr = inventory.get("macaddress_a", "") or inventory.get("macaddress_b", "")
+                    mac_addr = inventory.get("macaddress_a", "") or inventory.get(
+                        "macaddress_b", ""
+                    )
 
                     d_status.mac_address = mac_addr
                     d_status.metrics = {
@@ -261,7 +299,11 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
 
                     # Sync MAC back to Nas extra_data for frontend immediate use
                     if mac_addr:
-                        current_extra = dict(matched_nas.extra_data) if matched_nas.extra_data else {}
+                        current_extra = (
+                            dict(matched_nas.extra_data)
+                            if matched_nas.extra_data
+                            else {}
+                        )
                         current_extra["mac_address"] = mac_addr
                         matched_nas.extra_data = current_extra
                         session.add(matched_nas)
@@ -356,14 +398,19 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
 
             session_counts_result = await session.execute(
                 select(RadAcct.nasipaddress, func.count())
-                .where(RadAcct.nasipaddress.in_(list(all_nas_names)), RadAcct.acctstoptime.is_(None))
+                .where(
+                    RadAcct.nasipaddress.in_(list(all_nas_names)),
+                    RadAcct.acctstoptime.is_(None),
+                )
                 .group_by(RadAcct.nasipaddress),
             )
             raw_session_counts = {row[0]: row[1] for row in session_counts_result.all()}
 
             # 4. [BATCH] Pre-fetch all DeviceStatus records
             status_result = await session.execute(
-                select(DeviceStatus).where(DeviceStatus.nas_id.in_([n.id for n in linked_nas])),
+                select(DeviceStatus).where(
+                    DeviceStatus.nas_id.in_([n.id for n in linked_nas])
+                ),
             )
             status_map = {s.nas_id: s for s in status_result.scalars().all()}
 
@@ -427,7 +474,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
 
                     # [RADIUS] Combine session counts from primary IP and aliases
                     active_sessions = raw_session_counts.get(nas.nasname, 0)
-                    for alias in (nas.aliases or []):
+                    for alias in nas.aliases or []:
                         active_sessions += raw_session_counts.get(alias, 0)
 
                     # [UI INTEGRATION] Update Nas extra_data for frontend cards
@@ -435,23 +482,29 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                     current_extra = dict(nas.extra_data) if nas.extra_data else {}
 
                     snmp_data = {
-                        "cpu_usage": round(float(cpu_percent), 2) if cpu_percent is not None else 0,
-                        "memory_usage": round(float(memory_percent), 2) if memory_percent is not None else 0,
+                        "cpu_usage": round(float(cpu_percent), 2)
+                        if cpu_percent is not None
+                        else 0,
+                        "memory_usage": round(float(memory_percent), 2)
+                        if memory_percent is not None
+                        else 0,
                         "uptime_seconds": uptime_seconds,
                     }
 
-                    current_extra.update({
-                        "snmp": snmp_data,
-                        "radius": {
+                    current_extra.update(
+                        {
+                            "snmp": snmp_data,
+                            "radius": {
+                                "active_sessions": int(active_sessions),
+                                "last_accounting_sync": datetime.now(UTC).isoformat(),
+                            },
+                            "last_sync": datetime.now(UTC).isoformat(),
+                            # Legacy keys preserved for backward compatibility during transition
+                            "cpu_usage": snmp_data["cpu_usage"],
+                            "memory_usage": snmp_data["memory_usage"],
                             "active_sessions": int(active_sessions),
-                            "last_accounting_sync": datetime.now(UTC).isoformat(),
-                        },
-                        "last_sync": datetime.now(UTC).isoformat(),
-                        # Legacy keys preserved for backward compatibility during transition
-                        "cpu_usage": snmp_data["cpu_usage"],
-                        "memory_usage": snmp_data["memory_usage"],
-                        "active_sessions": int(active_sessions),
-                    })
+                        }
+                    )
                     nas.extra_data = current_extra
                     session.add(nas)
 
