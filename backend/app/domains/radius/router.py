@@ -124,7 +124,7 @@ from app.domains.radius.services.device_intelligence_service import (
 from app.domains.radius.services.import_service import ImportResult
 from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
-from app.domains.radius.services.radius_coa_service import radius_coa_service
+from app.domains.radius.services.nas_freshness_policy import get_freshness_policy
 from app.domains.radius.services.radius_profile_service import profile_service
 from app.domains.radius.services.radius_qos_service import qos_service
 from app.domains.radius.services.radius_service import UsageGranularity, radius_service
@@ -954,6 +954,31 @@ async def read_nas_page(
                 ),
             ),
         }
+
+        # [PHASE-1C] Derive overall freshness from telemetry channels
+        _fp = get_freshness_policy()
+        _channel_raw_states = [
+            ch.get("state", "unknown")
+            for ch in telemetry_fields["telemetry_channels"]
+            .model_dump()
+            .values()
+            if isinstance(ch, dict) and ch.get("state") not in (None, "unknown")
+        ]
+        _channel_mapped = []
+        for _cs in _channel_raw_states:
+            if _cs == "healthy":
+                _channel_mapped.append("fresh")
+            elif _cs in ("degraded", "stale"):
+                _channel_mapped.append("stale")
+            else:
+                _channel_mapped.append("no_sample")
+        telemetry_fields["overall_freshness_state"] = (
+            _fp.derive_overall_state(_channel_mapped)
+            if _channel_mapped
+            else "unknown"
+        )
+        telemetry_fields["freshness_policy_version"] = "v1"
+
 
         if not nas_obj.is_enabled and not nas_obj.is_monitored:
             telemetry_fields["is_online"] = False
