@@ -184,7 +184,7 @@ export function NasDiagnosticAuditHeader({
             <div className="flex justify-between">
               <span>Packet Loss:</span>
               <span className={cn("tabular-nums", (liveNas.packet_loss ?? 0) > 0 ? "text-rose-400" : "text-emerald-400")}>
-                {typeof liveNas.packet_loss === 'number' ? `${liveNas.packet_loss.toFixed(1)}%` : '100%'}
+                {typeof liveNas.packet_loss === 'number' ? `${liveNas.packet_loss.toFixed(1)}%` : 'No Data'}
               </span>
             </div>
           </div>
