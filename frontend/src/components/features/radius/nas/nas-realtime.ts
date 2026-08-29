@@ -8,6 +8,8 @@
 // IMPACT  : NAS live inventory updates (page.tsx WebSocket path).
 // REF     : NAS-REALTIME-ORDERING-2026-08-21
 
+import type { NasRow } from '../nas-inventory.types';
+
 /** Tolerated producer clock skew before an older sample counts as stale. */
 export const NAS_REALTIME_SKEW_TOLERANCE_MS = 2000;
 
@@ -64,4 +66,116 @@ export class NasChannelWatermarks {
   lastOf(key: string): number | undefined {
     return this.marks.get(key);
   }
+}
+
+// [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Reconcile typed memory/storage WebSocket updates, including null clears.
+// REASON  : The realtime path ignored valid storage updates and retained stale values
+//           when Rust explicitly reported discovery failure with null metrics.
+// IMPACT  : NAS inventory/detail resource telemetry between polling refreshes.
+// REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+export interface NasResourceTelemetryUpdate {
+  memory_percent?: number | null;
+  memory_metric_source?: string | null;
+  memory_metric_reason?: string | null;
+  storage_percent?: number | null;
+  storage_size_bytes?: number | null;
+  storage_metric_source?: string | null;
+  storage_metric_reason?: string | null;
+  storage_semantics?: string | null;
+  snmp_profile_version?: string | null;
+}
+
+function hasOwn(data: NasResourceTelemetryUpdate, key: keyof NasResourceTelemetryUpdate): boolean {
+  return Object.prototype.hasOwnProperty.call(data, key);
+}
+
+function mergePercent(current: number | null, update: unknown, present: boolean): number | null {
+  if (!present) return current;
+  if (update === null) return null;
+  return typeof update === 'number' && Number.isFinite(update) && update >= 0 && update <= 100
+    ? update
+    : current;
+}
+
+function mergeStorageBytes(current: number | null, update: unknown, present: boolean): number | null {
+  if (!present) return current;
+  if (update === null) return null;
+  return typeof update === 'number' && Number.isSafeInteger(update) && update >= 0
+    ? update
+    : current;
+}
+
+function mergeNullableText(
+  current: string | null | undefined,
+  update: unknown,
+  present: boolean,
+): string | null | undefined {
+  if (!present) return current;
+  if (update === null) return null;
+  return typeof update === 'string' ? update : current;
+}
+
+export function mergeNasResourceTelemetry(
+  nas: NasRow,
+  data: NasResourceTelemetryUpdate,
+): Pick<
+  NasRow,
+  | 'memory_percent'
+  | 'memory_metric_source'
+  | 'memory_metric_reason'
+  | 'storage_percent'
+  | 'storage_size_bytes'
+  | 'storage_metric_source'
+  | 'storage_metric_reason'
+  | 'storage_semantics'
+  | 'snmp_profile_version'
+> {
+  return {
+    memory_percent: mergePercent(
+      nas.memory_percent,
+      data.memory_percent,
+      hasOwn(data, 'memory_percent'),
+    ),
+    memory_metric_source: mergeNullableText(
+      nas.memory_metric_source,
+      data.memory_metric_source,
+      hasOwn(data, 'memory_metric_source'),
+    ),
+    memory_metric_reason: mergeNullableText(
+      nas.memory_metric_reason,
+      data.memory_metric_reason,
+      hasOwn(data, 'memory_metric_reason'),
+    ),
+    storage_percent: mergePercent(
+      nas.storage_percent,
+      data.storage_percent,
+      hasOwn(data, 'storage_percent'),
+    ),
+    storage_size_bytes: mergeStorageBytes(
+      nas.storage_size_bytes,
+      data.storage_size_bytes,
+      hasOwn(data, 'storage_size_bytes'),
+    ),
+    storage_metric_source: mergeNullableText(
+      nas.storage_metric_source,
+      data.storage_metric_source,
+      hasOwn(data, 'storage_metric_source'),
+    ),
+    storage_metric_reason: mergeNullableText(
+      nas.storage_metric_reason,
+      data.storage_metric_reason,
+      hasOwn(data, 'storage_metric_reason'),
+    ),
+    storage_semantics: mergeNullableText(
+      nas.storage_semantics,
+      data.storage_semantics,
+      hasOwn(data, 'storage_semantics'),
+    ),
+    snmp_profile_version: mergeNullableText(
+      nas.snmp_profile_version,
+      data.snmp_profile_version,
+      hasOwn(data, 'snmp_profile_version'),
+    ),
+  };
 }

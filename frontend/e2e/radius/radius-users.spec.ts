@@ -13,7 +13,12 @@ test.describe('RADIUS Users Management', () => {
         });
 
         // Mock the API response to avoid dependency on backend state
-        await page.route('**/api/v1/radius/users*', async (route) => {
+        // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Match RADIUS API mocks with optional trailing slashes.
+        // REASON  : The shared API client requests collection endpoints with a trailing slash in the current Vite build.
+        // IMPACT  : RADIUS Users E2E isolation; production routing is unchanged.
+        // REF     : CNIAP-0155
+        await page.route('**/api/v1/radius/users**', async (route) => {
             const json = {
                 items: [
                     { id: 1, username: 'student01', groupname: 'Students', status: 'active', profile_name: 'Std-10M' },
@@ -28,7 +33,7 @@ test.describe('RADIUS Users Management', () => {
         });
 
         // Mock profile list for filters/dropdowns
-        await page.route('**/api/v1/radius/profiles*', async (route) => {
+        await page.route('**/api/v1/radius/profiles**', async (route) => {
             await route.fulfill({ json: [{ id: 1, name: 'Std-10M' }, { id: 2, name: 'Staff-50M' }] });
         });
 
@@ -40,12 +45,12 @@ test.describe('RADIUS Users Management', () => {
     });
 
     test('should allow searching for a specific user', async ({ authenticatedPage: page }) => {
-        // [2026-05-17] Antigravity
-        // CHANGE  : Updated placeholder lookup and removed 'main' constraint
-        // REASON  : UserControlHeader renders outside <main>, so targeting input under 'main' failed
-        // IMPACT  : RADIUS Users E2E search test correctness
-        // REF     : none
-        const searchInput = page.locator('input[placeholder*="Search identities"], input[placeholder*="Search identity"]').first();
+        // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Select the canonical RADIUS Users search control by its stable field id.
+        // REASON  : The rendered placeholder is "Search by identity, full name, or comment...", not the legacy test text.
+        // IMPACT  : RADIUS Users E2E search coverage; production behavior is unchanged.
+        // REF     : CNIAP-0155
+        const searchInput = page.locator('#user-table-search');
         await expect(searchInput).toBeVisible({ timeout: 30000 });
 
         await searchInput.fill('student01');

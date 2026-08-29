@@ -102,6 +102,31 @@ fn rust_db_connect_options(
     Ok(options)
 }
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Calculate flow telemetry rates from raw record totals with a
+//               non-truncating numeric denominator.
+// REASON      : Aggregation stores one entry per flow key, while a window can
+//               contain many records for the same key; integer division also
+//               erased valid sub-unit rates.
+// RISK        : The flow-stat wire contract changes numeric values from whole
+//               numbers to precise JSON numbers for non-divisible windows.
+// MITIGATION  : Widen the existing FastAPI numeric fields to float; integers
+//               remain valid input and existing dashboard consumers use Number.
+// TESTING     : Rust rate regression, full cargo test, fmt, and clippy.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-FLOW-STATS-RATE-2026-08-29
+// ============================================================
+fn calculate_flow_rates(total_flow_count: u64, total_bytes: u64, window_secs: u64) -> (f64, f64) {
+    let denominator = window_secs.max(1) as f64;
+    (
+        total_flow_count as f64 / denominator,
+        total_bytes as f64 / denominator,
+    )
+}
+
 // [2026-06-05] Codex
 // CHANGE  : Run the Rust data plane on Tokio's multi-thread runtime instead of the Actix single-system entrypoint.
 // REASON  : DEV audit showed concurrent DB and Redis futures timing out while Postgres/Redis were healthy, indicating runtime head-of-line blocking under mixed collectors.
@@ -499,11 +524,18 @@ async fn main() -> std::io::Result<()> {
             let long_window_secs = short_window_secs.saturating_mul(5).min(900);
             let cache_clone = ipfix_cache.clone();
             tokio::spawn(async move {
-                let mut aggregator = crate::aggregator::FlowAggregator::with_windows(
+                // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+                // CHANGE  : Tag IPFIX top-talker snapshots with their collector.
+                // REASON  : FastAPI merges collector snapshots into one read model;
+                //           an untagged report would reintroduce last-writer-wins.
+                // IMPACT  : IPFIX aggregation metadata and FastAPI cache merging.
+                // REF     : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+                let mut aggregator = crate::aggregator::FlowAggregator::with_source_windows(
                     aggregator_tx,
                     short_window_secs,
                     long_window_secs,
                     cache_clone,
+                    "ipfix",
                 );
                 aggregator.run(ipfix_flow_rx).await;
             });
@@ -525,9 +557,22 @@ async fn main() -> std::io::Result<()> {
         let sflow_port = config.sflow_port;
         let sflow_agg_tx = agg_tx.clone();
         let sflow_nas_cache = nas_ip_cache.clone();
+        let sflow_short_window_secs = config.aggregation_window_secs;
+        let sflow_long_window_secs = sflow_short_window_secs.saturating_mul(5).min(900);
         tokio::spawn(async move {
-            let collector =
-                crate::sflow::SflowCollector::new(sflow_port, sflow_agg_tx, sflow_nas_cache);
+            // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+            // CHANGE  : Pass the configured flow windows into sFlow.
+            // REASON  : All flow collectors must publish comparable rates and
+            //           top-talker windows instead of mixing fixed and configured cadences.
+            // IMPACT  : sFlow runtime aggregation configuration only.
+            // REF     : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+            let collector = crate::sflow::SflowCollector::with_windows(
+                sflow_port,
+                sflow_agg_tx,
+                sflow_nas_cache,
+                sflow_short_window_secs,
+                sflow_long_window_secs,
+            );
             if let Err(e) = collector.start().await {
                 log::error!("sFlow collector error: {}", e);
             }
@@ -618,25 +663,69 @@ async fn main() -> std::io::Result<()> {
                         log::error!("Failed to write flows: {}", e);
                     }
                     crate::metrics::inc_flows(result.unique_ips);
-                    let window_secs = match result.window_type {
-                        crate::aggregator::WindowType::Realtime => 2,
-                        crate::aggregator::WindowType::OneMinute => {
-                            config.aggregation_window_secs.max(1)
-                        },
-                        crate::aggregator::WindowType::FiveMinute => 300,
-                    };
+                    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+                    // CHANGE  : Derive published flow rates from the flushed
+                    //               aggregation window instead of a hard-coded 300s.
+                    // REASON  : The long window is configurable and is capped at
+                    //           900s in the active runtime configuration.
+                    // IMPACT  : `telemetry.flow.stats` rate accuracy only.
+                    // REF     : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+                    let window_secs = result.window_secs.max(1);
+                    let (flows_per_second, bytes_per_second) = calculate_flow_rates(
+                        result.total_flow_count(),
+                        result.total_bytes,
+                        window_secs,
+                    );
                     let stats = serde_json::json!({
                         "timestamp": chrono::Utc::now().to_rfc3339(),
-                        "flows_per_second": (result.flows.len() as u64 / window_secs) as i64,
-                        "bytes_per_second": (result.total_bytes / window_secs) as i64,
+                        // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+                        // CHANGE  : Publish rates from raw flow counts and retain
+                        //           fractional values for sparse windows.
+                        // REASON  : `result.flows.len()` is only the number of
+                        //           unique keys, and integer division turned many
+                        //           valid rates into zero.
+                        // IMPACT  : Flow-stat numeric fields are now precise JSON
+                        //           numbers; existing integer payloads remain valid
+                        //           for FastAPI's widened numeric contract.
+                        // REF     : CNIAP-FLOW-STATS-RATE-2026-08-29
+                        "flows_per_second": flows_per_second,
+                        "bytes_per_second": bytes_per_second,
                         "active_exporters": result.unique_ips as i64,
                         "dropped_packets": 0,
+                        "window_seconds": window_secs,
                     });
                     if let Err(e) = nats_clone_for_db
                         .publish("telemetry.flow.stats", &stats)
                         .await
                     {
                         log::warn!("Failed to publish flow stats to NATS: {}", e);
+                    }
+
+                    // ============================================================
+                    // CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+                    // ============================================================
+                    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+                    // CHANGE      : Publish five-minute top-talker reports on the
+                    //               existing TELEMETRY JetStream stream.
+                    // REASON      : The aggregator now produces the report, but
+                    //               without this bridge FastAPI never receives it.
+                    // RISK        : A broker failure makes the browser cache stale;
+                    //               the existing warning preserves visibility while
+                    //               flow persistence and stats publication continue.
+                    // MITIGATION  : Keep the report optional and use the same NATS
+                    //               client and error handling as flow statistics.
+                    // TESTING     : Rust aggregation/publish contract and backend
+                    //               NATS routing tests.
+                    // APPROVAL    : Pending repository review.
+                    // REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+                    // ============================================================
+                    if let Some(top_talkers) = result.top_talkers.as_ref() {
+                        if let Err(e) = nats_clone_for_db
+                            .publish("telemetry.flow.toptalkers", top_talkers)
+                            .await
+                        {
+                            log::warn!("Failed to publish top talkers to NATS: {}", e);
+                        }
                     }
                 }
             });
@@ -776,6 +865,13 @@ async fn main() -> std::io::Result<()> {
             .service(crate::api::index)
             .service(crate::api::prometheus_metrics)
             .service(crate::api::collectors_status)
+            // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+            // CHANGE  : Register the backward-compatible collector-status route.
+            // REASON  : Existing backend and diagnostic clients use the legacy
+            //           /api/v1/collectors/status path.
+            // IMPACT  : Rust internal HTTP route compatibility; no data-path change.
+            // REF     : CNIAP-COLLECTOR-ROUTE-COMPAT-2026-08-29
+            .service(crate::api::collectors_status_legacy)
             .service(crate::api::cache_stats)
             .service(crate::api::discover_snmp_interfaces)
             .service(crate::api::flow_query)
@@ -811,5 +907,26 @@ async fn main() -> std::io::Result<()> {
             log::warn!("[security] TLS disabled - Binding to unsafe plain HTTP");
         }
         server.bind(("0.0.0.0", 8090))?.run().await
+    }
+}
+
+#[cfg(test)]
+mod rate_tests {
+    use super::calculate_flow_rates;
+
+    #[test]
+    fn calculate_flow_rates_preserves_fractional_sparse_window_values() {
+        let (flows_per_second, bytes_per_second) = calculate_flow_rates(2, 1_000, 300);
+
+        assert!((flows_per_second - (2.0 / 300.0)).abs() < f64::EPSILON);
+        assert!((bytes_per_second - (1_000.0 / 300.0)).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn calculate_flow_rates_guards_against_zero_window() {
+        let (flows_per_second, bytes_per_second) = calculate_flow_rates(2, 1_000, 0);
+
+        assert_eq!(flows_per_second, 2.0);
+        assert_eq!(bytes_per_second, 1_000.0);
     }
 }

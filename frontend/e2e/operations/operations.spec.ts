@@ -1,3 +1,9 @@
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Restrict network-map node selection to actual Leaflet marker elements.
+// REASON  : The generic circle selector matched an offscreen SVG decoration on Mobile Chrome.
+// IMPACT  : Network-map E2E interaction coverage; production map behavior is unchanged.
+// REF     : CNIAP-0155
+
 import { test, expect, waitForLoadingToFinish } from '../fixtures/helpers';
 
 test.describe('Sessions Management', () => {
@@ -228,7 +234,7 @@ test.describe('Network Map', () => {
     test('should support node selection', async ({ authenticatedPage: page }) => {
         await page.waitForTimeout(2000);
 
-        const nodes = page.locator('[class*="node"], circle, g[role="button"]').first();
+        const nodes = page.locator('.leaflet-marker-icon').first();
 
         if (await nodes.count() > 0) {
             await nodes.click();

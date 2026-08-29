@@ -1,3 +1,16 @@
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Return contract-valid empty API fixtures for authenticated E2E pages.
+// REASON      : The catch-all mock returned `{}`, causing typed array/object consumers to crash the app shell.
+// RISK        : Incorrect fixture defaults could hide API contract regressions in browser tests.
+// MITIGATION  : Keep endpoint defaults explicit, preserve test-specific route precedence, and run focused/full E2E suites.
+// TESTING     : Dashboard, analytics, billing, monitoring, and route-focused E2E tests still required after this change.
+// APPROVAL    : Pending senior engineer review.
+// REF         : CNIAP-0155
+// ============================================================
+
 import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -11,6 +24,99 @@ type TestFixtures = {
     adminPage: Page;
 };
 
+function getDefaultApiPayload(url: string): unknown {
+    const pathname = new URL(url).pathname.replace(/\/+$/, '');
+
+    if (
+        pathname.endsWith('/traffic/top-domains') ||
+        pathname.endsWith('/traffic/top-talkers') ||
+        pathname.endsWith('/traffic/bandwidth') ||
+        pathname.endsWith('/traffic/anomalies') ||
+        pathname.endsWith('/zabbix/hosts') ||
+        pathname.endsWith('/zabbix/problems') ||
+        pathname.endsWith('/zabbix/triggers') ||
+        pathname.endsWith('/zabbix/maps') ||
+        pathname.endsWith('/hotspot/vouchers/batches') ||
+        pathname.endsWith('/hotspot/templates') ||
+        pathname.endsWith('/radius/profiles') ||
+        pathname.endsWith('/billing/internet-plans') ||
+        pathname.endsWith('/billing/bandwidth-profiles') ||
+        pathname.endsWith('/topology/sites') ||
+        pathname.endsWith('/analytics/reports/types')
+    ) {
+        return [];
+    }
+
+    if (pathname.endsWith('/analytics/executive/summary')) {
+        return {
+            generated_at: '2026-08-28T00:00:00Z',
+            health_score: 0,
+            health_grade: 'N/A',
+            infrastructure: {
+                total_hosts: 0,
+                online_hosts: 0,
+                offline_hosts: 0,
+                managed_sites: 0,
+                managed_devices: 0,
+            },
+            security: {
+                critical_alerts: 0,
+                compliance_score: 0,
+                active_threats: 0,
+            },
+            traffic: {
+                avg_throughput: '0 B/s',
+                peak_throughput: '0 B/s',
+                trend: 'stable',
+            },
+        };
+    }
+
+    if (pathname.endsWith('/zabbix/maps/1')) {
+        return {
+            sysmapid: '1',
+            name: 'Empty Test Map',
+            width: '100',
+            height: '100',
+            selements: [],
+            links: [],
+        };
+    }
+
+    if (pathname.endsWith('/rust-proxy/collectors/status')) {
+        return {
+            collectors: {
+                netflow: false,
+                sflow: false,
+                ipfix: false,
+                syslog: false,
+                snmp_trap: false,
+            },
+            total_flows_ingested: 0,
+            status: 'idle',
+        };
+    }
+
+    if (pathname.endsWith('/rust-proxy/cache/stats')) {
+        return {
+            mac_cache: { hits: 0, misses: 0 },
+            session_cache: { active_sessions: 0 },
+            collector: { running: false },
+        };
+    }
+
+    if (pathname.endsWith('/rust-proxy/flows')) {
+        return {
+            status: 'ok',
+            total_flows_ingested: 0,
+            recent_flows: [],
+            message: 'No test flows available',
+        };
+    }
+
+    return {};
+}
+
 export const test = base.extend<TestFixtures>({
     /**
      * Fixture: authenticatedPage
@@ -21,7 +127,12 @@ export const test = base.extend<TestFixtures>({
         const password = process.env.TEST_USER_PASSWORD ?? '';
         const seededToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlMmVfdGVzdF91c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.e2e_fixture_no_real_credential';
 
-        await page.route('**/api/v1/auth/login', async (route) => {
+        // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Match fixture login mocks with FastAPI's optional trailing slash.
+        // REASON  : The shared auth client posts to `/auth/login/`; the glob must also match the trailing slash.
+        // IMPACT  : Authenticated E2E fixture routing; production routing is unchanged.
+        // REF     : CNIAP-0155
+        await page.route('**/api/v1/auth/login**', async (route) => {
             const body = (route.request().postDataJSON?.() as { username?: string; password?: string } | undefined) ?? {};
             const loginUser = body.username ?? username;
             const loginPassword = body.password ?? password;
@@ -89,7 +200,7 @@ export const test = base.extend<TestFixtures>({
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
-                body: JSON.stringify({}),
+                body: JSON.stringify(getDefaultApiPayload(url)),
             });
         });
 
@@ -110,7 +221,7 @@ export const test = base.extend<TestFixtures>({
         const username = process.env.TEST_ADMIN_USERNAME || 'admin_core';
         const seededToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlMmVfdGVzdF91c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.e2e_fixture_no_real_credential';
 
-        await page.route('**/api/v1/auth/login', async (route) => {
+        await page.route('**/api/v1/auth/login**', async (route) => {
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
@@ -164,7 +275,7 @@ export const test = base.extend<TestFixtures>({
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
-                body: JSON.stringify({}),
+                body: JSON.stringify(getDefaultApiPayload(url)),
             });
         });
 

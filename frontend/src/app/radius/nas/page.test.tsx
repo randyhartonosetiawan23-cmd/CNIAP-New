@@ -19,7 +19,12 @@ const mocks = vi.hoisted(() => ({
  getNasSlaBulk: vi.fn(),
  apiFetch: vi.fn(),
  showError: vi.fn(),
+ isWebSocketConnected: true,
 }));
+
+type MockWebSocketOptions = {
+ onEvent?: (event: unknown) => void;
+};
 
 vi.mock('@/lib/next-compat', () => ({
  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
@@ -32,7 +37,9 @@ vi.mock('@/lib/storage', () => ({
 }));
 vi.mock('@/context/ToastContext', () => ({ useToast: () => ({ showSuccess: vi.fn(), showError: mocks.showError }) }));
 vi.mock('@/hooks/useConfirmAction', () => ({ useConfirmAction: () => ({ confirmDelete: vi.fn() }) }));
-vi.mock('@/hooks/useWebSocket', () => ({ useWebSocket: () => ({ isConnected: false }) }));
+vi.mock('@/hooks/useWebSocket', () => ({
+ useWebSocket: (_options: MockWebSocketOptions) => ({ isConnected: mocks.isWebSocketConnected }),
+}));
 vi.mock('@/services/radius-api', () => ({
  fetchNasInventory: mocks.fetchNasInventory,
  getNasTelemetrySummary: mocks.getNasTelemetrySummary,
@@ -42,7 +49,11 @@ vi.mock('@/services/radius-api', () => ({
 }));
 vi.mock('@/services/nas-outage-api', () => ({ getNasSlaBulk: mocks.getNasSlaBulk }));
 vi.mock('@/components/features/radius/nas/NasTable', () => ({
- NasTable: ({ data }: { data: NasRow[] }) => <div data-testid="nas-rows">{data.map((row) => row.shortname).join(',')}</div>,
+ NasTable: ({ data }: { data: NasRow[] }) => (
+  <div data-testid="nas-rows">
+   {data.map((row) => `${row.shortname}:${row.cpu_percent}:${row.memory_percent}:${row.traffic_in_bps}`).join(',')}
+  </div>
+ ),
 }));
 vi.mock('@/components/features/radius/nas/NasBulkActions', () => ({ NasBulkActions: () => null }));
 vi.mock('@/components/features/radius/nas/NasRegistrationModal', () => ({ NasRegistrationModal: () => null }));
@@ -85,6 +96,7 @@ beforeEach(() => {
  mocks.getNasSlaBulk.mockReset().mockResolvedValue([]);
  mocks.apiFetch.mockReset().mockResolvedValue([]);
  mocks.showError.mockReset();
+ mocks.isWebSocketConnected = true;
 });
 
 afterEach(() => {
@@ -92,6 +104,35 @@ afterEach(() => {
 });
 
 describe('NasPage inventory lifecycle', () => {
+ // [DATE: 2026-08-25] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Cover background telemetry reconciliation while the WebSocket transport is open but silent.
+ // REASON  : Transport OPEN does not prove that monitoring-room NAS events are authorized or fresh; suppressing REST polling froze CPU, memory, and traffic indefinitely.
+ // IMPACT  : NAS inventory live telemetry fallback and operator-visible metric freshness.
+ // REF     : NAS-FRONTEND-SILENT-WEBSOCKET-2026-08-25
+ it('reconciles telemetry on cadence while the WebSocket is connected but silent', async () => {
+  mocks.fetchNasInventory
+   .mockResolvedValueOnce({
+    items: [{ id: 84, nasname: 'router.example', shortname: 'Router', cpu_percent: 6, memory_percent: 4.8, traffic_in_bps: 100 } as NasRow],
+    meta: { next_cursor: null, has_more: false, total: 1, page_size: 100, snapshot_at: '2026-08-25T00:00:00Z' },
+   })
+   .mockResolvedValueOnce({
+    items: [{ id: 84, nasname: 'router.example', shortname: 'Router', cpu_percent: 7, memory_percent: 4.9, traffic_in_bps: 200 } as NasRow],
+    meta: { next_cursor: null, has_more: false, total: 1, page_size: 100, snapshot_at: '2026-08-25T00:00:30Z' },
+   });
+
+  render(<NasPage />);
+  await advanceDebounce();
+  expect(screen.getByTestId('nas-rows')).toHaveTextContent('Router:6:4.8:100');
+
+  await act(async () => {
+   vi.advanceTimersByTime(30_000);
+   await Promise.resolve();
+  });
+
+  expect(mocks.fetchNasInventory).toHaveBeenCalledTimes(2);
+  expect(screen.getByTestId('nas-rows')).toHaveTextContent('Router:7:4.9:200');
+ });
+
  it('keeps the newest request result when an older transport resolves last', async () => {
   const first = deferred<NasInventoryPage>();
   const second = deferred<NasInventoryPage>();
@@ -153,7 +194,7 @@ describe('NasPage inventory lifecycle', () => {
   expect(stats.sessions).toBe(5);
  });
 
- it('applies a URL search once without resetting later operator input', async () => {
+  it('applies a URL search once without resetting later operator input', async () => {
   mocks.searchParams = new URLSearchParams('search=url-router');
   mocks.fetchNasInventory.mockResolvedValue({
    items: [],
@@ -167,6 +208,42 @@ describe('NasPage inventory lifecycle', () => {
   fireEvent.change(search, { target: { value: 'operator-entry' } });
   await act(async () => { await Promise.resolve(); });
 
-  expect(search).toHaveValue('operator-entry');
- });
+   expect(search).toHaveValue('operator-entry');
+  });
+
+  // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Cover stale load-more responses after a new inventory search starts.
+  // REASON  : The cursor request had no generation guard and could append an old page to the newer search result.
+  // IMPACT  : NAS inventory correctness during concurrent pagination and search changes.
+  // REF     : CNIAP-0155
+  it('does not append a superseded load-more response after a new search', async () => {
+   const staleLoadMore = deferred<NasInventoryPage>();
+   mocks.fetchNasInventory
+    .mockResolvedValueOnce({
+     items: [{ id: 1, nasname: 'initial.example', shortname: 'Initial' } as NasRow],
+     meta: { next_cursor: 1, has_more: true, total: 2, page_size: 1, snapshot_at: '2026-08-28T00:00:00Z' },
+    })
+    .mockReturnValueOnce(staleLoadMore.promise)
+    .mockResolvedValueOnce(page('Fresh'));
+
+   render(<NasPage />);
+   await advanceDebounce();
+   expect(screen.getByTestId('nas-rows')).toHaveTextContent('Initial');
+
+   fireEvent.click(screen.getByRole('button', { name: 'Load more (1/2)' }));
+   expect(mocks.fetchNasInventory).toHaveBeenCalledTimes(2);
+
+   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'e' } });
+   await advanceDebounce();
+   expect(mocks.fetchNasInventory).toHaveBeenCalledTimes(3);
+   expect(screen.getByTestId('nas-rows')).toHaveTextContent('Fresh');
+
+   await act(async () => {
+    staleLoadMore.resolve(page('Stale'));
+    await Promise.resolve();
+   });
+
+   expect(screen.getByTestId('nas-rows')).toHaveTextContent('Fresh');
+   expect(screen.getByTestId('nas-rows')).not.toHaveTextContent('Stale');
+  });
 });

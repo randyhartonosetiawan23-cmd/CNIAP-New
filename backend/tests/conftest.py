@@ -90,6 +90,18 @@ patch_sqlmodel_issubclass()
 
 IN_DOCKER = Path("/.dockerenv").exists()
 
+# [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Force every pytest process into the isolated testing environment.
+# REASON  : Docker test runs inherited ENVIRONMENT=development, so the global
+#           application engine used pooled asyncpg connections across the
+#           function-scoped pytest event loops and produced "Event loop is
+#           closed" failures in otherwise mocked CoA tests.
+# IMPACT  : Backend test bootstrap only; production container configuration is
+#           unchanged. Testing uses the existing NullPool path and skips live
+#           startup side effects.
+# REF     : CNIAP-0155
+os.environ["ENVIRONMENT"] = "testing"
+
 if not IN_DOCKER:
     from dotenv import load_dotenv
 
@@ -108,7 +120,8 @@ if not IN_DOCKER:
     for key, val in list(os.environ.items()):
         if key.endswith("_FILE") and val.startswith("/run/secrets/"):
             local_secret_path = val.replace(
-                "/run/secrets/", "/home/ict-sysadmin/cniap-project/secrets/dev/"
+                "/run/secrets/",
+                "/home/ict-sysadmin/cniap-project/secrets/dev/",
             )
             os.environ[key] = local_secret_path
 
@@ -122,9 +135,6 @@ if not IN_DOCKER:
     # RabbitMQ plaintext for local testing
     os.environ["RABBITMQ_SSL"] = "false"
     os.environ["RABBITMQ_PORT"] = "5672"
-    # [FIX] Force 'testing' environment to ensure settings.is_test=True
-    # This skips RabbitMQ/BackgroundService startup in app/main.py lifespan
-    os.environ["ENVIRONMENT"] = "testing"
     os.environ["RUST_ENGINE_URL"] = "http://localhost:8090"
     os.environ["GO_ENGINE_URL"] = "http://localhost:8091"
 
@@ -290,6 +300,23 @@ async def reset_globals():
 
         await cache.close()
         cache.redis = None
+    except Exception:  # noqa: S110
+        pass
+
+    # [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Remove per-application Prometheus HTTP collectors after each test.
+    # REASON  : Several isolated client fixtures reload app.main; the next test
+    # may use an older app object whose middleware lazily registers the same
+    # collectors, causing duplicated `inprogress` timeseries.
+    # IMPACT  : Test registry isolation only; process and application counters
+    # remain available, and production metrics registration is unchanged.
+    # REF     : CNIAP-0155
+    try:
+        from prometheus_client import REGISTRY
+
+        for collector, names in list(REGISTRY._collector_to_names.items()):
+            if any(name == "inprogress" or name.startswith("http_") for name in names):
+                REGISTRY.unregister(collector)
     except Exception:  # noqa: S110
         pass
 

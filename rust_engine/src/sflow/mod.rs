@@ -66,18 +66,46 @@ pub struct SflowCollector {
     agg_tx: mpsc::Sender<AggregationResult>,
     #[allow(dead_code)]
     nas_cache: Option<Arc<NasIpCache>>,
+    short_window_secs: u64,
+    long_window_secs: u64,
 }
 
 impl SflowCollector {
+    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Retain the historical default constructor as a compatibility API.
+    // REASON  : The runtime now uses `with_windows`, but external/test callers
+    //           may still construct an sFlow collector with legacy defaults.
+    // IMPACT  : Public constructor compatibility; no runtime path change.
+    // REF     : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+    #[allow(dead_code)]
     pub fn new(
         port: u16,
         agg_tx: mpsc::Sender<AggregationResult>,
         nas_cache: Option<Arc<NasIpCache>>,
     ) -> Self {
+        Self::with_windows(port, agg_tx, nas_cache, 60, 300)
+    }
+
+    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Add configured aggregation windows to the sFlow collector.
+    // REASON  : The runtime previously hard-coded 60s/300s while NetFlow and
+    //           IPFIX used AGGREGATION_WINDOW_SECS, producing inconsistent
+    //           telemetry and top-talker snapshots.
+    // IMPACT  : sFlow aggregation cadence and emitted flow metadata.
+    // REF     : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+    pub fn with_windows(
+        port: u16,
+        agg_tx: mpsc::Sender<AggregationResult>,
+        nas_cache: Option<Arc<NasIpCache>>,
+        short_window_secs: u64,
+        long_window_secs: u64,
+    ) -> Self {
         Self {
             port,
             agg_tx,
             nas_cache,
+            short_window_secs,
+            long_window_secs,
         }
     }
 
@@ -93,8 +121,22 @@ impl SflowCollector {
         // Wire up internal aggregator (mirrors NetflowService pattern).
         let (flow_tx, flow_rx) = mpsc::channel::<Vec<ParsedFlow>>(SFLOW_CHANNEL_BUFFER);
         let aggregator_tx = self.agg_tx.clone();
+        let short_window_secs = self.short_window_secs;
+        let long_window_secs = self.long_window_secs;
         tokio::spawn(async move {
-            let mut aggregator = FlowAggregator::new(aggregator_tx);
+            // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+            // CHANGE  : Tag sFlow top-talker snapshots with their collector.
+            // REASON  : FastAPI merges collector snapshots into one read model;
+            //           an untagged report would reintroduce last-writer-wins.
+            // IMPACT  : sFlow aggregation metadata and FastAPI cache merging.
+            // REF     : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+            let mut aggregator = FlowAggregator::with_source_windows(
+                aggregator_tx,
+                short_window_secs,
+                long_window_secs,
+                None,
+                "sflow",
+            );
             aggregator.run(flow_rx).await;
         });
 
@@ -486,6 +528,30 @@ mod tests {
     fn test_sflow_collector_new_custom_port() {
         let collector = SflowCollector::new(9999, dummy_agg_tx(), None);
         assert_eq!(collector.port, 9999);
+    }
+
+    // ============================================================
+    // CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE      : Verify sFlow accepts the same configured aggregation
+    //               windows as the other flow collectors.
+    // REASON      : Fixed sFlow windows made its top-talker snapshots use a
+    //               different cadence from NetFlow and IPFIX.
+    // RISK        : Constructor compatibility must remain intact for existing
+    //               tests and callers using `new`.
+    // MITIGATION  : Retain `new` with the historical defaults and expose an
+    //               additive configured constructor for the runtime path.
+    // TESTING     : This regression test must fail before the constructor exists;
+    //               cargo test, fmt, and clippy remain required.
+    // APPROVAL    : Pending repository review.
+    // REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+    // ============================================================
+    #[test]
+    fn test_collector_accepts_configured_aggregation_windows() {
+        let collector = SflowCollector::with_windows(6343, dummy_agg_tx(), None, 15, 900);
+        assert_eq!(collector.short_window_secs, 15);
+        assert_eq!(collector.long_window_secs, 900);
     }
 
     // ── Byte-level parsing helpers (pure unit tests, no network I/O) ────────

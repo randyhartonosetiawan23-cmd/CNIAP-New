@@ -95,6 +95,111 @@ class TestNasService:
         result = await db_session.execute(select(Nas).where(Nas.id == nas.id))
         assert result.scalar_one().id == nas.id
 
+    # [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Lock verified storage and provenance into NAS detail reads.
+    # REASON  : The detail overlay previously dropped Redis storage bytes and metadata.
+    # IMPACT  : /radius/nas/{id} response and NAS detail UI telemetry.
+    # REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+    @pytest.mark.asyncio
+    async def test_get_projects_verified_storage_and_provenance(
+        self,
+        db_session: AsyncSession,
+    ):
+        nas = Nas(
+            nasname=get_random_ip(),
+            shortname="storage-detail",
+            secret="Secret123A1",
+        )
+        db_session.add(nas)
+        await db_session.commit()
+        await db_session.refresh(nas)
+
+        with (
+            patch.object(
+                nas_service,
+                "_load_snmp_states",
+                new=AsyncMock(
+                    return_value={
+                        int(nas.id): {
+                            "storage_percent": "21.5",
+                            "storage_size_bytes": "134217728",
+                            "storage_metric_source": "host_resources_discovery",
+                            "storage_semantics": "aggregate_fixed_disk",
+                            "snmp_profile_version": "host-resources-v1",
+                        },
+                    },
+                ),
+            ),
+            patch.object(
+                nas_service,
+                "_load_persistent_interface_overlay",
+                new=AsyncMock(return_value=[]),
+            ),
+            patch.object(nas_service, "_apply_telemetry_channels", new=AsyncMock()),
+        ):
+            fetched = await nas_service.get(db_session, nas.id)
+
+        assert fetched is not None
+        assert fetched.storage_percent == 21.5
+        assert fetched.storage_size_bytes == 134_217_728
+        assert fetched.storage_metric_source == "host_resources_discovery"
+        assert fetched.storage_semantics == "aggregate_fixed_disk"
+        assert fetched.snmp_profile_version == "host-resources-v1"
+
+    @pytest.mark.asyncio
+    async def test_get_explicit_null_memory_clears_device_status_fallback(
+        self,
+        db_session: AsyncSession,
+    ):
+        from datetime import UTC, datetime
+
+        nas = Nas(
+            nasname=get_random_ip(),
+            shortname="memory-null-detail",
+            secret="Secret123A1",
+        )
+        db_session.add(nas)
+        await db_session.commit()
+        await db_session.refresh(nas)
+        from app.domains.observability.models.monitoring_model import DeviceStatus
+
+        db_session.add(
+            DeviceStatus(
+                nas_id=int(nas.id),
+                memory_percent=88.0,
+                last_seen=datetime.now(UTC),
+            ),
+        )
+        await db_session.commit()
+
+        with (
+            patch.object(
+                nas_service,
+                "_load_snmp_states",
+                new=AsyncMock(
+                    return_value={
+                        int(nas.id): {
+                            "memory_percent": None,
+                            "memory_metric_source": None,
+                            "memory_metric_reason": "hr_storage_discovery_failed",
+                        },
+                    },
+                ),
+            ),
+            patch.object(
+                nas_service,
+                "_load_persistent_interface_overlay",
+                new=AsyncMock(return_value=[]),
+            ),
+            patch.object(nas_service, "_apply_telemetry_channels", new=AsyncMock()),
+        ):
+            fetched = await nas_service.get(db_session, nas.id)
+
+        assert fetched is not None
+        assert fetched.memory_percent is None
+        assert fetched.memory_metric_source is None
+        assert fetched.memory_metric_reason == "hr_storage_discovery_failed"
+
     @pytest.mark.asyncio
     async def test_create_nas(self, db_session: AsyncSession):
         nas_in = NasCreate(

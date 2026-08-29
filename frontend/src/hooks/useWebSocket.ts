@@ -7,7 +7,7 @@
 /**
  * useWebSocket — Real-time WebSocket hook for CNIAP Dashboard
  *
- * Connects to the backend WS endpoint at /api/v1/ws with JWT auth.
+ * Connects to the backend WS endpoint at /api/v1/ws with a short-lived REST ticket.
  * Supports room-based subscriptions (dashboard, alerts, monitoring).
  * Auto-reconnects with exponential backoff.
  *
@@ -19,6 +19,19 @@
  */
 
 "use client";
+
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Normalize the standard REST envelope when reading one-time WebSocket tickets.
+// REASON      : The live FastAPI ticket endpoint returns { data: { ticket } }, so root-level extraction returned null and prevented every secure WebSocket connection.
+// RISK        : Incorrect extraction causes silent reconnect loops and disables real-time dashboard updates.
+// MITIGATION  : Accept the canonical envelope while retaining root-level compatibility for legacy/proxy responses.
+// TESTING     : Added an envelope regression test; live ticket issuance and WebSocket handshake remain required.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-0155
+// ============================================================
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getToken } from "@/lib/api-client";
@@ -159,7 +172,12 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
             });
             if (!res.ok) return null;
             const data = await res.json();
-            return data.ticket ?? null;
+            const payload = data && typeof data === "object" && "data" in data
+                ? data.data
+                : data;
+            return payload && typeof payload === "object" && "ticket" in payload
+                ? typeof payload.ticket === "string" ? payload.ticket : null
+                : null;
         } catch {
             return null;
         }

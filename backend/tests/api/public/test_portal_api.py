@@ -200,9 +200,6 @@ async def test_portal_terms(async_client):
     assert resp.json()["data"]["title"] == "Terms of Service"
 
 
-
-
-
 @pytest.mark.asyncio
 async def test_password_reset_request(async_client, mock_radius_service):
     mock_session = AsyncMock()
@@ -284,7 +281,9 @@ async def test_portal_session_info(async_client):
         return_value=2,
     ):
         try:
-            resp = await async_client.get("/api/public/portal/session-info?username=testuser")
+            resp = await async_client.get(
+                "/api/public/portal/session-info?username=testuser",
+            )
             data = resp.json()
             print("DEBUG: portal/session-info response data =", data)
             assert resp.status_code == 200
@@ -300,6 +299,11 @@ async def test_portal_session_info(async_client):
 # REASON  : Verify that /guest/register-mac endpoint returns the password dynamically.
 # IMPACT  : test_portal_api unit tests.
 # REF     : none
+# [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Model the explicit global guest-profile resolution in the success fixture.
+# REASON  : The endpoint now resolves guest access through GuestAccessService and performs a NAS lookup.
+# IMPACT  : Portal guest-registration regression test isolation; production behavior is unchanged.
+# REF     : CNIAP-0155
 @pytest.mark.asyncio
 async def test_guest_register_mac_success(async_client, mock_radius_service):
     mock_session = AsyncMock()
@@ -316,8 +320,22 @@ async def test_guest_register_mac_success(async_client, mock_radius_service):
     mock_config.guest_upload_limit_kbps = 512
     mock_config.guest_data_quota_mb = 100
     mock_config.guest_time_quota_hours = 2
+    mock_config.guest_policy_mode = "global"
+    mock_config.guest_radius_profile_id = 1
 
-    with patch("app.domains.hotspot.router._load_portal_config", new_callable=AsyncMock, return_value=mock_config):
+    nas_result = MagicMock()
+    nas_result.scalar_one_or_none.return_value = None
+    mock_session.execute = AsyncMock(return_value=nas_result)
+
+    guest_profile = MagicMock(id=1, is_active=True)
+    guest_profile.name = "Guest-VIP"
+    mock_session.get = AsyncMock(return_value=guest_profile)
+
+    with patch(
+        "app.domains.hotspot.router._load_portal_config",
+        new_callable=AsyncMock,
+        return_value=mock_config,
+    ):
         mock_radius_service.user_exists.return_value = False
         try:
             payload = {
@@ -325,7 +343,10 @@ async def test_guest_register_mac_success(async_client, mock_radius_service):
                 "ip": "20.10.10.15",
                 "nas_id": "mikrotik-ap",
             }
-            resp = await async_client.post("/api/public/portal/guest/register-mac", json=payload)
+            resp = await async_client.post(
+                "/api/public/portal/guest/register-mac",
+                json=payload,
+            )
             assert resp.status_code == 200
             data = resp.json()["data"]
             assert data["status"] == "success"
@@ -334,5 +355,3 @@ async def test_guest_register_mac_success(async_client, mock_radius_service):
             mock_radius_service.create_user.assert_awaited_once()
         finally:
             app.dependency_overrides = {}
-
-

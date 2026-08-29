@@ -9,26 +9,40 @@
 import { apiFetch } from "@/lib/api-client";
 import { formatBytes } from "@/utils/format";
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Align frontend traffic types and query parameters with the
+//               Rust collector and FastAPI top-talker contracts.
+// REASON      : Rust exposes collector state as boolean values under
+//               `collectors`, while FastAPI expects `hours` rather than the
+//               frontend-only `period` query parameter.
+// RISK        : Incorrect typing previously caused undefined UI values and
+//               silently ignored top-talker time-window selections.
+// MITIGATION  : Preserve additive response fields, normalize totals locally,
+//               and cover the public query/response behavior with unit tests.
+// TESTING     : Required: traffic-api unit tests, TypeScript, ESLint, and
+//               frontend build.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-COLLECTOR-API-CONTRACT-2026-08-29
+// ============================================================
+
 // ============================================================================
 // Types for Rust Engine API
 // ============================================================================
 
+export type CollectorName =
+    | "netflow"
+    | "sflow"
+    | "ipfix"
+    | "syslog"
+    | "snmp_trap";
+
 export interface CollectorStatus {
-    netflow: {
-        enabled: boolean;
-        port: number;
-        packets_received: number;
-    };
-    sflow: {
-        enabled: boolean;
-        port: number;
-        packets_received: number;
-    };
-    ipfix: {
-        enabled: boolean;
-        port: number;
-        packets_received: number;
-    };
+    collectors: Record<CollectorName, boolean>;
+    total_flows_ingested: number;
+    status: string;
 }
 
 export interface CacheStats {
@@ -46,20 +60,21 @@ export interface CacheStats {
 
 export interface FlowData {
     status: string;
-    total_flows_ingested: number;
+    count?: number;
+    total_flows_ingested?: number;
     recent_flows: FlowRecord[];
-    message: string;
+    message?: string;
 }
 
 export interface FlowRecord {
     src_ip: string;
     dst_ip: string;
-    src_port: number;
-    dst_port: number;
-    protocol: number;
-    bytes: number;
-    packets: number;
-    timestamp: string;
+    src_port: number | null;
+    dst_port: number | null;
+    protocol: number | null;
+    bytes: number | null;
+    packets: number | null;
+    time: string;
 }
 
 // ============================================================================
@@ -68,12 +83,32 @@ export interface FlowRecord {
 
 export interface TopTalker {
     ip: string;
-    hostname?: string;
-    bytes_in: number;
-    bytes_out: number;
-    total_bytes: number;
-    flows: number;
-    last_seen: string;
+    username: string | null;
+    mac: string | null;
+    bytes_total: number;
+    primary_app: string | null;
+}
+
+export type TrafficPeriod = "1h" | "6h" | "24h" | "7d";
+
+export function collectorIsRunning(
+    status: CollectorStatus | null,
+    collector: CollectorName,
+): boolean {
+    return status?.collectors?.[collector] === true;
+}
+
+export function getFlowTotal(data: FlowData | null): number {
+    return data?.total_flows_ingested ?? data?.count ?? 0;
+}
+
+export function periodToHours(period: TrafficPeriod): number {
+    return {
+        "1h": 1,
+        "6h": 6,
+        "24h": 24,
+        "7d": 168,
+    }[period];
 }
 
 export interface BandwidthTrend {
@@ -194,11 +229,13 @@ export const trafficApi = {
      */
     getTopTalkers: async (params?: {
         limit?: number;
-        period?: '1h' | '6h' | '24h' | '7d';
+        period?: TrafficPeriod;
+        hours?: number;
     }): Promise<TopTalker[]> => {
         const queryParams = new URLSearchParams();
         if (params?.limit) queryParams.set('limit', String(params.limit));
-        if (params?.period) queryParams.set('period', params.period);
+        if (params?.hours) queryParams.set('hours', String(params.hours));
+        else if (params?.period) queryParams.set('hours', String(periodToHours(params.period)));
         const query = queryParams.toString();
         return apiFetch<TopTalker[]>(`/traffic/top-talkers${query ? `?${query}` : ''}`);
     },

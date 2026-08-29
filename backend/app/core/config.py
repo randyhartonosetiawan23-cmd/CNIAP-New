@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import (
     Field,
@@ -18,9 +18,20 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from pydantic_settings import BaseSettings, EnvSettingsSource, SettingsConfigDict
+from pydantic.fields import FieldInfo
+from pydantic_settings import (
+    BaseSettings,
+    EnvSettingsSource,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 
+# [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add explicit Pydantic settings-source annotations.
+# REASON  : Close mypy no-untyped-def findings without changing source precedence.
+# IMPACT  : Backend settings type checking only; runtime configuration behavior is unchanged.
+# REF     : CNIAP-0155
 class FileAwareEnvSettingsSource(EnvSettingsSource):
     """Env source with support for `<FIELD>_FILE` secret indirection.
 
@@ -30,7 +41,11 @@ class FileAwareEnvSettingsSource(EnvSettingsSource):
     still allowing literal env fallbacks during rollout.
     """
 
-    def get_field_value(self, field, field_name):  # type: ignore[override]
+    def get_field_value(
+        self,
+        field: FieldInfo,
+        field_name: str,
+    ) -> tuple[Any, str, bool]:
         file_var = f"{field_name}_FILE"
         file_path = os.getenv(file_var)
         if file_path:
@@ -288,7 +303,13 @@ class Settings(BaseSettings):
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
     REDIS_DB_GO: int = 1
-    REDIS_DB_RUST: int = 2
+    # [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Keep the Rust DB compatibility setting on canonical DB0.
+    # REASON  : Rust SNMP telemetry and dynamic schemas share DB0; Redis Cluster
+    #           does not support the previous logical DB2 isolation contract.
+    # IMPACT  : Backend configuration compatibility and Rust schema synchronization.
+    # REF     : NAS-REDIS-DB0-CANONICAL-2026-08-27
+    REDIS_DB_RUST: int = 0
     PING_INTERVAL_SECS: int = 2
     REDIS_PASSWORD: SecretStr | None = None
     REDIS_SSL: bool = False
@@ -998,8 +1019,12 @@ class Settings(BaseSettings):
     # ======================================================================
     PKI_PUBLISHER_TOKEN: SecretStr = SecretStr("")
     PKI_ROUTER_TOKENS: SecretStr = SecretStr("")
-    PKI_PUBLISHER_ALLOWED_IPS: str = "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,20.10.10.0/23"
-    PKI_ROUTER_ALLOWED_IPS: str = "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,20.10.10.0/23"
+    PKI_PUBLISHER_ALLOWED_IPS: str = (
+        "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,20.10.10.0/23"
+    )
+    PKI_ROUTER_ALLOWED_IPS: str = (
+        "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,20.10.10.0/23"
+    )
     PKI_KEY_PASSPHRASE: SecretStr = SecretStr("")
     PKI_DATA_DIR: str = "/app/data/pki"
 
@@ -1203,12 +1228,12 @@ class Settings(BaseSettings):
     @classmethod
     def settings_customise_sources(
         cls,
-        settings_cls,
-        init_settings,
-        env_settings,
-        dotenv_settings,
-        file_secret_settings,
-    ):
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
         return (
             init_settings,
             FileAwareEnvSettingsSource(settings_cls),

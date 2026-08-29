@@ -7,9 +7,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import type { NasRow } from '../nas-inventory.types';
 import {
   NasChannelWatermarks,
   channelKeyOf,
+  mergeNasResourceTelemetry,
   parseEventTimestamp,
 } from './nas-realtime';
 
@@ -82,5 +84,67 @@ describe('NasChannelWatermarks', () => {
     const wm = new NasChannelWatermarks();
     expect(wm.accept(null, T0)).toBe(true);
     expect(wm.accept('7:snmp', null)).toBe(true);
+  });
+});
+
+describe('mergeNasResourceTelemetry', () => {
+  const nas = {
+    memory_percent: 80,
+    memory_metric_source: 'catalog',
+    memory_metric_reason: 'old-memory-reason',
+    storage_percent: 70,
+    storage_size_bytes: 1_024,
+    storage_metric_source: 'catalog',
+    storage_metric_reason: 'old-storage-reason',
+    storage_semantics: 'legacy',
+    snmp_profile_version: 'legacy-v0',
+  } as NasRow;
+
+  it('applies verified storage values and provenance from a realtime update', () => {
+    expect(
+      mergeNasResourceTelemetry(nas, {
+        memory_percent: 4.75,
+        memory_metric_source: 'host_resources_discovery',
+        memory_metric_reason: null,
+        storage_percent: 21.5,
+        storage_size_bytes: 134_217_728,
+        storage_metric_source: 'host_resources_discovery',
+        storage_metric_reason: null,
+        storage_semantics: 'aggregate_fixed_disk',
+        snmp_profile_version: 'host-resources-v1',
+      }),
+    ).toEqual({
+      memory_percent: 4.75,
+      memory_metric_source: 'host_resources_discovery',
+      memory_metric_reason: null,
+      storage_percent: 21.5,
+      storage_size_bytes: 134_217_728,
+      storage_metric_source: 'host_resources_discovery',
+      storage_metric_reason: null,
+      storage_semantics: 'aggregate_fixed_disk',
+      snmp_profile_version: 'host-resources-v1',
+    });
+  });
+
+  it('honors explicit null clears and rejects malformed resource values', () => {
+    const cleared = mergeNasResourceTelemetry(nas, {
+      memory_percent: null,
+      memory_metric_source: null,
+      storage_percent: null,
+      storage_size_bytes: null,
+      storage_metric_source: null,
+    });
+    expect(cleared.memory_percent).toBeNull();
+    expect(cleared.storage_percent).toBeNull();
+    expect(cleared.storage_size_bytes).toBeNull();
+
+    const invalid = mergeNasResourceTelemetry(nas, {
+      memory_percent: 101,
+      storage_percent: -1,
+      storage_size_bytes: -1,
+    });
+    expect(invalid.memory_percent).toBe(80);
+    expect(invalid.storage_percent).toBe(70);
+    expect(invalid.storage_size_bytes).toBe(1_024);
   });
 });

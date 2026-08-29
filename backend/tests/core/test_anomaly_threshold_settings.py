@@ -15,6 +15,11 @@ from app.core.config import Settings
 @pytest.fixture
 def base_env():
     """Minimal required env vars so Settings can be instantiated."""
+    # [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Supply explicit RabbitMQ test credentials to the isolated settings fixture.
+    # REASON  : CNIAP-0155 intentionally makes broker credentials mandatory in every environment.
+    # IMPACT  : Anomaly settings regression tests; production configuration is unaffected.
+    # REF     : CNIAP-0155
     return {
         "POSTGRES_SERVER": "localhost",
         "POSTGRES_USER": "testuser",
@@ -22,6 +27,8 @@ def base_env():
         "POSTGRES_PASSWORD": "testpassword",
         "REDIS_HOST": "localhost",
         "RABBITMQ_HOST": "localhost",
+        "RABBITMQ_USER": "testuser",
+        "RABBITMQ_PASS": "testpassword",
         "FIRST_SUPERUSER_USERNAME": "admin",
         "FIRST_SUPERUSER_PASSWORD": "adminpassword",
         "FIRST_SUPERUSER_EMAIL": "admin@example.com",

@@ -1,3 +1,9 @@
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize CSS token colors before passing them to ECharts canvas gradients.
+// REASON  : CanvasGradient rejects unresolved `var(...)` values, which crashed NOC chart rendering.
+// IMPACT  : Shared frontend ECharts line and area chart rendering.
+// REF     : CNIAP-0155
+
 /**
  * Advanced Chart Library - CNIAP v2
  * 
@@ -40,6 +46,50 @@ echarts.use([
 ]);
 import { WidgetTheme } from '@/styles/widget-themes';
 import { cn } from '@/lib/utils';
+
+const CHART_CSS_VARIABLE_COLORS: Record<string, string> = {
+  'var(--color-primary)': '#06b6d4',
+  'var(--color-success)': '#10b981',
+  'var(--color-warning)': '#f59e0b',
+  'var(--color-danger)': '#ef4444',
+  'var(--color-destructive)': '#ef4444',
+  'var(--color-accent)': '#d946ef',
+};
+
+export function resolveChartColor(color: string | undefined, fallback: string): string {
+  const candidate = color?.trim();
+  if (!candidate) return fallback;
+
+  if (candidate.startsWith('var(')) {
+    return CHART_CSS_VARIABLE_COLORS[candidate] ?? fallback;
+  }
+
+  return candidate;
+}
+
+export function appendChartAlpha(
+  color: string | undefined,
+  fallback: string,
+  alpha = '33',
+): string {
+  const resolved = resolveChartColor(color, fallback);
+  if (/^#[0-9a-f]{6}$/i.test(resolved)) return `${resolved}${alpha}`;
+  if (/^#[0-9a-f]{3}$/i.test(resolved)) {
+    const [red, green, blue] = resolved.slice(1).split('');
+    return `#${red}${red}${green}${green}${blue}${blue}${alpha}`;
+  }
+
+  const rgbMatch = resolved.match(/^rgba?\(([^)]+)\)$/i);
+  if (rgbMatch) {
+    const channels = rgbMatch[1].split(',').slice(0, 3).map((channel) => channel.trim());
+    if (channels.length === 3 && channels.every((channel) => channel.length > 0)) {
+      return `rgba(${channels.join(', ')}, 0.2)`;
+    }
+  }
+
+  const safeFallback = resolveChartColor(fallback, '#3b82f6');
+  return /^#[0-9a-f]{6}$/i.test(safeFallback) ? `${safeFallback}${alpha}` : '#3b82f633';
+}
 
 // === BASE CHART COMPONENT ===
 
@@ -306,43 +356,48 @@ export const LineChart = memo(function LineChart({
  },
  ]
  : undefined,
- series: data.map((series, index) => ({
- name: series.name,
- type: type,
- data: series.data,
- symbol: 'circle',
- symbolSize: type === 'bar' ? 0 : 4,
- showSymbol: type === 'line',
- smooth: type === 'line' ? 0.4 : false,
- lineStyle: {
- width: 2.5,
- color: series.color || WidgetTheme.colors.charts.categorical[index],
- },
- itemStyle: {
- color: series.color || WidgetTheme.colors.charts.categorical[index],
- borderRadius: type === 'bar' ? [2, 2, 0, 0] : 0,
- borderWidth: type === 'bar' ? 0 : 2,
- borderColor: '#09090b',
- },
- areaStyle: type === 'line' ? {
- color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
- {
- offset: 0,
- color: series.color ? `${series.color}33` : `${WidgetTheme.colors.charts.categorical[index]}33`
- },
- {
- offset: 1,
- color: 'transparent'
- },
- ]),
- } : undefined,
- emphasis: {
- focus: 'series',
- lineStyle: {
- width: 3,
- },
- },
- })),
+  series: data.map((series, index) => {
+  const fallbackColor = WidgetTheme.colors.charts.categorical[index % WidgetTheme.colors.charts.categorical.length] || '#3b82f6';
+  const chartColor = resolveChartColor(series.color, fallbackColor);
+
+  return {
+  name: series.name,
+  type: type,
+  data: series.data,
+  symbol: 'circle',
+  symbolSize: type === 'bar' ? 0 : 4,
+  showSymbol: type === 'line',
+  smooth: type === 'line' ? 0.4 : false,
+  lineStyle: {
+  width: 2.5,
+  color: chartColor,
+  },
+  itemStyle: {
+  color: chartColor,
+  borderRadius: type === 'bar' ? [2, 2, 0, 0] : 0,
+  borderWidth: type === 'bar' ? 0 : 2,
+  borderColor: '#09090b',
+  },
+  areaStyle: type === 'line' ? {
+  color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+  {
+  offset: 0,
+  color: appendChartAlpha(chartColor, fallbackColor)
+  },
+  {
+  offset: 1,
+  color: 'transparent'
+  },
+  ]),
+  } : undefined,
+  emphasis: {
+  focus: 'series',
+  lineStyle: {
+  width: 3,
+  },
+  },
+  };
+  }),
  }),
  [data, xAxis, title, subtitle, showLegend, showGrid, showDataZoom, valueFormatter, type]
  );

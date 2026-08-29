@@ -116,13 +116,36 @@ async def test_missing_icmp_sample_keeps_snmp_payload(captured_broadcasts):
         ),
     ):
         await consumer._handle_msg(
-            _snmp_message({"nas_id": 42, "is_online": True, "is_snmp_active": True}),
+            _snmp_message(
+                {
+                    "nas_id": 42,
+                    "is_online": True,
+                    "is_snmp_active": True,
+                    "memory_percent": None,
+                    "memory_metric_source": None,
+                    "memory_metric_reason": "hr_storage_ram_absent",
+                    "storage_percent": 21.5,
+                    "storage_size_bytes": 134_217_728,
+                    "storage_metric_source": "host_resources_discovery",
+                    "storage_metric_reason": None,
+                    "storage_semantics": "aggregate_fixed_disk",
+                    "snmp_profile_version": "host-resources-v1",
+                },
+            ),
         )
 
     payloads = _metric_update_payloads(events)
     assert payloads
     for payload in payloads:
         assert payload["is_online"] is True
+        assert payload["memory_percent"] is None
+        assert payload["memory_metric_source"] is None
+        assert payload["storage_percent"] == 21.5
+        assert payload["storage_size_bytes"] == 134_217_728
+        assert payload["storage_metric_source"] == "host_resources_discovery"
+        assert payload["storage_metric_reason"] is None
+        assert payload["storage_semantics"] == "aggregate_fixed_disk"
+        assert payload["snmp_profile_version"] == "host-resources-v1"
         assert "icmp_override" not in payload
 
 

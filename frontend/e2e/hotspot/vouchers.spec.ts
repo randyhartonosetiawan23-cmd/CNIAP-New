@@ -1,19 +1,23 @@
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Mock the voucher batch collection with the shape consumed by the billing voucher hub.
+// REASON  : The page requests `/hotspot/vouchers/batches` and maps the response as an array.
+// IMPACT  : Hotspot voucher E2E fixture stability; production voucher behavior is unchanged.
+// REF     : CNIAP-0155
+
 import { test, expect } from '../fixtures/helpers';
 
 test.describe('Hotspot Vouchers', () => {
     test.beforeEach(async ({ authenticatedPage: page }) => {
         // Mock the Vouchers API response
         await page.route('**/api/v1/hotspot/vouchers*', async (route) => {
-            const json = {
-                items: [
-                    { id: 'v1', code: 'WIFI-XYZ123', plan_id: 1, status: 'active', quota_mb: 1024, duration_minutes: 1440 },
-                    { id: 'v2', code: 'WIFI-ABC987', plan_id: 1, status: 'used', quota_mb: 512, duration_minutes: 60 }
-                ],
-                total: 2,
-                page: 1,
-                size: 50,
-                pages: 1
-            };
+            const json = [
+                {
+                    batch_id: 'batch-e2e-001',
+                    template_name: 'Daily Express',
+                    count: 2,
+                    created_at: '2026-08-28T00:00:00Z',
+                },
+            ];
             await route.fulfill({ json });
         });
 

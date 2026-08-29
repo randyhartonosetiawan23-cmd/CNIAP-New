@@ -42,6 +42,16 @@ async def test_monthly_interface_audit_task_refreshes_and_commits():
         patch("app.tasks.nas_interface_audit.cache") as mock_cache,
         patch("app.tasks.nas_interface_audit.get_async_session") as mock_get_session,
         patch(
+            "app.tasks.nas_interface_audit.compute_daily_ledger",
+            new_callable=AsyncMock,
+            return_value={"days_refreshed": 31},
+        ) as mock_daily,
+        patch(
+            "app.tasks.nas_interface_audit.compute_monthly_from_daily",
+            new_callable=AsyncMock,
+            return_value={"buckets_refreshed": 115},
+        ) as mock_monthly,
+        patch(
             "app.tasks.nas_interface_audit.refresh_monthly_interface_stats",
             new_callable=AsyncMock,
             return_value={"buckets_refreshed": 115},
@@ -52,7 +62,45 @@ async def test_monthly_interface_audit_task_refreshes_and_commits():
 
         result = await refresh_nas_interface_monthly_audit_task()
 
-    assert result == {"status": "success", "buckets_refreshed": 115}
+    assert result == {
+        "status": "success",
+        "daily": {"days_refreshed": 31},
+        "monthly": {"buckets_refreshed": 115},
+    }
+    mock_daily.assert_awaited_once_with(mock_session)
+    mock_monthly.assert_awaited_once()
+    mock_refresh.assert_not_awaited()
+    mock_session.commit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_monthly_interface_audit_task_falls_back_when_daily_ledger_fails():
+    mock_session = AsyncMock()
+
+    with (
+        patch("app.tasks.nas_interface_audit.cache") as mock_cache,
+        patch("app.tasks.nas_interface_audit.get_async_session") as mock_get_session,
+        patch(
+            "app.tasks.nas_interface_audit.compute_daily_ledger",
+            new_callable=AsyncMock,
+            side_effect=RuntimeError("daily ledger unavailable"),
+        ),
+        patch(
+            "app.tasks.nas_interface_audit.refresh_monthly_interface_stats",
+            new_callable=AsyncMock,
+            return_value={"buckets_refreshed": 115},
+        ) as mock_refresh,
+    ):
+        mock_cache.distributed_lock.return_value = AsyncContextManagerMock(True)
+        mock_get_session.return_value = AsyncContextManagerMock(mock_session)
+
+        result = await refresh_nas_interface_monthly_audit_task()
+
+    assert result == {
+        "status": "fallback",
+        "daily": {},
+        "monthly": {"buckets_refreshed": 115},
+    }
     mock_refresh.assert_awaited_once_with(mock_session)
     mock_session.commit.assert_awaited_once()
 
@@ -122,7 +170,9 @@ async def test_monthly_interface_refresh_is_bounded_to_recent_months_and_upserts
     assert "FROM nas_interface_monitoring" in statements[0]
     assert "PARTITION BY nas_id, interface_index" in statements[1]
     upsert_statement = next(
-        statement for statement in statements if "INSERT INTO nas_interface_monthly_stats" in statement
+        statement
+        for statement in statements
+        if "INSERT INTO nas_interface_monthly_stats" in statement
     )
     assert "first_sample_at" in upsert_statement
     assert "last_sample_at" in upsert_statement

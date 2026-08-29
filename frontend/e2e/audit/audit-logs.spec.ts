@@ -1,3 +1,9 @@
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align audit E2E assertions and fixtures with the Vite PageHeader and audit API contract.
+// REASON  : PageHeader exposes an ARIA heading instead of a literal h1/h2, and the audit service reads the `data` response field.
+// IMPACT  : Audit Logs E2E coverage; production audit behavior is unchanged.
+// REF     : CNIAP-0155
+
 import { test, expect } from '../fixtures/helpers';
 
 test.describe('Audit Logs Viewer', () => {
@@ -5,9 +11,9 @@ test.describe('Audit Logs Viewer', () => {
         // Mock the Audit Logs response
         await page.route('**/api/v1/audit/logs*', async (route) => {
             const json = {
-                items: [
-                    { id: 1001, entity: 'User', action: 'CREATE', actor: 'admin', details: 'Created user staff02', timestamp: '2026-03-09T01:00:00Z' },
-                    { id: 1002, entity: 'Policy', action: 'UPDATE', actor: 'net_ops', details: 'Updated rate limit', timestamp: '2026-03-09T02:00:00Z' }
+                data: [
+                    { id: 1001, resource_type: 'User', action: 'CREATE', username: 'admin', details: 'Created user staff02', severity: 'info', success: true, timestamp: '2026-03-09T01:00:00Z' },
+                    { id: 1002, resource_type: 'Policy', action: 'UPDATE', username: 'net_ops', details: 'Updated rate limit', severity: 'warning', success: true, timestamp: '2026-03-09T02:00:00Z' }
                 ],
                 total: 2,
                 page: 1,
@@ -21,7 +27,7 @@ test.describe('Audit Logs Viewer', () => {
     });
 
     test('should display audit trail table', async ({ authenticatedPage: page }) => {
-        await expect(page.locator('h1, h2').filter({ hasText: /Audit|Logs/i }).first()).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Audit & Security' })).toBeVisible();
 
         const mainRegion = page.locator('main').first();
         await expect(mainRegion).toBeVisible();

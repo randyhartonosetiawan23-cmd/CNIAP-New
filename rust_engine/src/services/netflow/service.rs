@@ -196,11 +196,18 @@ impl NetflowService {
         let long_window_secs = short_window_secs.saturating_mul(5).min(900);
         let cache_clone = self.cache_client.clone();
         tokio::spawn(async move {
-            let mut aggregator = FlowAggregator::with_windows(
+            // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+            // CHANGE  : Tag NetFlow top-talker snapshots with their collector.
+            // REASON  : FastAPI merges collector snapshots into one read model;
+            //           an untagged report would reintroduce last-writer-wins.
+            // IMPACT  : NetFlow aggregation metadata and FastAPI cache merging.
+            // REF     : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+            let mut aggregator = FlowAggregator::with_source_windows(
                 aggregator_tx,
                 short_window_secs,
                 long_window_secs,
                 cache_clone,
+                "netflow",
             );
             aggregator.run(flow_rx).await;
         });

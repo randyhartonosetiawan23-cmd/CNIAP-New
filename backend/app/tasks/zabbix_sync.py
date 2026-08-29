@@ -44,8 +44,12 @@ ZABBIX_METRIC_KEYS: list[str] = [
     "vm.memory.util[memoryUsedPercentage.Memory]",
     "vm.memory.size[available]",
     "vm.memory.size[total]",
-    "hrStorageSize.1",
-    "hrStorageUsed.1",
+    # [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Remove fixed hrStorage index 1 from Zabbix observer requests.
+    # REASON  : HOST-RESOURCES indices are device-owned; Rust now publishes
+    #           typed, allocation-unit-aware memory/storage after discovery.
+    # IMPACT  : Zabbix metric observer no longer requests a false table row.
+    # REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
     # Uptime
     "system.uptime",
     "system.net.uptime[sysUpTime.0]",
@@ -140,6 +144,128 @@ def _extract_memory_percent(
     return None
 
 
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Make Zabbix status synchronization observer-only and match hosts by SNMP interface IP before stored host ID.
+# REASON      : Stale host IDs plus an invalid host-level availability field overwrite Rust-owned reachability and make healthy NAS rows oscillate offline.
+# RISK        : Zabbix can no longer change authoritative online/SNMP freshness fields; consumers must use Rust telemetry for those states.
+# MITIGATION  : Zabbix interface availability remains in DeviceStatus.metrics for diagnostics; revert this commit to restore the prior writer behavior.
+# TESTING     : Regression tests cover stale-ID/IP matching and preservation of Rust-owned status fields.
+# APPROVAL    : Pending reviewer approval.
+# REF         : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+# ============================================================
+def _select_main_snmp_interface(zabbix_host: dict[str, Any]) -> dict[str, Any]:
+    """Return the primary SNMP interface, then a safe generic fallback."""
+    interfaces = zabbix_host.get("interfaces", [])
+    if not isinstance(interfaces, list) or not interfaces:
+        return {}
+
+    return next(
+        (
+            interface
+            for interface in interfaces
+            if str(interface.get("type")) == "2" and str(interface.get("main")) == "1"
+        ),
+        next(
+            (
+                interface
+                for interface in interfaces
+                if str(interface.get("type")) == "2"
+            ),
+            next(
+                (
+                    interface
+                    for interface in interfaces
+                    if str(interface.get("main")) == "1"
+                ),
+                interfaces[0],
+            ),
+        ),
+    )
+
+
+def _match_nas_to_zabbix_host(
+    local_nas_list: list[Nas],
+    zabbix_host: dict[str, Any],
+) -> tuple[Nas | None, dict[str, Any], str | None]:
+    """Match corroborated live identity, then use a non-conflicting stored ID."""
+    interface = _select_main_snmp_interface(zabbix_host)
+    zabbix_ip = str(interface.get("ip") or "").strip()
+    zabbix_name = str(zabbix_host.get("host") or zabbix_host.get("name") or "")
+    zabbix_id = str(zabbix_host.get("hostid") or "")
+
+    def match_address(value: str) -> Nas | None:
+        if not value:
+            return None
+        return next(
+            (
+                nas
+                for nas in local_nas_list
+                if nas.nasname == value or (nas.aliases and value in nas.aliases)
+            ),
+            None,
+        )
+
+    ip_match = match_address(zabbix_ip)
+    name_match = match_address(zabbix_name)
+    id_match = next(
+        (
+            nas
+            for nas in local_nas_list
+            if zabbix_id and nas.zabbix_host_id == zabbix_id
+        ),
+        None,
+    )
+
+    if ip_match:
+        if id_match and id_match is not ip_match and name_match is not ip_match:
+            return None, interface, "identity_conflict"
+        return ip_match, interface, "ip"
+
+    if name_match:
+        if id_match and id_match is not name_match:
+            return None, interface, "identity_conflict"
+        return name_match, interface, "hostname"
+
+    if id_match:
+        return id_match, interface, "hostid"
+
+    return None, interface, None
+
+
+def _update_zabbix_observer_metadata(
+    device_status: DeviceStatus,
+    zabbix_host: dict[str, Any],
+    interface: dict[str, Any],
+    mac_address: str,
+) -> None:
+    """Update diagnostic metadata without touching Rust-owned status fields."""
+    inventory = zabbix_host.get("inventory", {})
+    if not isinstance(inventory, dict):
+        inventory = {}
+
+    metrics = (
+        dict(device_status.metrics) if isinstance(device_status.metrics, dict) else {}
+    )
+    metrics.update(
+        {
+            "zabbix_host_id": str(zabbix_host.get("hostid") or ""),
+            "zabbix_interface_available": str(interface.get("available") or "0"),
+            "zabbix_error": str(interface.get("error") or ""),
+            "zabbix_errors_from": str(interface.get("errors_from") or "0"),
+            "zabbix_disable_until": str(interface.get("disable_until") or "0"),
+            "os": inventory.get("os", ""),
+            "hardware": inventory.get("hardware", ""),
+            "mac_address": mac_address,
+        },
+    )
+    device_status.metrics = metrics
+    if mac_address:
+        device_status.mac_address = mac_address
+
+
 @broker.task(
     task_name="observability.sync_zabbix_status",
     schedule=[
@@ -150,12 +276,12 @@ def _extract_memory_percent(
     ],
 )
 async def sync_zabbix_status_task() -> dict[str, Any]:
-    """Sync Zabbix Host Status to Local DB (DeviceStatus).
+    """Sync Zabbix observer metadata without owning reachability state.
 
     1. Fetch all hosts from Zabbix.
-    2. Match with local NAS devices by IP or Hostname.
-    3. Create/Update DeviceStatus records.
-    4. Link Zabbix Host ID to NAS if missing.
+    2. Match with local NAS devices by SNMP interface IP.
+    3. Reconcile Zabbix identity and observer metadata.
+    4. Preserve Rust-owned DeviceStatus status and freshness fields.
     """
     logger.info("observability.sync_zabbix.start")
     start_time = datetime.now(UTC)
@@ -180,7 +306,9 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
         async with get_async_session() as session:
             # 2. Fetch Local NAS devices
             # Ideally we cache this mapping, but for <1000 devices, full fetch is acceptable
-            local_nas_list = (await session.execute(select(Nas))).scalars().all()
+            local_nas_list = list(
+                (await session.execute(select(Nas))).scalars().all(),
+            )
 
             # 3. Process Zabbix Hosts
             for z_host in z_hosts:
@@ -188,49 +316,11 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
 
                 z_id = z_host["hostid"]
                 z_name = z_host["name"]
-                z_ip = ""  # Default empty
-
-                # Extract main interface IP
-                interfaces = z_host.get("interfaces", [])
-                if interfaces:
-                    # Prefer agent or SNMP interface
-                    main_if = next(
-                        (i for i in interfaces if i.get("main") == "1"),
-                        interfaces[0],
-                    )
-                    z_ip = main_if.get("ip", "")
-
-                # Match Logic
-                matched_nas: Nas | None = None
-
-                # Match by Zabbix ID (Best)
-                matched_nas = next(
-                    (n for n in local_nas_list if n.zabbix_host_id == z_id),
-                    None,
+                matched_nas, main_if, match_basis = _match_nas_to_zabbix_host(
+                    local_nas_list,
+                    z_host,
                 )
-
-                # Match by IP (Second Best) - Now supports Aliases
-                if not matched_nas and z_ip:
-                    matched_nas = next(
-                        (
-                            n
-                            for n in local_nas_list
-                            if n.nasname == z_ip or (n.aliases and z_ip in n.aliases)
-                        ),
-                        None,
-                    )
-
-                # Match by Hostname (Fallback)
-                if not matched_nas:
-                    matched_nas = next(
-                        (
-                            n
-                            for n in local_nas_list
-                            if n.nasname == z_name
-                            or (n.aliases and z_name in n.aliases)
-                        ),
-                        None,
-                    )
+                z_ip = str(main_if.get("ip") or "")
 
                 if not matched_nas:
                     logger.info(
@@ -238,6 +328,7 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                         z_id=z_id,
                         z_name=z_name,
                         z_ip=z_ip,
+                        match_basis=match_basis,
                     )
                     continue
 
@@ -265,37 +356,28 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
                     )
 
                     if not d_status:
-                        d_status = DeviceStatus(nas_id=matched_nas.id)
-
-                    # Map Zabbix Status
-                    # available: 1=Available, 2=Unavailable
-                    is_online = str(z_host.get("available")) == "1"
-
-                    d_status.is_online = is_online
-                    # [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
-                    # CHANGE  : Stamp last_seen only when the device is actually reachable.
-                    # REASON  : Unconditional stamping made offline/frozen rows look fresh,
-                    #           defeating downstream staleness gates and enabling fake fallbacks.
-                    # IMPACT  : Zabbix availability sync; device_status freshness semantics.
-                    # REF     : NAS-SNMP-TRUTHFULNESS-AUDIT-2026-08-23
-                    if is_online:
-                        d_status.last_seen = datetime.now(UTC)
+                        logger.info(
+                            "observability.sync_zabbix.status_missing",
+                            nas_id=matched_nas.id,
+                            zabbix_host_id=z_id,
+                        )
+                        continue
 
                     # Metrics from inventory or error
                     inventory = z_host.get("inventory", {})
                     if isinstance(inventory, list):
                         inventory = {}
                     mac_addr = inventory.get("macaddress_a", "") or inventory.get(
-                        "macaddress_b", ""
+                        "macaddress_b",
+                        "",
                     )
 
-                    d_status.mac_address = mac_addr
-                    d_status.metrics = {
-                        "zabbix_error": z_host.get("error", ""),
-                        "os": inventory.get("os", ""),
-                        "hardware": inventory.get("hardware", ""),
-                        "mac_address": mac_addr,
-                    }
+                    _update_zabbix_observer_metadata(
+                        d_status,
+                        z_host,
+                        main_if,
+                        mac_addr,
+                    )
 
                     # Sync MAC back to Nas extra_data for frontend immediate use
                     if mac_addr:
@@ -310,6 +392,14 @@ async def sync_zabbix_status_task() -> dict[str, Any]:
 
                     session.add(d_status)
                     stats["updated"] += 1
+                    logger.info(
+                        "observability.sync_zabbix.matched",
+                        nas_id=matched_nas.id,
+                        zabbix_host_id=z_id,
+                        zabbix_ip=z_ip,
+                        match_basis=match_basis,
+                        interface_available=main_if.get("available"),
+                    )
 
             await session.commit()
 
@@ -409,7 +499,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
             # 4. [BATCH] Pre-fetch all DeviceStatus records
             status_result = await session.execute(
                 select(DeviceStatus).where(
-                    DeviceStatus.nas_id.in_([n.id for n in linked_nas])
+                    DeviceStatus.nas_id.in_([n.id for n in linked_nas]),
                 ),
             )
             status_map = {s.nas_id: s for s in status_result.scalars().all()}
@@ -503,7 +593,7 @@ async def sync_zabbix_metrics_task() -> dict[str, Any]:
                             "cpu_usage": snmp_data["cpu_usage"],
                             "memory_usage": snmp_data["memory_usage"],
                             "active_sessions": int(active_sessions),
-                        }
+                        },
                     )
                     nas.extra_data = current_extra
                     session.add(nas)

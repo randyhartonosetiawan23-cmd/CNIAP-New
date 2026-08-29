@@ -19,13 +19,38 @@ from app.domains.radius.schemas.nas import NasRealtimeTelemetryEvent
 logger = get_logger("observability.nats_telemetry_consumer")
 
 
+# [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Preserve explicit nulls for mutable memory/storage fields.
+# REASON  : Rust uses null to clear stale metrics after failed discovery;
+#           dropping those keys left the WebSocket client showing old values.
+# IMPACT  : metric.update resource clearing semantics only.
+# REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+_RESOURCE_NULLABLE_FIELDS = frozenset(
+    {
+        "memory_percent",
+        "memory_metric_source",
+        "memory_metric_reason",
+        "storage_percent",
+        "storage_size_bytes",
+        "storage_metric_source",
+        "storage_metric_reason",
+        "storage_semantics",
+        "snmp_profile_version",
+    },
+)
+
+
 # [2026-05-31] Codex
 # CHANGE  : Normalize websocket telemetry payloads with additive contract metadata.
 # REASON  : Realtime producers currently send partial payloads from multiple services, so backend fan-out needs a stable minimum shape without breaking legacy consumers.
 # IMPACT  : WebSocket metric.update events gain explicit source/channel/timestamp metadata while preserving existing telemetry fields.
 # REF     : docs/architecture/inter_service_contracts.md
 def _normalize_metric_payload(
-    payload: dict[str, Any], *, source: str, channel: str, subject: str | None = None
+    payload: dict[str, Any],
+    *,
+    source: str,
+    channel: str,
+    subject: str | None = None,
 ) -> dict[str, Any]:
     normalized = dict(payload)
     normalized.setdefault("source", source)
@@ -35,7 +60,11 @@ def _normalize_metric_payload(
     if subject:
         normalized.setdefault("subject", subject)
     event = NasRealtimeTelemetryEvent.model_validate(normalized)
-    return event.model_dump(mode="json", exclude_none=True)
+    serialized = event.model_dump(mode="json", exclude_none=True)
+    for field in _RESOURCE_NULLABLE_FIELDS:
+        if field in normalized and normalized[field] is None:
+            serialized[field] = None
+    return serialized
 
 
 class NatsTelemetryConsumer:
@@ -105,7 +134,9 @@ class NatsTelemetryConsumer:
                 error=str(e),
                 subject=getattr(msg, "subject", None),
                 num_delivered=getattr(
-                    getattr(msg, "metadata", None), "num_delivered", None
+                    getattr(msg, "metadata", None),
+                    "num_delivered",
+                    None,
                 ),
             )
             max_deliver = 5
@@ -141,10 +172,33 @@ class NatsTelemetryConsumer:
             )
 
             await process_flow_stats_message(msg.data)
+        # ============================================================
+        # CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+        # ============================================================
+        # [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE      : Route Rust top-talker reports to the FastAPI cache owner.
+        # REASON      : The active Rust producer publishes on TELEMETRY, but the
+        #               generic consumer previously handled only flow stats and
+        #               silently ACKed top-talker messages without processing.
+        # RISK        : A subject or envelope mismatch leaves the browser with an
+        #               empty top-talker read model despite healthy JetStream ACKs.
+        # MITIGATION  : Reuse the existing validated FlowService and preserve the
+        #               callback's existing ACK/NAK boundary.
+        # TESTING     : Backend NATS routing, cache contract, pytest, Ruff, mypy.
+        # APPROVAL    : Pending repository review.
+        # REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+        # ============================================================
+        elif subject == "telemetry.flow.toptalkers":
+            from app.domains.analytics.services.flow_service import flow_service
+
+            await flow_service.process_top_talkers({"payload": data})
         elif ".update" in subject or ".trap" in subject:
             channel = "trap" if ".trap" in subject else "snmp"
             normalized_payload = _normalize_metric_payload(
-                data, source="rust_engine", channel=channel, subject=subject
+                data,
+                source="rust_engine",
+                channel=channel,
+                subject=subject,
             )
 
             # [2026-07-27] Cross-validate SNMP telemetry with ICMP Redis state.
@@ -178,7 +232,7 @@ class NatsTelemetryConsumer:
                                     and icmp_state.get("latency_ms") is not None
                                 ):
                                     normalized_payload["latency_ms"] = icmp_state.get(
-                                        "latency_ms"
+                                        "latency_ms",
                                     )
                                 if not icmp_online:
                                     normalized_payload["icmp_override"] = True
@@ -212,7 +266,9 @@ class NatsTelemetryConsumer:
                 return
 
             await broadcast_event(
-                "metric.update", normalized_payload, room="monitoring"
+                "metric.update",
+                normalized_payload,
+                room="monitoring",
             )
             await broadcast_event("metric.update", normalized_payload, room="dashboard")
         elif ".threat" in subject:
@@ -255,7 +311,7 @@ class NatsTelemetryConsumer:
         raw_ts = payload.get("timestamp")
         try:
             event_at = datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00"))
-        except (TypeError, ValueError):
+        except ValueError:
             # Fail open: an unusable producer timestamp must not silently
             # discard live telemetry.
             return False

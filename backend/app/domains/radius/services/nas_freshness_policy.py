@@ -5,7 +5,7 @@ Replaces scattered timedelta thresholds with a single source of truth.
 All freshness decisions for NAS telemetry channels go through this service.
 
 TELEMETRY CHANNELS AND THEIR THRESHOLDS:
-- SNMP interface stats: 5 minutes (high-frequency polling)
+- SNMP hardware heartbeat: 7.5 minutes (300s Rust poll interval + 150s scheduling grace)
 - ICMP reachability: 6 minutes (configurable via NAS_ICMP_STALE_AFTER_SECONDS)
 - Flow/sFlow data: 5 minutes (configurable via NAS_FLOW_STALE_AFTER_SECONDS)
 - RADIUS accounting: 10 minutes (configurable via NAS_RADIUS_STALE_AFTER_SECONDS)
@@ -24,7 +24,16 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 # Channel-specific default thresholds (seconds)
-_SNMP_STALE_AFTER_SECONDS = 300  # 5 minutes - hardcoded, not configurable
+# [2026-08-25] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : SNMP window widened from 300s to 450s (poll interval + scheduling grace).
+# REASON  : The Rust hardware heartbeat emits every 300s, but observed inter-sample
+#           gaps reached 321s due to cycle jitter and HOST-RESOURCES discovery time.
+#           A threshold equal to the producer interval has zero grace, so healthy
+#           devices flapped snmp=stale in the tail of every poll cycle.
+# IMPACT  : telemetry_channels.snmp stability on NAS table/detail, overall freshness,
+#           and nas_interface_api sample metadata.
+# REF     : NAS-SNMP-FRESHNESS-GRACE-2026-08-25
+_SNMP_STALE_AFTER_SECONDS = 450  # 300s Rust poll interval + 150s scheduling grace
 _ICMP_STALE_AFTER_SECONDS = 360  # 6 minutes - from settings
 _FLOW_STALE_AFTER_SECONDS = 300  # 5 minutes - from settings
 _RADIUS_STALE_AFTER_SECONDS = 600  # 10 minutes - from settings
@@ -140,7 +149,7 @@ def create_default_policy(
             "snmp": FreshnessThreshold(
                 channel="snmp",
                 stale_after_seconds=_SNMP_STALE_AFTER_SECONDS,
-                description="SNMP interface stats polling (5 min)",
+                description="SNMP hardware heartbeat (300s poll + 150s grace)",
             ),
             "icmp": FreshnessThreshold(
                 channel="icmp",

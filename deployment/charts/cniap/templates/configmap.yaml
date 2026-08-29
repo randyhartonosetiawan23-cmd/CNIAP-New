@@ -11,7 +11,12 @@ data:
   POSTGRES_DB: {{ .Values.config.postgres.db | quote }}
   POSTGRES_USER: {{ .Values.config.postgres.user | quote }}
   
-  # Redis DB isolation: DB0=Backend, DB1=TaskIQ+GoEngine, DB2=RustEngine
+  # [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+  # CHANGE  : Document DB0 as the shared canonical NAS telemetry namespace.
+  # REASON  : Rust and Backend must resolve the same live keys; Redis Cluster
+  #           does not support logical DB isolation.
+  # IMPACT  : Helm runtime configuration and operator deployment expectations.
+  # REF     : NAS-REDIS-DB0-CANONICAL-2026-08-27
   REDIS_URL: "redis://{{ .Values.config.redis.host }}:{{ .Values.config.redis.port }}/0"
   TASKIQ_BROKER_URL: "amqp://{{ .Values.config.rabbitmq.user }}:{{ .Values.config.rabbitmq.password }}@{{ .Values.config.rabbitmq.host }}:{{ .Values.config.rabbitmq.port }}//"
   RABBITMQ_HOST: {{ .Values.config.rabbitmq.host | quote }}

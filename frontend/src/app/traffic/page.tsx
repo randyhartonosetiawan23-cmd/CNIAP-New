@@ -1,5 +1,22 @@
 "use client";
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Render collector and top-talker fields from the current API
+//               contracts instead of obsolete nested packet counters.
+// REASON      : Rust collector status contains boolean state and FastAPI
+//               top-talkers returns identity plus aggregate byte totals.
+// RISK        : Existing dashboards could display undefined values or expose
+//               misleading direction/flow metrics that the API does not send.
+// MITIGATION  : Use contract-owned fields only and retain an explicit empty
+//               state for unavailable traffic data.
+// TESTING     : Required: frontend type-check, lint, unit tests, and build.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-COLLECTOR-API-CONTRACT-2026-08-29
+// ============================================================
+
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "@/lib/next-compat";
 import { Badge } from "@/components/ui/Badge";
@@ -17,12 +34,17 @@ import {
  Network,
  Globe,
  Cpu,
- Database,
- ArrowUpRight,
- ArrowDownRight
-} from "lucide-react";
+  Database
+ } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import type { CollectorStatus, CacheStats, FlowData, TopTalker } from "@/services/traffic-api";
+import {
+  collectorIsRunning,
+  getFlowTotal,
+  type CollectorStatus,
+  type CacheStats,
+  type FlowData,
+  type TopTalker,
+} from "@/services/traffic-api";
 import trafficService from "@/services/traffic-api";
 import { useToast } from "@/context/ToastContext";
 import { FilterBar } from "@/components/features/monitoring/FilterBar";
@@ -79,10 +101,9 @@ export default function TrafficPage() {
  }, [loadData]);
 
  const stats = useMemo(() => {
- const netflow = collectorStatus?.netflow.packets_received || 0;
- const sflow = collectorStatus?.sflow.packets_received || 0;
- const ipfix = collectorStatus?.ipfix.packets_received || 0;
- const total = flowData?.total_flows_ingested || (netflow + sflow + ipfix);
+  const total = flowData
+  ? getFlowTotal(flowData)
+  : collectorStatus?.total_flows_ingested ?? 0;
  
  const hitRate = cacheStats 
  ? (cacheStats.mac_cache.hits / (cacheStats.mac_cache.hits + cacheStats.mac_cache.misses || 1)) * 100 
@@ -100,8 +121,8 @@ export default function TrafficPage() {
  breadcrumbs={[{ label: 'Infrastructure' }, { label: 'Traffic' }]}
  actions={
  <div className="flex items-center gap-4">
- <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-surface-1 rounded-lg border border-border">
- <div className={`w-2 h-2 rounded-full ${cacheStats?.collector.running ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+  <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-surface-1 rounded-lg border border-border" role="status">
+  <div aria-hidden="true" className={`w-2 h-2 rounded-full ${cacheStats?.collector.running ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
  <span className="text-xs font-bold tracking-wider text-foreground-muted">
  Engine: {cacheStats?.collector.running ? 'Active' : 'Offline'}
  </span>
@@ -148,23 +169,23 @@ export default function TrafficPage() {
 
  {/* Top Metric Grid */}
  <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
- <MetricCard 
- title="NetFlow v5/v9"
- value={collectorStatus?.netflow.packets_received.toLocaleString() || "0"}
+   <MetricCard
+  title="NetFlow v5/v9"
+  value={collectorIsRunning(collectorStatus, "netflow") ? "Active" : "Idle"}
  icon={<Radio className="h-5 w-5 text-blue-400" />}
  loading={isLoading}
  trend={{ value: 4, isPositive: true }}
  />
- <MetricCard 
- title="sFlow Ingest"
- value={collectorStatus?.sflow.packets_received.toLocaleString() || "0"}
+   <MetricCard
+  title="sFlow Ingest"
+  value={collectorIsRunning(collectorStatus, "sflow") ? "Active" : "Idle"}
  icon={<Wifi className="h-5 w-5 text-emerald-400" />}
  loading={isLoading}
  trend={{ value: 12, isPositive: true }}
  />
- <MetricCard 
- title="IPFIX Stream"
- value={collectorStatus?.ipfix.packets_received.toLocaleString() || "0"}
+   <MetricCard
+  title="IPFIX Stream"
+  value={collectorIsRunning(collectorStatus, "ipfix") ? "Active" : "Idle"}
  icon={<Network className="h-5 w-5 text-purple-400" />}
  loading={isLoading}
  />
@@ -190,35 +211,37 @@ export default function TrafficPage() {
  <p className="text-sm text-foreground-muted">High-bandwidth endpoints detected in selected period</p>
  </div>
  <div className="flex p-1 bg-[rgba(0,0,0,0.2)] rounded-xl border border-[rgba(255,255,255,0.05)]">
- {(['1h', '24h', '7d'] as const).map((p) => (
- <button
- key={p}
- onClick={() => setPeriod(p)}
- className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${period === p 
- ? 'bg-surface-2 text-primary shadow-lg ring-1 ring-[rgba(255,255,255,0.05)]' 
- : 'text-foreground-muted hover:text-foreground'}`}
- >
- {p.toUpperCase()}
+  {(['1h', '24h', '7d'] as const).map((p) => (
+  <button
+  type="button"
+  key={p}
+  aria-pressed={period === p}
+  onClick={() => setPeriod(p)}
+  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${period === p
+  ? 'bg-surface-2 text-primary shadow-lg ring-1 ring-[rgba(255,255,255,0.05)]'
+  : 'text-foreground-muted hover:text-foreground'}`}
+  >
+  {p}
  </button>
  ))}
  </div>
  </div>
 
- <div className="overflow-x-auto">
- <table className="w-full">
- <thead>
- <tr className="border-b border-border/50">
- <th className="px-4 py-3 text-left text-[10px] font-bold text-foreground-muted tracking-widest">Endpoint</th>
- <th className="px-4 py-3 text-right text-[10px] font-bold text-foreground-muted tracking-widest">Consumption</th>
- <th className="px-4 py-3 text-right text-[10px] font-bold text-foreground-muted tracking-widest">Flows</th>
- <th className="px-4 py-3 text-center text-[10px] font-bold text-foreground-muted tracking-widest">Direction</th>
+  <div className="overflow-x-auto">
+  <table className="w-full">
+  <caption className="sr-only">Top traffic talkers for the selected period</caption>
+  <thead>
+  <tr className="border-b border-border/50">
+  <th scope="col" className="px-4 py-3 text-left text-[10px] font-bold text-foreground-muted tracking-widest">Endpoint</th>
+  <th scope="col" className="px-4 py-3 text-right text-[10px] font-bold text-foreground-muted tracking-widest">Consumption</th>
+  <th scope="col" className="px-4 py-3 text-center text-[10px] font-bold text-foreground-muted tracking-widest">Application</th>
  </tr>
  </thead>
  <tbody className="divide-y divide-border/30">
  <AnimatePresence mode="popLayout">
- {topTalkers.length === 0 ? (
- <tr>
- <td colSpan={4} className="px-4 py-20 text-center text-foreground-muted italic">
+  {topTalkers.length === 0 ? (
+  <tr>
+  <td colSpan={3} className="px-4 py-20 text-center text-foreground-muted italic">
  No traffic patterns detected for this window.
  </td>
  </tr>
@@ -237,31 +260,18 @@ export default function TrafficPage() {
  </div>
  <div>
  <p className="font-mono text-sm text-foreground font-bold">{talker.ip}</p>
- <p className="text-[10px] text-foreground-muted truncate max-w-[150px]">{talker.hostname || "Edge Device"}</p>
+  <p className="text-[10px] text-foreground-muted truncate max-w-[150px]">{talker.username || talker.mac || "Unknown user"}</p>
  </div>
  </div>
  </td>
  <td className="px-4 py-4 text-right">
  <span className="font-black text-foreground">
- {trafficService.formatBytes(talker.total_bytes)}
- </span>
- </td>
- <td className="px-4 py-4 text-right">
- <Badge variant="muted" className="font-mono">{talker.flows.toLocaleString()}</Badge>
- </td>
- <td className="px-4 py-4">
- <div className="flex items-center justify-center gap-2">
- {talker.bytes_out > talker.bytes_in ? (
- <Badge variant="destructive" className="gap-1 px-1.5">
- <ArrowUpRight className="w-3 h-3" /> OUT
- </Badge>
- ) : (
- <Badge variant="success" className="gap-1 px-1.5">
- <ArrowDownRight className="w-3 h-3" /> IN
- </Badge>
- )}
- </div>
- </td>
+  {trafficService.formatBytes(talker.bytes_total)}
+  </span>
+  </td>
+  <td className="px-4 py-4 text-center">
+  <Badge variant="muted" className="font-mono">{talker.primary_app || "Unknown"}</Badge>
+  </td>
  </motion.tr>
  ))}
  </AnimatePresence>

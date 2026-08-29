@@ -15,6 +15,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy import Integer, and_, bindparam, select, text
+from sqlalchemy.sql.elements import TextClause
 from structlog import get_logger
 
 from app.api import deps
@@ -43,6 +44,7 @@ from app.domains.radius.services.nas_freshness_policy import get_freshness_polic
 from app.domains.radius.services.nas_interface_audit_service import (
     refresh_monthly_interface_stats,
 )
+from app.domains.radius.services.nas_telemetry_keys import canonical_nas_channel_key
 
 router = APIRouter()
 
@@ -95,7 +97,7 @@ def _validate_port_analytics_preset(interval: str, window: str) -> tuple[str, st
     normalized_interval = interval.strip().lower()
     normalized_window = window.strip().lower()
     preset = ALLOWED_PORT_ANALYTICS_PRESETS.get(
-        (normalized_interval, normalized_window)
+        (normalized_interval, normalized_window),
     )
     if preset is None:
         allowed_examples = ", ".join(
@@ -119,7 +121,12 @@ def _parse_interface_metric_payload(raw_value: str) -> dict[str, Any] | None:
     return parsed
 
 
-def _build_telemetry_fallback_query():
+# [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add an explicit SQLAlchemy return type to the telemetry fallback builder.
+# REASON  : The helper returned a typed TextClause at runtime but was invisible to mypy, leaving the changed NAS endpoint untyped.
+# IMPACT  : Backend static analysis only; generated SQL and endpoint behavior are unchanged.
+# REF     : CNIAP-0155
+def _build_telemetry_fallback_query() -> TextClause:
     """Build the bounded latest-sample query used when Redis has misses."""
     return text("""
         SELECT DISTINCT ON (interface_index)
@@ -164,7 +171,8 @@ def _metric_from_redis_payload(
         sample_reason = payload.get("sample_reason")
         if not sample_state:
             sample_state, sample_reason = _derive_sample_state(
-                observed_at, freshness_window_hours
+                observed_at,
+                freshness_window_hours,
             )
 
         traffic_in_bps = payload.get("traffic_in_bps")
@@ -181,7 +189,7 @@ def _metric_from_redis_payload(
             port_name=str(
                 payload.get("name")
                 or interface.interface_name
-                or f"if-{interface.interface_index}"
+                or f"if-{interface.interface_index}",
             ),
             vlan_id=interface.vlan_id,
             enabled=interface.is_enabled,
@@ -225,7 +233,8 @@ async def get_nas_interfaces(
     nas_id: int,
     session: SessionDep,
     enabled_only: Annotated[
-        bool, Query(description="Filter to enabled interfaces only")
+        bool,
+        Query(description="Filter to enabled interfaces only"),
     ] = False,
 ) -> Any:
     """Get all monitored interfaces for a NAS device."""
@@ -237,7 +246,7 @@ async def get_nas_interfaces(
 
     # Query interfaces
     query = select(NasInterfaceMonitoring).where(
-        NasInterfaceMonitoring.nas_id == nas_id
+        NasInterfaceMonitoring.nas_id == nas_id,
     )
     if enabled_only:
         query = query.where(NasInterfaceMonitoring.is_enabled == True)
@@ -409,7 +418,13 @@ async def get_nas_port_stats(
     redis_metrics: dict[int, PortMetrics] = {}
 
     if cache.redis:
-        redis_key = f"cniap:nas:{{{nas_id}}}:interfaces"
+        # [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Read the exact Rust-owned interface hash key.
+        # REASON  : The previous Cluster hash-tag variant did not match Rust's
+        #           deployed literal-ID key and forced a historical fallback.
+        # IMPACT  : NAS Network tab live port metrics and fallback selection.
+        # REF     : NAS-INTERFACE-REDIS-KEY-CANONICAL-2026-08-27
+        redis_key = canonical_nas_channel_key(nas_id, "interfaces")
         redis_payloads = await cache.hgetall(redis_key, db_index=settings.REDIS_DB)
         for raw_value in redis_payloads.values():
             parsed = _parse_interface_metric_payload(raw_value)
@@ -707,12 +722,13 @@ async def get_port_analytics(
     interface_index: int,
     session: SessionDep,
     interval: Annotated[
-        str, Query(description="TimescaleDB time bucket interval (e.g. '1h', '1d')")
+        str,
+        Query(description="TimescaleDB time bucket interval (e.g. '1h', '1d')"),
     ] = "1h",
     window: Annotated[
         str,
         Query(
-            description="Historical time window SQL interval string (e.g. '24 hours', '30 days')"
+            description="Historical time window SQL interval string (e.g. '24 hours', '30 days')",
         ),
     ] = "30 days",
 ) -> Any:
@@ -739,7 +755,8 @@ async def get_port_analytics(
     )
     if not iface_result.scalar_one_or_none():
         raise HTTPException(
-            status_code=404, detail="Interface monitoring configuration not found"
+            status_code=404,
+            detail="Interface monitoring configuration not found",
         )
 
     interval, window = _validate_port_analytics_preset(interval, window)
@@ -886,7 +903,8 @@ async def export_monthly_analytics(
     interface_index: int,
     session: SessionDep,
     format: Annotated[
-        Literal["csv", "json"], Query(description="Export format")
+        Literal["csv", "json"],
+        Query(description="Export format"),
     ] = "csv",
     window: Annotated[str, Query(description="Historical time window")] = "365 days",
 ) -> Any:
@@ -907,7 +925,8 @@ async def export_monthly_analytics(
     iface = iface_result.scalar_one_or_none()
     if not iface:
         raise HTTPException(
-            status_code=404, detail="Interface monitoring configuration not found"
+            status_code=404,
+            detail="Interface monitoring configuration not found",
         )
 
     window_delta = {
@@ -1012,13 +1031,15 @@ async def export_monthly_analytics(
                     "bytes_in": int(row.bytes_in or 0),
                     "bytes_out": int(row.bytes_out or 0),
                     "avg_throughput_in_mbps": round(
-                        float(row.avg_in_bps or 0) / 1_000_000, 2
+                        float(row.avg_in_bps or 0) / 1_000_000,
+                        2,
                     ),
                     "avg_throughput_out_mbps": round(
-                        float(row.avg_out_bps or 0) / 1_000_000, 2
+                        float(row.avg_out_bps or 0) / 1_000_000,
+                        2,
                     ),
                     "peak_utilization_pct": round(float(row.peak_util or 0), 2),
-                }
+                },
             )
 
         import json as json_mod
@@ -1053,7 +1074,7 @@ async def export_monthly_analytics(
             "avg_throughput_in_mbps",
             "avg_throughput_out_mbps",
             "peak_utilization_pct",
-        ]
+        ],
     )
 
     for row in rows:
@@ -1065,7 +1086,7 @@ async def export_monthly_analytics(
                 round(float(row.avg_in_bps or 0) / 1_000_000, 2),
                 round(float(row.avg_out_bps or 0) / 1_000_000, 2),
                 round(float(row.peak_util or 0), 2),
-            ]
+            ],
         )
 
     output.seek(0)
@@ -1116,7 +1137,8 @@ async def get_port_monthly_stats(
     )
     if monitoring_result.scalar_one_or_none() is None:
         raise HTTPException(
-            status_code=404, detail="Interface monitoring configuration not found"
+            status_code=404,
+            detail="Interface monitoring configuration not found",
         )
 
     statement = (

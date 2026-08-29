@@ -263,41 +263,68 @@ Result handling notes:
 - Backend waits for completion by polling `taskiq:result:{task_id}` in Redis DB `1`.
 - The queue name identifies the logical result channel, but the actual synchronous wait path is Redis-backed.
 
-#### `rust.flow.stats`
+#### `telemetry.flow.stats`
 
-Declared backend schema expects:
+Payload model: `FlowStatsMessage`
 
 ```json
 {
   "timestamp": "2026-05-22T08:00:00+00:00",
-  "flows_per_second": 1234,
-  "bytes_per_second": 5678,
+  "flows_per_second": 1234.5,
+  "bytes_per_second": 5678.25,
   "active_exporters": 3,
-  "dropped_packets": 0
+  "dropped_packets": 0,
+  "window_seconds": 300
 }
 ```
 
-Current Rust runtime publish path emits a different aggregate payload:
+Rust publishes this payload from each configured flow window. Rates are derived
+from raw flow-record and byte totals divided by `window_seconds`; they may be
+fractional when the window is sparse or not evenly divisible.
+
+#### `telemetry.flow.toptalkers`
+
+Payload model: `TopTalkersMessage`
 
 ```json
 {
-  "window": "OneMinute",
-  "unique_flows": 1234,
-  "total_bytes": 5678,
-  "total_packets": 90
+  "timestamp": "2026-05-22T08:00:00+00:00",
+  "window_seconds": 300,
+  "talkers": [
+    {
+      "ip": "192.0.2.10",
+      "bytes": 123456,
+      "packets": 1200,
+      "flows": 34,
+      "rank": 1
+    }
+  ],
+  "total_unique_ips": 1,
+  "collector": "netflow"
 }
 ```
 
-This is an active contract with runtime drift. Consumers and comments around `rust.flow.stats` should be read against the actual Rust publisher, not the older schema comments.
+FastAPI stores one bounded snapshot per collector, merges the source snapshots,
+and mirrors the result under `flow:toptalkers:latest` for existing clients.
 
 ## NATS Contracts
 
 ### Active subjects
 
+<!--
+[DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+CHANGE : Activate the Rust top-talker subject and document its complete read-model path.
+REASON : Rust aggregation and FastAPI cache logic existed without a runtime publisher/consumer bridge.
+IMPACT : Rust aggregation result, NATS JetStream TELEMETRY stream, FastAPI cache, and NetFlow Browser.
+REF    : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+-->
+
 | Subject or pattern | Publisher | Subscriber | Purpose | Status |
 | --- | --- | --- | --- | --- |
 | `telemetry.nas.{nas_id}.update` | Rust Engine | Backend `nats_telemetry_consumer` via `telemetry.nas.>` | Realtime NAS telemetry update fan-out | `active` |
 | `telemetry.nas.{ip}.trap` | Rust Engine | Backend `nats_telemetry_consumer` wildcard subscription | SNMP trap fan-out normalized to `metric.update` in the backend consumer | `active` |
+| `telemetry.flow.stats` | Rust Engine | Backend flow stats processor | Flow-rate cache and dashboard update | `active` |
+| `telemetry.flow.toptalkers` | Rust Engine | Backend `FlowService.process_top_talkers` | Collector-tagged top-talker snapshots merged into the `/flow/toptalkers` read model | `active` |
 | `telemetry.topology.update` | Go Engine | Backend `nats_telemetry_consumer` | Realtime topology updates | `active` |
 | `telemetry.sentinel.threat` | Go Engine | Backend `nats_telemetry_consumer` | Security threat fan-out | `active` |
 | `go.xdp.metrics` | Go Engine | Backend `nats_telemetry_consumer` | Realtime XDP metric fan-out | `active` |
@@ -337,10 +364,11 @@ These are deliberate warnings, not implementation instructions:
 
 - Several older documents still describe Go SNMP as the main telemetry source. Current runtime wiring places Rust in the telemetry ownership role.
 - RabbitMQ and NATS both exist in current runtime. RabbitMQ is still active; NATS is not just planned.
-- `rust.flow.stats` has a schema-vs-runtime mismatch between backend expectations and the current Rust publisher payload.
+- `telemetry.flow.stats` rates are precise numeric values; older integer payloads remain valid for the widened FastAPI schema.
 - Some backend consumer comments still mention exchanges such as `campus.events`, while Rust queue publishing uses the direct exchange `cniap.direct`.
 - `go.snmp.requests` still appears in schemas and discovery code, but the current Go entrypoint no longer registers a matching runtime handler.
-- `rust.toptalkers` exists in schemas and cache logic, but a confirmed runtime publisher path is not yet canonical in the current entrypoint.
+- The legacy `rust.toptalkers` queue name remains in historical schema documentation; the active runtime contract is the NATS subject `telemetry.flow.toptalkers`.
+- [NEEDS VERIFICATION] DEV `public.flow_stats_hourly` is an ordinary materialized view rather than a Timescale continuous aggregate and contains stale historical rows; the Rust reader now falls back to `flow_stats_5min` until the database object is repaired through an approved migration.
 - [NEEDS VERIFICATION] Rust interface telemetry writer and backend port-stat endpoints are wired through the canonical DB0 contract in DEV; staging still needs live v1/v2c/v3 validation, counter reset checks, and timing verification before production.
 - [NEEDS VERIFICATION] DEV Rust env now selects DB0, but PROD Rust env and the Helm Rust deployment still pin DB `/2`; migrate them only during an explicitly approved non-DEV rollout with Redis Cluster staging verification.
 - [NEEDS VERIFICATION] Deployment manifests still contain standalone Redis/version drift; DB0 namespacing is implemented, but production Redis Cluster client wiring still requires staging verification.

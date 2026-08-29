@@ -2,6 +2,19 @@
  * Unit tests for useWebSocket hook
  */
 
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Add regression coverage for the standard REST envelope used by the WebSocket ticket endpoint.
+// REASON      : The live FastAPI endpoint returns { data: { ticket } }, while the hook previously read only a root-level ticket.
+// RISK        : A valid authenticated user would never establish a WebSocket connection and would silently retry.
+// MITIGATION  : Normalize the response at the client boundary and retain the existing one-time ticket flow.
+// TESTING     : Test must fail before the client fix and pass afterward; live ticket and WebSocket handshake remain required.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-0155
+// ============================================================
+
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useWebSocket } from "@/hooks/useWebSocket";
@@ -99,6 +112,21 @@ describe("useWebSocket", () => {
         renderHook(() => useWebSocket({ autoConnect: false }));
         await flushEffects();
         expect(MockWebSocket.count()).toBe(0);
+    });
+
+    it("creates a WebSocket when the ticket is returned in the standard data envelope", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                status: "success",
+                data: { ticket: "enveloped-ticket-xyz" },
+            }),
+        }));
+
+        renderHook(() => useWebSocket({ autoConnect: true, rooms: [] }));
+
+        await waitFor(() => expect(MockWebSocket.count()).toBe(1));
+        expect(MockWebSocket.getLatest().url).toContain("ticket=enveloped-ticket-xyz");
     });
 
     it("reports isConnected=true after open event fires", async () => {

@@ -4,6 +4,7 @@
 # IMPACT  : NAS inventory API tests; backend/tests/domains/radius/routers/
 # REF     : Phase 3 — Cursor-based Inventory
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import pytest
@@ -144,6 +145,79 @@ class TestNasPageEndpoint:
 import secrets  # noqa: E402
 
 PAGE_URL = "/api/v1/radius/nas/page"
+
+
+# [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add regression coverage for age-based NAS page channel states.
+# REASON  : A true is_snmp_active flag must not make an old Redis sample healthy;
+#           an inactive-but-recent sample must remain visibly degraded.
+# IMPACT  : /radius/nas/page telemetry channel response contract.
+# REF     : NAS-PAGE-FRESHNESS-CONSISTENCY-2026-08-28
+def test_nas_page_derives_channel_state_from_sample_age() -> None:
+    from app.domains.radius.router import _build_page_telemetry_channel
+
+    now = datetime.now(UTC)
+    stale_channel = _build_page_telemetry_channel(
+        active=True,
+        observed_at=now - timedelta(seconds=451),
+        channel="snmp",
+        source="rust_snmp",
+        missing_reason="no_snmp_sample",
+        inactive_reason="snmp_poll_inactive",
+    )
+    degraded_channel = _build_page_telemetry_channel(
+        active=False,
+        observed_at=now - timedelta(seconds=1),
+        channel="snmp",
+        source="rust_snmp",
+        missing_reason="no_snmp_sample",
+        inactive_reason="snmp_poll_inactive",
+    )
+
+    assert stale_channel.state == "stale"
+    assert stale_channel.reason == "stale_sample"
+    assert degraded_channel.state == "degraded"
+    assert degraded_channel.reason == "snmp_poll_inactive"
+
+
+# [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Assert that NAS page fallback probes retain their latest observation timestamps.
+# REASON  : Boolean presence flags cannot be evaluated by the shared age-based freshness policy and made active flow/DNS channels appear empty.
+# IMPACT  : /radius/nas/page flow and DNS fallback freshness regression coverage.
+# REF     : CNIAP-0155
+@pytest.mark.asyncio
+async def test_page_channel_probes_preserve_latest_observation_timestamp() -> None:
+    from app.domains.radius.router import _load_recent_page_channel_observations
+
+    class _Result:
+        def __init__(self, rows: list[tuple[object, datetime]]) -> None:
+            self._rows = rows
+
+        def all(self) -> list[tuple[object, datetime]]:
+            return self._rows
+
+    observed_at = datetime.now(UTC)
+    session = AsyncMock()
+    session.execute.side_effect = [
+        _Result([("192.0.2.10", observed_at)]),
+        _Result([(7, observed_at)]),
+    ]
+
+    dns_seen, flow_seen = await _load_recent_page_channel_observations(
+        session,
+        nas_names=["192.0.2.10"],
+        nas_ids=[7],
+        reference_time=observed_at,
+    )
+
+    assert dns_seen == {"192.0.2.10": observed_at}
+    assert flow_seen == {7: observed_at}
+    dns_query = str(session.execute.await_args_list[0].args[0])
+    flow_query = str(session.execute.await_args_list[1].args[0])
+    assert "MAX(timestamp)" in dns_query
+    assert "GROUP BY nas_ip" in dns_query
+    assert "MAX(time)" in flow_query
+    assert "GROUP BY device_id" in flow_query
 
 
 def _admin_user_factory():
@@ -470,3 +544,248 @@ class TestNasPageServerFilters:
             query=token,
         )
         assert set(got) == {ids["c"]}
+
+
+# ==============================================================================
+# [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Lock dynamic storage projection from Rust Redis state into /nas/page.
+# REASON  : Redis carried verified FixedDisk percent/bytes, but the endpoint's
+#           manual overlay dropped both fields and returned None to the UI.
+# IMPACT  : NAS inventory API storage values and metric provenance metadata.
+# REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+# ==============================================================================
+class TestNasPageStorageOverlay:
+    @pytest.fixture(autouse=True)
+    def _override_admin(self):
+        from app.api.deps import get_current_user
+        from app.main import app
+
+        app.dependency_overrides[get_current_user] = _admin_user_factory
+        yield
+        app.dependency_overrides.pop(get_current_user, None)
+
+    @pytest.mark.asyncio
+    async def test_verified_storage_and_provenance_reach_page_contract(
+        self,
+        async_client,
+        db_session,
+        monkeypatch,
+    ):
+        from app.domains.radius.models import Nas
+        from app.domains.radius.router import nas_service
+
+        token = f"storage{secrets.token_hex(4)}"
+        nas = Nas(
+            nasname=f"192.0.2.{secrets.randbelow(200) + 20}.1",
+            shortname=token,
+            secret="Secret123A1",
+        )
+        db_session.add(nas)
+        await db_session.commit()
+        nas_id = int(nas.id)
+        monkeypatch.setattr(
+            nas_service,
+            "_load_snmp_states",
+            AsyncMock(
+                return_value={
+                    nas_id: {
+                        "is_online": True,
+                        "is_snmp_active": True,
+                        "memory_percent": "4.75",
+                        "storage_percent": "21.5",
+                        "storage_size_bytes": "134217728",
+                        "memory_metric_source": "host_resources_discovery",
+                        "storage_metric_source": "host_resources_discovery",
+                        "storage_semantics": "aggregate_fixed_disk",
+                        "snmp_profile_version": "host-resources-v1",
+                    },
+                },
+            ),
+        )
+
+        response = await async_client.get(
+            PAGE_URL,
+            params={"query": token, "limit": 1},
+        )
+
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        item = payload.get("data", payload)["items"][0]
+        assert item["memory_percent"] == 4.75
+        assert item["storage_percent"] == 21.5
+        assert item["storage_size_bytes"] == 134_217_728
+        assert item["memory_metric_source"] == "host_resources_discovery"
+        assert item["storage_metric_source"] == "host_resources_discovery"
+        assert item["storage_semantics"] == "aggregate_fixed_disk"
+        assert item["snmp_profile_version"] == "host-resources-v1"
+
+    @pytest.mark.asyncio
+    async def test_invalid_storage_values_are_not_exposed(
+        self,
+        async_client,
+        db_session,
+        monkeypatch,
+    ):
+        from app.domains.radius.models import Nas
+        from app.domains.radius.router import nas_service
+
+        token = f"invalid-storage{secrets.token_hex(4)}"
+        nas = Nas(
+            nasname=f"192.0.2.{secrets.randbelow(200) + 20}.2",
+            shortname=token,
+            secret="Secret123A1",
+        )
+        db_session.add(nas)
+        await db_session.commit()
+        nas_id = int(nas.id)
+        monkeypatch.setattr(
+            nas_service,
+            "_load_snmp_states",
+            AsyncMock(
+                return_value={
+                    nas_id: {
+                        "is_online": True,
+                        "is_snmp_active": True,
+                        "storage_percent": "101.0",
+                        "storage_size_bytes": "-1",
+                        "storage_metric_source": "host_resources_discovery",
+                    },
+                },
+            ),
+        )
+
+        response = await async_client.get(
+            PAGE_URL,
+            params={"query": token, "limit": 1},
+        )
+
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        item = payload.get("data", payload)["items"][0]
+        assert item["storage_percent"] is None
+        assert item["storage_size_bytes"] is None
+        assert item["storage_metric_reason"] == "invalid_storage_percent"
+
+    @pytest.mark.asyncio
+    async def test_explicit_null_memory_clears_fresh_device_status_fallback(
+        self,
+        async_client,
+        db_session,
+        monkeypatch,
+    ):
+        from datetime import UTC, datetime
+
+        from app.domains.observability.models.monitoring_model import DeviceStatus
+        from app.domains.radius.models import Nas
+        from app.domains.radius.router import nas_service
+
+        token = f"memory-null{secrets.token_hex(4)}"
+        nas = Nas(
+            nasname=f"192.0.2.{secrets.randbelow(200) + 20}.3",
+            shortname=token,
+            secret="Secret123A1",
+        )
+        db_session.add(nas)
+        await db_session.commit()
+        nas_id = int(nas.id)
+        db_session.add(
+            DeviceStatus(
+                nas_id=nas_id,
+                memory_percent=88.0,
+                last_seen=datetime.now(UTC),
+            ),
+        )
+        await db_session.commit()
+        monkeypatch.setattr(
+            nas_service,
+            "_load_snmp_states",
+            AsyncMock(
+                return_value={
+                    nas_id: {
+                        "memory_percent": None,
+                        "memory_metric_source": None,
+                        "memory_metric_reason": "hr_storage_discovery_failed",
+                    },
+                },
+            ),
+        )
+
+        response = await async_client.get(
+            PAGE_URL,
+            params={"query": token, "limit": 1},
+        )
+
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        item = payload.get("data", payload)["items"][0]
+        assert item["memory_percent"] is None
+        assert item["memory_metric_source"] is None
+        assert item["memory_metric_reason"] == "hr_storage_discovery_failed"
+
+
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Add an externally observable stale-SNMP inventory regression.
+# REASON      : The page must expose stale channel state even when the producer's
+#               last activity flag remains true.
+# RISK        : A false healthy badge can mislead operators during outages.
+# MITIGATION  : Revert the page freshness projection and restore the prior contract.
+# TESTING     : Authenticated /nas/page response assertion with a stale Redis sample.
+# APPROVAL    : Pending backend review.
+# REF         : NAS-PAGE-FRESHNESS-CONSISTENCY-2026-08-28
+# ============================================================
+class TestNasPageFreshness:
+    @pytest.fixture(autouse=True)
+    def _override_admin(self):
+        from app.api.deps import get_current_user
+        from app.main import app
+
+        app.dependency_overrides[get_current_user] = _admin_user_factory
+        yield
+        app.dependency_overrides.pop(get_current_user, None)
+
+    @pytest.mark.asyncio
+    async def test_stale_snmp_sample_is_not_reported_as_healthy(
+        self,
+        async_client,
+        db_session,
+        monkeypatch,
+    ):
+        from app.domains.radius.models import Nas
+        from app.domains.radius.router import nas_service
+
+        token = f"stale-snmp{secrets.token_hex(4)}"
+        nas = Nas(
+            nasname=f"192.0.2.{secrets.randbelow(200) + 20}.4",
+            shortname=token,
+            secret="Secret123A1",
+        )
+        db_session.add(nas)
+        await db_session.commit()
+        nas_id = int(nas.id)
+        stale_seen = datetime.now(UTC) - timedelta(seconds=451)
+        monkeypatch.setattr(
+            nas_service,
+            "_load_snmp_states",
+            AsyncMock(
+                return_value={
+                    nas_id: {
+                        "is_snmp_active": True,
+                        "last_seen": stale_seen.isoformat(),
+                    },
+                },
+            ),
+        )
+
+        response = await async_client.get(
+            PAGE_URL,
+            params={"query": token, "limit": 1},
+        )
+
+        assert response.status_code == 200, response.text
+        item = response.json().get("data", response.json())["items"][0]
+        assert item["telemetry_channels"]["snmp"]["state"] == "stale"
+        assert item["telemetry_channels"]["snmp"]["reason"] == "stale_sample"
+        assert item["overall_freshness_state"] == "stale"

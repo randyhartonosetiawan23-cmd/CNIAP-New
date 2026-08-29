@@ -25,10 +25,12 @@ from fastapi import (
 from fastapi.responses import Response
 from prometheus_client import Counter
 from pydantic import BaseModel, SecretStr
-from sqlalchemy import case, func
+from sqlalchemy import case, func, text
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import distinct, select
 
 from app.api import deps
+from app.core.config import settings
 from app.core.responses import StandardJSONResponse
 from app.domains.identity.models.auth_types_model import Permission
 
@@ -122,9 +124,23 @@ from app.domains.radius.services.device_intelligence_service import (
     device_intelligence_service,
 )
 from app.domains.radius.services.import_service import ImportResult
+from app.domains.radius.services.nas_freshness_policy import get_freshness_policy
 from app.domains.radius.services.nas_import_service import NasImportResult
 from app.domains.radius.services.nas_service import nas_service
-from app.domains.radius.services.nas_freshness_policy import get_freshness_policy
+
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Import the RadiusCoAService singleton used by RADIUS session control routes.
+# REASON      : The router referenced radius_coa_service without binding the symbol, leaving CoA disconnect and bandwidth paths vulnerable to runtime NameError failures.
+# RISK        : Restoring the binding activates existing CoA dispatch paths that cross the FastAPI-to-Go contract.
+# MITIGATION  : Revert this import if startup compatibility regresses; CoA callers remain guarded by existing RBAC and audit checks.
+# TESTING     : Existing router/integration CoA tests plus backend import/type checks.
+# APPROVAL    : Pending repository review.
+# REF         : CNIAP-0155
+# ============================================================
+from app.domains.radius.services.radius_coa_service import radius_coa_service
 from app.domains.radius.services.radius_profile_service import profile_service
 from app.domains.radius.services.radius_qos_service import qos_service
 from app.domains.radius.services.radius_service import UsageGranularity, radius_service
@@ -487,7 +503,7 @@ def _coerce_metric_int(raw: Any, fallback: Any) -> Any:
         return fallback
     try:
         return int(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return fallback
 
 
@@ -496,7 +512,7 @@ def _coerce_metric_float(raw: Any, fallback: Any) -> Any:
         return fallback
     try:
         return float(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return fallback
 
 
@@ -520,6 +536,142 @@ def _db_metric_fallback(raw: Any, last_seen: Any) -> Any:
     if age_seconds > _DB_FALLBACK_STALE_AFTER_SECONDS:
         return None
     return raw
+
+
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Reuse the centralized freshness policy for /nas/page channel states.
+# REASON      : The inventory endpoint converted activity flags directly to healthy/
+#               inactive, so stale Redis samples were presented as current telemetry.
+# RISK        : NAS inventory health badges and aggregate freshness can change for
+#               samples older than their channel-specific observation window.
+# MITIGATION  : Revert this helper and its call sites to restore the prior projection;
+#               no database or persisted telemetry data is modified.
+# TESTING     : Age-boundary regression tests and focused /nas/page contract tests.
+# APPROVAL    : Pending backend review.
+# REF         : NAS-PAGE-FRESHNESS-CONSISTENCY-2026-08-28
+# ============================================================
+def _build_page_telemetry_channel(
+    *,
+    active: bool | None,
+    observed_at: Any,
+    channel: str,
+    source: str,
+    missing_reason: str,
+    inactive_reason: str,
+    stale_after: timedelta | None = None,
+    disabled: bool = False,
+) -> NasTelemetryChannel:
+    """Build one inventory channel using the same age semantics as NAS detail."""
+    if stale_after is None:
+        threshold = get_freshness_policy().get_threshold(channel)
+        if threshold is None:
+            raise ValueError(
+                f"No freshness threshold configured for channel: {channel}",
+            )
+        stale_after = threshold.stale_after
+
+    parsed_observed_at = nas_service._parse_telemetry_datetime(observed_at)
+    if active is None:
+        channel_data = nas_service._sample_channel(
+            parsed_observed_at,
+            source=source,
+            stale_after=stale_after,
+            missing_reason=missing_reason,
+            disabled=disabled,
+        )
+    else:
+        channel_data = nas_service._activity_channel(
+            active,
+            parsed_observed_at,
+            source=source,
+            stale_after=stale_after,
+            missing_reason=missing_reason,
+            inactive_reason=inactive_reason,
+            disabled=disabled,
+        )
+    return NasTelemetryChannel.model_validate(channel_data)
+
+
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Query latest flow and DNS observation timestamps for NAS page fallback freshness.
+# REASON      : Boolean presence flags could not be parsed by the shared age policy, so recent DB-backed samples appeared inactive.
+# RISK        : Incorrect grouping or cutoff handling could understate channel freshness.
+# MITIGATION  : Keep bounded indexed cutoffs, return empty maps on each independent probe failure, and preserve Redis precedence.
+# TESTING     : Added a regression test for timestamp-preserving queries and existing NAS page freshness tests remain required.
+# APPROVAL    : Pending repository review.
+# REF         : CNIAP-0155
+# ============================================================
+async def _load_recent_page_channel_observations(
+    session: AsyncSession,
+    *,
+    nas_names: list[str],
+    nas_ids: list[int],
+    reference_time: datetime | None = None,
+) -> tuple[dict[str, datetime], dict[int, datetime]]:
+    """Load bounded latest observations without promoting presence to freshness."""
+    observed_at = reference_time or datetime.now(UTC)
+    dns_seen: dict[str, datetime] = {}
+    flow_seen: dict[int, datetime] = {}
+
+    if nas_names:
+        try:
+            dns_result = await session.execute(
+                text("""
+                SELECT nas_ip, MAX(timestamp) AS observed_at
+                FROM traffic_dns_logs
+                WHERE nas_ip = ANY(:nas_names)
+                  AND timestamp >= :cutoff
+                GROUP BY nas_ip
+                """),
+                {
+                    "nas_names": nas_names,
+                    "cutoff": observed_at - timedelta(hours=2),
+                },
+            )
+            for row in dns_result.all():
+                parsed = nas_service._parse_telemetry_datetime(row[1])
+                if row[0] is not None and parsed is not None:
+                    dns_seen[str(row[0])] = parsed
+        except Exception as exc:
+            logger.debug(
+                "radius.nas.telemetry_probe_failed",
+                channel="dns",
+                error=str(exc),
+            )
+
+    if nas_ids:
+        try:
+            flow_result = await session.execute(
+                text("""
+                SELECT device_id, MAX(time) AS observed_at
+                FROM flow_stats_1min
+                WHERE device_id = ANY(:nas_ids)
+                  AND time >= :cutoff
+                GROUP BY device_id
+                """),
+                {
+                    "nas_ids": nas_ids,
+                    "cutoff": observed_at - timedelta(minutes=15),
+                },
+            )
+            for row in flow_result.all():
+                parsed = nas_service._parse_telemetry_datetime(row[1])
+                if row[0] is not None and parsed is not None:
+                    flow_seen[int(row[0])] = parsed
+        except Exception as exc:
+            logger.debug(
+                "radius.nas.telemetry_probe_failed",
+                channel="flow",
+                error=str(exc),
+            )
+
+    return dns_seen, flow_seen
 
 
 @router.get(
@@ -589,7 +741,7 @@ async def read_nas_page(
     import base64
     from datetime import UTC, datetime, timedelta
 
-    from sqlalchemy import and_, func, or_, text
+    from sqlalchemy import and_, func, or_
 
     from app.domains.observability.models.monitoring_model import DeviceStatus
     from app.domains.radius.models import Nas
@@ -776,8 +928,6 @@ async def read_nas_page(
     # REASON  : /nas/page previously bypassed Redis channel loader and returned static/stale PostgreSQL device_status rows, freezing traffic metrics and omitting interface arrays in frontend.
     # IMPACT  : /radius/nas/page response freshness, live traffic throughput, WAN interface aggregation, and real-time dashboard accuracy.
     # REF     : NAS-PAGE-REDIS-LIVE-OVERLAY-2026-08-21
-    dns_seen: dict[str, bool] = {}
-    flow_seen: dict[int, bool] = {}
     nas_ids_list = [int(row[0].id) for row in items if row[0].id is not None]
     state_by_id: dict[int, dict[str, Any]] = {}
 
@@ -787,34 +937,12 @@ async def read_nas_page(
         except Exception:
             state_by_id = {}
 
-    try:
-        dns_cutoff = datetime.now(UTC) - timedelta(hours=2)
-        flow_cutoff = datetime.now(UTC) - timedelta(minutes=15)
-        nas_names_list = [row[0].nasname for row in items]
-        if nas_names_list:
-            dns_result = await session.execute(
-                text("""
-                SELECT DISTINCT nas_ip
-                FROM traffic_dns_logs
-                WHERE nas_ip = ANY(:nas_names)
-                  AND timestamp >= :cutoff
-                """),
-                {"nas_names": nas_names_list, "cutoff": dns_cutoff},
-            )
-            dns_seen = {str(row[0]): True for row in dns_result.all()}
-        if nas_ids_list:
-            flow_result = await session.execute(
-                text("""
-                SELECT DISTINCT device_id
-                FROM flow_stats_1min
-                WHERE device_id = ANY(:nas_ids)
-                  AND time >= :cutoff
-                """),
-                {"nas_ids": nas_ids_list, "cutoff": flow_cutoff},
-            )
-            flow_seen = {int(row[0]): True for row in flow_result.all()}
-    except Exception:
-        pass  # Telemetry probe failure is non-fatal; channels default to inactive
+    nas_names_list = [row[0].nasname for row in items]
+    dns_seen, flow_seen = await _load_recent_page_channel_observations(
+        session,
+        nas_names=nas_names_list,
+        nas_ids=nas_ids_list,
+    )
 
     # Build NasRead list with Redis live telemetry overlay
     nas_list = []
@@ -831,7 +959,7 @@ async def read_nas_page(
         if latency_val is not None:
             try:
                 latency_val = float(latency_val)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 latency_val = row[12]
 
         has_ping = latency_val is not None and latency_val > 0
@@ -845,6 +973,53 @@ async def read_nas_page(
         last_radius_seen_val = tel.get("radius_last_seen", row[4])
         last_seen_val = tel.get("last_seen", row[15])
 
+        snmp_channel = _build_page_telemetry_channel(
+            active=is_snmp_val,
+            observed_at=last_seen_val,
+            channel="snmp",
+            source="rust_snmp",
+            missing_reason="no_snmp_sample",
+            inactive_reason="snmp_poll_inactive",
+            disabled=not bool(nas_obj.is_enabled),
+        )
+        if tel.get("reason") and snmp_channel.state != "healthy":
+            snmp_channel = snmp_channel.model_copy(update={"reason": tel["reason"]})
+        elif snmp_channel.reason is None:
+            snmp_channel = snmp_channel.model_copy(
+                update={"reason": "snmp_ok" if is_snmp_val else "no_snmp_sample"},
+            )
+
+        icmp_last_seen_val = tel.get("icmp_last_seen")
+        icmp_channel = _build_page_telemetry_channel(
+            active=is_online_val,
+            observed_at=icmp_last_seen_val,
+            channel="icmp",
+            source="rust_icmp",
+            missing_reason="no_icmp_sample",
+            inactive_reason="icmp_unreachable",
+            disabled=not bool(nas_obj.is_enabled),
+        )
+        if icmp_channel.reason is None:
+            icmp_channel = icmp_channel.model_copy(
+                update={"reason": "ping_ok" if is_online_val else "no_icmp_response"},
+            )
+
+        radius_channel = _build_page_telemetry_channel(
+            active=is_rad_val,
+            observed_at=last_radius_seen_val,
+            channel="radius",
+            source="freeradius",
+            missing_reason="no_radius_sample",
+            inactive_reason="radius_inactive",
+            disabled=not bool(nas_obj.is_enabled),
+        )
+        if radius_channel.reason is None:
+            radius_channel = radius_channel.model_copy(
+                update={
+                    "reason": "radius_active" if is_rad_val else "no_radius_sample",
+                },
+            )
+
         # Traffic resolution (live Redis flow/SNMP)
         traffic_in = tel.get("traffic_in_bps")
         if traffic_in is None:
@@ -852,7 +1027,7 @@ async def read_nas_page(
         else:
             try:
                 traffic_in = int(traffic_in)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 traffic_in = row[10] or 0
 
         traffic_out = tel.get("traffic_out_bps")
@@ -861,7 +1036,7 @@ async def read_nas_page(
         else:
             try:
                 traffic_out = int(traffic_out)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 traffic_out = row[11] or 0
 
         # [DATE: 2026-08-23] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -878,10 +1053,25 @@ async def read_nas_page(
             tel.get("cpu_temperature"),
             _db_metric_fallback(row[6], row[15]),
         )
+        memory_fallback = _db_metric_fallback(row[7], row[15])
         mem_percent = _coerce_metric_float(
             tel.get("memory_percent"),
-            _db_metric_fallback(row[7], row[15]),
+            None if "memory_percent" in tel else memory_fallback,
         )
+        storage_metric_reason = tel.get("storage_metric_reason")
+        storage_percent = _coerce_metric_float(tel.get("storage_percent"), None)
+        if storage_percent is not None and not 0.0 <= storage_percent <= 100.0:
+            storage_percent = None
+            storage_metric_reason = storage_metric_reason or "invalid_storage_percent"
+        storage_size_bytes = _coerce_metric_int(
+            tel.get("storage_size_bytes"),
+            None,
+        )
+        if storage_size_bytes is not None and storage_size_bytes < 0:
+            storage_size_bytes = None
+            storage_metric_reason = (
+                storage_metric_reason or "invalid_storage_size_bytes"
+            )
         uptime_sec = _coerce_metric_int(
             tel.get("uptime_seconds"),
             _db_metric_fallback(row[8], row[15]),
@@ -892,16 +1082,37 @@ async def read_nas_page(
         )
         interfaces_list = tel.get("interfaces", [])
 
-        # Channel states
-        icmp_reason = tel.get("icmp_error_reason") or (
-            "ping_ok" if is_online_val else "no_icmp_response"
+        flow_channel = _build_page_telemetry_channel(
+            active=None,
+            observed_at=tel.get("flow_last_seen") or flow_seen.get(nas_id),
+            channel="flow",
+            source="rust_flow_aggregate",
+            missing_reason="no_flow_sample",
+            inactive_reason="flow_inactive",
+            stale_after=timedelta(seconds=settings.NAS_FLOW_STALE_AFTER_SECONDS),
+            disabled=not bool(nas_obj.is_enabled),
         )
-        snmp_reason = tel.get("reason") or (
-            "snmp_ok" if is_snmp_val else "no_snmp_sample"
+        if flow_channel.reason is None:
+            flow_channel = flow_channel.model_copy(
+                update={
+                    "reason": "flow_active"
+                    if flow_channel.state == "healthy"
+                    else "no_flow_sample",
+                },
+            )
+
+        dns_channel = _build_page_telemetry_channel(
+            active=None,
+            observed_at=dns_seen.get(nas_obj.nasname),
+            channel="dns",
+            source="rust_dns_syslog",
+            missing_reason="no_dns_sample",
+            inactive_reason="dns_inactive",
+            stale_after=timedelta(minutes=15),
+            disabled=not bool(nas_obj.is_enabled),
         )
-        rad_reason = "radius_active" if is_rad_val else "no_radius_sample"
-        flow_active = bool(traffic_in > 0 or traffic_out > 0 or flow_seen.get(nas_id))
-        dns_active = bool(dns_seen.get(nas_obj.nasname))
+        if dns_channel.reason is None:
+            dns_channel = dns_channel.model_copy(update={"reason": "dns_active"})
 
         telemetry_fields = {
             "is_online": is_online_val,
@@ -911,6 +1122,20 @@ async def read_nas_page(
             "cpu_percent": cpu_percent,
             "cpu_temperature": cpu_temp,
             "memory_percent": mem_percent,
+            # [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE  : Project verified dynamic storage and provenance metadata.
+            # REASON  : Rust Redis state carried valid FixedDisk metrics, but this
+            #           endpoint's manual overlay discarded them before serialization.
+            # IMPACT  : /nas/page and NAS table/detail storage contracts.
+            # REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+            "storage_percent": storage_percent,
+            "storage_size_bytes": storage_size_bytes,
+            "memory_metric_source": tel.get("memory_metric_source"),
+            "memory_metric_reason": tel.get("memory_metric_reason"),
+            "storage_metric_source": tel.get("storage_metric_source"),
+            "storage_metric_reason": storage_metric_reason,
+            "storage_semantics": tel.get("storage_semantics"),
+            "snmp_profile_version": tel.get("snmp_profile_version"),
             "uptime_seconds": uptime_sec,
             "active_sessions": active_sess,
             "traffic_in_bps": traffic_in,
@@ -924,34 +1149,11 @@ async def read_nas_page(
             "rack_name": row[18],
             "interfaces": interfaces_list,
             "telemetry_channels": NasTelemetryChannels(
-                icmp=NasTelemetryChannel(
-                    source="rust_icmp",
-                    state="healthy" if is_online_val else "unknown",
-                    last_seen=tel.get("icmp_last_seen", last_seen_val),
-                    reason=icmp_reason,
-                ),
-                snmp=NasTelemetryChannel(
-                    source="rust_snmp",
-                    state="healthy" if is_snmp_val else "inactive",
-                    last_seen=tel.get("last_seen") if is_snmp_val else None,
-                    reason=snmp_reason,
-                ),
-                radius=NasTelemetryChannel(
-                    source="freeradius",
-                    state="healthy" if is_rad_val else "inactive",
-                    last_seen=last_radius_seen_val,
-                    reason=rad_reason,
-                ),
-                flow=NasTelemetryChannel(
-                    source="rust_flow_aggregate",
-                    state="healthy" if flow_active else "inactive",
-                    reason="flow_active" if flow_active else "no_flow_sample",
-                ),
-                dns=NasTelemetryChannel(
-                    source="rust_dns_syslog",
-                    state="healthy" if dns_active else "inactive",
-                    reason="dns_active" if dns_active else "no_dns_sample",
-                ),
+                icmp=icmp_channel,
+                snmp=snmp_channel,
+                radius=radius_channel,
+                flow=flow_channel,
+                dns=dns_channel,
             ),
         }
 
@@ -959,9 +1161,7 @@ async def read_nas_page(
         _fp = get_freshness_policy()
         _channel_raw_states = [
             ch.get("state", "unknown")
-            for ch in telemetry_fields["telemetry_channels"]
-            .model_dump()
-            .values()
+            for ch in telemetry_fields["telemetry_channels"].model_dump().values()
             if isinstance(ch, dict) and ch.get("state") not in (None, "unknown")
         ]
         _channel_mapped = []
@@ -973,12 +1173,9 @@ async def read_nas_page(
             else:
                 _channel_mapped.append("no_sample")
         telemetry_fields["overall_freshness_state"] = (
-            _fp.derive_overall_state(_channel_mapped)
-            if _channel_mapped
-            else "unknown"
+            _fp.derive_overall_state(_channel_mapped) if _channel_mapped else "unknown"
         )
         telemetry_fields["freshness_policy_version"] = "v1"
-
 
         if not nas_obj.is_enabled and not nas_obj.is_monitored:
             telemetry_fields["is_online"] = False
@@ -3176,17 +3373,31 @@ _sla_calculator = SlaCalculator()
 
 # ── Outage Incidents ─────────────────────────────────────────────────────────
 
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Express NAS outage route permission dependencies and query parameters with Annotated.
+# REASON      : Ruff's FastAPI checks identified legacy default-value dependency declarations that obscured the route contract and could drift from typed dependency semantics.
+# RISK        : A malformed annotation could change validation or RBAC dependency registration for outage-management routes.
+# MITIGATION  : Keep the existing PermissionChecker instances and defaults unchanged; verify route import, focused auth tests, and OpenAPI registration.
+# TESTING     : Targeted Ruff, mypy, backend import, outage route, and full affected test suites.
+# APPROVAL    : Pending repository review.
+# REF         : CNIAP-0155
+# ============================================================
+
 
 @router.get("/nas/{nas_id}/outages", response_model=NasOutageIncidentListResponse)
 async def list_nas_outages(
     nas_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> NasOutageIncidentListResponse:
     """List outage incidents for a specific NAS device."""
     from app.domains.observability.models.nas_outage_model import NasOutageIncident
@@ -3224,9 +3435,10 @@ async def get_current_nas_outage(
     nas_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
 ) -> NasOutageOpenResponse:
     """Get the current open outage (if any) for a NAS device."""
     from app.domains.observability.models.nas_outage_model import (
@@ -3268,9 +3480,10 @@ async def get_current_nas_outage(
 async def get_nas_sla_bulk(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
     nas_ids: Annotated[list[int] | None, Query()] = None,
 ) -> list[NasSlaResponse]:
     """Get per-NAS SLA summaries for all requested NAS devices in one request."""
@@ -3287,9 +3500,10 @@ async def get_nas_sla(
     nas_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
 ) -> NasSlaResponse:
     """Get SLA summary (24h, 7d, 30d) for a NAS device."""
     from app.domains.radius.models import Nas
@@ -3306,9 +3520,10 @@ async def get_nas_sla(
 async def get_nas_sla_summary(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
 ) -> NasSlaSummaryResponse:
     """Get aggregated SLA summary across all NAS devices."""
     summary = await _sla_calculator.get_overall_summary(session)
@@ -3326,9 +3541,10 @@ async def get_nas_service_impact(
     nas_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
 ) -> list[NasOutageServiceImpactRead]:
     """Get service impact records for outages on a NAS device."""
     from app.domains.observability.models.nas_outage_model import (
@@ -3380,9 +3596,10 @@ async def acknowledge_nas_outage(
     body: NasOutageAcknowledgeRequest,
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> NasOutageIncidentRead:
     """Acknowledge an open outage incident."""
     username = current_user.username if current_user else "admin"
@@ -3403,9 +3620,10 @@ async def resolve_nas_outage(
     body: NasOutageResolveRequest,
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> NasOutageIncidentRead:
     """Manually resolve an outage incident."""
     username = current_user.username if current_user else "admin"
@@ -3428,9 +3646,10 @@ async def override_nas_outage_field(
     body: NasOutageOverrideRequest,
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> NasOutageIncidentRead:
     """Override estimated cause or severity on an outage."""
     username = current_user.username if current_user else "admin"
@@ -3456,9 +3675,10 @@ async def annotate_nas_outage(
     body: NasOutageAnnotateRequest,
     session: deps.SessionDep,
     current_user: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> NasOutageAnnotationRead:
     """Add a free-form annotation to an outage incident."""
     username = current_user.username if current_user else "admin"
@@ -3481,9 +3701,10 @@ async def list_nas_outage_annotations(
     outage_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
 ) -> list[NasOutageAnnotationRead]:
     """List all annotations for an outage incident."""
     from app.domains.observability.models.nas_outage_model import NasOutageAnnotation
@@ -3504,9 +3725,10 @@ async def list_nas_outage_annotations(
 async def trigger_outage_detection_cycle(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> dict:
     """Manually trigger a single outage detection cycle."""
     summary = await run_outage_detection_cycle()
@@ -3520,9 +3742,10 @@ async def trigger_outage_detection_cycle(
 async def list_services(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
 ) -> list[ServiceCatalogRead]:
     """List all services in the service catalog."""
     from app.domains.observability.models.nas_outage_model import ServiceCatalog
@@ -3537,9 +3760,10 @@ async def create_service(
     body: ServiceCatalogCreate,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> ServiceCatalogRead:
     """Create a new service in the service catalog."""
     from app.domains.observability.models.nas_outage_model import ServiceCatalog
@@ -3557,9 +3781,10 @@ async def update_service(
     body: ServiceCatalogUpdate,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> ServiceCatalogRead:
     """Update a service in the service catalog."""
     from app.domains.observability.models.nas_outage_model import ServiceCatalog
@@ -3583,9 +3808,10 @@ async def delete_service(
     service_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> None:
     """Delete a service from the service catalog."""
     from app.domains.observability.models.nas_outage_model import ServiceCatalog
@@ -3610,9 +3836,10 @@ async def add_service_nas_dependency(
     body: ServiceNasDependencyCreate,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> ServiceNasDependencyRead:
     """Add a NAS dependency to a service."""
     from app.domains.observability.models.nas_outage_model import ServiceNasDependency
@@ -3631,9 +3858,10 @@ async def remove_service_nas_dependency(
     dep_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_WRITE),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_WRITE)),
+    ],
 ) -> None:
     """Remove a NAS dependency from a service."""
     from app.domains.observability.models.nas_outage_model import ServiceNasDependency
@@ -3653,9 +3881,10 @@ async def get_service_status(
     service_id: int,
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
 ) -> NasServiceStatusResponse:
     """Get current status of a service based on its NAS dependencies."""
     status = await nas_outage_service.impact_mapper.get_service_status(
@@ -3674,12 +3903,13 @@ async def get_service_status(
 async def get_nas_status_events(
     session: deps.SessionDep,
     _: deps.CurrentUserDep,
-    nas_id: int = Query(None),
-    signal_source: str = Query(None),
-    limit: int = Query(100, ge=1, le=1000),
-    __: deps.PermissionChecker = Depends(
-        deps.PermissionChecker(Permission.RADIUS_READ),
-    ),
+    __: Annotated[
+        deps.PermissionChecker,
+        Depends(deps.PermissionChecker(Permission.RADIUS_READ)),
+    ],
+    nas_id: Annotated[int | None, Query()] = None,
+    signal_source: Annotated[str | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=1000)] = 100,
 ) -> list:
     """Get raw status events (transition ledger) for debugging."""
     from app.domains.observability.models.nas_outage_model import NasStatusEvent

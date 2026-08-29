@@ -1,3 +1,9 @@
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Return an API-contract-valid internet-plan fixture for the page-level E2E test.
+// REASON  : The page formats prices with Intl.NumberFormat, which requires a currency code.
+// IMPACT  : Hotspot/billing plans E2E fixture stability; production billing behavior is unchanged.
+// REF     : CNIAP-0155
+
 import { test, expect } from '../fixtures/helpers';
 
 test.describe('Hotspot Plans', () => {
@@ -5,9 +11,51 @@ test.describe('Hotspot Plans', () => {
         // Mock the plans API endpoint
         await page.route('**/api/v1/billing/internet-plans*', async (route) => {
             const json = [
-                { id: 1, name: 'Daily Express', price: 5000, duration_hours: 24, bandwidth_desc: 'Up to 20Mbps' },
-                { id: 2, name: 'Weekly Student', price: 20000, duration_hours: 168, bandwidth_desc: 'Up to 10Mbps' },
-                { id: 3, name: 'Monthly VIP', price: 100000, duration_hours: 720, bandwidth_desc: 'Up to 100Mbps' }
+                {
+                    id: 1,
+                    name: 'Daily Express',
+                    slug: 'daily-express',
+                    type: 'prepaid_quota',
+                    price: 5000,
+                    currency: 'IDR',
+                    validity_days: 1,
+                    simultaneous_use: 1,
+                    is_active: true,
+                    bandwidth_profile_id: null,
+                    max_total_octets: null,
+                    max_daily_octets: null,
+                    max_session_seconds: null,
+                },
+                {
+                    id: 2,
+                    name: 'Weekly Student',
+                    slug: 'weekly-student',
+                    type: 'prepaid_quota',
+                    price: 20000,
+                    currency: 'IDR',
+                    validity_days: 7,
+                    simultaneous_use: 1,
+                    is_active: true,
+                    bandwidth_profile_id: null,
+                    max_total_octets: null,
+                    max_daily_octets: null,
+                    max_session_seconds: null,
+                },
+                {
+                    id: 3,
+                    name: 'Monthly VIP',
+                    slug: 'monthly-vip',
+                    type: 'prepaid_quota',
+                    price: 100000,
+                    currency: 'IDR',
+                    validity_days: 30,
+                    simultaneous_use: 1,
+                    is_active: true,
+                    bandwidth_profile_id: null,
+                    max_total_octets: null,
+                    max_daily_octets: null,
+                    max_session_seconds: null,
+                },
             ];
             await route.fulfill({ json });
         });

@@ -1,3 +1,19 @@
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Render NetFlow top talkers from the Rust-owned aggregate fields.
+// REASON      : The page expected `bytes_in` and `bytes_out`, but the actual
+//               `/flow/toptalkers` payload contains a single `bytes` value.
+// RISK        : Incorrect contract mapping previously produced invalid totals,
+//               progress bars, and directional labels.
+// MITIGATION  : Use the shared local flow contract and display the aggregate
+//               byte total without changing the endpoint or control flow.
+// TESTING     : Required: flow contract unit test, TypeScript, ESLint, and build.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-FLOW-TOPTALKER-CONTRACT-2026-08-29
+// ============================================================
+
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
@@ -10,10 +26,13 @@ import { Progress } from "@/components/ui/Progress";
 import { apiFetch, apiPost } from "@/lib/api-client";
 import { useToast } from "@/context/ToastContext";
 import {
- Activity, RefreshCw, Play, Square, Zap, Server,
- ArrowUpRight, ArrowDownRight, Globe, Clock
+ Activity, RefreshCw, Play, Square, Zap, Server, Globe, Clock
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import {
+ getTopTalkerBytes,
+ type FlowTopTalkersResponse,
+} from './flow-contract';
 
 interface FlowStats {
  status: string;
@@ -21,21 +40,6 @@ interface FlowStats {
  bytes_per_second: number;
  active_exporters: number;
  dropped_packets?: number;
- last_updated: string | null;
-}
-
-interface TopTalker {
- ip: string;
- hostname?: string | null;
- bytes_in: number;
- bytes_out: number;
- flows: number;
-}
-
-interface TopTalkersResponse {
- timestamp: string | null;
- window_seconds: number;
- talkers: TopTalker[];
  last_updated: string | null;
 }
 
@@ -50,7 +54,7 @@ function formatBytes(bytes: number): string {
 export default function NetFlowBrowserPage() {
  const { showSuccess, showError } = useToast();
  const [stats, setStats] = useState<FlowStats | null>(null);
- const [topTalkers, setTopTalkers] = useState<TopTalkersResponse | null>(null);
+ const [topTalkers, setTopTalkers] = useState<FlowTopTalkersResponse | null>(null);
  const [isLoading, setIsLoading] = useState(true);
  const [isControlling, setIsControlling] = useState(false);
 
@@ -59,7 +63,7 @@ export default function NetFlowBrowserPage() {
  try {
  const [statsRes, talkersRes] = await Promise.all([
  apiFetch<FlowStats>('/flow/stats'),
- apiFetch<TopTalkersResponse>('/flow/toptalkers')
+  apiFetch<FlowTopTalkersResponse>('/flow/toptalkers')
  ]);
  setStats(statsRes);
  setTopTalkers(talkersRes);
@@ -97,8 +101,8 @@ export default function NetFlowBrowserPage() {
  };
 
  const maxBytes = topTalkers?.talkers?.length
- ? Math.max(...topTalkers.talkers.map(t => t.bytes_in + t.bytes_out))
- : 1;
+  ? Math.max(...topTalkers.talkers.map(getTopTalkerBytes), 1)
+  : 1;
 
  return (
  <PageContainer>
@@ -210,20 +214,15 @@ export default function NetFlowBrowserPage() {
  </div>
  <div className="mt-1">
  <Progress
- value={(talker.bytes_in + talker.bytes_out) / maxBytes * 100}
+  value={getTopTalkerBytes(talker) / maxBytes * 100}
  className="h-1.5"
  />
  </div>
  </div>
  <div className="text-right">
- <div className="flex items-center gap-1 text-sm text-green-400">
- <ArrowDownRight className="w-3 h-3" />
- {formatBytes(talker.bytes_in)}
- </div>
- <div className="flex items-center gap-1 text-sm text-red-400">
- <ArrowUpRight className="w-3 h-3" />
- {formatBytes(talker.bytes_out)}
- </div>
+  <div className="text-sm text-foreground">
+  {formatBytes(getTopTalkerBytes(talker))}
+  </div>
  </div>
  <div className="text-right text-xs text-muted-foreground">
  {talker.flows.toLocaleString()} flows

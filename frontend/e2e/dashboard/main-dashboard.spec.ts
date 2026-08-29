@@ -1,3 +1,9 @@
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Exercise the mobile drawer before selecting navigation and scope NOC live text to main content.
+// REASON  : Mobile navigation is collapsed by design, and the global shell contains a hidden Online status label.
+// IMPACT  : Dashboard/NOC E2E selector correctness; production layout behavior is unchanged.
+// REF     : CNIAP-0155
+
 import { test, expect, waitForLoadingToFinish } from '../fixtures/helpers';
 
 test.describe('Main Dashboard', () => {
@@ -167,14 +173,18 @@ test.describe('Dashboard Sessions Sub-page', () => {
     test('should navigate to sessions page from dashboard', async ({ authenticatedPage: page }) => {
         await page.goto('/cniap/dashboard');
 
-        // Look for sessions link
-        const sessionsLink = page.locator('a[href*="/sessions"], button:has-text("Sessions")').first();
-
-        if (await sessionsLink.count() > 0) {
-            await sessionsLink.click();
-            await page.waitForURL('**/sessions**');
-            expect(page.url()).toContain('/sessions');
+        const navigationToggle = page.getByRole('button', { name: 'Toggle Navigation' });
+        if (await navigationToggle.count() > 0) {
+            await navigationToggle.click();
         }
+
+        const sessionsLink = page
+            .getByRole('navigation', { name: 'Primary navigation' })
+            .getByRole('link', { name: 'Session Center' });
+        await expect(sessionsLink).toBeVisible();
+        await sessionsLink.click();
+        await page.waitForURL('**/sessions**');
+        expect(page.url()).toContain('/sessions');
     });
 
     test('should load dashboard sessions page', async ({ authenticatedPage: page }) => {
@@ -239,7 +249,7 @@ test.describe('NOC Dashboard', () => {
 
         // NOC typically shows real-time data
         // Look for indicators of live data
-        const liveText = page.getByText(/live|real-time|online/i).first();
+        const liveText = page.locator('main').getByText(/live|real-time|online/i).first();
         const liveClass = page.locator('[class*="live"], [class*="realtime"]').first();
 
         if (await liveText.count() > 0) {

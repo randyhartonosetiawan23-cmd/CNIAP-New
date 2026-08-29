@@ -285,8 +285,8 @@ async fn ping_single_target(
 
     // [2026-07-27] Publish ICMP state transitions to NATS for backend outage pipeline.
     // REASON: The Go engine's nasmonitor also publishes nas.status_changed.v1, but
-    // the Rust pinger writes different Redis keys (cniap:nas:{id}:icmp with curly braces)
-    // and has more accurate latency data. Publishing transitions from here ensures the
+    // the Rust pinger writes the canonical literal-ID Redis key
+    // (cniap:nas:<id>:icmp) and has more accurate latency data. Publishing transitions from here ensures the
     // backend outage pipeline receives ICMP state changes even if the Go engine is slow.
     // The backend's nas_status_consumer deduplicates via fingerprint.
     let new_state_str = if is_online { "healthy" } else { "inactive" };

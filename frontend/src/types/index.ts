@@ -330,6 +330,17 @@ export interface Nas {
     memory_percent: number | null;
     storage_percent: number | null;
     storage_size_bytes: number | null;   // Total storage capacity in bytes
+    // [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Add resource metric provenance from the backend contract.
+    // REASON  : The UI must distinguish discovered values from fallbacks/failures.
+    // IMPACT  : NAS API and WebSocket telemetry typing.
+    // REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+    memory_metric_source?: string | null;
+    memory_metric_reason?: string | null;
+    storage_metric_source?: string | null;
+    storage_metric_reason?: string | null;
+    storage_semantics?: string | null;
+    snmp_profile_version?: string | null;
     uptime_seconds: number | null;
     uptime_human: string | null;
     active_sessions: number | null;
@@ -397,7 +408,9 @@ export interface NasCreate extends Omit<Nas,
     'mac_address' | 'site_name' | 'rack_name' | 'has_secret' |
     'cpu_temperature' | 'storage_size_bytes' | 'zabbix_status' | 'interfaces' |
     'is_snmp_active' | 'is_radius_active' | 'last_radius_seen' | 'snmp_poll_latency_ms' |
-    'overall_freshness_state' | 'freshness_policy_version' | 'guest_radius_profile_id'
+    'overall_freshness_state' | 'freshness_policy_version' | 'guest_radius_profile_id' |
+    'memory_metric_source' | 'memory_metric_reason' | 'storage_metric_source' |
+    'storage_metric_reason' | 'storage_semantics' | 'snmp_profile_version'
 > {
     secret: string;
     guest_radius_profile_id?: number | null;

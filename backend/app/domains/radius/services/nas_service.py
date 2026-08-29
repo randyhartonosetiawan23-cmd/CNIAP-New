@@ -25,6 +25,7 @@ from app.domains.radius.schemas.nas import (
     NasUpdate,
 )
 from app.domains.radius.services.nas_freshness_policy import get_freshness_policy
+from app.domains.radius.services.nas_telemetry_keys import canonical_nas_channel_key
 from app.domains.topology.models.topology import Rack, Site
 from app.security.encryption import field_encryption
 from app.services.base import CRUDBase
@@ -33,6 +34,20 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("service.nas")
+
+_RESOURCE_TELEMETRY_FIELDS = frozenset(
+    {
+        "memory_percent",
+        "memory_metric_source",
+        "memory_metric_reason",
+        "storage_percent",
+        "storage_size_bytes",
+        "storage_metric_source",
+        "storage_metric_reason",
+        "storage_semantics",
+        "snmp_profile_version",
+    },
+)
 
 
 class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
@@ -236,7 +251,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
     @staticmethod
     def _snmp_telemetry_db_index() -> int:
         """Canonical Redis DB index for Rust-owned SNMP telemetry."""
-        return settings.REDIS_DB_RUST
+        return settings.REDIS_DB
 
     @staticmethod
     def _snmp_telemetry_source() -> str:
@@ -250,7 +265,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
     @staticmethod
     def _snmp_stale_after() -> timedelta:
         """Canonical SNMP freshness window used by NAS table/detail overlays."""
-        return timedelta(seconds=300)
+        # [2026-08-25] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Derive the SNMP window from the centralized freshness policy
+        #           instead of a local hardcoded 300s.
+        # REASON  : Two independent 300s constants drifted conceptually from the
+        #           Rust poll cadence and left zero scheduling grace, causing
+        #           healthy devices to flap snmp=stale between cycles. One policy
+        #           constant (300s interval + 150s grace) now owns this decision.
+        # IMPACT  : telemetry_channels.snmp state on NAS list/detail overlays.
+        # REF     : NAS-SNMP-FRESHNESS-GRACE-2026-08-25
+        return get_freshness_policy().get_threshold("snmp").stale_after
 
     @staticmethod
     def _parse_telemetry_datetime(value: datetime | str | None) -> datetime | None:
@@ -275,7 +299,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         backend must use the same key for live ICMP/SNMP/flow/radius overlays;
         otherwise it silently falls back to stale DeviceStatus values.
         """
-        return f"cniap:nas:{nas_id}:{channel}"
+        return canonical_nas_channel_key(nas_id, channel)
 
     async def _load_snmp_states(self, nas_ids: list[int]) -> dict[int, dict[str, Any]]:
         """Batch-load canonical DB0 NAS channels for the overlay.
@@ -294,7 +318,10 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         clients: list[Any] = []
 
         def merge_json_values(
-            ids: list[int], values: list[str | None], *, channel: str,
+            ids: list[int],
+            values: list[str | None],
+            *,
+            channel: str,
         ) -> None:
             for nas_id, value in zip(ids, values, strict=False):
                 if not value:
@@ -303,7 +330,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     parsed = json.loads(value)
                 except json.JSONDecodeError:
                     logger.warning(
-                        "nas.channel_state.invalid_json", nas_id=nas_id, channel=channel,
+                        "nas.channel_state.invalid_json",
+                        nas_id=nas_id,
+                        channel=channel,
                     )
                     continue
                 if not isinstance(parsed, dict):
@@ -366,10 +395,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     self._canonical_channel_key(nas_id, "icmp") for nas_id in unique_ids
                 ]
                 merge_json_values(
-                    unique_ids, await canonical_redis.mget(snmp_keys), channel="snmp",
+                    unique_ids,
+                    await canonical_redis.mget(snmp_keys),
+                    channel="snmp",
                 )
                 merge_json_values(
-                    unique_ids, await canonical_redis.mget(icmp_keys), channel="icmp",
+                    unique_ids,
+                    await canonical_redis.mget(icmp_keys),
+                    channel="icmp",
                 )
 
                 pipeline = canonical_redis.pipeline(transaction=False)
@@ -399,11 +432,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                                 flow_last_seen_raw.replace("Z", "+00:00"),
                             )
                             if _seen.tzinfo is None:
-                                _seen = _seen.replace(tzinfo=__import__("datetime").timezone.utc)
+                                _seen = _seen.replace(
+                                    tzinfo=__import__("datetime").timezone.utc,
+                                )
                             flow_fresh = (
-                                __import__("datetime").datetime.now(__import__("datetime").timezone.utc) - _seen
+                                __import__("datetime").datetime.now(
+                                    __import__("datetime").timezone.utc,
+                                )
+                                - _seen
                             ).total_seconds() < settings.NAS_FLOW_STALE_AFTER_SECONDS
-                        except (ValueError, TypeError):
+                        except ValueError, TypeError:
                             flow_fresh = False
                     if flow_fresh:
                         for field in ("traffic_in_bps", "traffic_out_bps"):
@@ -421,7 +459,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                         ]
                     if interface_state:
                         merge_interface_hashes(
-                            [nas_id], [interface_state], channel="interfaces",
+                            [nas_id],
+                            [interface_state],
+                            channel="interfaces",
                         )
         except Exception as e:
             logger.warning("nas.canonical_state.batch_load_failed", error=str(e))
@@ -514,7 +554,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
 
             interfaces.append(
                 {
-                    "name": row.get("interface_name") or f"ifIndex-{row['interface_index']}",
+                    "name": row.get("interface_name")
+                    or f"ifIndex-{row['interface_index']}",
                     "index": int(row["interface_index"]),
                     "status": "unknown",
                     "admin_status": None,
@@ -523,14 +564,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     "traffic_out_bps": int(row.get("throughput_out_bps") or 0),
                     "packets_in": int(row.get("packets_in_per_sec") or 0),
                     "packets_out": int(row.get("packets_out_per_sec") or 0),
-                    "observed_at": observed_at.isoformat() if observed_at is not None else None,
+                    "observed_at": observed_at.isoformat()
+                    if observed_at is not None
+                    else None,
                     "sample_state": sample_state,
                     "sample_reason": sample_reason,
                     "errors_in": int(row.get("errors_in") or 0),
                     "errors_out": int(row.get("errors_out") or 0),
                     "discards_in": int(row.get("discards_in") or 0),
                     "discards_out": int(row.get("discards_out") or 0),
-                    "bandwidth_utilization_pct": float(row.get("bandwidth_utilization_pct") or 0.0),
+                    "bandwidth_utilization_pct": float(
+                        row.get("bandwidth_utilization_pct") or 0.0,
+                    ),
                     "description": row.get("interface_alias"),
                 },
             )
@@ -655,7 +700,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     )
                     if radius_fresh:
                         sessions += int(
-                            tel.get("active_sessions") or tel.get("active_clients") or 0,
+                            tel.get("active_sessions")
+                            or tel.get("active_clients")
+                            or 0,
                         )
 
                     flow_last_seen = tel.get("flow_last_seen")
@@ -669,7 +716,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     if flow_seen_at and now - flow_seen_at <= flow_stale_after:
                         traffic_in += int(tel.get("traffic_in_bps") or 0)
                         traffic_out += int(tel.get("traffic_out_bps") or 0)
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     unknown += 1
                     offline += 1
 
@@ -770,7 +817,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             totals = (
                 (
                     await session.execute(
-                        totals_query, {"nas_id": nas_id, "cutoff": cutoff},
+                        totals_query,
+                        {"nas_id": nas_id, "cutoff": cutoff},
                     )
                 )
                 .mappings()
@@ -841,7 +889,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                       AND device_id = :nas_id
                 """)
                 fallback_result = await session.execute(
-                    fallback_query, {"nas_id": nas_id, "cutoff": cutoff},
+                    fallback_query,
+                    {"nas_id": nas_id, "cutoff": cutoff},
                 )
                 fb = fallback_result.mappings().first()
                 if fb and fb["latest_seen"]:
@@ -1042,7 +1091,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             # [PHASE-1C] Derive overall freshness state from telemetry channels
             _fp = get_freshness_policy()
             channel_states = [
-                ch.get("state", "unknown") for ch in channels.values()
+                ch.get("state", "unknown")
+                for ch in channels.values()
                 if ch.get("state") not in (None, "unknown")
             ]
             _mapped = []
@@ -1053,7 +1103,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     _mapped.append("stale")
                 else:
                     _mapped.append("no_sample")
-            nas.__dict__["overall_freshness_state"] = _fp.derive_overall_state(_mapped) if _mapped else "unknown"
+            nas.__dict__["overall_freshness_state"] = (
+                _fp.derive_overall_state(_mapped) if _mapped else "unknown"
+            )
             nas.__dict__["freshness_policy_version"] = "v1"
 
     @staticmethod
@@ -1184,6 +1236,13 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             "cpu_temperature": row["cpu_temperature"],
             "memory_percent": row["memory_percent"],
             "storage_percent": None,
+            "storage_size_bytes": None,
+            "memory_metric_source": None,
+            "memory_metric_reason": None,
+            "storage_metric_source": None,
+            "storage_metric_reason": None,
+            "storage_semantics": None,
+            "snmp_profile_version": None,
             "uptime_seconds": row["uptime_seconds"],
             "active_sessions": row["active_sessions"] or 0,
             "traffic_in_bps": row["traffic_in_bps"] or 0,
@@ -1230,6 +1289,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 "memory_percent": ("memory_percent", float),
                 "storage_percent": ("storage_percent", float),
                 "storage_size_bytes": ("storage_size_bytes", int),
+                # [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+                # CHANGE  : Carry dynamic memory/storage provenance through detail reads.
+                # REASON  : List and detail contracts must expose the same verified
+                #           metric source/reason/profile metadata.
+                # IMPACT  : NAS detail API additive telemetry fields.
+                # REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+                "memory_metric_source": ("memory_metric_source", str),
+                "memory_metric_reason": ("memory_metric_reason", str),
+                "storage_metric_source": ("storage_metric_source", str),
+                "storage_metric_reason": ("storage_metric_reason", str),
+                "storage_semantics": ("storage_semantics", str),
+                "snmp_profile_version": ("snmp_profile_version", str),
                 "uptime_seconds": ("uptime_seconds", int),
                 "active_sessions": ("active_sessions", int),
                 "active_clients": (
@@ -1249,7 +1320,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 if source_key in raw_tel:
                     try:
                         val = raw_tel[source_key]
-                        if val is not None:
+                        if val is None and target_key in _RESOURCE_TELEMETRY_FIELDS:
+                            tel_data[target_key] = None
+                        elif val is not None:
                             # [2026-05-19] engineer@sistem.id
                             # CHANGE  : Convert empty string 'last_seen' from Redis to None.
                             # REASON  : Prevents Pydantic validation error in NasRead schema when a newly created NAS has not been polled yet.
@@ -1276,11 +1349,26 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                                     temperature_value /= 10.0
                                 if -20.0 <= temperature_value <= 150.0:
                                     tel_data[target_key] = temperature_value
+                            elif target_key == "storage_percent":
+                                storage_value = float(val)
+                                if 0.0 <= storage_value <= 100.0:
+                                    tel_data[target_key] = storage_value
+                                else:
+                                    tel_data["storage_metric_reason"] = (
+                                        "invalid_storage_percent"
+                                    )
+                            elif target_key == "storage_size_bytes":
+                                storage_size = int(val)
+                                if storage_size >= 0:
+                                    tel_data[target_key] = storage_size
+                                else:
+                                    tel_data["storage_metric_reason"] = (
+                                        "invalid_storage_size_bytes"
+                                    )
                             else:
                                 tel_data[target_key] = type_cast(val)
-                    except (ValueError, TypeError):
+                    except ValueError, TypeError:
                         pass
-
 
             latency_raw = raw_tel.get(latency_key)
             if latency_raw is None:
@@ -1288,7 +1376,7 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             if latency_raw is not None:
                 try:
                     tel_data["latency_ms"] = float(latency_raw)
-                except (ValueError, TypeError):
+                except ValueError, TypeError:
                     pass
 
         # [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -1314,7 +1402,11 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         # REASON  : Interface rows were Redis-only, so the detail UI appeared empty until Rust Discover refreshed Redis even though monitoring and telemetry were already stored.
         # IMPACT  : /radius/nas/{id} detail payload, NAS detail frontend initial rendering, Redis-expiry behavior.
         # REF     : NAS-DETAIL-PERSISTENT-INTERFACE-FALLBACK-2026-07-07
-        if include_persistent_interfaces and session is not None and not tel_data.get("interfaces"):
+        if (
+            include_persistent_interfaces
+            and session is not None
+            and not tel_data.get("interfaces")
+        ):
             try:
                 # [2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
                 # CHANGE  : Isolate the optional persistent-interface query in a savepoint.
@@ -1331,7 +1423,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     )
                 if persistent_interfaces:
                     tel_data["interfaces"] = persistent_interfaces
-            except Exception as exc:  # defensive: telemetry overlay must not break NAS detail reads
+            except (
+                Exception
+            ) as exc:  # defensive: telemetry overlay must not break NAS detail reads
                 logger.warning(
                     "nas.interfaces.persistent_fallback_failed",
                     nas_id=int(nas_obj.id),
@@ -1351,6 +1445,14 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             tel_data["latency_ms"] = None
             tel_data["cpu_percent"] = None
             tel_data["memory_percent"] = None
+            tel_data["storage_percent"] = None
+            tel_data["storage_size_bytes"] = None
+            tel_data["memory_metric_source"] = None
+            tel_data["memory_metric_reason"] = None
+            tel_data["storage_metric_source"] = None
+            tel_data["storage_metric_reason"] = None
+            tel_data["storage_semantics"] = None
+            tel_data["snmp_profile_version"] = None
             tel_data["traffic_in_bps"] = None
             tel_data["traffic_out_bps"] = None
             tel_data["active_sessions"] = None
@@ -1437,7 +1539,8 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         return {"synced": count}
 
     async def reconcile_nas_session_counts(
-        self, session: AsyncSession,
+        self,
+        session: AsyncSession,
     ) -> dict[str, int]:
         """[SESSION RECONCILE] Sync Redis radius channel from radacct.
 
@@ -2167,7 +2270,6 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 )
             await zabbix_rpc_service.sync_hosts([host_spec])
 
-
             # [2026-05-17] engineer@sistem.id
             # CHANGE  : Trigger Zabbix dynamic template cache sync for the Rust SNMP Engine.
             # REASON  : Ensures the Rust Engine poller instantly receives updated MIB/OID schema definitions.
@@ -2176,13 +2278,13 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             await self.sync_zabbix_template_to_redis(nas)
 
     async def sync_zabbix_template_to_redis(self, nas: Nas) -> bool:
-        """Fetch SNMP item mappings/OIDs from Zabbix and cache in Redis DB 2.
+        """Fetch SNMP item mappings/OIDs from Zabbix and cache in Redis DB0.
 
         [2026-05-17] engineer@sistem.id
         CHANGE  : Implemented Zabbix templates extraction and Redis schema caching for the Rust Engine.
-        REASON  : SNMP polling is fully executed by the native Rust Engine which loads dynamic OIDs from Redis.
-        IMPACT  : nas_service, Redis DB 2 schema cache, Rust Engine poller loop
-        REF     : none
+        REASON  : SNMP polling is fully executed by the native Rust Engine which loads dynamic OIDs from the shared canonical Redis namespace.
+        IMPACT  : nas_service, Redis DB0 schema cache, Rust Engine poller loop
+        REF     : NAS-REDIS-DB0-CANONICAL-2026-08-27
         """
         from app.domains.observability.services.zabbix_service import zabbix_service
 
@@ -2222,7 +2324,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                 oid = item.get("snmp_oid")
                 if oid and oid.strip():
                     oid_val = oid.strip()
-                    if oid_val.lower().startswith("walk[") or oid_val.lower().startswith("walk("):
+                    if oid_val.lower().startswith(
+                        "walk[",
+                    ) or oid_val.lower().startswith("walk("):
                         continue
                     snmp_schema.append(
                         {
@@ -2235,30 +2339,18 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     )
 
             if snmp_schema:
-                # [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
-                # CHANGE  : Persist SNMP schema keys without Redis expiry across runtime DBs.
-                # REASON  : The default cache TTL is 300s, matching the Rust poll interval and
-                #           causing schemas to expire before the next poll cycle can resolve OIDs.
+                # [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+                # CHANGE  : Persist the Rust SNMP schema without expiry in canonical DB0.
+                # REASON  : Rust resolves dynamic OIDs from DB0; legacy DB1/DB2
+                #           copies created logical-DB drift and fail on Redis Cluster.
                 # IMPACT  : FastAPI Zabbix sync, Redis schema contract, Rust SNMP telemetry.
-                # REF     : NAS-SCHEMA-TTL-2026-07-06
+                # REF     : NAS-REDIS-DB0-CANONICAL-2026-08-27
                 schema_key = f"telemetry:nas:{nas.id}:schema"
                 await cache.set(
                     schema_key,
                     snmp_schema,  # cache.set automatically handles JSON serialization
                     ttl=None,
-                    db_index=settings.REDIS_DB_RUST,
-                )
-                await cache.set(
-                    schema_key,
-                    snmp_schema,
-                    ttl=None,
                     db_index=settings.REDIS_DB,
-                )
-                await cache.set(
-                    schema_key,
-                    snmp_schema,
-                    ttl=None,
-                    db_index=settings.REDIS_DB_GO,
                 )
                 logger.info(
                     "nas.sync_zabbix_template.success",

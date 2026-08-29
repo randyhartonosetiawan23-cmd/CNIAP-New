@@ -28,6 +28,22 @@ Security Notes:
     - High severity alerts trigger notifications
 """
 
+# ============================================================
+# CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Use the canonical Rust collector-status route.
+# REASON      : The AI read path requested the legacy route while the Rust API
+#               defines /api/v1/collectors as canonical.
+# RISK        : Older Rust deployments without the compatibility alias could
+#               temporarily fail this optional AI signal.
+# MITIGATION  : Rust retains the legacy alias during rollout; failures already
+#               degrade to the existing demo/DB-only mode.
+# TESTING     : Required: anomaly read-path tests and backend Ruff/mypy checks.
+# APPROVAL    : Pending repository review.
+# REF         : CNIAP-COLLECTOR-ROUTE-COMPAT-2026-08-29
+# ============================================================
+
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -100,7 +116,7 @@ class AnomalyDetectionService:
             async with httpx.AsyncClient(timeout=5.0, headers=self.headers) as client:
                 # Fetch collector status
                 collectors_resp = await client.get(
-                    f"{RUST_ENGINE_URL}/api/v1/collectors/status",
+                    f"{RUST_ENGINE_URL}/api/v1/collectors",
                 )
                 collectors = (
                     collectors_resp.json()

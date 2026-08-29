@@ -1,3 +1,20 @@
+# ============================================================
+# CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Return usage analytics payloads to the global response wrapper.
+# REASON      : These endpoints manually built a success envelope even though
+#               FastAPI applies StandardJSONResponse, producing nested `data`
+#               objects for consumers.
+# RISK        : Removing the duplicate envelope changes the effective wire
+#               shape back to the repository-wide single-envelope contract.
+# MITIGATION  : Limit the change to usage sites, trends, and top-users routes;
+#               keep their serialized item schemas unchanged.
+# TESTING     : Required: analytics integration tests, backend Ruff, and mypy.
+# APPROVAL    : Pending repository review.
+# REF         : CNIAP-ANALYTICS-RESPONSE-ENVELOPE-2026-08-29
+# ============================================================
+
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
@@ -75,12 +92,12 @@ async def get_usage_by_site(
     session: SessionDep,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-) -> dict[str, Any]:
+) -> list[UsageBySiteResponse]:
     """[KPI] Usage per Building (Site).
     Returns list of sites with total upload/download bytes.
     """
     data = await analytics_service.get_usage_by_site(session, start_date, end_date)
-    return {"status": "success", "data": [UsageBySiteResponse(**d) for d in data]}
+    return [UsageBySiteResponse(**d) for d in data]
 
 
 @router.get("/usage/trends", summary="Get Usage Trends (Time Series)")
@@ -91,7 +108,7 @@ async def get_usage_trends(
         Query(enum=["hour", "day", "week", "month", "year"]),
     ] = "day",
     limit: Annotated[int, Query(ge=1, le=365)] = 30,
-) -> dict[str, Any]:
+) -> list[UsageTrendResponse]:
     """[KPI] Usage Trends over time.
 
     Period options:
@@ -102,7 +119,7 @@ async def get_usage_trends(
     - year: Yearly aggregation (last N years)
     """
     data = await analytics_service.get_usage_trends(session, period, limit)
-    return {"status": "success", "data": [UsageTrendResponse(**d) for d in data]}
+    return [UsageTrendResponse(**d) for d in data]
 
 
 @router.get("/usage/top-users", summary="Get Top Heavy Hitters")
@@ -111,11 +128,10 @@ async def get_top_users(
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
     start_date: datetime | None = None,
     end_date: datetime | None = None,
-) -> dict[str, Any]:
-    """[KPI] Top Users by Bandwidth.
-    """
+) -> list[TopUserResponse]:
+    """[KPI] Top Users by Bandwidth."""
     data = await analytics_service.get_top_users(session, limit, start_date, end_date)
-    return {"status": "success", "data": [TopUserResponse(**d) for d in data]}
+    return [TopUserResponse(**d) for d in data]
 
 
 # =============================================================================
@@ -434,8 +450,7 @@ async def get_analytics_top_talkers(
     current_user: CurrentUserDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> dict[str, Any]:
-    """Return top bandwidth consumers. Shape: { talkers: [{ username, total_bytes }] }
-    """
+    """Return top bandwidth consumers. Shape: { talkers: [{ username, total_bytes }] }"""
     try:
         rows = await analytics_service.get_top_users(session, limit=limit)
         talkers = [

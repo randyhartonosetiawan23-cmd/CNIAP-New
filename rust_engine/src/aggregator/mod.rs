@@ -6,6 +6,8 @@
 //! **Status**: Integrated with NetflowService and FlowWriter.
 #![allow(dead_code)]
 
+pub mod top_talkers;
+
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
 use std::sync::Arc;
@@ -13,6 +15,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 use tracing::{debug, info};
 
+use crate::aggregator::top_talkers::{TopTalkersMessage, TopTalkersTracker};
 use crate::models::ParsedFlow;
 
 /// Aggregation key for grouping flows
@@ -124,6 +127,23 @@ impl TimeBucket {
 }
 
 /// Flow Aggregator with multiple time windows
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Carry five-minute top-talker reports through the existing
+//               aggregation result boundary.
+// REASON      : The tracker module was not wired into any active aggregation
+//               path, so `/flow/toptalkers` had a permanent empty-cache state.
+// RISK        : The additive result field introduces a new Rust-to-FastAPI
+//               telemetry payload and must remain backward compatible.
+// MITIGATION  : Keep existing flow fields and windows unchanged; publish only
+//               an optional report on the existing TELEMETRY JetStream stream.
+// TESTING     : Aggregator contract regression, backend consumer regression,
+//               cargo fmt, cargo test, clippy, pytest, Ruff, and mypy.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+// ============================================================
 pub struct FlowAggregator {
     bucket_1min: TimeBucket,
     bucket_5min: TimeBucket,
@@ -139,6 +159,8 @@ pub struct FlowAggregator {
     realtime_start: std::time::Instant,
     output_tx: mpsc::Sender<AggregationResult>,
     cache_client: Option<Arc<crate::cache::CacheClient>>,
+    top_talkers: TopTalkersTracker,
+    collector: String,
 }
 
 /// Result of an aggregation flush
@@ -149,6 +171,32 @@ pub struct AggregationResult {
     pub unique_ips: usize,
     pub total_bytes: u64,
     pub total_packets: u64,
+    pub window_secs: u64,
+    pub top_talkers: Option<TopTalkersMessage>,
+}
+
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Expose the raw flow-record count from an aggregated result.
+// REASON      : `flows.len()` counts unique aggregation keys, not the number
+//               of flow records represented by those keys.
+// RISK        : Using the unique-key count understates the published flow rate
+//               whenever several records share a five-tuple.
+// MITIGATION  : Sum each `AggregatedFlow.flow_count` at the existing result
+//               boundary without changing the persisted flow representation.
+// TESTING     : Aggregator repeated-key regression, cargo test, fmt, and clippy.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-FLOW-STATS-RATE-2026-08-29
+// ============================================================
+impl AggregationResult {
+    pub fn total_flow_count(&self) -> u64 {
+        self.flows
+            .iter()
+            .map(|flow| u64::from(flow.flow_count))
+            .sum()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -157,6 +205,8 @@ pub enum WindowType {
     OneMinute,
     FiveMinute,
 }
+
+const TOP_TALKERS_LIMIT: usize = 100;
 
 impl FlowAggregator {
     pub fn new(output_tx: mpsc::Sender<AggregationResult>) -> Self {
@@ -169,6 +219,39 @@ impl FlowAggregator {
         long_window_secs: u64,
         cache_client: Option<Arc<crate::cache::CacheClient>>,
     ) -> Self {
+        Self::with_source_windows(
+            output_tx,
+            short_window_secs,
+            long_window_secs,
+            cache_client,
+            "unknown",
+        )
+    }
+
+    // ============================================================
+    // CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE      : Preserve collector identity and actual window duration in
+    //               each aggregation result.
+    // REASON      : NetFlow, IPFIX, and sFlow each own an aggregator, while the
+    //               existing shared Redis read model needs source-aware merging;
+    //               the previous publisher also hard-coded a five-minute rate.
+    // RISK        : New metadata crosses the Rust-to-FastAPI telemetry contract.
+    // MITIGATION  : Keep `with_windows` as a backward-compatible unknown-source
+    //               constructor and use additive fields with stable defaults.
+    // TESTING     : Aggregator metadata regression, backend merge regression,
+    //               cargo test, fmt, and clippy.
+    // APPROVAL    : Pending repository review.
+    // REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+    // ============================================================
+    pub fn with_source_windows(
+        output_tx: mpsc::Sender<AggregationResult>,
+        short_window_secs: u64,
+        long_window_secs: u64,
+        cache_client: Option<Arc<crate::cache::CacheClient>>,
+        collector: impl Into<String>,
+    ) -> Self {
         let short = short_window_secs.clamp(15, 300);
         let long = long_window_secs.max(short);
         Self {
@@ -178,6 +261,8 @@ impl FlowAggregator {
             realtime_start: std::time::Instant::now(),
             output_tx,
             cache_client,
+            top_talkers: TopTalkersTracker::new(TOP_TALKERS_LIMIT),
+            collector: collector.into(),
         }
     }
 
@@ -195,44 +280,7 @@ impl FlowAggregator {
             tokio::select! {
                 Some(flows) = flow_rx.recv() => {
                     for flow in &flows {
-                        self.bucket_1min.add_flow(flow);
-                        self.bucket_5min.add_flow(flow);
-
-                        // [REAL-TIME] Simple per-exporter aggregation
-                        // Since NetFlow v5/v9 doesn't explicitly flag IN/OUT relative to the NAS
-                        // in a generic way (it depends on interface direction),
-                        // we treat all bytes seen as "Processed Traffic".
-                        // For more precision, we'd need interface mapping.
-                        //
-                        // Carry nas_id from the ParsedFlow when available so the
-                        // realtime flush can skip Redis lookups for known exporters.
-                        let entry = self
-                            .bucket_realtime
-                            .entry(flow.exporter)
-                            .or_insert((flow.nas_id, 0, 0));
-                        if entry.0.is_none() && flow.nas_id.is_some() {
-                            entry.0 = flow.nas_id;
-                        }
-
-                        let is_private = |ip: &std::net::Ipv4Addr| {
-                            let o = ip.octets();
-                            o[0] == 10
-                                || (o[0] == 172 && (o[1] & 0xF0) == 16)
-                                || (o[0] == 192 && o[1] == 168)
-                        };
-
-                        let src_private = is_private(&flow.src_ip);
-                        let dst_private = is_private(&flow.dst_ip);
-                        let bytes = flow.bytes;
-
-                        if src_private && !dst_private {
-                            entry.2 += bytes; // outbound
-                        } else if dst_private && !src_private {
-                            entry.1 += bytes; // inbound
-                        } else {
-                            // Ambiguous/private-to-private/public-to-public: preserve total as outbound.
-                            entry.2 += bytes;
-                        }
+                        self.record_flow(flow);
                     }
                     debug!("Processed {} flows in aggregator", flows.len());
                 }
@@ -254,12 +302,54 @@ impl FlowAggregator {
         }
     }
 
+    fn record_flow(&mut self, flow: &ParsedFlow) {
+        self.bucket_1min.add_flow(flow);
+        self.bucket_5min.add_flow(flow);
+        self.top_talkers
+            .update(flow.src_ip, flow.bytes, flow.packets as u64);
+
+        // [REAL-TIME] Simple per-exporter aggregation
+        // Since NetFlow v5/v9 doesn't explicitly flag IN/OUT relative to the NAS
+        // in a generic way (it depends on interface direction),
+        // we treat all bytes seen as "Processed Traffic".
+        // For more precision, we'd need interface mapping.
+        //
+        // Carry nas_id from the ParsedFlow when available so the
+        // realtime flush can skip Redis lookups for known exporters.
+        let entry = self
+            .bucket_realtime
+            .entry(flow.exporter)
+            .or_insert((flow.nas_id, 0, 0));
+        if entry.0.is_none() && flow.nas_id.is_some() {
+            entry.0 = flow.nas_id;
+        }
+
+        let is_private = |ip: &std::net::Ipv4Addr| {
+            let o = ip.octets();
+            o[0] == 10 || (o[0] == 172 && (o[1] & 0xF0) == 16) || (o[0] == 192 && o[1] == 168)
+        };
+
+        let src_private = is_private(&flow.src_ip);
+        let dst_private = is_private(&flow.dst_ip);
+        let bytes = flow.bytes;
+
+        if src_private && !dst_private {
+            entry.2 += bytes; // outbound
+        } else if dst_private && !src_private {
+            entry.1 += bytes; // inbound
+        } else {
+            // Ambiguous/private-to-private/public-to-public: preserve total as outbound.
+            entry.2 += bytes;
+        }
+    }
+
     async fn flush_bucket(&mut self, window_type: WindowType) {
         let bucket = match window_type {
             WindowType::OneMinute => &mut self.bucket_1min,
             WindowType::FiveMinute => &mut self.bucket_5min,
             WindowType::Realtime => return, // Realtime is handled separately
         };
+        let window_secs = bucket.window_secs;
 
         // [2026-06-06] Codex
         // CHANGE  : Drain bucket.flows on flush instead of cloning every value.
@@ -292,12 +382,29 @@ impl FlowAggregator {
             window_type, unique_ips, total_bytes, total_packets
         );
 
+        let top_talkers = if window_type == WindowType::FiveMinute {
+            let total_unique_ips = self.top_talkers.unique_ips();
+            let talkers = self.top_talkers.get_top();
+            self.top_talkers.reset();
+            Some(TopTalkersMessage {
+                timestamp: chrono::Utc::now(),
+                window_seconds: u32::try_from(window_secs).unwrap_or(u32::MAX),
+                talkers,
+                total_unique_ips,
+                collector: self.collector.clone(),
+            })
+        } else {
+            None
+        };
+
         let result = AggregationResult {
             window_type,
             flows,
             unique_ips,
             total_bytes,
             total_packets,
+            window_secs,
+            top_talkers,
         };
 
         if self.output_tx.send(result).await.is_err() {
@@ -583,5 +690,129 @@ mod tests {
         };
         let key2 = key.clone();
         assert_eq!(key, key2);
+    }
+
+    // ============================================================
+    // CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE      : Verify five-minute aggregation emits the top-talker payload
+    //               consumed by the FastAPI flow analytics endpoint.
+    // REASON      : The top-talker tracker existed as an isolated module, but no
+    //               aggregation result exposed its report to the NATS publisher.
+    // RISK        : A malformed report would leave the legacy NetFlow Browser
+    //               empty or publish a field-incompatible payload.
+    // MITIGATION  : Keep the report additive and assert source IP, counters,
+    //               rank, window, and reset behavior at the aggregation boundary.
+    // TESTING     : This regression test must fail before the integration is wired;
+    //               cargo fmt, cargo test, and clippy remain required.
+    // APPROVAL    : Pending repository review.
+    // REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+    // ============================================================
+    #[tokio::test]
+    async fn five_minute_flush_emits_top_talkers_report() {
+        let (tx, mut rx) = mpsc::channel(1);
+        let mut aggregator = FlowAggregator::with_windows(tx, 15, 15, None);
+        let flow = make_flow([192, 0, 2, 10], [198, 51, 100, 20], 6, 4_000, 40);
+
+        aggregator.record_flow(&flow);
+        aggregator.flush_bucket(WindowType::FiveMinute).await;
+
+        let result = rx
+            .recv()
+            .await
+            .expect("aggregation result should be emitted");
+        let report = result
+            .top_talkers
+            .expect("five-minute result should include top talkers");
+        let talker = report
+            .talkers
+            .first()
+            .expect("source flow should produce one top talker");
+
+        assert_eq!(report.window_seconds, 15);
+        assert_eq!(talker.ip, Ipv4Addr::new(192, 0, 2, 10));
+        assert_eq!(talker.bytes, 4_000);
+        assert_eq!(talker.packets, 40);
+        assert_eq!(talker.flows, 1);
+        assert_eq!(talker.rank, 1);
+        assert!(aggregator.top_talkers.get_top().is_empty());
+    }
+
+    // ============================================================
+    // CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE      : Verify flow-rate inputs count repeated records, not only
+    //               unique aggregation keys.
+    // REASON      : The flow-stat publisher must report the actual records in a
+    //               window even when multiple records share one five-tuple.
+    // RISK        : A regression would make normal traffic appear idle after
+    //               aggregation collapses repeated keys.
+    // MITIGATION  : Assert the result retains one aggregate with flow_count=2
+    //               and exposes the corresponding raw-record total.
+    // TESTING     : This regression test must fail before the count helper exists;
+    //               cargo test, fmt, and clippy remain required.
+    // APPROVAL    : Pending repository review.
+    // REF         : CNIAP-FLOW-STATS-RATE-2026-08-29
+    // ============================================================
+    #[tokio::test]
+    async fn aggregation_result_counts_repeated_records_for_rate() {
+        let (tx, mut rx) = mpsc::channel(1);
+        let mut aggregator = FlowAggregator::with_windows(tx, 15, 15, None);
+        let flow = make_flow([192, 0, 2, 10], [198, 51, 100, 20], 6, 4_000, 40);
+
+        aggregator.record_flow(&flow);
+        aggregator.record_flow(&flow);
+        aggregator.flush_bucket(WindowType::OneMinute).await;
+
+        let result = rx
+            .recv()
+            .await
+            .expect("aggregation result should be emitted");
+
+        assert_eq!(result.flows.len(), 1);
+        assert_eq!(result.flows[0].flow_count, 2);
+        assert_eq!(result.total_flow_count(), 2);
+    }
+
+    // ============================================================
+    // CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE      : Verify aggregation results carry their actual window and
+    //               collector identity into the top-talker contract.
+    // REASON      : Runtime collectors can use different configured windows;
+    //               a hard-coded five-minute label misstates rates and makes
+    //               reports from multiple collectors overwrite one another.
+    // RISK        : The additive metadata must remain compatible with callers
+    //               using the legacy `with_windows` constructor.
+    // MITIGATION  : Preserve the legacy constructor as an `unknown` source and
+    //               assert the explicit source path and actual duration here.
+    // TESTING     : This regression test must fail before metadata is carried;
+    //               cargo test, fmt, and clippy remain required.
+    // APPROVAL    : Pending repository review.
+    // REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+    // ============================================================
+    #[tokio::test]
+    async fn aggregation_result_carries_window_and_collector_metadata() {
+        let (tx, mut rx) = mpsc::channel(1);
+        let mut aggregator = FlowAggregator::with_source_windows(tx, 15, 900, None, "sflow");
+        let flow = make_flow([192, 0, 2, 10], [198, 51, 100, 20], 6, 4_000, 40);
+
+        aggregator.record_flow(&flow);
+        aggregator.flush_bucket(WindowType::FiveMinute).await;
+
+        let result = rx
+            .recv()
+            .await
+            .expect("aggregation result should be emitted");
+        let report = result
+            .top_talkers
+            .expect("five-minute result should include top talkers");
+
+        assert_eq!(result.window_secs, 900);
+        assert_eq!(report.window_seconds, 900);
+        assert_eq!(report.collector, "sflow");
     }
 }

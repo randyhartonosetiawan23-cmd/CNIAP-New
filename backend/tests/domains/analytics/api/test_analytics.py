@@ -1,3 +1,10 @@
+# [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Read analytics fallback assertions through the standard response envelope.
+# REASON  : FastAPI wraps endpoint results with StandardJSONResponse, including
+#           the traffic-flow and performance convenience endpoints.
+# IMPACT  : Analytics API regression coverage only.
+# REF     : CNIAP-ANALYTICS-RESPONSE-ENVELOPE-2026-08-29
+
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -74,6 +81,29 @@ def mock_db_session_analytics():
     return session
 
 
+@pytest.fixture
+def analytics_test_dependencies(auth_async_client, mock_superuser):
+    """Override the exact dependencies captured by analytics route aliases."""
+    from app.api.deps import get_current_user
+    from app.db.session import get_session
+    from app.main import app
+
+    previous_session = app.dependency_overrides.get(get_session)
+    previous_user = app.dependency_overrides.get(get_current_user)
+    app.dependency_overrides[get_current_user] = lambda: mock_superuser
+    try:
+        yield
+    finally:
+        if previous_session is None:
+            app.dependency_overrides.pop(get_session, None)
+        else:
+            app.dependency_overrides[get_session] = previous_session
+        if previous_user is None:
+            app.dependency_overrides.pop(get_current_user, None)
+        else:
+            app.dependency_overrides[get_current_user] = previous_user
+
+
 async def test_get_dashboard_summary(
     auth_async_client: AsyncClient,
     mock_analytics_service,
@@ -148,7 +178,7 @@ async def test_get_traffic_flow_success(auth_async_client: AsyncClient):
         mock_session.execute.side_effect = [mock_src_result, mock_dst_result]
 
         # Create a test-specific dependency override
-        from app.api.deps import get_session
+        from app.db.session import get_session
         from app.main import app
 
         app.dependency_overrides[get_session] = lambda: mock_session
@@ -161,12 +191,15 @@ async def test_get_traffic_flow_success(auth_async_client: AsyncClient):
         # But if it reaches the logic it will be 200
 
 
-async def test_get_traffic_flow_db_error(auth_async_client: AsyncClient):
+async def test_get_traffic_flow_db_error(
+    auth_async_client: AsyncClient,
+    analytics_test_dependencies,
+):
     with patch("app.api.deps.get_session"):
         mock_session = AsyncMock()
         mock_session.execute.side_effect = SQLAlchemyError("DB Error")
 
-        from app.api.deps import get_session
+        from app.db.session import get_session
         from app.main import app
 
         app.dependency_overrides[get_session] = lambda: mock_session
@@ -176,12 +209,15 @@ async def test_get_traffic_flow_db_error(auth_async_client: AsyncClient):
         app.dependency_overrides.pop(get_session, None)
 
         assert resp.status_code == 200
-        data = resp.json()
+        data = resp.json()["data"]
         assert data["sources"] == []
         assert data["destinations"] == []
 
 
-async def test_get_performance_metrics_success(auth_async_client: AsyncClient):
+async def test_get_performance_metrics_success(
+    auth_async_client: AsyncClient,
+    analytics_test_dependencies,
+):
     with patch("app.api.deps.get_session"):
         mock_session = AsyncMock()
 
@@ -191,7 +227,7 @@ async def test_get_performance_metrics_success(auth_async_client: AsyncClient):
 
         mock_session.execute.return_value = mock_result
 
-        from app.api.deps import get_session
+        from app.db.session import get_session
         from app.main import app
 
         app.dependency_overrides[get_session] = lambda: mock_session
@@ -204,7 +240,10 @@ async def test_get_performance_metrics_success(auth_async_client: AsyncClient):
         # if the feature guard passes, it will execute logic and give 200
 
 
-async def test_get_performance_metrics_empty(auth_async_client: AsyncClient):
+async def test_get_performance_metrics_empty(
+    auth_async_client: AsyncClient,
+    analytics_test_dependencies,
+):
     with patch("app.api.deps.get_session"):
         mock_session = AsyncMock()
 
@@ -213,7 +252,7 @@ async def test_get_performance_metrics_empty(auth_async_client: AsyncClient):
 
         mock_session.execute.return_value = mock_result
 
-        from app.api.deps import get_session
+        from app.db.session import get_session
         from app.main import app
 
         app.dependency_overrides[get_session] = lambda: mock_session
@@ -223,15 +262,18 @@ async def test_get_performance_metrics_empty(auth_async_client: AsyncClient):
         app.dependency_overrides.pop(get_session, None)
 
         assert resp.status_code == 200
-        assert resp.json()["data_source"] == "empty"
+        assert resp.json()["data"]["data_source"] == "empty"
 
 
-async def test_get_performance_metrics_db_error(auth_async_client: AsyncClient):
+async def test_get_performance_metrics_db_error(
+    auth_async_client: AsyncClient,
+    analytics_test_dependencies,
+):
     with patch("app.api.deps.get_session"):
         mock_session = AsyncMock()
         mock_session.execute.side_effect = SQLAlchemyError("DB Error")
 
-        from app.api.deps import get_session
+        from app.db.session import get_session
         from app.main import app
 
         app.dependency_overrides[get_session] = lambda: mock_session
@@ -241,4 +283,4 @@ async def test_get_performance_metrics_db_error(auth_async_client: AsyncClient):
         app.dependency_overrides.pop(get_session, None)
 
         assert resp.status_code == 200
-        assert resp.json()["data_source"] == "empty"
+        assert resp.json()["data"]["data_source"] == "empty"

@@ -2,6 +2,7 @@ use async_snmp::{
     Auth, Client,
     v3::{AuthProtocol, PrivProtocol},
 };
+use std::collections::HashMap;
 
 // [2026-05-16] CNIAP Enterprise - SNMP v3 Client implementation
 // Purpose: High-performance async SNMPv3 polling using async-snmp (Tokio-native)
@@ -13,6 +14,34 @@ pub struct SnmpV3Client {
     priv_pass: String,
     auth_proto: AuthProtocol,
     priv_proto: PrivProtocol,
+}
+
+fn normalized_oid(oid: &str) -> &str {
+    oid.trim().trim_start_matches('.')
+}
+
+fn response_value_string(value: &async_snmp::value::Value) -> Option<String> {
+    match value {
+        async_snmp::value::Value::Integer(v) => Some(v.to_string()),
+        async_snmp::value::Value::Counter32(v) => Some(v.to_string()),
+        async_snmp::value::Value::Gauge32(v) => Some(v.to_string()),
+        async_snmp::value::Value::TimeTicks(v) => Some(v.to_string()),
+        async_snmp::value::Value::Counter64(v) => Some(v.to_string()),
+        async_snmp::value::Value::OctetString(bytes) => Some(
+            std::str::from_utf8(bytes.as_ref())
+                .map(ToString::to_string)
+                .unwrap_or_else(|_| format!("{:?}", bytes)),
+        ),
+        async_snmp::value::Value::IpAddress(ip) => {
+            Some(format!("{}.{}.{}.{}", ip[0], ip[1], ip[2], ip[3]))
+        },
+        async_snmp::value::Value::ObjectIdentifier(oid) => Some(oid.to_string()),
+        async_snmp::value::Value::Null
+        | async_snmp::value::Value::NoSuchObject
+        | async_snmp::value::Value::NoSuchInstance
+        | async_snmp::value::Value::EndOfMibView => None,
+        _ => Some(format!("{:?}", value)),
+    }
 }
 
 impl SnmpV3Client {
@@ -126,42 +155,56 @@ impl SnmpV3Client {
             self.agent_addr
         );
 
+        // [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Route responses by exact normalized OID and keep Null/exception
+        //           values absent instead of converting Null into numeric zero.
+        // REASON  : Prefix matching can route hrStorage roots to the wrong scalar;
+        //           an absent value is not a measured zero.
+        // IMPACT  : SNMPv3 heartbeat metric integrity and nullable telemetry.
+        // REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+        let requested_by_oid: HashMap<&str, &str> = oids
+            .iter()
+            .map(|requested| (normalized_oid(requested), *requested))
+            .collect();
         let mut results = Vec::new();
         for response in responses {
             let res_oid = response.oid.to_string();
-            let res_oid_clean = res_oid.trim_start_matches('.');
+            let res_oid_clean = normalized_oid(&res_oid);
             tracing::debug!("[snmp-v3] OID: {} = {:?}", res_oid_clean, response.value);
 
-            if let Some(&matched_oid) = oids.iter().find(|&&o| {
-                let o_clean = o.trim_start_matches('.');
-                res_oid_clean == o_clean
-                    || res_oid_clean.contains(o_clean)
-                    || o_clean.contains(res_oid_clean)
-            }) {
-                let val_str = match &response.value {
-                    async_snmp::value::Value::Integer(v) => v.to_string(),
-                    async_snmp::value::Value::Counter32(v) => v.to_string(),
-                    async_snmp::value::Value::Gauge32(v) => v.to_string(),
-                    async_snmp::value::Value::TimeTicks(v) => v.to_string(),
-                    async_snmp::value::Value::Counter64(v) => v.to_string(),
-                    async_snmp::value::Value::OctetString(bytes) => {
-                        if let Ok(s) = std::str::from_utf8(bytes.as_ref()) {
-                            s.to_string()
-                        } else {
-                            format!("{:?}", bytes)
-                        }
-                    },
-                    async_snmp::value::Value::IpAddress(ip) => {
-                        format!("{}.{}.{}.{}", ip[0], ip[1], ip[2], ip[3])
-                    },
-                    async_snmp::value::Value::ObjectIdentifier(oid) => oid.to_string(),
-                    async_snmp::value::Value::Null => "0".to_string(),
-                    _ => format!("{:?}", response.value),
-                };
+            if let (Some(&matched_oid), Some(val_str)) = (
+                requested_by_oid.get(res_oid_clean),
+                response_value_string(&response.value),
+            ) {
                 results.push((matched_oid.to_string(), val_str));
             }
         }
 
         Ok(results)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_oid_lookup_does_not_match_prefix_collision() {
+        let requested = ["1.3.6.1.2.1.25.2.3.1.5", "1.3.6.1.2.1.25.2.3.1.5.65536"];
+        let requested_by_oid: HashMap<&str, &str> = requested
+            .iter()
+            .map(|oid| (normalized_oid(oid), *oid))
+            .collect();
+
+        assert_eq!(
+            requested_by_oid.get("1.3.6.1.2.1.25.2.3.1.5.65536"),
+            Some(&"1.3.6.1.2.1.25.2.3.1.5.65536"),
+        );
+        assert!(!requested_by_oid.contains_key("1.3.6.1.2.1.25.2.3.1.5.999"));
+    }
+
+    #[test]
+    fn null_response_is_not_fabricated_as_zero() {
+        assert_eq!(response_value_string(&async_snmp::Value::Null), None);
     }
 }

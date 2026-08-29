@@ -1,3 +1,17 @@
+# ============================================================
+# CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Keep the enterprise flow mock aligned with the Rust collector contract.
+# REASON      : Collector state is exposed under `collectors` with a shared
+#               `total_flows_ingested` counter, not per-protocol packet objects.
+# RISK        : A stale mock can hide a broken end-to-end route contract.
+# MITIGATION  : Use the same payload shape and total counter as the Rust API.
+# TESTING     : Required: enterprise E2E test and backend Ruff checks.
+# APPROVAL    : Pending repository review.
+# REF         : CNIAP-COLLECTOR-API-CONTRACT-2026-08-29
+# ============================================================
+
 import asyncio
 import logging
 import socket
@@ -199,12 +213,27 @@ async def test_full_enterprise_pipeline(request):
         def status_side_effect(request):
             # Status might not enforce auth in some configs, but let's assume valid for logic flow
             # If test passes key, we return success.
-            return Response(200, json={"data": {"netflow": {"packets_received": 1000}}})
+            return Response(
+                200,
+                json={
+                    "data": {
+                        "collectors": {
+                            "netflow": True,
+                            "sflow": True,
+                            "ipfix": True,
+                            "syslog": True,
+                            "snmp_trap": True,
+                        },
+                        "total_flows_ingested": 1000,
+                        "status": "active",
+                    },
+                },
+            )
 
         respx_mock.get(f"{rust_api_base}/anomalies/recent").mock(
             side_effect=anomaly_side_effect,
         )
-        respx_mock.get(f"{rust_api_base}/collectors/status").mock(
+        respx_mock.get(f"{rust_api_base}/collectors").mock(
             side_effect=status_side_effect,
         )
 
@@ -247,7 +276,7 @@ async def test_full_enterprise_pipeline(request):
     async with httpx.AsyncClient() as client:
         for _ in range(5):
             resp = await client.get(
-                f"{rust_api_base}/collectors/status",
+                f"{rust_api_base}/collectors",
                 headers={"X-API-Key": settings.INTERNAL_API_KEY.get_secret_value()},
             )
             if resp.status_code != 200:
@@ -255,8 +284,7 @@ async def test_full_enterprise_pipeline(request):
                 continue
 
             data = resp.json().get("data", {})
-            netflow = data.get("netflow", {})
-            packets = netflow.get("packets_received", 0)
+            packets = data.get("total_flows_ingested", 0)
 
             if packets > 0:
                 logger.info(f"NetFlow Packets Received: {packets}")
@@ -275,11 +303,11 @@ async def test_full_enterprise_pipeline(request):
         found = any(a["src_ip"] == attacker_ip for a in anoms)
         if not found:
             status_resp = await client.get(
-                f"{RUST_ENGINE_API}/api/v1/collectors/status",
+                f"{RUST_ENGINE_API}/api/v1/collectors",
                 headers=headers,
             )
             status = status_resp.json().get("data", status_resp.json())
-            netflow_pkts = status.get("netflow", {}).get("packets_received", 0)
+            netflow_pkts = status.get("total_flows_ingested", 0)
             logger.info(f"NetFlow Packets Received: {netflow_pkts}")
 
             # If we received packets but no anomaly, it implies thresholds are high.

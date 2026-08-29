@@ -4,6 +4,23 @@ Processes flow statistics from NATS (forwarded by Rust Engine via JetStream)
 and feeds them into FlowService for processing/caching.
 """
 
+# ============================================================
+# CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Propagate flow-stat processing failures to the JetStream handler.
+# REASON      : Swallowing exceptions caused the outer callback to ACK messages
+#               that were not cached or broadcast successfully.
+# RISK        : A failing message is retried up to the consumer delivery policy;
+#               poison messages may reach the existing DLQ path later.
+# MITIGATION  : Preserve the structured failure log and re-raise without changing
+#               the successful payload or broadcast contract.
+# TESTING     : Required: failure-propagation regression test, backend pytest,
+#               Ruff, and mypy.
+# APPROVAL    : Pending repository review.
+# REF         : CNIAP-FLOW-NATS-REDELIVERY-2026-08-29
+# ============================================================
+
 import json
 
 from structlog import get_logger
@@ -42,6 +59,13 @@ async def process_flow_stats_message(body: bytes) -> None:
                 "flows_per_second": payload.get("flows_per_second", 0),
                 "bytes_per_second": payload.get("bytes_per_second", 0),
                 "active_exporters": payload.get("active_exporters", 0),
+                # [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+                # CHANGE  : Preserve the source aggregation duration in WS output.
+                # REASON  : Rust flow windows are configurable, so consumers need
+                #           the denominator used for the published rates.
+                # IMPACT  : Additive dashboard WebSocket metadata.
+                # REF     : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+                "window_seconds": payload.get("window_seconds", 0),
             },
             room="dashboard",
         )
@@ -54,3 +78,4 @@ async def process_flow_stats_message(body: bytes) -> None:
 
     except Exception as e:
         logger.exception("flow_stats_consumer.process_failed", error=str(e))
+        raise

@@ -21,6 +21,7 @@ from app.core.validators import validate_ip
 def utc_now() -> datetime:
     return datetime.now(UTC)
 
+
 # ==============================================================================
 # Go Engine Messages
 # ==============================================================================
@@ -47,9 +48,18 @@ class CoARequest(BaseModel):
     username: str = Field(..., description="User login name")
     acct_session_id: str = Field(..., description="RADIUS accounting session ID")
     secret: str = Field(..., description="RADIUS Shared Secret")
-    nas_port: int = Field(default=3799, description="NAS CoA/Disconnect port (RFC 5176)")
-    framed_ip: str | None = Field(default=None, description="User IP address (Framed-IP-Address)")
-    calling_station_id: str | None = Field(default=None, description="User MAC address (Calling-Station-Id)")
+    nas_port: int = Field(
+        default=3799,
+        description="NAS CoA/Disconnect port (RFC 5176)",
+    )
+    framed_ip: str | None = Field(
+        default=None,
+        description="User IP address (Framed-IP-Address)",
+    )
+    calling_station_id: str | None = Field(
+        default=None,
+        description="User MAC address (Calling-Station-Id)",
+    )
 
     @field_validator("nas_ip")
     @classmethod
@@ -66,7 +76,11 @@ class PoDRequest(CoARequest):
 
     Queue: go.pod.requests
     """
-    action: CoAAction = Field(default=CoAAction.DISCONNECT, description="PoD action type")
+
+    action: CoAAction = Field(
+        default=CoAAction.DISCONNECT,
+        description="PoD action type",
+    )
 
 
 class CoAGenericRequest(BaseModel):
@@ -164,8 +178,7 @@ class ZabbixAlert(BaseModel):
 
 
 class ZabbixHostSpec(BaseModel):
-    """Host specification for Zabbix Sync.
-    """
+    """Host specification for Zabbix Sync."""
 
     host: str = Field(..., description="Unique Host ID (e.g. nasname)")
     name: str = Field(..., description="Visible Name")
@@ -298,17 +311,45 @@ class FlowStatsMessage(BaseModel):
     """
 
     timestamp: datetime
-    flows_per_second: int = Field(..., description="Current flow rate")
-    bytes_per_second: int = Field(..., description="Current byte rate")
+    # [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Accept precise Rust rate values instead of truncating them to ints.
+    # REASON  : Sparse or non-divisible aggregation windows legitimately produce
+    #           fractional records/bytes per second.
+    # IMPACT  : Additive numeric widening; legacy integer payloads remain valid.
+    # REF     : CNIAP-FLOW-STATS-RATE-2026-08-29
+    flows_per_second: float = Field(..., description="Current flow rate")
+    bytes_per_second: float = Field(..., description="Current byte rate")
     active_exporters: int = Field(..., description="Number of active flow exporters")
     dropped_packets: int = Field(0, description="Dropped packets count")
+    # [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Preserve the actual Rust aggregation duration in flow stats.
+    # REASON  : Configured windows can differ from the historical five-minute
+    #           default, so consumers need an explicit rate denominator.
+    # IMPACT  : Additive telemetry metadata; legacy messages default to zero.
+    # REF     : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+    window_seconds: int = Field(0, description="Source aggregation window")
 
 
 class TopTalker(BaseModel):
     """Individual top talker entry."""
 
+    # ============================================================
+    # CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Accept the Rust aggregate packet counter in the active
+    #               top-talker payload.
+    # REASON      : Rust publishes `bytes`, `packets`, `flows`, and `rank`; the
+    #               backend previously discarded `packets` as an extra field.
+    # RISK        : Existing cached messages may omit the additive field.
+    # MITIGATION  : Default missing packets to zero for backward compatibility.
+    # TESTING     : Backend top-talker cache regression and focused pytest.
+    # APPROVAL    : Pending repository review.
+    # REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+    # ============================================================
     ip: str
     bytes: int = Field(..., description="Total bytes transferred")
+    packets: int = Field(0, description="Total packets transferred")
     flows: int = Field(..., description="Total flow count")
     rank: int = Field(..., description="Rank (1-100)")
 
@@ -316,12 +357,30 @@ class TopTalker(BaseModel):
 class TopTalkersMessage(BaseModel):
     """Top talkers report from Rust Engine to FastAPI.
 
-    Queue: rust.toptalkers
+    NATS subject: telemetry.flow.toptalkers
     """
 
     timestamp: datetime
     window_seconds: int = Field(300, description="Time window in seconds")
     talkers: list[TopTalker] = Field(..., description="Top N talkers (max 100)")
+    # ============================================================
+    # CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Preserve collector identity and total unique-IP metadata.
+    # REASON      : NetFlow, IPFIX, and sFlow publish independent snapshots;
+    #               FastAPI must merge them without last-writer-wins behavior.
+    # RISK        : Older Rust messages omit both additive fields.
+    # MITIGATION  : Use stable defaults for backward-compatible deserialization.
+    # TESTING     : Backend schema/cache merge tests and focused pytest.
+    # APPROVAL    : Pending repository review.
+    # REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+    # ============================================================
+    total_unique_ips: int = Field(0, description="Unique IPs represented")
+    collector: Literal["netflow", "ipfix", "sflow", "unknown"] = Field(
+        "unknown",
+        description="Flow collector producing the snapshot",
+    )
 
 
 class PolicyRuleSpec(BaseModel):

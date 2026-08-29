@@ -1,11 +1,17 @@
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from app.api.v1.endpoints.nas_interface_api import (
     _derive_sample_state,
     _metric_from_redis_payload,
     _validate_port_analytics_preset,
+    get_nas_port_stats,
 )
+from app.core.cache import cache
+from app.core.config import settings
+from app.domains.observability.services.zabbix_rpc_service import zabbix_rpc_service
 from app.domains.radius.models.nas_interface import (
     NasInterfaceMonitoring,
     NasInterfaceMonitoringCreate,
@@ -122,3 +128,85 @@ def test_metric_from_redis_payload_maps_live_snapshot_fields():
     assert metric.timestamp is not None
     assert metric.errors_in == 2
     assert metric.discards_out == 5
+
+
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Add regression coverage for canonical Rust interface Redis keys.
+# REASON      : Rust writes literal NAS IDs while two backend readers used Redis
+#               Cluster hash-tag braces, forcing the NAS Network tab to fallback
+#               to historical TimescaleDB data instead of live interface metrics.
+# RISK        : Cross-service Redis key contract affects NAS detail and observer
+#               reads; an incorrect key can silently surface stale telemetry.
+# MITIGATION  : Revert the shared key helper and reader changes; no data is deleted.
+# TESTING     : Direct endpoint and Zabbix RPC reader tests plus live Redis verification.
+# APPROVAL    : Pending repository review.
+# REF         : NAS-INTERFACE-REDIS-KEY-CANONICAL-2026-08-27
+# ============================================================
+@pytest.mark.asyncio
+async def test_port_stats_reads_rust_interface_hash_without_cluster_braces(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    interface = NasInterfaceMonitoring(
+        id=7,
+        nas_id=42,
+        interface_index=7,
+        interface_name="ether7",
+        is_enabled=True,
+        monitor_bandwidth=True,
+        monitor_errors=True,
+        monitor_discards=True,
+    )
+    nas_result = SimpleNamespace(
+        scalar_one_or_none=lambda: SimpleNamespace(nasname="192.0.2.42"),
+    )
+    monitoring_result = SimpleNamespace(
+        scalars=lambda: SimpleNamespace(all=lambda: [interface]),
+    )
+    session = SimpleNamespace(
+        execute=AsyncMock(side_effect=[nas_result, monitoring_result]),
+    )
+    hgetall = AsyncMock(
+        return_value={
+            "7": '{"index":7,"name":"ether7","observed_at":"2026-08-27T00:00:00+00:00","traffic_in_bps":125000000,"traffic_out_bps":250000000}',
+        },
+    )
+
+    monkeypatch.setattr(cache, "redis", object())
+    monkeypatch.setattr(cache, "hgetall", hgetall)
+
+    response = await get_nas_port_stats(42, session, hours=1)
+
+    hgetall.assert_awaited_once_with(
+        "cniap:nas:42:interfaces",
+        db_index=settings.REDIS_DB,
+    )
+    assert response.ports[0].metric_meta is not None
+    assert response.ports[0].metric_meta.source == "redis_live"
+    assert response.ports[0].throughput_in_mbps == 125.0
+
+
+@pytest.mark.asyncio
+async def test_zabbix_rpc_reads_all_canonical_nas_channel_keys_without_braces(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    redis_get = AsyncMock(side_effect=['{"state":"healthy"}', None])
+    redis_hgetall = AsyncMock(
+        side_effect=[{}, {}, {"7": '{"index":7,"name":"ether7"}'}],
+    )
+    monkeypatch.setattr(cache, "get", redis_get)
+    monkeypatch.setattr(cache, "hgetall", redis_hgetall)
+
+    telemetry = await zabbix_rpc_service.get_nas_telemetry(42)
+
+    assert telemetry is not None
+    assert telemetry["interfaces"] == [{"index": 7, "name": "ether7"}]
+    assert redis_get.await_args_list[0].args == ("cniap:nas:42:snmp",)
+    assert redis_get.await_args_list[1].args == ("cniap:nas:42:icmp",)
+    assert [call.args[0] for call in redis_hgetall.await_args_list] == [
+        "cniap:nas:42:flow",
+        "cniap:nas:42:radius",
+        "cniap:nas:42:interfaces",
+    ]

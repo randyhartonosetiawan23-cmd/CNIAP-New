@@ -4,8 +4,14 @@
 // IMPACT  : Frontend route registry size and bundle cleanup.
 // REF     : PORTAL-DEPRECATION-2026-08-17
 
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Added React Router compatibility aliases for retired RADIUS, billing, and hotspot paths.
+// REASON  : Preserve bookmarked and externally linked URLs after the Vite route consolidation.
+// IMPACT  : Frontend client-side routing and backward-compatible navigation; canonical routes remain unchanged.
+// REF     : CNIAP-0155
+
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { RootLayout } from "@/layouts/RootLayout";
 import { RadiusSessionsLayout } from "@/layouts/RadiusSessionsLayout";
 
@@ -84,6 +90,18 @@ export function AppRoutes() {
         <Route element={<RootLayout />}>
           <Route index element={<HomePage />} />
           <Route path="login" element={<LoginPage />} />
+          {/* Compatibility aliases for links created before the route consolidation. */}
+          <Route path="radius-dashboard" element={<Navigate to="/radius" replace />} />
+          <Route path="radius-users" element={<Navigate to="/radius/users" replace />} />
+          <Route path="nas" element={<Navigate to="/radius/nas" replace />} />
+          <Route path="radius-profiles" element={<Navigate to="/radius/profiles" replace />} />
+          <Route path="sessions" element={<Navigate to="/radius/sessions" replace />} />
+           <Route path="dashboard/sessions" element={<Navigate to="/radius/sessions?view=explorer" replace />} />
+           <Route path="vouchers" element={<Navigate to="/billing/vouchers" replace />} />
+           <Route path="hotspot/vouchers" element={<Navigate to="/billing/vouchers" replace />} />
+           <Route path="profiles" element={<Navigate to="/radius/profiles" replace />} />
+          <Route path="plans" element={<Navigate to="/billing/plans/internet" replace />} />
+          <Route path="zabbix" element={<Navigate to="/infrastructure/zabbix" replace />} />
           <Route path="widget-showcase" element={<WidgetshowcasePage />} />
           <Route path="academic" element={<AcademicPage />} />
           <Route path="ai" element={<AiPage />} />

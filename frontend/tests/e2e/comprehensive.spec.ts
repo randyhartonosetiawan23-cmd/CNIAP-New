@@ -52,8 +52,12 @@ test.describe('Authentication Flow', () => {
         await page.locator('input[name="password"], input[type="password"]').first().fill(TEST_USER.password);
         await page.getByRole('button', { name: /login|sign in/i }).click();
 
-        // Should redirect to dashboard
-        await expect(page).toHaveURL(/dashboard|home/i, { timeout: 10000 });
+        // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Include the canonical RADIUS landing route in the login assertion.
+        // REASON  : AuthProvider intentionally redirects successful logins to `/radius`.
+        // IMPACT  : Comprehensive authentication E2E assertion; production behavior is unchanged.
+        // REF     : CNIAP-0155
+        await expect(page).toHaveURL(/radius|dashboard|home/i, { timeout: 10000 });
     });
 });
 
@@ -262,7 +266,12 @@ async function performLogin(page: Page) {
 }
 
 async function mockAuthRoutes(page: Page, options: { allowLogin: boolean }) {
-    await page.route('**/api/v1/auth/login', async (route) => {
+    // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Match the mocked login endpoint with FastAPI's optional trailing slash.
+        // REASON  : AuthProvider posts to `/auth/login/`; the glob must also match the trailing slash.
+    // IMPACT  : Comprehensive authentication E2E isolation; production routing is unchanged.
+    // REF     : CNIAP-0155
+    await page.route('**/api/v1/auth/login**', async (route) => {
         if (!options.allowLogin) {
             await route.fulfill({
                 status: 401,

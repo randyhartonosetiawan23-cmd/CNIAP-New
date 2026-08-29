@@ -1,8 +1,10 @@
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from app.domains.observability.services.zabbix_service import (
     ZabbixClient,
+    ZabbixIntegrationService,
     zabbix_service,
 )
 
@@ -50,7 +52,9 @@ class TestZabbixClient:
         mock_client_call.return_value = "new-token"
 
         with (
-            patch("app.domains.observability.services.zabbix_service.settings") as mock_settings,
+            patch(
+                "app.domains.observability.services.zabbix_service.settings",
+            ) as mock_settings,
             patch.object(zabbix_client_instance, "_load_password", return_value="pwd"),
         ):
             mock_settings.ZABBIX_USER = "user"
@@ -89,6 +93,87 @@ class TestZabbixClient:
         )
 
         assert result["hostids"] == ["100"]
+
+    # [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Cover valid protocol integer zero and non-default v3 propagation.
+    # REASON  : MD5/DES were replaced by truthy defaults and ensure registration
+    #           silently dropped SHA256/AES256.
+    # IMPACT  : Zabbix SNMPv3 host registration regression tests.
+    # REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+    @pytest.mark.asyncio
+    async def test_create_host_preserves_md5_des_protocol_zero(
+        self,
+        zabbix_client_instance,
+        mock_client_call,
+    ):
+        mock_client_call.return_value = {"hostids": ["100"]}
+
+        await zabbix_client_instance.create_host(
+            host="new-host",
+            name="New Host",
+            ip_address="192.168.1.1",
+            group_ids=["2"],
+            snmp_version=3,
+            snmp_security_name="observer",
+            snmp_auth_protocol=0,
+            snmp_auth_password="auth-secret",
+            snmp_priv_protocol=0,
+            snmp_priv_password="priv-secret",
+        )
+
+        method, params = mock_client_call.await_args.args
+        details = params["interfaces"][0]["details"]
+        assert method == "host.create"
+        assert details["authprotocol"] == 0
+        assert details["privprotocol"] == 0
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("auth_protocol", "priv_protocol", "expected_auth", "expected_priv"),
+        [
+            pytest.param(0, 0, 0, 0, id="md5-des-integer-zero"),
+            pytest.param("SHA-256", "AES-256", 3, 3, id="named-protocols"),
+        ],
+    )
+    async def test_ensure_host_registered_propagates_v3_protocols(
+        self,
+        auth_protocol,
+        priv_protocol,
+        expected_auth,
+        expected_priv,
+    ):
+        service = ZabbixIntegrationService()
+        service.client = MagicMock()
+        service.client.get_host_by_ip = AsyncMock(return_value=None)
+        service.client.get_host_groups = AsyncMock(return_value=[{"groupid": "2"}])
+        service.client.create_host = AsyncMock(return_value={"hostids": ["100"]})
+        nas = SimpleNamespace(
+            nasname="192.168.1.1",
+            shortname="edge",
+            community=None,
+            snmp_version="v3",
+            snmp_security_name="observer",
+            snmp_auth_protocol=auth_protocol,
+            snmp_auth_password="auth-secret",
+            snmp_priv_protocol=priv_protocol,
+            snmp_priv_password="priv-secret",
+        )
+
+        with (
+            patch(
+                "app.domains.observability.services.zabbix_service.settings",
+            ) as mock_settings,
+            patch(
+                "app.security.encryption.field_encryption.decrypt",
+                side_effect=lambda value: value,
+            ),
+        ):
+            mock_settings.ZABBIX_URL = "http://mock-zabbix"
+            assert await service.ensure_host_registered(nas) is True
+
+        call_kwargs = service.client.create_host.await_args.kwargs
+        assert call_kwargs["snmp_auth_protocol"] == expected_auth
+        assert call_kwargs["snmp_priv_protocol"] == expected_priv
 
     @pytest.mark.asyncio
     async def test_get_sla_report(self, zabbix_client_instance, mock_client_call):

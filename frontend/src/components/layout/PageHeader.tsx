@@ -1,3 +1,9 @@
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Render the primary page title with a native h1 element.
+// REASON  : A styled div with an ARIA heading role was not a semantic document heading and weakened heading-based navigation.
+// IMPACT  : Shared page-header semantics, accessibility, and E2E heading discovery.
+// REF     : CNIAP-0155
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Refactored PageHeader to use standard Carbon Icons and React.ElementType instead of legacy lucide-react.
 // REASON : Eliminate lucide-react dependency and establish single Carbon Icons standard across the workspace.
@@ -74,13 +80,11 @@ export function PageHeader({
  </div>
  )}
  <div className="space-y-2">
- <div 
- role="heading" 
- aria-level={1} 
- className="text-xl md:text-2xl font-bold text-zinc-100 tracking-tighter flex items-center gap-4"
- >
- {title}
- </div>
+  <h1
+  className="text-xl md:text-2xl font-bold text-zinc-100 tracking-tighter flex items-center gap-4"
+  >
+  {title}
+  </h1>
  {subtitle && (
  <div className="text-[12px] font-medium text-zinc-400 max-w-3xl leading-relaxed">
  {subtitle}
@@ -99,4 +103,3 @@ export function PageHeader({
  </motion.div>
  );
 }
-

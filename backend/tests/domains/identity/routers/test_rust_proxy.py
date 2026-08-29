@@ -1,3 +1,10 @@
+# [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Align Rust proxy tests with the standard CNIAP response envelope.
+# REASON  : FastAPI configures StandardJSONResponse globally; tests previously
+#           read response payloads as if the envelope were disabled.
+# IMPACT  : Rust proxy contract regression coverage only.
+# REF     : CNIAP-FLOW-API-CONTRACT-2026-08-29
+
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -33,7 +40,7 @@ def mock_http_client(monkeypatch):
     mock_client = AsyncMock()
 
     async def mock_request(method, path, headers=None):
-        if path == "/api/v1/collectors/status":
+        if path == "/api/v1/collectors":
             return Response(200, json={"netflow": "running"})
         if path == "/api/v1/cache/stats":
             return Response(200, json={"hits": 100})
@@ -63,21 +70,23 @@ async def client_proxy(mock_http_client):
 async def test_get_collector_status(client_proxy):
     response = await client_proxy.get("/api/v1/rust-proxy/collectors/status")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["netflow"] == "running"
+    body = response.json()
+    assert body["status"] == "success"
+    assert body["data"]["netflow"] == "running"
 
 
 @pytest.mark.asyncio
 async def test_get_cache_stats(client_proxy):
     response = await client_proxy.get("/api/v1/rust-proxy/cache/stats")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["hits"] == 100
+    assert response.json()["data"]["hits"] == 100
 
 
 @pytest.mark.asyncio
 async def test_get_recent_flows(client_proxy):
     response = await client_proxy.get("/api/v1/rust-proxy/flows")
     assert response.status_code == status.HTTP_200_OK
-    assert len(response.json()) == 1
+    assert len(response.json()["data"]) == 1
 
 
 @pytest.mark.asyncio
@@ -90,7 +99,7 @@ async def test_get_traffic_predictions(client_proxy):
 async def test_get_recent_anomalies(client_proxy):
     response = await client_proxy.get("/api/v1/rust-proxy/anomalies/recent")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()[0]["type"] == "ddos"
+    assert response.json()["data"][0]["type"] == "ddos"
 
 
 @pytest.mark.asyncio
@@ -126,3 +135,19 @@ async def test_proxy_400_error(client_proxy, mock_http_client):
     mock_http_client.request.return_value = Response(400, json={"error": "Bad Input"})
     response = await client_proxy.get("/api/v1/rust-proxy/collectors/status")
     assert response.status_code == status.HTTP_400_BAD_REQUEST
+    body = response.json()
+    assert body.get("message", body.get("detail", "")) == "Bad Input"
+
+
+@pytest.mark.asyncio
+async def test_proxy_empty_client_error_preserves_upstream_status(
+    client_proxy,
+    mock_http_client,
+):
+    mock_http_client.request.side_effect = None
+    mock_http_client.request.return_value = Response(404, content=b"")
+
+    response = await client_proxy.get("/api/v1/rust-proxy/collectors/status")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.json()["status"] == "error"

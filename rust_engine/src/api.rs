@@ -3,6 +3,22 @@ use chrono::Timelike;
 use serde_json::json;
 use std::sync::Arc;
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Preserve the legacy collector-status route as a compatibility alias.
+// REASON      : Existing FastAPI and diagnostic consumers request
+//               /api/v1/collectors/status while the canonical Rust route is
+//               /api/v1/collectors.
+// RISK        : Two internal paths expose the same collector-status payload.
+// MITIGATION  : Both handlers share one response builder and remain protected
+//               by the existing internal API-key middleware.
+// TESTING     : Required: route compatibility test, cargo test, clippy, fmt.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-COLLECTOR-ROUTE-COMPAT-2026-08-29
+// ============================================================
+
 const VERSION: &str = "0.9.0";
 const SERVICE_NAME: &str = "rust_engine";
 
@@ -53,8 +69,7 @@ pub async fn index() -> impl Responder {
     }))
 }
 
-#[get("/api/v1/collectors")]
-pub async fn collectors_status() -> impl Responder {
+fn collector_status_response() -> HttpResponse {
     let running = crate::metrics::is_collector_running();
     let flows = crate::metrics::PACKETS_RECEIVED.load(std::sync::atomic::Ordering::Relaxed);
 
@@ -69,6 +84,16 @@ pub async fn collectors_status() -> impl Responder {
         "total_flows_ingested": flows,
         "status": if running { "active" } else { "idle" }
     }))
+}
+
+#[get("/api/v1/collectors")]
+pub async fn collectors_status() -> impl Responder {
+    collector_status_response()
+}
+
+#[get("/api/v1/collectors/status")]
+pub async fn collectors_status_legacy() -> impl Responder {
+    collector_status_response()
 }
 
 #[get("/api/v1/cache/stats")]
@@ -330,4 +355,31 @@ pub async fn detect_device_anomaly(
         }
     }
     HttpResponse::InternalServerError().json(json!({"error": "prediction_failed"}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use actix_web::{App, body::to_bytes, http::StatusCode, test};
+
+    #[actix_rt::test]
+    async fn legacy_collector_status_route_returns_the_canonical_payload() {
+        let app = test::init_service(
+            App::new()
+                .service(collectors_status)
+                .service(collectors_status_legacy),
+        )
+        .await;
+
+        for path in ["/api/v1/collectors", "/api/v1/collectors/status"] {
+            let response =
+                test::call_service(&app, test::TestRequest::get().uri(path).to_request()).await;
+
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = to_bytes(response.into_body()).await.unwrap();
+            let payload: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            assert!(payload["collectors"].is_object());
+            assert!(payload["status"].is_string());
+        }
+    }
 }

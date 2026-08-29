@@ -12,7 +12,7 @@
 use bytes::Bytes;
 use dashmap::DashMap;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::net::SocketAddr;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
@@ -128,6 +128,65 @@ struct OidCatalogRow {
     data_type: String,
 }
 
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Model bounded HOST-RESOURCES-MIB memory/storage discovery.
+// REASON      : hrStorage indices are device-owned table indices; treating the
+//               MikroTik RAM index as disk storage produced false telemetry.
+// RISK        : Adds one bounded type walk and one batched value GET per asset
+//               heartbeat cycle.
+// MITIGATION  : Limit table results/candidates, keep the existing target
+//               semaphore, and wrap the complete discovery in a hard timeout.
+// TESTING     : Unit aggregation/classification tests plus live CCR2116 canary.
+// APPROVAL    : Architecture reviewer requested aggregate FixedDisk semantics.
+// REF         : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+// ============================================================
+const HR_STORAGE_TYPE_ROOT: &str = "1.3.6.1.2.1.25.2.3.1.2";
+const HR_STORAGE_MAX_WALK_RESULTS: usize = 32;
+const HR_STORAGE_MAX_CANDIDATES: usize = 16;
+
+#[derive(Debug, Clone, Copy, Eq, Hash, PartialEq)]
+enum HrStorageKind {
+    Memory,
+    FixedDisk,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct HrStorageCandidate {
+    index: i32,
+    kind: HrStorageKind,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct HrStorageRawSample {
+    kind: HrStorageKind,
+    allocation_unit_bytes: Option<u64>,
+    total_units: Option<u64>,
+    used_units: Option<u64>,
+}
+
+#[derive(Debug, Clone, Default)]
+struct HrStorageMetrics {
+    memory_type_present: bool,
+    fixed_disk_type_present: bool,
+    memory_total_bytes: Option<u64>,
+    memory_used_bytes: Option<u64>,
+    storage_total_bytes: Option<u64>,
+    storage_used_bytes: Option<u64>,
+}
+
+impl HrStorageMetrics {
+    fn memory_percent(&self) -> Option<f64> {
+        metric_percent(self.memory_used_bytes, self.memory_total_bytes)
+    }
+
+    fn storage_percent(&self) -> Option<f64> {
+        metric_percent(self.storage_used_bytes, self.storage_total_bytes)
+    }
+}
+
 static INTERFACE_TARGET_CACHE: OnceLock<LocalCache<String, Vec<InterfacePollTarget>>> =
     OnceLock::new();
 static OID_CATALOG_CACHE: OnceLock<LocalCache<String, Vec<OidCatalogRow>>> = OnceLock::new();
@@ -144,9 +203,8 @@ static OID_CATALOG_CACHE: OnceLock<LocalCache<String, Vec<OidCatalogRow>>> = Onc
 static PARSED_OID_BATCH_CACHE: OnceLock<LocalCache<String, Arc<ParsedOidBatch>>> = OnceLock::new();
 
 /// Pre-parsed OID batch: unique cleaned OIDs and cleaned-OID -> rows
-/// lookup map. Multiple metric rows can legitimately share the same
-/// OID (for example MikroTik RAM-backed memory_total/storage_total),
-/// so the lookup stores all rows instead of allowing HashMap overwrite.
+/// lookup map. Multiple catalog rows can share a scalar OID, so the lookup
+/// stores all exact rows instead of allowing HashMap overwrite.
 #[derive(Debug, Clone)]
 struct ParsedOidBatch {
     clean_oids: Vec<String>,
@@ -582,6 +640,178 @@ fn snmp_value_i32(value: &async_snmp::Value) -> Option<i32> {
         async_snmp::Value::Counter64(v) => i32::try_from(*v).ok(),
         _ => None,
     }
+}
+
+fn normalized_oid(oid: &str) -> &str {
+    oid.trim().trim_start_matches('.')
+}
+
+fn hr_storage_kind_from_type_oid(type_oid: &str) -> Option<HrStorageKind> {
+    match normalized_oid(type_oid) {
+        "1.3.6.1.2.1.25.2.1.2" => Some(HrStorageKind::Memory),
+        "1.3.6.1.2.1.25.2.1.4" => Some(HrStorageKind::FixedDisk),
+        _ => None,
+    }
+}
+
+fn metric_percent(used: Option<u64>, total: Option<u64>) -> Option<f64> {
+    used.zip(total)
+        .filter(|(used_bytes, total_bytes)| *total_bytes > 0 && used_bytes <= total_bytes)
+        .map(|(used_bytes, total_bytes)| (used_bytes as f64 / total_bytes as f64) * 100.0)
+}
+
+fn aggregate_hr_storage_kind(
+    samples: &[HrStorageRawSample],
+    kind: HrStorageKind,
+) -> (bool, Option<u64>, Option<u64>) {
+    let mut present = false;
+    let mut total_bytes = 0_u128;
+    let mut used_bytes = 0_u128;
+
+    for sample in samples.iter().filter(|sample| sample.kind == kind) {
+        present = true;
+        let (Some(allocation_unit), Some(total_units), Some(used_units)) = (
+            sample.allocation_unit_bytes,
+            sample.total_units,
+            sample.used_units,
+        ) else {
+            return (true, None, None);
+        };
+        if allocation_unit == 0 || used_units > total_units {
+            return (true, None, None);
+        }
+        total_bytes = match total_bytes
+            .checked_add(u128::from(total_units).saturating_mul(u128::from(allocation_unit)))
+        {
+            Some(value) => value,
+            None => return (true, None, None),
+        };
+        used_bytes = match used_bytes
+            .checked_add(u128::from(used_units).saturating_mul(u128::from(allocation_unit)))
+        {
+            Some(value) => value,
+            None => return (true, None, None),
+        };
+    }
+
+    if !present {
+        return (false, None, None);
+    }
+
+    match (u64::try_from(total_bytes), u64::try_from(used_bytes)) {
+        (Ok(total), Ok(used)) => (true, Some(total), Some(used)),
+        _ => (true, None, None),
+    }
+}
+
+fn aggregate_hr_storage_samples(samples: &[HrStorageRawSample]) -> HrStorageMetrics {
+    let (memory_type_present, memory_total_bytes, memory_used_bytes) =
+        aggregate_hr_storage_kind(samples, HrStorageKind::Memory);
+    let (fixed_disk_type_present, storage_total_bytes, storage_used_bytes) =
+        aggregate_hr_storage_kind(samples, HrStorageKind::FixedDisk);
+
+    HrStorageMetrics {
+        memory_type_present,
+        fixed_disk_type_present,
+        memory_total_bytes,
+        memory_used_bytes,
+        storage_total_bytes,
+        storage_used_bytes,
+    }
+}
+
+fn validate_hr_storage_walk_size(row_count: usize) -> Result<(), String> {
+    if row_count > HR_STORAGE_MAX_WALK_RESULTS {
+        return Err("hrStorageType walk reached safety limit".to_string());
+    }
+    Ok(())
+}
+
+async fn poll_hr_storage_metrics(
+    target: &NasTarget,
+    request_timeout: Duration,
+) -> Result<HrStorageMetrics, String> {
+    use async_snmp::{Client, Value};
+
+    let type_root = HR_STORAGE_TYPE_ROOT
+        .parse()
+        .map_err(|error| format!("invalid hrStorageType OID: {}", error))?;
+    let client = Client::builder(&target.addr, async_snmp_auth_for_target(target))
+        .timeout(request_timeout)
+        .max_oids_per_request(16)
+        .max_walk_results(HR_STORAGE_MAX_WALK_RESULTS + 1)
+        .connect()
+        .await
+        .map_err(|error| format!("hrStorage client connect failed: {}", error))?;
+    let type_rows = client
+        .walk(type_root)
+        .map_err(|error| format!("hrStorageType walk start failed: {}", error))?
+        .collect()
+        .await
+        .map_err(|error| format!("hrStorageType walk failed: {}", error))?;
+    validate_hr_storage_walk_size(type_rows.len())?;
+
+    let mut candidates = Vec::new();
+    let mut seen_candidates = HashSet::new();
+    for varbind in type_rows {
+        let Some(index) = discovery_oid_index(&varbind.oid.to_string(), HR_STORAGE_TYPE_ROOT)
+        else {
+            continue;
+        };
+        let Value::ObjectIdentifier(type_oid) = &varbind.value else {
+            continue;
+        };
+        let Some(kind) = hr_storage_kind_from_type_oid(&type_oid.to_string()) else {
+            continue;
+        };
+        if seen_candidates.insert((index, kind)) {
+            candidates.push(HrStorageCandidate { index, kind });
+        }
+    }
+    if candidates.len() > HR_STORAGE_MAX_CANDIDATES {
+        return Err("hrStorage candidate count reached safety limit".to_string());
+    }
+    if candidates.is_empty() {
+        return Ok(HrStorageMetrics::default());
+    }
+
+    let mut value_oids = Vec::with_capacity(candidates.len() * 3);
+    for candidate in &candidates {
+        for column in [4, 5, 6] {
+            let oid = format!("1.3.6.1.2.1.25.2.3.1.{}.{}", column, candidate.index)
+                .parse()
+                .map_err(|error| format!("invalid hrStorage value OID: {}", error))?;
+            value_oids.push(oid);
+        }
+    }
+    let value_rows = client
+        .get_many(&value_oids)
+        .await
+        .map_err(|error| format!("hrStorage value poll failed: {}", error))?;
+    let values: HashMap<String, u64> = value_rows
+        .into_iter()
+        .filter_map(|varbind| {
+            discovery_value_u64(&varbind.value)
+                .map(|value| (normalized_oid(&varbind.oid.to_string()).to_string(), value))
+        })
+        .collect();
+    let samples: Vec<HrStorageRawSample> = candidates
+        .into_iter()
+        .map(|candidate| HrStorageRawSample {
+            kind: candidate.kind,
+            allocation_unit_bytes: values
+                .get(&format!("1.3.6.1.2.1.25.2.3.1.4.{}", candidate.index))
+                .copied(),
+            total_units: values
+                .get(&format!("1.3.6.1.2.1.25.2.3.1.5.{}", candidate.index))
+                .copied(),
+            used_units: values
+                .get(&format!("1.3.6.1.2.1.25.2.3.1.6.{}", candidate.index))
+                .copied(),
+        })
+        .collect();
+
+    Ok(aggregate_hr_storage_samples(&samples))
 }
 
 fn interface_status_label(code: i32) -> String {
@@ -2447,8 +2677,6 @@ impl SnmpPollerEngine {
         let generic_oid_catalog_cache_key = format!("snmp:oid_catalog:{}:generic", target.id);
 
         let mut oid_rows: Vec<OidCatalogRow> = Vec::new();
-        let mut resolved_from_redis = false;
-
         if let Some(cache) = &cache_client {
             let schema_key = format!("telemetry:nas:{}:schema", target.id);
             if let Ok(Some(items)) = cache.get::<Vec<OidSchemaItem>>(&schema_key).await {
@@ -2466,7 +2694,6 @@ impl SnmpPollerEngine {
                         data_type: "integer".to_string(),
                     });
                 }
-                resolved_from_redis = true;
                 log::debug!(
                     "[snmp_poller] Resolved {} OID definitions from Redis DB 2 for NAS {}",
                     oid_rows.len(),
@@ -2475,9 +2702,9 @@ impl SnmpPollerEngine {
             }
         }
 
-        if !resolved_from_redis {
+        {
             if let Some(cached_rows) = get_oid_catalog_cache().get(&oid_catalog_cache_key) {
-                oid_rows = cached_rows;
+                oid_rows = merge_missing_canonical_oid_rows(oid_rows, cached_rows);
             } else if let Some(pool) = &db_pool {
                 // [2026-06-06] Codex
                 // CHANGE  : Rewrite OID catalog lookup to use UNION ALL and NOT EXISTS.
@@ -2508,7 +2735,7 @@ impl SnmpPollerEngine {
 
                 if let Ok(rows) = oids_query {
                     get_oid_catalog_cache().insert(oid_catalog_cache_key.clone(), rows.clone());
-                    oid_rows = rows;
+                    oid_rows = merge_missing_canonical_oid_rows(oid_rows, rows);
                 }
             }
         }
@@ -2572,13 +2799,14 @@ impl SnmpPollerEngine {
 
                     // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
                     // CHANGE  : Preserve every metric row that maps to the same cleaned OID.
-                    // REASON  : MikroTik exposes memory_total and storage_total on the same
-                    //           hrStorageSize OID; the previous HashMap insert overwrote one row.
+                    // REASON  : Duplicate catalog rows can target the same scalar OID; the
+                    //           previous HashMap insert overwrote one row.
                     // IMPACT  : Rust SNMP poller, NAS memory/storage telemetry contracts.
                     // REF     : NAS-DUPLICATE-OID-2026-07-06
                     for row in &oid_rows {
                         let extracted = extract_oids(&row.oid);
                         for clean in extracted {
+                            let clean = normalized_oid(&clean).to_string();
                             if !clean_oid_to_rows.contains_key(&clean) {
                                 clean_oids.push(clean.clone());
                             }
@@ -2636,15 +2864,8 @@ impl SnmpPollerEngine {
                                                 send_time.elapsed().as_secs_f64() * 1000.0;
                                             for (res_oid, res_val) in results {
                                                 let res_oid_clean = res_oid.trim_start_matches('.');
-                                                if let Some(rows) = batch
-                                                    .clean_oid_to_rows
-                                                    .iter()
-                                                    .find(|(k, _)| {
-                                                        let k_clean = k.trim_start_matches('.');
-                                                        res_oid_clean.contains(k_clean)
-                                                            || k_clean.contains(res_oid_clean)
-                                                    })
-                                                    .map(|(_, rows)| rows)
+                                                if let Some(rows) =
+                                                    rows_for_response_oid(&batch, res_oid_clean)
                                                 {
                                                     for row in rows {
                                                         if let Some(z_key) = &row.zabbix_key {
@@ -2944,16 +3165,96 @@ impl SnmpPollerEngine {
         // REF     : NAS-SNMP-CPU-TEMP-STABILITY-2026-07-07
         let cpu_dyn =
             normalize_cpu_percent(snmp_results.get("cpu_load").map(|&value| value as f64));
-        let mem_dyn = snmp_results
+        let catalog_mem_dyn = snmp_results
             .get("memory_used")
             .zip(snmp_results.get("memory_total"))
-            .filter(|(_, total)| **total > 0)
+            .filter(|(used, total)| **used >= 0 && **total > 0 && used <= total)
             .map(|(used, total)| (*used as f64 / *total as f64) * 100.0);
-        let storage_dyn = snmp_results
+        let catalog_storage_dyn = snmp_results
             .get("storage_used")
             .zip(snmp_results.get("storage_total"))
-            .filter(|(_, total)| **total > 0)
+            .filter(|(used, total)| **used >= 0 && **total > 0 && used <= total)
             .map(|(used, total)| (*used as f64 / *total as f64) * 100.0);
+
+        // [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Discover and aggregate typed HOST-RESOURCES-MIB rows at runtime.
+        // REASON  : Table indices and allocation units belong to the device, not a
+        //           vendor-wide static catalog. Runtime type evidence must win.
+        // IMPACT  : Memory/storage percent, storage bytes, and source/reason metadata.
+        // REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+        let hr_storage_deadline = request_timeout.saturating_mul(3);
+        let (hr_storage_metrics, hr_storage_failure) = match tokio::time::timeout(
+            hr_storage_deadline,
+            poll_hr_storage_metrics(&target, request_timeout),
+        )
+        .await
+        {
+            Ok(Ok(metrics)) => (Some(metrics), None),
+            Ok(Err(error)) => {
+                warn!(
+                    "[snmp_poller] HOST-RESOURCES storage discovery failed for {}: {}",
+                    target.ip, error
+                );
+                (None, Some("hr_storage_discovery_failed".to_string()))
+            },
+            Err(_) => {
+                warn!(
+                    "[snmp_poller] HOST-RESOURCES storage discovery timed out for {} after {:?}",
+                    target.ip, hr_storage_deadline
+                );
+                (None, Some("hr_storage_discovery_timeout".to_string()))
+            },
+        };
+        let discovered_memory_percent = hr_storage_metrics
+            .as_ref()
+            .and_then(HrStorageMetrics::memory_percent);
+        let discovered_storage_percent = hr_storage_metrics
+            .as_ref()
+            .and_then(HrStorageMetrics::storage_percent);
+        let mem_dyn = discovered_memory_percent.or(catalog_mem_dyn);
+        let storage_dyn = discovered_storage_percent.or(catalog_storage_dyn);
+        let memory_metric_source = if discovered_memory_percent.is_some() {
+            Some("host_resources_discovery")
+        } else if catalog_mem_dyn.is_some() {
+            Some("catalog")
+        } else {
+            None
+        };
+        let storage_metric_source = if discovered_storage_percent.is_some() {
+            Some("host_resources_discovery")
+        } else if catalog_storage_dyn.is_some() {
+            Some("catalog")
+        } else {
+            None
+        };
+        let memory_metric_reason = if mem_dyn.is_some() {
+            None
+        } else if let Some(metrics) = &hr_storage_metrics {
+            Some(
+                if metrics.memory_type_present {
+                    "hr_storage_memory_sample_invalid"
+                } else {
+                    "hr_storage_ram_absent"
+                }
+                .to_string(),
+            )
+        } else {
+            hr_storage_failure.clone()
+        };
+        let storage_metric_reason = if storage_dyn.is_some() {
+            None
+        } else if let Some(metrics) = &hr_storage_metrics {
+            Some(
+                if metrics.fixed_disk_type_present {
+                    "hr_storage_fixed_disk_sample_invalid"
+                } else {
+                    "hr_storage_fixed_disk_absent"
+                }
+                .to_string(),
+            )
+        } else {
+            hr_storage_failure
+        };
         let mut cpu_temp = snmp_results.get("temperature").map(|&v| v as i32);
         if let Some(t) = cpu_temp {
             if t > 200 {
@@ -3041,14 +3342,12 @@ impl SnmpPollerEngine {
             nas_ip: target.ip.to_string(),
             uptime_seconds: uptime_sec,
             cpu_temperature: cpu_temp,
-            storage_total_bytes: snmp_results.get("storage_total").map(|&v| v as u64),
-            storage_used_bytes: snmp_results.get("storage_used").map(|&v| {
-                if (v as f64) < 1_048_576.0 {
-                    v as u64 * 4096
-                } else {
-                    v as u64
-                }
-            }),
+            storage_total_bytes: hr_storage_metrics
+                .as_ref()
+                .and_then(|metrics| metrics.storage_total_bytes),
+            storage_used_bytes: hr_storage_metrics
+                .as_ref()
+                .and_then(|metrics| metrics.storage_used_bytes),
             link_status_up: snmp_active,
             last_polled_timestamp: sec,
         };
@@ -3077,8 +3376,14 @@ impl SnmpPollerEngine {
                 "snmp_poll_latency_ms": snmp_poll_latency_ms,
                 "cpu_percent": cpu_dyn,
                 "memory_percent": mem_dyn,
+                "memory_metric_source": memory_metric_source,
+                "memory_metric_reason": memory_metric_reason.clone(),
                 "storage_percent": storage_dyn,
                 "storage_size_bytes": new_metrics.storage_total_bytes,
+                "storage_metric_source": storage_metric_source,
+                "storage_metric_reason": storage_metric_reason.clone(),
+                "storage_semantics": "aggregate_fixed_disk",
+                "snmp_profile_version": "host-resources-v1",
                 "cpu_temperature": new_metrics.cpu_temperature,
                 "last_seen": if snmp_active { Some(poll_seen_at.clone()) } else { None },
                 "uptime_seconds": new_metrics.uptime_seconds,
@@ -3117,6 +3422,14 @@ impl SnmpPollerEngine {
                 "reason": reason_str,
                 "cpu_percent": cpu_dyn,
                 "memory_percent": mem_dyn,
+                "memory_metric_source": memory_metric_source,
+                "memory_metric_reason": memory_metric_reason,
+                "storage_percent": storage_dyn,
+                "storage_size_bytes": new_metrics.storage_total_bytes,
+                "storage_metric_source": storage_metric_source,
+                "storage_metric_reason": storage_metric_reason,
+                "storage_semantics": "aggregate_fixed_disk",
+                "snmp_profile_version": "host-resources-v1",
                 "cpu_temperature": cpu_temp,
                 "traffic_in_bps": total_rx,
                 "traffic_out_bps": total_tx,
@@ -3280,19 +3593,41 @@ impl SnmpTrapReceiverEngine {
     }
 }
 
-// [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Prioritize temperature classification before CPU keyword matching.
-// REASON  : Zabbix keys such as sensor.temp.cpu[...] contain both temp and cpu;
-//           CPU-first matching misclassified temperature as cpu_load.
-// IMPACT  : Rust SNMP poller metric normalization and NAS CPU/temperature telemetry.
-// REF     : NAS-TEMP-CPU-MAPPING-2026-07-06
+// [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Let HOST-RESOURCES type-bearing keys override stale display names.
+// REASON  : A key ending in hrStorageSize.Memory is RAM even if a stale Zabbix
+//           item name calls it storage_total.
+// IMPACT  : Rust SNMP profile normalization for Redis/Zabbix and vendor catalogs.
+// REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
 fn map_zabbix_metric_name(name: &str, key: &str) -> String {
     let name_lower = name.to_lowercase();
     let key_lower = key.to_lowercase();
-    if name_lower.contains("temp") || key_lower.contains("temp") {
+    let canonical_name = name_lower.replace([' ', '-'], "_");
+    if key_lower.contains("hrstoragesize.memory") {
+        "memory_total".to_string()
+    } else if key_lower.contains("hrstorageused.memory") {
+        "memory_used".to_string()
+    } else if matches!(
+        canonical_name.as_str(),
+        "cpu_load"
+            | "temperature"
+            | "memory_total"
+            | "memory_used"
+            | "storage_total"
+            | "storage_used"
+            | "uptime"
+    ) {
+        canonical_name
+    } else if name_lower.contains("temp") || key_lower.contains("temp") {
         "temperature".to_string()
     } else if name_lower.contains("cpu") || key_lower.contains("cpu") {
         "cpu_load".to_string()
+    } else if name_lower.contains("storage") || key_lower.contains("storage") {
+        if name_lower.contains("total") || key_lower.contains("total") {
+            "storage_total".to_string()
+        } else {
+            "storage_used".to_string()
+        }
     } else if name_lower.contains("memory") || key_lower.contains("memory") {
         if name_lower.contains("total") || key_lower.contains("total") {
             "memory_total".to_string()
@@ -3301,22 +3636,63 @@ fn map_zabbix_metric_name(name: &str, key: &str) -> String {
         }
     } else if name_lower.contains("uptime") || key_lower.contains("uptime") {
         "uptime".to_string()
-    } else if name_lower.contains("storage") || key_lower.contains("storage") {
-        if name_lower.contains("total") || key_lower.contains("total") {
-            "storage_total".to_string()
-        } else {
-            "storage_used".to_string()
-        }
     } else {
         name.to_string()
     }
+}
+
+// [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Merge fallback OID profiles by canonical metric instead of schema presence.
+// REASON  : A partial Redis/Zabbix schema suppressed supported vendor OIDs for
+//           CPU, temperature, and memory on otherwise healthy CCR2116 devices.
+// IMPACT  : Rust SNMP profile resolution; primary mappings retain precedence.
+// REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+fn merge_missing_canonical_oid_rows(
+    mut primary_rows: Vec<OidCatalogRow>,
+    fallback_rows: Vec<OidCatalogRow>,
+) -> Vec<OidCatalogRow> {
+    const CANONICAL_METRICS: [&str; 5] = [
+        "cpu_load",
+        "temperature",
+        "memory_total",
+        "memory_used",
+        "uptime",
+    ];
+
+    let mut resolved_metrics: HashSet<String> = primary_rows
+        .iter()
+        .map(|row| row.metric_name.to_lowercase())
+        .filter(|metric| CANONICAL_METRICS.contains(&metric.as_str()))
+        .collect();
+
+    for row in fallback_rows {
+        let metric = row.metric_name.to_lowercase();
+        if CANONICAL_METRICS.contains(&metric.as_str()) && resolved_metrics.insert(metric) {
+            primary_rows.push(row);
+        }
+    }
+
+    primary_rows
 }
 
 fn normalize_cpu_percent(value: Option<f64>) -> Option<f64> {
     value.filter(|sample| sample.is_finite() && (0.0..=100.0).contains(sample))
 }
 
+fn rows_for_response_oid<'a>(
+    batch: &'a ParsedOidBatch,
+    response_oid: &str,
+) -> Option<&'a Vec<OidCatalogRow>> {
+    batch.clean_oid_to_rows.get(normalized_oid(response_oid))
+}
+
 fn extract_oids(oid_field: &str) -> Vec<String> {
+    let oid_field = oid_field.trim();
+    let oid_field_lower = oid_field.to_ascii_lowercase();
+    if oid_field_lower.starts_with("walk[") || oid_field_lower.starts_with("walk(") {
+        return Vec::new();
+    }
+
     let mut oids = Vec::new();
     if let Some(start) = oid_field.find('[') {
         if let Some(end) = oid_field.rfind(']') {
@@ -3432,6 +3808,12 @@ mod tests {
         let field = "   ";
         let result = extract_oids(field);
         assert!(result.is_empty());
+    }
+
+    #[test]
+    fn test_extract_oids_does_not_flatten_walk_roots_into_gets() {
+        assert!(extract_oids("walk[1.3.6.1.2.1.25.2.3.1.2]").is_empty());
+        assert!(extract_oids("walk(1.3.6.1.2.1.25.2.3.1.2)").is_empty());
     }
 
     #[test]
@@ -3654,5 +4036,169 @@ mod tests {
             derive_telemetry_state(5, 0, 0, false, Some("snmp_parse_failure".to_string()));
         assert_eq!(state, "inactive");
         assert_eq!(reason, "snmp_parse_failure");
+    }
+
+    // [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Cover metric-level fallback and explicit storage classification.
+    // REASON  : A partial Redis/Zabbix schema currently suppresses vendor OIDs and
+    //           leaves supported CCR2116 CPU, temperature, and memory metrics null.
+    // IMPACT  : Rust SNMP OID profile resolution and metric normalization tests.
+    // REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+    fn oid_row(metric_name: &str, oid: &str, key: &str) -> OidCatalogRow {
+        OidCatalogRow {
+            oid: oid.to_string(),
+            zabbix_key: Some(key.to_string()),
+            metric_name: metric_name.to_string(),
+            data_type: "integer".to_string(),
+        }
+    }
+
+    #[test]
+    fn test_merge_missing_canonical_oid_rows_fills_partial_redis_schema() {
+        let redis_rows = vec![oid_row(
+            "uptime",
+            "get[1.3.6.1.2.1.1.3.0]",
+            "system.net.uptime[sysUpTime.0]",
+        )];
+        let vendor_rows = vec![
+            oid_row(
+                "cpu_load",
+                "get[1.3.6.1.2.1.25.3.3.1.2.1]",
+                "system.cpu.load[hrProcessorLoad.1]",
+            ),
+            oid_row(
+                "temperature",
+                "get[1.3.6.1.4.1.14988.1.1.3.11.0]",
+                "sensor.temp.cpu[cpuTemperature.0]",
+            ),
+            oid_row(
+                "memory_total",
+                "get[1.3.6.1.2.1.25.2.3.1.5.65536]",
+                "vm.memory.total[hrStorageSize.Memory]",
+            ),
+            oid_row(
+                "memory_used",
+                "get[1.3.6.1.2.1.25.2.3.1.6.65536]",
+                "vm.memory.used[hrStorageUsed.Memory]",
+            ),
+        ];
+
+        let merged = merge_missing_canonical_oid_rows(redis_rows, vendor_rows);
+        let metrics: std::collections::HashSet<_> =
+            merged.iter().map(|row| row.metric_name.as_str()).collect();
+
+        assert_eq!(merged.len(), 5);
+        assert!(metrics.contains("uptime"));
+        assert!(metrics.contains("cpu_load"));
+        assert!(metrics.contains("temperature"));
+        assert!(metrics.contains("memory_total"));
+        assert!(metrics.contains("memory_used"));
+    }
+
+    #[test]
+    fn test_merge_missing_canonical_oid_rows_preserves_primary_metric_mapping() {
+        let explicit_cpu_oid = "get[1.3.6.1.4.1.99999.1.0]";
+        let redis_rows = vec![oid_row("cpu_load", explicit_cpu_oid, "cniap.cpu.explicit")];
+        let vendor_rows = vec![oid_row(
+            "cpu_load",
+            "get[1.3.6.1.2.1.25.3.3.1.2.1]",
+            "system.cpu.load[hrProcessorLoad.1]",
+        )];
+
+        let merged = merge_missing_canonical_oid_rows(redis_rows, vendor_rows);
+
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].oid, explicit_cpu_oid);
+    }
+
+    #[test]
+    fn test_merge_missing_canonical_oid_rows_excludes_unverified_storage() {
+        let merged = merge_missing_canonical_oid_rows(
+            Vec::new(),
+            vec![
+                oid_row(
+                    "storage_total",
+                    "get[1.3.6.1.2.1.25.2.3.1.5.65536]",
+                    "vm.storage.total[hrStorageSize.Memory]",
+                ),
+                oid_row(
+                    "storage_used",
+                    "walk[1.3.6.1.2.1.25.2.3.1.6]",
+                    "sns.storage.walk",
+                ),
+            ],
+        );
+
+        assert!(merged.is_empty());
+    }
+
+    #[test]
+    fn test_map_zabbix_metric_name_uses_memory_type_over_stale_storage_name() {
+        assert_eq!(
+            map_zabbix_metric_name("storage_total", "vm.storage.total[hrStorageSize.Memory]",),
+            "memory_total",
+        );
+        assert_eq!(
+            map_zabbix_metric_name("Storage used", "vm.storage.used[hrStorageUsed.Memory]",),
+            "memory_used",
+        );
+    }
+
+    #[test]
+    fn test_rows_for_response_oid_requires_exact_match() {
+        let exact = oid_row(
+            "memory_total",
+            "get[1.3.6.1.2.1.25.2.3.1.5.65536]",
+            "vm.memory.total[hrStorageSize.Memory]",
+        );
+        let root = oid_row("storage_used", "1.3.6.1.2.1.25.2.3.1.5", "sns.storage.walk");
+        let mut clean_oid_to_rows = HashMap::new();
+        clean_oid_to_rows.insert("1.3.6.1.2.1.25.2.3.1.5.65536".to_string(), vec![exact]);
+        clean_oid_to_rows.insert("1.3.6.1.2.1.25.2.3.1.5".to_string(), vec![root]);
+        let batch = ParsedOidBatch {
+            clean_oids: Vec::new(),
+            clean_oid_to_rows,
+        };
+
+        let rows = rows_for_response_oid(&batch, ".1.3.6.1.2.1.25.2.3.1.5.65536")
+            .expect("exact scalar response should resolve");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].metric_name, "memory_total");
+        assert!(rows_for_response_oid(&batch, ".1.3.6.1.2.1.25.2.3.1.5.999").is_none());
+    }
+
+    #[test]
+    fn test_hr_storage_walk_accepts_exact_limit_and_rejects_overflow_probe() {
+        assert!(validate_hr_storage_walk_size(HR_STORAGE_MAX_WALK_RESULTS).is_ok());
+        assert!(validate_hr_storage_walk_size(HR_STORAGE_MAX_WALK_RESULTS + 1).is_err());
+    }
+
+    #[test]
+    fn test_aggregate_hr_storage_metrics_uses_allocation_units_and_fixed_disk_sum() {
+        let metrics = aggregate_hr_storage_samples(&[
+            HrStorageRawSample {
+                kind: HrStorageKind::Memory,
+                allocation_unit_bytes: Some(1024),
+                total_units: Some(16_777_216),
+                used_units: Some(838_860),
+            },
+            HrStorageRawSample {
+                kind: HrStorageKind::FixedDisk,
+                allocation_unit_bytes: Some(1024),
+                total_units: Some(131_072),
+                used_units: Some(26_214),
+            },
+            HrStorageRawSample {
+                kind: HrStorageKind::FixedDisk,
+                allocation_unit_bytes: Some(4096),
+                total_units: Some(1_000),
+                used_units: Some(250),
+            },
+        ]);
+
+        assert_eq!(metrics.memory_total_bytes, Some(17_179_869_184));
+        assert_eq!(metrics.memory_used_bytes, Some(858_992_640));
+        assert_eq!(metrics.storage_total_bytes, Some(138_313_728));
+        assert_eq!(metrics.storage_used_bytes, Some(27_867_136));
     }
 }

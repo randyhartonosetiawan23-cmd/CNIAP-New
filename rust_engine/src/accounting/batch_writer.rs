@@ -1,14 +1,29 @@
 use sqlx::{PgPool, Postgres, QueryBuilder, Row};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::time::{self, Duration};
-use tracing::{error, info, warn};
+use tracing::{debug, error, info, warn};
 
 use super::receiver::{AccountingState, BufferedAccounting};
 use crate::queue::QueueClient;
 
 // ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Classify zero-row Interim updates before retrying them.
+// REASON      : Closed or regressed radacct rows are terminal business outcomes,
+//               not transient database failures; retrying them emitted recurring
+//               drop errors for stale NAS packets.
+// RISK        : Accounting write classification affects durable billing updates.
+// MITIGATION  : Revert this file to restore the prior bounded-retry behavior.
+// TESTING     : Unit classification tests, Rust accounting tests, and live log soak.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-ACCOUNTING-ZERO-ROWS-2026-08-27
+// ============================================================
+
 // CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
 // ============================================================
 // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -39,6 +54,33 @@ pub const MAX_WRITE_ATTEMPTS: u32 = 3;
 pub const ACCOUNTING_EVENT_EXCHANGE: &str = "go.radius.accounting";
 /// Routing key for interim lifecycle events emitted post-commit.
 pub const ACCOUNTING_EVENT_ROUTING_KEY: &str = "accounting.interim";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ZeroRowDisposition {
+    Retry,
+    Ignore(&'static str),
+}
+
+fn classify_zero_row(
+    row_exists: bool,
+    is_closed: bool,
+    current_session_time: Option<i64>,
+    incoming_session_time: u64,
+) -> ZeroRowDisposition {
+    if !row_exists {
+        return ZeroRowDisposition::Retry;
+    }
+    if is_closed {
+        return ZeroRowDisposition::Ignore("closed_session");
+    }
+
+    let incoming_session_time = i64::try_from(incoming_session_time).unwrap_or(i64::MAX);
+    if current_session_time.is_some_and(|current| current > incoming_session_time) {
+        ZeroRowDisposition::Ignore("regressed_session_time")
+    } else {
+        ZeroRowDisposition::Retry
+    }
+}
 
 /// Background task that periodically flushes aggregated accounting data to PostgreSQL.
 pub async fn start_batch_writer(
@@ -219,6 +261,35 @@ async fn flush_records(
                 let acquire_elapsed = acquire_started.elapsed();
                 let execute_started = Instant::now();
                 let result = query.build().persistent(false).fetch_all(&mut *conn).await;
+                let result = match result {
+                    Ok(rows) => {
+                        let matched: HashSet<String> = rows
+                            .iter()
+                            .filter_map(|row| row.try_get::<String, _>(0).ok())
+                            .collect();
+                        let zero_row_dispositions = if chunk
+                            .iter()
+                            .any(|record| !matched.contains(&correlation_value(&record.request)))
+                        {
+                            match classify_zero_rows(&mut conn, &chunk, &matched, match_column)
+                                .await
+                            {
+                                Ok(dispositions) => dispositions,
+                                Err(error) => {
+                                    warn!(
+                                        "[Accounting] Failed to classify zero-row interims; requeueing unmatched records: {}",
+                                        error
+                                    );
+                                    HashMap::new()
+                                },
+                            }
+                        } else {
+                            HashMap::new()
+                        };
+                        Ok((rows, zero_row_dispositions))
+                    },
+                    Err(error) => Err(error),
+                };
                 let execute_elapsed = execute_started.elapsed();
                 let elapsed = started.elapsed();
                 if elapsed.as_secs_f64() > 2.0 {
@@ -227,7 +298,10 @@ async fn flush_records(
                         "[db_latency] writer=accounting bucket={} chunk_size={} rows_affected={} total_ms={} acquire_ms={} execute_ms={} pool_size={} pool_idle={}",
                         label,
                         chunk.len(),
-                        result.as_ref().map(|rows| rows.len()).unwrap_or(0),
+                        result
+                            .as_ref()
+                            .map(|(rows, _)| rows.len())
+                            .unwrap_or(0),
                         elapsed.as_millis(),
                         acquire_elapsed.as_millis(),
                         execute_elapsed.as_millis(),
@@ -254,7 +328,7 @@ async fn flush_records(
         };
 
         match result {
-            Ok(rows) => {
+            Ok((rows, zero_row_dispositions)) => {
                 let matched: HashSet<String> = rows
                     .iter()
                     .filter_map(|row| row.try_get::<String, _>(0).ok())
@@ -264,6 +338,13 @@ async fn flush_records(
                     let key = correlation_value(&record.request);
                     if matched.contains(&key) {
                         flushed.push(record);
+                    } else if let Some(ZeroRowDisposition::Ignore(cause)) =
+                        zero_row_dispositions.get(&key)
+                    {
+                        debug!(
+                            "[Accounting] Ignoring non-writable interim (cause: {}, key: {})",
+                            cause, key
+                        );
                     } else {
                         requeue_or_drop(state, record, &key, "zero_rows");
                     }
@@ -283,6 +364,77 @@ async fn flush_records(
     }
 
     flushed
+}
+
+/// Inspect only unmatched correlations so closed/regressed sessions are not retried.
+async fn classify_zero_rows(
+    conn: &mut sqlx::pool::PoolConnection<Postgres>,
+    records: &[BufferedAccounting],
+    matched: &HashSet<String>,
+    match_column: &str,
+) -> Result<HashMap<String, ZeroRowDisposition>, sqlx::Error> {
+    let unmatched: Vec<&BufferedAccounting> = records
+        .iter()
+        .filter(|record| !matched.contains(&correlation_value(&record.request)))
+        .collect();
+    if unmatched.is_empty() {
+        return Ok(HashMap::new());
+    }
+
+    let mut query = QueryBuilder::<Postgres>::new(
+        "SELECT c.correlation_key, c.session_time, \
+         r.radacctid IS NOT NULL AS row_exists, \
+         r.acctstoptime IS NOT NULL AS is_closed, \
+         r.acctsessiontime AS current_session_time \
+         FROM (VALUES ",
+    );
+    let mut first = true;
+    for record in unmatched {
+        if !first {
+            query.push(", ");
+        }
+        first = false;
+        query.push("(");
+        query.push_bind(correlation_value(&record.request));
+        query.push(", ");
+        query.push_bind(normalized_nas_ip(&record.request.nas_ip));
+        query.push(", ");
+        query.push_bind(i64::try_from(record.request.session_time).unwrap_or(i64::MAX));
+        query.push(")");
+    }
+    query.push(format!(
+        ") AS c(correlation_key, nas_ip, session_time) \
+         LEFT JOIN radacct AS r \
+         ON r.{match_column} = c.correlation_key::text \
+         AND (c.nas_ip IS NULL OR r.nasipaddress::text = c.nas_ip)",
+    ));
+
+    let rows = query
+        .build()
+        .persistent(false)
+        .fetch_all(&mut **conn)
+        .await?;
+    let mut dispositions = HashMap::with_capacity(rows.len());
+    for row in rows {
+        let key = row.try_get::<String, _>(0)?;
+        let disposition = classify_zero_row(
+            row.try_get::<bool, _>(2)?,
+            row.try_get::<bool, _>(3)?,
+            row.try_get::<Option<i64>, _>(4)?,
+            u64::try_from(row.try_get::<i64, _>(1)?).unwrap_or_default(),
+        );
+        dispositions
+            .entry(key)
+            .and_modify(|existing: &mut ZeroRowDisposition| {
+                if matches!(existing, ZeroRowDisposition::Ignore(_))
+                    && matches!(disposition, ZeroRowDisposition::Retry)
+                {
+                    *existing = ZeroRowDisposition::Retry;
+                }
+            })
+            .or_insert(disposition);
+    }
+    Ok(dispositions)
 }
 
 /// Requeue a record for a later flush cycle, or drop it once the retry budget is spent.
@@ -305,13 +457,17 @@ fn requeue_or_drop(
     state.upsert_newest_wins(record.request, attempts);
 }
 
-/// Legacy V0 payloads carry an empty NAS marker; normalize to NULL for the scope guard.
+/// Normalize RADIUS NAS addresses to PostgreSQL's canonical inet text representation.
 fn normalized_nas_ip(nas_ip: &str) -> Option<String> {
     let trimmed = nas_ip.trim();
     if trimmed.is_empty() {
         None
     } else {
-        Some(trimmed.to_string())
+        match trimmed.parse::<IpAddr>() {
+            Ok(IpAddr::V4(address)) => Some(format!("{address}/32")),
+            Ok(IpAddr::V6(address)) => Some(format!("{address}/128")),
+            Err(_) => Some(trimmed.to_string()),
+        }
     }
 }
 
@@ -395,6 +551,7 @@ mod tests {
     use super::event_id;
     use super::normalized_nas_ip;
     use super::partition_records;
+    use super::{ZeroRowDisposition, classify_zero_row};
     use crate::accounting::receiver::{BufferedAccounting, RadiusAccountingRequest};
 
     fn request(status: &str, unique_id: Option<&str>) -> RadiusAccountingRequest {
@@ -455,7 +612,15 @@ mod tests {
         assert_eq!(normalized_nas_ip("   "), None);
         assert_eq!(
             normalized_nas_ip(" 10.0.0.1 "),
-            Some("10.0.0.1".to_string())
+            Some("10.0.0.1/32".to_string())
+        );
+        assert_eq!(
+            normalized_nas_ip("2001:db8::1"),
+            Some("2001:db8::1/128".to_string())
+        );
+        assert_eq!(
+            normalized_nas_ip("10.0.0.1/32"),
+            Some("10.0.0.1/32".to_string())
         );
     }
 
@@ -467,5 +632,29 @@ mod tests {
         assert_ne!(base, event_id("other", 10, 100, 200));
         assert!(base.starts_with("acct-"));
         assert_eq!(base.len(), "acct-".len() + 16);
+    }
+
+    #[test]
+    fn classifies_closed_and_regressed_zero_rows_as_terminal() {
+        assert_eq!(
+            classify_zero_row(true, true, Some(100), 100),
+            ZeroRowDisposition::Ignore("closed_session"),
+        );
+        assert_eq!(
+            classify_zero_row(true, false, Some(101), 100),
+            ZeroRowDisposition::Ignore("regressed_session_time"),
+        );
+    }
+
+    #[test]
+    fn retries_zero_rows_when_the_session_row_is_not_visible_yet() {
+        assert_eq!(
+            classify_zero_row(false, false, None, 100),
+            ZeroRowDisposition::Retry,
+        );
+        assert_eq!(
+            classify_zero_row(true, false, Some(100), 100),
+            ZeroRowDisposition::Retry,
+        );
     }
 }

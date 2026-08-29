@@ -10,8 +10,11 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from structlog import get_logger
 
 from app.domains.radius.models import NasType, SnmpVersion
+
+logger = get_logger("schema.nas")
 
 if TYPE_CHECKING:
     pass
@@ -507,7 +510,10 @@ class NasUpdate(BaseModel):
     )
 
     @field_validator(
-        "secret", "snmp_auth_password", "snmp_priv_password", mode="before"
+        "secret",
+        "snmp_auth_password",
+        "snmp_priv_password",
+        mode="before",
     )
     @classmethod
     def coerce_secret_before(cls, v: Any) -> SecretStr | None:
@@ -672,15 +678,34 @@ class NasRealtimeTelemetryEvent(BaseModel):
     nas_id: int
     status: str | None = None
     is_online: bool | None = None
+    is_snmp_active: bool | None = None
     nas_ip: str | None = None
     nas_name: str | None = None
     traffic_in_bps: int | None = None
     traffic_out_bps: int | None = None
     cpu_percent: float | None = None
+    cpu_temperature: float | None = None
     memory_percent: float | None = None
+    # [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Type the dynamic resource metrics already emitted by Rust.
+    # REASON  : Extra-field tolerance preserved values at runtime, but left the
+    #           NATS/WebSocket contract undocumented and unchecked end to end.
+    # IMPACT  : Rust-to-backend-to-frontend realtime telemetry contract.
+    # REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+    memory_metric_source: str | None = None
+    memory_metric_reason: str | None = None
+    storage_percent: float | None = Field(default=None, ge=0.0, le=100.0)
+    storage_size_bytes: int | None = Field(default=None, ge=0)
+    storage_metric_source: str | None = None
+    storage_metric_reason: str | None = None
+    storage_semantics: str | None = None
+    snmp_profile_version: str | None = None
     active_sessions: int | None = None
     latency_ms: float | None = None
     uptime_seconds: int | None = None
+    telemetry_state: str | None = None
+    reason: str | None = None
+    last_seen: datetime | None = None
     interfaces: list[NasRealtimeInterfaceMetric] | None = None
     telemetry_channels: NasTelemetryChannels | None = None
     source: str
@@ -735,10 +760,18 @@ class NasRead(NasBase):
                 sec = sec.get_secret_value()
             data_dict = getattr(data, "__dict__", {})
             if "has_secret" not in data_dict:
+                # [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+                # CHANGE  : Log ORM metadata assignment failures instead of silently discarding them.
+                # REASON  : A failed has_secret projection must be observable without logging secret values.
+                # IMPACT  : NAS response-schema diagnostics; secret masking behavior is unchanged.
+                # REF     : CNIAP-0155
                 try:
-                    setattr(data, "has_secret", bool(sec and str(sec).strip()))
-                except Exception:
-                    pass
+                    data.has_secret = bool(sec and str(sec).strip())
+                except Exception as exc:
+                    logger.debug(
+                        "nas.schema.has_secret_assignment_failed",
+                        error=str(exc),
+                    )
         return data
 
     # [TELEMETRY] Real-time operational data (cached from DeviceStatus)
@@ -749,7 +782,8 @@ class NasRead(NasBase):
     # REF     : none
     is_online: bool = Field(default=False, description="Current operational status.")
     is_snmp_active: bool = Field(
-        default=False, description="Whether SNMP polling is actively responding."
+        default=False,
+        description="Whether SNMP polling is actively responding.",
     )
     is_radius_active: bool = Field(
         default=False,
@@ -793,6 +827,18 @@ class NasRead(NasBase):
         default=None,
         description="Total storage size in bytes.",
     )
+    # [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Expose additive memory/storage source and reason metadata.
+    # REASON  : Operators must distinguish runtime discovery from catalog fallback
+    #           and verified absence from transport failure without guessed values.
+    # IMPACT  : NasRead API contract; existing consumers remain compatible.
+    # REF     : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+    memory_metric_source: str | None = None
+    memory_metric_reason: str | None = None
+    storage_metric_source: str | None = None
+    storage_metric_reason: str | None = None
+    storage_semantics: str | None = None
+    snmp_profile_version: str | None = None
     uptime_seconds: int | None = Field(
         default=None,
         description="Device uptime in seconds.",

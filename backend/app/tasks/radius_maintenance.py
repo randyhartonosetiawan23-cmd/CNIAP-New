@@ -111,6 +111,7 @@ async def cleanup_expired_guests_task() -> dict[str, int]:
 
     try:
         from app.domains.hotspot.router import _load_portal_config
+
         portal_config = await _load_portal_config()
     except Exception as ce:
         logger.warning("radius.guest_cleanup.load_config_failed", error=str(ce))
@@ -132,7 +133,9 @@ async def cleanup_expired_guests_task() -> dict[str, int]:
 
     async with get_async_session() as session:
         # Active sessions check (usernames currently online)
-        active_users_stmt = select(RadAcct.username).where(RadAcct.acctstoptime.is_(None))
+        active_users_stmt = select(RadAcct.username).where(
+            RadAcct.acctstoptime.is_(None),
+        )
         active_users = (await session.execute(active_users_stmt)).scalars().all()
         active_users_set = set(active_users)
 
@@ -178,7 +181,10 @@ async def cleanup_expired_guests_task() -> dict[str, int]:
                 await radius_service.delete_user(session, username)
                 stats["deleted_guests"] += 1
             except Exception:
-                logger.exception("radius.guest_cleanup.delete_failed", username=username)
+                logger.exception(
+                    "radius.guest_cleanup.delete_failed",
+                    username=username,
+                )
 
         await session.commit()
 
@@ -209,15 +215,14 @@ async def reconcile_nas_session_counts_task() -> dict[str, int]:
 
     Delegates to NasService.reconcile_nas_session_counts() which aggregates
     open radacct rows per NAS IP and writes the canonical count to the Redis
-    radius channel (cniap:nas:{{id}}:radius) using the session_count_observed_at
+    radius channel (cniap:nas:<id>:radius) using the session_count_observed_at
     field. This keeps session counts accurate even when radius accounting events
     are missed or delayed.
     """
     logger.info("nas.reconcile_sessions.task.start")
     # Lazy import to avoid circular dependency at module level
-    from app.domains.radius.services.nas_service import NasService
-
     from app.domains.radius.models.radius_models import Nas
+    from app.domains.radius.services.nas_service import NasService
 
     service = NasService(Nas)
     async with get_async_session() as session:

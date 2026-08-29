@@ -2,9 +2,26 @@
 //!
 //! Fetch historical aggregated flows for analysis and prediction.
 
-use chrono::Utc;
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Decode nullable flow columns without panicking on SQLx type drift.
+// REASON      : Runtime TimescaleDB metadata permits nullable flow fields while
+//               the reader previously used panic-on-error row extraction.
+// RISK        : Flow API output changes from a process panic to explicit nulls
+//               for nullable telemetry values.
+// MITIGATION  : Cast database numerics to stable SQL types, use fallible row
+//               extraction, preserve nulls, and retain the existing field names.
+// TESTING     : Required: targeted Rust reader tests, cargo test, clippy, fmt.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-FLOW-READER-STABILITY-2026-08-29
+// ============================================================
+
+use chrono::{DateTime, Utc};
 use dashmap::DashMap;
 use sqlx::{Pool, Postgres, Row};
+use std::net::IpAddr;
 use std::sync::OnceLock;
 use tracing::{info, warn};
 
@@ -25,10 +42,62 @@ fn flow_hourly_agg_exists_cache() -> &'static DashMap<String, bool> {
     FLOW_HOURLY_AGG_EXISTS.get_or_init(DashMap::new)
 }
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Distinguish a Timescale continuous aggregate from a legacy
+//               ordinary materialized view with the same relation name.
+// REASON      : The DEV database contains a stale ordinary flow_stats_hourly
+//               view, and relation existence alone incorrectly selected it for
+//               current prediction history.
+// RISK        : A metadata lookup failure deliberately falls back to the raw
+//               5-minute hypertable, increasing read cost but preserving data.
+// MITIGATION  : Cache the explicit availability verdict and use the existing
+//               raw query whenever the Timescale metadata cannot confirm a CAGG.
+// TESTING     : Reader cache regression, live Timescale metadata inspection,
+//               cargo fmt, cargo test, and clippy.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-FLOW-HOURLY-AGGREGATE-2026-08-29
+// ============================================================
+fn cached_flow_hourly_aggregate() -> Option<bool> {
+    flow_hourly_agg_exists_cache()
+        .get("flow_stats_hourly")
+        .map(|available| *available)
+        .filter(|available| *available)
+}
+
 fn is_undefined_table(err: &sqlx::Error) -> bool {
     match err {
         sqlx::Error::Database(db_err) => db_err.code().is_some_and(|code| code == "42P01"),
         _ => false,
+    }
+}
+
+#[derive(Debug)]
+struct RecentFlow {
+    time: DateTime<Utc>,
+    src_ip: IpAddr,
+    dst_ip: IpAddr,
+    src_port: Option<i32>,
+    dst_port: Option<i32>,
+    protocol: Option<i16>,
+    packets: Option<i64>,
+    bytes: Option<i64>,
+}
+
+impl RecentFlow {
+    fn into_json(self) -> serde_json::Value {
+        serde_json::json!({
+            "time": self.time,
+            "src_ip": self.src_ip.to_string(),
+            "dst_ip": self.dst_ip.to_string(),
+            "src_port": self.src_port,
+            "dst_port": self.dst_port,
+            "protocol": self.protocol.map(i32::from),
+            "packets": self.packets,
+            "bytes": self.bytes,
+        })
     }
 }
 
@@ -96,21 +165,40 @@ impl FlowReader {
     }
 
     async fn flow_hourly_aggregate_available(&self) -> Result<bool, sqlx::Error> {
-        if flow_hourly_agg_exists_cache().contains_key("flow_stats_hourly") {
-            return Ok(true);
+        if let Some(available) = cached_flow_hourly_aggregate() {
+            return Ok(available);
         }
 
-        let regclass: Option<String> = sqlx::query_scalar("SELECT to_regclass($1)::text")
-            .bind("public.flow_stats_hourly")
-            .fetch_one(&self.pool)
-            .await?;
+        let available = match sqlx::query_scalar::<_, bool>(
+            r#"
+            SELECT EXISTS (
+                SELECT 1
+                FROM timescaledb_information.continuous_aggregates
+                WHERE view_schema = $1 AND view_name = $2
+            )
+            "#,
+        )
+        .bind("public")
+        .bind("flow_stats_hourly")
+        .fetch_one(&self.pool)
+        .await
+        {
+            Ok(available) => available,
+            Err(error) => {
+                warn!(
+                    "flow_stats_hourly metadata lookup failed; using raw flow_stats_5min: {}",
+                    error
+                );
+                false
+            },
+        };
 
-        if regclass.is_some() {
+        if available {
             flow_hourly_agg_exists_cache().insert("flow_stats_hourly".to_string(), true);
-            return Ok(true);
+        } else {
+            flow_hourly_agg_exists_cache().remove("flow_stats_hourly");
         }
-
-        Ok(false)
+        Ok(available)
     }
 
     /// Reuse an existing pool when the caller already owns the canonical DB handle.
@@ -284,8 +372,12 @@ impl FlowReader {
 
         let query = r#"
             SELECT 
-                time, src_ip, dst_ip, src_port, dst_port,
-                protocol, packets, bytes
+                time, src_ip, dst_ip,
+                src_port::integer AS src_port,
+                dst_port::integer AS dst_port,
+                protocol::smallint AS protocol,
+                packets::bigint AS packets,
+                bytes::bigint AS bytes
             FROM flow_stats_1min
             ORDER BY time DESC
             LIMIT $1
@@ -303,27 +395,81 @@ impl FlowReader {
 
         let mut flows = Vec::new();
         for row in rows {
-            let time: chrono::DateTime<Utc> = row.get("time");
-            let src_ip: std::net::IpAddr = row.get("src_ip");
-            let dst_ip: std::net::IpAddr = row.get("dst_ip");
-            let src_port: i32 = row.get("src_port");
-            let dst_port: i32 = row.get("dst_port");
-            let protocol: i32 = row.get("protocol");
-            let packets: i64 = row.get("packets");
-            let bytes: i64 = row.get("bytes");
+            let flow = RecentFlow {
+                time: row.try_get("time")?,
+                src_ip: row.try_get("src_ip")?,
+                dst_ip: row.try_get("dst_ip")?,
+                src_port: row.try_get("src_port")?,
+                dst_port: row.try_get("dst_port")?,
+                protocol: row.try_get("protocol")?,
+                packets: row.try_get("packets")?,
+                bytes: row.try_get("bytes")?,
+            };
 
-            flows.push(serde_json::json!({
-                "time": time,
-                "src_ip": src_ip.to_string(),
-                "dst_ip": dst_ip.to_string(),
-                "src_port": src_port,
-                "dst_port": dst_port,
-                "protocol": protocol,
-                "packets": packets,
-                "bytes": bytes,
-            }));
+            flows.push(flow.into_json());
         }
 
         Ok(flows)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+    use serde_json::Value;
+    use std::net::{IpAddr, Ipv4Addr};
+
+    #[test]
+    fn recent_flow_json_preserves_nullable_columns_and_protocol_value() {
+        let flow = RecentFlow {
+            time: Utc.with_ymd_and_hms(2026, 8, 29, 0, 0, 0).unwrap(),
+            src_ip: IpAddr::V4(Ipv4Addr::new(192, 0, 2, 10)),
+            dst_ip: IpAddr::V4(Ipv4Addr::new(198, 51, 100, 20)),
+            src_port: Some(443),
+            dst_port: None,
+            protocol: Some(6_i16),
+            packets: None,
+            bytes: Some(1024),
+        };
+
+        let encoded = flow.into_json();
+
+        assert_eq!(encoded["src_port"], 443);
+        assert_eq!(encoded["protocol"], 6);
+        assert_eq!(encoded["bytes"], 1024);
+        assert_eq!(encoded["dst_port"], Value::Null);
+        assert_eq!(encoded["packets"], Value::Null);
+    }
+
+    // ============================================================
+    // CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE      : Verify the hourly aggregate availability cache does not pin
+    //               a negative metadata result.
+    // REASON      : A legacy ordinary materialized view named flow_stats_hourly
+    //               was being treated as a live continuous aggregate, causing
+    //               stale prediction history to bypass the raw-flow fallback.
+    // RISK        : Caching a negative result permanently would keep a repaired
+    //               database on the slower raw path until the process restarts.
+    // MITIGATION  : Cache only confirmed positive metadata; unavailable or
+    //               transient states are rechecked on the next read.
+    // TESTING     : This regression test must fail before the cache helper exists;
+    //               cargo fmt, cargo test, and clippy remain required.
+    // APPROVAL    : Pending repository review.
+    // REF         : CNIAP-FLOW-HOURLY-AGGREGATE-2026-08-29
+    // ============================================================
+    #[test]
+    fn hourly_aggregate_cache_does_not_pin_unavailable_state() {
+        let cache = flow_hourly_agg_exists_cache();
+        cache.insert("flow_stats_hourly".to_string(), false);
+
+        assert_eq!(cached_flow_hourly_aggregate(), None);
+
+        cache.insert("flow_stats_hourly".to_string(), true);
+        assert_eq!(cached_flow_hourly_aggregate(), Some(true));
+
+        cache.remove("flow_stats_hourly");
     }
 }

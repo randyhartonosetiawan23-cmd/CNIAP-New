@@ -9,7 +9,6 @@ Or standalone: docker exec cniap-v2-core-backend-v2 python3 /tmp/test_freshness_
 """
 
 import sys
-import json
 from datetime import UTC, datetime, timedelta
 
 sys.path.insert(0, "/app")
@@ -29,7 +28,7 @@ def assert_equal(actual, expected, msg=""):
     else:
         _fail_count += 1
         _errors.append(
-            f"ASSERT_EQUAL FAILED: {msg} | expected={expected!r}, got={actual!r}"
+            f"ASSERT_EQUAL FAILED: {msg} | expected={expected!r}, got={actual!r}",
         )
 
 
@@ -71,7 +70,9 @@ def test_freshness_policy_creation():
     assert_in("flow", channels, "flow channel registered")
     assert_in("radius", channels, "radius channel registered")
     assert_in(
-        "timescaledb_fallback", channels, "timescaledb_fallback channel registered"
+        "timescaledb_fallback",
+        channels,
+        "timescaledb_fallback channel registered",
     )
 
 
@@ -82,16 +83,24 @@ def test_freshness_policy_thresholds():
     policy = create_default_policy()
 
     assert_equal(
-        policy.get_threshold("snmp").stale_after_seconds, 300, "SNMP threshold"
+        policy.get_threshold("snmp").stale_after_seconds,
+        450,
+        "SNMP threshold",
     )
     assert_equal(
-        policy.get_threshold("icmp").stale_after_seconds, 360, "ICMP threshold"
+        policy.get_threshold("icmp").stale_after_seconds,
+        360,
+        "ICMP threshold",
     )
     assert_equal(
-        policy.get_threshold("flow").stale_after_seconds, 300, "Flow threshold"
+        policy.get_threshold("flow").stale_after_seconds,
+        300,
+        "Flow threshold",
     )
     assert_equal(
-        policy.get_threshold("radius").stale_after_seconds, 600, "RADIUS threshold"
+        policy.get_threshold("radius").stale_after_seconds,
+        600,
+        "RADIUS threshold",
     )
     assert_equal(
         policy.get_threshold("timescaledb_fallback").stale_after_seconds,
@@ -108,7 +117,9 @@ def test_freshness_policy_custom_thresholds():
     assert_equal(policy.get_threshold("icmp").stale_after_seconds, 120, "custom ICMP")
     assert_equal(policy.get_threshold("flow").stale_after_seconds, 60, "custom flow")
     assert_equal(
-        policy.get_threshold("snmp").stale_after_seconds, 300, "SNMP unchanged"
+        policy.get_threshold("snmp").stale_after_seconds,
+        450,
+        "SNMP unchanged",
     )
 
 
@@ -118,7 +129,7 @@ def test_is_fresh_recent_sample():
 
     policy = create_default_policy()
     now = datetime(2026, 7, 16, 15, 0, 0, tzinfo=UTC)
-    # 2 minutes ago — within 300s SNMP threshold
+    # 2 minutes ago — within 450s SNMP threshold
     recent = now - timedelta(minutes=2)
 
     assert_true(
@@ -133,13 +144,73 @@ def test_is_stale_old_sample():
 
     policy = create_default_policy()
     now = datetime(2026, 7, 16, 15, 0, 0, tzinfo=UTC)
-    # 10 minutes ago — beyond 300s SNMP threshold
+    # 10 minutes ago — beyond 450s SNMP threshold
     old = now - timedelta(minutes=10)
 
     assert_false(
         policy.is_fresh(old, "snmp", now=now),
         "10min old sample should NOT be fresh for SNMP",
     )
+
+
+# [2026-08-25] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Regression coverage for the SNMP scheduling-grace window.
+# REASON  : The Rust hardware poller emits every 300s, but observed inter-sample
+#           gaps reached 321s (cycle jitter + HOST-RESOURCES discovery). A 300s
+#           freshness threshold equals the producer interval with zero grace, so
+#           healthy devices flapped snmp=stale in the tail of every cycle.
+#           Native assert statements are used deliberately: the legacy counter
+#           helpers below never raise, so pytest cannot enforce them.
+# IMPACT  : telemetry_channels.snmp stability on NAS table/detail and KPI states.
+# REF     : NAS-SNMP-FRESHNESS-GRACE-2026-08-25
+def test_snmp_window_covers_poll_cycle_jitter():
+    """A 330s-old SNMP sample must stay fresh; only true producer death goes stale."""
+    from app.domains.radius.services.nas_freshness_policy import create_default_policy
+
+    policy = create_default_policy()
+    now = datetime(2026, 7, 16, 15, 0, 0, tzinfo=UTC)
+    jittered = now - timedelta(seconds=330)
+
+    assert policy.is_fresh(jittered, "snmp", now=now), (
+        "330s-old SNMP sample must remain fresh under scheduling grace"
+    )
+    state, reason = policy.derive_state(jittered, "snmp", now=now)
+    assert state == "fresh", f"330s-old SNMP derive_state must be fresh, got {state}"
+    assert reason is None, "fresh state carries no reason"
+
+
+def test_snmp_window_grace_boundary():
+    """Samples within interval+grace are fresh; beyond it they go stale."""
+    from app.domains.radius.services.nas_freshness_policy import (
+        _SNMP_STALE_AFTER_SECONDS,
+        create_default_policy,
+    )
+
+    policy = create_default_policy()
+    now = datetime(2026, 7, 16, 15, 0, 0, tzinfo=UTC)
+    inside = now - timedelta(seconds=_SNMP_STALE_AFTER_SECONDS)
+    outside = now - timedelta(seconds=_SNMP_STALE_AFTER_SECONDS + 1)
+
+    assert policy.is_fresh(inside, "snmp", now=now), "threshold edge is fresh"
+    state, _ = policy.derive_state(outside, "snmp", now=now)
+    assert state == "stale", f"beyond grace window must be stale, got {state}"
+
+
+def test_nas_service_snmp_window_matches_policy():
+    """nas_service must derive its SNMP window from the freshness policy."""
+    from app.domains.radius.services.nas_freshness_policy import (
+        create_default_policy,
+        get_freshness_policy,
+    )
+    from app.domains.radius.services.nas_service import NasService
+
+    service_window = NasService._snmp_stale_after()
+    assert service_window == get_freshness_policy().get_threshold("snmp").stale_after, (
+        "service SNMP window must come from the centralized policy"
+    )
+    assert (
+        service_window == create_default_policy().get_threshold("snmp").stale_after
+    ), "service SNMP window must match default policy"
 
 
 def test_derive_state_no_sample():
@@ -185,7 +256,7 @@ def test_derive_state_naive_datetime():
     policy = create_default_policy()
     now = datetime(2026, 7, 16, 15, 0, 0, tzinfo=UTC)
     # Naive datetime 2 min ago (should be treated as UTC)
-    naive = datetime(2026, 7, 16, 14, 58, 0)
+    naive = datetime.fromisoformat("2026-07-16T14:58:00")
 
     state, _ = policy.derive_state(naive, "snmp", now=now)
     assert_equal(state, "fresh", "naive 2min ago should be fresh")
@@ -332,7 +403,9 @@ def test_nas_port_stats_response_defaults():
     )
     assert_equal(resp.overall_sample_state, "no_sample", "default overall_sample_state")
     assert_equal(
-        resp.metric_calculation_version, "v1", "default metric_calculation_version"
+        resp.metric_calculation_version,
+        "v1",
+        "default metric_calculation_version",
     )
 
 
@@ -346,6 +419,9 @@ if __name__ == "__main__":
         test_freshness_policy_custom_thresholds,
         test_is_fresh_recent_sample,
         test_is_stale_old_sample,
+        test_snmp_window_covers_poll_cycle_jitter,
+        test_snmp_window_grace_boundary,
+        test_nas_service_snmp_window_matches_policy,
         test_derive_state_no_sample,
         test_derive_state_fresh,
         test_derive_state_stale,

@@ -20,6 +20,63 @@ from app.core.config import settings
 
 logger = get_logger("service.zabbix")
 
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Centralize SNMPv3 protocol mapping for every Zabbix host path.
+# REASON      : ensure_host_registered dropped stored auth/privacy protocols and
+#               create_host replaced valid integer 0 (MD5/DES) with defaults.
+# RISK        : Incorrect mapping prevents Zabbix SNMPv3 authentication.
+# MITIGATION  : Preserve Zabbix 7 protocol integers and default only unknown names.
+# TESTING     : Regression covers SHA256/AES256 and integer-zero preservation.
+# APPROVAL    : Pending final implementation review.
+# REF         : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+# ============================================================
+_ZABBIX_SNMP_AUTH_PROTOCOLS = {
+    "MD5": 0,
+    "SHA": 1,
+    "SHA1": 1,
+    "SHA224": 2,
+    "SHA256": 3,
+    "SHA384": 4,
+    "SHA512": 5,
+}
+_ZABBIX_SNMP_PRIV_PROTOCOLS = {
+    "DES": 0,
+    "AES": 1,
+    "AES128": 1,
+    "AES192": 2,
+    "AES256": 3,
+    "AES192C": 4,
+    "AES256C": 5,
+}
+
+
+def _normalize_snmp_protocol(value: Any) -> str:
+    raw_value = getattr(value, "value", value)
+    if raw_value is None:
+        return ""
+    if isinstance(raw_value, int):
+        return str(raw_value)
+    return str(raw_value).upper().replace("-", "").replace("_", "")
+
+
+def _zabbix_snmp_auth_protocol(value: Any) -> int:
+    """Map persisted SNMP auth protocol names to Zabbix API integers."""
+    normalized = _normalize_snmp_protocol(value)
+    if normalized.isdigit():
+        return int(normalized)
+    return _ZABBIX_SNMP_AUTH_PROTOCOLS.get(normalized, 1)
+
+
+def _zabbix_snmp_priv_protocol(value: Any) -> int:
+    """Map persisted SNMP privacy protocol names to Zabbix API integers."""
+    normalized = _normalize_snmp_protocol(value)
+    if normalized.isdigit():
+        return int(normalized)
+    return _ZABBIX_SNMP_PRIV_PROTOCOLS.get(normalized, 1)
+
 
 class ZabbixAPIError(Exception):
     """Zabbix API error."""
@@ -28,6 +85,38 @@ class ZabbixAPIError(Exception):
         self.code = code
         self.message = message
         super().__init__(f"Zabbix API Error [{code}]: {message}")
+
+
+def _annotate_hosts_with_interface_availability(
+    hosts: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Project primary SNMP-interface state onto the legacy host contract."""
+    annotated_hosts: list[dict[str, Any]] = []
+    for host in hosts:
+        annotated = dict(host)
+        interfaces = host.get("interfaces", [])
+        if not isinstance(interfaces, list):
+            interfaces = []
+        primary = next(
+            (
+                interface
+                for interface in interfaces
+                if str(interface.get("type")) == "2"
+                and str(interface.get("main")) == "1"
+            ),
+            next(
+                (
+                    interface
+                    for interface in interfaces
+                    if str(interface.get("type")) == "2"
+                ),
+                {},
+            ),
+        )
+        annotated["available"] = str(primary.get("available") or "0")
+        annotated["error"] = str(primary.get("error") or "")
+        annotated_hosts.append(annotated)
+    return annotated_hosts
 
 
 class ZabbixClient:
@@ -113,8 +202,7 @@ class ZabbixClient:
             }
 
     async def _call(self, method: str, params: dict[str, Any] | None = None) -> Any:
-        """[AUDIT] Execute Zabbix JSON-RPC call with retry logic.
-        """
+        """[AUDIT] Execute Zabbix JSON-RPC call with retry logic."""
         import asyncio
 
         if not self.url:
@@ -160,9 +248,16 @@ class ZabbixClient:
                     if method == "user.login":
                         safe_payload = {
                             **payload,
-                            "params": {**payload.get("params", {}), "password": "***REDACTED***"},
+                            "params": {
+                                **payload.get("params", {}),
+                                "password": "***REDACTED***",
+                            },
                         }
-                    logger.debug("zabbix.api.request", method=method, payload=safe_payload)
+                    logger.debug(
+                        "zabbix.api.request",
+                        method=method,
+                        payload=safe_payload,
+                    )
                     response = await client.post(
                         self.url,
                         json=payload,
@@ -229,7 +324,11 @@ class ZabbixClient:
             try:
                 return Path(path).read_text(encoding="utf-8").strip()
             except OSError as exc:
-                logger.warning("zabbix.api.password_file_unreadable", path=path, error=str(exc))
+                logger.warning(
+                    "zabbix.api.password_file_unreadable",
+                    path=path,
+                    error=str(exc),
+                )
         return settings.ZABBIX_PASSWORD.get_secret_value()
 
     async def authenticate(self) -> str | None:
@@ -244,7 +343,10 @@ class ZabbixClient:
             return None
 
         now = time.monotonic()
-        if self._last_auth_failure and now - self._last_auth_failure < self._auth_failure_backoff:
+        if (
+            self._last_auth_failure
+            and now - self._last_auth_failure < self._auth_failure_backoff
+        ):
             logger.warning("zabbix.api.auth_backoff", user=self.user)
             return None
 
@@ -327,7 +429,15 @@ class ZabbixClient:
         # IMPACT  : get_items API schema, zabbix_service
         # REF     : none
         params: dict[str, Any] = {
-            "output": ["itemid", "name", "key_", "lastvalue", "units", "snmp_oid", "type"],
+            "output": [
+                "itemid",
+                "name",
+                "key_",
+                "lastvalue",
+                "units",
+                "snmp_oid",
+                "type",
+            ],
             "hostids": host_id,
             "filter": {"status": 0},  # Only enabled items
         }
@@ -343,8 +453,7 @@ class ZabbixClient:
         group_ids: list[str] | None = None,
         limit: int = 1000,
     ) -> list[dict[str, Any]]:
-        """[TOPOLOGY] Get hosts with full inventory and interface details.
-        """
+        """[TOPOLOGY] Get hosts with inventory and interface-owned availability."""
         if not self._auth_token:
             await self.authenticate()
 
@@ -352,9 +461,34 @@ class ZabbixClient:
             logger.warning("zabbix.api.auth_unavailable", method="host.get")
             return []
 
+        # ============================================================
+        # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+        # ============================================================
+        # [DATE: 2026-08-24] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE      : Read SNMP availability/error from Zabbix host interfaces.
+        # REASON      : Zabbix 7.4 does not expose a host-level `available` field;
+        #               treating it as authoritative marked healthy NAS devices offline.
+        # RISK        : Callers relying on the undocumented top-level field must use interfaces.
+        # MITIGATION  : Retain host status and return complete SNMP interface diagnostics.
+        # TESTING     : Zabbix service parameter tests and observer-only task tests.
+        # APPROVAL    : Pending reviewer approval.
+        # REF         : NAS-SNMP-MULTIVENDOR-PROFILE-2026-08-24
+        # ============================================================
+        interface_fields = [
+            "interfaceid",
+            "ip",
+            "dns",
+            "port",
+            "type",
+            "main",
+            "available",
+            "error",
+            "errors_from",
+            "disable_until",
+        ]
         params: dict[str, Any] = {
-            "output": ["hostid", "host", "name", "status", "available"],
-            "selectInterfaces": "extend",
+            "output": ["hostid", "host", "name", "status"],
+            "selectInterfaces": interface_fields,
             "selectInventory": "extend",
             "selectTags": "extend",
             "limit": limit,
@@ -365,7 +499,7 @@ class ZabbixClient:
 
         try:
             result = await self._call("host.get", params)
-            return result or []
+            return _annotate_hosts_with_interface_availability(result or [])
         except ZabbixAPIError as exc:
             if exc.code != -32602:
                 raise
@@ -374,7 +508,7 @@ class ZabbixClient:
             logger.warning("zabbix.api.host_get_schema_fallback")
             fallback_params: dict[str, Any] = {
                 "output": ["hostid", "host", "name", "status"],
-                "selectInterfaces": ["ip", "dns", "port", "type", "main"],
+                "selectInterfaces": interface_fields,
                 "limit": limit,
             }
             if group_ids:
@@ -382,7 +516,7 @@ class ZabbixClient:
 
             try:
                 result = await self._call("host.get", fallback_params)
-                return result or []
+                return _annotate_hosts_with_interface_availability(result or [])
             except ZabbixAPIError as fallback_exc:
                 logger.warning(
                     "zabbix.api.host_get_failed_after_fallback",
@@ -423,7 +557,7 @@ class ZabbixClient:
             key = item["key_"]
             try:
                 val = float(item["lastvalue"])
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 val = 0.0
 
             if hid not in result:
@@ -489,8 +623,7 @@ class ZabbixClient:
         message: str,
         close: bool = False,
     ) -> bool:
-        """[AUDIT] Acknowledge problem with message.
-        """
+        """[AUDIT] Acknowledge problem with message."""
         if not self._auth_token:
             await self.authenticate()
 
@@ -746,13 +879,24 @@ class ZabbixClient:
 
         original_host_id = host_id
         if not host_id.isdigit():
-            h_res = await self._call("host.get", {"filter": {"host": host_id}, "output": ["hostid"]})
+            h_res = await self._call(
+                "host.get",
+                {"filter": {"host": host_id}, "output": ["hostid"]},
+            )
             if not h_res:
-                h_res = await self._call("host.get", {"filter": {"ip": host_id}, "output": ["hostid"]})
+                h_res = await self._call(
+                    "host.get",
+                    {"filter": {"ip": host_id}, "output": ["hostid"]},
+                )
             if h_res:
                 host_id = h_res[0]["hostid"]
             else:
-                return {"period": period, "host_id": original_host_id, "physical": [], "vlan": []}
+                return {
+                    "period": period,
+                    "host_id": original_host_id,
+                    "physical": [],
+                    "vlan": [],
+                }
 
         hours = 24
         use_trends = False
@@ -844,7 +988,9 @@ class ZabbixClient:
                     iid = d["itemid"]
                     item = item_map[iid]
                     # Normalize interface name cleanly for charting
-                    ifname = item["name"].replace("Interface ", "").split(":")[0].strip()
+                    ifname = (
+                        item["name"].replace("Interface ", "").split(":")[0].strip()
+                    )
                     ifname = ifname.replace("()", "").strip()
                     direction = "in" if "net.if.in" in item["key_"].lower() else "out"
 
@@ -867,7 +1013,6 @@ class ZabbixClient:
             "physical": await fetch_and_group(physical_item_ids),
             "vlan": await fetch_and_group(vlan_item_ids),
         }
-
 
     # ==========================================================================
     # HOST GROUPS
@@ -1016,18 +1161,26 @@ class ZabbixClient:
                 details = {
                     "version": 3,
                     "securityname": snmp_security_name or "public",
-                    "securitylevel": 2, # 0=noAuthNoPriv, 1=authNoPriv, 2=authPriv
+                    "securitylevel": 2,  # 0=noAuthNoPriv, 1=authNoPriv, 2=authPriv
                 }
                 if snmp_auth_password:
-                    details.update({
-                        "authprotocol": snmp_auth_protocol or 1, # 0=MD5, 1=SHA1 (Default), 2=SHA224, etc.
-                        "authpassphrase": snmp_auth_password,
-                    })
+                    details.update(
+                        {
+                            "authprotocol": snmp_auth_protocol
+                            if snmp_auth_protocol is not None
+                            else 1,  # 0=MD5, 1=SHA1 (Default), 2=SHA224, etc.
+                            "authpassphrase": snmp_auth_password,
+                        },
+                    )
                 if snmp_priv_password:
-                    details.update({
-                        "privprotocol": snmp_priv_protocol or 1, # 0=DES, 1=AES128 (Default)
-                        "privpassphrase": snmp_priv_password,
-                    })
+                    details.update(
+                        {
+                            "privprotocol": snmp_priv_protocol
+                            if snmp_priv_protocol is not None
+                            else 1,  # 0=DES, 1=AES128 (Default)
+                            "privpassphrase": snmp_priv_password,
+                        },
+                    )
                 interface["details"] = details
             else:
                 interface["details"] = {
@@ -1203,7 +1356,7 @@ class ZabbixClient:
                     value = float(item.get("lastvalue", 0))
                     if value > 0:  # Filter out zero/error values
                         latency_values.append(value)
-                except (ValueError, TypeError):
+                except ValueError, TypeError:
                     continue
 
             if not latency_values:
@@ -1323,8 +1476,7 @@ class ZabbixIntegrationService:
         message: str,
         acknowledged_by: str,
     ) -> bool:
-        """[AUDIT] Acknowledge problem with user tracking.
-        """
+        """[AUDIT] Acknowledge problem with user tracking."""
         logger.info(
             "zabbix.acknowledge",
             event_id=event_id,
@@ -1471,13 +1623,19 @@ class ZabbixIntegrationService:
                 return {"status": "error", "reason": "Failed to create host group"}
 
         # 2. Get Template IDs
-        snmp_template_id = await self.client.get_template_by_name("Network Generic Device by SNMP")
+        snmp_template_id = await self.client.get_template_by_name(
+            "Network Generic Device by SNMP",
+        )
         icmp_template_id = await self.client.get_template_by_name("ICMP Ping")
 
         results = {"total": 0, "created": 0, "existing": 0, "errors": 0}
 
         async with get_async_session() as session:
-            nas_list = (await session.execute(select(Nas).where(Nas.is_deleted.is_(False)))).scalars().all()
+            nas_list = (
+                (await session.execute(select(Nas).where(Nas.is_deleted.is_(False))))
+                .scalars()
+                .all()
+            )
             results["total"] = len(nas_list)
 
             for nas in nas_list:
@@ -1501,16 +1659,35 @@ class ZabbixIntegrationService:
                     # [SECURITY] Decrypt credentials before sending to Zabbix RPC
                     from app.security.encryption import field_encryption
 
-                    raw_community = field_encryption.decrypt(nas.community) if nas.community else None
-                    raw_auth_pass = field_encryption.decrypt(nas.snmp_auth_password) if nas.snmp_auth_password else None
-                    raw_priv_pass = field_encryption.decrypt(nas.snmp_priv_password) if nas.snmp_priv_password else None
+                    raw_community = (
+                        field_encryption.decrypt(nas.community)
+                        if nas.community
+                        else None
+                    )
+                    raw_auth_pass = (
+                        field_encryption.decrypt(nas.snmp_auth_password)
+                        if nas.snmp_auth_password
+                        else None
+                    )
+                    raw_priv_pass = (
+                        field_encryption.decrypt(nas.snmp_priv_password)
+                        if nas.snmp_priv_password
+                        else None
+                    )
 
-                    logger.info("zabbix.nas.creating_host", host=nas.nasname, name=host_name, v3=(nas.snmp_version == "v3"))
-                    # Map protocol names to integers for Zabbix API
-                    _auth_proto_map = {"MD5": 0, "SHA": 1, "SHA224": 2, "SHA256": 3, "SHA384": 4, "SHA512": 5}
-                    _priv_proto_map = {"DES": 0, "AES": 1, "AES192": 2, "AES256": 3, "AES192C": 4, "AES256C": 5}
-                    auth_proto_int = _auth_proto_map.get(getattr(nas, "snmp_auth_protocol", None) or "SHA", 1)
-                    priv_proto_int = _priv_proto_map.get(getattr(nas, "snmp_priv_protocol", None) or "AES", 1)
+                    logger.info(
+                        "zabbix.nas.creating_host",
+                        host=nas.nasname,
+                        name=host_name,
+                        v3=(nas.snmp_version == "v3"),
+                    )
+                    # Map protocol names to integers for Zabbix API.
+                    auth_proto_int = _zabbix_snmp_auth_protocol(
+                        getattr(nas, "snmp_auth_protocol", None),
+                    )
+                    priv_proto_int = _zabbix_snmp_priv_protocol(
+                        getattr(nas, "snmp_priv_protocol", None),
+                    )
 
                     created = await self.client.create_host(
                         host=nas.nasname,
@@ -1531,27 +1708,36 @@ class ZabbixIntegrationService:
                         nas.zabbix_host_id = created["hostids"][0]
                         session.add(nas)
                         results["created"] += 1
-                        logger.info("zabbix.nas.host_created", nas_id=nas.id, host_id=nas.zabbix_host_id)
+                        logger.info(
+                            "zabbix.nas.host_created",
+                            nas_id=nas.id,
+                            host_id=nas.zabbix_host_id,
+                        )
                     else:
                         results["errors"] += 1
-                        logger.warning("zabbix.nas.create_failed_no_result", nas_id=nas.id)
+                        logger.warning(
+                            "zabbix.nas.create_failed_no_result",
+                            nas_id=nas.id,
+                        )
 
                 except Exception as e:
                     results["errors"] += 1
-                    logger.exception("zabbix.nas.registration_error", nas_id=nas.id, error=str(e))
+                    logger.exception(
+                        "zabbix.nas.registration_error",
+                        nas_id=nas.id,
+                        error=str(e),
+                    )
 
             await session.commit()
 
         return results
 
-
     async def sync_host(self, nas_id: int, nas_data: dict[str, Any]) -> None:
-        """[SYNC] Send host sync to Go Engine via RabbitMQ.
-        """
+        """[SYNC] Send host sync to Go Engine via RabbitMQ."""
         import json
         from uuid import uuid4
 
-        from aio_pika import Message, connect_robust, ExchangeType
+        from aio_pika import ExchangeType, Message, connect_robust
 
         from app.core.config import settings
 
@@ -1976,9 +2162,22 @@ class ZabbixIntegrationService:
 
             # [SECURITY] Decrypt credentials before sending to Zabbix
             from app.security.encryption import field_encryption
-            raw_community = field_encryption.decrypt(nas.community) if getattr(nas, "community", None) else None
-            raw_auth_pass = field_encryption.decrypt(nas.snmp_auth_password) if getattr(nas, "snmp_auth_password", None) else None
-            raw_priv_pass = field_encryption.decrypt(nas.snmp_priv_password) if getattr(nas, "snmp_priv_password", None) else None
+
+            raw_community = (
+                field_encryption.decrypt(nas.community)
+                if getattr(nas, "community", None)
+                else None
+            )
+            raw_auth_pass = (
+                field_encryption.decrypt(nas.snmp_auth_password)
+                if getattr(nas, "snmp_auth_password", None)
+                else None
+            )
+            raw_priv_pass = (
+                field_encryption.decrypt(nas.snmp_priv_password)
+                if getattr(nas, "snmp_priv_password", None)
+                else None
+            )
 
             result = await self.client.create_host(
                 host=nas.nasname,
@@ -1988,7 +2187,13 @@ class ZabbixIntegrationService:
                 snmp_community=raw_community,
                 snmp_version=3 if getattr(nas, "snmp_version", None) == "v3" else 2,
                 snmp_security_name=getattr(nas, "snmp_security_name", None),
+                snmp_auth_protocol=_zabbix_snmp_auth_protocol(
+                    getattr(nas, "snmp_auth_protocol", None),
+                ),
                 snmp_auth_password=raw_auth_pass,
+                snmp_priv_protocol=_zabbix_snmp_priv_protocol(
+                    getattr(nas, "snmp_priv_protocol", None),
+                ),
                 snmp_priv_password=raw_priv_pass,
             )
             return bool(result)

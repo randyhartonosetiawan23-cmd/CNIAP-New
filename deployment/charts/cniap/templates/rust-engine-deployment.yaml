@@ -31,11 +31,16 @@ spec:
             - configMapRef:
                 name: {{ include "cniap.fullname" . }}-config
           env:
-            # Rust Engine uses Redis DB2 for isolation
+            # [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE  : Align Rust with the shared canonical NAS telemetry DB0.
+            # REASON  : Redis Cluster does not provide logical DB isolation and
+            #           backend readers already consume Rust channels from DB0.
+            # IMPACT  : Rust SNMP writes, Backend NAS overlays, and Network tab reads.
+            # REF     : NAS-REDIS-DB0-CANONICAL-2026-08-27
             - name: REDIS_URL
-              value: "redis://{{ .Values.config.redis.host }}:{{ .Values.config.redis.port }}/2"
+              value: "redis://{{ .Values.config.redis.host }}:{{ .Values.config.redis.port }}/0"
             - name: REDIS_DB
-              value: "2"
+              value: "0"
           resources:
             {{- toYaml .Values.rustEngine.resources | nindent 12 }}
           livenessProbe:

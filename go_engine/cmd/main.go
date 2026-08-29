@@ -367,7 +367,7 @@ func main() {
 	// [2026-07-27] DEPRECATED: Go ICMP pinger removed.
 	// Rust ICMP pinger (services/pinger.rs) now handles:
 	//   - ICMP health checks with bounded concurrency
-	//   - Redis state: cniap:nas:{id}:icmp (matches backend REDIS_CHANNEL_PATTERN)
+	//   - Redis state: cniap:nas:<id>:icmp (matches backend REDIS_CHANNEL_PATTERN)
 	//   - NATS transitions: nas.status_changed.v1 on state changes
 	//   - PostgreSQL device_status writes with 5-min heartbeat
 	// Removing duplicate Go pinger to prevent:

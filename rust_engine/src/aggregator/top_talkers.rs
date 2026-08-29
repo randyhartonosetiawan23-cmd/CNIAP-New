@@ -3,10 +3,12 @@
 //! Real-time tracking of top N IP addresses by traffic volume.
 //! Uses a min-heap for efficient O(log N) updates.
 
-use std::collections::{BinaryHeap, HashMap};
 use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
 use std::net::Ipv4Addr;
-use serde::{Serialize, Deserialize};
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 
 /// A single top talker entry
 #[derive(Debug, Clone, Serialize, Deserialize, Eq, PartialEq)]
@@ -85,7 +87,7 @@ impl TopTalkersTracker {
             .collect();
 
         // Sort descending and assign ranks
-        result.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+        result.sort_by_key(|talker| Reverse(talker.bytes));
         for (i, talker) in result.iter_mut().enumerate() {
             talker.rank = i + 1;
         }
@@ -105,12 +107,29 @@ impl TopTalkersTracker {
 }
 
 /// Message for publishing top talkers
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Serialize top-talker timestamps as RFC3339-compatible UTC
+//               values for the FastAPI Pydantic contract.
+// REASON      : The previous integer timestamp was incompatible with the
+//               backend `datetime` field and the browser response contract.
+// RISK        : Consumers relying on the previously unused isolated struct may
+//               need to accept the additive active message path.
+// MITIGATION  : Keep all existing top-talker fields and use chrono serde support
+//               already enabled by the Rust engine.
+// TESTING     : Rust aggregator and backend contract tests, cargo fmt/test/clippy.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-FLOW-TOPTALKER-INTEGRATION-2026-08-29
+// ============================================================
 #[derive(Debug, Serialize, Deserialize)]
 pub struct TopTalkersMessage {
-    pub timestamp: i64,
+    pub timestamp: DateTime<Utc>,
     pub window_seconds: u32,
     pub talkers: Vec<TopTalker>,
     pub total_unique_ips: usize,
+    pub collector: String,
 }
 
 #[cfg(test)]

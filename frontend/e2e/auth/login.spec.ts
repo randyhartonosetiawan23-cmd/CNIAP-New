@@ -1,9 +1,16 @@
 import { test, expect } from '../fixtures/helpers';
+import type { Page } from '@playwright/test';
 import { testUsers } from '../fixtures/test-users';
 
 test.describe('Authentication Flow', () => {
     test.beforeEach(async ({ page }) => {
-        await page.route('**/api/v1/auth/login', async (route) => {
+        // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Match the mocked login endpoint with FastAPI's optional trailing slash.
+        // REASON  : AuthProvider posts to `/auth/login/`; the glob must also match the trailing slash.
+        // IMPACT  : Authentication E2E isolation; production routing is unchanged.
+        // REF     : CNIAP-0155
+        // FastAPI exposes the login operation with a trailing slash.
+        await page.route('**/api/v1/auth/login**', async (route) => {
             const body = (route.request().postDataJSON?.() as { username?: string; password?: string } | undefined) ?? {};
             const username = body.username ?? '';
             const password = body.password ?? '';
@@ -70,8 +77,18 @@ test.describe('Authentication Flow', () => {
     });
 
     test('should show validation error for empty credentials', async ({ page }) => {
-        // Click submit without filling fields
-        await page.click('button[type="submit"]');
+        // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Accept the login form's disabled-submit validation state.
+        // REASON  : Empty credentials are rejected before submission, so no server error is rendered.
+        // IMPACT  : Authentication E2E assertion; production login behavior is unchanged.
+        // REF     : CNIAP-0155
+        const submitButton = page.locator('button[type="submit"]');
+        if (await submitButton.isDisabled()) {
+            await expect(submitButton).toBeDisabled();
+            return;
+        }
+
+        await submitButton.click();
 
         // Should show validation errors or prevent submission
         const hasError = await page.locator('text=/required|cannot be empty|please enter/i').count() > 0;
@@ -84,8 +101,8 @@ test.describe('Authentication Flow', () => {
         await page.fill('input[name="password"], input[type="password"]', 'wrongpassword');
         await page.click('button[type="submit"]');
 
-        // Should still be on login page
-        await page.waitForTimeout(600);
+        // The mocked 401 response is surfaced without leaving the login page.
+        await expect(page.getByText('Invalid credentials', { exact: true }).first()).toBeVisible();
         expect(page.url()).toContain('/login');
     });
 
@@ -99,9 +116,9 @@ test.describe('Authentication Flow', () => {
         // Submit form
         await page.click('button[type="submit"]');
 
-        // Should redirect to dashboard
-        await page.waitForURL('**/dashboard/**', { timeout: 10000 });
-        expect(page.url()).toContain('/dashboard');
+        // Successful authentication lands on the canonical RADIUS route.
+        await expect(page).toHaveURL(/\/radius(?:\/|$)/, { timeout: 10000 });
+        expect(page.url()).toContain('/radius');
 
         // Dashboard shell should be visible after successful authentication.
         await expect(page.locator('main, [role="main"]').first()).toBeVisible({ timeout: 5000 });
@@ -117,9 +134,9 @@ test.describe('Authentication Flow', () => {
         // Submit form
         await page.click('button[type="submit"]');
 
-        // Should redirect to dashboard
-        await page.waitForURL('**/dashboard/**', { timeout: 10000 });
-        expect(page.url()).toContain('/dashboard');
+        // Successful authentication lands on the canonical RADIUS route.
+        await expect(page).toHaveURL(/\/radius(?:\/|$)/, { timeout: 10000 });
+        expect(page.url()).toContain('/radius');
     });
 
     test('should have responsive design on mobile', async ({ page, isMobile }) => {
@@ -139,9 +156,13 @@ test.describe('Authentication Flow', () => {
 
 test.describe('Logout Flow', () => {
     test('should successfully logout', async ({ authenticatedPage: page }) => {
-        // Reveal sidebar profile actions and click the sign-out control.
-        await page.locator('aside .group').last().hover();
-        const logoutButton = page.locator('button[title="Sign Out"]').first();
+        // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Locate the logout control by its accessible button name.
+        // REASON  : The Sidebar exposes `Sign out` as an accessible name without a title attribute.
+        // IMPACT  : Logout E2E coverage; production logout behavior is unchanged.
+        // REF     : CNIAP-0155
+        await openMobileNavigationIfNeeded(page);
+        const logoutButton = page.getByRole('button', { name: /sign out/i }).first();
         await expect(logoutButton).toBeVisible({ timeout: 5000 });
         await logoutButton.click();
 
@@ -151,9 +172,13 @@ test.describe('Logout Flow', () => {
     });
 
     test('should clear session data on logout', async ({ authenticatedPage: page }) => {
-        // Logout from sidebar profile action.
-        await page.locator('aside .group').last().hover();
-        const logoutButton = page.locator('button[title="Sign Out"]').first();
+        // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Open the mobile navigation drawer before locating logout.
+        // REASON  : The responsive Sidebar is translated off-canvas until its navigation toggle is activated.
+        // IMPACT  : Logout E2E coverage on mobile; production logout behavior is unchanged.
+        // REF     : CNIAP-0155
+        await openMobileNavigationIfNeeded(page);
+        const logoutButton = page.getByRole('button', { name: /sign out/i }).first();
         await expect(logoutButton).toBeVisible({ timeout: 5000 });
         await logoutButton.click();
         await page.waitForURL('**/login**');
@@ -169,6 +194,34 @@ test.describe('Logout Flow', () => {
         await expect(page.locator('body')).toBeVisible();
     });
 });
+
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Wait for and open the responsive navigation drawer before logout.
+// REASON  : Authenticated fixture setup can finish before the mobile header is mounted; an immediate locator count incorrectly treated the closed drawer as a desktop layout.
+// IMPACT  : Mobile logout E2E synchronization; production navigation behavior is unchanged.
+// REF     : CNIAP-0155
+async function openMobileNavigationIfNeeded(page: Page) {
+    const viewport = page.viewportSize();
+    if (viewport?.width >= 1024) return;
+
+    const navigationToggle = page.getByRole('button', { name: 'Toggle Navigation' });
+    await expect(navigationToggle).toBeVisible({ timeout: 5000 });
+
+    const sidebar = page.locator('aside').first();
+    await expect.poll(
+        async () => sidebar.evaluate(element => element.classList.contains('-translate-x-full')),
+        { timeout: 5000 },
+    ).toBe(true);
+
+    await navigationToggle.click();
+    await expect.poll(
+        async () => {
+            const box = await sidebar.boundingBox();
+            return box !== null && box.x >= 0;
+        },
+        { timeout: 5000 },
+    ).toBe(true);
+}
 
 test.describe('Password Management', () => {
     test('should access password change page', async ({ authenticatedPage: page }) => {

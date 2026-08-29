@@ -1,3 +1,10 @@
+# [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Align flow API assertions with the standard CNIAP response envelope.
+# REASON  : FastAPI configures StandardJSONResponse globally; tests previously
+#           read response payloads as if the envelope were disabled.
+# IMPACT  : Flow analytics API regression coverage only.
+# REF     : CNIAP-FLOW-API-CONTRACT-2026-08-29
+
 from unittest.mock import AsyncMock
 
 import pytest
@@ -48,8 +55,19 @@ def mock_flow_service(monkeypatch):
         "get_top_talkers",
         AsyncMock(
             return_value={
-                "ipv4": [{"ip": "192.168.1.10", "bytes": 1000}],
-                "ipv6": [],
+                "timestamp": "2026-08-29T01:00:00+00:00",
+                "window_seconds": 300,
+                "talkers": [
+                    {
+                        "ip": "192.168.1.10",
+                        "bytes": 1000,
+                        "packets": 10,
+                        "flows": 2,
+                        "rank": 1,
+                    },
+                ],
+                "total_unique_ips": 1,
+                "last_updated": "2026-08-29T01:00:00+00:00",
             },
         ),
     )
@@ -82,28 +100,31 @@ async def client_flow(mock_flow_service):
 async def test_get_flow_stats(client_flow):
     response = await client_flow.get("/api/v1/flow/stats")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["flows_per_second"] == 100
+    assert response.json()["data"]["flows_per_second"] == 100
 
 
 @pytest.mark.asyncio
 async def test_get_top_talkers(client_flow):
     response = await client_flow.get("/api/v1/flow/toptalkers")
     assert response.status_code == status.HTTP_200_OK
-    assert len(response.json()["ipv4"]) == 1
+    payload = response.json()["data"]
+    assert len(payload["talkers"]) == 1
+    assert payload["talkers"][0]["packets"] == 10
+    assert payload["total_unique_ips"] == 1
 
 
 @pytest.mark.asyncio
 async def test_start_collector(client_flow):
     response = await client_flow.post("/api/v1/flow/control/start?collector=netflow")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["status"] == "sent"
+    assert response.json()["data"]["status"] == "sent"
 
 
 @pytest.mark.asyncio
 async def test_stop_collector(client_flow):
     response = await client_flow.post("/api/v1/flow/control/stop?collector=netflow")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["status"] == "sent"
+    assert response.json()["data"]["status"] == "sent"
 
 
 @pytest.mark.asyncio

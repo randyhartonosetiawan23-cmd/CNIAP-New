@@ -37,6 +37,14 @@ import { Button } from "@/components/ui/Button";
 import type { NasRow } from "../nas-inventory.types";
 import type { NasTelemetryChannel } from "@/types";
 
+// [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Keep the overview denominator aligned with the rendered channel badges.
+// REASON  : The overview renders SNMP, ICMP, Flow, DNS, and RADIUS, but previously
+//           reported a denominator of four.
+// IMPACT  : NAS detail Overview telemetry capability summary.
+// REF     : NAS-OVERVIEW-CHANNEL-COUNT-2026-08-27
+const TELEMETRY_CHANNEL_COUNT = 5;
+
 // ─── Compact Technical Row Component ───────────────────────────────────────
 
 function TechnicalRow({
@@ -352,7 +360,7 @@ export function NasOverviewTab({
               <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Active Telemetry Channels</span>
             </div>
             <span className="text-[9px] font-mono text-zinc-400">
-              {activeCapabilities.length} of 4 channels active · {deviceRole === 'access_point' ? 'Access Point' : deviceRole === 'switch' ? 'Switch' : 'Core Router'}
+              {activeCapabilities.length} of {TELEMETRY_CHANNEL_COUNT} channels active · {deviceRole === 'access_point' ? 'Access Point' : deviceRole === 'switch' ? 'Switch' : 'Core Router'}
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">

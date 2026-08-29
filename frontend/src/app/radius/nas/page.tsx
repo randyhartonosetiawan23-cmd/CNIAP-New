@@ -1,3 +1,9 @@
+// [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Guard cursor-page responses against newer NAS inventory requests.
+// REASON  : A stale load-more response could append data from the previous query after a search or refresh had replaced the list.
+// IMPACT  : NAS frontend request lifecycle, cursor pagination, and operator-visible inventory consistency; backend contracts are unchanged.
+// REF     : CNIAP-0155
+
 // [2026-08-18] Antigravity
 // CHANGE : Implemented debounced search input, chunked bulk action concurrency, explicit Rack/Room types, and enabled flexible rows-per-page pagination.
 // REASON : Optimize rendering performance during fast typing on large registries, prevent HTTP connection starvation on bulk actions, harden type-safety, and restore multi-page density controls.
@@ -103,7 +109,13 @@ import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { useWebSocket, type WSEvent } from '@/hooks/useWebSocket';
 // [2026-08-21] Client-side per-channel monotonic reconciliation (P4-2).
 // REF: NAS-REALTIME-ORDERING-2026-08-21
-import { NasChannelWatermarks, channelKeyOf, parseEventTimestamp } from '@/components/features/radius/nas/nas-realtime';
+import {
+  NasChannelWatermarks,
+  channelKeyOf,
+  mergeNasResourceTelemetry,
+  parseEventTimestamp,
+  type NasResourceTelemetryUpdate,
+} from '@/components/features/radius/nas/nas-realtime';
 import type { NasCreate, NasSlaResponse, Site } from '@/types';
 // [2026-05-17] engineer@sistem.id
 // CHANGE : Standardized camelCase import of '@/services/radiusApi' to kebab-case '@/services/radius-api'.
@@ -185,14 +197,15 @@ interface NasRealtimeInterface {
  packets_out?: number;
 }
 
-interface NasRealtimeUpdate {
+interface NasRealtimeUpdate extends NasResourceTelemetryUpdate {
  nas_id: string | number;
  is_online?: boolean;
+ is_snmp_active?: boolean;
  status?: string;
  traffic_in_bps?: number;
  traffic_out_bps?: number;
  cpu_percent?: number;
- memory_percent?: number;
+ cpu_temperature?: number;
  active_sessions?: number;
  latency_ms?: number;
  uptime_seconds?: number;
@@ -231,10 +244,12 @@ function mergeNasRealtimeUpdate(nas: NasRow, data: NasRealtimeUpdate, _eventType
   return {
     ...nas,
     is_online: nextIsOnline,
+    is_snmp_active: typeof data.is_snmp_active === 'boolean' ? data.is_snmp_active : nas.is_snmp_active,
     traffic_in_bps: typeof data.traffic_in_bps === 'number' ? data.traffic_in_bps : nas.traffic_in_bps,
     traffic_out_bps: typeof data.traffic_out_bps === 'number' ? data.traffic_out_bps : nas.traffic_out_bps,
     cpu_percent: typeof data.cpu_percent === 'number' ? data.cpu_percent : nas.cpu_percent,
-    memory_percent: typeof data.memory_percent === 'number' ? data.memory_percent : nas.memory_percent,
+    cpu_temperature: typeof data.cpu_temperature === 'number' ? data.cpu_temperature : nas.cpu_temperature,
+    ...mergeNasResourceTelemetry(nas, data),
     active_sessions: typeof data.active_sessions === 'number' ? data.active_sessions : nas.active_sessions,
     latency_ms: typeof data.latency_ms === 'number' && data.latency_ms > 0 ? data.latency_ms : nas.latency_ms,
     interfaces: Array.isArray(data.interfaces) ? data.interfaces : nas.interfaces,
@@ -361,6 +376,7 @@ export default function NasPage() {
  const nasAbortRef = useRef<AbortController | null>(null);
  const nasRequestGenerationRef = useRef(0);
  const lastAppliedUrlQueryRef = useRef<string | null>(null);
+ const lastRealtimeUpdateAtRef = useRef(new Map<string, number>());
 
  const { showSuccess, showError } = useToast();
  const { confirmDelete } = useConfirmAction();
@@ -423,16 +439,26 @@ export default function NasPage() {
  } catch { }
  }, []);
 
- const fetchNas = useCallback(async (options?: { silent?: boolean; query?: string }) => {
+ const fetchNas = useCallback(async (options?: { silent?: boolean; query?: string; reconcile?: boolean }) => {
+ // [DATE: 2026-08-25] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Add a non-destructive background reconciliation mode for connected-but-silent WebSockets.
+ // REASON  : A transport can remain OPEN without authorized/fresh NAS events; the prior !isConnected gate froze CPU, memory, storage, traffic, and sessions indefinitely.
+ // IMPACT  : NAS inventory refresh cadence, cursor-page preservation, and WebSocket/API race handling.
+ // REF     : NAS-FRONTEND-SILENT-WEBSOCKET-2026-08-25
+ const reconcile = options?.reconcile ?? false;
+ if (reconcile && nasAbortRef.current) return;
  // Abort any in-flight request and invalidate all continuation callbacks.
  nasAbortRef.current?.abort();
- const ac = new AbortController();
- const requestGeneration = ++nasRequestGenerationRef.current;
+  const ac = new AbortController();
+  const requestGeneration = ++nasRequestGenerationRef.current;
+  // A full refresh or search supersedes any in-flight cursor append.
+  setIsLoadingMore(false);
+  const requestStartedAt = Date.now();
  const isCurrentRequest = () => !ac.signal.aborted && nasRequestGenerationRef.current === requestGeneration;
  nasAbortRef.current = ac;
  const silent = options?.silent ?? false;
  if (!silent) setLoading(true);
- else setIsRefreshing(true);
+ else if (!reconcile) setIsRefreshing(true);
 
  try {
  // [2026-08-20] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -455,11 +481,20 @@ export default function NasPage() {
  // IMPACT  : NAS initial inventory load; all downstream table/KPI/realtime consumers receive numbers or null.
  // REF     : NAS-ACTIVE-SESSIONS-NUMERIC-BOUNDARY-2026-08-22
  const list: NasRow[] = inventoryPage.items.map(normalizeNasTelemetryNumbers);
- setNasCursor(inventoryPage.meta.next_cursor);
- setNasHasMore(inventoryPage.meta.has_more);
- setNasTotal(inventoryPage.meta.total);
- setNasList(list);
- void fetchNasSla(list, { accept: isCurrentRequest });
+ if (reconcile) {
+  const freshById = new Map(list.map((nas) => [nas.id.toString(), nas]));
+  setNasList((previous) => previous.map((nas) => {
+   const key = nas.id.toString();
+   if ((lastRealtimeUpdateAtRef.current.get(key) ?? 0) > requestStartedAt) return nas;
+   return freshById.get(key) ?? nas;
+  }));
+ } else {
+  setNasCursor(inventoryPage.meta.next_cursor);
+  setNasHasMore(inventoryPage.meta.has_more);
+  setNasTotal(inventoryPage.meta.total);
+  setNasList(list);
+  void fetchNasSla(list, { accept: isCurrentRequest });
+ }
 
  // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
  // CHANGE : Release table loading immediately after registry data arrives.
@@ -509,25 +544,30 @@ export default function NasPage() {
  }, [fetchNasSla, showError, inventoryFilters.registry]);
 
  const loadMoreNas = useCallback(async () => {
- if (!nasHasMore || nasCursor === null || isLoadingMore || isRefreshing) return;
- setIsLoadingMore(true);
+  if (!nasHasMore || nasCursor === null || isLoadingMore || isRefreshing) return;
+  const requestGeneration = nasRequestGenerationRef.current;
+  const isCurrentRequest = () => nasRequestGenerationRef.current === requestGeneration;
+  setIsLoadingMore(true);
  setIsRefreshing(true);
  try {
  const inventoryPage = await fetchNasInventory({
  cursor: nasCursor,
  limit: 100,
- query: deferredQuery.trim() || undefined,
- ...buildRegistryParams(inventoryFilters.registry),
- });
- const nextItems: NasRow[] = inventoryPage.items.map(normalizeNasTelemetryNumbers);
+  query: deferredQuery.trim() || undefined,
+  ...buildRegistryParams(inventoryFilters.registry),
+  });
+  if (!isCurrentRequest()) return;
+  const nextItems: NasRow[] = inventoryPage.items.map(normalizeNasTelemetryNumbers);
  setNasList(previous => [...previous, ...nextItems]);
  setNasCursor(inventoryPage.meta.next_cursor);
  setNasHasMore(inventoryPage.meta.has_more);
  void fetchNasSla(nextItems, { merge: true });
- } catch {
- showError('Failed to load the next NAS inventory page.');
- } finally {
- setIsLoadingMore(false);
+  } catch {
+  if (!isCurrentRequest()) return;
+  showError('Failed to load the next NAS inventory page.');
+  } finally {
+  if (!isCurrentRequest()) return;
+  setIsLoadingMore(false);
  setIsRefreshing(false);
  }
  }, [deferredQuery, fetchNasSla, inventoryFilters.registry, isLoadingMore, isRefreshing, nasCursor, nasHasMore, showError]);
@@ -602,7 +642,7 @@ export default function NasPage() {
  // IMPACT : NAS live updates; Active Sessions KPI stays accurate and consistent with the table.
  // REF : NAS-SESSION-COUNT-GAP
  const watermarksRef = useRef(new NasChannelWatermarks());
- const { isConnected } = useWebSocket({
+ useWebSocket({
  rooms: ['monitoring', 'dashboard'],
  onEvent: useCallback((event: WSEvent) => startTransition(() => {
  if (event.type === 'host.status_change' || event.type === 'metric.update') {
@@ -613,25 +653,30 @@ export default function NasPage() {
  if (!watermarksRef.current.accept(key, parseEventTimestamp(data.timestamp))) {
  return;
  }
+ const nasKey = data.nas_id?.toString();
+ if (nasKey) lastRealtimeUpdateAtRef.current.set(nasKey, Date.now());
  setNasList(prev => prev.map(nas =>
  (nas.id === data.nas_id || nas.id.toString() === data.nas_id?.toString())
  ? mergeNasRealtimeUpdate(nas, data, event.type)
  : nas,
  ));
+ setDeepLinkedNas((previous) => previous && nasKey === previous.id.toString()
+ ? mergeNasRealtimeUpdate(previous, data, event.type)
+ : previous);
  }
  }), [])
  });
 
- // [FALLBACK] Adaptive Polling Cadence (Scalable from Live Stream to 60s intervals)
+ // [FALLBACK] Adaptive reconciliation remains active even when the WebSocket transport is open.
  useEffect(() => {
  const ms = parseInt(refreshCadence, 10) * 1000;
  const interval = setInterval(() => {
- if (document.visibilityState === 'visible' && !isConnected) {
- void fetchNas({ silent: true, query: deferredQuery });
+ if (document.visibilityState === 'visible') {
+ void fetchNas({ silent: true, query: deferredQuery, reconcile: true });
  }
  }, ms);
  return () => clearInterval(interval);
- }, [deferredQuery, fetchNas, refreshCadence, isConnected]);
+ }, [deferredQuery, fetchNas, refreshCadence]);
 
  // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
  // CHANGE  : Removed the dead live-snapshot memo and mirror ref.

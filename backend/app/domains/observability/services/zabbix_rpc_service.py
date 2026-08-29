@@ -16,8 +16,10 @@ from structlog import get_logger
 from app.core.cache import cache
 from app.core.config import settings
 from app.core.rabbitmq import rabbitmq_publisher
+from app.domains.radius.services.nas_telemetry_keys import canonical_nas_channel_key
 
 logger = get_logger("service.zabbix_rpc")
+
 
 class ZabbixRPCService:
     """Service to interact with Zabbix via Go Engine RPC."""
@@ -33,14 +35,18 @@ class ZabbixRPCService:
         from app.domains.observability.services.zabbix_service import zabbix_service
 
         for host in hosts:
-            if "templates" in host and host["templates"]:
+            if host.get("templates"):
                 resolved_ids = []
                 for t_name in host["templates"]:
                     tid = await zabbix_service.client.get_template_by_name(t_name)
                     if tid:
                         resolved_ids.append(tid)
                     else:
-                        logger.warning("zabbix.rpc.template_not_found", name=t_name, host=host.get("host"))
+                        logger.warning(
+                            "zabbix.rpc.template_not_found",
+                            name=t_name,
+                            host=host.get("host"),
+                        )
                 host["templates"] = resolved_ids
 
         request_id = str(uuid.uuid4())
@@ -65,7 +71,11 @@ class ZabbixRPCService:
                 routing_key="go.zabbix.sync",
                 exchange_name="cniap.direct",
             )
-            logger.info("zabbix.rpc.sync_triggered", count=len(hosts), request_id=request_id)
+            logger.info(
+                "zabbix.rpc.sync_triggered",
+                count=len(hosts),
+                request_id=request_id,
+            )
             return True
         except Exception as e:
             logger.exception("zabbix.rpc.sync_failed", error=str(e))
@@ -110,13 +120,33 @@ class ZabbixRPCService:
         channels, so this helper now composes the canonical overlay instead of
         reading the deprecated telemetry:nas:*:state key.
         """
-        base_key = f"cniap:nas:{{{nas_id}}}"
+        # [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Use the shared literal-ID NAS channel key builder.
+        # REASON  : Zabbix observer reads must see the same Rust-owned DB0
+        #           channels as the primary backend overlay.
+        # IMPACT  : Observer telemetry reads and NAS interface visibility.
+        # REF     : NAS-INTERFACE-REDIS-KEY-CANONICAL-2026-08-27
         try:
-            snmp = await cache.get(f"{base_key}:snmp", db_index=settings.REDIS_DB)
-            icmp = await cache.get(f"{base_key}:icmp", db_index=settings.REDIS_DB)
-            flow = await cache.hgetall(f"{base_key}:flow", db_index=settings.REDIS_DB)
-            radius = await cache.hgetall(f"{base_key}:radius", db_index=settings.REDIS_DB)
-            interface_map = await cache.hgetall(f"{base_key}:interfaces", db_index=settings.REDIS_DB)
+            snmp = await cache.get(
+                canonical_nas_channel_key(nas_id, "snmp"),
+                db_index=settings.REDIS_DB,
+            )
+            icmp = await cache.get(
+                canonical_nas_channel_key(nas_id, "icmp"),
+                db_index=settings.REDIS_DB,
+            )
+            flow = await cache.hgetall(
+                canonical_nas_channel_key(nas_id, "flow"),
+                db_index=settings.REDIS_DB,
+            )
+            radius = await cache.hgetall(
+                canonical_nas_channel_key(nas_id, "radius"),
+                db_index=settings.REDIS_DB,
+            )
+            interface_map = await cache.hgetall(
+                canonical_nas_channel_key(nas_id, "interfaces"),
+                db_index=settings.REDIS_DB,
+            )
 
             if not any((snmp, icmp, flow, radius, interface_map)):
                 return None
@@ -140,7 +170,11 @@ class ZabbixRPCService:
                 "interfaces": interfaces or None,
             }
         except Exception as e:
-            logger.exception("zabbix.rpc.redis_read_failed", nas_id=nas_id, error=str(e))
+            logger.exception(
+                "zabbix.rpc.redis_read_failed",
+                nas_id=nas_id,
+                error=str(e),
+            )
         return None
 
     async def delete_host(self, host_id: str) -> bool:
@@ -158,5 +192,6 @@ class ZabbixRPCService:
         except Exception as e:
             logger.exception("zabbix.rpc.delete_failed", host_id=host_id, error=str(e))
             return False
+
 
 zabbix_rpc_service = ZabbixRPCService()

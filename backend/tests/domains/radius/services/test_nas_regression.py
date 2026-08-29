@@ -4,9 +4,12 @@
 # IMPACT  : nas_service, NasRead validation stability
 # REF     : none
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from app.core.cache import cache
+from app.core.config import settings
 from app.domains.radius.models import NasType
 from app.domains.radius.schemas.nas import (
     NasCreate,
@@ -130,9 +133,66 @@ def test_nas_update_omits_masked_snmp_community():
 # IMPACT  : NAS list/detail telemetry overlay and status badges.
 # REF     : NAS-REDIS-CHANNEL-OWNERSHIP
 
+
 def test_nas_canonical_channel_key_matches_rust_owned_channel_contract():
     assert nas_service._canonical_channel_key(42, "snmp") == "cniap:nas:42:snmp"
     assert nas_service._canonical_channel_key(42, "icmp") == "cniap:nas:42:icmp"
+
+
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Lock dynamic SNMP schema writes to canonical Redis DB0.
+# REASON      : Rust reads its schema from the shared DB0 connection; writing
+#               only to legacy DB2/DB1 paths creates deployment-dependent polls.
+# RISK        : Schema synchronization crosses FastAPI, Zabbix, Redis, and Rust.
+# MITIGATION  : Revert the schema writer change; the existing schema key remains.
+# TESTING     : Unit contract test plus Helm rendering and live Rust poll validation.
+# APPROVAL    : Pending repository review.
+# REF         : NAS-REDIS-DB0-CANONICAL-2026-08-27
+# ============================================================
+@pytest.mark.asyncio
+async def test_sync_zabbix_template_writes_schema_only_to_canonical_db0():
+    zabbix_client = SimpleNamespace(
+        get_host_by_ip=AsyncMock(return_value={"hostid": "host-42"}),
+        get_items=AsyncMock(
+            return_value=[
+                {
+                    "itemid": "item-1",
+                    "name": "CPU",
+                    "key_": "system.cpu",
+                    "snmp_oid": "1.3.6.1.2.1.25.3.3.1.2.1",
+                    "units": "%",
+                },
+            ],
+        ),
+    )
+    nas = SimpleNamespace(id=42, nasname="192.0.2.42")
+
+    with (
+        patch(
+            "app.domains.observability.services.zabbix_service.zabbix_service.client",
+            zabbix_client,
+        ),
+        patch.object(cache, "set", new=AsyncMock()) as cache_set,
+    ):
+        assert await nas_service.sync_zabbix_template_to_redis(nas) is True
+
+    cache_set.assert_awaited_once_with(
+        "telemetry:nas:42:schema",
+        [
+            {
+                "itemid": "item-1",
+                "name": "CPU",
+                "key": "system.cpu",
+                "oid": "1.3.6.1.2.1.25.3.3.1.2.1",
+                "units": "%",
+            },
+        ],
+        ttl=None,
+        db_index=settings.REDIS_DB,
+    )
 
 
 def test_nas_telemetry_channels_include_icmp_default():
@@ -153,6 +213,12 @@ def test_nas_realtime_telemetry_event_accepts_additive_payload():
             "status": "online",
             "traffic_in_bps": 1024,
             "traffic_out_bps": 2048,
+            "memory_percent": 4.75,
+            "memory_metric_source": "host_resources_discovery",
+            "storage_percent": 21.5,
+            "storage_size_bytes": 134_217_728,
+            "storage_metric_source": "host_resources_discovery",
+            "snmp_profile_version": "host-resources-v1",
             "source": "rust_engine",
             "channel": "snmp",
             "contract_version": "nas.telemetry.v1",
@@ -167,4 +233,8 @@ def test_nas_realtime_telemetry_event_accepts_additive_payload():
     assert dumped["source"] == "rust_engine"
     assert dumped["channel"] == "snmp"
     assert dumped["subject"] == "telemetry.nas.42.update"
+    assert dumped["storage_percent"] == 21.5
+    assert dumped["storage_size_bytes"] == 134_217_728
+    assert dumped["storage_metric_source"] == "host_resources_discovery"
+    assert dumped["snmp_profile_version"] == "host-resources-v1"
     assert dumped["extra_probe"] == "preserved"
