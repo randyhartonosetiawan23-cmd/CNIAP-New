@@ -28,6 +28,12 @@ import { formatBytes } from "@/utils/format";
 // REF         : CNIAP-COLLECTOR-API-CONTRACT-2026-08-29
 // ============================================================
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add optional caller cancellation to traffic service requests.
+// REASON  : The traffic page refreshes on an interval and must cancel obsolete requests during route changes or unmount.
+// IMPACT  : Frontend traffic-service transport options; request payloads and endpoint contracts are unchanged.
+// REF     : UI-AUDIT-TRAFFIC-LIFECYCLE-2026-09-16
+
 // ============================================================================
 // Types for Rust Engine API
 // ============================================================================
@@ -90,6 +96,10 @@ export interface TopTalker {
 }
 
 export type TrafficPeriod = "1h" | "6h" | "24h" | "7d";
+
+export interface TrafficRequestOptions {
+    signal?: AbortSignal;
+}
 
 export function collectorIsRunning(
     status: CollectorStatus | null,
@@ -171,22 +181,22 @@ export const trafficApi = {
     /**
      * Get collector status from Rust engine (via Proxy)
      */
-    getCollectorStatus: async (): Promise<CollectorStatus> => {
-        return apiFetch<CollectorStatus>('/rust-proxy/collectors/status');
+    getCollectorStatus: async (options: TrafficRequestOptions = {}): Promise<CollectorStatus> => {
+        return apiFetch<CollectorStatus>('/rust-proxy/collectors/status', options);
     },
 
     /**
      * Get cache statistics from Rust engine (via Proxy)
      */
-    getCacheStats: async (): Promise<CacheStats> => {
-        return apiFetch<CacheStats>('/rust-proxy/cache/stats');
+    getCacheStats: async (options: TrafficRequestOptions = {}): Promise<CacheStats> => {
+        return apiFetch<CacheStats>('/rust-proxy/cache/stats', options);
     },
 
     /**
      * Get flow data from Rust engine (via Proxy)
      */
-    getFlows: async (): Promise<FlowData> => {
-        return apiFetch<FlowData>('/rust-proxy/flows');
+    getFlows: async (options: TrafficRequestOptions = {}): Promise<FlowData> => {
+        return apiFetch<FlowData>('/rust-proxy/flows', options);
     },
 
     /**
@@ -231,13 +241,13 @@ export const trafficApi = {
         limit?: number;
         period?: TrafficPeriod;
         hours?: number;
-    }): Promise<TopTalker[]> => {
+    }, options: TrafficRequestOptions = {}): Promise<TopTalker[]> => {
         const queryParams = new URLSearchParams();
         if (params?.limit) queryParams.set('limit', String(params.limit));
         if (params?.hours) queryParams.set('hours', String(params.hours));
         else if (params?.period) queryParams.set('hours', String(periodToHours(params.period)));
         const query = queryParams.toString();
-        return apiFetch<TopTalker[]>(`/traffic/top-talkers${query ? `?${query}` : ''}`);
+        return apiFetch<TopTalker[]>(`/traffic/top-talkers${query ? `?${query}` : ''}`, options);
     },
 
     /**

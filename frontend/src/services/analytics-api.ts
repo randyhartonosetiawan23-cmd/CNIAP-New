@@ -9,6 +9,12 @@
 import { apiFetch } from "@/lib/api-client";
 import { formatBytes, formatBandwidth, formatDuration } from "@/utils/format";
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add optional caller cancellation to executive-summary requests.
+// REASON  : Dashboard KPI queries must cancel obsolete analytics requests during unmount or refetch.
+// IMPACT  : Frontend analytics-service transport options; response payloads and endpoint contracts are unchanged.
+// REF     : UI-AUDIT-ANALYTICS-LIFECYCLE-2026-09-16
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -90,6 +96,10 @@ export interface ExecutiveSummary {
         peak_throughput: string;
         trend: 'up' | 'down' | 'stable';
     };
+}
+
+export interface AnalyticsRequestOptions {
+    signal?: AbortSignal;
 }
 
 // ============================================================================
@@ -174,8 +184,8 @@ export const analyticsApi = {
     /**
      * Get Executive Summary for Dashboard
      */
-    getExecutiveSummary: async (): Promise<ExecutiveSummary> => {
-        return apiFetch<ExecutiveSummary>('/analytics/executive/summary');
+    getExecutiveSummary: async (options: AnalyticsRequestOptions = {}): Promise<ExecutiveSummary> => {
+        return apiFetch<ExecutiveSummary>('/analytics/executive/summary', options);
     },
 
     // === Utility Export (for backward compatibility if needed) ===

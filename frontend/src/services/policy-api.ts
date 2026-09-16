@@ -5,6 +5,12 @@
  * Endpoints aligned with backend: app/domains/policy/router.py
  */
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align deployment-history records with the backend DeploymentSnapshot payload.
+// REASON  : The frontend expected rules_count/details fields that the live endpoint never returns.
+// IMPACT  : Read-only Policy history typing; request paths and mutation contracts are unchanged.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 import { apiFetch } from "@/lib/api-client";
 
 // ─── Types (aligned with backend PolicyRulePublic) ───────────────────────────
@@ -67,9 +73,11 @@ export interface DeploymentRecord {
     version: number;
     timestamp: string;
     deployed_by?: string;
-    rules_count: number;
+    policies: Record<string, unknown>[];
+    targets: string[];
     status: string;
-    details?: Record<string, unknown>;
+    diff?: Record<string, unknown> | null;
+    error_message?: string | null;
 }
 
 export interface DlqStats {

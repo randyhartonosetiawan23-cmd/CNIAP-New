@@ -1,3 +1,9 @@
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove the shared interaction scale transform and limit button transitions to color changes.
+// REASON  : Physical scaling caused layout jitter across dense enterprise tables and contradicted the NAS interaction baseline.
+// IMPACT  : Shared button interaction styling; disabled, variant, size, and loading contracts remain unchanged.
+// REF     : UI-AUDIT-NAS-BASELINE-2026-09-16
+
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -6,7 +12,7 @@ import { IconLoader2 as Loader2 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
- "inline-flex items-center justify-center whitespace-nowrap rounded-none text-sm font-bold tracking-tight transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40 active:scale-[0.98]",
+ "inline-flex items-center justify-center whitespace-nowrap rounded-none text-sm font-bold tracking-tight transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40",
  {
  variants: {
  variant: {

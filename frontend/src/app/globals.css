@@ -229,19 +229,7 @@
     font-feature-settings: "rlig" 1, "calt" 1;
     background-image: none;
     background-attachment: fixed;
-    animation: entrance 0.4s cubic-bezier(0.2, 0, 0.2, 1);
-  }
-
-  @keyframes entrance {
-    from {
-      opacity: 0;
-      filter: blur(10px);
-    }
-
-    to {
-      opacity: 1;
-      filter: blur(0);
-    }
+    /* [DATE: 2026-09-16] Remove the global blur entrance effect so the first paint is immediate and stable. */
   }
 
   *:focus-visible {

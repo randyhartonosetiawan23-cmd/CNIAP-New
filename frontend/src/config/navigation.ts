@@ -16,6 +16,18 @@
 // IMPACT  : Clean configuration compile.
 // REF     : LINT-CLEANUP
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add the registered router-bandwidth workspace to telemetry navigation.
+// REASON  : The specialized monitoring page had no discoverable in-app entry point.
+// IMPACT  : Sidebar and command-menu visibility for admin, engineer, and operator roles.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Expose the feature-gated Network Map workspace in Network navigation.
+// REASON  : The active registered route had no discoverable application entry point.
+// IMPACT  : Sidebar and command-menu visibility for authorized engineering roles.
+// REF     : UI-AUDIT-ORPHAN-ROUTES-2026-09-16
+
 import {
     Security,
     Network_2,
@@ -48,7 +60,8 @@ import {
     Screen,
     TaskComplete,
     Chip,
-    Script
+    Script,
+    Map
 } from "@carbon/icons-react";
 
 export interface NavItem {
@@ -132,14 +145,29 @@ export interface NavigationUser {
     role_name?: string | null;
 }
 
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Preserve finance role resolution for billing navigation.
+// REASON      : Billing items already allow the finance role, but the resolver downgraded finance users to viewer or operator and hid authorized workspaces.
+// RISK        : Client-side navigation visibility can be incorrect if role aliases are mapped incorrectly; backend authorization remains authoritative.
+// MITIGATION  : Map only explicit finance/billing role aliases and keep the default fail-closed viewer role.
+// TESTING     : Added finance slug and role-name regression tests.
+// APPROVAL    : Pending repository review.
+// REF         : NAVIGATION-FINANCE-ROLE-2026-09-16
+// ============================================================
 // 2026-07-05 / Add resolveNavigationRole helper / Map database roles/superusers correctly to navigation allowedRoles keys / Fixes missing NAS/Settings modules / none
 export function resolveNavigationRole(user: NavigationUser | null | undefined): string {
     if (!user) return "viewer";
     if (user.is_superuser) return "admin";
 
-    const roleSlug = user.role_slug || user.role || "";
+    const roleSlug = (user.role_slug || user.role || "").trim().toLowerCase();
     if (roleSlug === "super_admin" || roleSlug === "admin") {
         return "admin";
+    }
+    if (roleSlug === "finance" || roleSlug === "financial" || roleSlug === "billing") {
+        return "finance";
     }
     if (roleSlug === "net_ops") {
         return "operator";
@@ -160,6 +188,9 @@ export function resolveNavigationRole(user: NavigationUser | null | undefined): 
     }
     if (name.includes("engineer")) {
         return "engineer";
+    }
+    if (name.includes("finance") || name.includes("financial") || name.includes("billing")) {
+        return "finance";
     }
     if (name.includes("operator") || name.includes("operations") || name.includes("helpdesk")) {
         return "operator";
@@ -290,6 +321,13 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 allowedRoles: ["admin", "engineer"],
             },
             {
+                name: "Network Map",
+                icon: Map,
+                path: "/network-map",
+                allowedRoles: ["admin", "engineer"],
+                featureFlag: "ui.geo_map",
+            },
+            {
                 name: "Discovery",
                 icon: Apps,
                 path: "/discovery",
@@ -342,6 +380,12 @@ export const NAVIGATION_CONFIG: NavSection[] = [
                 name: "Zabbix Telemetry",
                 icon: Activity,
                 path: "/infrastructure/zabbix",
+                allowedRoles: ["admin", "engineer", "operator"],
+            },
+            {
+                name: "Router Bandwidth",
+                icon: ConnectionReceive,
+                path: "/monitoring/router-bandwidth",
                 allowedRoles: ["admin", "engineer", "operator"],
             },
             {

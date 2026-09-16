@@ -1,5 +1,11 @@
 'use client';
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Associate Internet Plan labels with controls and stack fields on narrow screens.
+// REASON  : Visible labels had no programmatic names, and two-column forms overflowed small viewports.
+// IMPACT  : Billing plan form accessibility and responsive layout; submission contracts are unchanged.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 // [DATE: 2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE : Removed duplicate/redundant onCreate prop from Internet Plans DataTable.
 // REASON : Prevents rendering a redundant "+ Add Node" button in the table toolbar since the primary "+ Create New Plan" action is already present in the PageHeader.
@@ -239,10 +245,11 @@ export default function PlansPage() {
  >
  <form onSubmit={handleSubmit} className="space-y-6 max-h-[75vh] overflow-y-auto px-1 py-2">
  <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
- <div className="grid grid-cols-2 gap-5">
+ <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
  <div className="space-y-2">
- <label className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Plan Name</label>
+ <label htmlFor="plan-name" className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Plan Name</label>
  <Input
+ id="plan-name"
  required
  value={formData.name}
  onChange={e => {
@@ -257,8 +264,9 @@ export default function PlansPage() {
  />
  </div>
  <div className="space-y-2">
- <label className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Slug</label>
+ <label htmlFor="plan-slug" className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Slug</label>
  <Input
+ id="plan-slug"
  required
  value={formData.slug}
  readOnly
@@ -267,10 +275,11 @@ export default function PlansPage() {
  </div>
  </div>
 
- <div className="grid grid-cols-2 gap-5">
+ <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
  <div className="space-y-2">
- <label className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Price</label>
+ <label htmlFor="plan-price" className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Price</label>
  <Input
+ id="plan-price"
  type="number"
  required
  value={formData.price}
@@ -279,12 +288,12 @@ export default function PlansPage() {
  />
  </div>
  <div className="space-y-2">
- <label className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Type</label>
+ <label id="plan-type-label" className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Type</label>
  <Select
  value={formData.type}
  onValueChange={(val) => setFormData({ ...formData, type: val as PlanType })}
  >
- <SelectTrigger className="bg-black/20 h-10 border-white/5">
+ <SelectTrigger aria-labelledby="plan-type-label" className="bg-black/20 h-10 border-white/5">
  <SelectValue placeholder="Select type" />
  </SelectTrigger>
  <SelectContent className="bg-slate-900 border-white/10">
@@ -296,10 +305,11 @@ export default function PlansPage() {
  </div>
  </div>
 
- <div className="grid grid-cols-2 gap-5">
+ <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
  <div className="space-y-2">
- <label className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Validity (Days)</label>
+ <label htmlFor="plan-validity" className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Validity (Days)</label>
  <Input
+ id="plan-validity"
  type="number"
  required
  value={formData.validity_days}
@@ -308,8 +318,9 @@ export default function PlansPage() {
  />
  </div>
  <div className="space-y-2">
- <label className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Simultaneous Use</label>
+ <label htmlFor="plan-simultaneous-use" className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Simultaneous Use</label>
  <Input
+ id="plan-simultaneous-use"
  type="number"
  required
  value={formData.simultaneous_use}
@@ -320,12 +331,12 @@ export default function PlansPage() {
  </div>
 
  <div className="space-y-2">
- <label className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Bandwidth Profile</label>
+ <label id="bandwidth-profile-label" className="text-[10px] font-bold text-slate-400 tracking-tighter ml-1">Bandwidth Profile</label>
  <Select
  value={formData.bandwidth_profile_id?.toString() || "none"}
  onValueChange={(val) => setFormData({ ...formData, bandwidth_profile_id: val === "none" ? null : parseInt(val) })}
  >
- <SelectTrigger className="bg-black/20 h-10 border-white/5">
+ <SelectTrigger aria-labelledby="bandwidth-profile-label" className="bg-black/20 h-10 border-white/5">
  <SelectValue placeholder="Select profile" />
  </SelectTrigger>
  <SelectContent className="bg-slate-900 border-white/10">
@@ -341,15 +352,15 @@ export default function PlansPage() {
  </div>
 
  <div className="flex items-center justify-between pt-4 border-t border-white/5">
- <label className="flex items-center gap-2.5 cursor-pointer select-none">
+ <div className="flex items-center gap-2.5">
  <Checkbox
  id="is_active"
  checked={formData.is_active}
  onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked as boolean })}
  className="border-white/20 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
  />
- <span className="text-[10px] font-bold text-slate-400 tracking-widest">Activate Immediately</span>
- </label>
+ <label htmlFor="is_active" className="cursor-pointer select-none text-[10px] font-bold text-slate-400 tracking-widest">Activate Immediately</label>
+ </div>
 
  <div className="flex items-center gap-3">
  <Button

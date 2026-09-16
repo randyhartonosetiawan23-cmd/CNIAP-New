@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Make topology graph refreshes single-flight and cancellable on cleanup.
+// REASON  : The 30-second graph refresh could overlap a slow request and retain an obsolete API call after route changes.
+// IMPACT  : Topology visualization request lifecycle only; graph payload and rendering contracts are unchanged.
+// REF     : UI-AUDIT-TOPOLOGY-LIFECYCLE-2026-09-16
+
+import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import type {
  Connection,
  Edge,
@@ -90,49 +96,67 @@ export default function TopologyMapV2() {
   const [loading, setLoading] = useState(true);
   const [isDemo, setIsDemo] = useState(false);
   const [layoutDir, setLayoutDir] = useState<'TB' | 'LR'>('TB');
+  const refreshInFlightRef = useRef<Promise<void> | null>(null);
+  const refreshControllerRef = useRef<AbortController | null>(null);
 
   const memoizedNodeTypes = useMemo(() => nodeTypes, []);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const graph: TopologyGraph = await apiFetch<TopologyGraph>('/topology/visual/enhanced');
+  const fetchData = useCallback(() => {
+    if (refreshInFlightRef.current) return refreshInFlightRef.current;
 
-      setIsDemo(!!graph.meta?.is_demo);
+    const controller = new AbortController();
+    refreshControllerRef.current = controller;
+    const { signal } = controller;
 
-      const rfNodes: Node[] = (graph.nodes || []).map(n => ({
-        id: n.id,
-        type: n.type === 'device' ? 'device' : 'default',
-        position: { x: 0, y: 0 },
-        data: { ...n.data, label: n.label },
-        style: n.type !== 'device' ? {
-          background: 'var(--color-surface)',
-          color: 'var(--color-foreground)',
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius)',
-          padding: '10px',
-          minWidth: '150px',
-          textAlign: 'center',
-          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-        } : undefined
-      }));
+    const refreshPromise = (async () => {
+      setLoading(true);
+      try {
+        const graph: TopologyGraph = await apiFetch<TopologyGraph>('/topology/visual/enhanced', { signal });
 
-      const rfEdges: Edge[] = (graph.edges || []).map(e => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        animated: e.type === 'connected',
-        style: { stroke: 'var(--color-border)', strokeWidth: 2 },
-      }));
+        if (signal.aborted) return;
+        setIsDemo(!!graph.meta?.is_demo);
 
-      const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(rfNodes, rfEdges, layoutDir);
-      setNodes(layoutedNodes);
-      setEdges(layoutedEdges);
-    } catch (err) {
-      console.error("Topology Error", err);
-    } finally {
-      setLoading(false);
-    }
+        const rfNodes: Node[] = (graph.nodes || []).map(n => ({
+          id: n.id,
+          type: n.type === 'device' ? 'device' : 'default',
+          position: { x: 0, y: 0 },
+          data: { ...n.data, label: n.label },
+          style: n.type !== 'device' ? {
+            background: 'var(--color-surface)',
+            color: 'var(--color-foreground)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius)',
+            padding: '10px',
+            minWidth: '150px',
+            textAlign: 'center',
+            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+          } : undefined
+        }));
+
+        const rfEdges: Edge[] = (graph.edges || []).map(e => ({
+          id: e.id,
+          source: e.source,
+          target: e.target,
+          animated: e.type === 'connected',
+          style: { stroke: 'var(--color-border)', strokeWidth: 2 },
+        }));
+
+        const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(rfNodes, rfEdges, layoutDir);
+        setNodes(layoutedNodes);
+        setEdges(layoutedEdges);
+      } catch (err) {
+        if (!signal.aborted) console.error("Topology Error", err);
+      } finally {
+        if (refreshControllerRef.current === controller) {
+          refreshControllerRef.current = null;
+          refreshInFlightRef.current = null;
+          setLoading(false);
+        }
+      }
+    })();
+
+    refreshInFlightRef.current = refreshPromise;
+    return refreshPromise;
   }, [setNodes, setEdges, layoutDir]);
 
   const handleAutoLayout = useCallback(() => {
@@ -153,6 +177,9 @@ export default function TopologyMapV2() {
     return () => {
       clearTimeout(initialTimer);
       clearInterval(interval);
+      refreshControllerRef.current?.abort();
+      refreshControllerRef.current = null;
+      refreshInFlightRef.current = null;
     };
   }, [fetchData]);
 

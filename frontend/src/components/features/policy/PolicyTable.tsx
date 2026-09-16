@@ -12,6 +12,12 @@
 
 "use client";
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Make Policy pagination controls functional and emit valid table footer markup.
+// REASON  : Rows-per-page and arrow controls were visual-only, while a div nested directly in tr caused hydration errors.
+// IMPACT  : Policy table client-side pagination and semantics; policy API contracts are unchanged.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 import React, { useState } from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { 
@@ -39,6 +45,10 @@ export function PolicyTable({
  onRefresh
 }: PolicyTableProps) {
  const [pageSize, setPageSize] = useState(20);
+ const [pageIndex, setPageIndex] = useState(0);
+ const pageCount = Math.max(1, Math.ceil(data.length / pageSize));
+ const currentPage = Math.min(pageIndex, pageCount - 1);
+ const paginatedData = data.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
  const columns: Column<PolicyRule>[] = [
  {
@@ -140,7 +150,7 @@ export function PolicyTable({
 
  return (
  <DataTable<PolicyRule>
- data={data}
+ data={paginatedData}
  columns={columns}
  loading={loading}
  onRefresh={onRefresh}
@@ -156,6 +166,7 @@ export function PolicyTable({
  </button>
  )}
  footer={
+ <td colSpan={columns.length + 1} className="p-0">
  <div className="h-10 bg-[#111113] border-t border-zinc-800/50 flex items-center justify-between px-4">
  <div className="flex items-center gap-3">
  <span className="text-[10px] font-bold text-zinc-500 tracking-widest">
@@ -165,11 +176,16 @@ export function PolicyTable({
 
  <div className="flex items-center gap-6">
  <div className="flex items-center gap-2">
- <span className="text-[10px] font-bold text-zinc-600 tracking-tighter">Density</span>
+ <label htmlFor="policy-page-size" className="text-[10px] font-bold text-zinc-600 tracking-tighter">Rows</label>
  <select 
+ id="policy-page-size"
+ aria-label="Rows per page"
  className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded focus:outline-none focus:border-zinc-700"
  value={pageSize}
- onChange={(e) => setPageSize(Number(e.target.value))}
+ onChange={(e) => {
+ setPageSize(Number(e.target.value));
+ setPageIndex(0);
+ }}
  >
  <option value={10}>10</option>
  <option value={20}>20</option>
@@ -179,18 +195,19 @@ export function PolicyTable({
  </div>
 
  <div className="flex items-center gap-1">
- <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
+ <button type="button" aria-label="Previous page" disabled={currentPage === 0} onClick={() => setPageIndex(currentPage - 1)} className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
  <IconChevronLeft size={16} />
  </button>
  <span className="text-[10px] font-mono font-bold text-zinc-400 px-2">
- 01 <span className="text-zinc-700 mx-1">/</span> {Math.ceil(data.length / pageSize) || 1}
+ {String(currentPage + 1).padStart(2, '0')} <span className="text-zinc-700 mx-1">/</span> {pageCount}
  </span>
- <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
+ <button type="button" aria-label="Next page" disabled={currentPage >= pageCount - 1} onClick={() => setPageIndex(currentPage + 1)} className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
  <IconChevronRightTabler size={16} />
  </button>
  </div>
  </div>
  </div>
+ </td>
  }
  />
  );

@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Recognize React Router links, breadcrumb links, and navigation callbacks during route auditing.
+// REASON  : Valid reachable pages were reported as orphaned because only literal href attributes and router methods were scanned.
+// IMPACT  : Frontend structure-audit reachability classification; runtime routing is unchanged.
+// REF     : UI-AUDIT-ORPHAN-ROUTES-2026-09-16
+
 import fs from "node:fs";
 import path from "node:path";
 
@@ -53,10 +59,13 @@ for (const file of allSourceFiles) {
   if (/\.test\.(ts|tsx)$/.test(file)) continue;
   const text = fs.readFileSync(file, "utf8");
 
-  for (const m of text.matchAll(/href=\"(\/[^\"#?]+)\"/g)) linkedRoutes.add(m[1]);
-  for (const m of text.matchAll(/href=\'(\/[^\'#?]+)\'/g)) linkedRoutes.add(m[1]);
+  for (const m of text.matchAll(/\b(?:href|to)\s*=\s*["'](\/[^"'#?]+)["']/g)) linkedRoutes.add(m[1]);
+  for (const m of text.matchAll(/\bhref\s*:\s*["'](\/[^"'#?]+)["']/g)) linkedRoutes.add(m[1]);
 
   for (const m of text.matchAll(/\b[A-Za-z_$][\w$]*\.(?:push|replace)\(\s*["'`](\/[^"'`?#]+)["'`]/g)) {
+    linkedRoutes.add(m[1]);
+  }
+  for (const m of text.matchAll(/\b(?:navigate|onNavigate)(?:\?\.)?\(\s*["'`](\/[^"'`?#]+)["'`]/g)) {
     linkedRoutes.add(m[1]);
   }
 }
@@ -87,7 +96,12 @@ const deadLinkedRoutes = linkedNormalized.filter(
     !/^\/\d+$/.test(route)
 );
 
-const reachable = new Set([...navRoutes, ...linkedRoutes, ...governance.publicRoutes, ...governance.routeAllowlistWithoutDirectNav]);
+const reachable = new Set([
+  ...navRoutes.map(normalizeLinkedRoute),
+  ...linkedNormalized,
+  ...governance.publicRoutes,
+  ...governance.routeAllowlistWithoutDirectNav,
+]);
 const orphanRoutes = staticRoutes.filter(
   (route) => !reachable.has(route) && !governance.routeAllowlistWithoutDirectNav.includes(route)
 );

@@ -14,8 +14,13 @@
     "/",
     "/login",
     "/auth/force-password-change",
+    "/credentials",
+    "/dashboard",
+    "/infrastructure/device-access",
     "/noc",
     "/noc/wallboard",
+    "/policy",
+    "/users",
     "/dashboard/showcase",
     "/dashboard/showcase/enhanced",
     "/dashboard/config-demo",
@@ -46,6 +51,8 @@
     "/automation/compliance",
     "/automation/templates",
     "/automation/ztp",
+    "/noc",
+    "/noc/wallboard",
     "/dashboard/config-demo",
     "/dashboard/showcase",
     "/widget-showcase",
@@ -53,6 +60,9 @@
     "/hotspot/plans/internet"
   ],
   "deadLinkAllowlist": [
-    "/cniap"
+    "/cniap",
+    "/infra/zabbix",
+    "/infra/rabbitmq",
+    "/infra/pgadmin"
   ]
 }

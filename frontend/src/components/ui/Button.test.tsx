@@ -3,6 +3,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Button } from './Button';
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add regression coverage for non-jittering enterprise buttons.
+// REASON  : Shared buttons must not resize during interaction, which causes layout jitter in dense registries.
+// IMPACT  : Shared button interaction classes only; button contracts and variants remain unchanged.
+// REF     : UI-AUDIT-NAS-BASELINE-2026-09-16
+
 describe('Button Component', () => {
  it('renders children correctly', () => {
  render(<Button>Click me</Button>);
@@ -42,6 +48,13 @@ describe('Button Component', () => {
 
  rerender(<Button size="icon">Icon</Button>);
  expect(screen.getByText('Icon')).toHaveClass('h-10', 'w-10');
+ });
+
+ it('does not apply an interaction scale transform', () => {
+ render(<Button>Stable action</Button>);
+ const button = screen.getByRole('button', { name: 'Stable action' });
+
+ expect(button).not.toHaveClass('active:scale-[0.98]');
  });
 
  it('shows loading state correctly', () => {

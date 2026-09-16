@@ -17,7 +17,20 @@
 // REF         : CNIAP-COLLECTOR-API-CONTRACT-2026-08-29
 // ============================================================
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Make traffic refreshes single-flight and cancellable on cleanup.
+// REASON      : The 30-second interval could overlap a long request and obsolete page instances could retain active engine calls.
+// RISK        : Refresh timing and cancellation now affect traffic-engine request lifecycles.
+// MITIGATION  : Reuse the in-flight promise, compose AbortSignal through the service, and abort during effect cleanup.
+// TESTING     : Required: traffic lifecycle regression tests, type-check, ESLint, unit tests, and build.
+// APPROVAL    : Pending repository review.
+// REF         : UI-AUDIT-TRAFFIC-LIFECYCLE-2026-09-16
+// ============================================================
+
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "@/lib/next-compat";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -62,42 +75,80 @@ export default function TrafficPage() {
  const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
  const [flowData, setFlowData] = useState<FlowData | null>(null);
  const [topTalkers, setTopTalkers] = useState<TopTalker[]>([]);
- const [isLoading, setIsLoading] = useState(true);
- const [period, setPeriod] = useState<'1h' | '6h' | '24h' | '7d'>('24h');
- const nasFilter = searchParams.get("nas");
+  const [isLoading, setIsLoading] = useState(true);
+  const [period, setPeriod] = useState<'1h' | '6h' | '24h' | '7d'>('24h');
+  const nasFilter = searchParams.get("nas");
+  const refreshInFlightRef = useRef<Promise<void> | null>(null);
+  const refreshControllerRef = useRef<AbortController | null>(null);
 
- // Load data
- const loadData = useCallback(async () => {
- setIsLoading(true);
- try {
- const [status, cache, flows, talkers] = await Promise.all([
- trafficService.getCollectorStatus().catch(err => { console.error(err); return null; }),
- trafficService.getCacheStats().catch(err => { console.error(err); return null; }),
- trafficService.getFlows().catch(err => { console.error(err); return null; }),
- trafficService.getTopTalkers({ limit: 10, period }).catch(err => { console.error(err); return []; }),
- ]);
- 
- setCollectorStatus(status);
- setCacheStats(cache);
- setFlowData(flows);
- setTopTalkers(talkers || []);
- } catch (err) {
- console.error("Failed to load traffic data:", err);
- showError("Network Error", "Failed to reach the Rust Stream Processor engine.");
- } finally {
- setIsLoading(false);
- }
- }, [period, showError]);
+  // Load data
+  const loadData = useCallback(() => {
+  if (refreshInFlightRef.current) return refreshInFlightRef.current;
+
+  const controller = new AbortController();
+  refreshControllerRef.current = controller;
+  const { signal } = controller;
+
+  const refreshPromise = (async () => {
+   setIsLoading(true);
+   try {
+   const [status, cache, flows, talkers] = await Promise.all([
+   trafficService.getCollectorStatus({ signal }).catch(err => {
+    if (signal.aborted) throw err;
+    console.error(err);
+    return null;
+   }),
+   trafficService.getCacheStats({ signal }).catch(err => {
+    if (signal.aborted) throw err;
+    console.error(err);
+    return null;
+   }),
+   trafficService.getFlows({ signal }).catch(err => {
+    if (signal.aborted) throw err;
+    console.error(err);
+    return null;
+   }),
+   trafficService.getTopTalkers({ limit: 10, period }, { signal }).catch(err => {
+    if (signal.aborted) throw err;
+    console.error(err);
+    return [];
+   }),
+   ]);
+
+   if (signal.aborted) return;
+   setCollectorStatus(status);
+   setCacheStats(cache);
+   setFlowData(flows);
+   setTopTalkers(talkers || []);
+   } catch (err) {
+   if (signal.aborted) return;
+   console.error("Failed to load traffic data:", err);
+   showError("Network Error", "Failed to reach the Rust Stream Processor engine.");
+   } finally {
+   if (refreshControllerRef.current === controller) {
+    refreshControllerRef.current = null;
+    refreshInFlightRef.current = null;
+    setIsLoading(false);
+   }
+   }
+  })();
+
+  refreshInFlightRef.current = refreshPromise;
+  return refreshPromise;
+  }, [period, showError]);
 
  useEffect(() => {
  const timer = setTimeout(() => {
  void loadData();
  }, 0);
  const interval = setInterval(() => void loadData(), 30000);
- return () => {
- clearTimeout(timer);
- clearInterval(interval);
- };
+  return () => {
+  clearTimeout(timer);
+  clearInterval(interval);
+  refreshControllerRef.current?.abort();
+  refreshControllerRef.current = null;
+  refreshInFlightRef.current = null;
+  };
  }, [loadData]);
 
  const stats = useMemo(() => {

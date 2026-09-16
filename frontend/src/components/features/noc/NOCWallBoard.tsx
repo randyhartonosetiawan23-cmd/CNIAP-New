@@ -1,5 +1,11 @@
 'use client';
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Preserve Zabbix outage semantics and remove non-functional rotating placeholder views.
+// REASON  : Failed requests rendered false 100% health, while visible tabs only changed placeholder copy.
+// IMPACT  : Read-only NOC wallboard status rendering and controls; API contracts are unchanged.
+// REF     : UI-AUDIT-ORPHAN-ROUTES-2026-09-16
+
 /**
  * [NOC] WallBoard Component - CNIAP Enterprise
  * 
@@ -11,7 +17,6 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
  Maximize2,
  Minimize2,
@@ -23,7 +28,6 @@ import {
  RefreshCw,
  Volume2,
  VolumeX,
- RotateCw,
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { apiFetch } from '@/lib/api-client';
@@ -39,17 +43,14 @@ interface NOCStats {
 
 interface WallBoardProps {
  refreshInterval?: number; // seconds
- rotationInterval?: number; // seconds for view rotation
 }
 
 export function NOCWallBoard({
  refreshInterval = 30,
- rotationInterval = 60,
 }: WallBoardProps) {
  const [isFullscreen, setIsFullscreen] = useState(false);
  const [soundEnabled, setSoundEnabled] = useState(true);
- const [autoRotate, setAutoRotate] = useState(true);
- const [activeView, setActiveView] = useState(0);
+ const [sourceStatus, setSourceStatus] = useState({ hosts: 'loading', problems: 'loading' });
  const [stats, setStats] = useState<NOCStats>({
  totalHosts: 0,
  onlineHosts: 0,
@@ -58,35 +59,38 @@ export function NOCWallBoard({
  warningAlerts: 0,
  healthScore: 100,
  });
- const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
- const [isRefreshing, setIsRefreshing] = useState(false);
-
- const views = ['Overview', 'Alerts', 'Topology', 'Performance'];
+ const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
+ const [isRefreshing, setIsRefreshing] = useState(true);
 
  const fetchStats = useCallback(async () => {
  setIsRefreshing(true);
- try {
- const [hosts, problems] = await Promise.all([
- apiFetch<{ hostid: string; available: string }[]>('/zabbix/hosts').catch(() => []),
- apiFetch<{ severity: string }[]>('/zabbix/problems').catch(() => []),
+ const [hostsResult, problemsResult] = await Promise.allSettled([
+ apiFetch<{ hostid: string; available: string }[]>('/zabbix/hosts'),
+ apiFetch<{ severity: string }[]>('/zabbix/problems'),
  ]);
-
- const online = Array.isArray(hosts) ? hosts.filter(h => h.available === '1').length : 0;
- const total = Array.isArray(hosts) ? hosts.length : 0;
- const critical = Array.isArray(problems) ? problems.filter(p => p.severity >= '4').length : 0;
- const warning = Array.isArray(problems) ? problems.filter(p => p.severity === '2' || p.severity === '3').length : 0;
-
- setStats({
- totalHosts: total,
- onlineHosts: online,
- offlineHosts: total - online,
- criticalAlerts: critical,
- warningAlerts: warning,
- healthScore: total > 0 ? Math.round((online / total) * 100) : 100,
+ setSourceStatus({
+ hosts: hostsResult.status === 'fulfilled' ? 'available' : 'unavailable',
+ problems: problemsResult.status === 'fulfilled' ? 'available' : 'unavailable',
  });
- setLastUpdate(new Date());
 
- // Play sound for new critical alerts
+ if (hostsResult.status === 'fulfilled') {
+ const hosts = Array.isArray(hostsResult.value) ? hostsResult.value : [];
+ const online = hosts.filter(h => h.available === '1').length;
+ setStats(current => ({
+ ...current,
+ totalHosts: hosts.length,
+ onlineHosts: online,
+ offlineHosts: hosts.length - online,
+ healthScore: hosts.length > 0 ? Math.round((online / hosts.length) * 100) : 100,
+ }));
+ }
+
+ if (problemsResult.status === 'fulfilled') {
+ const problems = Array.isArray(problemsResult.value) ? problemsResult.value : [];
+ const critical = problems.filter(p => p.severity >= '4').length;
+ const warning = problems.filter(p => p.severity === '2' || p.severity === '3').length;
+ setStats(current => ({ ...current, criticalAlerts: critical, warningAlerts: warning }));
+
  if (soundEnabled && critical > 0) {
  // Browser audio API for alerts
  try {
@@ -95,11 +99,12 @@ export function NOCWallBoard({
  audio.play().catch(() => { }); // Ignore autoplay restrictions
  } catch { }
  }
- } catch (err) {
- console.error('Failed to fetch NOC stats:', err);
- } finally {
- setIsRefreshing(false);
  }
+
+ if (hostsResult.status === 'fulfilled' || problemsResult.status === 'fulfilled') {
+ setLastUpdate(new Date());
+ }
+ setIsRefreshing(false);
  }, [soundEnabled]);
 
  // Initial fetch and refresh interval
@@ -115,15 +120,6 @@ export function NOCWallBoard({
  clearInterval(interval);
  };
  }, [fetchStats, refreshInterval]);
-
- // View rotation
- useEffect(() => {
- if (!autoRotate) return;
- const interval = setInterval(() => {
- setActiveView(prev => (prev + 1) % views.length);
- }, rotationInterval * 1000);
- return () => clearInterval(interval);
- }, [autoRotate, rotationInterval, views.length]);
 
  // Fullscreen toggle
  const toggleFullscreen = () => {
@@ -148,6 +144,8 @@ export function NOCWallBoard({
  return () => window.removeEventListener('keydown', handleKeyDown);
  }, []);
 
+ const hasVerifiedHealth = sourceStatus.hosts === 'available' && stats.totalHosts > 0;
+
  return (
  <div className={`${isFullscreen ? 'fixed inset-0 z-50' : ''} bg-[#050508] text-white min-h-screen`}>
  {/* Header Bar */}
@@ -159,22 +157,6 @@ export function NOCWallBoard({
  NOC WallBoard
  </span>
  </div>
-
- {/* View Tabs */}
- <div className="flex bg-[rgba(255,255,255,0.05)] rounded-lg p-1">
- {views.map((view, idx) => (
- <button
- key={view}
- onClick={() => { setActiveView(idx); setAutoRotate(false); }}
- className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${activeView === idx
- ? 'bg-indigo-600 text-white'
- : 'text-gray-400 hover:text-white'
- }`}
- >
- {view}
- </button>
- ))}
- </div>
  </div>
 
  <div className="flex items-center gap-3">
@@ -184,30 +166,26 @@ export function NOCWallBoard({
  {/* Last Update */}
  <div className="flex items-center gap-2 text-sm text-gray-400">
  <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
- {lastUpdate.toLocaleTimeString()}
+ {lastUpdate ? lastUpdate.toLocaleTimeString() : 'Never'}
  </div>
 
  {/* Controls */}
  <button
- onClick={() => setAutoRotate(!autoRotate)}
- className={`p-2 rounded-lg transition-colors ${autoRotate ? 'bg-[rgba(79,70,229,0.2)] text-indigo-400' : 'bg-[rgba(255,255,255,0.05)] text-gray-400'}`}
- title="Auto-rotate views"
- >
- <RotateCw className="w-5 h-5" />
- </button>
-
- <button
+ type="button"
  onClick={() => setSoundEnabled(!soundEnabled)}
  className={`p-2 rounded-lg transition-colors ${soundEnabled ? 'bg-[rgba(16,185,129,0.2)] text-emerald-400' : 'bg-[rgba(255,255,255,0.05)] text-gray-400'}`}
  title="Sound alerts"
+ aria-label={soundEnabled ? 'Disable sound alerts' : 'Enable sound alerts'}
  >
  {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
  </button>
 
  <button
+ type="button"
  onClick={toggleFullscreen}
  className="p-2 bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] rounded-lg transition-colors"
  title="Toggle fullscreen (F11)"
+ aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
  >
  {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
  </button>
@@ -216,15 +194,23 @@ export function NOCWallBoard({
 
  {/* Main Stats Grid */}
  <div className="p-6">
+ {(sourceStatus.hosts === 'unavailable' || sourceStatus.problems === 'unavailable') && (
+ <div role="alert" className="mb-6 border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+ Wallboard data unavailable from {[
+ sourceStatus.hosts === 'unavailable' ? 'Hosts' : null,
+ sourceStatus.problems === 'unavailable' ? 'Problems' : null,
+ ].filter(Boolean).join(', ')}. Metrics marked N/A cannot be verified.
+ </div>
+ )}
  <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-6">
  {/* Health Score - Large */}
  <Card className="col-span-2 p-8 flex flex-col items-center justify-center relative overflow-hidden">
  <div className="absolute inset-0 bg-linear-to-br from-[rgba(79,70,229,0.1)] to-purple-500/10" />
  <div className="relative">
- <div className={`text-8xl font-black ${stats.healthScore >= 90 ? 'text-emerald-400' :
+ <div className={`text-8xl font-black ${!hasVerifiedHealth ? 'text-gray-400' : stats.healthScore >= 90 ? 'text-emerald-400' :
  stats.healthScore >= 70 ? 'text-amber-400' : 'text-red-400'
  }`}>
- {stats.healthScore}%
+ {hasVerifiedHealth ? `${stats.healthScore}%` : 'N/A'}
  </div>
  <p className="text-center text-gray-400 mt-2 tracking-wider text-sm font-bold">
  System Health
@@ -235,8 +221,8 @@ export function NOCWallBoard({
  {/* Online Hosts */}
  <StatCard
  label="Online"
- value={stats.onlineHosts}
- total={stats.totalHosts}
+ value={sourceStatus.hosts === 'available' ? stats.onlineHosts : 'N/A'}
+ total={sourceStatus.hosts === 'available' ? stats.totalHosts : undefined}
  icon={<CheckCircle2 className="w-8 h-8" />}
  color="emerald"
  />
@@ -244,48 +230,30 @@ export function NOCWallBoard({
  {/* Offline Hosts */}
  <StatCard
  label="Offline"
- value={stats.offlineHosts}
+ value={sourceStatus.hosts === 'available' ? stats.offlineHosts : 'N/A'}
  icon={<XCircle className="w-8 h-8" />}
  color="red"
- pulse={stats.offlineHosts > 0}
+ pulse={sourceStatus.hosts === 'available' && stats.offlineHosts > 0}
  />
 
  {/* Critical Alerts */}
  <StatCard
  label="Critical"
- value={stats.criticalAlerts}
+ value={sourceStatus.problems === 'available' ? stats.criticalAlerts : 'N/A'}
  icon={<AlertTriangle className="w-8 h-8" />}
  color="red"
- pulse={stats.criticalAlerts > 0}
+ pulse={sourceStatus.problems === 'available' && stats.criticalAlerts > 0}
  />
 
  {/* Warning Alerts */}
  <StatCard
  label="Warnings"
- value={stats.warningAlerts}
+ value={sourceStatus.problems === 'available' ? stats.warningAlerts : 'N/A'}
  icon={<AlertTriangle className="w-8 h-8" />}
  color="amber"
  />
  </div>
 
- {/* View Content */}
- <AnimatePresence mode="wait">
- <motion.div
- key={activeView}
- initial={{ opacity: 0, y: 20 }}
- animate={{ opacity: 1, y: 0 }}
- exit={{ opacity: 0, y: -20 }}
- className="mt-8"
- >
- <Card className="p-6 min-h-100">
- <h2 className="text-xl font-bold mb-4">{views[activeView]} View</h2>
- <p className="text-gray-400">
- Content for {views[activeView]} view will be displayed here.
- Integrate with existing components like TopologyMap, ProblemStatus, etc.
- </p>
- </Card>
- </motion.div>
- </AnimatePresence>
  </div>
  </div>
  );
@@ -313,7 +281,7 @@ function LiveClock() {
 
 interface StatCardProps {
  label: string;
- value: number;
+ value: number | string;
  total?: number;
  icon: React.ReactNode;
  color: 'emerald' | 'red' | 'amber' | 'indigo';

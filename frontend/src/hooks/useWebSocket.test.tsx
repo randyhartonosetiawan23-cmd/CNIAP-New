@@ -129,6 +129,31 @@ describe("useWebSocket", () => {
         expect(MockWebSocket.getLatest().url).toContain("ticket=enveloped-ticket-xyz");
     });
 
+    it("aborts a ticket request that exceeds the connection timeout", async () => {
+        vi.useFakeTimers();
+        const abortHandler = vi.fn();
+        vi.stubGlobal("fetch", vi.fn().mockImplementation((_url: string, init?: RequestInit) => (
+            new Promise<never>((_, reject) => {
+                init?.signal?.addEventListener("abort", () => {
+                    abortHandler();
+                    reject(new DOMException("The operation was aborted.", "AbortError"));
+                }, { once: true });
+            })
+        )));
+
+        try {
+            renderHook(() => useWebSocket({ autoConnect: true, rooms: [], maxRetries: 0 }));
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(10_000);
+            });
+
+            expect(abortHandler).toHaveBeenCalledOnce();
+            expect(MockWebSocket.count()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("reports isConnected=true after open event fires", async () => {
         const { result } = renderHook(() =>
             useWebSocket({ autoConnect: true, rooms: ["dashboard"] }),

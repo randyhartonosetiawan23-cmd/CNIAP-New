@@ -1,3 +1,9 @@
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Propagate TanStack Query cancellation to the executive-summary service.
+// REASON  : Dashboard KPI queries must stop obsolete analytics requests when their widget is unmounted or superseded.
+// IMPACT  : Executive-summary widget request lifecycle only; dashboard response mapping is unchanged.
+// REF     : UI-AUDIT-ANALYTICS-LIFECYCLE-2026-09-16
+
 import { useState, useEffect, useCallback } from 'react';
 import { type ActionItem } from '@/components/features/widgets/ActionCenter';
 import { apiFetch } from '@/lib/api-client';
@@ -152,7 +158,7 @@ export function useDashboardData() {
 export function useExecutiveSummary(refreshInterval = 30000) {
     return useQuery({
         queryKey: ['dashboard', 'executive-summary'],
-        queryFn: analyticsApi.getExecutiveSummary,
+        queryFn: ({ signal }) => analyticsApi.getExecutiveSummary({ signal }),
         refetchInterval: refreshInterval,
     });
 }

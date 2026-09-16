@@ -1,5 +1,11 @@
 'use client';
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Keep rollback actions visible and use bounded color transitions.
+// REASON  : Hover-only opacity made the destructive action undiscoverable to keyboard users.
+// IMPACT  : Rollback checkpoint action presentation only; execution behavior is unchanged.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { History, RotateCcw, FileCode, Clock } from 'lucide-react';
 import { rollbackApi, type SnapshotResponse } from '@/services/rollback-api';
@@ -97,7 +103,7 @@ export default function RollbackManager() {
  size="sm"
  variant="ghost"
  onClick={() => handleRollback(snap)}
- className="h-7 px-2 text-[10px] hover:bg-indigo-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+ className="h-7 px-2 text-[10px] hover:bg-indigo-500 hover:text-white transition-colors"
  >
  <RotateCcw size={12} className="mr-1" /> Restore
  </Button>

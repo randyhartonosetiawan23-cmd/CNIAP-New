@@ -71,6 +71,8 @@ export interface UseWebSocketReturn {
     disconnect: () => void;
 }
 
+const WS_TICKET_TIMEOUT_MS = 10_000;
+
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
@@ -147,8 +149,23 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         setIsConnected(false);
     }, []);
 
+    // ============================================================
+    // 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    // ============================================================
+    // [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE      : Bound WebSocket ticket acquisition with an explicit timeout and abort signal.
+    // REASON      : A stalled ticket request left the reconnect loop pending indefinitely and blocked real-time data recovery.
+    // RISK        : A shorter timeout can cause retries during a transiently slow API response; the ticket endpoint remains the only authentication path.
+    // MITIGATION  : Keep the timeout at 10 seconds, abort the request, and let the existing bounded backoff handle retry.
+    // TESTING     : Added regression coverage for ticket-request cancellation.
+    // APPROVAL    : Pending repository review.
+    // REF         : WS-TICKET-TIMEOUT-2026-09-16
+    // ============================================================
     // [SECURITY] Request a short-lived WebSocket ticket from the server
     const requestTicket = useCallback(async (): Promise<string | null> => {
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), WS_TICKET_TIMEOUT_MS);
+
         try {
             const base = import.meta.env.VITE_BASE_PATH || "/cniap";
             const cleanBase = base.replace(/\/+$/, "");
@@ -169,6 +186,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
                     "Authorization": `Bearer ${token ?? ""}`,
                     "Content-Type": "application/json",
                 },
+                signal: controller.signal,
             });
             if (!res.ok) return null;
             const data = await res.json();
@@ -180,6 +198,8 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
                 : null;
         } catch {
             return null;
+        } finally {
+            window.clearTimeout(timeoutId);
         }
     }, []);
 

@@ -1,5 +1,11 @@
 "use client";
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Retain a semantic route heading while monitoring theater mode hides visual chrome.
+// REASON  : DashboardGrid suppresses its PageHeader in theater mode, leaving the page without an h1.
+// IMPACT  : Monitoring document semantics only; dashboard layout and theater behavior are unchanged.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 import { DashboardGrid } from "@/components/features/engine/DashboardGrid";
 import { WidgetRegistryProvider } from "@/context/WidgetRegistryContext";
 import { useEffect } from "react";
@@ -34,6 +40,7 @@ function NOCController() {
 
  return (
  <PageContainer noPadding={isTheaterMode}>
+ {isTheaterMode && <h1 className="sr-only">Engineering Monitoring</h1>}
  {!isTheaterMode && (
  <TieredBreadcrumbs currentTier="global" className="mb-4" />
  )}

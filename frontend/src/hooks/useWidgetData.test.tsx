@@ -77,4 +77,19 @@ describe('useWidgetData', () => {
         expect(result.current.data).toBeNull();
         expect(result.current.state.status).toBe('empty');
     });
+
+    it('preserves falsy widget values instead of treating them as empty', async () => {
+        const fetchFn = vi.fn().mockResolvedValue(false);
+
+        const { result } = renderHook(() => useWidgetData({ fetchFn }), {
+            wrapper: createWrapper(),
+        });
+
+        await waitFor(() => {
+            expect(result.current.isLoading).toBe(false);
+        });
+
+        expect(result.current.data).toBe(false);
+        expect(result.current.state.status).toBe('idle');
+    });
 });

@@ -10,6 +10,12 @@
 // IMPACT  : Frontend client-side routing and backward-compatible navigation; canonical routes remain unchanged.
 // REF     : CNIAP-0155
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Register the existing router-bandwidth monitoring page.
+// REASON  : Direct navigation previously fell through to Not Found despite the page being shipped.
+// IMPACT  : Adds /monitoring/router-bandwidth to the frontend route contract.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { RootLayout } from "@/layouts/RootLayout";
@@ -55,6 +61,7 @@ const IpamPage = lazy(() => import("@/app/ipam/page"));
 const IpamSubnetsIdPage = lazy(() => import("@/app/ipam/subnets/[id]/page"));
 const IpamSubnetsNewPage = lazy(() => import("@/app/ipam/subnets/new/page"));
 const MonitoringPage = lazy(() => import("@/app/monitoring/page"));
+const MonitoringRouterBandwidthPage = lazy(() => import("@/app/monitoring/router-bandwidth/page"));
 const NetworkmapPage = lazy(() => import("@/app/network-map/page"));
 const NocPage = lazy(() => import("@/app/noc/page"));
 const NocWallboardPage = lazy(() => import("@/app/noc/wallboard/page"));
@@ -137,7 +144,9 @@ export function AppRoutes() {
           <Route path="ipam" element={<IpamPage />} />
           <Route path="ipam/subnets/new" element={<IpamSubnetsNewPage />} />
           <Route path="ipam/subnets/:id" element={<IpamSubnetsIdPage />} />
-          <Route path="monitoring" element={<MonitoringPage />} />          <Route path="network-map" element={<NetworkmapPage />} />
+          <Route path="monitoring" element={<MonitoringPage />} />
+          <Route path="monitoring/router-bandwidth" element={<MonitoringRouterBandwidthPage />} />
+          <Route path="network-map" element={<NetworkmapPage />} />
           <Route path="noc" element={<NocPage />} />
           <Route path="noc/wallboard" element={<NocWallboardPage />} />
           <Route path="policy" element={<PolicyPage />} />

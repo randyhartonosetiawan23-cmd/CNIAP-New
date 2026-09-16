@@ -1,5 +1,11 @@
 'use client';
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Preserve unknown NAS reachability and make device selection keyboard-operable.
+// REASON  : The inventory contract has no health field, while the UI claimed every device was online.
+// IMPACT  : Automation inventory status and selection semantics; command and backup APIs are unchanged.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 import React, { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -42,6 +48,16 @@ interface NasResponse {
  description: string | null;
 }
 
+export function mapNasToDevice(nas: NasResponse): Device {
+ return {
+ name: nas.shortname || nas.nasname,
+ vendor: nas.type || "generic",
+ ip: nas.nasname,
+ status: "unknown",
+ lastBackup: null,
+ };
+}
+
 export default function AutomationPage() {
  const [devices, setDevices] = useState<Device[]>([]);
  const [vendors, setVendors] = useState<VendorInfo[]>([]);
@@ -58,13 +74,7 @@ export default function AutomationPage() {
  setDevicesLoading(true);
  try {
  const nasList = await apiFetch<NasResponse[]>("/radius/nas");
- const mapped: Device[] = (nasList || []).map(nas => ({
- name: nas.shortname || nas.nasname,
- vendor: nas.type || "generic",
- ip: nas.nasname,
- status: "online" as const, // Status will be determined by health check
- lastBackup: null
- }));
+ const mapped = (nasList || []).map(mapNasToDevice);
  setDevices(mapped);
  } catch (err) {
  console.error("Failed to load devices:", err);
@@ -260,20 +270,24 @@ export default function AutomationPage() {
  ) : filteredDevices.map((device) => (
  <div
  key={device.name}
- onClick={() => setSelectedDevice(device)}
- className={`flex items-center justify-between px-4 py-3 cursor-pointer transition-colors border-b border-[rgba(255,255,255,0.05)] ${selectedDevice?.name === device.name
+ className={`flex items-center justify-between border-b border-[rgba(255,255,255,0.05)] ${selectedDevice?.name === device.name
  ? "bg-[rgba(6,182,212,0.1)] border-l-2 border-l-cyan-400"
  : "hover:bg-[rgba(255,255,255,0.05)]"
  }`}
  >
- <div className="flex items-center gap-3">
+ <button
+ type="button"
+ onClick={() => setSelectedDevice(device)}
+ aria-pressed={selectedDevice?.name === device.name}
+ className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+ >
  <Server className="h-4 w-4 text-slate-400" />
  <div>
  <span className="font-medium text-slate-200">{device.name}</span>
  <p className="text-xs text-slate-500">{device.ip}</p>
  </div>
- </div>
- <div className="flex items-center gap-2">
+ </button>
+ <div className="flex items-center gap-2 pr-4">
  <Badge variant="secondary" className="bg-slate-800 text-slate-300">{automationService.getVendorDisplayName(device.vendor)}</Badge>
  <Badge variant={getStatusColor(device.status) as "success" | "destructive" | "default"}>
  {device.status}
@@ -286,6 +300,7 @@ export default function AutomationPage() {
  handleBackup(device.name);
  }}
  disabled={isLoading || device.status === "offline"}
+ aria-label={`Back up ${device.name}`}
  className="hover:bg-[rgba(255,255,255,0.1)]"
  >
  <Download className="h-4 w-4 text-slate-400" />

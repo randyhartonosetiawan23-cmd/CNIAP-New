@@ -8,13 +8,19 @@
  * - Last updated tracking
  */
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Propagate TanStack Query cancellation and prevent background/focus refresh bursts in widget queries.
+// REASON  : Independent widget timers could continue after unmount or refetch every widget together when a tab regained focus.
+// IMPACT  : Shared widget request lifecycle and rendering freshness; API contracts are unchanged.
+// REF     : WIDGET-REQUEST-LIFECYCLE-2026-09-16
+
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { WidgetState } from '@/types/widget-base';
 
 export interface UseWidgetDataProps<T> {
     /** Data fetching function */
-    fetchFn: () => Promise<T>;
+    fetchFn: (signal: AbortSignal) => Promise<T>;
     /** Auto-refresh interval in seconds (0 = disabled) */
     refreshInterval?: number;
     /** Enable/disable fetching */
@@ -54,9 +60,11 @@ export function useWidgetData<T>({
 
     const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({
         queryKey: resolvedQueryKey,
-        queryFn: fetchFn,
+        queryFn: ({ signal }) => fetchFn(signal),
         enabled: enabled,
         refetchInterval: refreshInterval > 0 ? refreshInterval * 1000 : false,
+        refetchIntervalInBackground: false,
+        refetchOnWindowFocus: false,
         select: transform, // React Query's built-in transform
     });
 
@@ -65,14 +73,15 @@ export function useWidgetData<T>({
     // just exposing the error state is usually sufficient.
 
     // Map React Query state to WidgetState
+    const hasData = data !== undefined && data !== null;
     const widgetState: WidgetState = {
-        status: isLoading ? 'loading' : isError ? 'error' : (data ? 'idle' : 'empty'),
+        status: isLoading ? 'loading' : isError ? 'error' : (hasData ? 'idle' : 'empty'),
         error: error as Error | undefined,
         lastUpdated: dataUpdatedAt ? new Date(dataUpdatedAt) : undefined,
     };
 
     return {
-        data: data || null,
+        data: data ?? null,
         state: widgetState,
         refresh: async () => { await refetch(); },
         isLoading: isLoading,

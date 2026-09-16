@@ -10,12 +10,18 @@
 // IMPACT : Policy Engine landing elements styling.
 // REF : BORDER-RADIUS-HARMONIZATION-2
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Connect Policy deployment history to the existing backend contract.
+// REASON  : The visible History control invoked an empty callback despite /policy/history support.
+// IMPACT  : Read-only Policy deployment-history workflow; deployment and rollback behavior are unchanged.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 'use client';
 
 import React, { useState, useCallback, useEffect } from "react";
 import { ConfirmActionModal } from "@/components/ui/ConfirmActionModal";
 import { useToast } from "@/context/ToastContext";
-import { policyApi, type PolicyRule, type PolicyStats } from "@/services/policy-api";
+import { policyApi, type DeploymentRecord, type PolicyRule, type PolicyStats } from "@/services/policy-api";
 import { PolicyBuilderModal } from "@/components/features/policy/PolicyBuilderModal";
 import { PolicyControlHeader } from "@/components/features/policy/PolicyControlHeader";
 import { PolicyObservabilityGrid } from "@/components/features/policy/PolicyObservabilityGrid";
@@ -28,6 +34,7 @@ import {
  Add as IconPlus 
 } from "@carbon/icons-react";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 
 export default function PolicyPage() {
  const { showSuccess, showError } = useToast();
@@ -48,6 +55,10 @@ export default function PolicyPage() {
  const [editingRule, setEditingRule] = useState<PolicyRule | null>(null);
  const [isSubmitting, setIsSubmitting] = useState(false);
  const [lastSyncTime, setLastSyncTime] = useState<Date | undefined>(undefined);
+ const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+ const [historyLoading, setHistoryLoading] = useState(false);
+ const [historyError, setHistoryError] = useState<string | null>(null);
+ const [deploymentHistory, setDeploymentHistory] = useState<DeploymentRecord[]>([]);
  const [query, setQuery] = useState("");
  const [filters, setFilters] = useState({
  scopes: [] as string[],
@@ -120,6 +131,22 @@ export default function PolicyPage() {
  setIsBuilderOpen(true);
  };
 
+ const openHistory = async () => {
+ setIsHistoryOpen(true);
+ setHistoryLoading(true);
+ setHistoryError(null);
+ try {
+ const result = await policyApi.getHistory(20);
+ setDeploymentHistory(result.deployments);
+ } catch (error) {
+ const message = error instanceof Error ? error.message : "Could not retrieve deployment history.";
+ setHistoryError(message);
+ showError("History Unavailable", message);
+ } finally {
+ setHistoryLoading(false);
+ }
+ };
+
  // Filter logic
  const filteredPolicies = policies.filter(p => {
  const matchesQuery = p.name.toLowerCase().includes(query.toLowerCase()) || 
@@ -148,7 +175,7 @@ export default function PolicyPage() {
  onQueryChange={setQuery}
  onAdd={() => { setEditingRule(null); setIsBuilderOpen(true); }}
  onRefresh={() => fetchData({ silent: true })}
- onHistory={() => {}} // TODO: Implement history side panel
+ onHistory={() => void openHistory()}
  onDeploy={() => setShowDeployModal(true)}
  onFilterToggle={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
  isRefreshing={isRefreshing}
@@ -261,6 +288,35 @@ export default function PolicyPage() {
  initialData={editingRule}
  isSubmitting={isSubmitting}
  />
+
+ <Modal
+ open={isHistoryOpen}
+ onOpenChange={setIsHistoryOpen}
+ title="Deployment History"
+ subtitle="Recent Policy Engine synchronization records."
+ size="lg"
+ >
+ <div className="max-h-[60vh] space-y-3 overflow-y-auto">
+ {historyLoading ? (
+ <p className="py-8 text-center text-sm text-zinc-500">Loading deployment history...</p>
+ ) : historyError ? (
+ <div role="alert" className="border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">{historyError}</div>
+ ) : deploymentHistory.length === 0 ? (
+ <p className="py-8 text-center text-sm text-zinc-500">No deployment records found.</p>
+ ) : deploymentHistory.map((record) => (
+ <div key={`${record.version}-${record.timestamp}`} className="flex items-center justify-between gap-4 border border-zinc-800 bg-zinc-950 p-4">
+ <div>
+ <p className="text-sm font-semibold text-zinc-100">Version {record.version}</p>
+ <p className="mt-1 text-xs text-zinc-500">{new Date(record.timestamp).toLocaleString()} by {record.deployed_by || 'system'}</p>
+ </div>
+ <div className="text-right">
+ <p className="text-xs font-medium text-zinc-300">{record.policies.length} rules</p>
+ <p className="mt-1 text-[10px] text-zinc-500">{record.status}</p>
+ </div>
+ </div>
+ ))}
+ </div>
+ </Modal>
 
  <ConfirmActionModal
  isOpen={showDeployModal}

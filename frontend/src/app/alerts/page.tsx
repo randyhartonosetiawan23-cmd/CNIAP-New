@@ -1,5 +1,11 @@
 'use client';
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Distinguish source failures from a confirmed empty alert result.
+// REASON  : Per-source catch handlers converted outages to empty arrays and rendered a false All Clear state.
+// IMPACT  : Alerts loading/error/empty-state semantics; source endpoint contracts are unchanged.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CNIAP - Alerts Center
@@ -150,6 +156,8 @@ export default function AlertsPage() {
  });
  const [loading, setLoading] = useState(true);
  const [isRefreshing, setIsRefreshing] = useState(false);
+ const [dataError, setDataError] = useState<string | null>(null);
+ const [dataUnavailable, setDataUnavailable] = useState(false);
  const { showError, showSuccess } = useToast();
 
  // Filters
@@ -166,10 +174,30 @@ export default function AlertsPage() {
  setIsRefreshing(true);
 
  try {
- const [zabbixProblems, monitoringAlerts] = await Promise.all([
- apiFetch<ZabbixProblem[]>('/zabbix/problems').catch(() => []),
- apiFetch<MonitoringAlert[]>('/monitoring/alerts?limit=100').catch(() => []),
+ const [zabbixResult, monitoringResult] = await Promise.allSettled([
+ apiFetch<ZabbixProblem[]>('/zabbix/problems'),
+ apiFetch<MonitoringAlert[]>('/monitoring/alerts?limit=100'),
  ]);
+ const failedSources = [
+ zabbixResult.status === 'rejected' ? 'Zabbix' : null,
+ monitoringResult.status === 'rejected' ? 'Monitoring' : null,
+ ].filter((source): source is string => source !== null);
+
+ if (failedSources.length === 2) {
+ setDataError('Unable to load alert sources. Existing alert data may be stale.');
+ setDataUnavailable(true);
+ if (!silent) showError('Failed to fetch alerts');
+ return;
+ }
+
+ setDataUnavailable(false);
+ setDataError(
+ failedSources.length > 0
+ ? `Unable to load ${failedSources.join(' and ')} alerts. Results are incomplete.`
+ : null,
+ );
+ const zabbixProblems = zabbixResult.status === 'fulfilled' ? zabbixResult.value : [];
+ const monitoringAlerts = monitoringResult.status === 'fulfilled' ? monitoringResult.value : [];
 
  // Build a Set of Zabbix event IDs already present in monitoring alerts.
  // monitoring_alerts.external_id stores the Zabbix event_id.
@@ -238,6 +266,8 @@ export default function AlertsPage() {
  };
  setStats(newStats);
  } catch (err) {
+ setDataError('Unable to load alert sources. Existing alert data may be stale.');
+ setDataUnavailable(true);
  if (!silent) {
  showError('Failed to fetch alerts');
  }
@@ -337,30 +367,36 @@ export default function AlertsPage() {
  }
  />
 
+ {dataError && (
+ <div role="alert" className="border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
+ {dataError}
+ </div>
+ )}
+
  {/* Stats Cards */}
  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
  <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-[rgba(255,255,255,0.1)]">
- <div className="text-2xl font-bold text-foreground">{stats.total}</div>
+ <div className="text-2xl font-bold text-foreground">{loading || dataUnavailable ? 'N/A' : stats.total}</div>
  <div className="text-xs text-muted-foreground">Total Alerts</div>
  </Card>
  <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-destructive/30">
- <div className="text-2xl font-bold text-destructive">{stats.critical}</div>
+ <div className="text-2xl font-bold text-destructive">{loading || dataUnavailable ? 'N/A' : stats.critical}</div>
  <div className="text-xs text-muted-foreground">Critical</div>
  </Card>
  <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-orange-500/30">
- <div className="text-2xl font-bold text-orange-500">{stats.high}</div>
+ <div className="text-2xl font-bold text-orange-500">{loading || dataUnavailable ? 'N/A' : stats.high}</div>
  <div className="text-xs text-muted-foreground">High</div>
  </Card>
  <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-warning/30">
- <div className="text-2xl font-bold text-warning">{stats.warning}</div>
+ <div className="text-2xl font-bold text-warning">{loading || dataUnavailable ? 'N/A' : stats.warning}</div>
  <div className="text-xs text-muted-foreground">Warning</div>
  </Card>
  <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-info/30">
- <div className="text-2xl font-bold text-info">{stats.acknowledged}</div>
+ <div className="text-2xl font-bold text-info">{loading || dataUnavailable ? 'N/A' : stats.acknowledged}</div>
  <div className="text-xs text-muted-foreground">Acknowledged</div>
  </Card>
  <Card className="p-4 text-center bg-surface/40 backdrop-blur-md border border-success/30">
- <div className="text-2xl font-bold text-success">{stats.resolved_today}</div>
+ <div className="text-2xl font-bold text-success">{loading || dataUnavailable ? 'N/A' : stats.resolved_today}</div>
  <div className="text-xs text-muted-foreground">Resolved</div>
  </Card>
  </div>
@@ -441,6 +477,12 @@ export default function AlertsPage() {
  <div className="p-8 text-center">
  <RefreshCw className="w-8 h-8 animate-spin text-primary mx-auto" />
  <p className="text-sm text-foreground-muted mt-2">Loading alerts...</p>
+ </div>
+ ) : dataError && filteredAlerts.length === 0 ? (
+ <div className="p-8 text-center">
+ <AlertTriangle className="mx-auto h-8 w-8 text-warning" />
+ <p className="mt-2 text-sm font-medium text-foreground">Alert data unavailable</p>
+ <p className="mt-1 text-xs text-foreground-muted">Retry to confirm the current operational state.</p>
  </div>
  ) : filteredAlerts.length === 0 ? (
  <div className="p-8">

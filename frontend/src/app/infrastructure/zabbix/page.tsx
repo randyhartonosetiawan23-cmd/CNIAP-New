@@ -1,5 +1,11 @@
 'use client';
 
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Preserve per-source Zabbix failures instead of converting them to healthy empty data.
+// REASON  : Endpoint outages rendered false zero KPIs and an incorrect All Clear state.
+// IMPACT  : Zabbix loading/error/empty-state semantics; endpoint contracts are unchanged.
+// REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CNIAP - Infrastructure Intelligence (Zabbix)
@@ -89,8 +95,9 @@ export default function ZabbixPage() {
  const [problems, setProblems] = useState<ZabbixProblem[]>([]);
  const [hosts, setHosts] = useState<ZabbixHost[]>([]);
  const [historyAlerts, setHistoryAlerts] = useState<MonitoringAlert[]>([]);
- const [, setLoading] = useState(true);
+ const [loading, setLoading] = useState(true);
  const [isRefreshing, setIsRefreshing] = useState(false);
+ const [sourceErrors, setSourceErrors] = useState({ problems: false, hosts: false, history: false });
  const [isFullscreen, setIsFullscreen] = useState(false);
  const [zabbixUrl] = useState(() => import.meta.env.VITE_ZABBIX_URL || 'http://localhost:8080');
  const { showError, showSuccess } = useToast();
@@ -115,14 +122,29 @@ export default function ZabbixPage() {
  if (!silent) setLoading(true);
  setIsRefreshing(true);
  try {
- const [problemsData, hostsData, historyData] = await Promise.all([
- apiFetch<ZabbixProblem[]>('/zabbix/problems').catch(() => []),
- apiFetch<ZabbixHost[]>('/zabbix/hosts').catch(() => []),
- apiFetch<MonitoringAlert[]>('/monitoring/alerts?limit=50').catch(() => [])
+ const [problemsResult, hostsResult, historyResult] = await Promise.allSettled([
+ apiFetch<ZabbixProblem[]>('/zabbix/problems'),
+ apiFetch<ZabbixHost[]>('/zabbix/hosts'),
+ apiFetch<MonitoringAlert[]>('/monitoring/alerts?limit=50')
  ]);
- setProblems(problemsData);
- setHosts(hostsData);
- setHistoryAlerts(historyData);
+ const nextErrors = {
+ problems: problemsResult.status === 'rejected',
+ hosts: hostsResult.status === 'rejected',
+ history: historyResult.status === 'rejected',
+ };
+ setSourceErrors(nextErrors);
+ if (problemsResult.status === 'fulfilled') setProblems(problemsResult.value);
+ if (hostsResult.status === 'fulfilled') setHosts(hostsResult.value);
+ if (historyResult.status === 'fulfilled') setHistoryAlerts(historyResult.value);
+
+ const failedSources = [
+ nextErrors.problems ? 'Problems' : null,
+ nextErrors.hosts ? 'Hosts' : null,
+ nextErrors.history ? 'History' : null,
+ ].filter((source): source is string => source !== null);
+ if (failedSources.length > 0 && !silent) {
+ showError('Failed to fetch Zabbix data', `${failedSources.join(', ')} unavailable`);
+ }
  } catch (err) {
  if (!silent) showError('Failed to fetch Zabbix data', (err as Error).message);
  } finally {
@@ -270,6 +292,16 @@ export default function ZabbixPage() {
  }
  />
 
+ {(sourceErrors.problems || sourceErrors.hosts || sourceErrors.history) && (
+ <div role="alert" className="border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
+ Unable to load Zabbix data from {[
+ sourceErrors.problems ? 'Problems' : null,
+ sourceErrors.hosts ? 'Hosts' : null,
+ sourceErrors.history ? 'History' : null,
+ ].filter(Boolean).join(', ')}. Displayed results may be incomplete or stale.
+ </div>
+ )}
+
  {/* KPI Overlay */}
  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
  <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(16,185,129,0.3)] transition-all">
@@ -280,7 +312,7 @@ export default function ZabbixPage() {
  <span className="text-[10px] font-mono text-emerald-400 tracking-widest bg-[rgba(16,185,129,0.05)] px-2 py-0.5 rounded-full border border-[rgba(16,185,129,0.1)]">Online</span>
  </div>
  <div className="mt-4">
- <h3 className="text-3xl font-bold text-white tracking-tight">{onlineHosts}</h3>
+ <h3 className="text-3xl font-bold text-white tracking-tight">{loading || sourceErrors.hosts ? 'N/A' : onlineHosts}</h3>
  <p className="text-xs font-semibold text-muted-foreground tracking-wider mt-1">Available Hosts</p>
  </div>
  </Card>
@@ -293,7 +325,7 @@ export default function ZabbixPage() {
  <span className="text-[10px] font-mono text-rose-400 tracking-widest bg-[rgba(244,63,94,0.05)] px-2 py-0.5 rounded-full border border-[rgba(244,63,94,0.1)]">Offline</span>
  </div>
  <div className="mt-4">
- <h3 className="text-3xl font-bold text-white tracking-tight">{offlineHosts}</h3>
+ <h3 className="text-3xl font-bold text-white tracking-tight">{loading || sourceErrors.hosts ? 'N/A' : offlineHosts}</h3>
  <p className="text-xs font-semibold text-muted-foreground tracking-wider mt-1">Unreachable</p>
  </div>
  </Card>
@@ -306,7 +338,7 @@ export default function ZabbixPage() {
  <span className="text-[10px] font-mono text-amber-400 tracking-widest bg-amber-500/5 px-2 py-0.5 rounded-full border border-amber-500/10">Active</span>
  </div>
  <div className="mt-4">
- <h3 className="text-3xl font-bold text-white tracking-tight">{filteredProblems.length}</h3>
+ <h3 className="text-3xl font-bold text-white tracking-tight">{loading || sourceErrors.problems ? 'N/A' : filteredProblems.length}</h3>
  <p className="text-xs font-semibold text-muted-foreground tracking-wider mt-1">Critical Events</p>
  </div>
  </Card>
@@ -318,7 +350,7 @@ export default function ZabbixPage() {
  </div>
  </div>
  <div className="mt-4">
- <a href={zabbixUrl} target="_blank" className="text-sm font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1 group/link">
+ <a href={zabbixUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1 group/link">
  Open Console <ExternalLink className="w-3 h-3 group-hover/link:translate-x-0.5 transition-transform" />
  </a>
  <p className="text-xs font-semibold text-muted-foreground tracking-wider mt-1">Advanced Mgmt</p>
@@ -337,7 +369,7 @@ export default function ZabbixPage() {
  <div className="flex items-center gap-3">
  <div className="relative w-[180px]">
  <Select value={severityFilter} onValueChange={setSeverityFilter}>
- <SelectTrigger>
+ <SelectTrigger aria-label="Problem severity">
  <SelectValue placeholder="All Severities" />
  </SelectTrigger>
  <SelectContent>
@@ -397,6 +429,12 @@ export default function ZabbixPage() {
  ))}
  </tbody>
  </table>
+ ) : sourceErrors.problems ? (
+ <div className="h-full flex flex-col items-center justify-center gap-2 text-center text-muted-foreground">
+ <AlertTriangle className="h-8 w-8 text-warning" />
+ <p className="text-sm font-medium text-foreground">Problem stream unavailable</p>
+ <p className="text-xs">Retry to confirm the current operational state.</p>
+ </div>
  ) : (
  <div className="h-full flex items-center justify-center">
  <EmptyState type="no-alerts" title="All Clear" subtitle="No active problems match your filter." />
@@ -417,6 +455,7 @@ export default function ZabbixPage() {
  <div className="relative w-64">
  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground z-10" />
  <Input
+ aria-label="Search hosts"
  type="text"
  placeholder="Search hosts..."
  value={hostSearch}
@@ -562,8 +601,9 @@ export default function ZabbixPage() {
  >
  <form onSubmit={handleAcknowledge} className="space-y-4">
  <div>
- <label className="block text-[10px] font-bold text-muted-foreground mb-2 tracking-wider">Audit Message</label>
+ <label htmlFor="zabbix-audit-message" className="block text-[10px] font-bold text-muted-foreground mb-2 tracking-wider">Audit Message</label>
  <Textarea
+ id="zabbix-audit-message"
  value={ackMessage}
  onChange={(e) => setAckMessage(e.target.value)}
  className="min-h-[100px]"
@@ -590,12 +630,12 @@ export default function ZabbixPage() {
  </Button>
  </div>
  <div className={`${isFullscreen ? 'h-screen' : 'h-[0px] overflow-hidden'} transition-all bg-black border border-[rgba(255,255,255,0.1)] rounded-xl`}>
- <iframe
+ {isFullscreen && <iframe
  src={`${zabbixUrl}/zabbix.php?action=dashboard.view&kiosk=1`}
  className="w-full h-full"
  title="Zabbix Dashboard"
  sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
- />
+ />}
  </div>
  </div>
  </PageContainer>
