@@ -2,9 +2,6 @@
   "publicRoutes": [
     "/",
     "/login",
-    "/register",
-    "/forgot-password",
-    "/auth/login",
     "/auth/force-password-change",
     "/terms",
     "/privacy"
