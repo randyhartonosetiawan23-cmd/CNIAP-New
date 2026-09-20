@@ -51,9 +51,9 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
     return (
       <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
         <Catalog size={18} className="text-zinc-500 mx-auto" />
-        <p className="text-[11px] font-mono font-semibold text-zinc-300">No Service Dependencies Impacted</p>
+        <p className="text-[11px] font-mono font-semibold text-zinc-300">No Service Impact Records</p>
         <p className="text-[10px] font-mono text-zinc-500">
-          Downstream subscriber services and network links are operating normally.
+          No service-impact records are associated with this NAS. Downstream health is not inferred.
         </p>
       </div>
     );
@@ -120,3 +120,8 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 // REASON  : Hardcoded dark cards and monospace empty text reduced consistency and prose readability.
 // IMPACT  : NAS detail downstream-impact presentation only.
 // REF     : NAS-UI-POLISH-2026-09-20
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Stop treating an empty service-impact result as proof of downstream health.
+// REASON  : No impact records may reflect missing dependency mapping rather than normal services.
+// IMPACT  : NAS Audit & SLA service-impact empty-state copy.
+// REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20

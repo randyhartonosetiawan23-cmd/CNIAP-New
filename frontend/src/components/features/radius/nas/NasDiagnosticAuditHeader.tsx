@@ -52,20 +52,24 @@ export function NasDiagnosticAuditHeader({
   );
 
   const isServerDown = !liveNas.is_online;
-  const isIcmpFailed = (liveNas.packet_loss ?? 0) >= 100 || (liveNas.latency_ms === null && isServerDown);
+  const hasIcmpSample = typeof liveNas.packet_loss === 'number' || typeof liveNas.latency_ms === 'number';
+  const isIcmpFailed = hasIcmpSample && (liveNas.packet_loss ?? 0) >= 100;
+  const hasInterfaceSample = interfaceSummary.freshPorts > 0;
+  const hasDiagnosticSample = hasIcmpSample || hasInterfaceSample || Boolean(snmpLastSample || liveNas.last_radius_seen);
 
   // Precise Root Cause Diagnostic
-  let rootCauseText = 'Probes normal (ICMP 0% loss, SNMP & RADIUS responsive)';
-  let statusSeverity: 'operational' | 'degraded' | 'critical' = 'operational';
+  let rootCauseText = hasDiagnosticSample
+    ? 'No active faults detected in available samples'
+    : 'No diagnostic samples available for this device';
+  let statusSeverity: 'operational' | 'degraded' | 'critical' | 'unknown' = hasDiagnosticSample ? 'operational' : 'unknown';
 
-  if (isServerDown && isIcmpFailed) {
-    rootCauseText = 'ICMP ping timeout. Device unreachable — verify power / uplink';
+  if (isServerDown) {
+    rootCauseText = isIcmpFailed
+      ? 'ICMP probe reports complete loss; verify power and uplink'
+      : 'Device reported offline; probe diagnosis is unavailable';
     statusSeverity = 'critical';
-  } else if (isServerDown && !isIcmpFailed) {
-    rootCauseText = 'ICMP responsive, but RADIUS / SNMP daemon unresponsive';
-    statusSeverity = 'degraded';
-  } else if ((liveNas.packet_loss ?? 0) > 0) {
-    rootCauseText = `ICMP link loss at ${(liveNas.packet_loss ?? 0).toFixed(1)}%`;
+  } else if (typeof liveNas.packet_loss === 'number' && liveNas.packet_loss > 0) {
+    rootCauseText = `ICMP link loss at ${liveNas.packet_loss.toFixed(1)}%`;
     statusSeverity = 'degraded';
   } else if (typeof liveNas.latency_ms === 'number' && liveNas.latency_ms > 100) {
     rootCauseText = `High RTT latency: ${liveNas.latency_ms.toFixed(1)} ms`;
@@ -96,10 +100,12 @@ export function NasDiagnosticAuditHeader({
               ? "bg-rose-500"
               : statusSeverity === 'degraded'
                 ? "bg-amber-400"
-                : "bg-emerald-400"
+                : statusSeverity === 'operational'
+                  ? "bg-emerald-400"
+                  : "bg-zinc-500"
           )} />
           <span className="font-mono font-bold uppercase tracking-wider text-[11px] shrink-0 text-zinc-100">
-            {statusSeverity === 'critical' ? 'CRITICAL DOWN' : statusSeverity === 'degraded' ? 'DEGRADED' : 'OPERATIONAL'}
+            {statusSeverity === 'critical' ? 'CRITICAL DOWN' : statusSeverity === 'degraded' ? 'DEGRADED' : statusSeverity === 'operational' ? 'OPERATIONAL' : 'NO SAMPLE'}
           </span>
           <span className="text-zinc-500 shrink-0">|</span>
           <span className="font-mono text-zinc-300 truncate text-[11px]">
@@ -164,26 +170,26 @@ export function NasDiagnosticAuditHeader({
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
             <span className="flex items-center gap-1.5 font-medium">
-              <Activity size={12} className={!isIcmpFailed ? "text-emerald-400" : "text-rose-400"} />
+              <Activity size={12} className={!hasIcmpSample ? "text-zinc-500" : !isIcmpFailed ? "text-emerald-400" : "text-rose-400"} />
               ICMP Reachability
             </span>
             <span className={cn(
               "font-mono font-bold text-[10px]",
-              !isIcmpFailed ? "text-emerald-400" : "text-rose-400"
-            )}>
-              {!isIcmpFailed ? "REACHABLE" : "UNREACHABLE"}
+               !hasIcmpSample ? "text-zinc-500" : !isIcmpFailed ? "text-emerald-400" : "text-rose-400"
+             )}>
+               {!hasIcmpSample ? "NO SAMPLE" : !isIcmpFailed ? "REACHABLE" : "UNREACHABLE"}
             </span>
           </div>
           <div className="space-y-1 font-mono text-[10px] text-zinc-400">
             <div className="flex justify-between">
               <span>RTT Latency:</span>
               <span className="text-zinc-200 tabular-nums">
-                {typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)} ms` : 'TIMEOUT'}
+                 {typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)} ms` : 'No Data'}
               </span>
             </div>
             <div className="flex justify-between">
               <span>Packet Loss:</span>
-              <span className={cn("tabular-nums", (liveNas.packet_loss ?? 0) > 0 ? "text-rose-400" : "text-emerald-400")}>
+               <span className={cn("tabular-nums", typeof liveNas.packet_loss !== 'number' ? "text-zinc-400" : liveNas.packet_loss > 0 ? "text-rose-400" : "text-emerald-400")}>
                 {typeof liveNas.packet_loss === 'number' ? `${liveNas.packet_loss.toFixed(1)}%` : 'No Data'}
               </span>
             </div>
@@ -194,14 +200,14 @@ export function NasDiagnosticAuditHeader({
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
             <span className="flex items-center gap-1.5 font-medium">
-              <Network_2 size={12} className={downInterfaces.length === 0 ? "text-sky-400" : "text-amber-400"} />
+              <Network_2 size={12} className={!hasInterfaceSample ? "text-zinc-500" : downInterfaces.length === 0 ? "text-emerald-400" : "text-amber-400"} />
               Port State
             </span>
             <span className={cn(
               "font-mono font-bold text-[10px]",
-              downInterfaces.length === 0 ? "text-emerald-400" : "text-amber-400"
-            )}>
-              {downInterfaces.length > 0 ? `${downInterfaces.length} DOWN` : "ALL UP"}
+               !hasInterfaceSample ? "text-zinc-500" : downInterfaces.length === 0 ? "text-emerald-400" : "text-amber-400"
+             )}>
+               {!hasInterfaceSample ? "NO SAMPLE" : downInterfaces.length > 0 ? `${downInterfaces.length} DOWN` : "NO DOWN LINKS"}
             </span>
           </div>
           <div className="space-y-1 font-mono text-[10px] text-zinc-400">
@@ -227,8 +233,8 @@ export function NasDiagnosticAuditHeader({
             </span>
           </div>
           {downInterfaces.length === 0 ? (
-            <div className="text-[10px] font-mono text-emerald-400 py-1">
-              Link state normal
+            <div className={cn("py-1 text-[10px] font-mono", hasInterfaceSample ? "text-emerald-400" : "text-zinc-500")}>
+              {hasInterfaceSample ? 'No down links in available samples' : 'No interface state sample'}
             </div>
           ) : (
             <div className="flex flex-wrap gap-1 max-h-[38px] overflow-y-auto custom-scrollbar">
@@ -249,3 +255,8 @@ export function NasDiagnosticAuditHeader({
 // REASON  : Four repeated hardcoded cards diverged from the Audit & SLA workspace hierarchy.
 // IMPACT  : NAS diagnostic summary presentation only.
 // REF     : NAS-UI-POLISH-2026-09-20
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Separate unknown probe/interface states from confirmed healthy and failed diagnostics.
+// REASON  : Null telemetry was interpreted as 0% loss, responsive services, and all interfaces up.
+// IMPACT  : NAS Audit & SLA diagnostic copy and semantic status colors; source telemetry is unchanged.
+// REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20

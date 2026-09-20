@@ -1,4 +1,10 @@
 // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Preserve valid import work across tabs, clear stale invalid selections, explain atomic failures, and correct export scope copy.
+// REASON  : Hidden state loss, stale executable files, and overstated telemetry/export behavior made bulk decisions unsafe.
+// IMPACT  : NAS import/export decision safety, modal workspace height, and operator-facing copy; API contracts are unchanged.
+// REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Unify import/export tabs, surfaces, copy, responsiveness, and keyboard file selection.
 // REASON  : The workflow mixed local dark colors, inflated copy, and a mouse-only drop zone.
 // IMPACT  : NAS import/export presentation and accessibility; parsing and API behavior are unchanged.
@@ -131,6 +137,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  setFile(selectedFile);
  setResult(null);
  } else {
+ setFile(null);
+ setResult(null);
+ e.currentTarget.value = '';
  showError('Invalid Format', 'Please upload a valid CSV or XLSX manifest.');
  }
  };
@@ -198,17 +207,11 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  </div>
  </div>
 
- <div className="flex h-screen max-h-screen flex-col sm:h-[410px] sm:max-h-[calc(90vh-40px)]">
+ <div className="flex h-screen max-h-screen flex-col sm:h-[620px] sm:max-h-[calc(100vh-48px)]">
  <NasTabBar
  tabs={navTabs}
  activeTab={activeTab}
- onChange={(tabId) => {
- setActiveTab(tabId);
- if (tabId !== 'import') {
- setResult(null);
- setFile(null);
- }
- }}
+ onChange={setActiveTab}
  label="NAS import and export sections"
  />
 
@@ -242,6 +245,8 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  setFile(droppedFile);
  setResult(null);
  } else {
+ setFile(null);
+ setResult(null);
  showError('Invalid Format', 'Please upload a valid CSV or XLSX manifest.');
  }
  }}
@@ -367,7 +372,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  <span className="text-xl font-mono font-bold text-zinc-100">{result.total_rows}</span>
  </div>
  <div className="p-4 flex flex-col items-center gap-1.5">
- <span className="text-[10px] font-bold text-emerald-500">Active</span>
+ <span className="text-[10px] font-bold text-emerald-500">Created</span>
  <span className="text-xl font-mono font-bold text-emerald-500">{result.created}</span>
  </div>
  <div className="p-4 flex flex-col items-center gap-1.5">
@@ -382,6 +387,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
  {result.errors.length > 0 && (
  <div className="border-t border-zinc-800">
+ <p className="border-b border-rose-500/20 bg-rose-500/5 px-6 py-2 text-[10px] font-medium text-rose-300">
+ No rows were committed because NAS imports are atomic. Correct the listed rows and retry the complete file.
+ </p>
  <div className="max-h-[140px] overflow-y-auto custom-scrollbar">
  <table className="w-full text-left">
  <thead className="bg-zinc-900/50 border-b border-zinc-800 sticky top-0 z-10">
@@ -424,7 +432,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  <div className="text-center space-y-0.5">
  <span className="text-[11px] font-semibold text-foreground">NAS inventory export</span>
  <p className="text-[10px] text-zinc-500 font-medium max-w-[340px]">
- Generates an XLSX file with registered devices, configuration, and monitoring fields.
+ Generates an XLSX file with registered device configuration and placement fields.
  </p>
  </div>
  <Button 
@@ -441,8 +449,8 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  <div className="flex items-center gap-3 rounded border border-zinc-800/50 bg-black/40 p-3">
  <Checkmark size={14} className="text-emerald-500 shrink-0" />
  <div className="space-y-0.5 text-left">
- <span className="text-[9.5px] font-semibold text-zinc-300 leading-none block tracking-wider">Telemetry Included</span>
- <span className="text-[9px] text-zinc-500 font-bold leading-normal">Node health, active sessions & latency parameters</span>
+ <span className="text-[9.5px] font-semibold text-zinc-300 leading-none block tracking-wider">Registry Fields</span>
+ <span className="text-[9px] text-zinc-500 font-bold leading-normal">Identity, placement, and monitoring configuration</span>
  </div>
  </div>
  <div className="flex items-center gap-3 rounded border border-zinc-800/50 bg-black/40 p-3">

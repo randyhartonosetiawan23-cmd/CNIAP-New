@@ -48,12 +48,16 @@ vi.mock('@/services/radius-api', () => ({
  exportNasXlsx: vi.fn(),
 }));
 vi.mock('@/services/nas-outage-api', () => ({ getNasSlaBulk: mocks.getNasSlaBulk }));
+const tableProbe = vi.hoisted(() => ({ latest: undefined as Record<string, unknown> | undefined }));
 vi.mock('@/components/features/radius/nas/NasTable', () => ({
- NasTable: ({ data }: { data: NasRow[] }) => (
+ NasTable: ({ data, ...props }: { data: NasRow[] } & Record<string, unknown>) => {
+  tableProbe.latest = props;
+  return (
   <div data-testid="nas-rows">
    {data.map((row) => `${row.shortname}:${row.cpu_percent}:${row.memory_percent}:${row.traffic_in_bps}`).join(',')}
   </div>
- ),
+  );
+ },
 }));
 vi.mock('@/components/features/radius/nas/NasBulkActions', () => ({ NasBulkActions: () => null }));
 vi.mock('@/components/features/radius/nas/NasRegistrationModal', () => ({ NasRegistrationModal: () => null }));
@@ -119,6 +123,21 @@ afterEach(() => {
 });
 
 describe('NasPage inventory lifecycle', () => {
+ // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Require the server cursor to be the inventory's only pagination control.
+ // REASON  : A second client-side paginator split the loaded cursor window and implied fleet-wide navigation.
+ // IMPACT  : NAS inventory navigation clarity; server cursor behavior remains unchanged.
+ // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+ it('disables the nested client-side table paginator', async () => {
+  mocks.fetchNasInventory.mockResolvedValue(page('New'));
+
+  render(<NasPage />);
+  await advanceDebounce();
+
+  expect(tableProbe.latest?.hidePagination).toBe(true);
+  expect(tableProbe.latest?.availableTotal).toBe(1);
+ });
+
  // [DATE: 2026-08-25] [randyhartonosetiawan23@mhs.politala.ac.id]
  // CHANGE  : Cover background telemetry reconciliation while the WebSocket transport is open but silent.
  // REASON  : Transport OPEN does not prove that monitoring-room NAS events are authorized or fresh; suppressing REST polling froze CPU, memory, and traffic indefinitely.

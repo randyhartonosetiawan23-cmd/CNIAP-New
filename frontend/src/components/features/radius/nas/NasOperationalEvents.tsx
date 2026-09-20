@@ -4,6 +4,12 @@
 // IMPACT  : NAS detail Logs tab presentation and navigation only.
 // REF     : NAS-UI-POLISH-2026-09-20
 
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Expose polling cadence and separate loading, error, retry, and empty log states.
+// REASON  : A 30-second query was labeled live, while failed requests appeared as valid empty evidence.
+// IMPACT  : NAS detail Logs tab state truthfulness and recovery controls; query cadence is unchanged.
+// REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+
 // [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Normalize the audit-log navigation affordance to the neutral action treatment.
 // REASON  : Generic navigation must not reuse blue reserved for telemetry and event state semantics.
@@ -46,13 +52,13 @@ interface NasOperationalEventsProps {
 export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFullLogs }: NasOperationalEventsProps) {
   const [activeTab, setActiveTab] = useState<'auth' | 'acct'>('auth');
 
-  const { data: authLogsData, isLoading: authLoading } = useAuthLogs({
+  const { data: authLogsData, isLoading: authLoading, isError: authError, refetch: refetchAuth } = useAuthLogs({
     nas_ip: nasIp,
     limit: 20,
     refetchInterval: refreshInterval
   });
 
-  const { data: acctLogsData, isLoading: acctLoading } = useAccountingRecords({
+  const { data: acctLogsData, isLoading: acctLoading, isError: acctError, refetch: refetchAcct } = useAccountingRecords({
     nas_ip: nasIp,
     limit: 20,
     refetchInterval: refreshInterval
@@ -61,6 +67,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
   const authLogs = authLogsData?.items || [];
   const acctLogs = acctLogsData?.items || [];
   const loading = activeTab === 'auth' ? authLoading : acctLoading;
+  const pollingSeconds = Math.max(1, Math.round(refreshInterval / 1000));
 
   return (
     <div className="flex min-h-[420px] flex-1 flex-col overflow-hidden border border-border bg-surface-1">
@@ -78,10 +85,9 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
         />
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/25 rounded">
-            <div className={cn("w-1.5 h-1.5 rounded-full bg-emerald-400", loading && "animate-pulse")} />
-            <span className="text-[9.5px] font-bold font-mono text-emerald-400 uppercase tracking-wider">
-              {loading ? 'Refreshing...' : 'Live Feed'}
+          <div className={cn("flex items-center gap-1.5 rounded border px-2 py-0.5", loading ? "border-amber-500/25 bg-amber-500/10" : "border-border bg-surface-highlight")}>
+            <span className={cn("text-[9.5px] font-bold font-mono uppercase tracking-wider", loading ? "text-amber-400" : "text-zinc-400")}>
+              {loading ? 'Refreshing...' : `Polling every ${pollingSeconds}s`}
             </span>
           </div>
           {onViewFullLogs && (
@@ -101,7 +107,16 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {activeTab === 'auth' ? (
           <div className="divide-y divide-zinc-800/50">
-            {authLogs.length === 0 ? (
+            {authLoading ? (
+              <div className="flex items-center justify-center py-16 text-[11.5px] font-semibold text-zinc-400">Loading authentication events...</div>
+            ) : authError ? (
+              <div className="flex flex-col items-center justify-center gap-3 py-16">
+                <span className="text-[11.5px] font-semibold text-rose-300">Authentication events unavailable.</span>
+                <button type="button" onClick={() => void refetchAuth()} className="border border-border px-3 py-1.5 text-[10px] font-semibold text-zinc-300 hover:border-border-strong hover:text-foreground">
+                  Retry authentication events
+                </button>
+              </div>
+            ) : authLogs.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 gap-2">
                 <ShieldCheck className="w-8 h-8 text-zinc-600 mb-1" />
                 <span className="text-[11.5px] text-zinc-400 font-semibold">No recent RADIUS authentication events.</span>
@@ -114,7 +129,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                     <div className="flex items-center gap-3">
                       <div className={cn(
                         "w-2 h-2 rounded-full shrink-0",
-                        isAccept ? "bg-emerald-400" : "bg-rose-400 animate-pulse"
+                        isAccept ? "bg-emerald-400" : "bg-rose-400"
                       )} />
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
@@ -142,7 +157,16 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
           </div>
         ) : (
           <div className="divide-y divide-zinc-800/50">
-            {acctLogs.length === 0 ? (
+            {acctLoading ? (
+              <div className="flex items-center justify-center py-16 text-[11.5px] font-semibold text-zinc-400">Loading accounting records...</div>
+            ) : acctError ? (
+              <div className="flex flex-col items-center justify-center gap-3 py-16">
+                <span className="text-[11.5px] font-semibold text-rose-300">Accounting records unavailable.</span>
+                <button type="button" onClick={() => void refetchAcct()} className="border border-border px-3 py-1.5 text-[10px] font-semibold text-zinc-300 hover:border-border-strong hover:text-foreground">
+                  Retry accounting records
+                </button>
+              </div>
+            ) : acctLogs.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 gap-2">
                 <Activity className="w-8 h-8 text-zinc-600 mb-1" />
                 <span className="text-[11.5px] text-zinc-400 font-semibold">No recent accounting session records.</span>
@@ -155,7 +179,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                     <div className="flex items-center gap-3">
                       <div className={cn(
                         "w-2 h-2 rounded-full shrink-0",
-                        isStart ? "bg-blue-400 animate-pulse" : "bg-zinc-600"
+                        isStart ? "bg-sky-400" : "bg-zinc-600"
                       )} />
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
@@ -163,7 +187,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                           <span className="text-[11px] font-bold font-mono text-zinc-100">{log.username}</span>
                           <span className={cn(
                             "text-[9px] font-bold font-mono px-1.5 py-0.5 rounded border uppercase tracking-wider",
-                            isStart ? "text-blue-400 border-blue-500/30 bg-blue-500/10" : "text-zinc-400 border-zinc-700/60 bg-zinc-800/40"
+                            isStart ? "text-sky-400 border-sky-500/30 bg-sky-500/10" : "text-zinc-400 border-zinc-700/60 bg-zinc-800/40"
                           )}>
                             {isStart ? 'Acct-Start' : 'Acct-Stop'}
                           </span>

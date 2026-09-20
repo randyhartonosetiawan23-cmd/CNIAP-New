@@ -26,4 +26,17 @@ describe('NasIntelligenceTab telemetry truthfulness', () => {
     expect(screen.queryByText('100.0%')).toBeNull();
     expect(screen.queryByText('0ms')).toBeNull();
   });
+
+  it('identifies CoA metrics as fleet-wide and does not claim the chart is live', () => {
+    render(
+      <NasIntelligenceTab
+        liveNas={{ id: 7, nasname: '192.0.2.7', shortname: 'Edge-07' } as NasRow}
+        coaMetrics={{ success_rate: 99.4, avg_latency_ms: 18 }}
+      />,
+    );
+
+    expect(screen.getByText('Fleet-wide CoA success (24h)')).toBeInTheDocument();
+    expect(screen.getByText('Fleet-wide avg CoA latency (24h)')).toBeInTheDocument();
+    expect(screen.queryByText('Live Telemetry')).toBeNull();
+  });
 });

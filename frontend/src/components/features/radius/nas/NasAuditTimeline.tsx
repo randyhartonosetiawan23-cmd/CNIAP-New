@@ -17,8 +17,9 @@ import {
 import type { NasOutageIncident } from '@/types';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './nas-inventory.utils';
-import { CheckmarkFilled, Add, Time } from '@/lib/icons/carbon';
+import { Add, Time } from '@/lib/icons/carbon';
 import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/context/AuthContext';
 
 function formatTimestamp(ts: string | null | undefined): string {
   if (!ts) return '—';
@@ -34,7 +35,7 @@ interface NasAuditTimelineProps {
   nasId: number;
 }
 
-function OutageCard({ incident }: { incident: NasOutageIncident }) {
+function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWrite: boolean }) {
   const { data: annotations } = useNasOutageAnnotations(incident.id);
   const [showAnnotate, setShowAnnotate] = useState(false);
   const [annotationText, setAnnotationText] = useState('');
@@ -143,7 +144,7 @@ function OutageCard({ incident }: { incident: NasOutageIncident }) {
       )}
 
       {/* Annotate Button & Compact Form */}
-      <div className="pt-0.5 flex items-center justify-between">
+      {canWrite && <div className="pt-0.5 flex items-center justify-between">
         <button
           type="button"
           onClick={() => setShowAnnotate(!showAnnotate)}
@@ -173,14 +174,14 @@ function OutageCard({ incident }: { incident: NasOutageIncident }) {
             </button>
           </div>
         )}
-      </div>
+      </div>}
     </article>
   );
 }
 
 // ─── Current Outage Banner ─────────────────────────────────────────────────
 
-function CurrentOutageBanner({ nasId }: { nasId: number }) {
+function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boolean }) {
   const { data, isLoading } = useCurrentNasOutage(nasId);
   const acknowledgeMutation = useAcknowledgeOutage();
   const [ackNote, setAckNote] = useState('');
@@ -237,7 +238,7 @@ function CurrentOutageBanner({ nasId }: { nasId: number }) {
         </div>
       )}
 
-      <div className="flex items-center gap-2 pt-0.5">
+      {canWrite && <div className="flex items-center gap-2 pt-0.5">
         <input
           type="text"
           value={ackNote}
@@ -254,7 +255,7 @@ function CurrentOutageBanner({ nasId }: { nasId: number }) {
         >
           {acknowledgeMutation.isPending ? 'Saving...' : 'Acknowledge'}
         </button>
-      </div>
+      </div>}
     </article>
   );
 }
@@ -263,6 +264,13 @@ function CurrentOutageBanner({ nasId }: { nasId: number }) {
 
 export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
   const { data, isLoading, error } = useNasOutages(nasId);
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Match outage annotation and acknowledgement controls to backend radius:write enforcement.
+  // REASON  : Read-only operators could see and invoke controls that the API correctly rejects.
+  // IMPACT  : NAS incident mutation visibility only; backend remains the authorization boundary.
+  // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+  const { hasPermission } = useAuth();
+  const canWrite = hasPermission('radius:write');
 
   if (isLoading) {
     return (
@@ -285,7 +293,7 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
   return (
     <div className="space-y-2.5">
       {/* Current Outage Banner */}
-      <CurrentOutageBanner nasId={nasId} />
+      <CurrentOutageBanner nasId={nasId} canWrite={canWrite} />
 
       {/* Section Header */}
       <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 text-xs">
@@ -297,10 +305,10 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
       {/* Empty State */}
       {incidents.length === 0 && (
         <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
-          <CheckmarkFilled size={18} className="text-emerald-400 mx-auto" />
-          <p className="text-[11px] font-mono text-zinc-300 font-semibold">No Outage Incidents</p>
+          <Time size={18} className="text-zinc-500 mx-auto" />
+          <p className="text-[11px] font-mono text-zinc-300 font-semibold">No Outage Incidents Recorded</p>
           <p className="text-[10px] font-mono text-zinc-500">
-            NAS device maintained uninterrupted reachability across observation windows.
+            No incident records are available for this device. This does not confirm continuous reachability.
           </p>
         </div>
       )}
@@ -309,7 +317,7 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
       {incidents.length > 0 && (
         <div className="space-y-2 max-h-[380px] overflow-y-auto custom-scrollbar pr-1">
           {incidents.map((incident) => (
-            <OutageCard key={incident.id} incident={incident} />
+            <OutageCard key={incident.id} incident={incident} canWrite={canWrite} />
           ))}
         </div>
       )}
@@ -321,3 +329,8 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
 // REASON  : Hardcoded panels and broad monospace usage made incident narratives resemble debug output.
 // IMPACT  : NAS detail Audit & SLA timeline presentation only.
 // REF     : NAS-UI-POLISH-2026-09-20
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Make empty incident history neutral and avoid inferring uninterrupted reachability.
+// REASON  : No incident rows can also mean absent observation, retention, or ingestion data.
+// IMPACT  : NAS Audit & SLA empty-state truthfulness.
+// REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20

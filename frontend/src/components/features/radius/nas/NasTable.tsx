@@ -164,7 +164,7 @@ function NasTelemetryBadge({ label, state, title }: { label: string; state: NasT
         'px-1.5 py-0.5 text-[8px] font-mono font-bold tracking-tight rounded-[3px] whitespace-nowrap cursor-help transition-colors',
         state === 'healthy' && 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20',
         state === 'degraded' && 'text-amber-400 bg-amber-500/10 border border-amber-500/20',
-        state === 'stale' && 'text-sky-400 bg-sky-500/10 border border-sky-500/20',
+        state === 'stale' && 'text-amber-400 bg-amber-500/10 border border-amber-500/20',
         state === 'inactive' && 'text-zinc-500 bg-zinc-900/60 border border-zinc-800/40',
         state === 'unknown' && 'text-rose-400 bg-rose-500/10 border border-rose-500/20',
         state === 'disabled' && 'text-zinc-600 bg-zinc-950/40 border border-zinc-800/30 opacity-40',
@@ -227,6 +227,7 @@ export function formatNasSlaCell(uptime24h: number | null | undefined, slaTarget
 
 interface NasTableProps {
  data: NasRow[];
+ availableTotal?: number | null;
  sites: { id: number; name: string; code: string }[];
  onEdit: (nas: NasRow) => void;
  onDelete: (nas: NasRow) => void;
@@ -245,6 +246,7 @@ interface NasTableProps {
 
 export function NasTable({
  data,
+ availableTotal,
  sites,
  onEdit,
  onDelete,
@@ -980,8 +982,16 @@ export function NasTable({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="border border-border bg-surface-0 px-2.5 py-1.5 text-[10px] font-mono text-muted-foreground">
-            <strong className="text-foreground-secondary">{processedData.length}</strong> visible · {data.length} total
+          <span
+            aria-label={`${processedData.length} visible, ${data.length} loaded, ${availableTotal ?? data.length} available`}
+            className="border border-border bg-surface-0 px-2.5 py-1.5 text-[10px] font-mono text-muted-foreground"
+          >
+             {/* [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+                 CHANGE  : Disclose visible, loaded, and available scopes independently.
+                 REASON  : Client-side filters and sorting operate only on the loaded cursor window.
+                 IMPACT  : NAS inventory scope clarity; pagination and filtering behavior are unchanged.
+                 REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20 */}
+             <strong className="text-foreground-secondary">{processedData.length}</strong> visible · {data.length} loaded · {availableTotal ?? data.length} available
           </span>
         </div>
       </div>

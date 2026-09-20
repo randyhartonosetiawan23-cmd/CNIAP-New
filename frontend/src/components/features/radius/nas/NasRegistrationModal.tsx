@@ -1,3 +1,16 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Preserve explicit service capabilities across role changes and require credentials for v2c-to-v3 transitions.
+// REASON      : Topology metadata rewrote RADIUS/monitoring intent, while edited devices could submit incomplete new SNMPv3 security settings.
+// RISK        : Incorrect capability or credential handling can interrupt AAA and telemetry collection.
+// MITIGATION  : Role now updates metadata only; direct service controls remain authoritative and regression tested.
+// TESTING     : Focused registration-modal Vitest coverage plus full frontend validation before deployment.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+// ============================================================
+
 // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Adopt accessible shared tabs and clarify NAS editor hierarchy and responsive role selection.
 // REASON  : Visual-only tabs and compressed three-column controls impaired keyboard and narrow-screen use.
@@ -252,37 +265,17 @@ export function NasRegistrationModal({
 
   const handleRoleChange = (role: 'core_nas' | 'access_point' | 'switch') => {
     const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
-    const hasSnmp = capabilities.includes('snmp') || Boolean(formData.is_monitored);
-    const newCapabilities: ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[] = role === 'access_point'
-      ? (hasSnmp ? ['icmp', 'snmp'] : ['icmp'])
-      : (hasSnmp ? ['icmp', 'snmp', 'radius', 'dns'] : ['icmp', 'radius', 'dns']);
-    
-    setFieldErrors(prev => {
-      const next = { ...prev };
-      if (role === 'access_point') {
-        delete next.secret;
-      }
-      return next;
-    });
 
-    // [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
-    // CHANGE  : Derive lifecycle flags from the resulting capability set.
-    // REASON  : is_enabled means RADIUS client activation and is_monitored
-    //           means at least one telemetry channel; binding them to the role
-    //           silently erased explicit operator selections on role change.
-    // IMPACT  : NAS registration/edit semantics for AP/Switch/Core roles.
-    // REF     : NAS-FLAG-SEMANTICS-2026-08-21
-    const nextEnabled = newCapabilities.includes('radius');
-    const nextMonitored = newCapabilities.some((c) => c !== 'radius');
-
+    // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Treat device role as topology metadata without applying a hidden service preset.
+    // REASON  : Role changes silently removed explicit RADIUS, DNS, flow, and lifecycle selections.
+    // IMPACT  : NAS create/edit capability preservation and operator decision safety.
+    // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
     setFormData(prev => ({
       ...prev,
-      is_enabled: nextEnabled,
-      is_monitored: nextMonitored,
       extra_data: {
         ...currentExtra,
         device_role: role,
-        capabilities: newCapabilities,
       }
     }));
     setIsDirty(true);
@@ -387,8 +380,9 @@ export function NasRegistrationModal({
     // SNMPv3 Validation only if SNMP is active and v3
     if (capabilities.includes('snmp') && formData.snmp_version === 'v3') {
       if (!formData.snmp_security_name?.trim()) errors.snmp_security_name = "Security Name required";
-      if (!isEditing && !formData.snmp_auth_password?.trim()) errors.snmp_auth_password = "Auth Password required";
-      if (!isEditing && !formData.snmp_priv_password?.trim()) errors.snmp_priv_password = "Privacy Password required";
+      const requiresNewV3Credentials = !isEditing || initialData.snmp_version !== 'v3';
+      if (requiresNewV3Credentials && !formData.snmp_auth_password?.trim()) errors.snmp_auth_password = "Auth Password required";
+      if (requiresNewV3Credentials && !formData.snmp_priv_password?.trim()) errors.snmp_priv_password = "Privacy Password required";
     }
     
     setFieldErrors(errors);
@@ -499,7 +493,7 @@ export function NasRegistrationModal({
           </div>
         </div>
 
-        <div className="flex h-screen max-h-screen flex-col sm:h-[580px] sm:max-h-[calc(90vh-40px)]">
+        <div className="flex h-screen max-h-screen flex-col sm:h-[720px] sm:max-h-[calc(100vh-48px)]">
           <NasTabBar
             tabs={navTabs}
             activeTab={activeTab}
@@ -539,6 +533,7 @@ export function NasRegistrationModal({
                         <button
                           key={r.id}
                           type="button"
+                          aria-pressed={deviceRole === r.id}
                           onClick={() => handleRoleChange(r.id as 'core_nas' | 'access_point' | 'switch')}
                           className={cn(
                              "flex flex-col text-left p-2.5 rounded-none border transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -569,6 +564,7 @@ export function NasRegistrationModal({
                             <button
                               key={cap.id}
                               type="button"
+                              aria-pressed={isActive}
                               onClick={() => toggleCapability(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns')}
                               className={cn(
                                  "flex items-start gap-2 p-2 rounded-none border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -924,7 +920,7 @@ export function NasRegistrationModal({
                                 value={formData.snmp_version || 'v2c'}
                                 onValueChange={(val) => handleChange('snmp_version', val)}
                               >
-                                <SelectTrigger className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 rounded font-medium text-[11px] text-zinc-100">
+                                <SelectTrigger aria-label="SNMP Version" className="h-8.5 bg-[#0e1017] border border-zinc-800 hover:border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/30 rounded font-medium text-[11px] text-zinc-100">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">

@@ -161,7 +161,7 @@ interface NasObservabilityGridProps {
  sessions: number;
  throughput: string;
  failedAuth: number;
- availability: number;
+ availability: number | null;
  };
  telemetryTrend?: {
  auth?: number[];
@@ -188,13 +188,19 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
  sessions: stats.sessions ?? 0,
  throughput: stats.throughput ?? '0 bps',
  failedAuth: stats.failedAuth ?? 0,
- availability: stats.availability ?? 0,
+  availability: stats.availability,
  };
 
  // Dynamic logic for color signaling
- const slaColor: 'success' | 'warning' | 'danger' =
- safeStats.availability >= 99.9 ? 'success' :
- safeStats.availability >= 98.0 ? 'warning' : 'danger';
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Render absent reachability telemetry as a neutral no-data state.
+  // REASON  : Zero monitored devices cannot establish either healthy or failed fleet reachability.
+  // IMPACT  : NAS KPI copy and semantic color only.
+  // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+  const slaColor: 'success' | 'warning' | 'danger' | 'neutral' =
+  safeStats.availability === null ? 'neutral' :
+  safeStats.availability >= 99.9 ? 'success' :
+  safeStats.availability >= 98.0 ? 'warning' : 'danger';
 
  // [2026-06-01] Codex
  // CHANGE : Reframed the fourth KPI card around explicit unreachable nodes, with unknown counts kept secondary.
@@ -224,7 +230,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
  <>
       <div className="grid grid-cols-2 gap-2 bg-zinc-950 p-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:p-4">
         <TrendWidget
-          title="Managed NAS Nodes"
+          title="Registered NAS"
           value={safeStats.total.toLocaleString()}
           icon={<BareMetalServer />}
           color="neutral"
@@ -235,7 +241,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
           value={safeStats.throughput}
           icon={<ArrowUpRight />}
           color={trafficColor}
-          subInfo={!Number.isNaN(trafficChangeNum) && trafficChangeNum !== 0 ? `${trafficChangeNum > 0 ? '+' : ''}${trafficChange}% vs prev hr` : 'Real-time telemetry'}
+          subInfo={!Number.isNaN(trafficChangeNum) && trafficChangeNum !== 0 ? `${trafficChangeNum > 0 ? '+' : ''}${trafficChange}% vs prev hr` : 'Current telemetry sample'}
           sparklineData={telemetryTrend?.traffic || [0, 0, 0, 0, 0]}
         />
         <TrendWidget
@@ -261,7 +267,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
         />
         <TrendWidget
           title="Fleet Reachability"
-          value={`${safeStats.availability.toFixed(2)}%`}
+          value={safeStats.availability === null ? 'No data' : `${safeStats.availability.toFixed(2)}%`}
           icon={<Time />}
           color={slaColor}
           subInfo={`${safeStats.reachable}/${safeStats.monitored || 0} monitored reachable`}

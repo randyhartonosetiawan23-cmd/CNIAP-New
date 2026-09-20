@@ -856,7 +856,14 @@ export default function NasPage() {
  sessions: liveSessions,
  throughput: formatThroughput(trafficIn + trafficOut),
  failedAuth: statsState.failedAuth,
- availability: telemetrySummary.current_reachability_pct ?? telemetrySummary.availability_pct ?? ((telemetrySummary.monitored ?? (reachable + unreachable + unknown)) > 0 ? (reachable / (telemetrySummary.monitored ?? (reachable + unreachable + unknown))) * 100 : 100)
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Represent fleet reachability as unavailable when no monitored denominator exists.
+  // REASON  : A synthetic 100% value falsely communicated confirmed health for an empty telemetry sample.
+  // IMPACT  : NAS fleet KPI truthfulness; backend telemetry values are otherwise unchanged.
+  // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+  availability: (telemetrySummary.monitored ?? (reachable + unreachable + unknown)) > 0
+   ? telemetrySummary.current_reachability_pct ?? telemetrySummary.availability_pct ?? (reachable / (telemetrySummary.monitored ?? (reachable + unreachable + unknown))) * 100
+   : null
  };
  }
 
@@ -912,7 +919,7 @@ export default function NasPage() {
  sessions: liveSessions,
  throughput: formatThroughput(totalBps),
  failedAuth: statsState.failedAuth,
- availability: monitoredCount > 0 ? (reachableCount / monitoredCount) * 100 : 100
+  availability: monitoredCount > 0 ? (reachableCount / monitoredCount) * 100 : null
  };
  }, [nasList, telemetrySummary, statsState.failedAuth]);
 
@@ -1101,8 +1108,9 @@ export default function NasPage() {
                 loading={isRefreshing}
               />
                <div className="border-t border-border overflow-x-auto">
-                <NasTable
-                  data={filteredNasList}
+                 <NasTable
+                   data={filteredNasList}
+                   availableTotal={nasTotal}
                   sites={sites}
                   loading={loading}
                   onEdit={(n) => { setEditingNas(n); setIsModalOpen(true); }}
@@ -1110,7 +1118,7 @@ export default function NasPage() {
                   onAnalytics={handleOpenNasDetail}
                   selectedNas={selectedNas}
                   onSelectionChange={setSelectedNas}
-                  hidePagination={false}
+                  hidePagination
                   onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
                   onRefresh={() => fetchNas({ silent: true, query: deferredQuery })}
                   hasActiveFilters={hasActiveFilters}

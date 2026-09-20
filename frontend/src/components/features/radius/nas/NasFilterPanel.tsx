@@ -612,8 +612,9 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  <section className="space-y-3">
  <div className="flex items-center gap-2 text-zinc-500">
  <MapPin size={12} />
- <span className="text-[10px] font-bold tracking-[0.08em]">Network site</span>
- </div>
+  <span className="text-[10px] font-bold tracking-[0.08em]">Loaded rows: site facets</span>
+  </div>
+  <p className="text-[10px] leading-relaxed text-zinc-500">Filters the current cursor window only. Use Server registry filters below to query a site across the registry.</p>
  <div className="space-y-1">
  {filteredSites.length === 0 ? (
  <p className="text-[11px] text-zinc-600 italic px-3 py-2 border border-dashed border-zinc-800 rounded">
@@ -654,11 +655,11 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  <section className="space-y-3">
  <div className="flex items-center gap-2 text-zinc-500">
  <Device size={12} />
- <span className="text-[10px] font-bold tracking-[0.08em]">Registry</span>
+  <span className="text-[10px] font-bold tracking-[0.08em]">Server registry filters</span>
  </div>
 
  <div className="space-y-2">
- <label className="block text-[10px] font-bold tracking-wider text-zinc-500">SITE</label>
+  <label className="block text-[10px] font-bold tracking-wider text-zinc-500">SERVER SITE</label>
  <select
  value={filters.registry.siteId ?? ''}
  onChange={(e) => onFiltersChange({ ...filters, registry: { ...filters.registry, siteId: e.target.value === '' ? null : Number(e.target.value) } })}
@@ -767,3 +768,8 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </>
  );
 }
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Label loaded-window site facets separately from server-enforced registry filters.
+// REASON  : Two site controls appeared equivalent even though only one queries the complete registry.
+// IMPACT  : NAS filter scope disclosure only; filter behavior is unchanged.
+// REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20

@@ -4,7 +4,7 @@
 // IMPACT  : NAS inventory table semantics and footer layout.
 // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
 
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/context/ToastContext';
 import type { NasRow } from '@/components/features/radius/nas-inventory.types';
@@ -50,6 +50,31 @@ const nas = {
 } as unknown as NasRow;
 
 describe('NasTable footer', () => {
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Require the inventory summary to distinguish the loaded cursor window from the fleet total.
+  // REASON  : Calling loaded rows "total" made local filters and sorting look fleet-wide.
+  // IMPACT  : NAS inventory scope disclosure.
+  // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+  it('labels loaded rows separately from the available registry total', () => {
+    render(
+      <ToastProvider>
+        <NasTable
+          data={[nas]}
+          availableTotal={240}
+          sites={[]}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          onAnalytics={vi.fn()}
+          loading={false}
+          selectedNas={[]}
+          onSelectionChange={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+
+    expect(screen.getByLabelText('1 visible, 1 loaded, 240 available')).toBeInTheDocument();
+  });
+
  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
  // CHANGE  : Cover compact NAS selection-box geometry without shrinking its interaction target.
  // REASON  : Oversized row selectors dominated the leading table column and reduced scan density.
@@ -159,9 +184,9 @@ describe('NasTable footer', () => {
   const exactText = (value: string) => Array.from(container.querySelectorAll('span')).find((element) => element.textContent === value);
   const icmpBadge = exactText('ICMP');
   const snmpBadge = exactText('SNMP');
-  expect(icmpBadge).toHaveClass('text-sky-400');
+   expect(icmpBadge).toHaveClass('text-amber-400');
   expect(icmpBadge).toHaveAttribute('title', expect.stringContaining('STALE'));
-  expect(snmpBadge).toHaveClass('text-sky-400');
+   expect(snmpBadge).toHaveClass('text-amber-400');
   expect(snmpBadge).toHaveAttribute('title', expect.stringContaining('STALE'));
   expect(exactText('Telemetry stale')).toBeDefined();
  });

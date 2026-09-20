@@ -23,16 +23,16 @@ function makeInitialData(): NasCreate {
  };
 }
 
-function modal(initialData: NasCreate) {
+function modal(initialData: NasCreate, options?: { isEditing?: boolean; onSubmit?: (data: NasCreate) => Promise<void> }) {
  return (
   <TooltipProvider>
    <ConfirmationProvider>
     <NasRegistrationModal
     isOpen
     onClose={vi.fn()}
-    onSubmit={vi.fn().mockResolvedValue(undefined)}
-    initialData={initialData}
-    isEditing={false}
+     onSubmit={options?.onSubmit ?? vi.fn().mockResolvedValue(undefined)}
+     initialData={initialData}
+     isEditing={options?.isEditing ?? false}
     sites={[]}
     racks={[]}
     rooms={[]}
@@ -65,7 +65,7 @@ describe('NasRegistrationModal form lifecycle', () => {
   expect(deploymentTab).toHaveAttribute('aria-selected', 'true');
  });
 
- it('preserves operator input when an equivalent create form rerenders', () => {
+  it('preserves operator input when an equivalent create form rerenders', () => {
   const { rerender } = render(modal(makeInitialData()));
   const address = screen.getByPlaceholderText(/10\.10\.10\.254/);
   fireEvent.change(address, { target: { value: '10.200.0.42' } });
@@ -73,6 +73,42 @@ describe('NasRegistrationModal form lifecycle', () => {
 
   rerender(modal(makeInitialData()));
 
-  expect(screen.getByPlaceholderText(/10\.10\.10\.254/)).toHaveValue('10.200.0.42');
- });
+   expect(screen.getByPlaceholderText(/10\.10\.10\.254/)).toHaveValue('10.200.0.42');
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Require role changes to preserve explicitly selected service capabilities.
+  // REASON  : Role is topology metadata; changing it silently removed RADIUS, DNS, and flow services.
+  // IMPACT  : NAS create/edit decision safety and capability visibility.
+  // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+  it('changes device role without rewriting service capabilities', () => {
+    const initialData = makeInitialData();
+    initialData.extra_data = {
+      device_role: 'core_nas',
+      capabilities: ['icmp', 'snmp', 'flow', 'radius', 'dns'],
+    };
+    render(modal(initialData));
+
+    fireEvent.click(screen.getByRole('button', { name: /Access Point \(AP \/ Wireless\)/ }));
+
+    expect(screen.getByRole('button', { name: /RADIUS AAA/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Flow Engine/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /DNS Tracker/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('requires new credentials when an existing NAS is moved from SNMPv2c to SNMPv3', () => {
+    const initialData = makeInitialData();
+    initialData.nasname = '10.200.0.42';
+    initialData.shortname = 'Edge-42';
+    render(modal(initialData, { isEditing: true }));
+
+    const version = screen.getByRole('combobox', { name: 'SNMP Version' });
+    version.focus();
+    fireEvent.keyDown(version, { key: 'ArrowDown', code: 'ArrowDown' });
+    fireEvent.click(screen.getByRole('option', { name: 'Version 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(screen.getByText('Auth Password required')).toBeInTheDocument();
+    expect(screen.getByText('Privacy Password required')).toBeInTheDocument();
+  });
 });

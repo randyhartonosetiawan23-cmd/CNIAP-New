@@ -4,6 +4,12 @@
 // IMPACT  : NAS Analytics tab truthfulness and neutral empty-state presentation.
 // REF     : NAS-UI-POLISH-2026-09-20
 
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Label global CoA metrics as fleet-wide and reserve live/healthy color for confirmed states.
+// REASON  : A global 24-hour aggregate and an independently refreshed chart were presented as selected-NAS live health.
+// IMPACT  : NAS Analytics scope disclosure and semantic color usage; API requests are unchanged.
+// REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+
 // [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Normalize the analytics drilldown action and card surfaces to the shared enterprise baseline.
 // REASON  : Navigation action styling used blue as a generic CTA inside a telemetry-heavy view.
@@ -68,6 +74,14 @@ export function NasIntelligenceTab({
   coaMetrics,
   flowSummary,
 }: NasIntelligenceTabProps) {
+  const coaColor = !coaMetrics
+    ? 'text-muted-foreground'
+    : coaMetrics.success_rate >= 95
+      ? 'text-emerald-400'
+      : coaMetrics.success_rate >= 80
+        ? 'text-amber-400'
+        : 'text-rose-400';
+
   return (
     <div className="space-y-4 pb-6">
       {/* Session & CoA Analytics KPI Cards */}
@@ -81,11 +95,11 @@ export function NasIntelligenceTab({
           <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{formatNumber(analytics?.unique_users)}</span>
         </div>
         <div className="space-y-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">CoA Success Rate</span>
-          <span className={cn('font-mono text-base font-bold tabular-nums', coaMetrics ? 'text-emerald-400' : 'text-muted-foreground')}>{coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : 'No sample'}</span>
+          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Fleet-wide CoA success (24h)</span>
+          <span className={cn('font-mono text-base font-bold tabular-nums', coaColor)}>{coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : 'No sample'}</span>
         </div>
         <div className="space-y-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Avg CoA Latency</span>
+          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Fleet-wide avg CoA latency (24h)</span>
           <span className="font-mono text-base font-bold tabular-nums text-foreground-secondary">{coaMetrics ? `${coaMetrics.avg_latency_ms.toFixed(0)}ms` : 'No sample'}</span>
         </div>
       </div>
@@ -130,8 +144,8 @@ export function NasIntelligenceTab({
             {(flowSummary?.top_destinations || []).length === 0 ? (
               <span className="text-[10px] font-medium text-zinc-500">No flow records recorded for this NAS window.</span>
             ) : flowSummary?.top_destinations.map(peer => (
-              <span key={peer.ip} className="px-2.5 py-1 text-[10px] font-bold font-mono text-zinc-200 bg-[#14161d] border border-zinc-700/60 rounded shadow-sm hover:border-emerald-500/40 transition-colors">
-                {peer.ip} <span className="text-zinc-500">/</span> <span className="text-emerald-400">{formatBytes(peer.bytes)}</span>
+              <span key={peer.ip} className="px-2.5 py-1 text-[10px] font-bold font-mono text-zinc-200 bg-[#14161d] border border-zinc-700/60 rounded shadow-sm hover:border-zinc-500 transition-colors">
+                {peer.ip} <span className="text-zinc-500">/</span> <span className="text-zinc-300">{formatBytes(peer.bytes)}</span>
               </span>
             ))}
           </div>
@@ -142,12 +156,11 @@ export function NasIntelligenceTab({
       <div className="space-y-3">
         <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
           <div className="flex items-center gap-2">
-            <Activity size={14} className="text-emerald-400" />
+            <Activity size={14} className="text-sky-400" />
             <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Traffic &amp; Throughput Telemetry</h4>
           </div>
-          <div className="flex items-center gap-1.5 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/25 rounded">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[9.5px] font-bold font-mono text-emerald-400 uppercase tracking-wider">Live Telemetry</span>
+          <div className="flex items-center gap-1.5 rounded border border-border bg-surface-highlight px-2 py-0.5">
+            <span className="text-[9.5px] font-bold font-mono text-zinc-400 uppercase tracking-wider">Historical samples</span>
           </div>
         </div>
          <div className="border border-border bg-surface-1 p-5">

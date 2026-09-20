@@ -205,7 +205,7 @@ export function NasControlHeader({
           variant="outline"
           size="sm"
           onClick={onExport}
-          className="hidden h-9 text-[11px] sm:inline-flex"
+          className="h-9 w-9 px-0 text-[11px] sm:w-auto sm:px-4"
           title="Export registry"
           aria-label="Export registry"
         >
@@ -218,7 +218,7 @@ export function NasControlHeader({
             variant="outline"
             size="sm"
             onClick={onBatchImport}
-            className="hidden h-9 text-[11px] sm:inline-flex"
+            className="h-9 w-9 px-0 text-[11px] sm:w-auto sm:px-4"
             title="Batch import NAS"
             aria-label="Batch import NAS"
           >

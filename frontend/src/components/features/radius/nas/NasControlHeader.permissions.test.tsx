@@ -71,4 +71,18 @@ describe('NasControlHeader mutation controls', () => {
     expect(addButton).toHaveClass('bg-zinc-200', 'text-zinc-950', 'hover:bg-zinc-100');
     expect(addButton).not.toHaveClass('bg-sky-500');
   });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Keep registry transfer actions reachable at mobile breakpoints.
+  // REASON  : Import and export previously disappeared entirely below the sm breakpoint.
+  // IMPACT  : Mobile NAS administration action availability.
+  // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
+  it('keeps import and export controls available on narrow screens', () => {
+    authState.permissions = new Set(['radius:read', 'radius:write']);
+
+    renderHeader();
+
+    expect(screen.getByRole('button', { name: 'Export registry' })).not.toHaveClass('hidden');
+    expect(screen.getByRole('button', { name: 'Batch import NAS' })).not.toHaveClass('hidden');
+  });
 });

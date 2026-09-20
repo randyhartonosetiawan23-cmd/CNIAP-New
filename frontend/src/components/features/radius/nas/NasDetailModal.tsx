@@ -1174,7 +1174,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
 
   <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-0 px-4 py-2 sm:px-5">
             <div className="flex items-center gap-3">
-              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">Sessions: <span className="text-zinc-100 font-bold tabular-nums">{liveNas.active_sessions || 0}</span></span>
+              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">Sessions: <span className="text-zinc-100 font-bold tabular-nums">{typeof liveNas.active_sessions === 'number' ? liveNas.active_sessions.toLocaleString() : 'No data'}</span></span>
               <span className="text-zinc-700">|</span>
               <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">RTT: <span className="text-zinc-100 font-bold tabular-nums">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'}</span></span>
               <span className="text-zinc-700">|</span>
@@ -1201,3 +1201,8 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
 </Dialog>
 );
 }
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Distinguish an unavailable active-session sample from a measured zero in the detail footer.
+// REASON  : Defaulting absent telemetry to zero converted missing evidence into a confident operational value.
+// IMPACT  : NAS detail footer telemetry truthfulness only.
+// REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
