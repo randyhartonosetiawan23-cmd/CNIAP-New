@@ -1,3 +1,9 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Allow shared switches to expose an accessible name through standard ARIA attributes.
+// REASON  : Settings and other compact controls cannot always provide a native label wrapper.
+// IMPACT  : Shared switch accessibility API only; toggle behavior and visual states are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-20
+
 "use client"
 
 import * as React from "react"
@@ -11,6 +17,8 @@ interface SwitchProps {
  disabled?: boolean
  size?: "sm" | "md" | "lg"
  className?: string
+ "aria-label"?: string
+ "aria-labelledby"?: string
 }
 
 /**
@@ -23,6 +31,8 @@ function Switch({
  disabled = false,
  size = "md",
  className,
+ "aria-label": ariaLabel,
+ "aria-labelledby": ariaLabelledBy,
 }: SwitchProps) {
  const sizes = {
  sm: { width: 32, height: 18, padding: 2 },
@@ -37,6 +47,8 @@ function Switch({
  type="button"
  role="switch"
  aria-checked={checked}
+ aria-label={ariaLabel}
+ aria-labelledby={ariaLabelledBy}
  disabled={disabled}
  onClick={() => !disabled && onCheckedChange(!checked)}
  className={cn(

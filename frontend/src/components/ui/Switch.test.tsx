@@ -1,3 +1,9 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Cover accessible naming for the shared switch control.
+// REASON  : A reusable switch must expose a tested name when no native label wrapper is available.
+// IMPACT  : Shared switch regression coverage only; toggle behavior remains unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-20
+
 import * as React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -13,13 +19,19 @@ describe('Switch Component', () => {
  expect(btnElement).toHaveClass('bg-surface-highlight');
  });
 
- it('renders correctly in checked state', () => {
+  it('renders correctly in checked state', () => {
  render(<Switch checked={true} onCheckedChange={() => { }} />);
  const btnElement = screen.getByRole('switch');
  expect(btnElement).toHaveAttribute('aria-checked', 'true');
  // Checked styling
  expect(btnElement).toHaveClass('bg-primary');
- });
+  });
+
+  it('exposes an accessible name when provided', () => {
+    render(<Switch checked={false} onCheckedChange={() => { }} aria-label="Enable two-factor authentication" />);
+
+    expect(screen.getByRole('switch', { name: 'Enable two-factor authentication' })).toBeInTheDocument();
+  });
 
  it('calls onCheckedChange when clicked', () => {
  const handleCheckedChange = vi.fn();

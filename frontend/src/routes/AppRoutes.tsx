@@ -1,3 +1,9 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Render the shared loading skeleton during lazy route transitions.
+// REASON  : A null Suspense fallback left every route transition visually blank while the page chunk loaded.
+// IMPACT  : Routed frontend loading presentation only; route targets and data contracts are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-20
+
 // [DATE: 2026-08-17] engineer@sistem.id
 // CHANGE  : Removed obsolete captive portal routes (/portal, /portal/register, /portal/reset) and PortalLayout.
 // REASON  : Captive portal is handled by internal device firmware (e.g. MikroTik hotspot).
@@ -18,6 +24,7 @@
 
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
+import Loading from "@/app/loading";
 import { RootLayout } from "@/layouts/RootLayout";
 import { RadiusSessionsLayout } from "@/layouts/RadiusSessionsLayout";
 
@@ -92,7 +99,7 @@ const UsersPage = lazy(() => import("@/app/users/page"));
 
 export function AppRoutes() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<Loading />}>
       <Routes>
         <Route element={<RootLayout />}>
           <Route index element={<HomePage />} />

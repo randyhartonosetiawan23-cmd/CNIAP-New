@@ -1,3 +1,21 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Give the MFA switch an explicit accessible name.
+// REASON  : The visual SettingRow label was not programmatically associated with the custom switch control.
+// IMPACT  : Settings accessibility only; MFA state and confirmation behavior are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-20
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-07-05] [Antigravity]
 // CHANGE : Replaced cyan theme selectors with neutral zinc, removed lucide-react icons in favor of Carbon, and used resolveNavigationRole for admin settings cards.
 // REASON : Satisfy user requirements on page styling matching the NAS operations workspace, and ensure administrative settings are shown to all resolved admins.
@@ -25,7 +43,7 @@ import {
  Sun,
  User,
  SettingsAdjust as SettingsIcon,
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 import { useState } from "react";
 import MfaSetupModal from "@/components/features/settings/MfaSetupModal";
 import { Button } from "@/components/ui/Button";
@@ -59,7 +77,7 @@ const ThemeSelector = () => {
  size="sm"
  onClick={() => setMode("dark")}
  className={cn(
- "rounded-lg transition-all",
+ "rounded-lg transition-colors",
  mode === "dark" && "bg-zinc-800 border-zinc-700 text-zinc-100 hover:bg-zinc-700 shadow-none"
  )}
  >
@@ -70,7 +88,7 @@ const ThemeSelector = () => {
  size="sm"
  onClick={() => setMode("light")}
  className={cn(
- "rounded-lg transition-all text-zinc-400 hover:text-white",
+ "rounded-lg transition-colors text-zinc-400 hover:text-white",
  mode === "light" && "bg-zinc-800 border-zinc-700 text-zinc-100 hover:bg-zinc-700 shadow-none"
  )}
  >
@@ -84,7 +102,7 @@ const ThemeSelector = () => {
  key={t.id}
  onClick={() => setTheme(t.id)}
  className={cn(
- "relative group p-4 rounded-2xl border transition-all duration-300 text-left hover:scale-[1.02]",
+ "relative group p-4 rounded-2xl border transition-colors duration-300 text-left ",
  theme === t.id
  ? "border-zinc-500 ring-1 ring-zinc-500 bg-zinc-900/30"
  : "border-zinc-800 hover:border-zinc-700 bg-zinc-950/20"
@@ -200,9 +218,10 @@ export default function SettingsPage() {
  label={user?.mfa_enabled ? "Enabled" : "Disabled"}
  pulse={user?.mfa_enabled}
  />
- <Switch
- checked={!!user?.mfa_enabled}
- onCheckedChange={(checked) => {
+  <Switch
+  checked={!!user?.mfa_enabled}
+  aria-label="Enable two-factor authentication"
+  onCheckedChange={(checked) => {
  if (checked && !user?.mfa_enabled) {
  setMfaMode("setup");
  setShowMfaModal(true);
@@ -315,4 +334,3 @@ export default function SettingsPage() {
  </PageContainer>
  );
 }
-

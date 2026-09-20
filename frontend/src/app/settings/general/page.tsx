@@ -1,3 +1,15 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Associate every General Settings field label with its control.
+// REASON  : Labels without htmlFor and controls without IDs were not announced as form names by assistive technology.
+// IMPACT  : General Settings form accessibility only; values, validation, and save behavior are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-20
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
  
 "use client";
 
@@ -8,7 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPut } from "@/lib/api-client";
-import { ArrowLeft, Building2, Globe, Image as ImageIcon, Mail, Phone, Save } from "lucide-react";
+import { ArrowLeft, Building2, Globe, Image as ImageIcon, Mail, Phone, Save } from "@/lib/icons";
 import { useRouter } from "@/lib/next-compat";
 import { useEffect, useState } from "react";
 
@@ -125,8 +137,9 @@ export default function GeneralSettingsPage() {
 
  <div className="space-y-4">
  <div className="space-y-2">
- <label className="text-sm font-medium">Campus Name</label>
- <Input
+  <label htmlFor="campus-name" className="text-sm font-medium">Campus Name</label>
+  <Input
+  id="campus-name"
  placeholder="University of Example"
  value={settings.campus_name}
  onChange={(e) => handleChange('campus_name', e.target.value)}
@@ -134,8 +147,9 @@ export default function GeneralSettingsPage() {
  </div>
 
  <div className="space-y-2">
- <label className="text-sm font-medium">Address</label>
- <Input
+  <label htmlFor="campus-address" className="text-sm font-medium">Address</label>
+  <Input
+  id="campus-address"
  placeholder="123 University Ave, City"
  value={settings.campus_address}
  onChange={(e) => handleChange('campus_address', e.target.value)}
@@ -143,8 +157,9 @@ export default function GeneralSettingsPage() {
  </div>
 
  <div className="space-y-2">
- <label className="text-sm font-medium">Timezone</label>
- <select
+  <label htmlFor="general-timezone" className="text-sm font-medium">Timezone</label>
+  <select
+  id="general-timezone"
  className="w-full bg-background border rounded-md px-3 py-2 text-sm"
  value={settings.timezone}
  onChange={(e) => handleChange('timezone', e.target.value)}
@@ -172,10 +187,11 @@ export default function GeneralSettingsPage() {
 
  <div className="space-y-4">
  <div className="space-y-2">
- <label className="text-sm font-medium flex items-center gap-2">
+  <label htmlFor="admin-email" className="text-sm font-medium flex items-center gap-2">
  <Mail className="h-4 w-4 text-muted-foreground" /> Admin Email
  </label>
- <Input
+  <Input
+  id="admin-email"
  type="email"
  placeholder="admin@university.edu"
  value={settings.admin_email}
@@ -184,10 +200,11 @@ export default function GeneralSettingsPage() {
  </div>
 
  <div className="space-y-2">
- <label className="text-sm font-medium flex items-center gap-2">
+  <label htmlFor="support-phone" className="text-sm font-medium flex items-center gap-2">
  <Phone className="h-4 w-4 text-muted-foreground" /> Support Phone
  </label>
- <Input
+  <Input
+  id="support-phone"
  placeholder="+62 21 1234567"
  value={settings.support_phone}
  onChange={(e) => handleChange('support_phone', e.target.value)}
@@ -195,10 +212,11 @@ export default function GeneralSettingsPage() {
  </div>
 
  <div className="space-y-2">
- <label className="text-sm font-medium flex items-center gap-2">
+  <label htmlFor="website-url" className="text-sm font-medium flex items-center gap-2">
  <Globe className="h-4 w-4 text-muted-foreground" /> Website URL
  </label>
- <Input
+  <Input
+  id="website-url"
  type="url"
  placeholder="https://university.edu"
  value={settings.website_url}
@@ -223,8 +241,9 @@ export default function GeneralSettingsPage() {
  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
  <div className="space-y-4">
  <div className="space-y-2">
- <label className="text-sm font-medium">Logo URL</label>
- <Input
+  <label htmlFor="logo-url" className="text-sm font-medium">Logo URL</label>
+  <Input
+  id="logo-url"
  placeholder="https://example.com/logo.png"
  value={settings.logo_url}
  onChange={(e) => handleChange('logo_url', e.target.value)}

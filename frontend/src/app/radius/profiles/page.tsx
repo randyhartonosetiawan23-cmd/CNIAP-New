@@ -1,8 +1,20 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Link the profile tablist to semantic service-policy and QoS tabpanels.
+// REASON  : The active workspace changed visually without exposing the relationship to assistive technology.
+// IMPACT  : Profile workspace semantics only; filtering, tables, and API behavior are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-20
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Integrated refreshCadence state, auto-polling telemetry useEffect, and passed cadence controls to ProfileControlHeader
 // REASON : User request: achieves complete UI/UX consistency, symmetrized spacing, and parities with NAS/Users operational pages, including auto-sync cadence
 // IMPACT : RADIUS Profiles/QoS operational interface live sync behavior
 // REF : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
+
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove the unimplemented profile export affordance.
+// REASON  : The header exposed an empty handler and implied an export capability that had no implementation.
+// IMPACT  : Profile header presentation only; profile/QoS API and mutation behavior remain unchanged.
+// REF     : RADIUS-PROFILES-QOS-UI-CONSISTENCY-2026-09-19
 
 'use client';
 
@@ -303,10 +315,9 @@ export default function RadiusProfilesPage() {
  onAdd={() => {
  if (activeTab === 'groups') { setEditingProfile(null); setIsProfileModalOpen(true); }
  else { setEditingBwProfile(null); setIsBwModalOpen(true); }
- }}
- onRefresh={() => fetchData({ silent: true })}
- onExport={() => {}} 
- onFilterToggle={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
+  }}
+  onRefresh={() => fetchData({ silent: true })}
+  onFilterToggle={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
  isApiHealthy={isApiHealthy}
  lastSyncTime={lastSyncTime}
  isRefreshing={loading}
@@ -323,9 +334,15 @@ export default function RadiusProfilesPage() {
  />
 
  <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-[#0c0c0e]">
- <div className="flex flex-col min-h-full">
- {activeTab === 'groups' ? (
- <>
+  <div className="flex flex-col min-h-full">
+  {activeTab === 'groups' ? (
+  <section
+  id="profile-panel-groups"
+  role="tabpanel"
+  aria-labelledby="profile-tab-groups"
+  tabIndex={0}
+  className="flex flex-col min-h-full"
+  >
  {/* 1. Observability Grid */}
  <section className="bg-[#0c0c0e]">
  <ProfileObservabilityGrid stats={groupStats} />
@@ -346,9 +363,15 @@ export default function RadiusProfilesPage() {
  </div>
  </div>
  </div>
- </>
- ) : (
- <>
+  </section>
+  ) : (
+  <section
+  id="profile-panel-qos"
+  role="tabpanel"
+  aria-labelledby="profile-tab-qos"
+  tabIndex={0}
+  className="flex flex-col min-h-full"
+  >
  {/* 1. Observability Grid */}
  <section className="bg-[#0c0c0e]">
  <BandwidthObservabilityGrid stats={bandwidthStats} />
@@ -368,7 +391,7 @@ export default function RadiusProfilesPage() {
  </div>
  </div>
  </div>
- </>
+  </section>
  )}
  </div>
  </main>

@@ -1,3 +1,27 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize Users header button semantics and visible keyboard focus affordances.
+// REASON  : Legacy identity controls lacked explicit button types, accessible compact labels, and the shared focus-ring contract.
+// IMPACT  : Users header interaction accessibility only; action handlers and data flow are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-20
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Adopt the shared operational page-header geometry for the identity registry.
+// REASON  : The registry retained a bespoke sticky toolbar that diverged from other route headers.
+// IMPACT  : Identity header presentation only; actions and data flow are unchanged.
+// REF     : UI-CONSISTENCY-CONTRACT-2026-09-16
+
 // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Swapped sticky top-0 with dynamic sticky top-[52px] when isTheaterMode is false (or top-0 when true).
 // REASON  : Prevent page sub-header from overlapping and covering the global sticky header when scrolled.
@@ -20,9 +44,8 @@ import {
  DocumentExport as Export,
  DocumentImport as Import,
  UserMultiple as IconUsers
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
-import { useLayout } from '@/context/LayoutContext';
 
 interface UserControlHeaderProps {
  onAddUser: () => void;
@@ -47,13 +70,8 @@ export function UserControlHeader({
  refreshCadence = '30',
  onRefreshCadenceChange
 }: UserControlHeaderProps) {
- const { isTheaterMode } = useLayout();
-
  return (
- <header className={cn(
-  "h-14 bg-[#111113] border-b border-zinc-800/50 px-4 md:px-5 flex items-center justify-between sticky z-40 shadow-lg shadow-black/20 transition-all duration-150",
-  isTheaterMode ? "top-0" : "top-[52px]"
- )}>
+ <header data-ui-contract="page-header" className="relative z-10 flex min-h-[72px] items-center justify-between gap-4 border border-zinc-800 bg-zinc-900 px-4 py-4 md:px-5">
  {/* Left: Identity & Status */}
  <div className="flex items-center gap-2.5 min-w-0">
  <div className="w-8 h-8 md:w-9 md:h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded shadow-inner shrink-0">
@@ -66,7 +84,7 @@ export function UserControlHeader({
  <div className="hidden sm:flex items-center gap-2 mt-0.5">
  <div className="flex items-center gap-1.5">
  <div className={cn(
- "w-1 h-1 rounded-full transition-all duration-500",
+ "w-1 h-1 rounded-full transition-colors duration-500",
  isApiHealthy 
  ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-heartbeat" 
  : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
@@ -86,9 +104,11 @@ export function UserControlHeader({
 
  {/* Right: Utility Actions */}
  <div className="flex items-center gap-1.5 shrink-0">
- <button 
- onClick={onRefresh}
- className="h-8 w-8 sm:w-auto sm:px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center justify-center gap-1.5 text-[11px] font-medium rounded"
+  <button
+  type="button"
+  aria-label="Refresh identity registry"
+  onClick={onRefresh}
+  className="h-8 w-8 sm:w-auto sm:px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-colors flex items-center justify-center gap-1.5 text-[11px] font-medium rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  title="Refresh"
  >
  <Refresh size={15} className={cn(isRefreshing && "animate-spin [animation-direction:reverse]")} />
@@ -100,8 +120,8 @@ export function UserControlHeader({
  value={refreshCadence}
  onValueChange={(val) => onRefreshCadenceChange?.(val as '30' | '45' | '60')}
  >
- <SelectTrigger 
- className="h-8 w-auto min-w-[70px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold px-2 rounded focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer justify-between gap-1.5"
+  <SelectTrigger
+  className="h-8 w-auto min-w-[70px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold px-2 rounded focus:outline-none focus:border-zinc-500 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors cursor-pointer justify-between gap-1.5"
  title="Sync cadence"
  >
  <SelectValue />
@@ -114,27 +134,33 @@ export function UserControlHeader({
  </Select>
  </div>
 
- <button 
- onClick={onExport}
- className="hidden sm:flex h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all items-center gap-1.5 text-[11px] font-medium rounded"
+  <button
+  type="button"
+  aria-label="Export identities"
+  onClick={onExport}
+  className="hidden sm:flex h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-colors items-center gap-1.5 text-[11px] font-medium rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  title="Export vault"
  >
  <Export size={15} />
  <span className="hidden md:inline">Export</span>
  </button>
 
- <button 
- onClick={onBatchImport}
- className="hidden sm:flex h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 items-center gap-1.5 transition-all border border-zinc-700/50 rounded text-[11px] font-medium"
+  <button
+  type="button"
+  aria-label="Batch import identities"
+  onClick={onBatchImport}
+  className="hidden sm:flex h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 items-center gap-1.5 transition-colors border border-zinc-700/50 rounded text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  title="Batch Import Identities"
  >
  <Import size={15} />
  <span className="hidden md:inline">Import</span>
  </button>
 
- <button 
- onClick={onAddUser}
- className="h-8 px-2.5 md:px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+  <button
+  type="button"
+  aria-label="Add identity"
+  onClick={onAddUser}
+  className="h-8 px-2.5 md:px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-colors rounded whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
  <Plus size={15} />
  <span>Add Identity</span>
