@@ -1,4 +1,10 @@
 // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Refine NAS view controls and reduce the decorative registry frame to six rows.
+// REASON  : The high-contrast active segment and ten-row empty canvas overwhelmed small device fleets.
+// IMPACT  : NAS registry control hierarchy and table density only; device data and hierarchy behavior are unchanged.
+// REF     : NAS-REGISTRY-DENSITY-POLISH-2026-09-20
+
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Compact NAS selectors and improve table-control responsiveness and focus visibility.
 // REASON  : Selection boxes dominated the identity column and dense controls did not wrap cleanly.
 // IMPACT  : NAS inventory table presentation and accessibility only.
@@ -926,18 +932,18 @@ export function NasTable({
           REASON  : The previous 20px-tall controls were visually lost inside the wide registry canvas.
           IMPACT  : NAS inventory layout controls and summary presentation only.
           REF     : NAS-UI-POLISH-VISIBLE-2026-09-20 */}
-       <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface-1 px-4 py-2.5">
+       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border bg-surface-1/70 px-4 py-2.5">
          <div className="flex min-w-0 flex-wrap items-center gap-3">
            <span className="text-xs font-semibold text-foreground-secondary">Inventory view</span>
-            <div aria-label="Inventory view" className="flex items-center border border-border bg-surface-0 p-0.5">
+            <div aria-label="Inventory view" className="flex items-center gap-0.5 border border-border bg-surface-0 p-0.5">
              <button
               type="button"
               onClick={() => setViewMode('hierarchy')}
               aria-pressed={viewMode === 'hierarchy'}
               className={cn(
-                "flex h-8 items-center gap-1.5 px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                "flex h-8 items-center gap-1.5 border border-transparent px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 viewMode === 'hierarchy'
-                   ? "bg-zinc-200 text-zinc-950"
+                   ? "border-primary/40 bg-primary/10 text-foreground"
                    : "text-muted-foreground hover:bg-surface-highlight hover:text-foreground"
               )}
             >
@@ -949,9 +955,9 @@ export function NasTable({
               onClick={() => setViewMode('flat')}
               aria-pressed={viewMode === 'flat'}
               className={cn(
-                "flex h-8 items-center gap-1.5 px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                "flex h-8 items-center gap-1.5 border border-transparent px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 viewMode === 'flat'
-                   ? "bg-zinc-200 text-zinc-950"
+                   ? "border-primary/40 bg-primary/10 text-foreground"
                    : "text-muted-foreground hover:bg-surface-highlight hover:text-foreground"
               )}
             >
@@ -965,15 +971,14 @@ export function NasTable({
               <button
                 type="button"
                 onClick={expandAll}
-                 className="min-h-8 px-2 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                 className="min-h-8 border border-transparent px-2.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-border hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 Expand All
               </button>
-              <span className="text-zinc-700">·</span>
               <button
                 type="button"
                 onClick={collapseAll}
-                 className="min-h-8 px-2 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                 className="min-h-8 border border-transparent px-2.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-border hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 Collapse All
               </button>
@@ -984,7 +989,7 @@ export function NasTable({
         <div className="flex items-center gap-3">
           <span
             aria-label={`${processedData.length} visible, ${data.length} loaded, ${availableTotal ?? data.length} available`}
-            className="border border-border bg-surface-0 px-2.5 py-1.5 text-[10px] font-mono text-muted-foreground"
+            className="border border-border bg-surface-0 px-3 py-1.5 text-[10px] font-mono text-muted-foreground tabular-nums"
           >
              {/* [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
                  CHANGE  : Disclose visible, loaded, and available scopes independently.
@@ -1064,7 +1069,7 @@ export function NasTable({
         // produced misleading page controls. Legacy client-side mode keeps
         // pageSize 10. REF: NAS-TABLE-REMOTE-PAGINATION-2026-08-21
         pageSize={hidePagination ? Math.max(processedData.length, 1) : 10}
-        minRows={10}
+        minRows={6}
         emptyAction={data.length === 0 ? (
            hasActiveFilters ? (
              // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]

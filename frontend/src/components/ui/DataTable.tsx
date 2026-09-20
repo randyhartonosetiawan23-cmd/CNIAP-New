@@ -236,10 +236,16 @@ export function DataTable<T extends { id: number | string }>({
   pageSize: pageSize,
   });
 
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Synchronize controlled page-size changes in client-side and server-side table modes.
+  // REASON  : Async NAS inventory growth retained the initial one-row page size and hid four loaded devices.
+  // IMPACT  : Shared DataTable pagination state; operator-selected page sizes remain internal until the prop changes.
+  // REF     : NAS-DATATABLE-PAGE-SIZE-SYNC-2026-09-20
   useEffect(() => {
-   if (isClientSide) return;
    setPagination((current) => {
-    const next = { pageIndex: Math.max(0, page - 1), pageSize };
+    const next = isClientSide
+     ? { pageIndex: current.pageSize === pageSize ? current.pageIndex : 0, pageSize }
+     : { pageIndex: Math.max(0, page - 1), pageSize };
     return current.pageIndex === next.pageIndex && current.pageSize === next.pageSize ? current : next;
    });
   }, [isClientSide, page, pageSize]);

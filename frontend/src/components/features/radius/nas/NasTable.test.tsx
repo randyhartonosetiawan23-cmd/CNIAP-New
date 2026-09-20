@@ -51,6 +51,40 @@ const nas = {
 
 describe('NasTable footer', () => {
   // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Reproduce the async inventory expansion from one loaded NAS to five.
+  // REASON  : DataTable retained its initial one-row page size while the registry summary reported five visible devices.
+  // IMPACT  : NAS inventory row-visibility regression coverage.
+  // REF     : NAS-DATATABLE-PAGE-SIZE-SYNC-2026-09-20
+  it('renders every loaded NAS after the async inventory grows', () => {
+    const renderTable = (data: NasRow[]) => (
+      <ToastProvider>
+        <NasTable
+          data={data}
+          sites={[]}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          onAnalytics={vi.fn()}
+          loading={false}
+          selectedNas={[]}
+          onSelectionChange={vi.fn()}
+          hidePagination
+        />
+      </ToastProvider>
+    );
+    const devices = Array.from({ length: 5 }, (_, index) => ({
+      ...nas,
+      id: index + 1,
+      nasname: `10.200.0.${index + 1}`,
+      shortname: `Router-${index + 1}`,
+    })) as NasRow[];
+    const { rerender } = render(renderTable(devices.slice(0, 1)));
+
+    rerender(renderTable(devices));
+
+    expect(screen.getAllByRole('checkbox', { name: /Select row/ })).toHaveLength(5);
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
   // CHANGE  : Require the inventory summary to distinguish the loaded cursor window from the fleet total.
   // REASON  : Calling loaded rows "total" made local filters and sorting look fleet-wide.
   // IMPACT  : NAS inventory scope disclosure.
@@ -124,7 +158,36 @@ describe('NasTable footer', () => {
    );
 
    expect(container.querySelector('[aria-label="Inventory view"]')).not.toBeNull();
-   expect(container.querySelector('button[aria-pressed="true"]')).toHaveClass('h-8', 'bg-zinc-200', 'text-zinc-950');
+   expect(container.querySelector('button[aria-pressed="true"]')).toHaveClass(
+    'h-8',
+    'border-primary/40',
+    'bg-primary/10',
+    'text-foreground',
+   );
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Bound decorative NAS filler rows to a compact six-row registry frame.
+  // REASON  : Ten filler rows created a large empty canvas that visually overwhelmed small fleets.
+  // IMPACT  : NAS registry table density only; loaded records and pagination are unchanged.
+  // REF     : NAS-REGISTRY-DENSITY-POLISH-2026-09-20
+  it('keeps a compact six-row registry frame for small fleets', () => {
+   const { container } = render(
+    <ToastProvider>
+     <NasTable
+      data={[nas]}
+      sites={[]}
+      onEdit={vi.fn()}
+      onDelete={vi.fn()}
+      onAnalytics={vi.fn()}
+      loading={false}
+      selectedNas={[]}
+      onSelectionChange={vi.fn()}
+     />
+    </ToastProvider>,
+   );
+
+   expect(container.querySelectorAll('tbody > tr')).toHaveLength(6);
   });
 
  it('spans every visible table column', () => {
