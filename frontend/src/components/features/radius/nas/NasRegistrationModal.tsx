@@ -23,6 +23,12 @@
 // IMPACT  : NAS create/edit modal presentation and navigation only.
 // REF     : NAS-UI-POLISH-2026-09-20
 
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Make role, capability, and form-field state explicit in the NAS editor.
+// REASON  : Low-signal selected states and unassociated help controls made the dense registration form harder to scan and navigate.
+// IMPACT  : NAS editor visual hierarchy, keyboard navigation, and screen-reader labeling only.
+// REF     : NAS-REGISTRATION-UI-POLISH-2026-09-20
+
 // [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Normalize NAS registration modal actions, selection states, and focus treatment.
 // REASON  : Blue was used for generic form selections and the submit action instead of the shared neutral action token.
@@ -111,6 +117,7 @@ import {
   BareMetalServer,
   Password,
   Network_2,
+  Checkmark,
 } from '@/lib/icons/carbon';
 import { InfoTooltip } from '@/components/ui/Tooltip';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -118,6 +125,7 @@ import type { NasCreate, Site } from '@/types';
 
 interface IndustrialFieldProps {
   label: string;
+  fieldId?: string;
   error?: string;
   required?: boolean;
   children: React.ReactNode;
@@ -125,20 +133,24 @@ interface IndustrialFieldProps {
   tooltip?: string;
 }
 
-const IndustrialField = ({ label, error, required, children, className, tooltip }: IndustrialFieldProps) => {
+const IndustrialField = ({ label, fieldId, error, required, children, className, tooltip }: IndustrialFieldProps) => {
   return (
     <div className={cn("flex flex-col gap-1", className)}>
       <div className="flex items-center justify-between px-0.5 min-h-[16px]">
         <div className="flex items-center gap-1.5">
-          <label className="text-[11px] font-semibold text-zinc-300 tracking-tight flex items-center gap-1">
+          <label htmlFor={fieldId} className="text-[11px] font-semibold text-zinc-300 tracking-tight flex items-center gap-1">
             <span>{label}</span>
-            {required && <span className="text-rose-400 font-bold leading-none">*</span>}
+            {required && <span aria-hidden="true" className="text-rose-400 font-bold leading-none">*</span>}
           </label>
           {tooltip && (
             <InfoTooltip content={tooltip}>
-              <span className="text-zinc-500 hover:text-zinc-300 cursor-help transition-colors select-none">
-                <Information size={13} />
-              </span>
+              <button
+                type="button"
+                aria-label={`More information about ${label}`}
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <Information size={13} aria-hidden="true" />
+              </button>
             </InfoTooltip>
           )}
         </div>
@@ -241,6 +253,7 @@ export function NasRegistrationModal({
   }, [initialData, isOpen, isEditing, resetKey, setActiveTab]);
 
   const isRadiusActive = capabilities.includes('radius') && Boolean(formData.is_enabled);
+  const capabilitySummary = `${capabilities.length} of 5 service modules selected`;
 
   const handleChange = (key: keyof NasCreate, value: unknown) => {
     if (key === 'type' && value === 'custom') {
@@ -521,11 +534,16 @@ export function NasRegistrationModal({
                 <div className="space-y-4 pb-6">
 
                   {/* Device Role & Capability Configuration Card */}
-                   <div className="space-y-3 border border-border bg-surface-1 p-3.5">
-                    <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
-                      <span className="text-[11px] font-bold text-zinc-200 tracking-tight">Device Role &amp; Service Profile</span>
-                       <span className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded-none bg-surface-highlight text-foreground border border-border-strong uppercase">
-                        {deviceRole === 'access_point' ? 'Edge AP' : deviceRole === 'switch' ? 'L2/L3 Switch' : 'Core Router'}
+                   <section aria-labelledby="nas-profile-heading" className="space-y-3 border border-border bg-surface-1 p-3.5">
+                    <div className="flex items-start justify-between gap-3 border-b border-zinc-800/80 pb-2">
+                      <div>
+                        <h3 id="nas-profile-heading" className="text-[11px] font-bold tracking-tight text-zinc-100">Device role &amp; service profile</h3>
+                        <p className="mt-0.5 text-[9.5px] leading-relaxed text-muted-foreground">
+                          Set the topology context, then choose the service modules this node should expose.
+                        </p>
+                      </div>
+                      <span className="shrink-0 border border-sky-400/30 bg-sky-500/10 px-2 py-1 text-[9px] font-mono font-semibold text-sky-300">
+                        {deviceRole === 'access_point' ? 'Edge AP' : deviceRole === 'switch' ? 'L2/L3 switch' : 'Core router'}
                       </span>
                     </div>
 
@@ -542,21 +560,36 @@ export function NasRegistrationModal({
                           aria-pressed={deviceRole === r.id}
                           onClick={() => handleRoleChange(r.id as 'core_nas' | 'access_point' | 'switch')}
                           className={cn(
-                             "flex flex-col text-left p-2.5 rounded-none border transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            "flex min-h-[72px] flex-col justify-between gap-2 rounded-none border p-3 text-left transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                             deviceRole === r.id
-                               ? "bg-surface-highlight border-border-strong text-foreground"
-                               : "bg-surface-0 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
+                               ? "border-sky-400/60 border-l-sky-400 bg-sky-500/10 text-foreground"
+                               : "border-border bg-surface-0 text-muted-foreground hover:border-border-strong hover:text-foreground"
                           )}
+                          aria-label={`${r.label}: ${deviceRole === r.id ? 'Selected' : 'Not selected'}`}
                         >
-                          <span className="text-[11px] font-bold tracking-tight">{r.label}</span>
-                          <span className="text-[9px] text-zinc-500 mt-0.5">{r.desc}</span>
+                          <span className="flex items-start justify-between gap-2">
+                            <span className="text-[11px] font-bold tracking-tight">{r.label}</span>
+                            {deviceRole === r.id && <Checkmark size={14} className="shrink-0 text-sky-300" aria-hidden="true" />}
+                          </span>
+                          <span className="flex items-center justify-between gap-2 text-[9px] text-zinc-400">
+                            <span>{r.desc}</span>
+                            <span className={cn(
+                              "shrink-0 font-mono",
+                              deviceRole === r.id ? "text-sky-300" : "text-zinc-600"
+                            )}>
+                              {deviceRole === r.id ? 'Selected' : 'Available'}
+                            </span>
+                          </span>
                         </button>
                       ))}
                     </div>
 
                     {/* Active Capability Toggles */}
                     <div className="space-y-1.5 pt-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Monitored Service Capabilities</span>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-[10px] font-bold tracking-tight text-zinc-300">Service capabilities</span>
+                        <span aria-live="polite" className="text-[9px] font-mono text-muted-foreground">{capabilitySummary}</span>
+                      </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
                         {[
                           { id: 'icmp', label: 'ICMP Ping', desc: 'Reachability baseline' },
@@ -571,24 +604,33 @@ export function NasRegistrationModal({
                               key={cap.id}
                               type="button"
                               aria-pressed={isActive}
+                              aria-label={`${cap.label}: ${isActive ? 'Selected' : 'Not selected'}`}
                               onClick={() => toggleCapability(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns')}
                               className={cn(
-                                 "flex items-start gap-2 p-2 rounded-none border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                 "flex min-h-[68px] items-start justify-between gap-2 rounded-none border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                                 isActive
-                                   ? "bg-surface-highlight border-border-strong text-foreground"
-                                   : "bg-surface-0 border-border text-muted-foreground hover:border-border-strong"
+                                   ? "border-sky-400/60 bg-sky-500/10 text-foreground"
+                                   : "border-border bg-surface-0 text-muted-foreground hover:border-border-strong hover:text-foreground"
                               )}
                             >
-                              <div className={cn(
-                                "w-3 h-3 rounded-full mt-0.5 shrink-0 border flex items-center justify-center",
-                                 isActive ? "bg-action-primary border-border-strong" : "bg-transparent border-border-strong"
+                              <div className="flex min-w-0 items-start gap-2">
+                                <span className={cn(
+                                  "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border",
+                                  isActive ? "border-sky-300 bg-sky-400/20 text-sky-200" : "border-zinc-700 bg-transparent text-zinc-600"
+                                )}>
+                                  {isActive && <Checkmark size={11} aria-hidden="true" />}
+                                </span>
+                                <span className="flex min-w-0 flex-col">
+                                  <span className={cn("text-[10.5px] font-bold", isActive ? "text-foreground" : "text-muted-foreground")}>{cap.label}</span>
+                                  <span className="truncate text-[9px] text-zinc-500">{cap.desc}</span>
+                                </span>
+                              </div>
+                              <span className={cn(
+                                "shrink-0 pt-0.5 text-[8.5px] font-mono",
+                                isActive ? "text-sky-300" : "text-zinc-600"
                               )}>
-                                 {isActive && <div className="w-1 h-1 bg-action-primary-foreground rounded-full" />}
-                              </div>
-                              <div className="flex flex-col min-w-0">
-                                 <span className={cn("text-[10.5px] font-bold", isActive ? "text-foreground" : "text-muted-foreground")}>{cap.label}</span>
-                                <span className="text-[8.5px] text-zinc-500 truncate">{cap.desc}</span>
-                              </div>
+                                {isActive ? 'Selected' : 'Off'}
+                              </span>
                             </button>
                           );
                         })}
@@ -621,12 +663,24 @@ export function NasRegistrationModal({
                         </IndustrialField>
                       </div>
                     )}
-                  </div>
+                  </section>
 
                   {/* Network Identity & IP Resolution */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <section aria-labelledby="nas-network-heading" className="space-y-4 border border-border bg-surface-1 p-3.5">
+                    <div className="flex items-start justify-between gap-3 border-b border-zinc-800/80 pb-2">
+                      <div>
+                        <h3 id="nas-network-heading" className="text-[11px] font-bold tracking-tight text-zinc-100">Network identity</h3>
+                        <p className="mt-0.5 text-[9.5px] leading-relaxed text-muted-foreground">
+                          Define how the platform reaches and identifies this node.
+                        </p>
+                      </div>
+                      <span className="shrink-0 pt-0.5 text-[9px] font-mono text-muted-foreground">Core identity</span>
+                    </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                     <IndustrialField 
                       label="IP Resolution Strategy" 
+                      fieldId="ip-discovery-mode"
                       tooltip="Network IP address resolution method for this device."
                     >
                       <Select
@@ -643,7 +697,7 @@ export function NasRegistrationModal({
                           setIsDirty(true);
                         }}
                       >
-                        <SelectTrigger className="h-8.5 bg-surface-1 border border-border hover:border-border-strong focus:border-border-strong focus:ring-1 focus:ring-ring rounded-none font-medium text-[11px] text-foreground">
+                        <SelectTrigger id="ip-discovery-mode" className="h-8.5 bg-surface-1 border border-border hover:border-border-strong focus:border-border-strong focus:ring-1 focus:ring-ring rounded-none font-medium text-[11px] text-foreground">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
@@ -662,6 +716,7 @@ export function NasRegistrationModal({
                             ? "Dynamic DNS / FQDN Domain" 
                             : "Static Address (IP / FQDN)"
                       } 
+                      fieldId="nas-address"
                       required={ipDiscoveryMode !== 'dhcp_mac'}
                       error={fieldErrors.nasname}
                       tooltip={
@@ -671,6 +726,7 @@ export function NasRegistrationModal({
                       }
                     >
                       <Input
+                        id="nas-address"
                         placeholder={
                           ipDiscoveryMode === 'dhcp_mac'
                             ? "e.g. 192.168.88.1 (Dynamic lease fallback)"
@@ -691,11 +747,13 @@ export function NasRegistrationModal({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <IndustrialField 
                       label="Identity (Short Name)" 
+                      fieldId="nas-shortname"
                       required
                       error={fieldErrors.shortname}
                       tooltip="Short identifier used in logs and metrics."
                     >
                       <Input
+                        id="nas-shortname"
                         placeholder="Router-Core-01"
                         value={formData.shortname || ''}
                         onChange={(e) => handleChange('shortname', e.target.value)}
@@ -708,11 +766,13 @@ export function NasRegistrationModal({
 
                     <IndustrialField 
                       label="Management MAC Address" 
+                      fieldId="management-mac"
                       required={ipDiscoveryMode === 'dhcp_mac'}
                       error={fieldErrors.management_mac}
                       tooltip="Physical hardware MAC address for dynamic DHCP lease and ARP mapping."
                     >
                       <Input
+                        id="management-mac"
                         placeholder="e.g. CC:2D:E0:AB:12:34"
                         value={formData.management_mac || ''}
                         onChange={(e) => {
@@ -747,6 +807,7 @@ export function NasRegistrationModal({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <IndustrialField 
                       label="Vendor Profile" 
+                      fieldId="vendor-profile"
                       required
                       error={fieldErrors.type}
                       tooltip="Hardware vendor dictionary profile."
@@ -756,7 +817,7 @@ export function NasRegistrationModal({
                           value={isCustomType ? 'custom' : (formData.type || 'mikrotik')}
                           onValueChange={(val) => handleChange('type', val)}
                         >
-                          <SelectTrigger className={cn(
+                          <SelectTrigger id="vendor-profile" className={cn(
                             "h-8.5 bg-surface-1 border border-border hover:border-border-strong focus:border-border-strong focus:ring-1 focus:ring-ring rounded-none font-medium text-[11px] text-foreground",
                             fieldErrors.type && "border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/30"
                           )}>
@@ -782,6 +843,7 @@ export function NasRegistrationModal({
 
                         {isCustomType && (
                           <Input
+                            id="custom-vendor"
                             placeholder="Enter manual vendor type (lowercase)"
                             value={formData.type || ''}
                             onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value.toLowerCase() }))}
@@ -791,17 +853,22 @@ export function NasRegistrationModal({
                       </div>
                     </IndustrialField>
 
-                    <div className="flex flex-col justify-center px-3 py-2 rounded bg-[#0a0b0e] border border-zinc-800/80 text-[10px] text-zinc-400 space-y-1">
-                      <span className="font-bold text-zinc-300">Service Activation Posture</span>
-                      <span className="text-[9px] text-zinc-500 leading-normal">
-                        Only enabled services display configuration parameters. Disabled modules remain completely hidden.
+                    <aside aria-label="Service activation guidance" className="flex flex-col justify-center gap-1 rounded border border-sky-400/20 bg-sky-500/5 px-3 py-2 text-[10px] text-zinc-400">
+                      <span className="flex items-center gap-1.5 font-bold text-sky-200">
+                        <Information size={13} aria-hidden="true" />
+                        Service activation posture
                       </span>
-                    </div>
+                      <span className="text-[9px] leading-normal text-zinc-400">
+                        Select a service module above to reveal its configuration. Disabled modules stay out of the form.
+                      </span>
+                    </aside>
                   </div>
+
+                  </section>
 
                   {/* RADIUS AAA Service Block */}
                   {capabilities.includes('radius') && (
-                    <div className="rounded-md border border-zinc-800/80 bg-[#0a0b0e] p-3 space-y-3">
+                    <div role="group" aria-labelledby="radius-service-label" className="space-y-3 rounded border border-border bg-surface-1 p-3">
                       <div className="flex items-center justify-between select-none">
                         <div className="flex items-center gap-2.5">
                           <Checkbox
@@ -809,22 +876,24 @@ export function NasRegistrationModal({
                             size="sm"
                             checked={Boolean(formData.is_enabled)}
                             onCheckedChange={(val) => handleChange('is_enabled', Boolean(val))}
-                            boxClassName="border-border-strong bg-transparent rounded-none peer-checked:bg-action-primary peer-checked:border-border-strong"
-                            checkClassName="text-zinc-950 stroke-[3]"
+                            aria-describedby="radius-service-state"
+                            boxClassName="border-zinc-500 bg-surface-0 rounded-none peer-checked:border-sky-300 peer-checked:bg-sky-500"
+                            checkClassName="text-slate-950 stroke-[3]"
                           />
                           <div className="flex flex-col">
-                            <Label htmlFor="is_enabled" className="cursor-pointer text-[11px] font-bold text-zinc-200">
+                            <Label id="radius-service-label" htmlFor="is_enabled" className="cursor-pointer text-[11px] font-bold text-zinc-100">
                               Enable RADIUS AAA Service
                             </Label>
-                            <span className="text-[9.5px] text-zinc-500">
+                            <span id="radius-service-state" className="text-[9.5px] text-muted-foreground">
                               {formData.is_enabled ? 'Active authentication and accounting listener' : 'Bypass RADIUS (monitoring only)'}
                             </span>
                           </div>
                         </div>
-                        <span className={cn(
-                          "text-[9px] font-mono font-bold px-2 py-0.5 rounded border uppercase",
+                        <span role="status" aria-live="polite" className={cn(
+                          "inline-flex items-center gap-1.5 border px-2 py-1 text-[9px] font-mono font-bold",
                           formData.is_enabled ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-zinc-900 border-zinc-800 text-zinc-500"
                         )}>
+                          {formData.is_enabled ? <Checkmark size={11} aria-hidden="true" /> : <span className="h-1.5 w-1.5 rounded-full bg-zinc-500" aria-hidden="true" />}
                           {formData.is_enabled ? 'Active' : 'Disabled'}
                         </span>
                       </div>
@@ -834,12 +903,14 @@ export function NasRegistrationModal({
                         <div className="grid grid-cols-1 gap-4 border-t border-zinc-800/60 pt-2">
                           <IndustrialField 
                             label="Shared Secret" 
+                            fieldId="radius-secret"
                             required={!isEditing}
                             error={fieldErrors.secret}
                             tooltip="RADIUS shared secret (RFC 2865)."
                           >
                             <div className="relative">
                               <Input
+                                id="radius-secret"
                                 type={showSecret ? "text" : "password"}
                                 placeholder={isEditing ? "••••••••" : "Min. 8 characters"}
                                 value={formData.secret || ''}

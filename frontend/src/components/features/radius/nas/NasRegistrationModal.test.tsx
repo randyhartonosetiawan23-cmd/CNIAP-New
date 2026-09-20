@@ -142,4 +142,37 @@ describe('NasRegistrationModal form lifecycle', () => {
     expect(radius).not.toBeChecked();
     expect(snmp).not.toBeChecked();
   });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Require explicit associations between visible field labels, controls, and help affordances.
+  // REASON  : Dense form labels and help icons were visually present but not reliably discoverable by keyboard or screen-reader users.
+  // IMPACT  : NAS registration form accessibility and input navigation.
+  // REF     : NAS-REGISTRATION-UI-POLISH-2026-09-20
+  it('associates core field labels and exposes keyboard-accessible help controls', () => {
+    render(modal(makeInitialData()));
+
+    expect(screen.getByRole('combobox', { name: 'IP Resolution Strategy' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Static Address (IP / FQDN)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'More information about IP Resolution Strategy' })).toBeInTheDocument();
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Require explicit selected/enabled state announcements for topology and service cards.
+  // REASON  : Subtle fills and small indicator dots made the screenshot state ambiguous at a glance.
+  // IMPACT  : NAS role and capability selection confidence for visual, keyboard, and assistive-technology users.
+  // REF     : NAS-REGISTRATION-UI-POLISH-2026-09-20
+  it('makes topology and service selection state explicit', () => {
+    const initialData = makeInitialData();
+    initialData.is_monitored = false;
+    initialData.extra_data = {
+      device_role: 'core_nas',
+      capabilities: ['icmp', 'radius'],
+    };
+    render(modal(initialData));
+
+    expect(screen.getByText('2 of 5 service modules selected')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Core Router / Gateway: Selected' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'RADIUS AAA: Selected' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Flow Engine: Not selected' })).toHaveAttribute('aria-pressed', 'false');
+  });
 });
