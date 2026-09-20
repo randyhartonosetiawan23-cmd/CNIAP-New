@@ -4,18 +4,23 @@
 // IMPACT  : NAS bulk-import operator intent and stale-input prevention.
 // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NasImportModal } from './NasImportModal';
 
 const toast = vi.hoisted(() => ({ showSuccess: vi.fn(), showError: vi.fn(), showInfo: vi.fn() }));
-
-vi.mock('@/context/ToastContext', () => ({ useToast: () => toast }));
-vi.mock('@/services/radius-api', () => ({
+const api = vi.hoisted(() => ({
   exportNasXlsx: vi.fn(),
   getNasImportTemplate: vi.fn(),
   importNasBulk: vi.fn(),
+}));
+
+vi.mock('@/context/ToastContext', () => ({ useToast: () => toast }));
+vi.mock('@/services/radius-api', () => ({
+  exportNasXlsx: api.exportNasXlsx,
+  getNasImportTemplate: api.getNasImportTemplate,
+  importNasBulk: api.importNasBulk,
 }));
 
 describe('NasImportModal file decisions', () => {
@@ -39,5 +44,39 @@ describe('NasImportModal file decisions', () => {
 
     expect(screen.queryByText('registry.csv')).toBeNull();
     expect(screen.getByRole('button', { name: 'Execute Import' })).toBeDisabled();
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Require case-insensitive manifest extensions and truthful partial-result messaging.
+  // REASON  : Valid uppercase files were rejected and partially persisted imports were described as atomic failures.
+  // IMPACT  : NAS bulk-import selection and result-reporting regression coverage.
+  // REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
+  it('accepts an uppercase CSV extension', () => {
+    render(<NasImportModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+    const input = screen.getByLabelText(/Select infrastructure manifest/) as HTMLInputElement;
+
+    fireEvent.change(input, { target: { files: [new File(['nasname'], 'REGISTRY.CSV', { type: 'text/csv' })] } });
+
+    expect(screen.getByText('REGISTRY.CSV')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Execute Import' })).toBeEnabled();
+  });
+
+  it('reports persisted rows when an import only partially completes', async () => {
+    api.importNasBulk.mockResolvedValueOnce({
+      total_rows: 3,
+      created: 2,
+      skipped: 0,
+      failed: 1,
+      errors: [{ row: 4, nasname: 'edge-03', error: 'Database write failed' }],
+    });
+    render(<NasImportModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+    const input = screen.getByLabelText(/Select infrastructure manifest/) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['nasname'], 'registry.csv', { type: 'text/csv' })] } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Execute Import' }));
+
+    await waitFor(() => expect(screen.getByText(/2 rows were created and 1 failed/i)).toBeInTheDocument());
+    expect(screen.queryByText(/No rows were committed/i)).toBeNull();
+    expect(toast.showError).toHaveBeenCalledWith('Partial Import', expect.stringMatching(/2 assets were created/i));
   });
 });

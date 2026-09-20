@@ -26,4 +26,22 @@ describe('NasDiagnosticAuditHeader sample truthfulness', () => {
     expect(screen.queryByText('ALL UP')).toBeNull();
     expect(screen.queryByText(/Probes normal/)).toBeNull();
   });
+
+  it('does not classify stale interface state as a current link fault', () => {
+    render(
+      <NasDiagnosticAuditHeader
+        liveNas={{ id: 7, nasname: '192.0.2.7', shortname: 'Edge-07', is_online: true, latency_ms: null, packet_loss: null } as Nas}
+        sortedInterfaces={[{
+          id: '1:ether1', name: 'ether1', index: 1, status: 'down', speed_bps: 0,
+          traffic_in_bps: 0, traffic_out_bps: 0, sample_state: 'stale',
+        }]}
+        interfaceSummary={{ totalPorts: 1, freshPorts: 0, stalePorts: 1, noSamplePorts: 0, totalFaults: 12 }}
+        snmpLastSample="2026-09-20T10:30:00Z"
+      />,
+    );
+
+    expect(screen.queryByText('DEGRADED')).toBeNull();
+    expect(screen.queryByText(/1 port link down/)).toBeNull();
+    expect(screen.getAllByText('NO SAMPLE').length).toBeGreaterThanOrEqual(1);
+  });
 });

@@ -4,6 +4,12 @@
 // IMPACT  : NAS SLA panel visual clarity and NOC dashboard consistency.
 // REF     : NOC-SLA-PANEL-PURPOSE-BUILT-2026-08-20
 
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Disclose SLA calculation provenance and monitoring-coverage limits.
+// REASON  : Incident-free windows calculate to 100% even though the API does not expose proof of continuous probe coverage.
+// IMPACT  : NAS SLA interpretation only; backend calculations and thresholds are unchanged.
+// REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
+
 "use client";
 
 import React from 'react';
@@ -141,6 +147,10 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
           SLA Compliance (Target: {data.sla_target_pct.toFixed(1)}%)
         </span>
       </div>
+
+      <p className="border border-border bg-surface-1 px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
+        Calculated from recorded critical outage incidents. A result with no incidents does not confirm continuous probe coverage.
+      </p>
 
       {/* Grid of SLA Periods */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">

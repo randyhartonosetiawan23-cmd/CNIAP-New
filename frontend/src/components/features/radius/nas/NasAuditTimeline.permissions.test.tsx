@@ -11,12 +11,13 @@
 // REF         : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
 // ============================================================
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NasAuditTimeline } from './NasAuditTimeline';
 
 const auth = vi.hoisted(() => ({ permissions: new Set<string>() }));
+const queries = vi.hoisted(() => ({ page: 1, currentError: null as Error | null }));
 const incident = {
   id: 91,
   status: 'closed',
@@ -33,8 +34,15 @@ vi.mock('@/context/ToastContext', () => ({
   useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
 vi.mock('@/hooks/useNasOutageData', () => ({
-  useCurrentNasOutage: () => ({ data: { has_open_outage: false }, isLoading: false }),
-  useNasOutages: () => ({ data: { items: [incident] }, isLoading: false, error: null }),
+  useCurrentNasOutage: () => ({ data: { has_open_outage: false }, isLoading: false, error: queries.currentError }),
+  useNasOutages: (_nasId: number, page = 1) => {
+    queries.page = page;
+    return {
+      data: { items: [{ ...incident, id: 90 + page }], pagination: { total: 25, page, page_size: 20, total_pages: 2 } },
+      isLoading: false,
+      error: null,
+    };
+  },
   useNasOutageAnnotations: () => ({ data: [] }),
   useAcknowledgeOutage: () => ({ mutate: vi.fn(), isPending: false }),
   useAnnotateOutage: () => ({ mutate: vi.fn(), isPending: false }),
@@ -54,5 +62,25 @@ describe('NasAuditTimeline permissions', () => {
     render(<NasAuditTimeline nasId={7} />);
 
     expect(screen.getByRole('button', { name: 'Add Note' })).toBeInTheDocument();
+  });
+
+  it('shows the complete incident count and navigates paginated history', () => {
+    auth.permissions = new Set(['radius:read']);
+    render(<NasAuditTimeline nasId={7} />);
+
+    expect(screen.getByText('Incident History (25)')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next incident page' }));
+
+    expect(queries.page).toBe(2);
+    expect(screen.getByText('INC #92')).toBeInTheDocument();
+  });
+
+  it('distinguishes an unavailable current-outage check from no active outage', () => {
+    queries.currentError = new Error('Unavailable');
+    render(<NasAuditTimeline nasId={7} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/Current outage status is unavailable/i);
+    queries.currentError = null;
   });
 });

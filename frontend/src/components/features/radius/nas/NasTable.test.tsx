@@ -94,6 +94,7 @@ describe('NasTable footer', () => {
       <ToastProvider>
         <NasTable
           data={[nas]}
+          loadedCount={100}
           availableTotal={240}
           sites={[]}
           onEdit={vi.fn()}
@@ -106,7 +107,8 @@ describe('NasTable footer', () => {
       </ToastProvider>,
     );
 
-    expect(screen.getByLabelText('1 visible, 1 loaded, 240 available')).toBeInTheDocument();
+    expect(screen.getByLabelText('1 visible, 100 loaded, 240 available')).toBeInTheDocument();
+    expect(screen.getByText((_, element) => element?.textContent?.trim() === '100 devices synchronized')).toBeInTheDocument();
   });
 
  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]

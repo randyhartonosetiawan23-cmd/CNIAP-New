@@ -13,7 +13,7 @@ import { NasRegistrationModal } from './NasRegistrationModal';
 
 function makeInitialData(): NasCreate {
  return {
-  nasname: '', shortname: '', type: 'mikrotik', ports: 1812, server: null,
+  nasname: '', shortname: '', type: 'mikrotik', ports: 0, server: null,
   community: 'public', snmp_version: 'v2c', snmp_port: 161,
   snmp_security_name: null, snmp_auth_protocol: null, snmp_auth_password: null,
   snmp_priv_protocol: null, snmp_priv_password: null, zabbix_host_id: null,
@@ -110,5 +110,36 @@ describe('NasRegistrationModal form lifecycle', () => {
 
     expect(screen.getByText('Auth Password required')).toBeInTheDocument();
     expect(screen.getByText('Privacy Password required')).toBeInTheDocument();
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Protect the backend ports-as-interface-count contract in the Add NAS workflow.
+  // REASON  : The form mislabeled and submitted RADIUS UDP 1812 as a physical interface count.
+  // IMPACT  : NAS registration payload semantics and service-toggle interaction coverage.
+  // REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
+  it('does not collect the RADIUS UDP port as an interface count', async () => {
+    const initialData = makeInitialData();
+    initialData.nasname = '10.200.0.42';
+    initialData.shortname = 'Edge-42';
+    initialData.secret = 'strong-secret';
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(modal(initialData, { onSubmit }));
+
+    expect(screen.queryByText('RADIUS Port')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add NAS registry' }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ ports: 0 })));
+  });
+
+  it('toggles each service checkbox once when activated directly', () => {
+    render(modal(makeInitialData()));
+
+    const radius = screen.getByRole('checkbox', { name: /Enable RADIUS AAA Service/ });
+    const snmp = screen.getByRole('checkbox', { name: /Enable SNMP Poller/ });
+    fireEvent.click(radius);
+    fireEvent.click(snmp);
+
+    expect(radius).not.toBeChecked();
+    expect(snmp).not.toBeChecked();
   });
 });

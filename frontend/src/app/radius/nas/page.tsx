@@ -139,8 +139,13 @@ const FILTER_STORAGE_KEY = 'nas-inventory-filters-v3';
 // REASON  : Inline defaults changed identity on every WebSocket frame and retriggered modal reset effects.
 // IMPACT  : Add NAS form lifecycle and parent realtime rendering stability.
 // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Initialize ports as an undiscovered interface count instead of RADIUS UDP 1812.
+// REASON  : The backend field represents physical device ports; authentication port configuration is not part of this contract.
+// IMPACT  : New NAS registration payload accuracy; existing NAS records are preserved.
+// REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
 const DEFAULT_NAS_CREATE: NasCreate = {
- nasname: '', shortname: '', type: 'mikrotik', ports: 1812, server: null,
+ nasname: '', shortname: '', type: 'mikrotik', ports: 0, server: null,
  community: 'public', snmp_version: 'v2c', snmp_port: 161, zabbix_host_id: null,
  rack_id: null, room_id: null, is_monitored: true, is_enabled: true,
  description: '', comment: '', tags: [], extra_data: {}, aliases: [], site_id: null,
@@ -1048,7 +1053,7 @@ export default function NasPage() {
                 <div className="min-w-40 shrink-0">
                   <h2 className="text-sm font-semibold text-foreground">Device registry</h2>
                   <p className="mt-0.5 text-[10px] font-mono text-muted-foreground tabular-nums">
-                    {filteredNasList.length} visible · {nasList.length} managed
+                    {filteredNasList.length} visible · {nasList.length} loaded
                   </p>
                 </div>
 
@@ -1057,6 +1062,7 @@ export default function NasPage() {
                   <input
                     id="nas-table-search"
                     type="search"
+                    aria-label="Search NAS devices"
                     placeholder="Filter by IP, hostname, vendor, or site..."
                      className="h-9 w-full rounded-none border border-border bg-surface-1 pl-7 pr-3 text-[12px] text-foreground transition-colors placeholder:text-muted-foreground focus:border-border-strong focus:bg-surface-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:max-w-2xl"
                     value={inventoryFilters.query}
@@ -1110,6 +1116,7 @@ export default function NasPage() {
                <div className="border-t border-border overflow-x-auto">
                  <NasTable
                    data={filteredNasList}
+                   loadedCount={nasList.length}
                    availableTotal={nasTotal}
                   sites={sites}
                   loading={loading}
@@ -1126,8 +1133,17 @@ export default function NasPage() {
                   nasSlaMap={nasSlaMap}
                 />
               </div>
-              {nasHasMore && (
-                 <div className="flex justify-center border-t border-border bg-surface-0 px-4 py-3">
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex min-h-12 items-center justify-center border-t border-border bg-surface-0 px-4 py-3"
+              >
+                {/* [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+                    CHANGE  : Keep cursor completion visible and announce loaded-window changes.
+                    REASON  : Hiding the continuation area made terminal pages look as if pagination was absent.
+                    IMPACT  : NAS inventory pagination clarity and assistive-technology feedback.
+                    REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20 */}
+                {nasHasMore ? (
                    <Button
                      type="button"
                      onClick={() => void loadMoreNas()}
@@ -1138,8 +1154,12 @@ export default function NasPage() {
                    >
                      {isLoadingMore ? "Loading..." : `Load more (${nasList.length}/${nasTotal ?? "—"})`}
                    </Button>
-                </div>
-              )}
+                ) : (
+                  <span className="text-[10px] font-mono text-muted-foreground tabular-nums">
+                    All {nasList.length} loaded device{nasList.length === 1 ? '' : 's'} are displayed
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>

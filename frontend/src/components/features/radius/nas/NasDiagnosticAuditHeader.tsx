@@ -4,6 +4,12 @@
 // IMPACT  : NAS Diagnostic header operator workflow and cross-workspace integration.
 // REF     : NOC-AUDIT-DRILLDOWN-2026-08-20
 
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Restrict active link and fault conclusions to fresh interface samples.
+// REASON  : Stale and missing samples were presented as current down ports and active counter faults.
+// IMPACT  : NAS Audit & SLA diagnostic severity and root-cause text.
+// REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
+
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { formatTimestamp } from '@/lib/formatters';
@@ -30,6 +36,7 @@ interface NasDiagnosticAuditHeaderProps {
     errors_out?: number | null;
     discards_in?: number | null;
     discards_out?: number | null;
+    sample_state?: string | null;
   }>;
   interfaceSummary: {
     totalPorts: number;
@@ -48,7 +55,7 @@ export function NasDiagnosticAuditHeader({
   snmpLastSample,
 }: NasDiagnosticAuditHeaderProps) {
   const downInterfaces = sortedInterfaces.filter(
-    iface => iface.status?.toLowerCase() === 'down'
+    iface => iface.sample_state === 'fresh' && iface.status?.toLowerCase() === 'down'
   );
 
   const isServerDown = !liveNas.is_online;
@@ -77,7 +84,7 @@ export function NasDiagnosticAuditHeader({
   } else if (downInterfaces.length > 0) {
     rootCauseText = `${downInterfaces.length} port link down (${downInterfaces.map(i => i.name).slice(0, 3).join(', ')}${downInterfaces.length > 3 ? '...' : ''})`;
     statusSeverity = 'degraded';
-  } else if (interfaceSummary.totalFaults > 0) {
+  } else if (hasInterfaceSample && interfaceSummary.totalFaults > 0) {
     rootCauseText = `${interfaceSummary.totalFaults} interface error/discard counters recorded`;
     statusSeverity = 'degraded';
   }

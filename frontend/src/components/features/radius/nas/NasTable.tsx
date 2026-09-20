@@ -233,6 +233,8 @@ export function formatNasSlaCell(uptime24h: number | null | undefined, slaTarget
 
 interface NasTableProps {
  data: NasRow[];
+ // [DATE: 2026-09-20] The loaded cursor window is independent from locally filtered data.
+ loadedCount?: number;
  availableTotal?: number | null;
  sites: { id: number; name: string; code: string }[];
  onEdit: (nas: NasRow) => void;
@@ -252,6 +254,7 @@ interface NasTableProps {
 
 export function NasTable({
  data,
+ loadedCount = data.length,
  availableTotal,
  sites,
  onEdit,
@@ -988,7 +991,7 @@ export function NasTable({
 
         <div className="flex items-center gap-3">
           <span
-            aria-label={`${processedData.length} visible, ${data.length} loaded, ${availableTotal ?? data.length} available`}
+            aria-label={`${processedData.length} visible, ${loadedCount} loaded, ${availableTotal ?? loadedCount} available`}
             className="border border-border bg-surface-0 px-3 py-1.5 text-[10px] font-mono text-muted-foreground tabular-nums"
           >
              {/* [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -996,7 +999,7 @@ export function NasTable({
                  REASON  : Client-side filters and sorting operate only on the loaded cursor window.
                  IMPACT  : NAS inventory scope clarity; pagination and filtering behavior are unchanged.
                  REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20 */}
-             <strong className="text-foreground-secondary">{processedData.length}</strong> visible · {data.length} loaded · {availableTotal ?? data.length} available
+             <strong className="text-foreground-secondary">{processedData.length}</strong> visible · {loadedCount} loaded · {availableTotal ?? loadedCount} available
           </span>
         </div>
       </div>
@@ -1104,7 +1107,7 @@ export function NasTable({
                 {data.length > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
-                      <span className="text-zinc-100 font-bold">{data.length}</span> devices synchronized
+                      <span className="text-zinc-100 font-bold">{loadedCount}</span> devices synchronized
                       {!hidePagination && table.getPageCount() > 1 && (
                         <span className="text-zinc-500 font-sans text-[10px] pl-1">
                           (Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()})

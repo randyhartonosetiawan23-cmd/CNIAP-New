@@ -4,6 +4,12 @@
 // IMPACT  : NAS Outage Timeline readability, compact density, and operational speed.
 // REF     : NOC-TIMELINE-PURPOSE-BUILT-2026-08-20
 
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Expose complete incident pagination and distinguish current-outage query failures.
+// REASON  : The audit view silently truncated history to 20 rows and treated an unavailable status check as no active outage.
+// IMPACT  : NAS incident-history navigation, error semantics, and keyboard accessibility.
+// REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
+
 "use client";
 
 import React, { useState } from 'react';
@@ -156,8 +162,9 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
 
         {showAnnotate && (
           <div className="flex items-center gap-1.5 w-full max-w-sm">
-            <input
-              type="text"
+          <input
+            type="text"
+            aria-label={`Annotation for incident ${incident.id}`}
               value={annotationText}
               onChange={(e) => setAnnotationText(e.target.value)}
               placeholder="Operator comment..."
@@ -182,12 +189,19 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
 // ─── Current Outage Banner ─────────────────────────────────────────────────
 
 function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boolean }) {
-  const { data, isLoading } = useCurrentNasOutage(nasId);
+  const { data, isLoading, error } = useCurrentNasOutage(nasId);
   const acknowledgeMutation = useAcknowledgeOutage();
   const [ackNote, setAckNote] = useState('');
   const { showSuccess, showError } = useToast();
 
   if (isLoading) return null;
+  if (error) {
+    return (
+      <div role="alert" className="border border-amber-800/50 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-300">
+        Current outage status is unavailable. Incident history may still be shown below.
+      </div>
+    );
+  }
   if (!data?.has_open_outage || !data.outage) return null;
 
   const incident = data.outage;
@@ -241,6 +255,7 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
       {canWrite && <div className="flex items-center gap-2 pt-0.5">
         <input
           type="text"
+          aria-label={`Acknowledgement note for incident ${incident.id}`}
           value={ackNote}
           onChange={(e) => setAckNote(e.target.value)}
           placeholder="Acknowledge note (e.g. Technician on site)..."
@@ -263,7 +278,8 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
 // ─── Main Component ────────────────────────────────────────────────────────
 
 export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
-  const { data, isLoading, error } = useNasOutages(nasId);
+  const [page, setPage] = useState(1);
+  const { data, isLoading, error } = useNasOutages(nasId, page, 20);
   // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
   // CHANGE  : Match outage annotation and acknowledgement controls to backend radius:write enforcement.
   // REASON  : Read-only operators could see and invoke controls that the API correctly rejects.
@@ -282,13 +298,16 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
 
   if (error) {
     return (
-      <div className="p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
+      <div role="alert" className="p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
         Failed to load incident history.
       </div>
     );
   }
 
   const incidents = data?.items ?? [];
+  const pagination = data?.pagination;
+  const totalIncidents = pagination?.total ?? incidents.length;
+  const totalPages = Math.max(pagination?.total_pages ?? 1, 1);
 
   return (
     <div className="space-y-2.5">
@@ -298,8 +317,11 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
       {/* Section Header */}
       <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 text-xs">
         <span className="font-mono font-semibold text-zinc-200 uppercase tracking-wider text-[11px]">
-          Incident History ({incidents.length})
+          Incident History ({totalIncidents})
         </span>
+        {totalPages > 1 && (
+          <span className="font-mono text-[10px] text-muted-foreground">Page {page} of {totalPages}</span>
+        )}
       </div>
 
       {/* Empty State */}
@@ -315,10 +337,36 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
 
       {/* Timeline */}
       {incidents.length > 0 && (
-        <div className="space-y-2 max-h-[380px] overflow-y-auto custom-scrollbar pr-1">
+        <div
+          tabIndex={0}
+          aria-label={`Incident history page ${page} of ${totalPages}`}
+          className="space-y-2 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {incidents.map((incident) => (
             <OutageCard key={incident.id} incident={incident} canWrite={canWrite} />
           ))}
+        </div>
+      )}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-end gap-2 border-t border-border pt-2">
+          <button
+            type="button"
+            aria-label="Previous incident page"
+            disabled={page <= 1 || isLoading}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            className="min-h-8 border border-border px-3 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            aria-label="Next incident page"
+            disabled={page >= totalPages || isLoading}
+            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+            className="min-h-8 border border-border px-3 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Next
+          </button>
         </div>
       )}
     </div>

@@ -2,6 +2,12 @@
 // CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
 // ============================================================
 // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Stop collecting RADIUS UDP 1812 as interface count and use one labeled control per service toggle.
+// REASON  : The backend ports field represents physical interfaces, while nested click handlers duplicated checkbox activation.
+// IMPACT  : Add/Edit NAS payload accuracy, service-toggle semantics, and mobile dialog reachability.
+// REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
+
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE      : Preserve explicit service capabilities across role changes and require credentials for v2c-to-v3 transitions.
 // REASON      : Topology metadata rewrote RADIUS/monitoring intent, while edited devices could submit incomplete new SNMPv3 security settings.
 // RISK        : Incorrect capability or credential handling can interrupt AAA and telemetry collection.
@@ -469,7 +475,7 @@ export function NasRegistrationModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-       <DialogContent className="w-full max-w-none sm:w-[calc(100vw-32px)] lg:w-[860px] mx-auto max-h-screen overflow-hidden rounded-none sm:rounded-md border border-border bg-surface-0 p-0 shadow-2xl [&>button]:hidden sm:my-6 sm:max-h-[calc(100vh-48px)]">
+       <DialogContent className="flex max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-2xl [&>button]:hidden sm:my-6 sm:max-h-[calc(100dvh-48px)] sm:w-[calc(100vw-32px)] sm:rounded-md lg:w-[860px]">
         <DialogTitle className="sr-only">
           {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add New NAS Registry'}
         </DialogTitle>
@@ -493,7 +499,7 @@ export function NasRegistrationModal({
           </div>
         </div>
 
-        <div className="flex h-screen max-h-screen flex-col sm:h-[720px] sm:max-h-[calc(100vh-48px)]">
+        <div className="flex min-h-0 flex-1 flex-col sm:h-[720px]">
           <NasTabBar
             tabs={navTabs}
             activeTab={activeTab}
@@ -796,10 +802,7 @@ export function NasRegistrationModal({
                   {/* RADIUS AAA Service Block */}
                   {capabilities.includes('radius') && (
                     <div className="rounded-md border border-zinc-800/80 bg-[#0a0b0e] p-3 space-y-3">
-                      <div 
-                        className="flex items-center justify-between cursor-pointer select-none"
-                        onClick={() => handleChange('is_enabled', !formData.is_enabled)}
-                      >
+                      <div className="flex items-center justify-between select-none">
                         <div className="flex items-center gap-2.5">
                           <Checkbox
                             id="is_enabled"
@@ -810,7 +813,7 @@ export function NasRegistrationModal({
                             checkClassName="text-zinc-950 stroke-[3]"
                           />
                           <div className="flex flex-col">
-                            <Label htmlFor="is_enabled" className="text-[11px] font-bold text-zinc-200 cursor-pointer pointer-events-none">
+                            <Label htmlFor="is_enabled" className="cursor-pointer text-[11px] font-bold text-zinc-200">
                               Enable RADIUS AAA Service
                             </Label>
                             <span className="text-[9.5px] text-zinc-500">
@@ -828,19 +831,7 @@ export function NasRegistrationModal({
 
                       {/* ONLY SHOWN WHEN RADIUS IS ENABLED */}
                       {Boolean(formData.is_enabled) && (
-                        <div className="pt-2 border-t border-zinc-800/60 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <IndustrialField 
-                            label="RADIUS Port"
-                            tooltip="Authentication UDP port (default 1812)."
-                          >
-                            <Input
-                              type="number"
-                              value={formData.ports || 1812}
-                              onChange={(e) => handleChange('ports', Number(e.target.value))}
-                              className="h-8.5 bg-surface-1 border border-border hover:border-border-strong focus:border-border-strong focus:ring-1 focus:ring-ring rounded-none font-medium text-[11px] text-foreground"
-                            />
-                          </IndustrialField>
-
+                        <div className="grid grid-cols-1 gap-4 border-t border-zinc-800/60 pt-2">
                           <IndustrialField 
                             label="Shared Secret" 
                             required={!isEditing}
@@ -878,10 +869,7 @@ export function NasRegistrationModal({
                   {/* SNMP Telemetry Service Block */}
                   {capabilities.includes('snmp') && (
                     <div className="rounded-md border border-zinc-800/80 bg-[#0a0b0e] p-3 space-y-3">
-                      <div 
-                        className="flex items-center justify-between cursor-pointer select-none"
-                        onClick={() => handleChange('is_monitored', !formData.is_monitored)}
-                      >
+                      <div className="flex items-center justify-between select-none">
                         <div className="flex items-center gap-2.5">
                           <Checkbox
                             id="is_monitored"
@@ -892,7 +880,7 @@ export function NasRegistrationModal({
                             checkClassName="text-zinc-950 stroke-[3]"
                           />
                           <div className="flex flex-col">
-                            <Label htmlFor="is_monitored" className="text-[11px] font-bold text-zinc-200 cursor-pointer pointer-events-none">
+                            <Label htmlFor="is_monitored" className="cursor-pointer text-[11px] font-bold text-zinc-200">
                               Enable SNMP Poller &amp; Health Telemetry
                             </Label>
                             <span className="text-[9.5px] text-zinc-500">

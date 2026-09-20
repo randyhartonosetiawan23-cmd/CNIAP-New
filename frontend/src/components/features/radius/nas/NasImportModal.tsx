@@ -1,4 +1,10 @@
 // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Report partial persistence accurately, accept case-insensitive manifests, and keep mobile actions reachable.
+// REASON  : Execution failures can occur after some rows commit, uppercase extensions were rejected, and viewport-height nesting clipped controls.
+// IMPACT  : NAS import result truthfulness, file selection, retry workflow, and responsive dialog geometry.
+// REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
+
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Preserve valid import work across tabs, clear stale invalid selections, explain atomic failures, and correct export scope copy.
 // REASON  : Hidden state loss, stale executable files, and overstated telemetry/export behavior made bulk decisions unsafe.
 // IMPACT  : NAS import/export decision safety, modal workspace height, and operator-facing copy; API contracts are unchanged.
@@ -130,8 +136,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  const selectedFile = e.target.files?.[0];
  if (!selectedFile) return;
 
- const isCSV = selectedFile.name.endsWith('.csv');
- const isXLSX = selectedFile.name.endsWith('.xlsx');
+ const extension = selectedFile.name.toLowerCase();
+ const isCSV = extension.endsWith('.csv');
+ const isXLSX = extension.endsWith('.xlsx');
 
  if (isCSV || isXLSX) {
  setFile(selectedFile);
@@ -152,7 +159,10 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  const data = await importNasBulk(file, skipDuplicates);
 
  setResult(data);
- if (data.created > 0) {
+ if (data.errors.length > 0 && data.created > 0) {
+ showError('Partial Import', `${data.created} assets were created; ${data.failed} failed. Review the row-level errors before retrying.`);
+ onSuccess();
+ } else if (data.created > 0) {
  showSuccess('Ingestion Successful', `Successfully provisioned ${data.created} assets.`);
  onSuccess();
  } else if (data.errors.length > 0) {
@@ -187,7 +197,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
  return (
  <Dialog open={isOpen} onOpenChange={onClose}>
- <DialogContent className="w-full max-w-none sm:w-[calc(100vw-32px)] lg:w-[860px] mx-auto max-h-screen overflow-hidden rounded-none sm:rounded border border-border bg-surface-0 p-0 shadow-2xl [&>button]:hidden sm:my-6 sm:max-h-[calc(100vh-48px)]">
+ <DialogContent className="flex max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-2xl [&>button]:hidden sm:my-6 sm:max-h-[calc(100dvh-48px)] sm:w-[calc(100vw-32px)] sm:rounded lg:w-[860px]">
  <DialogTitle className="sr-only">NAS import and export</DialogTitle>
  
  {/* WinBox Title Bar */}
@@ -207,7 +217,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  </div>
  </div>
 
- <div className="flex h-screen max-h-screen flex-col sm:h-[620px] sm:max-h-[calc(100vh-48px)]">
+ <div className="flex min-h-0 flex-1 flex-col sm:h-[620px]">
  <NasTabBar
  tabs={navTabs}
  activeTab={activeTab}
@@ -239,8 +249,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  setIsDragging(false);
  const droppedFile = e.dataTransfer.files?.[0];
  if (!droppedFile) return;
- const isCSV = droppedFile.name.endsWith('.csv');
- const isXLSX = droppedFile.name.endsWith('.xlsx');
+ const extension = droppedFile.name.toLowerCase();
+ const isCSV = extension.endsWith('.csv');
+ const isXLSX = extension.endsWith('.xlsx');
  if (isCSV || isXLSX) {
  setFile(droppedFile);
  setResult(null);
@@ -280,7 +291,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  <span className="text-[9.5px] text-zinc-500 font-medium">
  {file 
  ? `Ready for ingestion (${(file.size / 1024).toFixed(1)} KB)`
- : "Drag & drop or browse for CSV/XLSX assets"
+ : "CSV/XLSX · maximum 2 MB and 1,000 rows"
   }
   </span>
   </div>
@@ -388,7 +399,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  {result.errors.length > 0 && (
  <div className="border-t border-zinc-800">
  <p className="border-b border-rose-500/20 bg-rose-500/5 px-6 py-2 text-[10px] font-medium text-rose-300">
- No rows were committed because NAS imports are atomic. Correct the listed rows and retry the complete file.
+ {result.created > 0
+   ? `${result.created} rows were created and ${result.failed} failed. Correct the listed rows before retrying.`
+   : 'No rows were created. Correct the listed rows and retry the file.'}
  </p>
  <div className="max-h-[140px] overflow-y-auto custom-scrollbar">
  <table className="w-full text-left">
@@ -489,6 +502,16 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  Execute Import
  </Button>
  </>
+ )}
+ {activeTab === 'import' && (result?.errors.length ?? 0) > 0 && (
+ <Button
+ onClick={() => setResult(null)}
+ variant="outline"
+ size="sm"
+ className="h-8 px-4 text-[11px] font-bold"
+ >
+ Review and retry
+ </Button>
  )}
  {(activeTab !== 'import' || result) && (
  <Button

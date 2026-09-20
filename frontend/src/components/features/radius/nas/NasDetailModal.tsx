@@ -1,4 +1,10 @@
 // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Preserve raw SNMP sample timestamps and exclude stale interface counters from active diagnostics.
+// REASON  : Time-only conversion lost date provenance, while stale counters were treated as current faults.
+// IMPACT  : NAS Audit & SLA diagnostic freshness and timestamp accuracy.
+// REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
+
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Adopt shared accessible tabs and responsive header, content, and footer geometry.
 // REASON  : Seven visual-only tabs and non-wrapping telemetry controls degraded keyboard and mobile use.
 // IMPACT  : NAS detail modal navigation and presentation only.
@@ -556,7 +562,9 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  : sortedInterfaces;
  const totalBps = throughputInterfaces.reduce((acc, iface) => acc + (iface.traffic_in_bps || 0) + (iface.traffic_out_bps || 0), 0);
  const throughputScope = configuredWanNames.length > 0 ? 'wan' : 'all-interfaces';
- const totalFaults = sortedInterfaces.reduce((acc, iface) => acc + (iface.errors_in || 0) + (iface.errors_out || 0) + (iface.discards_in || 0) + (iface.discards_out || 0), 0);
+ const totalFaults = sortedInterfaces
+ .filter((iface) => iface.sample_state === 'fresh')
+ .reduce((acc, iface) => acc + (iface.errors_in || 0) + (iface.errors_out || 0) + (iface.discards_in || 0) + (iface.discards_out || 0), 0);
  const latestObservedAt = sortedInterfaces
  .map((iface) => iface.observed_at)
  .filter((value): value is string => Boolean(value))
@@ -992,7 +1000,8 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  const snmpPollDuration = typeof liveNas.snmp_poll_latency_ms === 'number'
  ? `${liveNas.snmp_poll_latency_ms.toFixed(1)}ms`
  : 'No sample';
- const snmpLastSample = snmpChannel?.last_seen ? formatTime(snmpChannel.last_seen) : 'No sample';
+ const snmpLastSampleAt = snmpChannel?.last_seen ?? null;
+ const snmpLastSample = snmpLastSampleAt ? formatTime(snmpLastSampleAt) : 'No sample';
  const snmpReason = snmpChannel?.reason || (liveNas.is_snmp_active ? 'healthy' : 'snmp_poll_inactive');
 
  const navTabs = [
@@ -1156,7 +1165,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
   liveNas={liveNas}
   sortedInterfaces={sortedInterfaces}
   interfaceSummary={interfaceSummary}
-  snmpLastSample={snmpLastSample}
+  snmpLastSample={snmpLastSampleAt}
   />
 
   <NasAuditTimeline nasId={liveNas.id} />
