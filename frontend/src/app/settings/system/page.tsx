@@ -1,3 +1,15 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Name dynamic system-setting switches for assistive technology.
+// REASON  : The visible Label used htmlFor, but custom boolean switches had no accessible name or matching control ID.
+// IMPACT  : System Settings accessibility only; setting values and persistence are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-20
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -11,7 +23,7 @@ import { Label } from "@/components/ui/Label";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch, apiPut } from "@/lib/api-client";
-import { Loader2, Save, Server, Mail, Cpu, Activity, CreditCard, ShieldCheck } from "lucide-react";
+import { Loader2, Save, Server, Mail, Cpu, Activity, CreditCard, ShieldCheck } from "@/lib/icons";
 import { NetworkTagInput } from "@/components/ui/NetworkTagInput";
 
 interface SystemSetting {
@@ -24,7 +36,7 @@ interface SystemSetting {
 }
 
 import { Link } from "react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/lib/icons";
 
 export default function SystemConfigPage() {
  const [activeTab, setActiveTab] = useState("smtp");
@@ -317,9 +329,10 @@ function ZabbixConfigForm() {
 
  {setting.type === "bool" ? (
  <div className="flex items-center gap-2">
- <Switch
- checked={formData[setting.key] === "true" || formData[setting.key] === true}
- onCheckedChange={(checked) => handleChange(setting.key, checked)}
+  <Switch
+  checked={formData[setting.key] === "true" || formData[setting.key] === true}
+  aria-label={setting.description || setting.key}
+  onCheckedChange={(checked) => handleChange(setting.key, checked)}
  />
  <span className="text-sm text-muted-foreground">
  {formData[setting.key] ? "Enabled" : "Disabled"}
@@ -439,6 +452,7 @@ function ConfigForm({ group, title, description }: { group: string, title: strin
  <div className="flex items-center gap-2">
  <Switch
  checked={formData[setting.key] === "true" || formData[setting.key] === true}
+ aria-label={setting.description || setting.key}
  onCheckedChange={(checked) => handleChange(setting.key, checked)}
  />
  <span className="text-sm text-muted-foreground">

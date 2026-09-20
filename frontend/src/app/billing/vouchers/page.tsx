@@ -1,3 +1,21 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Give the Voucher Portal Auth switch an explicit accessible name.
+// REASON  : The visual label sits beside a custom switch and is not programmatically associated with it.
+// IMPACT  : Voucher settings accessibility only; portal-auth behavior and API calls are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-20
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE : Normalize voucher actions to the shared neutral action treatment.
+// REASON : Route-local cyan glow and rounded overrides conflicted with the enterprise action visual contract.
+// IMPACT : Voucher action presentation only; billing handlers and API calls are unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
+
 // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
 // CHANGE : Cleaned up unused React hooks and Carbon icons, defined PortalConfig interface.
 // REASON : User requirement to ensure zero linter errors and implement proper types for portalConfig state.
@@ -35,7 +53,7 @@ import {
  ChevronRight,
  Add,
  Tag
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { motion, AnimatePresence } from "framer-motion";
 
 type HubTab = 'vouchers' | 'templates';
@@ -255,7 +273,7 @@ export default function VouchersHubPage() {
  {
  header: 'Actions',
  cell: (b) => (
- <Button variant="secondary" size="sm" className="h-8 text-xs gap-2 rounded border border-zinc-800" onClick={() => handleDownload(b.batch_id)}>
+  <Button variant="secondary" size="sm" className="h-8 text-xs gap-2 rounded-none border border-zinc-800" onClick={() => handleDownload(b.batch_id)}>
  <Printer size={14} /> Print PDF
  </Button>
  )
@@ -277,14 +295,14 @@ export default function VouchersHubPage() {
  actions={
  <div className="flex gap-2">
  {activeTab === 'templates' && (
- <Button size="sm" className="h-8 text-[11px] font-bold rounded" onClick={() => setIsCreateModalOpen(true)}>
+  <Button size="sm" className="h-8 text-[11px] font-bold rounded-none" onClick={() => setIsCreateModalOpen(true)}>
  <Add size={14} className="mr-1.5" /> Create Template
  </Button>
  )}
  <Button 
  variant="default" 
  size="sm" 
- className="h-8 text-[11px] font-bold rounded"
+  className="h-8 text-[11px] font-bold rounded-none"
  onClick={fetchData} 
  isLoading={isLoading}
  >
@@ -295,10 +313,10 @@ export default function VouchersHubPage() {
  />
 
  {/* Symmetrical Dark Tabs */}
- <div className="flex border-b border-zinc-800/60 bg-[#111113] p-1 rounded gap-1">
+  <div className="flex border-b border-zinc-800/60 bg-[#111113] p-1 rounded-none gap-1">
  <button
  onClick={() => setActiveTab('vouchers')}
- className={`flex-1 py-2 text-xs font-black tracking-wider rounded transition-all flex items-center justify-center gap-2 ${
+  className={`flex-1 py-2 text-xs font-black tracking-wider rounded-none transition-colors flex items-center justify-center gap-2 ${
  activeTab === 'vouchers' 
  ? 'bg-zinc-800 text-white shadow-md' 
  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/20'
@@ -308,7 +326,7 @@ export default function VouchersHubPage() {
  </button>
  <button
  onClick={() => setActiveTab('templates')}
- className={`flex-1 py-2 text-xs font-black tracking-wider rounded transition-all flex items-center justify-center gap-2 ${
+  className={`flex-1 py-2 text-xs font-black tracking-wider rounded-none transition-colors flex items-center justify-center gap-2 ${
  activeTab === 'templates' 
  ? 'bg-zinc-800 text-white shadow-md' 
  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/20'
@@ -338,9 +356,10 @@ export default function VouchersHubPage() {
  <Label className="text-xs font-bold text-zinc-300">Voucher Portal Auth</Label>
  <p className="text-[9px] text-zinc-500">Allow login using voucher codes</p>
  </div>
- <Switch
- checked={portalConfig.enable_voucher}
- onCheckedChange={handleToggleVoucherAuth}
+  <Switch
+  checked={portalConfig.enable_voucher}
+  aria-label="Enable voucher portal authentication"
+  onCheckedChange={handleToggleVoucherAuth}
  disabled={isUpdatingConfig}
  />
  </div>
@@ -375,7 +394,7 @@ export default function VouchersHubPage() {
  </div>
 
  <Button 
- className="w-full font-bold rounded shadow-lg shadow-cyan-500/10" 
+  className="w-full font-bold rounded-none"
  onClick={handleGenerate} 
  isLoading={isGenerating}
  >
@@ -413,7 +432,7 @@ export default function VouchersHubPage() {
  animate={{ opacity: 1, y: 0 }}
  transition={{ delay: index * 0.04 }}
  >
- <Card className="relative group p-6 h-full flex flex-col bg-surface-1 border-zinc-800/60 hover:border-cyan-500/30 rounded transition-all">
+ <Card className="relative group p-6 h-full flex flex-col bg-surface-1 border-zinc-800/60 hover:border-cyan-500/30 rounded transition-colors">
  <div className="flex justify-between items-start mb-6">
  <div className="p-2 bg-cyan-500/5 rounded border border-cyan-500/10">
  <Layers size={20} className="text-cyan-400" />
@@ -448,7 +467,7 @@ export default function VouchersHubPage() {
  </div>
  </div>
 
- <Button className="w-full text-xs font-bold rounded group/btn" variant="secondary">
+  <Button className="w-full text-xs font-bold rounded-none group/btn" variant="secondary">
  Active Policy <ChevronRight size={14} className="ml-1 group-hover/btn:translate-x-1 transition-transform" />
  </Button>
  </Card>
@@ -552,10 +571,10 @@ export default function VouchersHubPage() {
  </div>
 
  <div className="flex gap-3 pt-4">
- <Button type="button" variant="ghost" className="flex-1 rounded" onClick={() => setIsCreateModalOpen(false)}>
+  <Button type="button" variant="ghost" className="flex-1 rounded-none" onClick={() => setIsCreateModalOpen(false)}>
  Cancel
  </Button>
- <Button type="submit" className="flex-1 rounded shadow-lg shadow-cyan-500/10" isLoading={isSaving}>
+  <Button type="submit" className="flex-1 rounded-none" isLoading={isSaving}>
  Orchestrate Plan
  </Button>
  </div>
