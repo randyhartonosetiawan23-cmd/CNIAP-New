@@ -1,8 +1,20 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Refactored BandwidthProfileTable to use `@carbon/icons-react` icons, lightweight actions, and dynamic table footer for parity with NasTable
 // REASON : User request: complete visual parity and components consistency with NAS Table
 // IMPACT : RADIUS QoS datagrid layout, pagination, and interactions
 // REF : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
+
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove the unimplemented QoS analytics action from row controls.
+// REASON  : The action had an empty handler and presented a capability the page did not provide.
+// IMPACT  : QoS row action presentation only; edit, delete, and data behavior remain unchanged.
+// REF     : RADIUS-PROFILES-QOS-UI-CONSISTENCY-2026-09-19
 
 "use client";
 
@@ -14,12 +26,11 @@ import {
  ArrowDown as Down,
  Catalog as QrCode,
  Time as Clock,
- Activity as ChartLine,
- TrashCan as Trash,
+  TrashCan as Trash,
  Edit,
  ChevronLeft,
  ChevronRight
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import type { BandwidthProfile } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -154,26 +165,19 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
  density="compact"
  borderless
  minRows={10}
- rowClassName="group transition-all duration-200"
- actions={(row: BandwidthProfile) => (
- <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
- <button
- onClick={() => {}}
- className="p-1.5 text-zinc-500 hover:text-emerald-400 hover:bg-zinc-800 transition-all"
- title="Real-time analytics"
- >
- <ChartLine size={14} />
- </button>
- <button
- onClick={() => onEdit(row)}
- className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all"
+ rowClassName="group transition-colors duration-200"
+  actions={(row: BandwidthProfile) => (
+   <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-opacity duration-200">
+  <button
+  onClick={() => onEdit(row)}
+ className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
  title="Modify configuration"
  >
  <Edit size={14} />
  </button>
  <button
  onClick={() => onDelete(row)}
- className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all"
+ className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-colors"
  title="Purge template"
  >
  <Trash size={14} />
@@ -204,7 +208,7 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
  key={size}
  onClick={() => table.setPageSize(size)}
  className={cn(
- "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
+ "px-2.5 py-0.5 text-[10px] font-bold transition-colors border-r last:border-0 border-zinc-800 tabular-nums",
  table.getState().pagination.pageSize === size
  ? "bg-zinc-800 text-zinc-100"
  : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
@@ -221,14 +225,14 @@ export const BandwidthProfileTable: React.FC<BandwidthProfileTableProps> = ({
  <button
  onClick={() => table.previousPage()}
  disabled={!table.getCanPreviousPage()}
- className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+ className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-colors border border-zinc-800 rounded"
  >
  <ChevronLeft size={14} />
  </button>
  <button
  onClick={() => table.nextPage()}
  disabled={!table.getCanNextPage()}
- className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+ className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-colors border border-zinc-800 rounded"
  >
  <ChevronRight size={14} />
  </button>
