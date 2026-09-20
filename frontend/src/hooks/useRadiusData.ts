@@ -1,7 +1,7 @@
 // [2026-04-29] antigravity@cniap-project
 // PERUBAHAN: Sinkronisasi pemanggilan getNasHealth
 // ALASAN   : Memperbaiki referensi ke service layer yang sebelumnya hilang
-// DAMPAK   : Dashboard Monitoring Layer
+// DAMPAK   : Dashboard Monitoring Laye
 // REF      : UI-FIX-2026-04-29
 import { useQuery } from '@tanstack/react-query';
 import { 
@@ -70,10 +70,17 @@ export function useNasHealth() {
     });
 }
 
-export function useCoAMetrics(hours: number = 24) {
+// ============================================================
+// CHANGE  : Allow NAS detail consumers to defer CoA analytics until the Analytics tab is active.
+// REASON  : The modal previously refreshed CoA metrics while operators viewed unrelated NAS tabs.
+// IMPACT  : CoA metrics query scheduling; existing callers retain the enabled default.
+// REF     : NAS-TELEMETRY-QUERY-GATING-2026-09-02
+// ============================================================
+export function useCoAMetrics(hours: number = 24, enabled: boolean = true) {
     return useQuery({
         queryKey: ['radius', 'coa-metrics', hours],
         queryFn: () => getCoAMetrics(hours),
+        enabled,
         refetchInterval: 60000,
     });
 }
@@ -95,11 +102,17 @@ export function useTopConsumers(params?: {
 // REASON  : The modal refresh mode must affect real queries instead of only local UI state.
 // IMPACT  : NasDetailModal polling behavior and backend analytics load.
 // REF     : NAS-RUST-SNMP-STABILITY
-export function useNasAnalytics(nasId: number, refetchInterval: number = 60000) {
+// ============================================================
+// CHANGE  : Gate NAS detail telemetry queries by the visible tab.
+// REASON  : Hidden NAS tabs were issuing expensive analytics, flow, and SNMP-backed requests on modal open.
+// IMPACT  : Frontend query scheduling and backend/Rust telemetry load; API contracts remain unchanged.
+// REF     : NAS-TELEMETRY-QUERY-GATING-2026-09-02
+// ============================================================
+export function useNasAnalytics(nasId: number, refetchInterval: number = 60000, enabled: boolean = true) {
     return useQuery({
         queryKey: ['radius', 'nas-analytics', nasId],
         queryFn: () => getNasAnalytics(nasId),
-        enabled: !!nasId,
+        enabled: enabled && !!nasId,
         refetchInterval,
     });
 }
@@ -109,11 +122,11 @@ export function useNasAnalytics(nasId: number, refetchInterval: number = 60000) 
 // REASON  : NAS detail should fetch aggregate flow intelligence on demand.
 // IMPACT  : NAS detail query cadence and backend flow summary load.
 // REF     : NAS-RUST-FLOW-SUMMARY
-export function useNasFlowSummary(nasId: number, hours: number = 24, refetchInterval: number = 60000) {
+export function useNasFlowSummary(nasId: number, hours: number = 24, refetchInterval: number = 60000, enabled: boolean = true) {
     return useQuery({
         queryKey: ['radius', 'nas-flow-summary', nasId, hours],
         queryFn: () => getNasFlowSummary(nasId, hours),
-        enabled: !!nasId,
+        enabled: enabled && !!nasId,
         refetchInterval,
     });
 }
@@ -123,11 +136,11 @@ export function useNasFlowSummary(nasId: number, hours: number = 24, refetchInte
 // REASON  : Interface telemetry needs its own backend query path and refresh cadence separate from flow and auth analytics.
 // IMPACT  : NAS detail interface tab query behavior.
 // REF     : docs/architecture/inter_service_contracts.md
-export function useNasPortStats(nasId: number, hours: number = 1, refetchInterval: number = 60000) {
+export function useNasPortStats(nasId: number, hours: number = 1, refetchInterval: number = 60000, enabled: boolean = true) {
     return useQuery({
         queryKey: ['radius', 'nas-port-stats', nasId, hours],
         queryFn: () => getNasPortStats(nasId, hours),
-        enabled: !!nasId,
+        enabled: enabled && !!nasId,
         refetchInterval,
     });
 }
@@ -143,12 +156,13 @@ export function useNasPortAnalytics(
     interval: '5m' | '15m' | '1h' | '6h' | '1d' = '1d',
     window: '24 hours' | '7 days' | '30 days' | '365 days' = '365 days',
     refetchInterval: number = 60000,
+    enabled: boolean = true,
 ) {
     return useQuery({
         queryKey: ['radius', 'nas-port-analytics', nasId, interfaceIndex, interval, window],
         queryFn: () => getNasPortAnalytics(nasId, interfaceIndex, interval, window),
         // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]: interface index zero is valid SNMP ifIndex. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
-        enabled: !!nasId && Number.isFinite(interfaceIndex) && interfaceIndex >= 0,
+        enabled: enabled && !!nasId && Number.isFinite(interfaceIndex) && interfaceIndex >= 0,
         refetchInterval,
     });
 }
@@ -162,12 +176,13 @@ export function useNasPortMonthlyStats(
     nasId: number,
     interfaceIndex: number,
     year?: number,
+    enabled: boolean = true,
 ) {
     return useQuery({
         queryKey: ['radius', 'nas-port-monthly-stats', nasId, interfaceIndex, year],
         queryFn: () => getNasPortMonthlyStats(nasId, interfaceIndex, year),
         // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]: interface index zero is valid SNMP ifIndex. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
-        enabled: !!nasId && Number.isFinite(interfaceIndex) && interfaceIndex >= 0,
+        enabled: enabled && !!nasId && Number.isFinite(interfaceIndex) && interfaceIndex >= 0,
         refetchInterval: 300000,
     });
 }
@@ -249,11 +264,11 @@ export function useUserDomains(username: string, granularity = '1d') {
     });
 }
 
-export function useNasDnsForensics(nasIp: string, granularity = '1d') {
+export function useNasDnsForensics(nasIp: string, granularity = '1d', enabled: boolean = true) {
     return useQuery({
         queryKey: ['radius', 'nas-dns-forensics', nasIp, granularity],
         queryFn: () => import('@/services/radius-api').then(m => m.getNasDnsForensics(nasIp, granularity)),
-        enabled: !!nasIp,
+        enabled: enabled && !!nasIp,
         refetchInterval: 60000,
     });
 }

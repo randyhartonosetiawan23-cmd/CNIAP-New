@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Refactored ProfileCreateModal to use folder-style tabs, WinBox title bar, Dialog container, and Carbon icons.
 // REASON : Satisfy user request for visual consistency and parity with NAS registration/edit modal.
@@ -31,7 +43,7 @@ import {
  Calendar,
  BareMetalServer as Cpu,
  Information
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import type { RadiusProfileCreate, BandwidthProfile } from '@/types';
 
 interface IndustrialFieldProps {
@@ -279,7 +291,7 @@ export function ProfileCreateModal({
  value={formData.name || ''}
  onChange={(e) => handleChange('name', e.target.value)}
  disabled={isEditing}
- className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-200 tracking-widest outline-none focus:ring-0"
+ className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-colors rounded font-bold text-[13px] text-zinc-200 tracking-widest outline-none focus:ring-0"
  />
  </IndustrialField>
 
@@ -291,7 +303,7 @@ export function ProfileCreateModal({
  placeholder="Group purpose..."
  value={formData.description || ''}
  onChange={(e) => handleChange('description', e.target.value)}
- className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-200 outline-none focus:ring-0"
+ className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-colors rounded font-bold text-[13px] text-zinc-200 outline-none focus:ring-0"
  />
  </IndustrialField>
  </div>
@@ -345,7 +357,7 @@ export function ProfileCreateModal({
  onClose();
  onManageTemplates();
  }}
- className="h-10 w-10 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 transition-all rounded shrink-0 flex items-center justify-center"
+ className="h-10 w-10 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 transition-colors rounded shrink-0 flex items-center justify-center"
  title="Manage QoS templates"
  >
  <Settings size={14} className="text-zinc-500" />
@@ -364,7 +376,7 @@ export function ProfileCreateModal({
  placeholder="1"
  value={formData.simultaneous_use || ''}
  onChange={(e) => handleChange('simultaneous_use', e.target.value ? parseInt(e.target.value) : null)}
- className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-200 text-center"
+ className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-colors rounded font-bold text-[13px] text-zinc-200 text-center"
  />
  </IndustrialField>
  <IndustrialField 
@@ -376,7 +388,7 @@ export function ProfileCreateModal({
  placeholder="∞"
  value={formData.session_timeout || ''}
  onChange={(e) => handleChange('session_timeout', e.target.value ? parseInt(e.target.value) : null)}
- className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-200 text-center"
+ className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-colors rounded font-bold text-[13px] text-zinc-200 text-center"
  />
  </IndustrialField>
  </div>
@@ -463,7 +475,7 @@ export function ProfileCreateModal({
  type="button"
  onClick={() => toggleDay(day)}
  className={cn(
- "h-10 border text-[10px] font-black tracking-widest transition-all rounded",
+ "h-10 border text-[10px] font-black tracking-widest transition-colors rounded",
  formData.schedule_days?.includes(day)
  ? "bg-primary border-primary text-zinc-950"
  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600"
@@ -484,7 +496,7 @@ export function ProfileCreateModal({
  type="time"
  value={formData.schedule_start_time || '00:00'}
  onChange={(e) => handleChange('schedule_start_time', e.target.value)}
- className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-200 text-center"
+ className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-colors rounded font-bold text-[13px] text-zinc-200 text-center"
  />
  </IndustrialField>
  <IndustrialField 
@@ -495,7 +507,7 @@ export function ProfileCreateModal({
  type="time"
  value={formData.schedule_end_time || '23:59'}
  onChange={(e) => handleChange('schedule_end_time', e.target.value)}
- className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-200 text-center"
+ className="h-10 bg-zinc-900 border-zinc-800 px-4 focus:border-primary transition-colors rounded font-bold text-[13px] text-zinc-200 text-center"
  />
  </IndustrialField>
  </div>
@@ -572,7 +584,7 @@ export function ProfileCreateModal({
  <Button
  type="submit"
  isLoading={isSubmitting}
- className="h-9 bg-zinc-100 hover:bg-zinc-200 text-zinc-950 rounded px-10 font-bold tracking-widest text-[10px] shadow-sm active:scale-[0.98] transition-all"
+ className="h-9 bg-zinc-100 hover:bg-zinc-200 text-zinc-950 rounded px-10 font-bold tracking-widest text-[10px] shadow-sm  transition-colors"
  >
  {isEditing ? "Update Policy" : "Initiate Policy"}
  </Button>

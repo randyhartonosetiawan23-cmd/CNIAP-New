@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Overhauled filter panel to a right-hand slide-over drawer using IBM Carbon icons, standard rounded-sm to rounded conversion, and Escape listener
 // REASON : User request: complete visual parity and layout consistency with NAS Management (NasFilterPanel)
@@ -13,7 +25,7 @@ import {
  Filter, 
  Timer, 
  Flash as Zap
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import type { ProfileFilters, ProfileStatus } from './profile-management.types';
 
 interface ProfileFilterPanelProps {
@@ -87,7 +99,7 @@ export function ProfileFilterPanel({
  key={status}
  onClick={() => toggleStatus(status)}
  className={cn(
- "px-3 py-2 text-[11px] font-semibold transition-all border text-left rounded active:scale-[0.98]",
+ "px-3 py-2 text-[11px] font-semibold transition-colors border text-left rounded ",
  filters.statuses.includes(status)
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700"
@@ -109,7 +121,7 @@ export function ProfileFilterPanel({
  <button
  onClick={() => onFiltersChange({ ...filters, withQos: filters.withQos === true ? null : true })}
  className={cn(
- "w-full flex items-center justify-between px-3 py-2 text-[11px] font-semibold border rounded transition-all active:scale-[0.98]",
+ "w-full flex items-center justify-between px-3 py-2 text-[11px] font-semibold border rounded transition-colors ",
  filters.withQos === true
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:bg-zinc-850"
@@ -121,7 +133,7 @@ export function ProfileFilterPanel({
  <button
  onClick={() => onFiltersChange({ ...filters, withQos: filters.withQos === false ? null : false })}
  className={cn(
- "w-full flex items-center justify-between px-3 py-2 text-[11px] font-semibold border rounded transition-all active:scale-[0.98]",
+ "w-full flex items-center justify-between px-3 py-2 text-[11px] font-semibold border rounded transition-colors ",
  filters.withQos === false
  ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:bg-zinc-850"
@@ -144,7 +156,7 @@ export function ProfileFilterPanel({
  </button>
  <button
  onClick={onClose}
- className="flex-1 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-[12px] font-bold transition-all rounded active:scale-95 shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)]"
+ className="flex-1 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-[12px] font-bold transition-colors rounded  shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)]"
  >
  Close
  </button>

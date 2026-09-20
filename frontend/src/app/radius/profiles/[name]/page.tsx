@@ -1,3 +1,14 @@
+// ============================================================
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Normalize profile actions to neutral enterprise controls.
+// REASON      : The policy action retained a route-local sky color and rounded override.
+// RISK        : Presentation-only change; no profile data or API behavior is modified.
+// MITIGATION  : Revert this class-only diff if visual regression is detected.
+// TESTING     : Primary action contract test; final frontend validation still required.
+// APPROVAL    : Pending reviewer approval before merge/deploy.
+// REF         : UI-ACTION-TOKEN-2026-09-17
+// ============================================================
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Overhauled ProfileDetailPage to use Carbon icons, unified 4px (rounded) corners, high-density metric plates, and premium NOC color palettes.
 // REASON : Satisfy user directive to align detail views with latest NAS page telemetry plates and eliminate low-density legacy rounded-2xl styles.
@@ -22,7 +33,7 @@ import {
  Catalog as FileText, 
  ChartLine as TrendingUp, 
  ChevronLeft
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 import { motion } from "framer-motion";
 import { useProfileAnalytics } from "@/hooks/useRadiusData";
 import { Card } from "@/components/ui/Card";
@@ -79,7 +90,7 @@ export default function ProfileDetailPage() {
  <div className="flex items-center gap-2">
  <Button 
  variant="outline" 
- className="border-zinc-800/80 bg-zinc-900/20 h-9 rounded font-bold tracking-widest text-[9px] hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
+  className="border-zinc-800/80 bg-zinc-900/20 h-9 rounded-none font-bold tracking-widest text-[9px] hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
  onClick={() => router.push('/radius/profiles')}
  >
  <ChevronLeft size={14} className="mr-1.5 text-zinc-400" />
@@ -87,9 +98,9 @@ export default function ProfileDetailPage() {
  </Button>
  <Button 
  variant="outline" 
- className="border-zinc-800/80 bg-zinc-900/20 h-9 rounded font-bold tracking-widest text-[9px] text-sky-400 hover:bg-zinc-800 hover:text-sky-300 transition-colors"
+  className="border-zinc-800/80 bg-zinc-900/20 h-9 rounded-none font-bold tracking-widest text-[9px] text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
  >
- <Settings size={14} className="mr-1.5 text-sky-500" />
+  <Settings size={14} className="mr-1.5 text-zinc-400" />
  Policy Config
  </Button>
  </div>
@@ -287,7 +298,7 @@ export default function ProfileDetailPage() {
  </div>
  </div>
  
- <Button className="mt-6 w-full h-10 rounded bg-zinc-900 border border-zinc-800 text-[9px] font-bold tracking-widest text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-all select-none">
+  <Button className="mt-6 w-full h-10 rounded-none bg-zinc-900 border border-zinc-800 text-[9px] font-bold tracking-widest text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors select-none">
  Download Profile Audit
  </Button>
  </Card>

@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Refactored ProfileInventoryControls for high-density RADIUS profile management
 // REASON : Consistency with NAS Inventory and enterprise-grade professionalization
@@ -16,7 +28,7 @@ import {
  IconX, 
  IconDeviceFloppy,
  IconAdjustmentsHorizontal
-} from '@tabler/icons-react';
+} from '@/lib/icons';
 import type { ProfileFilters, ProfileStatus } from './profile-management.types';
 
 interface ProfileInventoryControlsProps {
@@ -121,14 +133,14 @@ export function ProfileInventoryControls({
  value={filters.query}
  onChange={(e) => updateFilter('query', e.target.value)}
  placeholder="Search policy vault (Name, Description, Attributes)..."
- className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900 focus:border-zinc-700 focus:ring-0 focus:outline-none outline-none transition-all rounded-none text-xs font-medium placeholder:text-zinc-700 text-zinc-100"
+ className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900 focus:border-zinc-700 focus:ring-0 focus:outline-none outline-none transition-colors rounded-none text-xs font-medium placeholder:text-zinc-700 text-zinc-100"
  />
  </div>
 
  <button
  onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
  className={cn(
- "h-10 px-5 rounded-none text-[9px] font-bold tracking-widest transition-all flex items-center border",
+ "h-10 px-5 rounded-none text-[9px] font-bold tracking-widest transition-colors flex items-center border",
  isFilterPanelOpen 
  ? "bg-zinc-100 text-zinc-950 border-zinc-100" 
  : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
@@ -197,13 +209,13 @@ export function ProfileInventoryControls({
  <button
  key={preset.id}
  onClick={() => setFilters(preset.filters)}
- className="px-3 py-1 rounded-none bg-zinc-900 border border-zinc-800 text-[9px] font-bold tracking-wider text-zinc-400 hover:text-zinc-100 hover:border-zinc-600 transition-all"
+ className="px-3 py-1 rounded-none bg-zinc-900 border border-zinc-800 text-[9px] font-bold tracking-wider text-zinc-400 hover:text-zinc-100 hover:border-zinc-600 transition-colors"
  >
  {preset.name}
  </button>
  ))}
  </div>
- <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-none px-3 py-1.5 w-full md:w-auto focus-within:border-zinc-600 transition-all group">
+ <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-none px-3 py-1.5 w-full md:w-auto focus-within:border-zinc-600 transition-colors group">
  <Input
  value={presetName}
  onChange={(e) => setPresetName(e.target.value)}
@@ -232,7 +244,7 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
  <button
  onClick={onClick}
  className={cn(
- "px-3 py-1 rounded-none text-[9px] font-bold tracking-wider transition-all border",
+ "px-3 py-1 rounded-none text-[9px] font-bold tracking-wider transition-colors border",
  active 
  ? "bg-zinc-100 border-zinc-100 text-zinc-950" 
  : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
