@@ -1,0 +1,74 @@
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Add permission-visibility regression coverage for NAS header mutation controls.
+// REASON      : The browser test fixture must model the explicit permission that the header requires; read-only users must remain unable to see mutation affordances.
+// RISK        : A client-gating regression could expose NAS creation or import controls before backend authorization rejects the request.
+// MITIGATION  : Assert both denied and radius:write-authorized header states while retaining backend authorization as the enforcement boundary.
+// TESTING     : Focused Vitest component test and NAS Playwright suite.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-PROBE-RBAC-2026-09-03
+// ============================================================
+
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { NasControlHeader } from './NasControlHeader';
+
+const authState = vi.hoisted(() => ({ permissions: new Set<string>() }));
+
+vi.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({
+    hasPermission: (permission: string) => authState.permissions.has(permission),
+  }),
+}));
+
+function renderHeader() {
+  return render(
+    <NasControlHeader
+      onAddNas={vi.fn()}
+      onBatchImport={vi.fn()}
+      onRefresh={vi.fn()}
+      onExport={vi.fn()}
+      isApiHealthy
+      lastSyncTime="Just now"
+    />,
+  );
+}
+
+describe('NasControlHeader mutation controls', () => {
+  it('hides creation and import controls from read-only operators', () => {
+    authState.permissions = new Set(['radius:read']);
+
+    renderHeader();
+
+    expect(screen.queryByRole('button', { name: 'Add NAS' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Batch import NAS' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Refresh NAS registry' })).toBeInTheDocument();
+  });
+
+  it('shows creation and import controls with radius:write', () => {
+    authState.permissions = new Set(['radius:read', 'radius:write']);
+
+    renderHeader();
+
+    expect(screen.getByRole('button', { name: 'Add NAS' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Batch import NAS' })).toBeInTheDocument();
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Require the primary NAS action to use the restrained off-white enterprise treatment.
+  // REASON  : The generic primary token was too saturated for the NAS operational workspace.
+  // IMPACT  : Add NAS button presentation only.
+  // REF     : NAS-UI-POLISH-2026-09-20
+  it('uses the off-white neutral treatment for the primary NAS action', () => {
+    authState.permissions = new Set(['radius:read', 'radius:write']);
+
+    renderHeader();
+
+    const addButton = screen.getByRole('button', { name: 'Add NAS' });
+    expect(addButton).toHaveClass('bg-zinc-200', 'text-zinc-950', 'hover:bg-zinc-100');
+    expect(addButton).not.toHaveClass('bg-sky-500');
+  });
+});

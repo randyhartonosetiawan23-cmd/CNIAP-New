@@ -23,6 +23,8 @@ import {
    normalizeNasTelemetryNumbers,
    sanitizeNasUpdateCredentials,
    toggleInterfaceTag,
+  getFlowFreshnessPresentation,
+  resolveFlowSummaryState,
  } from './nas-inventory.utils';
 
 const NOW = '2026-05-31T12:00:00.000Z';
@@ -569,4 +571,30 @@ describe('normalizeNasTelemetryNumbers', () => {
   expect(normalized.shortname).toBe(raw.shortname);
   expect(normalized.telemetry_channels).toEqual(raw.telemetry_channels);
  });
+});
+
+
+// [DATE: 2026-09-02] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add regression coverage for flow freshness presentation and failed-summary resolution.
+// REASON  : Cached overlays must not make unavailable flow telemetry appear live.
+// IMPACT  : NAS detail flow status semantics and operator-facing telemetry labels.
+// REF     : NAS-FLOW-FRESHNESS-PRESENTATION-2026-09-02
+describe('NAS flow freshness presentation', () => {
+  it('maps stale, inactive, healthy, and unknown states to explicit copy', () => {
+    expect(getFlowFreshnessPresentation('stale')).toEqual(expect.objectContaining({
+      label: 'Stale flow telemetry',
+      tone: 'warning',
+    }));
+    expect(getFlowFreshnessPresentation('inactive')).toEqual(expect.objectContaining({
+      label: 'No recent flow telemetry',
+      tone: 'muted',
+    }));
+    expect(getFlowFreshnessPresentation('healthy').tone).toBe('healthy');
+    expect(getFlowFreshnessPresentation(undefined).tone).toBe('danger');
+  });
+
+  it('does not inherit a live fallback when the current summary request fails', () => {
+    expect(resolveFlowSummaryState(undefined, true, 'healthy')).toBe('unknown');
+    expect(resolveFlowSummaryState(undefined, false, 'healthy')).toBe('healthy');
+  });
 });

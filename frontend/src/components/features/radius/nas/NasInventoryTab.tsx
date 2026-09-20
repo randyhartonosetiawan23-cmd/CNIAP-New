@@ -1,3 +1,9 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Flatten Inventory tab cards onto the shared NAS surface and spacing scale.
+// REASON  : Repeated hardcoded dark cards and shadows fragmented the detail-workspace hierarchy.
+// IMPACT  : NAS detail Inventory tab presentation only.
+// REF     : NAS-UI-POLISH-2026-09-20
+
 // [2026-07-30] Antigravity
 // CHANGE  : Redesigned NasInventoryTab.tsx with high-contrast NOC cards, font-mono values, and segment tag badges.
 // REASON  : User requested complete UI/UX polish and enterprise best-practice design across all tabs.
@@ -12,7 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/Tooltip';
-import { Information, Chip, Location, Security, Notebook } from '@carbon/icons-react';
+import { Information, Chip, Location, Security, Notebook } from '@/lib/icons/carbon';
 import type { Nas } from '@/types';
 
 interface NasInventoryTabProps {
@@ -74,11 +80,11 @@ function TechnicalRow({
 
 export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
   return (
-    <div className="space-y-6 pb-6">
+    <div className="space-y-4 pb-6">
       {/* Hardware & Location Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Hardware Identity Card */}
-        <div className="bg-[#0e1017] border border-zinc-800/80 p-4 rounded-md shadow-md space-y-3">
+        <section className="space-y-3 border border-border bg-surface-1 p-4">
           <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
             <Chip size={15} className="text-emerald-400" />
             <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Hardware &amp; Firmware Identity</h4>
@@ -94,10 +100,10 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
             />
             <TechnicalRow label="Vendor" value={liveNas.vendor || 'Not Discovered'} />
           </div>
-        </div>
+        </section>
 
         {/* Physical Location & Compliance Card */}
-        <div className="bg-[#0e1017] border border-zinc-800/80 p-4 rounded-md shadow-md space-y-3">
+        <section className="space-y-3 border border-border bg-surface-1 p-4">
           <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
             <Location size={15} className="text-blue-400" />
             <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Physical Location &amp; Compliance</h4>
@@ -156,12 +162,12 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
               }
             />
           </div>
-        </div>
+        </section>
       </div>
 
       {/* Operational Role & Description */}
       {liveNas.description && (
-        <div className="bg-[#0e1017] border border-zinc-800/80 p-4 rounded-md shadow-md space-y-2">
+        <section className="space-y-2 border border-border bg-surface-1 p-4">
           <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
             <Security size={15} className="text-purple-400" />
             <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Operational Role</h4>
@@ -169,11 +175,11 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
           <p className="text-[11px] font-medium text-zinc-300 leading-relaxed pt-1">
             {liveNas.description}
           </p>
-        </div>
+        </section>
       )}
 
       {/* Administrative Notes */}
-      <div className="bg-[#0e1017] border border-zinc-800/80 p-4 rounded-md shadow-md space-y-2">
+      <section className="space-y-2 border border-border bg-surface-1 p-4">
         <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
           <Notebook size={15} className="text-amber-400" />
           <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Administrative Notes &amp; Audit Comments</h4>
@@ -181,7 +187,7 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
         <p className="text-[11px] font-medium text-zinc-400 italic leading-relaxed pt-1">
           {liveNas.comment || 'No operational notes documented for this network access server.'}
         </p>
-      </div>
+      </section>
     </div>
   );
 }

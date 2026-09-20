@@ -1,3 +1,21 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Represent absent CoA telemetry as no sample instead of fabricated healthy values.
+// REASON  : A missing response was displayed as 100% success and 0 ms latency.
+// IMPACT  : NAS Analytics tab truthfulness and neutral empty-state presentation.
+// REF     : NAS-UI-POLISH-2026-09-20
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the analytics drilldown action and card surfaces to the shared enterprise baseline.
+// REASON  : Navigation action styling used blue as a generic CTA inside a telemetry-heavy view.
+// IMPACT  : Analytics presentation and keyboard focus only; chart data and navigation target remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-07-30] Antigravity
 // CHANGE  : Redesigned NasIntelligenceTab.tsx with high-contrast NOC layout, proper number formatting, and sleek action badges.
 // REASON  : User requested validation, accuracy, and UI/UX polish for the Analytics tab.
@@ -9,7 +27,8 @@
 import React from "react";
 import { formatTime } from "@/lib/formatters";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
-import { Activity, Network_2, ArrowUpRight } from "@carbon/icons-react";
+import { Activity, Network_2, ArrowUpRight } from "@/lib/icons/carbon";
+import { cn } from "@/lib/utils";
 import type { NasRow } from "../nas-inventory.types";
 
 function formatBytes(bytes: number): string {
@@ -50,9 +69,9 @@ export function NasIntelligenceTab({
   flowSummary,
 }: NasIntelligenceTabProps) {
   return (
-    <div className="space-y-6 pb-6">
+    <div className="space-y-4 pb-6">
       {/* Session & CoA Analytics KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-[#0e1017] border border-zinc-800/80 p-3.5 rounded-md shadow-md">
+       <div className="grid grid-cols-1 gap-3 border border-border bg-surface-1 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1">
           <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Total Auth Sessions</span>
           <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{formatNumber(analytics?.total_sessions)}</span>
@@ -63,11 +82,11 @@ export function NasIntelligenceTab({
         </div>
         <div className="space-y-1">
           <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">CoA Success Rate</span>
-          <span className="text-base font-bold font-mono text-emerald-400 tabular-nums">{coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : "100.0%"}</span>
+          <span className={cn('font-mono text-base font-bold tabular-nums', coaMetrics ? 'text-emerald-400' : 'text-muted-foreground')}>{coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : 'No sample'}</span>
         </div>
         <div className="space-y-1">
           <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Avg CoA Latency</span>
-          <span className="text-base font-bold font-mono text-zinc-300 tabular-nums">{coaMetrics ? `${coaMetrics.avg_latency_ms.toFixed(0)}ms` : "0ms"}</span>
+          <span className="font-mono text-base font-bold tabular-nums text-foreground-secondary">{coaMetrics ? `${coaMetrics.avg_latency_ms.toFixed(0)}ms` : 'No sample'}</span>
         </div>
       </div>
 
@@ -80,7 +99,7 @@ export function NasIntelligenceTab({
           </div>
           <a
             href={`/traffic?nas=${encodeURIComponent(liveNas.nasname)}`}
-            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-sky-400 bg-sky-500/10 border border-sky-500/25 rounded hover:bg-sky-500/20 transition-all select-none"
+             className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-foreground-secondary bg-surface-highlight border border-border-strong rounded-none hover:bg-surface-2 transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <span>Traffic Drilldown</span>
             <ArrowUpRight size={12} />
@@ -88,21 +107,21 @@ export function NasIntelligenceTab({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-3.5 border border-zinc-800/80 bg-[#0e1017] rounded-md shadow-md space-y-1">
+           <div className="space-y-1 border border-border bg-surface-1 p-3.5">
             <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Total Monitored Volume</span>
             <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{flowSummary ? formatBytes(flowSummary.bytes) : "---"}</span>
           </div>
-          <div className="p-3.5 border border-zinc-800/80 bg-[#0e1017] rounded-md shadow-md space-y-1">
+           <div className="space-y-1 border border-border bg-surface-1 p-3.5">
             <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Flow Records</span>
             <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{flowSummary ? formatNumber(flowSummary.flows) : "---"}</span>
           </div>
-          <div className="p-3.5 border border-zinc-800/80 bg-[#0e1017] rounded-md shadow-md space-y-1">
+           <div className="space-y-1 border border-border bg-surface-1 p-3.5">
             <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Last Telemetry Flow</span>
             <span className="text-[11.5px] font-bold font-mono text-zinc-200 block truncate mt-1">{flowSummary?.latest_seen ? formatTime(flowSummary.latest_seen) : flowSummary?.reason || "No sample"}</span>
           </div>
         </div>
 
-        <div className="border border-zinc-800/80 bg-[#0e1017] rounded-md p-3.5 shadow-md space-y-2">
+         <div className="space-y-2 border border-border bg-surface-1 p-3.5">
           <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
             <Network_2 size={13} className="text-sky-400" />
             <span className="text-[11px] font-bold text-zinc-200 tracking-tight">Top Destination IP Endpoints</span>
@@ -131,7 +150,7 @@ export function NasIntelligenceTab({
             <span className="text-[9.5px] font-bold font-mono text-emerald-400 uppercase tracking-wider">Live Telemetry</span>
           </div>
         </div>
-        <div className="bg-[#0e1017] border border-zinc-800/80 p-5 rounded-md shadow-lg">
+         <div className="border border-border bg-surface-1 p-5">
           <TrafficTrendChart
             nasIp={liveNas.nasname}
             showControls={true}

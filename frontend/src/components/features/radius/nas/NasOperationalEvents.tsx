@@ -1,3 +1,21 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Reuse the accessible neutral NAS tab bar for authentication and accounting logs.
+// REASON  : Green visual-only tabs conflated selection with healthy status and lacked keyboard navigation.
+// IMPACT  : NAS detail Logs tab presentation and navigation only.
+// REF     : NAS-UI-POLISH-2026-09-20
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the audit-log navigation affordance to the neutral action treatment.
+// REASON  : Generic navigation must not reuse blue reserved for telemetry and event state semantics.
+// IMPACT  : Operational events navigation presentation only; log queries and callbacks remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-07-30] Antigravity
 // CHANGE  : Redesigned NasOperationalEvents.tsx with high-contrast NOC tabs, font-mono logs, and emerald active pills.
 // REASON  : User requested complete UI/UX polish across all NAS Detail modal tabs.
@@ -11,12 +29,13 @@ import { formatTimestamp } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { useAuthLogs, useAccountingRecords } from '@/hooks/useRadiusData';
 import { type PostAuthLog, type AccountingRecord } from '@/services/radius-api';
-import { 
+import {
   Activity, 
   Security as ShieldCheck, 
   ArrowUpRight,
   User
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
+import { NasTabBar } from './NasTabBar';
 
 interface NasOperationalEventsProps {
   nasIp?: string;
@@ -44,35 +63,19 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
   const loading = activeTab === 'auth' ? authLoading : acctLoading;
 
   return (
-    <div className="flex-1 bg-[#0e1017] border border-zinc-800/80 flex flex-col rounded-md overflow-hidden shadow-lg min-h-[420px]">
+    <div className="flex min-h-[420px] flex-1 flex-col overflow-hidden border border-border bg-surface-1">
       {/* Header Tabs */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-zinc-800/80 bg-[#0a0b0e] select-none">
-        <div className="flex items-center gap-1.5 bg-[#14161d] p-0.5 rounded border border-zinc-800">
-          <button 
-            type="button"
-            onClick={() => setActiveTab('auth')}
-            className={cn(
-              "px-3 py-1 text-[10.5px] font-bold transition-all rounded-sm select-none",
-              activeTab === 'auth' 
-                ? "bg-emerald-500 text-zinc-950 shadow-sm" 
-                : "text-zinc-400 hover:text-zinc-200"
-            )}
-          >
-            Authentication Stream
-          </button>
-          <button 
-            type="button"
-            onClick={() => setActiveTab('acct')}
-            className={cn(
-              "px-3 py-1 text-[10.5px] font-bold transition-all rounded-sm select-none",
-              activeTab === 'acct' 
-                ? "bg-emerald-500 text-zinc-950 shadow-sm" 
-                : "text-zinc-400 hover:text-zinc-200"
-            )}
-          >
-            Accounting Ledger
-          </button>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-0 pr-4">
+        <NasTabBar
+          tabs={[
+            { id: 'auth', label: 'Authentication', icon: <ShieldCheck size={13} /> },
+            { id: 'acct', label: 'Accounting', icon: <Activity size={13} /> },
+          ]}
+          activeTab={activeTab}
+          onChange={(tabId) => setActiveTab(tabId as 'auth' | 'acct')}
+          label="Operational event streams"
+          className="border-b-0"
+        />
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/25 rounded">
@@ -85,7 +88,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
             <button
               type="button"
               onClick={onViewFullLogs}
-              className="flex items-center gap-1 text-[10px] font-bold text-sky-400 hover:text-sky-300 transition-colors"
+              className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <span>Full Audit Logs</span>
               <ArrowUpRight size={12} />
@@ -107,7 +110,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
               authLogs.map((log: PostAuthLog, idx: number) => {
                 const isAccept = log.is_success;
                 return (
-                  <div key={idx} className="px-4 py-2.5 hover:bg-[#14161d] transition-colors flex items-center justify-between group">
+                  <div key={idx} className="group flex items-center justify-between px-4 py-2.5 transition-colors hover:bg-surface-highlight">
                     <div className="flex items-center gap-3">
                       <div className={cn(
                         "w-2 h-2 rounded-full shrink-0",
@@ -148,7 +151,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
               acctLogs.map((log: AccountingRecord, idx: number) => {
                 const isStart = !log.acctstoptime;
                 return (
-                  <div key={idx} className="px-4 py-2.5 hover:bg-[#14161d] transition-colors flex items-center justify-between group">
+                  <div key={idx} className="group flex items-center justify-between px-4 py-2.5 transition-colors hover:bg-surface-highlight">
                     <div className="flex items-center gap-3">
                       <div className={cn(
                         "w-2 h-2 rounded-full shrink-0",

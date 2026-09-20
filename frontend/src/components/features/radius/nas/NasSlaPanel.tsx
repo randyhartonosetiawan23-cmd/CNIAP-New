@@ -9,7 +9,7 @@
 import React from 'react';
 import { useNasSla } from '@/hooks/useNasOutageData';
 import { cn } from '@/lib/utils';
-import { ChartLine, Time } from '@carbon/icons-react';
+import { ChartLine, Time } from '@/lib/icons/carbon';
 
 function formatDuration(seconds: number | null | undefined): string {
   if (!seconds && seconds !== 0) return '—';
@@ -50,7 +50,7 @@ function SlaPeriodCard({
   const downtimeSecs = period.total_downtime_seconds ?? Math.round(period.total_downtime_hours * 3600);
 
   return (
-    <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-3 space-y-2 select-none hover:border-zinc-700 transition-colors">
+    <div className="space-y-2 border border-border bg-surface-1 p-3 transition-colors hover:border-border-strong">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-zinc-800/60 pb-1.5 font-mono text-[10.5px]">
         <div className="flex items-center gap-1.5 text-zinc-300 font-semibold">
@@ -107,7 +107,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
   if (isLoading) {
     return (
-      <div className="p-6 bg-[#0b0c10] border border-zinc-800/80 rounded text-center text-xs font-mono text-zinc-400">
+      <div className="border border-border bg-surface-1 p-6 text-center text-xs text-muted-foreground">
         Calculating SLA metrics...
       </div>
     );
@@ -123,7 +123,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
   if (!data || data.periods.length === 0) {
     return (
-      <div className="p-5 bg-[#0b0c10] border border-zinc-800/80 rounded text-center space-y-1">
+      <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
         <ChartLine size={18} className="text-zinc-500 mx-auto" />
         <p className="text-[11px] font-mono font-semibold text-zinc-300">No SLA History</p>
         <p className="text-[10px] font-mono text-zinc-500">
@@ -155,3 +155,8 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
     </div>
   );
 }
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align SLA cards and states with semantic NAS detail surfaces.
+// REASON  : Hardcoded dark cards and debug-style empty text diverged from the shared detail baseline.
+// IMPACT  : NAS detail SLA presentation only.
+// REF     : NAS-UI-POLISH-2026-09-20

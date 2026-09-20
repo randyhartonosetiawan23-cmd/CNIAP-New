@@ -14,6 +14,7 @@ import type {
  NasRegistryCapability,
  NasDeviceRole
 } from '../nas-inventory.types';
+import type { NasTelemetryChannelState } from '@/types';
 
 // [2026-06-01] Codex
 // CHANGE : Added canonical NAS inventory filter normalization for persisted UI state.
@@ -100,6 +101,82 @@ export function extractExtraData(nas: NasRow): Record<string, unknown> {
  }
  }
  return (nas.extra_data as Record<string, unknown>) || {};
+}
+
+// [DATE: 2026-09-02] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add canonical flow freshness presentation and failure resolution helpers.
+// REASON  : NAS detail must distinguish healthy, stale, inactive, and failed flow telemetry.
+// IMPACT  : Flow status semantics shared by the NAS detail modal and its operator banner.
+// REF     : NAS-FLOW-FRESHNESS-PRESENTATION-2026-09-02
+export type FlowFreshnessPresentation = {
+ label: string;
+ detail: string;
+ tone: 'healthy' | 'warning' | 'muted' | 'danger';
+ icon: 'healthy' | 'warning' | 'muted' | 'unknown';
+};
+
+export function getFlowFreshnessPresentation(
+ state: NasTelemetryChannelState | null | undefined,
+): FlowFreshnessPresentation {
+ switch (state) {
+ case 'healthy':
+  return {
+  label: 'Live flow telemetry',
+  detail: 'Flow samples are arriving within the live freshness window.',
+  tone: 'healthy',
+  icon: 'healthy',
+  };
+ case 'degraded':
+  return {
+  label: 'Degraded flow telemetry',
+  detail: 'Flow samples are arriving, but the telemetry path is not fully healthy.',
+  tone: 'warning',
+  icon: 'warning',
+  };
+ case 'stale':
+  return {
+  label: 'Stale flow telemetry',
+  detail: 'The latest flow sample is outside the live freshness window.',
+  tone: 'warning',
+  icon: 'warning',
+  };
+ case 'inactive':
+  return {
+  label: 'No recent flow telemetry',
+  detail: 'No flow sample is available for this NAS in the live window.',
+  tone: 'muted',
+  icon: 'muted',
+  };
+ case 'unknown':
+ default:
+  return {
+  label: 'Flow telemetry unavailable',
+  detail: 'The current flow telemetry state could not be confirmed.',
+  tone: 'danger',
+  icon: 'unknown',
+  };
+ }
+}
+
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-02] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Prevent a failed flow-summary request from inheriting a live overlay state.
+// REASON      : Cached telemetry cannot prove that the current summary request succeeded.
+// RISK        : An inaccurate live label can mislead operators during an aggregation outage.
+// MITIGATION  : Resolve request failure to an explicit unknown state.
+// TESTING     : NAS utility freshness regression coverage.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-FLOW-FRESHNESS-PRESENTATION-2026-09-02
+// ============================================================
+export function resolveFlowSummaryState(
+ summaryState: NasTelemetryChannelState | null | undefined,
+ summaryQueryFailed: boolean,
+ fallbackState: NasTelemetryChannelState | null | undefined,
+): NasTelemetryChannelState {
+ if (summaryQueryFailed) return 'unknown';
+ return summaryState ?? fallbackState ?? 'unknown';
 }
 
 /**

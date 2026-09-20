@@ -1,3 +1,9 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize NAS workspace controls to the shared neutral action scale.
+// REASON  : Route-local blue focus and action treatments bypassed the shared enterprise Button contract.
+// IMPACT  : NAS toolbar presentation and keyboard focus only; filtering, pagination, and request flows remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
 // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Guard cursor-page responses against newer NAS inventory requests.
 // REASON  : A stale load-more response could append data from the previous query after a search or refresh had replaced the list.
@@ -74,11 +80,12 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo, useRef, useDeferredValue, startTransition } from 'react';
-import { Filter as FilterIcon, Search as SearchIcon } from '@carbon/icons-react';
+import { Filter as FilterIcon, Search as SearchIcon } from '@/lib/icons/carbon';
 import { useRouter, useSearchParams } from '@/lib/next-compat';
 import { apiFetch } from '@/lib/api-client';
 import { readStoredJson, writeStoredJson } from '@/lib/storage';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/Button';
 import { NasTable } from '@/components/features/radius/nas/NasTable';
 import { NasBulkActions } from '@/components/features/radius/nas/NasBulkActions';
 import { NasRegistrationModal } from '@/components/features/radius/nas/NasRegistrationModal';
@@ -741,8 +748,14 @@ export default function NasPage() {
  return new Map(safeSites.map((site) => [site.id, site.name]));
  }, [sites]);
 
+ // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Include server-side registry constraints in the toolbar filter count.
+ // REASON  : Active registry filters changed results without appearing in the badge or enabling the clear affordance.
+ // IMPACT  : NAS inventory filter-state visibility and accessibility.
+ // REF     : NAS-UI-POLISH-2026-09-20
  const activeFilterCount = useMemo(() => {
- return [
+  const registry = inventoryFilters.registry;
+  return [
  inventoryFilters.statuses.length > 0,
  inventoryFilters.vendors.length > 0,
  inventoryFilters.zones.length > 0,
@@ -751,8 +764,13 @@ export default function NasPage() {
  inventoryFilters.authStates.length > 0,
  inventoryFilters.latencyBuckets.length > 0,
  inventoryFilters.trafficBuckets.length > 0,
- inventoryFilters.lastSeenBuckets.length > 0,
- ].filter(Boolean).length;
+  inventoryFilters.lastSeenBuckets.length > 0,
+  registry.siteId !== null
+   || registry.enabled !== 'any'
+   || registry.monitored !== 'any'
+   || registry.capability !== null
+   || registry.deviceRole !== null,
+  ].filter(Boolean).length;
  }, [
  inventoryFilters.statuses.length,
  inventoryFilters.vendors.length,
@@ -762,7 +780,8 @@ export default function NasPage() {
  inventoryFilters.authStates.length,
  inventoryFilters.latencyBuckets.length,
  inventoryFilters.trafficBuckets.length,
- inventoryFilters.lastSeenBuckets.length,
+  inventoryFilters.lastSeenBuckets.length,
+  inventoryFilters.registry,
  ]);
 
   const hasActiveFilters = activeFilterCount > 0 || inventoryFilters.query.trim().length > 0;
@@ -977,7 +996,7 @@ export default function NasPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-sky-500/25 selection:text-sky-200 flex flex-col gap-0">
+    <div className="min-h-screen bg-surface-0 text-foreground-secondary font-sans selection:bg-surface-highlight selection:text-foreground flex flex-col gap-0">
       <NasControlHeader 
         onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
         onBatchImport={() => setIsImportModalOpen(true)}
@@ -999,10 +1018,10 @@ export default function NasPage() {
         nasList={nasList}
       />
 
-      <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-zinc-950">
+      <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-surface-0">
         <div className="flex flex-col min-h-full">
           
-          <section className="bg-zinc-950 border-b border-zinc-800/50">
+          <section className="bg-surface-0 border-b border-border">
             <NasObservabilityGrid 
               stats={stats} 
               telemetryTrend={telemetryTrend} 
@@ -1012,56 +1031,65 @@ export default function NasPage() {
           </section>
 
           <div className="flex-1 flex flex-col">
-            <div className="flex flex-col bg-zinc-950">
-              <div className="flex flex-col gap-3 border-b border-zinc-800 bg-zinc-950 px-3 py-2.5 sm:flex-row sm:items-center">
-                <div className="hidden shrink-0 items-center lg:flex">
-                  <span className="text-[11px] font-mono text-zinc-400 tabular-nums">
-                    <span className="text-zinc-100 font-bold">{filteredNasList.length}</span> / {nasList.length} devices
-                  </span>
+            <div className="flex flex-col bg-surface-0">
+              {/* [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+                  CHANGE  : Add registry hierarchy and bound the desktop search field to a readable width.
+                  REASON  : A full-width anonymous search bar made the inventory controls visually flat and difficult to scan.
+                  IMPACT  : NAS inventory toolbar presentation only.
+                  REF     : NAS-UI-POLISH-VISIBLE-2026-09-20 */}
+              <div className="flex flex-col gap-3 border-b border-border bg-surface-0 px-4 py-3 lg:flex-row lg:items-center">
+                <div className="min-w-40 shrink-0">
+                  <h2 className="text-sm font-semibold text-foreground">Device registry</h2>
+                  <p className="mt-0.5 text-[10px] font-mono text-muted-foreground tabular-nums">
+                    {filteredNasList.length} visible · {nasList.length} managed
+                  </p>
                 </div>
 
-                <div className="relative flex-1 min-w-0 group">
-                  <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-sky-400 transition-colors" size={13} />
+                <div className="group relative w-full min-w-0 lg:max-w-2xl">
+                   <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-foreground transition-colors" size={13} />
                   <input
                     id="nas-table-search"
                     type="search"
                     placeholder="Filter by IP, hostname, vendor, or site..."
-                    className="h-9 w-full rounded border border-zinc-800 bg-zinc-900 pl-7 pr-3 text-[12px] text-zinc-200 transition-colors placeholder:text-zinc-500 focus:border-sky-500/70 focus:bg-zinc-900 focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-500/30"
+                     className="h-9 w-full rounded-none border border-border bg-surface-1 pl-7 pr-3 text-[12px] text-foreground transition-colors placeholder:text-muted-foreground focus:border-border-strong focus:bg-surface-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:max-w-2xl"
                     value={inventoryFilters.query}
                     onChange={(e) => setInventoryFilters({ ...inventoryFilters, query: e.target.value })}
                   />
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setIsFilterPanelOpen((open) => !open)}
-                    className={cn(
-                      "relative flex h-9 shrink-0 items-center gap-1.5 rounded border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
-                      isFilterPanelOpen
-                        ? "bg-zinc-800 border-zinc-600 text-zinc-100"
-                        : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
-                    )}
-                    title="Advanced filters"
-                    aria-expanded={isFilterPanelOpen}
+                <div className="flex shrink-0 items-center gap-2 lg:ml-auto">
+                   <Button
+                     type="button"
+                     onClick={() => setIsFilterPanelOpen((open) => !open)}
+                     variant={isFilterPanelOpen ? 'secondary' : 'outline'}
+                     size="sm"
+                     className={cn(
+                       "relative h-9 shrink-0 gap-1.5 px-3 text-[11px]",
+                       isFilterPanelOpen ? "text-foreground" : "text-muted-foreground"
+                     )}
+                     title="Advanced filters"
+                     aria-label={activeFilterCount > 0 ? `Filter, ${activeFilterCount} active` : 'Filter'}
+                     aria-expanded={isFilterPanelOpen}
                   >
                     <FilterIcon size={13} />
                     <span>Filter</span>
                     {activeFilterCount > 0 && (
-                      <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[8px] font-bold text-zinc-950 leading-none">
+                       <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-none bg-action-primary text-[8px] font-bold text-action-primary-foreground leading-none">
                         {activeFilterCount}
                       </span>
                     )}
-                  </button>
+                   </Button>
 
                   {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
-                      className="h-9 rounded border border-zinc-800 bg-zinc-950 px-3 text-[11px] font-semibold text-zinc-500 transition-colors hover:border-zinc-700 hover:text-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
-                    >
-                      Reset
-                    </button>
+                     <Button
+                       type="button"
+                       onClick={() => setInventoryFilters(DEFAULT_NAS_INVENTORY_FILTERS)}
+                       variant="outline"
+                       size="sm"
+                       className="h-9 px-3 text-[11px] font-semibold text-muted-foreground"
+                     >
+                       Reset
+                     </Button>
                   )}
                 </div>
               </div>
@@ -1072,7 +1100,7 @@ export default function NasPage() {
                 onClear={() => setSelectedNas([])}
                 loading={isRefreshing}
               />
-              <div className="border-t border-zinc-800/30 overflow-x-auto">
+               <div className="border-t border-border overflow-x-auto">
                 <NasTable
                   data={filteredNasList}
                   sites={sites}
@@ -1091,15 +1119,17 @@ export default function NasPage() {
                 />
               </div>
               {nasHasMore && (
-                <div className="flex justify-center border-t border-zinc-800/30 bg-zinc-950 px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => void loadMoreNas()}
-                    disabled={isLoadingMore || isRefreshing}
-                    className="min-h-9 rounded border border-zinc-700 px-4 text-[11px] font-semibold text-zinc-300 hover:bg-zinc-900 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60"
-                  >
-                    {isLoadingMore ? "Loading..." : `Load more (${nasList.length}/${nasTotal ?? "—"})`}
-                  </button>
+                 <div className="flex justify-center border-t border-border bg-surface-0 px-4 py-3">
+                   <Button
+                     type="button"
+                     onClick={() => void loadMoreNas()}
+                     disabled={isLoadingMore || isRefreshing}
+                     variant="outline"
+                     size="sm"
+                     className="min-h-9 px-4 text-[11px] font-semibold"
+                   >
+                     {isLoadingMore ? "Loading..." : `Load more (${nasList.length}/${nasTotal ?? "—"})`}
+                   </Button>
                 </div>
               )}
             </div>

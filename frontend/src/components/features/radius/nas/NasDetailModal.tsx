@@ -1,3 +1,21 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Adopt shared accessible tabs and responsive header, content, and footer geometry.
+// REASON  : Seven visual-only tabs and non-wrapping telemetry controls degraded keyboard and mobile use.
+// IMPACT  : NAS detail modal navigation and presentation only.
+// REF     : NAS-UI-POLISH-2026-09-20
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize NAS detail modal navigation and refresh controls to the neutral enterprise action scale.
+// REASON  : Generic navigation controls used blue focus and active treatments that competed with telemetry colors.
+// IMPACT  : Detail modal presentation and keyboard focus only; telemetry, tabs, and refresh behavior remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [DATE: 2026-07-12] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Standardized NAS detail modal chrome, width, tab copy, and reduced decorative motion.
 // REASON  : NAS page will be the visual baseline; the previous detail modal was cramped and visually inconsistent across tabs.
@@ -37,6 +55,25 @@
 // REF         : NAS-DETAIL-INTERFACE-VALIDITY-2026-07-07
 // ============================================================
 
+// [DATE: 2026-09-02] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add tab-scoped telemetry query enablement and explicit flow freshness presentation.
+// REASON  : Hidden NAS tabs must not poll expensive telemetry, and failed summaries must not look live.
+// IMPACT  : NAS detail query scheduling, flow status semantics, and operator observability.
+// REF     : NAS-TELEMETRY-QUERY-GATING-2026-09-02
+
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Gate NAS interface-tag mutations by radius:write.
+// REASON      : Read-only users must not receive interface metadata mutation affordances in NAS Detail.
+// RISK        : Client RBAC state can be stale; backend PATCH authorization remains authoritative.
+// MITIGATION  : Render tags as read-only labels and retain a handler-level permission guard.
+// TESTING     : NAS Detail mutation-control regression tests and browser RBAC verification.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-PROBE-RBAC-2026-09-03
+// ============================================================
+
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { apiFetch } from '@/lib/api-client';
@@ -56,7 +93,7 @@ import {
  ChartLine,
  Globe,
  Task
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { NasDnsForensics } from './NasDnsForensics';
 import { NasOverviewTab } from './NasOverviewTab';
 import { NasIntelligenceTab } from './NasIntelligenceTab';
@@ -65,7 +102,7 @@ import { NasNetworkTab } from './NasNetworkTab';
 import { type NasRow } from '../nas-inventory.types';
 import { discoverNasInterfaces } from '@/services/radius-api';
 import { getZabbixHost, type ZabbixHost } from '@/services/zabbix-api';
-import type { Nas } from '@/types';
+import type { Nas, NasTelemetryChannelState } from '@/types';
 import { NasOperationalEvents } from './NasOperationalEvents';
 import { NasAuditTimeline } from './NasAuditTimeline';
 import { NasSlaPanel } from './NasSlaPanel';
@@ -80,15 +117,19 @@ import {
 import {
  formatThroughput,
  deriveInterfaceTags,
+ getFlowFreshnessPresentation,
  getTrafficDirectionLabels,
  getWanInterfaceNames,
  toggleInterfaceTag,
  mergeNasDetailState,
+ resolveFlowSummaryState,
 } from './nas-inventory.utils';
 import { formatTime } from '@/lib/formatters';
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
+import { NasTabBar } from './NasTabBar';
 import { useNasAnalytics, useNasFlowSummary, useNasPortStats, useNasPortMonthlyStats, useCoAMetrics } from '@/hooks/useRadiusData';
 import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/context/AuthContext';
 
 interface NasDetailModalProps {
   nas: NasRow | null;
@@ -153,6 +194,49 @@ type TrafficIntelligenceDisplay = {
  egressLabel: string;
 };
 
+function FlowFreshnessBanner({
+ state,
+ reason,
+ latestSeen,
+}: {
+ state: NasTelemetryChannelState;
+ reason?: string | null;
+ latestSeen?: string | null;
+}) {
+ const presentation = getFlowFreshnessPresentation(state);
+ const icon = presentation.icon === 'healthy'
+ ? <Task size={13} aria-hidden="true" />
+ : presentation.icon === 'warning'
+ ? <RecentlyViewed size={13} aria-hidden="true" />
+ : presentation.icon === 'muted'
+ ? <Network_2 size={13} aria-hidden="true" />
+ : <Information size={13} aria-hidden="true" />;
+
+ return (
+ <div
+ role="status"
+ aria-live="polite"
+ className={cn(
+ 'flex items-start gap-2 rounded border px-3 py-2',
+ presentation.tone === 'healthy' && 'border-emerald-500/15 bg-emerald-500/5 text-emerald-400',
+ presentation.tone === 'warning' && 'border-amber-500/20 bg-amber-500/5 text-amber-400',
+ presentation.tone === 'muted' && 'border-zinc-800 bg-zinc-950/60 text-zinc-400',
+ presentation.tone === 'danger' && 'border-rose-500/20 bg-rose-500/5 text-rose-400',
+ )}
+ >
+ <span className="mt-0.5 shrink-0">{icon}</span>
+ <div className="min-w-0">
+ <div className="text-[9px] font-semibold tracking-tight">{presentation.label}</div>
+ <div className="text-[9px] font-medium opacity-80">{presentation.detail}</div>
+ {reason && <div className="text-[8px] font-medium opacity-70">Reason: {reason}</div>}
+ {latestSeen && state !== 'healthy' && (
+ <div className="mt-0.5 text-[8px] font-medium opacity-70">Last sample: {formatTime(latestSeen)}</div>
+ )}
+ </div>
+ </div>
+ );
+}
+
 // [DATE: 2026-07-16] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Scope traffic cards by effective WAN tags and present interface directions from the observation point.
 // REASON  : Device ingress/egress was mistaken for subscriber download/upload and all-interface sums double-count routed paths.
@@ -207,6 +291,8 @@ export function deriveTrafficIntelligenceDisplay(nas: Nas | null): TrafficIntell
 export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalProps) {
  const { activeTab, setActiveTab } = useTabs('overview');
  const { showError } = useToast();
+ const { hasPermission } = useAuth();
+ const canWrite = hasPermission('radius:write');
  const [refreshMode, setRefreshMode] = React.useState<'30' | '45' | '60'>('30');
  // [2026-05-26] Codex
  // CHANGE : Convert the visible refresh selector into a real query interval.
@@ -310,7 +396,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  // IMPACT : NAS interface tag editing reliability and frontend/backend state consistency.
  // REF : docs/architecture/inter_service_contracts.md
  const handleUpdateInterfaceTags = React.useCallback((ifaceName: string, tag: string) => {
- if (!liveNas?.id) return;
+ if (!canWrite || !liveNas?.id) return;
  const targetId = liveNas.id;
  // [2026-05-17] engineer@sistem.id
  // CHANGE : Replaced loose 'any' cast with type-safe 'unknown' in interface_info parsing.
@@ -334,12 +420,30 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  error instanceof Error ? error.message : 'NAS interface metadata could not be saved.',
  );
  });
- }, [liveNas, setLocalInterfaceInfo, showError]);
+ }, [canWrite, liveNas, setLocalInterfaceInfo, showError]);
 
- const { data: analytics } = useNasAnalytics(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, refreshIntervalMs);
- const { data: flowSummary } = useNasFlowSummary(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 24, refreshIntervalMs);
- const { data: portStats, refetch: refetchPortStats } = useNasPortStats(liveNas?.id && liveNas.id > 0 ? liveNas.id : 0, 1, refreshIntervalMs);
- const { data: coaMetrics } = useCoAMetrics(24);
+ const detailNasId = liveNas?.id && liveNas.id > 0 ? liveNas.id : 0;
+  const isAnalyticsTabActive = activeTab === 'intelligence';
+  const isNetworkTabActive = activeTab === 'network';
+  const isPortStatsActive = isNetworkTabActive || activeTab === 'audit-sla';
+  const { data: analytics } = useNasAnalytics(detailNasId, refreshIntervalMs, isAnalyticsTabActive);
+ const {
+    data: flowSummary,
+    isError: flowSummaryQueryFailed,
+  } = useNasFlowSummary(detailNasId, 24, refreshIntervalMs, isAnalyticsTabActive);
+ const { data: portStats, refetch: refetchPortStats } = useNasPortStats(detailNasId, 1, refreshIntervalMs, isPortStatsActive);
+ const { data: coaMetrics } = useCoAMetrics(24, isAnalyticsTabActive);
+  const flowState: NasTelemetryChannelState = resolveFlowSummaryState(
+    flowSummary?.state,
+    flowSummaryQueryFailed,
+    liveNas?.telemetry_channels?.flow?.state,
+  );
+  const flowSummaryReason = flowSummaryQueryFailed
+    ? 'flow_summary_unavailable'
+    : flowSummary?.reason ?? liveNas?.telemetry_channels?.flow?.reason;
+  const flowSummaryLatestSeen = flowSummaryQueryFailed
+    ? null
+    : flowSummary?.latest_seen ?? liveNas?.telemetry_channels?.flow?.last_seen;
 
  // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
  // CHANGE  : Removed the forced port-stats refetch effect.
@@ -503,8 +607,10 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  isError: ledgerIsError,
  refetch: refetchLedgerStats,
  } = useNasPortMonthlyStats(
- liveNas?.id && liveNas.id > 0 ? liveNas.id : 0,
+ detailNasId,
  selectedLedgerInterface?.index ?? -1,
+  undefined,
+  isNetworkTabActive,
  );
 
   const handleExportMonthly = React.useCallback(() => {
@@ -587,13 +693,9 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  return (
  <div className="flex flex-col items-end gap-2">
  <div className="flex flex-wrap justify-end gap-1">
- {tags.map(tag => (
- <button
- key={tag}
- type="button"
- onClick={() => handleUpdateInterfaceTags(name, tag)}
- className={cn(
- "px-1.5 py-0.5 rounded text-[8px] font-semibold tracking-tighter border transition-all hover:brightness-125",
+ {tags.map(tag => {
+ const className = cn(
+ "px-1.5 py-0.5 rounded text-[8px] font-semibold tracking-tighter border transition-colors hover:brightness-125",
  tag === 'WAN' ? "bg-sky-500/10 text-sky-400 border-sky-500/20" :
  tag === 'Local/LAN' ? "bg-zinc-800/40 text-zinc-500 border-zinc-700/30" :
  tag.startsWith('VLAN') ? "bg-purple-500/10 text-purple-400 border-purple-500/20" :
@@ -602,13 +704,21 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  tag === 'Management' ? "bg-rose-500/10 text-rose-400 border-rose-500/20" :
  tag === 'Ignore' ? "bg-zinc-800 text-zinc-400 border-zinc-700/60 font-bold" :
  "bg-zinc-800/40 text-zinc-500 border-zinc-700/30"
- )}
+ );
+ return canWrite ? (
+ <button
+ key={tag}
+ type="button"
+ onClick={() => handleUpdateInterfaceTags(name, tag)}
+ className={className}
  >
  {tag}
  </button>
- ))}
+ ) : <span key={tag} className={className}>{tag}</span>;
+ })}
  </div>
  
+ {canWrite && (
  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
  <span className="text-[7px] font-bold text-zinc-600 mr-1">Assign:</span>
  {availableRoles.filter(r => !tags.includes(r)).map(role => (
@@ -616,15 +726,16 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  key={role}
  type="button"
  onClick={() => handleUpdateInterfaceTags(name, role)}
- className="text-[7px] font-bold text-zinc-500 hover:text-zinc-300 border border-zinc-800 px-1 rounded hover:bg-zinc-900 transition-colors"
+  className="text-[7px] font-bold text-muted-foreground hover:text-foreground border border-border px-1 rounded-none hover:bg-surface-highlight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
  +{role}
  </button>
  ))}
  </div>
+ )}
  </div>
  );
- }, [liveNas, handleUpdateInterfaceTags]);
+ }, [canWrite, liveNas, handleUpdateInterfaceTags]);
 
  // [2026-05-16] Antigravity
  // CHANGE : Added Max Speed column and port utilization % to interface columns
@@ -781,7 +892,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  </span>
  {utilPct !== null && (
  <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
- <div className={cn("h-full rounded-full transition-all", utilColor)} style={{ width: `${utilPct}%` }} />
+  <div className={cn("h-full rounded-full transition-[width,background-color]", utilColor)} style={{ width: `${utilPct}%` }} />
  </div>
  )}
  </div>
@@ -896,19 +1007,19 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
 
  return (
  <Dialog open={!!liveNas} onOpenChange={onClose}>
- <DialogContent aria-describedby={undefined} className="w-full max-w-none sm:w-[calc(100vw-32px)] xl:w-[1120px] mx-auto bg-[#0c0d11] border border-zinc-800/80 p-0 overflow-hidden shadow-2xl rounded-none sm:rounded-md [&>button]:hidden sm:my-6 max-h-screen sm:max-h-[calc(100vh-48px)]">
+  <DialogContent aria-describedby={undefined} className="w-full max-w-none sm:w-[calc(100vw-32px)] xl:w-[1120px] mx-auto bg-surface-0 border border-border p-0 overflow-hidden shadow-2xl rounded-none sm:rounded-md [&>button]:hidden sm:my-6 max-h-screen sm:max-h-[calc(100vh-48px)]">
  <TooltipProvider delayDuration={0}>
  <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
- <div className="bg-[#0d0e12] px-5 py-3 flex items-center justify-between border-b border-zinc-800/80 select-none">
-            <div className="flex items-center gap-2.5">
+   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-0 px-4 py-3 sm:px-5">
+            <div className="flex min-w-0 items-center gap-2.5">
               <div className={cn(
                 "w-6 h-6 flex items-center justify-center rounded border",
                 liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-zinc-900 border-zinc-800 text-zinc-400"
               )}>
                 <Information size={14} />
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[13px] font-bold text-zinc-100 tracking-tight">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="truncate text-[16px] font-semibold text-foreground tracking-tight">
                   {liveNas.shortname || liveNas.nasname}
                 </span>
                 <span className="text-[11px] font-mono text-zinc-500">
@@ -923,54 +1034,36 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
               </div>
             </div>
  <div className="flex items-center gap-3">
- <div className="flex items-center gap-1 bg-[#14161d] px-1.5 py-0.5 rounded border border-zinc-800/80">
- <span className="text-[8px] font-bold text-zinc-500 px-1">UI:</span>
+  <div className="flex items-center gap-1 bg-surface-1 px-1.5 py-0.5 rounded-none border border-border">
+ <span className="px-1 text-[10px] font-medium text-muted-foreground">Refresh</span>
  {(['30', '45', '60'] as const).map(mode => (
  <button
  key={mode}
  type="button"
  onClick={() => setRefreshMode(mode)}
+ aria-pressed={refreshMode === mode}
  className={cn(
- "px-1.5 py-0.5 rounded text-[8px] font-bold transition-all",
+  "min-h-7 px-2 py-1 rounded-none text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  refreshMode === mode 
- ? "bg-sky-500/20 text-sky-400 border border-sky-500/30" 
- : "text-zinc-500 hover:text-zinc-300"
+  ? "bg-action-primary text-action-primary-foreground border border-border-strong"
+  : "text-muted-foreground hover:text-foreground"
  )}
  >
  {`${mode}s`}
  </button>
  ))}
  </div>
- <DialogClose className="p-1 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition-colors rounded">
+   <DialogClose aria-label="Close NAS details" className="flex h-8 w-8 items-center justify-center hover:bg-rose-500/20 text-muted-foreground hover:text-rose-400 transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
  <Close size={15} />
  </DialogClose>
  </div>
  </div>
 
  <div className="flex flex-col h-[calc(100vh-40px)] sm:h-[calc(100vh-96px)] xl:h-[760px] max-h-screen">
- <div className="bg-[#0d0e12] border-b border-zinc-800/80 px-5 pt-3 pb-0 flex items-end gap-1 overflow-x-auto custom-scrollbar shrink-0 select-none">
- {navTabs.map(tab => (
- <button
- key={tab.id}
- type="button"
- onClick={() => setActiveTab(tab.id)}
- className={cn(
- "flex items-center gap-2 px-4 text-[11px] font-bold tracking-tight transition-colors rounded-t shrink-0 relative outline-none select-none h-[34px] -mb-[1px]",
- activeTab === tab.id
- ? "bg-[#14161d] border border-zinc-700/80 border-b-[#14161d] text-zinc-100 z-20"
- : "border border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60"
- )}
- >
- <span className={cn("transition-colors", activeTab === tab.id ? "text-sky-400" : "text-zinc-500")}>
- {React.cloneElement(tab.icon as React.ReactElement<{ size?: number }>, { size: 13 })}
- </span>
- {tab.label}
- </button>
- ))}
- </div>
+  <NasTabBar tabs={navTabs} activeTab={activeTab} onChange={setActiveTab} label="NAS detail sections" />
 
- <div className="flex-1 bg-[#0a0b0e] flex flex-col overflow-hidden">
- <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+  <div className="flex-1 bg-surface-0 flex flex-col overflow-hidden">
+ <div className="flex-1 overflow-y-auto p-3 sm:p-5 custom-scrollbar">
 
   <TabPanel value="overview" activeTab={activeTab}>
   <NasOverviewTab
@@ -1015,15 +1108,22 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  </TabPanel>
 
   <TabPanel value="intelligence" activeTab={activeTab}>
-  <NasIntelligenceTab
+  <div className="space-y-4 pb-6">
+   <FlowFreshnessBanner
+    state={flowState}
+    reason={flowSummaryReason}
+    latestSeen={flowSummaryLatestSeen}
+   />
+   <NasIntelligenceTab
    liveNas={liveNas}
    analytics={analytics}
    coaMetrics={coaMetrics}
    flowSummary={flowSummary}
   />
- </TabPanel>
+   </div>
+  </TabPanel>
 
-  <TabPanel value="dns" activeTab={activeTab}>
+   <TabPanel value="dns" activeTab={activeTab}>
   <div className="h-full min-h-[500px] flex flex-col pb-6">
   <NasDnsForensics 
     nasIp={liveNas.nasname} 
@@ -1072,7 +1172,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
   </TabPanel>
  </div>
 
- <div className="h-[52px] bg-[#0d0e12] border-t border-zinc-800/80 flex items-center justify-between px-5 shrink-0 select-none">
+  <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-0 px-4 py-2 sm:px-5">
             <div className="flex items-center gap-3">
               <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">Sessions: <span className="text-zinc-100 font-bold tabular-nums">{liveNas.active_sessions || 0}</span></span>
               <span className="text-zinc-700">|</span>

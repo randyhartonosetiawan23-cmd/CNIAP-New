@@ -16,6 +16,9 @@ vi.mock('@/components/ui/Select', () => ({
  SelectTrigger: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
  SelectValue: () => null,
 }));
+vi.mock('@/context/AuthContext', () => ({
+ useAuth: () => ({ hasPermission: () => true }),
+}));
 
 function baseProps() {
  return {

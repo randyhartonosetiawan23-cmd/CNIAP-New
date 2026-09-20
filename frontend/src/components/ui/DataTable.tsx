@@ -1,3 +1,64 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Allow feature tables to request compact selection-box geometry.
+// REASON  : NAS needs a 16px visual checkbox while retaining the shared accessible interaction target.
+// IMPACT  : Shared DataTable selection presentation; the default remains unchanged.
+// REF     : NAS-UI-POLISH-2026-09-20
+
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Correct server pagination state, footer-cell compatibility, and action labels.
+// REASON      : Server-backed tables retained stale page state, custom footers needed valid table structure without breaking existing cell renderers, and icon controls were unnamed.
+// RISK        : Shared table behavior changes across authenticated operational screens.
+// MITIGATION  : Revert this file; focused DataTable and session contract tests cover the affected behavior.
+// TESTING     : Focused Vitest, frontend type-check, and lint still required.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-UI-A11Y-2026-09-19
+// ============================================================
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the shared empty table state for compact enterprise screens.
+// REASON  : Zero-result tables used excessive vertical space, scale animation, and decorative inset shadows.
+// IMPACT  : Empty table presentation only; sorting, pagination, selection, and action callbacks remain unchanged.
+// REF     : RADIUS-SESSIONS-UI-CONSISTENCY-2026-09-18
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align shared table row focus treatment with the neutral enterprise action scale.
+// REASON  : Table row navigation retained a route-local blue focus ring after the shared action migration.
+// IMPACT  : Keyboard focus presentation only; sorting, selection, pagination, and action callbacks remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared table surfaces, density, and interaction states.
+// REASON  : Data tables mixed legacy hardcoded surfaces, heavy transitions, and inconsistent control sizing.
+// IMPACT  : Shared DataTable presentation only; sorting, pagination, selection, and data contracts remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Move the table create action to the shared neutral action token.
+// REASON  : The table-level create control bypassed the Button contract with the legacy blue primary token.
+// IMPACT  : DataTable create action presentation and keyboard semantics only; callbacks and data behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Keep sortable header indicators at a stable size.
+// REASON  : Sort state should communicate through opacity and color without resizing the table header.
+// IMPACT  : Sort indicator presentation only; sorting, pagination, selection, and data contracts remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE : Added customizable 'createLabel' prop to DataTable component, defaulting to "Add Node".
 // REASON : Resolves a critical visual bug where all data tables with onCreate prop hardcoded the label to "Add Node" (e.g. users page, assets page, internet plans page).
@@ -43,7 +104,7 @@ import {
  IconTrash as Trash2,
  IconPencil as Pencil,
  IconArrowsSort as ArrowsSort
-} from '@tabler/icons-react';
+} from '@/lib/icons';
 import { Input } from './Input';
 import { Checkbox } from './Checkbox';
 import { cn } from '@/lib/utils';
@@ -84,6 +145,8 @@ interface DataTableProps<T> {
  clientSidePagination?: boolean;
  stickyHeader?: boolean;
  enableRowSelection?: boolean;
+ selectionSize?: 'sm' | 'md' | 'lg';
+ selectionBoxClassName?: string;
  onSelectionChange?: (selectedItems: T[]) => void;
  _selectedRows?: T[];
  density?: 'compact' | 'normal' | 'relaxed';
@@ -120,6 +183,8 @@ export function DataTable<T extends { id: number | string }>({
  clientSidePagination = false,
  stickyHeader = true,
  enableRowSelection = false,
+ selectionSize = 'lg',
+ selectionBoxClassName,
  onSelectionChange,
  _selectedRows,
  density = 'compact',
@@ -165,11 +230,19 @@ export function DataTable<T extends { id: number | string }>({
   });
  }, [data]);
 
- const isClientSide = clientSidePagination || (!onPageChange && !totalCount);
- const [pagination, setPagination] = React.useState({
- pageIndex: isClientSide ? 0 : page - 1,
- pageSize: pageSize,
- });
+  const isClientSide = clientSidePagination || (!onPageChange && totalCount === undefined);
+  const [pagination, setPagination] = React.useState({
+  pageIndex: isClientSide ? 0 : page - 1,
+  pageSize: pageSize,
+  });
+
+  useEffect(() => {
+   if (isClientSide) return;
+   setPagination((current) => {
+    const next = { pageIndex: Math.max(0, page - 1), pageSize };
+    return current.pageIndex === next.pageIndex && current.pageSize === next.pageSize ? current : next;
+   });
+  }, [isClientSide, page, pageSize]);
 
  const tableColumns = React.useMemo<ColumnDef<T>[]>(() => {
  const mapColumn = (col: Column<T>): ColumnDef<T> => {
@@ -183,15 +256,15 @@ export function DataTable<T extends { id: number | string }>({
  const content = (
  <>
  <span className={cn(
- "text-[11.5px] font-bold tracking-normal transition-colors",
- isSorted ? "text-primary" : "text-zinc-400 group-hover:text-zinc-200"
+ "text-xs font-semibold tracking-normal transition-colors",
+ isSorted ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
  )}>
  {col.header}
  </span>
  {col.sortable && (
  <span className={cn(
- "transition-all duration-300",
- isSorted ? "opacity-100 scale-110" : "opacity-40 scale-90"
+  "transition-opacity duration-300",
+  isSorted ? "opacity-100" : "opacity-40"
  )} aria-hidden="true">
  {isSorted === 'asc' && <ArrowUp className="w-3 h-3 text-primary" />}
  {isSorted === 'desc' && <ArrowDown className="w-3 h-3 text-primary" />}
@@ -202,7 +275,7 @@ export function DataTable<T extends { id: number | string }>({
  );
 
  if (!col.sortable) {
-  return <div className={cn("flex items-center gap-2 transition-all group py-1", alignment)}>{content}</div>;
+  return <div className={cn("flex items-center gap-2 transition-colors group py-1", alignment)}>{content}</div>;
  }
 
  // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -214,7 +287,7 @@ export function DataTable<T extends { id: number | string }>({
   <button
    type="button"
    className={cn(
-    "group flex w-full items-center gap-2 py-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60",
+     "group flex w-full items-center gap-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     alignment,
    )}
    aria-label={`Sort by ${col.header}`}
@@ -238,8 +311,8 @@ export function DataTable<T extends { id: number | string }>({
  
  return (
  <div className={cn(
- "transition-all duration-200 text-[11.5px] font-medium text-zinc-300",
- isClientSide && "text-[11.5px]"
+ "transition-colors duration-200 text-xs font-medium text-foreground-secondary",
+ isClientSide && "text-xs"
  )}>
  {typeof cellContent === 'number' ? cellContent.toFixed(2) : String(cellContent)}
  </div>
@@ -273,9 +346,9 @@ export function DataTable<T extends { id: number | string }>({
  checked={table.getIsAllPageRowsSelected()}
  onCheckedChange={(val) => table.toggleAllPageRowsSelected(val)}
  aria-label="Select all rows on this page"
- size="lg"
+ size={selectionSize}
  className="min-h-6 min-w-6"
- boxClassName="border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary"
+ boxClassName={cn("border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary", selectionBoxClassName)}
  />
  </div>
  ),
@@ -286,14 +359,14 @@ export function DataTable<T extends { id: number | string }>({
  disabled={!row.getCanSelect()}
  onCheckedChange={(val) => row.toggleSelected(val)}
  aria-label={`Select row ${row.id}`}
- size="lg"
+ size={selectionSize}
  className="min-h-6 min-w-6"
- boxClassName="border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary"
+ boxClassName={cn("border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary", selectionBoxClassName)}
  />
  </div>
  ),
  enableSorting: false,
- size: 40,
+ size: selectionSize === 'sm' ? 32 : 40,
  });
  }
 
@@ -313,8 +386,8 @@ export function DataTable<T extends { id: number | string }>({
  // IMPACT : Action column header styling and layout.
  // REF : CNIAP-UI-TABLE-ALIGN-POLISH
  header: () => (
- <div className="flex items-center justify-center gap-2 transition-all group py-1">
- <span className="text-[11.5px] font-bold tracking-normal text-zinc-400 group-hover:text-zinc-100 transition-colors">
+ <div className="flex items-center justify-center gap-2 transition-colors group py-1">
+ <span className="text-xs font-semibold tracking-normal text-muted-foreground group-hover:text-foreground transition-colors">
  Action
  </span>
  </div>
@@ -323,18 +396,22 @@ export function DataTable<T extends { id: number | string }>({
  <div className="flex items-center justify-center gap-1.5 px-1">
  {actions ? actions(row.original) : (
  <div className="flex items-center gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
- {onEdit && (
- <button
- onClick={() => onEdit(row.original)}
- className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-primary hover:bg-primary/5 transition-all"
+  {onEdit && (
+  <button
+  type="button"
+  onClick={() => onEdit(row.original)}
+  aria-label={`Edit row ${String(row.original.id)}`}
+  className="h-8 w-8 flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  >
  <Pencil className="w-3.5 h-3.5" />
  </button>
  )}
- {onDelete && (
- <button
- onClick={() => onDelete(row.original)}
- className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-destructive hover:bg-destructive/5 transition-all"
+  {onDelete && (
+  <button
+  type="button"
+  onClick={() => onDelete(row.original)}
+  aria-label={`Delete row ${String(row.original.id)}`}
+  className="h-8 w-8 flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  >
  <Trash2 className="w-3.5 h-3.5" />
  </button>
@@ -351,7 +428,7 @@ export function DataTable<T extends { id: number | string }>({
  }
 
  return baseCols;
- }, [columns, onEdit, onDelete, enableRowSelection, actions, isClientSide]);
+ }, [columns, onEdit, onDelete, enableRowSelection, selectionSize, selectionBoxClassName, actions, isClientSide]);
 
  // eslint-disable-next-line react-hooks/incompatible-library
  const table = useReactTable({
@@ -378,7 +455,7 @@ export function DataTable<T extends { id: number | string }>({
  // REASON : Passing -1 explicitly overrides TanStack's internally calculated pageCount, causing table.getPageCount() to return -1 and hiding all page navigation controls that rely on pageCount > 1.
  // IMPACT : All DataTables utilizing client-side pagination (like RADIUS User/NAS tables).
  // REF : none
- pageCount: !isClientSide && totalCount ? Math.ceil(totalCount / pageSize) : undefined,
+  pageCount: !isClientSide && totalCount !== undefined ? Math.ceil(totalCount / pageSize) : undefined,
  enableRowSelection: enableRowSelection,
  });
 
@@ -404,24 +481,32 @@ export function DataTable<T extends { id: number | string }>({
  const handlePageChange = (newPageIdx: number) => {
  if (onPageChange) {
  onPageChange(newPageIdx + 1);
- } else if (isClientSide) {
- table.setPageIndex(newPageIdx);
- }
- };
+  } else if (isClientSide) {
+  table.setPageIndex(newPageIdx);
+  }
+  };
 
- return (
+  const footerContent = footer
+    ? typeof footer === 'function'
+      ? footer(table)
+      : footer
+    : null;
+  const footerIsTableCell = React.isValidElement(footerContent) && footerContent.type === 'td';
+
+  return (
  <div className="flex flex-col gap-3">
  {(title || onRefresh || onCreate) && (
  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-1">
  <div className="flex flex-col gap-1">
- {title && <div className="text-[13px] font-semibold text-foreground-secondary">{title}</div>}
+ {title && <div className="text-sm font-semibold text-foreground-secondary">{title}</div>}
  </div>
 
  <div className="flex items-center gap-1.5">
  {onRefresh && (
  <button
+  type="button"
  onClick={onRefresh}
- className="h-8 px-3 bg-surface-1 border border-border/40 text-muted-foreground hover:text-primary hover:border-primary/40 transition-all text-[10px] font-bold tracking-tight flex items-center gap-2"
+ className="h-9 px-3 bg-surface-1 border border-border text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors text-xs font-semibold tracking-tight flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  disabled={loading}
  >
  <Refresh className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
@@ -430,8 +515,9 @@ export function DataTable<T extends { id: number | string }>({
  )}
  {onCreate && (
  <button
+  type="button"
  onClick={onCreate}
- className="h-8 bg-primary text-white text-[10px] font-bold px-4 tracking-tight shadow-[0_0_15px_rgba(0,111,255,0.2)] hover:shadow-[0_0_25px_rgba(0,111,255,0.4)] transition-all"
+ className="h-9 border border-border-strong bg-action-primary px-4 text-xs font-semibold tracking-tight text-action-primary-foreground transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  <Plus className="w-3.5 h-3.5 mr-2 inline" />
  {createLabel}
@@ -445,12 +531,12 @@ export function DataTable<T extends { id: number | string }>({
  <div className="flex flex-col sm:flex-row gap-3 items-center">
  {enableSearch && (
  <div className="relative flex-1 w-full sm:max-w-md group">
- <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600 group-focus-within:text-primary transition-all" />
+ <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground group-focus-within:text-primary transition-colors" />
  <Input
  value={globalFilter ?? ''}
  onChange={(e) => setGlobalFilter(e.target.value)}
  placeholder={searchPlaceholder}
- className="pl-10 bg-surface-1/50 border-border/40 focus:border-primary/40 transition-all h-9 text-[11px] font-medium tracking-tight rounded-none placeholder:text-zinc-700"
+ className="pl-10 bg-surface-1 border-border focus:border-primary/40 transition-colors h-9 text-xs font-medium tracking-tight rounded-none placeholder:text-muted-foreground"
  />
  </div>
  )}
@@ -458,9 +544,9 @@ export function DataTable<T extends { id: number | string }>({
  </div>
  )}
 
- <div className={cn(
- "w-full rounded-none bg-surface-0 overflow-hidden flex flex-col shadow-none border-t border-border/60",
- !borderless && "border-x border-b border-border/60"
+ <div data-testid="data-table" data-ui-contract="data-table" className={cn(
+ "w-full rounded-none bg-surface-0 overflow-hidden flex flex-col shadow-none border-t border-border",
+ !borderless && "border-x border-b border-border"
  )}>
  <div className="w-full overflow-x-auto custom-scrollbar relative">
  {/* [2026-05-17] engineer@sistem.id
@@ -470,7 +556,7 @@ export function DataTable<T extends { id: number | string }>({
  REF : NOC-TABLE-CLIPPING-FIX */}
  <table className="w-full min-w-full text-sm text-left border-collapse">
  <thead className={cn(
- "bg-surface-1/80 backdrop-blur-sm border-b border-border/60",
+ "bg-surface-1 border-b border-border",
  stickyHeader && "sticky top-0 z-10"
  )}>
  {/* [2026-05-17] engineer@sistem.id
@@ -515,7 +601,7 @@ export function DataTable<T extends { id: number | string }>({
  // REASON : Aligns spanning leaf headers (like select checkbox and Action text) to the bottom row, matching all other leaf headers perfectly.
  // IMPACT : DataTable column alignment.
  rowSpan > 1 ? (density === 'compact' ? 'pb-2.5 pt-4' : density === 'relaxed' ? 'pb-6 pt-8' : 'pb-4 pt-6') : (density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4'),
- 'whitespace-nowrap border-r border-border/20 last:border-r-0 bg-[#161619]',
+ 'whitespace-nowrap border-r border-border/40 last:border-r-0 bg-surface-1',
  rowSpan > 1 ? 'align-bottom' : 'align-middle',
  meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
  meta?.className
@@ -555,13 +641,13 @@ export function DataTable<T extends { id: number | string }>({
  ) : table.getRowModel().rows.length === 0 && minRows === 0 ? (
  <tr>
  <td colSpan={table.getVisibleFlatColumns().length} className="bg-surface-0/20">
- <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-100 animate-in fade-in zoom-in-95 duration-500">
- <div className="w-12 h-12 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-600 shadow-[inset_0_0_20px_rgba(0,0,0,0.5)]">
- {emptyIcon || <FileX2 size={24} strokeWidth={1.5} />}
- </div>
- <div className="flex flex-col items-center gap-1 text-center">
- <div className="text-[11px] font-bold text-zinc-300 tracking-tight">{emptyTitle}</div>
- <div className="text-[10px] font-medium text-zinc-500 max-w-[200px]">{emptyDescription}</div>
+  <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+  <div className="flex h-10 w-10 items-center justify-center border border-border bg-surface-2 text-muted-foreground">
+  {emptyIcon || <FileX2 size={24} strokeWidth={1.5} />}
+  </div>
+  <div className="flex flex-col items-center gap-1 text-center">
+  <div className="text-sm font-semibold text-foreground-secondary">{emptyTitle}</div>
+  <div className="max-w-sm text-xs font-medium text-muted-foreground">{emptyDescription}</div>
  {emptyAction && (
  <div className="mt-3">{emptyAction}</div>
  )}
@@ -574,14 +660,14 @@ export function DataTable<T extends { id: number | string }>({
  <tr
  key={row.id}
  className={cn(
- "group transition-all duration-150 border-b border-zinc-800/10 last:border-0",
+ "group transition-colors duration-150 border-b border-border/30 last:border-0",
  // [2026-05-17] engineer@sistem.id
  // CHANGE : Standardized alternating zebra striping colors to solid, non-transparent premium deep grays (#121214 and #19191d).
  // REASON : Transparent opacities (/65 and /45) caused color bleeding, visual splitting across columns, and disjointed gaps between real data and empty filler rows.
  // IMPACT : DataTable.tsx row rendering and zebra consistency
  // REF : NOC-ZEBRA-UNIFICATION
- zebra && idx % 2 === 0 ? "bg-[#121214]" : "bg-[#19191d]",
- row.getIsSelected() ? "bg-blue-600/5" : "hover:bg-[#202025]",
+ zebra && idx % 2 === 0 ? "bg-surface-1" : "bg-surface-2",
+ row.getIsSelected() ? "bg-primary/10" : "hover:bg-surface-highlight",
  typeof rowClassName === 'function' ? rowClassName(row.original) : rowClassName
  )}
  >
@@ -623,20 +709,20 @@ export function DataTable<T extends { id: number | string }>({
 
  if (isFirstEmpty) {
  return (
- <tr key="empty-prompt" className="border-b border-zinc-800/10 bg-[#0c0c0e] transition-colors group/prompt">
+ <tr key="empty-prompt" className="border-b border-border/30 bg-surface-0 transition-colors group/prompt">
  <td colSpan={table.getVisibleFlatColumns().length} className="px-4 py-5 align-middle">
  {/* [2026-05-18] engineer@sistem.id
  CHANGE : Changed empty state from left-right split to full-center layout.
  REASON : justify-between caused icon+text to stick left and action button to float right — looked misaligned.
  IMPACT : DataTable empty state row visual alignment.
  REF : NAS-EMPTY-STATE-CENTER */}
- <div className="flex flex-col items-center justify-center gap-3 py-6">
- <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800/80 flex items-center justify-center text-zinc-500 shadow-[inset_0_0_8px_rgba(0,0,0,0.6)]">
- {emptyIcon || <FileX2 size={16} />}
- </div>
- <div className="flex flex-col items-center gap-1 text-center">
- <span className="text-[11px] font-bold text-zinc-300 tracking-tight leading-none">{emptyTitle}</span>
- <span className="text-[10px] text-zinc-500 font-medium leading-none mt-0.5">{emptyDescription}</span>
+  <div className="flex flex-col items-center justify-center gap-3 py-6 text-center">
+  <div className="flex h-8 w-8 items-center justify-center border border-border bg-surface-2 text-muted-foreground">
+  {emptyIcon || <FileX2 size={16} />}
+  </div>
+  <div className="flex flex-col items-center gap-1 text-center">
+  <span className="text-xs font-semibold text-foreground-secondary">{emptyTitle}</span>
+  <span className="mt-0.5 text-xs font-medium text-muted-foreground">{emptyDescription}</span>
  </div>
  {emptyAction && (
  <div className="mt-1">
@@ -651,13 +737,13 @@ export function DataTable<T extends { id: number | string }>({
 
  return (
  <tr key={`empty-${i}`} className={cn(
- "border-b border-zinc-800/20 last:border-0",
+ "border-b border-border/30 last:border-0",
  // [2026-05-17] engineer@sistem.id
  // CHANGE : Configured solid dark background (#0c0c0e) for empty filler rows.
  // REASON : Ensures zebra striping is only active on actual rows that contain data, avoiding visual clutter on empty space.
  // IMPACT : DataTable.tsx empty row styling
  // REF : none
- "bg-[#0c0c0e]"
+  "bg-surface-0"
  )}>
  {/* [2026-05-17] engineer@sistem.id
  CHANGE : Aligned empty filler cells with the exact same width styles, borders, and column-specific padding as real cells.
@@ -687,33 +773,43 @@ export function DataTable<T extends { id: number | string }>({
  })
  )}
 
- {footer && (
- <tr className="bg-zinc-900 border-t border-zinc-800 sticky bottom-0 z-10 backdrop-blur-md">
- {typeof footer === 'function' ? footer(table) : footer}
- </tr>
- )}
- </tbody>
- </table>
+  </tbody>
+   {footer && (
+   <tfoot className="bg-surface-1 border-t border-border sticky bottom-0 z-10">
+   <tr>
+   {footerIsTableCell ? footerContent : (
+    <td colSpan={table.getVisibleFlatColumns().length} className="p-0">
+    {footerContent}
+    </td>
+   )}
+   </tr>
+   </tfoot>
+  )}
+  </table>
  </div>
 
  {!hidePagination && !footer && (
- <div className="p-3 border-t border-border/60 flex items-center justify-between text-[10px] font-bold text-muted-foreground bg-surface-1/40 tracking-tight">
+ <div className="p-3 border-t border-border flex items-center justify-between text-xs font-medium text-muted-foreground bg-surface-1 tracking-tight">
  <div className="flex items-center gap-4">
  <span>Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}</span>
- {totalCount && <span className="text-zinc-700">| Total: {totalCount} Records</span>}
+   {totalCount !== undefined && <span className="text-muted-foreground">| Total: {totalCount} Records</span>}
  </div>
  <div className="flex gap-1">
- <button
- onClick={() => handlePageChange(table.getState().pagination.pageIndex - 1)}
+  <button
+  type="button"
+  aria-label="Previous page"
+  onClick={() => handlePageChange(table.getState().pagination.pageIndex - 1)}
  disabled={!table.getCanPreviousPage()}
- className="h-7 px-3 bg-surface-1 border border-border/40 text-muted-foreground hover:text-primary disabled:opacity-30 transition-all flex items-center"
+ className="h-8 px-3 bg-surface-1 border border-border text-muted-foreground hover:text-primary disabled:opacity-30 transition-colors flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  >
  <ChevronLeft className="w-4 h-4" />
  </button>
- <button
- onClick={() => handlePageChange(table.getState().pagination.pageIndex + 1)}
+  <button
+  type="button"
+  aria-label="Next page"
+  onClick={() => handlePageChange(table.getState().pagination.pageIndex + 1)}
  disabled={!table.getCanNextPage()}
- className="h-7 px-3 bg-surface-1 border border-border/40 text-muted-foreground hover:text-primary disabled:opacity-30 transition-all flex items-center"
+ className="h-8 px-3 bg-surface-1 border border-border text-muted-foreground hover:text-primary disabled:opacity-30 transition-colors flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  >
  <ChevronRight className="w-4 h-4" />
  </button>
@@ -724,5 +820,3 @@ export function DataTable<T extends { id: number | string }>({
  </div>
  );
 }
-
-

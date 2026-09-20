@@ -64,7 +64,22 @@ vi.mock('@/components/features/radius/nas/NasObservabilityGrid', () => ({
  NasObservabilityGrid: (props: Record<string, unknown>) => { gridProbe.latest = props; return null; },
 }));
 vi.mock('@/components/features/radius/nas/NasDetailModal', () => ({ NasDetailModal: () => null }));
-vi.mock('@/components/features/radius/nas/NasFilterPanel', () => ({ NasFilterPanel: () => null }));
+vi.mock('@/components/features/radius/nas/NasFilterPanel', () => ({
+ NasFilterPanel: ({ filters, onFiltersChange }: {
+  filters: { registry: Record<string, unknown> };
+  onFiltersChange: (filters: unknown) => void;
+ }) => (
+  <button
+   type="button"
+   onClick={() => onFiltersChange({
+    ...filters,
+    registry: { ...filters.registry, enabled: 'enabled' },
+   })}
+  >
+   Apply registry filter
+  </button>
+ ),
+}));
 
 function deferred<T>() {
  let resolve!: (value: T) => void;
@@ -209,6 +224,40 @@ describe('NasPage inventory lifecycle', () => {
   await act(async () => { await Promise.resolve(); });
 
    expect(search).toHaveValue('operator-entry');
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Cover registry filters in the toolbar's active-filter indicator.
+  // REASON  : Registry constraints changed inventory results without appearing in the Filter badge or clear-state affordance.
+  // IMPACT  : NAS inventory filter-state visibility regression coverage.
+  // REF     : NAS-UI-POLISH-2026-09-20
+  it('includes registry constraints in the toolbar filter count', async () => {
+   mocks.fetchNasInventory.mockResolvedValue({
+    items: [],
+    meta: { next_cursor: null, has_more: false, total: 0, page_size: 100, snapshot_at: '2026-09-20T00:00:00Z' },
+   });
+
+   render(<NasPage />);
+   fireEvent.click(screen.getByRole('button', { name: 'Apply registry filter' }));
+
+   expect(screen.getByRole('button', { name: 'Filter, 1 active' })).toBeInTheDocument();
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Cover the registry heading and bounded desktop search width.
+  // REASON  : The full-width search bar erased hierarchy and made the inventory toolbar look unchanged.
+  // IMPACT  : NAS inventory toolbar regression coverage.
+  // REF     : NAS-UI-POLISH-VISIBLE-2026-09-20
+  it('presents a bounded device registry toolbar on wide screens', () => {
+   mocks.fetchNasInventory.mockResolvedValue({
+    items: [],
+    meta: { next_cursor: null, has_more: false, total: 0, page_size: 100, snapshot_at: '2026-09-20T00:00:00Z' },
+   });
+
+   render(<NasPage />);
+
+   expect(screen.getByRole('heading', { name: 'Device registry' })).toBeInTheDocument();
+   expect(screen.getByRole('searchbox')).toHaveClass('lg:max-w-2xl');
   });
 
   // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]

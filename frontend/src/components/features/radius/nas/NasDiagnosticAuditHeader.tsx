@@ -13,7 +13,7 @@ import {
   Network_2,
   Plug,
   Launch,
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import type { Nas } from '@/types';
 
 interface NasDiagnosticAuditHeaderProps {
@@ -131,7 +131,7 @@ export function NasDiagnosticAuditHeader({
       {/* 4 NOC Telemetry Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         {/* Card 1: Server State */}
-        <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px]">
+        <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
             <span className="flex items-center gap-1.5 font-medium">
               <Plug size={12} className={liveNas.is_online ? "text-emerald-400" : "text-rose-400"} />
@@ -161,7 +161,7 @@ export function NasDiagnosticAuditHeader({
         </div>
 
         {/* Card 2: ICMP Probe */}
-        <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px]">
+        <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
             <span className="flex items-center gap-1.5 font-medium">
               <Activity size={12} className={!isIcmpFailed ? "text-emerald-400" : "text-rose-400"} />
@@ -191,7 +191,7 @@ export function NasDiagnosticAuditHeader({
         </div>
 
         {/* Card 3: Port Links */}
-        <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px]">
+        <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
             <span className="flex items-center gap-1.5 font-medium">
               <Network_2 size={12} className={downInterfaces.length === 0 ? "text-sky-400" : "text-amber-400"} />
@@ -219,7 +219,7 @@ export function NasDiagnosticAuditHeader({
         </div>
 
         {/* Card 4: Down Ports List */}
-        <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px]">
+        <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
             <span className="font-medium">Down Interfaces</span>
             <span className="font-mono text-[10px] text-zinc-500">
@@ -244,3 +244,8 @@ export function NasDiagnosticAuditHeader({
     </div>
   );
 }
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize diagnostic summary cards to semantic NAS detail surfaces.
+// REASON  : Four repeated hardcoded cards diverged from the Audit & SLA workspace hierarchy.
+// IMPACT  : NAS diagnostic summary presentation only.
+// REF     : NAS-UI-POLISH-2026-09-20

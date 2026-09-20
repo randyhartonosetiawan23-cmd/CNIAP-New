@@ -1,3 +1,21 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Strengthen NAS page hierarchy and use an off-white primary creation action.
+// REASON  : The header was visually compressed and the generic primary color competed with status colors.
+// IMPACT  : NAS header typography, wrapping, and action presentation only.
+// REF     : NAS-UI-POLISH-2026-09-20
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route NAS mutation and utility actions through the shared neutral button contract.
+// REASON  : The header primary action bypassed the design system with a blue bespoke style.
+// IMPACT  : NAS header action presentation only; permissions, handlers, and refresh behavior remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Adopt the shared operational page-header geometry for NAS inventory.
+// REASON  : NAS used a divergent full-bleed toolbar despite matching the common route hierarchy.
+// IMPACT  : NAS header presentation only; RBAC gates, actions, and telemetry remain unchanged.
+// REF     : UI-CONSISTENCY-CONTRACT-2026-09-16
+
 // [2026-08-18] Antigravity
 // CHANGE : Polished enterprise control header typography, spacing, and utility action affordances.
 // REASON : Maintain visual ergonomics and consistency with the modern NOC dashboard standard.
@@ -65,17 +83,32 @@
 // IMPACT : NasControlHeader identity, sync status, and action controls.
 // REF : NAS-HEADER-ENTERPRISE-POLISH-2026-05-25
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-03] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Gate NAS import and creation controls by the authenticated write permission.
+// REASON      : Read-only operators must not receive mutation affordances in the inventory header.
+// RISK        : Client permission state may be stale; the backend remains the authoritative authorization boundary.
+// MITIGATION  : Fail closed when permission data is absent and retain read-only refresh/export controls.
+// TESTING     : NAS mutation-control visibility regression tests.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-PROBE-RBAC-2026-09-03
+// ============================================================
+
 "use client";
 
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
 import { 
  Add as Plus, 
  Renew as Refresh, 
  DocumentExport as Export,
  DocumentImport as Import,
  Network_2 as IconServer
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 
 interface NasControlHeaderProps {
@@ -101,16 +134,18 @@ export function NasControlHeader({
  refreshCadence = '30',
  onRefreshCadenceChange
 }: NasControlHeaderProps) {
+  const { hasPermission } = useAuth();
+  const canWrite = hasPermission('radius:write');
 
   return (
-    <header className="relative z-10 flex h-14 items-center justify-between border-b border-zinc-800/80 bg-[#0d0e12] px-3 md:px-4">
+      <header data-ui-contract="page-header" className="relative z-10 flex min-h-[72px] flex-wrap items-center justify-between gap-3 border border-border bg-surface-1 px-4 py-3 md:px-5">
       {/* Left: Identity & Status */}
       <div className="flex items-center gap-3 min-w-0">
-        <div className="h-9 w-9 bg-zinc-900 border border-zinc-800/80 flex items-center justify-center rounded shrink-0">
-          <IconServer size={16} className="text-zinc-400" />
+         <div className="h-9 w-9 bg-surface-1 border border-border flex items-center justify-center rounded-none shrink-0">
+           <IconServer size={16} className="text-muted-foreground" />
         </div>
         <div className="flex flex-col justify-center min-w-0">
-          <h1 className="text-[14px] font-bold text-zinc-100 tracking-tight leading-none truncate">
+           <h1 className="truncate text-[18px] font-semibold leading-tight tracking-tight text-foreground">
             NAS Inventory
           </h1>
           <div className="hidden sm:flex items-center gap-2 mt-0.5">
@@ -134,17 +169,18 @@ export function NasControlHeader({
       </div>
 
       {/* Right: Utility Actions */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        <button 
-          type="button"
+      <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto">
+        <Button
+          variant="outline"
+          size="sm"
           onClick={onRefresh}
-          className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded border border-zinc-800/80 bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-400 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 sm:w-auto"
+          className="h-9 w-9 px-0 text-[11px] sm:w-auto sm:px-4"
           title="Refresh NAS registry"
           aria-label="Refresh NAS registry"
         >
           <Refresh size={15} className={cn(isRefreshing && "animate-spin [animation-direction:reverse]")} />
           <span className="hidden md:inline">Refresh</span>
-        </button>
+        </Button>
 
         <div className="hidden sm:block">
           <Select
@@ -152,12 +188,12 @@ export function NasControlHeader({
             onValueChange={(val) => onRefreshCadenceChange?.(val as '30' | '45' | '60')}
           >
             <SelectTrigger 
-              className="h-9 w-auto min-w-[60px] border border-zinc-800/80 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 text-[11px] font-medium px-2 rounded transition-colors cursor-pointer justify-between gap-1.5"
+              className="h-9 w-auto min-w-[60px] border-border bg-surface-1 text-muted-foreground hover:border-border-strong hover:bg-surface-highlight hover:text-foreground text-[11px] font-medium px-2 rounded-none transition-colors cursor-pointer justify-between gap-1.5"
               title="UI refresh cadence"
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-zinc-950 border border-zinc-800 rounded min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-2xl">
+            <SelectContent className="bg-surface-1 border-border rounded-none min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-panel-soft">
               <SelectItem value="30" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">30s</SelectItem>
               <SelectItem value="45" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">45s</SelectItem>
               <SelectItem value="60" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">60s</SelectItem>
@@ -165,36 +201,44 @@ export function NasControlHeader({
           </Select>
         </div>
 
-        <button 
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={onExport}
-          className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded border border-zinc-800/80 bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-400 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+          className="hidden h-9 text-[11px] sm:inline-flex"
           title="Export registry"
           aria-label="Export registry"
         >
           <Export size={15} />
           <span className="hidden md:inline">Export</span>
-        </button>
+        </Button>
 
-        <button 
-          type="button"
-          onClick={onBatchImport}
-          className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded border border-zinc-800/80 bg-zinc-900 px-2.5 text-[11px] font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
-          title="Batch import NAS"
-          aria-label="Batch import NAS"
-        >
-          <Import size={15} />
-          <span className="hidden md:inline">Import</span>
-        </button>
+        {canWrite && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onBatchImport}
+            className="hidden h-9 text-[11px] sm:inline-flex"
+            title="Batch import NAS"
+            aria-label="Batch import NAS"
+          >
+            <Import size={15} />
+            <span className="hidden md:inline">Import</span>
+          </Button>
+        )}
 
-        <button 
-          type="button"
-          onClick={onAddNas}
-          className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded bg-sky-500 hover:bg-sky-400 active:bg-sky-600 px-3 text-[11px] font-semibold text-zinc-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 shadow-sm"
-        >
-          <Plus size={15} />
-          <span>Add NAS</span>
-        </button>
+        {canWrite && (
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            onClick={onAddNas}
+            className="h-9 whitespace-nowrap border border-zinc-300 bg-zinc-200 text-[11px] text-zinc-950 hover:bg-zinc-100"
+          >
+            <Plus size={15} />
+            <span>Add NAS</span>
+          </Button>
+        )}
       </div>
     </header>
   );

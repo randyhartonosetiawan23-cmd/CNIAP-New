@@ -10,6 +10,35 @@ import { ToastProvider } from '@/context/ToastContext';
 import type { NasRow } from '@/components/features/radius/nas-inventory.types';
 import { NasTable } from './NasTable';
 
+
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Assert the NAS footer in the semantic table footer section.
+// REASON      : DataTable now renders custom footer cells in <tfoot> instead of nesting them in body rows.
+// RISK        : Test selector changes only; NAS footer span coverage remains unchanged.
+// MITIGATION  : Keep the visible-column colspan assertion against the rendered footer cell.
+// TESTING     : Focused NAS, DataTable, and frontend unit tests.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-UI-A11Y-2026-09-19
+// ============================================================
+// [DATE: 2026-09-03] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Provide an explicit read-only auth context for existing NAS table tests.
+// REASON      : NasTable now correctly consumes the auth context for client-side action gating.
+// RISK        : Tests without an auth context fail before exercising their existing table assertions.
+// MITIGATION  : Keep the fixture read-only and leave backend authorization unchanged.
+// TESTING     : Full frontend Vitest suite in the Node 24 compatibility container.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-PROBE-RBAC-2026-09-03
+// ============================================================
+
+vi.mock('@/context/AuthContext', () => ({
+ useAuth: () => ({
+  hasPermission: () => false,
+ }),
+}));
+
 const nas = {
  id: 1,
  nasname: '10.200.0.1',
@@ -21,6 +50,58 @@ const nas = {
 } as unknown as NasRow;
 
 describe('NasTable footer', () => {
+ // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Cover compact NAS selection-box geometry without shrinking its interaction target.
+ // REASON  : Oversized row selectors dominated the leading table column and reduced scan density.
+ // IMPACT  : NAS inventory selection presentation only.
+ // REF     : NAS-UI-POLISH-2026-09-20
+  it('uses a 14px selection box inside an accessible interaction target', () => {
+  const { container } = render(
+   <ToastProvider>
+    <NasTable
+     data={[nas]}
+     sites={[]}
+     onEdit={vi.fn()}
+     onDelete={vi.fn()}
+     onAnalytics={vi.fn()}
+     loading={false}
+     selectedNas={[]}
+     onSelectionChange={vi.fn()}
+    />
+   </ToastProvider>,
+  );
+
+  const rowCheckbox = container.querySelector<HTMLInputElement>('input[aria-label="Select row 1"]');
+  expect(rowCheckbox).not.toBeNull();
+  expect(rowCheckbox?.closest('label')).toHaveClass('min-h-6', 'min-w-6');
+   expect(rowCheckbox?.nextElementSibling).toHaveClass('h-3.5', 'w-3.5', 'border');
+  });
+
+  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Cover the readable inventory-view segmented control.
+  // REASON  : The previous undersized control strip made the deployed polish visually indistinguishable.
+  // IMPACT  : NAS inventory layout-control regression coverage.
+  // REF     : NAS-UI-POLISH-VISIBLE-2026-09-20
+  it('renders the inventory view as a readable segmented control', () => {
+   const { container } = render(
+    <ToastProvider>
+     <NasTable
+      data={[nas]}
+      sites={[]}
+      onEdit={vi.fn()}
+      onDelete={vi.fn()}
+      onAnalytics={vi.fn()}
+      loading={false}
+      selectedNas={[]}
+      onSelectionChange={vi.fn()}
+     />
+    </ToastProvider>,
+   );
+
+   expect(container.querySelector('[aria-label="Inventory view"]')).not.toBeNull();
+   expect(container.querySelector('button[aria-pressed="true"]')).toHaveClass('h-8', 'bg-zinc-200', 'text-zinc-950');
+  });
+
  it('spans every visible table column', () => {
   const { container } = render(
    <ToastProvider>
@@ -37,7 +118,7 @@ describe('NasTable footer', () => {
    </ToastProvider>,
   );
 
-  const footerCell = container.querySelector('tbody tr:last-child td');
+   const footerCell = container.querySelector('tfoot tr td');
   const visibleHeaderCount = container.querySelectorAll('thead th').length;
   expect(footerCell).not.toBeNull();
   expect(footerCell).toHaveAttribute('colspan', String(visibleHeaderCount));

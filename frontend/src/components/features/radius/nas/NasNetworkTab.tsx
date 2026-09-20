@@ -4,14 +4,28 @@
 // IMPACT  : NAS Detail Interfaces tab terminology, KPI cards, and interface data table.
 // REF     : NAS-NETWORK-ENG-TERMINOLOGY-2026-07-30
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Gate SNMP interface discovery by radius:write.
+// REASON      : Discovery creates persisted interface monitors and must not be offered to read-only operators.
+// RISK        : Client state can be stale; backend authorization remains the enforcement boundary.
+// MITIGATION  : Preserve read-only interface telemetry and verify denied control visibility in component tests.
+// TESTING     : NAS Detail mutation-control regression tests.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-PROBE-RBAC-2026-09-03
+// ============================================================
+
 "use client";
 
 import React from 'react';
-import { Network_2, Download, Activity } from '@carbon/icons-react';
+import { Network_2, Download, Activity } from '@/lib/icons/carbon';
 import { cn } from '@/lib/utils';
 import { formatTime } from '@/lib/formatters';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import { useAuth } from '@/context/AuthContext';
 import type { NasPortSampleState } from '@/types';
 
 type NasInterfaceRow = {
@@ -108,6 +122,9 @@ export function NasNetworkTab({
   ledgerIsError = false,
   onRetryLedger,
 }: NasNetworkTabProps) {
+  const { hasPermission } = useAuth();
+  const canWrite = hasPermission('radius:write');
+
   return (
     <div className="space-y-6 pb-6">
       {/* Top Section: Active Interfaces Header & KPI Summary Strip */}
@@ -118,7 +135,7 @@ export function NasNetworkTab({
             <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Network Interface Telemetry</h4>
             <span className="text-[9px] font-mono text-zinc-400">({sortedInterfaces.length} monitored interfaces)</span>
           </div>
-          <button
+          {canWrite && <button
             type="button"
             onClick={handleDiscoverInterfaces}
             disabled={isDiscoveringInterfaces}
@@ -126,6 +143,7 @@ export function NasNetworkTab({
           >
             {isDiscoveringInterfaces ? 'Discovering via SNMP...' : 'Discover Interfaces (SNMP)'}
           </button>
+          }
         </div>
 
         {interfaceDiscoveryMessage && (
@@ -136,12 +154,12 @@ export function NasNetworkTab({
 
         {/* 5 KPI Metric Cards Strip */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <div className="rounded-md border border-zinc-800/80 bg-[#0e1017] px-3.5 py-2.5 shadow-md">
+          <div className="border border-border bg-surface-1 px-3.5 py-2.5">
             <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">Monitored Interfaces</span>
             <span className="text-base font-bold tabular-nums font-mono text-zinc-100 mt-0.5 block">{interfaceSummary.totalPorts}</span>
           </div>
 
-          <div className="rounded-md border border-zinc-800/80 bg-[#0e1017] px-3.5 py-2.5 shadow-md">
+          <div className="border border-border bg-surface-1 px-3.5 py-2.5">
             <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">Active Polled Ports</span>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="text-base font-bold tabular-nums font-mono text-emerald-400">{interfaceSummary.freshPorts}/{interfaceSummary.totalPorts}</span>
@@ -153,7 +171,7 @@ export function NasNetworkTab({
             </div>
           </div>
 
-          <div className="rounded-md border border-zinc-800/80 bg-[#0e1017] px-3.5 py-2.5 shadow-md">
+          <div className="border border-border bg-surface-1 px-3.5 py-2.5">
             <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">
               {interfaceSummary.throughputScope === 'wan' ? 'WAN Throughput (I/O)' : 'Aggregate Bandwidth (I/O)'}
             </span>
@@ -165,14 +183,14 @@ export function NasNetworkTab({
             </span>
           </div>
 
-          <div className="rounded-md border border-zinc-800/80 bg-[#0e1017] px-3.5 py-2.5 shadow-md">
+          <div className="border border-border bg-surface-1 px-3.5 py-2.5">
             <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">Interface Errors &amp; Discards</span>
             <span className={cn("text-base font-bold tabular-nums font-mono mt-0.5 block", interfaceSummary.totalFaults > 0 ? 'text-amber-400' : 'text-zinc-100')}>
               {interfaceSummary.totalFaults}
             </span>
           </div>
 
-          <div className="rounded-md border border-zinc-800/80 bg-[#0e1017] px-3.5 py-2.5 shadow-md">
+          <div className="border border-border bg-surface-1 px-3.5 py-2.5">
             <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">Poller Sync Time</span>
             <span className="text-[11.5px] font-bold tabular-nums font-mono text-zinc-200 mt-1 block">
               {interfaceSummary.latestObservedAt ? formatTime(interfaceSummary.latestObservedAt) : 'No data'}
@@ -181,7 +199,7 @@ export function NasNetworkTab({
         </div>
 
         {/* Active Interfaces Table */}
-        <div className="bg-[#0e1017] border border-zinc-800/80 overflow-hidden rounded-md shadow-lg">
+        <div className="overflow-hidden border border-border bg-surface-1">
           <DataTable
             data={sortedInterfaces}
             columns={interfaceColumns}
@@ -271,7 +289,7 @@ export function NasNetworkTab({
         {ledgerData.length > 0 && (
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {ledgerData.map(row => (
-            <div key={row.month} className="rounded-md border border-zinc-800/80 bg-[#0e1017] p-3 shadow-md space-y-2">
+            <div key={row.month} className="space-y-2 border border-border bg-surface-1 p-3">
               <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5">
                 <span className="text-[11px] font-bold text-zinc-100 font-mono">{row.month}</span>
                 <span className="text-[9px] font-bold font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
@@ -296,3 +314,8 @@ export function NasNetworkTab({
     </div>
   );
 }
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize interface KPI, ledger, and empty-state surfaces to the NAS detail baseline.
+// REASON  : Local hardcoded cards and shadows made the Interfaces tab visually heavier than adjacent tabs.
+// IMPACT  : NAS detail Interfaces tab presentation only.
+// REF     : NAS-UI-POLISH-2026-09-20

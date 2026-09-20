@@ -1,3 +1,21 @@
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Compact NAS selectors and improve table-control responsiveness and focus visibility.
+// REASON  : Selection boxes dominated the identity column and dense controls did not wrap cleanly.
+// IMPACT  : NAS inventory table presentation and accessibility only.
+// REF     : NAS-UI-POLISH-2026-09-20
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize NAS table layout controls and row action focus states.
+// REASON  : View mode and analytics controls used blue as generic actions instead of the shared neutral control treatment.
+// IMPACT  : Table presentation and keyboard focus only; sorting, selection, probing, and row handlers remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-08-18] Antigravity
 // CHANGE : Added QuickCopy helper for one-click IP/MAC copying and tightened cell affordances.
 // REASON : Enable fast terminal/SSH/WinBox copy-paste workflows directly from the NAS table rows.
@@ -58,6 +76,19 @@
 // IMPACT : NasTable rendering, row actions, and empty-state focus behavior.
 // REF : NAS-TABLE-ENTERPRISE-PASS-2026-05-25
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-03] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Gate NAS row actions and empty-state creation by authenticated permissions.
+// REASON      : Read-only operators must not receive active RADIUS probes or NAS mutation controls.
+// RISK        : Client permission state may be stale; the FastAPI authorization boundary remains authoritative.
+// MITIGATION  : Fail closed when permissions are absent and keep analytics available as a read-only action.
+// TESTING     : NAS read-only and privileged action-visibility regression tests.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-PROBE-RBAC-2026-09-03
+// ============================================================
+
 "use client";
 
 import React, { useMemo, useEffect, useRef, useState } from 'react';
@@ -76,9 +107,10 @@ import {
   Checkmark,
   Tree,
   List,
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { cn, formatMacAddress } from '@/lib/utils';
 import { apiPost } from '@/lib/api-client';
+import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import type { NasSlaPeriodSummary, NasSlaResponse } from '@/types';
 import type { NasRow } from '../nas-inventory.types';
@@ -111,7 +143,7 @@ function QuickCopy({ text, label }: { text: string; label?: string }) {
       onClick={handleCopy}
       title={copied ? 'Copied to clipboard!' : `Copy ${label || text}`}
       aria-label={copied ? 'Copied to clipboard' : `Copy ${label || text}`}
-      className="inline-flex items-center justify-center p-1 rounded text-zinc-500 hover:text-sky-300 hover:bg-zinc-800/60 transition-colors focus:outline-none shrink-0"
+       className="inline-flex items-center justify-center p-1 rounded-none text-muted-foreground hover:text-foreground hover:bg-surface-highlight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background shrink-0"
     >
       {copied ? (
         <Checkmark size={11} className="text-emerald-400 shrink-0" />
@@ -231,6 +263,9 @@ export function NasTable({
 
 
   const { showSuccess, showError } = useToast();
+  const { hasPermission } = useAuth();
+  const canWrite = hasPermission('radius:write');
+  const canProbe = hasPermission('radius:coa');
   const [probingNasId, setProbingNasId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'hierarchy' | 'flat'>('hierarchy');
   const [collapsedParentIds, setCollapsedParentIds] = useState<Set<number>>(new Set());
@@ -372,7 +407,7 @@ export function NasTable({
                   }}
                   title={isCollapsed ? `Expand ${childCount} sub-devices` : `Collapse ${childCount} sub-devices`}
                   aria-label={isCollapsed ? `Expand ${childCount} sub-devices` : `Collapse ${childCount} sub-devices`}
-                  className="p-1 -ml-1 text-zinc-400 hover:text-sky-300 hover:bg-zinc-800/60 rounded transition-colors"
+                   className="p-1 -ml-1 text-muted-foreground hover:text-foreground hover:bg-surface-highlight rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {isCollapsed ? <ChevronRight size={13} className="text-sky-400" /> : <ChevronDown size={13} className="text-zinc-400" />}
                 </button>
@@ -382,9 +417,9 @@ export function NasTable({
                 type="button"
                 onClick={() => onAnalytics(n)}
                 title={`Open analytics for ${n.shortname || n.nasname}`}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none transition-colors hover:bg-white/[0.02] focus-visible:ring-2 focus-visible:ring-sky-500/40 rounded py-0.5"
+                 className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none transition-colors hover:bg-surface-highlight focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-none py-0.5"
               >
-                <span className="font-semibold text-zinc-200 truncate group-hover/id:text-sky-400 transition-colors text-[13px]">
+                 <span className="font-semibold text-foreground truncate group-hover/id:text-foreground transition-colors text-[13px]">
                   {n.shortname || n.nasname}
                 </span>
 
@@ -739,7 +774,7 @@ export function NasTable({
  </span>
  <div className="h-1 w-12 bg-zinc-800 rounded-full overflow-hidden">
  <div
- className={cn("h-full transition-all duration-500", !n.is_enabled ? "bg-zinc-800" : isHigh ? "bg-amber-500/60" : "bg-blue-500/60")}
+ className={cn("h-full transition-colors duration-500", !n.is_enabled ? "bg-zinc-800" : isHigh ? "bg-amber-500/60" : "bg-blue-500/60")}
                />
             </div>
           </div>
@@ -883,20 +918,25 @@ export function NasTable({
   ], [siteNameById, onAnalytics, rowTrafficById, nasSlaMap, collapsedParentIds]);
 
   return (
-    <div className="relative bg-zinc-950 space-y-2">
-      {/* Table Hierarchy & Layout Control Strip */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-[#090b10] border border-zinc-800/80 rounded-md">
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">View Layout:</span>
-          <div className="flex items-center bg-[#12151e] border border-zinc-800 rounded p-0.5">
-            <button
+    <div className="relative bg-surface-0 space-y-2">
+      {/* [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+          CHANGE  : Promote inventory view controls to a readable segmented toolbar and compact record summary.
+          REASON  : The previous 20px-tall controls were visually lost inside the wide registry canvas.
+          IMPACT  : NAS inventory layout controls and summary presentation only.
+          REF     : NAS-UI-POLISH-VISIBLE-2026-09-20 */}
+       <div className="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface-1 px-4 py-2.5">
+         <div className="flex min-w-0 flex-wrap items-center gap-3">
+           <span className="text-xs font-semibold text-foreground-secondary">Inventory view</span>
+            <div aria-label="Inventory view" className="flex items-center border border-border bg-surface-0 p-0.5">
+             <button
               type="button"
               onClick={() => setViewMode('hierarchy')}
+              aria-pressed={viewMode === 'hierarchy'}
               className={cn(
-                "flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold transition-all",
+                "flex h-8 items-center gap-1.5 px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 viewMode === 'hierarchy'
-                  ? "bg-sky-500 text-zinc-950 shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
+                   ? "bg-zinc-200 text-zinc-950"
+                   : "text-muted-foreground hover:bg-surface-highlight hover:text-foreground"
               )}
             >
               <Tree size={12} />
@@ -905,11 +945,12 @@ export function NasTable({
             <button
               type="button"
               onClick={() => setViewMode('flat')}
+              aria-pressed={viewMode === 'flat'}
               className={cn(
-                "flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold transition-all",
+                "flex h-8 items-center gap-1.5 px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 viewMode === 'flat'
-                  ? "bg-sky-500 text-zinc-950 shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
+                   ? "bg-zinc-200 text-zinc-950"
+                   : "text-muted-foreground hover:bg-surface-highlight hover:text-foreground"
               )}
             >
               <List size={12} />
@@ -918,11 +959,11 @@ export function NasTable({
           </div>
 
           {viewMode === 'hierarchy' && (
-            <div className="flex items-center gap-1 pl-2 border-l border-zinc-800/80">
+            <div className="flex items-center gap-1 border-l border-border pl-3">
               <button
                 type="button"
                 onClick={expandAll}
-                className="px-2 py-0.5 text-[9.5px] font-medium text-zinc-400 hover:text-sky-300 hover:bg-zinc-800/60 rounded transition-colors"
+                 className="min-h-8 px-2 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 Expand All
               </button>
@@ -930,7 +971,7 @@ export function NasTable({
               <button
                 type="button"
                 onClick={collapseAll}
-                className="px-2 py-0.5 text-[9.5px] font-medium text-zinc-400 hover:text-sky-300 hover:bg-zinc-800/60 rounded transition-colors"
+                 className="min-h-8 px-2 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 Collapse All
               </button>
@@ -939,8 +980,8 @@ export function NasTable({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-[10px] font-mono text-zinc-500">
-            Showing <strong className="text-zinc-300">{processedData.length}</strong> of {data.length} records
+          <span className="border border-border bg-surface-0 px-2.5 py-1.5 text-[10px] font-mono text-muted-foreground">
+            <strong className="text-foreground-secondary">{processedData.length}</strong> visible · {data.length} total
           </span>
         </div>
       </div>
@@ -950,56 +991,64 @@ export function NasTable({
         columns={columns}
         loading={loading}
         actions={(n: NasRow) => (
-          <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
-            <button
-              type="button"
-              onClick={() => handleProbeRadius(n)}
-              disabled={probingNasId === n.id}
-              title="Active Bidirectional RADIUS Probe (UDP 3799 Loopback)"
-              aria-label={`Probe RADIUS on ${n.shortname || n.nasname}`}
-              className={cn(
-                "p-1.5 text-zinc-500 hover:text-amber-400 hover:bg-zinc-800 transition-all rounded",
-                probingNasId === n.id && "animate-spin text-amber-500"
-              )}
-            >
-              <Activity size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={() => onEdit(n)}
+          <div className="flex items-center justify-center gap-1 opacity-70 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+            {canProbe && (
+              <button
+                type="button"
+                onClick={() => handleProbeRadius(n)}
+                disabled={probingNasId === n.id}
+                title="Active Bidirectional RADIUS Probe (UDP 3799 Loopback)"
+                aria-label={`Probe RADIUS on ${n.shortname || n.nasname}`}
+                className={cn(
+                   "p-1.5 text-muted-foreground hover:text-amber-400 hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                  probingNasId === n.id && "animate-spin text-amber-500"
+                )}
+              >
+                <Activity size={14} />
+              </button>
+            )}
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => onEdit(n)}
               title={`Edit ${n.shortname || n.nasname}`}
               aria-label={`Edit ${n.shortname || n.nasname}`}
-              className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all rounded"
+               className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <Edit size={14} />
             </button>
+            )}
             <button
               type="button"
               onClick={() => onAnalytics(n)}
               title={`Open analytics for ${n.shortname || n.nasname}`}
               aria-label={`Open analytics for ${n.shortname || n.nasname}`}
-              className="p-1.5 text-zinc-500 hover:text-sky-400 hover:bg-zinc-800 transition-all rounded"
+               className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <ExternalLink size={14} />
             </button>
-            <button
-              type="button"
-              onClick={() => onDelete(n)}
-              title={`Delete ${n.shortname || n.nasname}`}
-              aria-label={`Delete ${n.shortname || n.nasname}`}
-              className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all rounded"
-            >
-              <Trash size={14} />
-            </button>
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => onDelete(n)}
+                title={`Delete ${n.shortname || n.nasname}`}
+                aria-label={`Delete ${n.shortname || n.nasname}`}
+                 className="p-1.5 text-muted-foreground hover:text-rose-400 hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <Trash size={14} />
+              </button>
+            )}
           </div>
         )}
         enableRowSelection
+        selectionSize="sm"
+        selectionBoxClassName="h-3.5 w-3.5 border"
         _selectedRows={selectedNas}
         onSelectionChange={onSelectionChange}
         density="compact"
         hidePagination={hidePagination}
         borderless
-        rowClassName={cn("group transition-all duration-200", data.length === 0 && hasActiveFilters ? "opacity-40" : "")}
+        rowClassName={cn("group transition-colors duration-200", data.length === 0 && hasActiveFilters ? "opacity-40" : "")}
         // [2026-08-21] Server-paginated mode renders every received row:
         // an internal 10-row window over keyset pages hid records and
         // produced misleading page controls. Legacy client-side mode keeps
@@ -1007,24 +1056,29 @@ export function NasTable({
         pageSize={hidePagination ? Math.max(processedData.length, 1) : 10}
         minRows={10}
         emptyAction={data.length === 0 ? (
-          hasActiveFilters ? (
-            <button
+           hasActiveFilters ? (
+             // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+             // CHANGE  : Use the semantic primary-action token for filter recovery.
+             // REASON  : Empty-state recovery is the sole primary action and must satisfy the global action contract.
+             // IMPACT  : NAS empty filtered-state CTA presentation only.
+             // REF     : NAS-UI-POLISH-VISIBLE-2026-09-20
+             <button
               ref={clearBtnRef}
               type="button"
               onClick={onClearFilters}
-              className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all"
+               className="mt-2 h-9 bg-action-primary px-6 text-[11px] font-bold text-action-primary-foreground transition-colors hover:bg-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Clear filters
             </button>
-          ) : (
+          ) : canWrite ? (
             <button
               type="button"
               onClick={() => onAddNas?.()}
-              className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all"
+              className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-colors"
             >
               Add NAS
             </button>
-          )
+          ) : null
         ) : null}
       emptyIcon={hasActiveFilters ? <Filter size={28} className="text-zinc-700" /> : <BareMetalServer size={28} className="text-zinc-700" />}
       emptyTitle={hasActiveFilters ? "No matching NAS devices found" : "No NAS devices registered"}
@@ -1033,7 +1087,7 @@ export function NasTable({
         <td colSpan={table.getVisibleFlatColumns().length} className="px-4 py-3 bg-zinc-950 border-t border-zinc-800/50">
           {/* [2026-08-22] Derive span from composed selection/data/action columns. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22 */}
                 {data.length > 0 && (
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
                       <span className="text-zinc-100 font-bold">{data.length}</span> devices synchronized
                       {!hidePagination && table.getPageCount() > 1 && (
@@ -1043,7 +1097,7 @@ export function NasTable({
                       )}
                     </div>
 
- <div className="flex items-center gap-6">
+ <div className="flex flex-wrap items-center gap-3 sm:gap-6">
  {!hidePagination && (
  <div className="flex items-center gap-2">
  <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Rows per page</span>
@@ -1053,8 +1107,9 @@ export function NasTable({
  type="button"
  key={size}
  onClick={() => table.setPageSize(size)}
+ aria-pressed={table.getState().pagination.pageSize === size}
  className={cn(
- "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums",
+ "px-2.5 py-0.5 text-[10px] font-bold transition-colors border-r last:border-0 border-zinc-800 tabular-nums",
  table.getState().pagination.pageSize === size
  ? "bg-zinc-800 text-zinc-100"
  : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
@@ -1074,7 +1129,7 @@ export function NasTable({
  onClick={() => table.previousPage()}
  disabled={!table.getCanPreviousPage()}
  aria-label="Previous page"
- className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+ className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-colors border border-zinc-800 rounded"
  >
  <ChevronLeft size={14} />
  </button>
@@ -1083,7 +1138,7 @@ export function NasTable({
  onClick={() => table.nextPage()}
  disabled={!table.getCanNextPage()}
  aria-label="Next page"
- className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded"
+ className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-colors border border-zinc-800 rounded"
  >
  <ChevronRight size={14} />
  </button>

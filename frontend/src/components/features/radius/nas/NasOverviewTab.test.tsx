@@ -1,9 +1,9 @@
 // [DATE: 2026-08-27] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Add regression coverage for the displayed NAS telemetry channel count.
+// CHANGE  : Cover the displayed NAS telemetry channel count with the read-only AuthContext contract.
 // REASON  : The overview rendered five channel badges but reported the denominator
-//           as four, making a complete capability set appear incomplete.
+//           as four, making a complete capability set appear incomplete; the overview now gates mutations by permission.
 // IMPACT  : NAS detail Overview operator-facing telemetry summary.
-// REF     : NAS-OVERVIEW-CHANNEL-COUNT-2026-08-27
+// REF     : NAS-OVERVIEW-CHANNEL-COUNT-2026-08-27, NAS-DETAIL-RBAC-2026-09-04
 
 import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
@@ -38,6 +38,9 @@ vi.mock('@/components/ui/Button', () => ({
 }));
 vi.mock('@/context/ToastContext', () => ({
   useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
+}));
+vi.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({ hasPermission: () => false }),
 }));
 vi.mock('@/lib/api-client', () => ({ apiFetch: vi.fn() }));
 vi.mock('./nas-inventory.utils', () => ({

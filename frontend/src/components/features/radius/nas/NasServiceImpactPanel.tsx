@@ -10,7 +10,7 @@ import React from 'react';
 import { useNasServiceImpact } from '@/hooks/useNasOutageData';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './nas-inventory.utils';
-import { Catalog } from '@carbon/icons-react';
+import { Catalog } from '@/lib/icons/carbon';
 
 function formatTimestamp(ts: string | null | undefined): string {
   if (!ts) return '—';
@@ -31,7 +31,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
   if (isLoading) {
     return (
-      <div className="p-6 bg-[#0b0c10] border border-zinc-800/80 rounded text-center text-xs font-mono text-zinc-400">
+      <div className="border border-border bg-surface-1 p-6 text-center text-xs text-muted-foreground">
         Loading service dependency impacts...
       </div>
     );
@@ -49,7 +49,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
   if (impacts.length === 0) {
     return (
-      <div className="p-5 bg-[#0b0c10] border border-zinc-800/80 rounded text-center space-y-1 select-none">
+      <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
         <Catalog size={18} className="text-zinc-500 mx-auto" />
         <p className="text-[11px] font-mono font-semibold text-zinc-300">No Service Dependencies Impacted</p>
         <p className="text-[10px] font-mono text-zinc-500">
@@ -77,7 +77,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
           return (
             <div
               key={impact.id}
-              className="bg-[#0b0c10] border border-zinc-800/80 rounded p-2.5 space-y-1.5 text-[11px] hover:border-zinc-700 transition-colors"
+              className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px] transition-colors hover:border-border-strong"
             >
               <div className="flex items-center justify-between border-b border-zinc-800/60 pb-1 font-mono">
                 <span className="font-semibold text-zinc-200 text-[11.5px]">
@@ -115,3 +115,8 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
     </div>
   );
 }
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize service-impact states and cards to the shared detail surface scale.
+// REASON  : Hardcoded dark cards and monospace empty text reduced consistency and prose readability.
+// IMPACT  : NAS detail downstream-impact presentation only.
+// REF     : NAS-UI-POLISH-2026-09-20

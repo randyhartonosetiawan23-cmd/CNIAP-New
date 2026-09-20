@@ -20,7 +20,7 @@ import {
  ArrowUpRight,
  Warning as AlertCircle,
  Time
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 
 interface TrendWidgetProps {
  title: string;

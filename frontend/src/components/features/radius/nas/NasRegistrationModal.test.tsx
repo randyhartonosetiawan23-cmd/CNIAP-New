@@ -45,6 +45,26 @@ function modal(initialData: NasCreate) {
 }
 
 describe('NasRegistrationModal form lifecycle', () => {
+ // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+ // CHANGE  : Cover semantic tab state and keyboard navigation in the NAS editor.
+ // REASON  : Visual-only tab buttons did not expose selection or support arrow-key navigation.
+ // IMPACT  : NAS create/edit modal accessibility contract.
+ // REF     : NAS-UI-POLISH-2026-09-20
+ it('exposes tabs and moves selection with the arrow keys', () => {
+  render(modal(makeInitialData()));
+
+  const servicesTab = screen.getByRole('tab', { name: 'Services & Telemetry' });
+  const deploymentTab = screen.getByRole('tab', { name: 'Deployment Info' });
+  expect(servicesTab).toHaveAttribute('aria-selected', 'true');
+  expect(deploymentTab).toHaveAttribute('aria-selected', 'false');
+
+  servicesTab.focus();
+  fireEvent.keyDown(servicesTab, { key: 'ArrowRight' });
+
+  expect(deploymentTab).toHaveFocus();
+  expect(deploymentTab).toHaveAttribute('aria-selected', 'true');
+ });
+
  it('preserves operator input when an equivalent create form rerenders', () => {
   const { rerender } = render(modal(makeInitialData()));
   const address = screen.getByPlaceholderText(/10\.10\.10\.254/);

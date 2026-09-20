@@ -1,3 +1,15 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize NAS overview mutation controls and copy affordances to the neutral enterprise action scale.
+// REASON  : Service settings, quick-save, and utility controls used blue as a generic action treatment.
+// IMPACT  : Overview presentation and keyboard focus only; RBAC, telemetry, and mutation handlers remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-08-18] Antigravity
 // CHANGE : Enhanced TechnicalRow with one-click copy affordance for MAC and IP address.
 // REASON : Allow operators to immediately copy networking identifiers during deep-dive investigation.
@@ -10,12 +22,25 @@
 // IMPACT  : NAS Detail Overview tab tooltips visibility and hover responsiveness.
 // REF     : NAS-DETAIL-TOOLTIP-PORTAL-FIX-2026-07-30
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Gate NAS configuration and identity mutation controls by radius:write.
+// REASON      : Read-only users must not receive controls that can modify NAS polling, topology, or addressing.
+// RISK        : UI gating alone cannot authorize requests; the backend RADIUS_WRITE guard remains authoritative.
+// MITIGATION  : Keep telemetry read-only content visible and assert the denied state in component tests.
+// TESTING     : NAS Detail mutation-control regression tests.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-PROBE-RBAC-2026-09-03
+// ============================================================
+
 "use client";
 
 import React from "react";
 import { cn, formatMacAddress } from "@/lib/utils";
 import { format } from "date-fns";
-import { RecentlyViewed, ArrowDownLeft, ArrowUpRight, BareMetalServer, Activity, Network_2, Edit, Checkmark, Close, Copy } from "@carbon/icons-react";
+import { RecentlyViewed, ArrowDownLeft, ArrowUpRight, BareMetalServer, Activity, Network_2, Edit, Checkmark, Close, Copy } from "@/lib/icons/carbon";
 import {
   Tooltip,
   TooltipContent,
@@ -32,6 +57,7 @@ import {
 import { formatTime } from "@/lib/formatters";
 import { apiFetch } from "@/lib/api-client";
 import { useToast } from "@/context/ToastContext";
+import { useAuth } from "@/context/AuthContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import type { NasRow } from "../nas-inventory.types";
@@ -82,7 +108,7 @@ function TechnicalRow({
             <TooltipTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center justify-center w-3.5 h-3.5 text-[8.5px] font-bold font-mono text-zinc-400 bg-zinc-800/80 border border-zinc-700/60 rounded-full hover:text-sky-400 hover:border-sky-500/50 hover:bg-sky-500/10 cursor-help transition-all select-none shrink-0"
+                 className="inline-flex items-center justify-center w-3.5 h-3.5 text-[8.5px] font-bold font-mono text-muted-foreground bg-surface-highlight border border-border-strong rounded-full hover:text-foreground hover:border-border-strong hover:bg-surface-2 cursor-help transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 aria-label={`Tooltip info for ${label}`}
               >
                 ?
@@ -114,7 +140,7 @@ function TechnicalRow({
             onClick={handleCopy}
             title={copied ? 'Copied!' : `Copy ${label}`}
             aria-label={copied ? 'Copied to clipboard' : `Copy ${label}`}
-            className="inline-flex items-center justify-center p-0.5 rounded text-zinc-500 hover:text-sky-300 hover:bg-zinc-800 transition-colors focus:outline-none shrink-0 opacity-0 group-hover/tech-row:opacity-100"
+             className="inline-flex items-center justify-center p-0.5 rounded-none text-muted-foreground hover:text-foreground hover:bg-surface-highlight transition-[color,background-color,border-color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background shrink-0 opacity-0 group-hover/tech-row:opacity-100"
           >
             {copied ? (
               <Checkmark size={11} className="text-emerald-400 shrink-0" />
@@ -152,7 +178,7 @@ function TelemetryChannelBadge({
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild>
         <div className={cn(
-          "flex items-center justify-between px-3 py-2 rounded border transition-all select-none group cursor-help",
+          "flex items-center justify-between px-3 py-2 rounded border transition-colors select-none group cursor-help",
           isDisabled
             ? "border-zinc-800/40 bg-[#090a0d] opacity-60"
             : "border-zinc-800/80 bg-[#0a0b0e] hover:border-zinc-700 hover:bg-[#12141d]"
@@ -238,6 +264,8 @@ export function NasOverviewTab({
 }: NasOverviewTabProps) {
   const telemetryChannels = liveNas.telemetry_channels;
   const { showSuccess, showError } = useToast();
+  const { hasPermission } = useAuth();
+  const canWrite = hasPermission('radius:write');
 
   const [prevNasId, setPrevNasId] = React.useState(liveNas.id);
   const [activeCapabilities, setActiveCapabilities] = React.useState<('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[]>(() =>
@@ -353,7 +381,7 @@ export function NasOverviewTab({
     <TooltipProvider delayDuration={0}>
       <div className="space-y-3.5 pb-4">
         {/* Top Banner: Telemetry Channels (Compact 5-Column Grid) */}
-        <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3 space-y-2 shadow-md">
+         <div className="space-y-2 border border-border bg-surface-1 p-3">
           <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
             <div className="flex items-center gap-2">
               <Activity size={13} className="text-sky-400" />
@@ -402,7 +430,8 @@ export function NasOverviewTab({
         </div>
 
         {/* Service Capabilities & Hierarchy Configuration Card */}
-        <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3.5 space-y-3 shadow-md">
+        {canWrite && (
+         <div className="space-y-3 border border-border bg-surface-1 p-3.5">
           <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
             <div className="flex items-center gap-2">
               <BareMetalServer size={13} className="text-sky-400" />
@@ -419,12 +448,12 @@ export function NasOverviewTab({
                 onClick={handleSaveCapabilities}
                 isLoading={isSavingCapabilities}
                 disabled={!hasCapabilitiesChanges || isSavingCapabilities}
-                className={cn(
-                  "h-7 px-3 text-[10px] font-semibold rounded shadow-sm transition-colors",
-                  hasCapabilitiesChanges
-                    ? "bg-sky-500 hover:bg-sky-400 text-zinc-950 shadow-sky-500/20"
-                    : "bg-zinc-800/80 text-zinc-500 cursor-not-allowed border border-zinc-700/50"
-                )}
+                 variant={hasCapabilitiesChanges ? "default" : "outline"}
+                 size="sm"
+                 className={cn(
+                   "h-7 px-3 text-[10px] font-semibold rounded-none shadow-none",
+                   !hasCapabilitiesChanges && "text-muted-foreground cursor-not-allowed"
+                 )}
               >
                 Apply Service Settings
               </Button>
@@ -433,11 +462,11 @@ export function NasOverviewTab({
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
             {/* Column 1: Device Role Selector */}
-            <div className="bg-[#090a0d] border border-zinc-800/70 rounded p-2.5 flex flex-col justify-between space-y-2">
+            <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-0 p-2.5">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Device Operational Role</span>
-                  <span className="text-[8.5px] font-mono font-bold px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase">
+                   <span className="text-[8.5px] font-mono font-bold px-1.5 py-0.2 rounded-none bg-surface-highlight text-foreground border border-border-strong uppercase">
                     {deviceRole === 'access_point' ? 'Edge AP' : deviceRole === 'switch' ? 'L2/L3 Switch' : 'Core Router'}
                   </span>
                 </div>
@@ -469,7 +498,7 @@ export function NasOverviewTab({
             </div>
 
             {/* Column 2: Parent Controller Selector */}
-            <div className="bg-[#090a0d] border border-zinc-800/70 rounded p-2.5 flex flex-col justify-between space-y-2">
+            <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-0 p-2.5">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Parent Gateway / Controller</span>
@@ -500,7 +529,7 @@ export function NasOverviewTab({
             </div>
 
             {/* Column 3: Capabilities Pill Buttons */}
-            <div className="bg-[#090a0d] border border-zinc-800/70 rounded p-2.5 flex flex-col justify-between space-y-2">
+            <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-0 p-2.5">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Active Telemetry Services</span>
@@ -522,16 +551,16 @@ export function NasOverviewTab({
                         onClick={() => toggleCap(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns')}
                         title={cap.desc}
                         className={cn(
-                          "h-8 flex items-center justify-between px-2.5 rounded border text-[10.5px] font-bold transition-all select-none",
+                           "h-8 flex items-center justify-between px-2.5 rounded-none border text-[10.5px] font-bold transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                           active
-                            ? "bg-sky-500/10 border-sky-500/40 text-sky-400 font-semibold"
-                            : "bg-[#12141d]/80 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"
+                             ? "bg-surface-highlight border-border-strong text-foreground font-semibold"
+                             : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
                         )}
                       >
                         <span className="tracking-tight">{cap.label}</span>
                         <div className={cn(
                           "w-1.5 h-1.5 rounded-full transition-colors",
-                          active ? "bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.6)]" : "bg-zinc-700"
+                           active ? "bg-foreground" : "bg-muted-foreground"
                         )} />
                       </button>
                     );
@@ -544,11 +573,12 @@ export function NasOverviewTab({
             </div>
           </div>
         </div>
+        )}
 
         {/* Main Multi-Column Grid: Node Identity, System Hardware & Polling Engine */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           {/* Column 1: Node Identity & Operational State */}
-          <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3 space-y-2 shadow-md flex flex-col justify-between">
+          <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-1 p-3">
             <div>
               <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2 mb-1">
                 <BareMetalServer size={13} className="text-sky-400" />
@@ -589,14 +619,14 @@ export function NasOverviewTab({
                         }}
                         disabled={isUpdatingIp}
                         placeholder="IP or FQDN"
-                        className="h-6 w-32 bg-[#090a0d] border border-sky-500/70 px-1.5 text-[10px] font-mono text-zinc-100 rounded outline-none focus:ring-1 focus:ring-sky-500/50"
+                         className="h-6 w-32 bg-surface-0 border border-border-strong px-1.5 text-[10px] font-mono text-foreground rounded-none outline-none focus:ring-1 focus:ring-ring"
                         autoFocus
                       />
                       <button
                         type="button"
                         onClick={handleUpdateIp}
                         disabled={isUpdatingIp}
-                        className="h-6 px-1.5 bg-sky-500 hover:bg-sky-400 text-zinc-950 text-[9px] font-bold rounded flex items-center gap-0.5 transition-colors"
+                         className="h-6 px-1.5 bg-action-primary hover:bg-action-primary/90 text-action-primary-foreground text-[9px] font-bold rounded-none flex items-center gap-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         title="Save IP"
                       >
                         <Checkmark size={11} />
@@ -607,7 +637,7 @@ export function NasOverviewTab({
                           setQuickIpValue(liveNas.nasname);
                           setIsEditingIp(false);
                         }}
-                        className="h-6 px-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[9px] rounded flex items-center transition-colors"
+                         className="h-6 px-1.5 bg-surface-highlight hover:bg-surface-2 text-foreground-secondary text-[9px] rounded-none flex items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         title="Cancel"
                       >
                         <Close size={11} />
@@ -624,21 +654,22 @@ export function NasOverviewTab({
                           void navigator.clipboard.writeText(liveNas.nasname);
                           showSuccess('Copied', 'IP address copied to clipboard.');
                         }}
-                        className="p-1 text-zinc-500 hover:text-sky-300 transition-colors rounded hover:bg-sky-500/10"
+                         className="p-1 text-muted-foreground hover:text-foreground transition-colors rounded-none hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         title="Copy IP address"
                         aria-label="Copy IP address"
                       >
                         <Copy size={11} />
                       </button>
-                      <button
+                      {canWrite && <button
                         type="button"
                         onClick={() => setIsEditingIp(true)}
-                        className="p-1 text-zinc-500 hover:text-sky-400 transition-colors rounded hover:bg-sky-500/10"
+                         className="p-1 text-muted-foreground hover:text-foreground transition-colors rounded-none hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         title="Quick re-bind / update device IP"
                         aria-label="Edit IP address"
                       >
                         <Edit size={11} />
                       </button>
+                      }
                     </div>
                   )}
                 </div>
@@ -679,7 +710,7 @@ export function NasOverviewTab({
           </div>
 
           {/* Column 2: Hardware & System Resources */}
-          <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3 space-y-2 shadow-md flex flex-col justify-between">
+          <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-1 p-3">
             <div>
               <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2 mb-1">
                 <Activity size={13} className="text-blue-400" />
@@ -727,7 +758,7 @@ export function NasOverviewTab({
           </div>
 
           {/* Column 3: Telemetry Engine & Integration */}
-          <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3 space-y-2 shadow-md flex flex-col justify-between">
+          <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-1 p-3">
             <div>
               <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2 mb-1">
                 <div className="flex items-center gap-2">
@@ -781,7 +812,7 @@ export function NasOverviewTab({
         </div>
 
         {/* Traffic Intelligence Bar (Compact 2-Column Throughput Card) */}
-        <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3 space-y-2 shadow-md">
+        <div className="space-y-2 border border-border bg-surface-1 p-3">
           <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -796,7 +827,7 @@ export function NasOverviewTab({
             )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-0.5">
-            <div className="p-3 bg-[#0a0b0e] border border-zinc-800/80 rounded group hover:border-emerald-500/30 transition-all flex items-center justify-between">
+            <div className="p-3 bg-[#0a0b0e] border border-zinc-800/80 rounded group hover:border-emerald-500/30 transition-colors flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 shrink-0">
                   <ArrowDownLeft size={16} />
@@ -811,7 +842,7 @@ export function NasOverviewTab({
               </div>
             </div>
 
-            <div className="p-3 bg-[#0a0b0e] border border-zinc-800/80 rounded group hover:border-blue-500/30 transition-all flex items-center justify-between">
+            <div className="p-3 bg-[#0a0b0e] border border-zinc-800/80 rounded group hover:border-blue-500/30 transition-colors flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 shrink-0">
                   <ArrowUpRight size={16} />
@@ -831,3 +862,8 @@ export function NasOverviewTab({
     </TooltipProvider>
   );
 }
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Flatten Overview cards and nested controls onto the shared semantic surface ladder.
+// REASON  : Mixed hardcoded backgrounds, card shadows, and colored hover decoration obscured operational hierarchy.
+// IMPACT  : NAS detail Overview tab presentation only.
+// REF     : NAS-UI-POLISH-2026-09-20

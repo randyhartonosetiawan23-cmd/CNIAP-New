@@ -1,3 +1,15 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align NAS filter selection states with the neutral enterprise action scale.
+// REASON  : Filter buttons used blue as a generic active treatment, competing with telemetry semantics.
+// IMPACT  : Filter drawer surfaces, focus states, and selected-state contrast only; filtering logic remains unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-05-17] engineer@sistem.id
 // CHANGE : Swapped Tabler icons for IBM Carbon icons.
 // REASON : Satisfy user requirements for premium IBM Carbon aesthetics and avoid styling mismatch.
@@ -30,7 +42,7 @@ import {
  Warning as AlertCircle,
  ArrowUpRight,
  RecentlyViewed
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import type { NasAuthBucket, NasHealthBucket, NasInventoryFilters, NasInventoryStatus, NasLatencyBucket, NasPollingBucket, NasSeenBucket, NasTrafficBucket } from '../nas-inventory.types';
 
 interface NasFilterPanelProps {
@@ -273,7 +285,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  aria-modal="true"
  aria-label="NAS inventory filters"
  tabIndex={-1}
- className="fixed right-0 top-[80px] z-[60] flex h-[calc(100vh-80px)] w-80 flex-col border-l border-zinc-800/80 bg-zinc-950 shadow-xl focus-visible:outline-none"
+  className="fixed right-0 top-[80px] z-[60] flex h-[calc(100vh-80px)] w-80 flex-col border-l border-border bg-surface-0 shadow-panel-soft focus-visible:outline-none"
  >
  <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-zinc-800/60">
  <div className="min-w-0">
@@ -326,10 +338,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => toggleStatus(status)}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
+  "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  active
- ? "bg-sky-500/10 border-sky-500/30 text-sky-400 font-semibold"
- : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+  ? "bg-surface-highlight border-border-strong text-foreground font-semibold"
+  : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  <div className="flex items-center justify-between gap-1">
@@ -362,10 +374,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => toggleVendor(vendor)}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
+  "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  active
- ? "bg-sky-500/10 border-sky-500/30 text-sky-400 font-semibold"
- : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+  ? "bg-surface-highlight border-border-strong text-foreground font-semibold"
+  : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  <div className="flex items-center justify-between gap-1">
@@ -381,10 +393,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </div>
  </section>
 
- <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
- <Timer size={14} />
- <span className="text-[10px] font-bold tracking-[0.08em]">Telemetry health</span>
+  <section className="space-y-3">
+  <div className="flex items-center gap-2 text-zinc-500">
+  <Timer size={14} />
+  <span className="text-[10px] font-bold tracking-[0.08em]">Telemetry health</span>
  </div>
  <div className="grid grid-cols-2 gap-2">
  {(['healthy', 'warning', 'critical', 'offline', 'unknown'] as NasHealthBucket[]).map((value) => {
@@ -401,10 +413,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+  "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  active
- ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
- : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+  ? "bg-surface-highlight border-border-strong text-foreground"
+  : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  <span className="flex items-center justify-between gap-2">
@@ -417,10 +429,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </div>
  </section>
 
- <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
- <Timer size={14} />
- <span className="text-[10px] font-bold tracking-[0.08em]">Poll freshness</span>
+  <section className="space-y-3">
+  <div className="flex items-center gap-2 text-zinc-500">
+  <Timer size={14} />
+  <span className="text-[10px] font-bold tracking-[0.08em]">Poll freshness</span>
  </div>
  <div className="grid grid-cols-2 gap-2">
  {(['fresh', 'recent', 'stale', 'expired', 'unknown'] as NasPollingBucket[]).map((value) => {
@@ -437,10 +449,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+  "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  active
- ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
- : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+  ? "bg-surface-highlight border-border-strong text-foreground"
+  : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  <span className="flex items-center justify-between gap-2">
@@ -453,10 +465,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </div>
  </section>
 
- <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
- <Device size={12} />
- <span className="text-[10px] font-bold tracking-[0.08em]">Security posture</span>
+  <section className="space-y-3">
+  <div className="flex items-center gap-2 text-zinc-500">
+  <Device size={12} />
+  <span className="text-[10px] font-bold tracking-[0.08em]">Security posture</span>
  </div>
  <div className="grid grid-cols-2 gap-2">
  {(['secure', 'mixed', 'legacy', 'unknown'] as NasAuthBucket[]).map((value) => {
@@ -473,10 +485,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+  "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  active
- ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
- : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+  ? "bg-surface-highlight border-border-strong text-foreground"
+  : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  <span className="flex items-center justify-between gap-2">
@@ -489,10 +501,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </div>
  </section>
 
- <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
- <AlertCircle size={12} />
- <span className="text-[10px] font-bold tracking-[0.08em]">Latency band</span>
+  <section className="space-y-3">
+  <div className="flex items-center gap-2 text-zinc-500">
+  <AlertCircle size={12} />
+  <span className="text-[10px] font-bold tracking-[0.08em]">Latency band</span>
  </div>
  <div className="grid grid-cols-2 gap-2">
  {(['low', 'moderate', 'high', 'critical', 'unknown'] as NasLatencyBucket[]).map((value) => {
@@ -509,10 +521,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+  "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  active
- ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
- : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+  ? "bg-surface-highlight border-border-strong text-foreground"
+  : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  <span className="flex items-center justify-between gap-2">
@@ -525,10 +537,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </div>
  </section>
 
- <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
- <ArrowUpRight size={12} />
- <span className="text-[10px] font-bold tracking-[0.08em]">Traffic load</span>
+  <section className="space-y-3">
+  <div className="flex items-center gap-2 text-zinc-500">
+  <ArrowUpRight size={12} />
+  <span className="text-[10px] font-bold tracking-[0.08em]">Traffic load</span>
  </div>
  <div className="grid grid-cols-2 gap-2">
  {(['light', 'moderate', 'heavy', 'unknown'] as NasTrafficBucket[]).map((value) => {
@@ -545,10 +557,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+  "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  active
- ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
- : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+  ? "bg-surface-highlight border-border-strong text-foreground"
+  : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  <span className="flex items-center justify-between gap-2">
@@ -561,10 +573,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </div>
  </section>
 
- <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
- <RecentlyViewed size={12} />
- <span className="text-[10px] font-bold tracking-[0.08em]">Last seen</span>
+  <section className="space-y-3">
+  <div className="flex items-center gap-2 text-zinc-500">
+  <RecentlyViewed size={12} />
+  <span className="text-[10px] font-bold tracking-[0.08em]">Last seen</span>
  </div>
  <div className="grid grid-cols-2 gap-2">
  {(['fresh', 'recent', 'stale', 'expired', 'unknown'] as NasSeenBucket[]).map((value) => {
@@ -581,10 +593,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  })}
  aria-pressed={active}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+  "px-3 py-2 text-[11px] font-medium transition-colors border text-left rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  active
- ? "bg-blue-500/10 border-blue-500/30 text-blue-400"
- : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200"
+  ? "bg-surface-highlight border-border-strong text-foreground"
+  : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  <span className="flex items-center justify-between gap-2">
@@ -617,10 +629,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => toggleSite(site.id.toString())}
  aria-pressed={active}
  className={cn(
- "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40",
+  "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  active
- ? "bg-sky-500/10 border-sky-500/30 text-sky-400 font-semibold"
- : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+  ? "bg-surface-highlight border-border-strong text-foreground font-semibold"
+  : "bg-surface-0 border-border text-muted-foreground hover:bg-surface-1 hover:text-foreground"
  )}
  >
  <span className="truncate">{site.name}</span>
@@ -628,7 +640,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  <span className="text-[10px] font-mono tabular-nums text-zinc-500">
  {facetCounts.siteCounts[site.id.toString()] ?? 0}
  </span>
- {active && <div className="w-1.5 h-1.5 bg-sky-400 rounded-full" />}
+  {active && <div className="w-1.5 h-1.5 bg-foreground rounded-full" />}
  </div>
  </button>
  );
@@ -650,7 +662,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  <select
  value={filters.registry.siteId ?? ''}
  onChange={(e) => onFiltersChange({ ...filters, registry: { ...filters.registry, siteId: e.target.value === '' ? null : Number(e.target.value) } })}
- className="w-full h-8 px-2 text-[11px] bg-zinc-950 border border-zinc-800 rounded text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+  className="w-full h-8 px-2 text-[11px] bg-surface-0 border border-border rounded-none text-foreground-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
  <option value="">Any site</option>
  {sites.map((site) => (
@@ -670,10 +682,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => onFiltersChange({ ...filters, registry: { ...filters.registry, [key]: value } })}
  aria-pressed={filters.registry[key] === value}
  className={cn(
- "flex-1 px-2 py-1.5 text-[10px] font-bold uppercase border transition-colors rounded",
+  "flex-1 px-2 py-1.5 text-[10px] font-bold uppercase border transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  filters.registry[key] === value
- ? "bg-sky-500/10 border-sky-500/30 text-sky-400"
- : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:text-zinc-300"
+  ? "bg-surface-highlight border-border-strong text-foreground"
+  : "bg-surface-0 border-border text-muted-foreground hover:text-foreground"
  )}
  >
  {value}
@@ -693,10 +705,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => onFiltersChange({ ...filters, registry: { ...filters.registry, capability: filters.registry.capability === cap ? null : cap } })}
  aria-pressed={filters.registry.capability === cap}
  className={cn(
- "px-2 py-1 text-[10px] font-bold uppercase border transition-colors rounded",
+  "px-2 py-1 text-[10px] font-bold uppercase border transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  filters.registry.capability === cap
- ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
- : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:text-zinc-300"
+  ? "bg-surface-highlight border-border-strong text-foreground"
+  : "bg-surface-0 border-border text-muted-foreground hover:text-foreground"
  )}
  >
  {cap}
@@ -715,10 +727,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  onClick={() => onFiltersChange({ ...filters, registry: { ...filters.registry, deviceRole: filters.registry.deviceRole === role ? null : role } })}
  aria-pressed={filters.registry.deviceRole === role}
  className={cn(
- "px-2 py-1 text-[10px] font-bold uppercase border transition-colors rounded",
+  "px-2 py-1 text-[10px] font-bold uppercase border transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  filters.registry.deviceRole === role
- ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400"
- : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:text-zinc-300"
+  ? "bg-surface-highlight border-border-strong text-foreground"
+  : "bg-surface-0 border-border text-muted-foreground hover:text-foreground"
  )}
  >
  {role === 'core_nas' ? 'CORE' : role === 'access_point' ? 'AP' : 'SW'}
@@ -734,10 +746,10 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  type="button"
  onClick={clearFilters}
  className={cn(
- "flex-1 py-2 text-[12px] font-semibold transition-colors rounded border",
+  "flex-1 py-2 text-[12px] font-semibold transition-colors rounded-none border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  hasActiveFilters
- ? "text-zinc-300 border-zinc-800 bg-zinc-950 hover:text-zinc-100 hover:border-zinc-700"
- : "text-zinc-600 border-zinc-900 bg-zinc-950/60 cursor-default"
+  ? "text-foreground-secondary border-border bg-surface-0 hover:text-foreground hover:border-border-strong"
+  : "text-muted-foreground border-border bg-surface-1/60 cursor-default"
  )}
  disabled={!hasActiveFilters}
  >
@@ -746,7 +758,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  <button
  type="button"
  onClick={onClose}
- className="flex-1 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-[12px] font-semibold transition-colors active:scale-95 rounded"
+  className="flex-1 py-2 bg-action-primary hover:bg-action-primary/90 text-action-primary-foreground text-[12px] font-semibold transition-colors rounded-none border border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
  Close panel
  </button>

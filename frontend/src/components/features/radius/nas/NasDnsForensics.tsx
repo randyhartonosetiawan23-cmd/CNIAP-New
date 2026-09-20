@@ -1,8 +1,27 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the DNS log search focus treatment to the neutral interaction ring.
+// REASON  : Search input focus is an interaction state, not telemetry status, and should not consume the blue semantic color.
+// IMPACT  : DNS log search presentation and keyboard focus only; query filtering remains unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-07-30] Antigravity
 // CHANGE  : Redesigned NasDnsForensics.tsx with high-contrast NOC panels, emerald active window pills, font-mono tables, and high-contrast text.
 // REASON  : User requested full audit and enterprise NOC UI/UX polish on the DNS tab.
 // IMPACT  : DNS Resolution tab visual contrast, font readability, domain expansion, and search usability.
 // REF     : NAS-DNS-FORENSICS-POLISH-2026-07-30
+
+// ============================================================
+// CHANGE  : Surface DNS query failures separately from an empty telemetry result.
+// REASON  : A failed DNS aggregation request must not be presented as proof that no DNS telemetry exists.
+// IMPACT  : NAS detail DNS error state, retry action, and operator observability.
+// REF     : NAS-DNS-TELEMETRY-UI-2026-09-02
+// ============================================================
 
 "use client";
 
@@ -17,7 +36,7 @@ import {
   ChevronRight,
   Calendar,
   Filter,
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import {
   Tooltip,
   TooltipContent,
@@ -47,12 +66,12 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
   const [expandedDomain, setExpandedDomain] = useState<string | null>(null);
   const [logSearch, setLogSearch] = useState('');
 
-  const { data: forensics, isLoading, isRefetching, refetch } = useNasDnsForensics(nasIp, granularity);
+  const { data: forensics, isError, isLoading, isRefetching, refetch } = useNasDnsForensics(nasIp, granularity, isEnabled);
 
   // ─── Subdomain drill-down: group recent_logs by root domain ──────────────
   const subdomainMap = useMemo(() => {
     if (!forensics?.recent_logs || forensics.recent_logs.length === 0) return EMPTY_SUBDOMAINS;
-    
+
     const map: Record<string, Record<string, { count: number; last: string }>> = {};
     for (const log of forensics.recent_logs) {
       const root = getRootDomain(log.domain);
@@ -85,7 +104,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
       forensics.recent_logs.forEach(log => {
         const root = getRootDomain(log.domain);
         if (!domainMap.has(root)) {
-          domainMap.set(root, 0); 
+          domainMap.set(root, 0);
         }
       });
     }
@@ -125,7 +144,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
   // ─── Disabled State ───────────────────────────────────────────────────────
   if (!isEnabled) {
     return (
-      <div className="flex flex-col items-center justify-center flex-1 gap-3 p-8 min-h-[380px] bg-[#0e1017] border border-zinc-800/80 rounded-md select-none">
+      <div className="flex min-h-[180px] flex-1 flex-col items-center justify-center gap-3 border border-border bg-surface-1 p-8 select-none">
         <div className="w-12 h-12 rounded-full bg-[#14161d] border border-zinc-800 flex items-center justify-center">
           <Globe size={24} className="text-zinc-600" />
         </div>
@@ -135,6 +154,34 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
             L7 domain resolution and query forensics tracking is currently disabled for this NAS node. To capture and audit domain queries, toggle on DNS Tracker in the NAS registration configuration.
           </p>
         </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div
+        role="alert"
+        className="flex min-h-[180px] flex-1 flex-col items-center justify-center gap-3 border border-rose-500/30 bg-surface-1 p-8"
+      >
+        <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center">
+          <Globe size={24} className="text-rose-400" aria-hidden="true" />
+        </div>
+        <div className="text-center space-y-1 max-w-sm">
+          <p className="text-[12px] font-bold text-zinc-100">DNS telemetry unavailable</p>
+          <p className="text-[10.5px] text-zinc-400 leading-relaxed font-medium">
+            The DNS forensics service did not return telemetry for this request. Existing results are not being replaced with an empty state.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          disabled={isRefetching}
+          className="px-4 py-1.5 bg-rose-500 text-zinc-950 hover:bg-rose-400 disabled:opacity-50 text-[10px] font-bold rounded transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e1017]"
+        >
+          <Renew size={12} className={cn(isRefetching && "animate-spin")} aria-hidden="true" />
+          <span>{isRefetching ? 'Retrying...' : 'Retry DNS telemetry'}</span>
+        </button>
       </div>
     );
   }
@@ -189,11 +236,12 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
             <span className="text-[8.5px] font-bold uppercase tracking-wider text-zinc-400 px-1.5">Window:</span>
             {(['1h', '1d', '1w', '1m', '1y'] as const).map((t) => (
               <button
-                key={t}
-                type="button"
-                onClick={() => { setGranularity(t); setExpandedDomain(null); }}
+                  key={t}
+                  type="button"
+                  onClick={() => { setGranularity(t); setExpandedDomain(null); }}
+                  aria-pressed={granularity === t}
                 className={cn(
-                  "px-2 py-0.5 rounded-sm text-[9.5px] font-bold transition-all uppercase tracking-wider",
+                  "px-2 py-0.5 rounded-sm text-[9.5px] font-bold transition-colors uppercase tracking-wider",
                   granularity === t
                     ? "bg-emerald-500 text-zinc-950 shadow-sm"
                     : "text-zinc-400 hover:text-zinc-200"
@@ -207,6 +255,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
           <button
             type="button"
             onClick={() => refetch()}
+            aria-label="Refresh DNS forensics"
             disabled={isRefetching}
             className={cn("p-1.5 hover:bg-[#14161d] border border-zinc-800 rounded transition-colors group", isRefetching && "opacity-50")}
             title="Refresh DNS telemetry"
@@ -217,7 +266,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
       </div>
 
       {isEmpty ? (
-        <div className="flex flex-col items-center justify-center flex-1 gap-3 p-8 min-h-[340px] bg-[#0e1017] border border-zinc-800/80 rounded-md">
+        <div className="flex min-h-[180px] flex-1 flex-col items-center justify-center gap-3 border border-border bg-surface-1 p-8">
           <div className="w-12 h-12 rounded-full bg-[#14161d] border border-zinc-800 flex items-center justify-center">
             <Globe size={24} className="text-zinc-500" />
           </div>
@@ -230,7 +279,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
           <button
             type="button"
             onClick={() => refetch()}
-            className="px-4 py-1.5 bg-emerald-500 text-zinc-950 hover:bg-emerald-400 text-[10px] font-bold rounded transition-all flex items-center gap-1.5 shadow-sm mt-1"
+            className="px-4 py-1.5 bg-emerald-500 text-zinc-950 hover:bg-emerald-400 text-[10px] font-bold rounded transition-colors flex items-center gap-1.5 shadow-sm mt-1"
           >
             <Renew size={12} className={cn(isRefetching && "animate-spin")} />
             <span>Refresh Registry</span>
@@ -240,7 +289,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 overflow-hidden min-h-0">
 
           {/* ── LEFT PANEL: Domain Ranking + Search + Drill-down ── */}
-          <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3.5 flex flex-col gap-3 overflow-hidden shadow-md">
+          <section className="flex flex-col gap-3 overflow-hidden border border-border bg-surface-1 p-3.5">
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
               <div className="flex items-center gap-2">
                 {isMonthly
@@ -295,12 +344,14 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
 
                     return (
                       <div key={item.domain} className="group/domain">
-                        <div
+                        <button
+                          type="button"
+                          aria-expanded={hasSubs ? isExpanded : undefined}
                           className={cn(
-                            "flex items-center gap-2 py-1.5 px-2.5 rounded transition-colors cursor-pointer border",
+                            "flex w-full items-center gap-2 border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             isExpanded
                               ? "bg-emerald-500/10 border-emerald-500/30"
-                              : "hover:bg-[#14161d] border-transparent"
+                              : "border-transparent hover:bg-surface-highlight"
                           )}
                           onClick={() => setExpandedDomain(isExpanded ? null : item.domain)}
                         >
@@ -317,12 +368,12 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                           <span className="text-emerald-400 font-mono font-bold text-[10px] bg-[#14161d] border border-zinc-700/60 px-2 py-0.5 rounded tabular-nums shrink-0">
                             {item.hits.toLocaleString()} hits
                           </span>
-                        </div>
+                        </button>
 
                         {/* Relative Bar */}
                         <div className="h-1 mx-2 mt-1 mb-1 bg-[#14161d] rounded-full overflow-hidden">
                           <div
-                            className={cn("h-full rounded-full transition-all duration-500", isExpanded ? "bg-emerald-400" : "bg-emerald-500/40 group-hover/domain:bg-emerald-400")}
+                            className={cn("h-full rounded-full transition-colors duration-500", isExpanded ? "bg-emerald-400" : "bg-emerald-500/40 group-hover/domain:bg-emerald-400")}
                             style={{ width: `${(item.hits / maxHits) * 100}%` }}
                           />
                         </div>
@@ -357,10 +408,10 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                 </div>
               )}
             </div>
-          </div>
+          </section>
 
           {/* ── RIGHT PANEL: Live DNS Log Stream ── */}
-          <div className="bg-[#0e1017] border border-zinc-800/80 rounded-md p-3.5 flex flex-col gap-3 overflow-hidden shadow-md">
+          <section className="flex flex-col gap-3 overflow-hidden border border-border bg-surface-1 p-3.5">
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
               <div className="flex items-center gap-2">
                 <Time size={14} className="text-sky-400" />
@@ -379,7 +430,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                 value={logSearch}
                 onChange={e => setLogSearch(e.target.value)}
                 placeholder="Filter domain, client IP, or user..."
-                className="w-full bg-[#14161d] border border-zinc-700/60 rounded pl-8 pr-3 py-1.5 text-[11px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-sky-500/60 transition-colors"
+                className="w-full bg-[#14161d] border border-zinc-700/60 rounded pl-8 pr-3 py-1.5 text-[11px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-border-strong focus:ring-1 focus:ring-ring transition-colors"
               />
             </div>
 
@@ -434,10 +485,15 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                 </table>
               </div>
             </div>
-          </div>
+          </section>
 
         </div>
       )}
     </div>
   );
 }
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize DNS surfaces and make domain expansion keyboard-accessible.
+// REASON  : Hardcoded dark cards and clickable div rows were inconsistent with the detail workspace and WCAG interaction semantics.
+// IMPACT  : NAS detail DNS tab presentation and keyboard interaction only.
+// REF     : NAS-UI-POLISH-2026-09-20

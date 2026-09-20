@@ -17,7 +17,7 @@ import {
 import type { NasOutageIncident } from '@/types';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './nas-inventory.utils';
-import { CheckmarkFilled, Add, Time } from '@carbon/icons-react';
+import { CheckmarkFilled, Add, Time } from '@/lib/icons/carbon';
 import { useToast } from '@/context/ToastContext';
 
 function formatTimestamp(ts: string | null | undefined): string {
@@ -61,7 +61,7 @@ function OutageCard({ incident }: { incident: NasOutageIncident }) {
   const isClosed = incident.status.toLowerCase() === 'closed';
 
   return (
-    <div className="bg-[#0b0c10] border border-zinc-800/80 rounded p-3 space-y-2 text-[11px] select-none hover:border-zinc-700 transition-colors">
+    <article className="space-y-2 border border-border bg-surface-1 p-3 text-[11px] transition-colors hover:border-border-strong">
       {/* Header Row */}
       <div className="flex items-center justify-between border-b border-zinc-800/60 pb-1.5 font-mono">
         <div className="flex items-center gap-2">
@@ -174,7 +174,7 @@ function OutageCard({ incident }: { incident: NasOutageIncident }) {
           </div>
         )}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -210,7 +210,7 @@ function CurrentOutageBanner({ nasId }: { nasId: number }) {
   };
 
   return (
-    <div className="border-l-2 border-l-rose-500 border border-zinc-800 bg-[#0f0b0d] rounded p-3 space-y-2 text-xs select-none">
+    <article className="space-y-2 border border-border border-l-2 border-l-rose-500 bg-surface-1 p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-1.5 font-mono">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
@@ -255,7 +255,7 @@ function CurrentOutageBanner({ nasId }: { nasId: number }) {
           {acknowledgeMutation.isPending ? 'Saving...' : 'Acknowledge'}
         </button>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -266,7 +266,7 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
 
   if (isLoading) {
     return (
-      <div className="p-6 bg-[#0b0c10] border border-zinc-800/80 rounded text-center text-xs font-mono text-zinc-400">
+      <div className="border border-border bg-surface-1 p-6 text-center text-xs text-muted-foreground">
         Loading incident logs...
       </div>
     );
@@ -296,7 +296,7 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
 
       {/* Empty State */}
       {incidents.length === 0 && (
-        <div className="p-5 bg-[#0b0c10] border border-zinc-800/80 rounded text-center space-y-1">
+        <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
           <CheckmarkFilled size={18} className="text-emerald-400 mx-auto" />
           <p className="text-[11px] font-mono text-zinc-300 font-semibold">No Outage Incidents</p>
           <p className="text-[10px] font-mono text-zinc-500">
@@ -316,3 +316,8 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
     </div>
   );
 }
+// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize outage cards and empty states to semantic surfaces and readable prose typography.
+// REASON  : Hardcoded panels and broad monospace usage made incident narratives resemble debug output.
+// IMPACT  : NAS detail Audit & SLA timeline presentation only.
+// REF     : NAS-UI-POLISH-2026-09-20
