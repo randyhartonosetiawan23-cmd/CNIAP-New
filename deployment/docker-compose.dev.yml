@@ -756,6 +756,11 @@ services:
       TINI_SUBREAPER: "1"
       NATS_URL: "nats://nats:4222"
       NATS_TOKEN_FILE: /run/secrets/nats_token
+      # [DATE: 2026-09-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+      # CHANGE  : Enable the validated single-owner NAS outage detector.
+      # REASON  : A cache-initialized live cycle completed cleanly for all monitored NAS devices.
+      # IMPACT  : Backend runs one detection cycle every 60 seconds and persists incident lifecycle changes.
+      NAS_OUTAGE_AUDIT_ENABLED: "true"
       # Zabbix credentials loaded from env_file (backend.dev.env)
       # [PERF] Multi-worker mode + Auto Migration & Seeding (via script)
       # Use 'docker restart cniap-core-backend' after code changes
