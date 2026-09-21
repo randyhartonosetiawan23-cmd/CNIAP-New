@@ -16,13 +16,16 @@ from types import SimpleNamespace
 from unittest import mock
 
 import pytest
-
 from app.domains.observability.models.nas_outage_model import (
     OutageSeverity,
     OutageStatus,
     TelemetryChannelState,
 )
 from app.domains.observability.services.nas_outage_service import (
+    DEFAULT_SLA_TARGET_PCT,
+    REDIS_CHANNEL_PATTERN,
+    SIGNAL_SOURCES,
+    STALE_THRESHOLDS,
     CauseEstimator,
     DetectedTransition,
     NasOutageService,
@@ -30,12 +33,8 @@ from app.domains.observability.services.nas_outage_service import (
     _clip_incident_interval,
     _compute_fingerprint,
     _derive_channel_state,
-    REDIS_CHANNEL_PATTERN,
-    SIGNAL_SOURCES,
-    STALE_THRESHOLDS,
-    DEFAULT_SLA_TARGET_PCT,
 )
-
+from app.domains.radius.services.nas_freshness_policy import get_freshness_policy
 
 # ==============================================================================
 # Constants Tests
@@ -162,17 +161,54 @@ class TestDeriveChannelState:
         assert state == TelemetryChannelState.HEALTHY
         assert confidence >= 0.9
 
-    def test_degraded_when_aging(self):
-        """last_seen between 50% and 100% of stale threshold = DEGRADED."""
+    def test_healthy_when_sample_is_within_freshness_window(self):
+        """Aging alone must not create an outage transition before freshness expires."""
         now = datetime.now(UTC)
-        # ICMP threshold=120, 50-80% = 60-96s ago
         raw = {
             "is_online": True,
             "last_seen": (now - timedelta(seconds=80)).isoformat(),
         }
         state, _, confidence = _derive_channel_state(raw, "icmp")
-        assert state == TelemetryChannelState.DEGRADED
-        assert confidence == 0.8
+        assert state == TelemetryChannelState.HEALTHY
+        assert confidence >= 0.9
+
+    # [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Regress the outage policy against the shared ICMP freshness window.
+    # REASON  : A local 120-second threshold marked normal 120-second pinger samples degraded before the canonical 360-second policy expired.
+    # IMPACT  : NAS outage-event cardinality and device availability accuracy.
+    # REF     : NAS-OUTAGE-FRESHNESS-CONTRACT-2026-09-04
+    def test_icmp_sample_stays_healthy_until_shared_freshness_window_expires(self):
+        now = datetime.now(UTC)
+        policy = get_freshness_policy()
+        raw = {
+            "is_online": True,
+            "last_seen": (
+                now
+                - timedelta(
+                    seconds=policy.get_threshold("icmp").stale_after_seconds - 1,
+                )
+            ).isoformat(),
+        }
+
+        state, reason, confidence = _derive_channel_state(raw, "icmp")
+
+        assert state == TelemetryChannelState.HEALTHY
+        assert reason is None
+        assert confidence >= 0.9
+
+    def test_snmp_failure_uses_rust_channel_contract(self):
+        raw = {
+            "is_snmp_active": False,
+            "telemetry_state": "inactive",
+            "reason": "snmp_timeout",
+            "last_seen": None,
+        }
+
+        state, reason, confidence = _derive_channel_state(raw, "snmp")
+
+        assert state == TelemetryChannelState.INACTIVE
+        assert reason == "snmp_timeout"
+        assert confidence == 0.9
 
     def test_stale_when_beyond_threshold(self):
         """last_seen between 100% and 300% of stale threshold = STALE."""
@@ -256,7 +292,7 @@ class TestCauseEstimator:
                 reason_code="offline",
                 confidence=0.8,
                 evidence={},
-            )
+            ),
         ]
 
     def test_all_signals_down_device_unreachable(self):
@@ -444,6 +480,44 @@ class TestAllHealthy:
             "icmp": TelemetryChannelState.STALE,
         }
         assert svc._all_healthy(states) is False
+
+
+# [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add regression coverage for truthful no-transition closure counters.
+# REASON  : Runtime logs reported every healthy NAS as a closed incident even when no open incident existed.
+# IMPACT  : NAS outage detection-cycle summary accuracy and operational telemetry.
+# REF     : NAS-OUTAGE-CLOSURE-COUNTER-2026-09-21
+class TestDetectionCycleCounters:
+    """Verify detection summaries count only persisted lifecycle changes."""
+
+    @pytest.mark.asyncio
+    async def test_no_transition_without_open_incident_does_not_count_closure(
+        self,
+    ) -> None:
+        service = NasOutageService()
+        service.detector.poll_all_signals = mock.AsyncMock(return_value=[])
+        service._get_current_states = mock.AsyncMock(
+            return_value={
+                "icmp": TelemetryChannelState.HEALTHY,
+                "snmp": TelemetryChannelState.HEALTHY,
+            },
+        )
+        service.incident_manager.close_incident = mock.AsyncMock(return_value=None)
+        session = mock.AsyncMock()
+
+        result = await service._process_nas(42, session)
+
+        assert result["incidents_closed"] == 0
+        service.incident_manager.close_incident.assert_awaited_once_with(
+            42,
+            [],
+            {
+                "icmp": TelemetryChannelState.HEALTHY,
+                "snmp": TelemetryChannelState.HEALTHY,
+            },
+            session,
+            annotation="All signals healthy — no transition detected",
+        )
 
 
 # ==============================================================================

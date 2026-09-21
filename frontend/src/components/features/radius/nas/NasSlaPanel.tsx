@@ -10,6 +10,12 @@
 // IMPACT  : NAS SLA interpretation only; backend calculations and thresholds are unchanged.
 // REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
 
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add an announced retry action to the NAS SLA failure state.
+// REASON  : Transient SLA query failures left operators without in-place recovery.
+// IMPACT  : NAS detail SLA error behavior only.
+// REF     : NAS-SLA-RECOVERY-2026-09-21
+
 "use client";
 
 import React from 'react';
@@ -109,7 +115,7 @@ function SlaPeriodCard({
 }
 
 export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
-  const { data, isLoading, error } = useNasSla(nasId);
+  const { data, isLoading, error, refetch } = useNasSla(nasId);
 
   if (isLoading) {
     return (
@@ -121,8 +127,16 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
   if (error) {
     return (
-      <div className="p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
-        Failed to load SLA compliance metrics.
+      <div role="alert" className="flex items-center justify-center gap-2 p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
+        <span>Failed to load SLA data.</span>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          aria-label="Retry SLA data"
+          className="rounded border border-rose-500/30 px-2 py-1 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+        >
+          Retry
+        </button>
       </div>
     );
   }

@@ -1,3 +1,17 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Capture ICMP transition state before successful database persistence.
+// REASON      : Reading the map after replacing its prior value suppresses NATS state-change events.
+// RISK        : Previously suppressed transitions will now reach the existing outage pipeline;
+//               the database schema and NATS message contract are unchanged.
+// MITIGATION  : Restore /tmp/cniap-pinger.rs.pre-transition-fix-20260921.
+// TESTING     : Focused regression test, cargo fmt, and relevant cargo clippy are required.
+// APPROVAL    : User authorized this source edit; merge and deployment are not authorized.
+// REF         : NAS-ICMP-TRANSITION-2026-09-21
+// ============================================================
+
 // [DATE: 2026-05-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Created asynchronous ICMP Pinger service inside Rust Engine.
 // REASON  : Centralize NAS/Router latency monitoring natively within Rust using tokio command-based concurrent pinging, writing results directly to Redis and TimescaleDB.
@@ -34,6 +48,17 @@ static PING_TARGET_CACHE: OnceLock<LocalCache<String, Vec<PingTarget>>> = OnceLo
 
 fn get_ping_target_cache() -> &'static LocalCache<String, Vec<PingTarget>> {
     PING_TARGET_CACHE.get_or_init(|| LocalCache::new(300))
+}
+
+fn capture_transition(
+    previous_ping_state: Option<PersistedPingState>,
+    is_online: bool,
+) -> (Option<bool>, bool) {
+    let previous_state = previous_ping_state.map(|state| state.is_online);
+    let is_transition = previous_state
+        .map(|state| state != is_online)
+        .unwrap_or(true);
+    (previous_state, is_transition)
 }
 
 /// Spawns the async ICMP pinger service.
@@ -195,8 +220,9 @@ async fn ping_single_target(
         target.short_name, target.ip, is_online, latency_ms
     );
 
-    let should_persist = persisted_state
-        .get(&target.id)
+    let previous_ping_state = persisted_state.get(&target.id).map(|state| *state);
+    let (prev_state, is_transition) = capture_transition(previous_ping_state, is_online);
+    let should_persist = previous_ping_state
         .map(|state| {
             state.is_online != is_online || state.persisted_at.elapsed() >= DB_STATUS_HEARTBEAT
         })
@@ -290,8 +316,6 @@ async fn ping_single_target(
     // backend outage pipeline receives ICMP state changes even if the Go engine is slow.
     // The backend's nas_status_consumer deduplicates via fingerprint.
     let new_state_str = if is_online { "healthy" } else { "inactive" };
-    let prev_state = persisted_state.get(&target.id).map(|s| s.is_online);
-    let is_transition = prev_state.map(|p| p != is_online).unwrap_or(true);
     if is_transition {
         if let Some(nats) = nats_client.as_ref() {
             let event = serde_json::json!({
@@ -331,5 +355,31 @@ async fn ping_single_target(
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_transition_uses_pre_persist_state() {
+        let previous_ping_state = Some(PersistedPingState {
+            is_online: true,
+            persisted_at: Instant::now(),
+        });
+        let (previous_state, is_transition) = capture_transition(previous_ping_state, false);
+
+        assert_eq!(previous_state, Some(true));
+        assert!(is_transition);
+
+        let persisted_state_after_write = Some(PersistedPingState {
+            is_online: false,
+            persisted_at: Instant::now(),
+        });
+        let (stable_previous_state, stable_transition) =
+            capture_transition(persisted_state_after_write, false);
+        assert_eq!(stable_previous_state, Some(false));
+        assert!(!stable_transition);
     }
 }

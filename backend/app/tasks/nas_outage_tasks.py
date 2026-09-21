@@ -21,24 +21,37 @@ IMPACT  : nas_outage_tasks.py only; no changes to session.py or other tasks.
 REF     : nas_outage.detection_cycle_failed 'AsyncSession' object has no attribute 'exec'
 """
 
+# ============================================================
+# CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Restrict outage polling to active monitored NAS registry records and encapsulate detector lifecycle state.
+# REASON      : DeviceStatus retains historical projections after decommissioning, which must not drive current incidents.
+# RISK        : An incorrect target filter can omit a valid monitored NAS; incorrect lifecycle state can duplicate a polling loop.
+# MITIGATION  : Join the authoritative NAS registry, require is_monitored and non-deleted status, and keep task/running state in one runtime object.
+# TESTING     : Focused get_monitored_nas_ids and outage service regression tests.
+# APPROVAL    : Pending repository review.
+# REF         : NAS-OUTAGE-TARGET-SELECTION-2026-09-04
+# ============================================================
+
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 import structlog
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-from sqlmodel import SQLModel
+from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlmodel.ext.asyncio.session import AsyncSession as SQLModelAsyncSession
 
-from app.core.cache import cache
 from app.core.config import settings
 from app.domains.observability.models.monitoring_model import DeviceStatus
 from app.domains.observability.services.nas_outage_service import (
     nas_outage_service,
 )
+from app.domains.radius.models import Nas
 
 logger = structlog.get_logger(__name__)
 
@@ -81,9 +94,16 @@ OutageSessionLocal = _get_outage_session_factory()
 
 
 async def get_monitored_nas_ids(session: SQLModelAsyncSession) -> list[int]:
-    """Get IDs of all monitored NAS devices with device_status entries."""
+    """Get active monitored NAS IDs that have a device-status projection."""
     result = await session.exec(
-        select(DeviceStatus.nas_id).where(DeviceStatus.nas_id.isnot(None)).distinct()
+        select(DeviceStatus.nas_id)
+        .join(Nas, Nas.id == DeviceStatus.nas_id)
+        .where(
+            DeviceStatus.nas_id.isnot(None),
+            Nas.is_deleted.is_(False),
+            Nas.is_monitored.is_(True),
+        )
+        .distinct(),
     )
     # .scalars().all() returns plain Python values, not Row tuples
     return [int(v) for v in result.scalars().all() if v is not None]
@@ -153,29 +173,36 @@ async def run_detection_cycle() -> dict[str, Any]:
 # BACKGROUND TASK LIFECYCLE
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_detection_task: asyncio.Task | None = None
-_running: bool = False
+
+@dataclass
+class _DetectionRuntime:
+    task: asyncio.Task[None] | None = None
+    running: bool = False
+
+
+_detection_runtime = _DetectionRuntime()
 
 
 async def start_outage_detection() -> None:
     """Start the periodic outage detection background task."""
-    global _detection_task, _running
-
     if not settings.NAS_OUTAGE_AUDIT_ENABLED:
         logger.info(
-            "nas_outage.detection_disabled", feature_flag="NAS_OUTAGE_AUDIT_ENABLED"
+            "nas_outage.detection_disabled",
+            feature_flag="NAS_OUTAGE_AUDIT_ENABLED",
         )
         return
 
-    if _running:
+    if _detection_runtime.running:
         logger.warning("nas_outage.detection_already_running")
         return
 
-    _running = True
+    _detection_runtime.running = True
     interval = max(
         30,
         getattr(
-            settings, "NAS_OUTAGE_POLL_INTERVAL_SECONDS", DEFAULT_POLL_INTERVAL_SECONDS
+            settings,
+            "NAS_OUTAGE_POLL_INTERVAL_SECONDS",
+            DEFAULT_POLL_INTERVAL_SECONDS,
         ),
     )
 
@@ -185,40 +212,36 @@ async def start_outage_detection() -> None:
     )
 
     async def _loop() -> None:
-        global _running
         try:
-            while _running:
+            while _detection_runtime.running:
                 try:
                     await run_detection_cycle()
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
-                    logger.error(
+                    logger.exception(
                         "nas_outage.detection_cycle_failed",
                         error=str(exc),
-                        exc_info=True,
                     )
                 await asyncio.sleep(interval)
         except asyncio.CancelledError:
             logger.info("nas_outage.detection_cancelled")
         finally:
-            _running = False
+            _detection_runtime.running = False
 
-    _detection_task = asyncio.create_task(_loop())
+    _detection_runtime.task = asyncio.create_task(_loop())
 
 
 async def stop_outage_detection() -> None:
     """Stop the periodic outage detection background task."""
-    global _detection_task, _running
-
-    _running = False
-    if _detection_task is not None:
-        _detection_task.cancel()
+    _detection_runtime.running = False
+    if _detection_runtime.task is not None:
+        _detection_runtime.task.cancel()
         try:
-            await _detection_task
+            await _detection_runtime.task
         except asyncio.CancelledError:
             pass
-        _detection_task = None
+        _detection_runtime.task = None
 
     logger.info("nas_outage.detection_stopped")
 

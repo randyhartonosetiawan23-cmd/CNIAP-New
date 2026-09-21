@@ -1,20 +1,27 @@
-# [2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
-# CHANGE  : Added RADIUS probe permission documentation test.
-# REASON  : Probe endpoint uses RADIUS_READ but performs active Disconnect-Request.
-#           Documents the permission model for future security hardening.
-# IMPACT  : Backend RADIUS probe security documentation; backend/tests/domains/radius/routers/
-# REF     : Phase 1 — RADIUS Probe Security
+# ============================================================
+# CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-03] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Update RADIUS probe security regression coverage for the CoA permission contract.
+# REASON      : The probe sends an active Disconnect-Request over UDP 3799 and must be separated from read-only access.
+# RISK        : Stale documentation tests could conceal a regression in the active control-plane authorization boundary.
+# MITIGATION  : Assert viewer rejection and inspect both registered route variants for Permission.RADIUS_COA.
+# TESTING     : Focused backend pytest and Ruff checks in the backend container.
+# APPROVAL    : Pending repository review.
+# REF         : NAS-PROBE-RBAC-2026-09-03
+# ============================================================
 
 from unittest.mock import AsyncMock
 
 import pytest
 
-
 # ─── Client Fixture ────────────────────────────────────────────────────────────
+
 
 @pytest.fixture
 def client(monkeypatch):
     from app.core.websocket import ws_manager
+
     ws_manager._active_connections.clear()
     ws_manager._user_connections.clear()
     ws_manager._rooms.clear()
@@ -25,13 +32,16 @@ def client(monkeypatch):
     monkeypatch.setattr("app.core.config.settings.ENVIRONMENT", "testing")
 
     from app.core.cache import cache
+
     monkeypatch.setattr(cache, "get", AsyncMock(return_value=None))
     monkeypatch.setattr(cache, "set", AsyncMock())
     monkeypatch.setattr(cache, "delete", AsyncMock())
 
     from importlib import reload
+
     import app.main
     from prometheus_client import REGISTRY
+
     collectors = list(REGISTRY._collector_to_names.keys())
     for collector in collectors:
         REGISTRY.unregister(collector)
@@ -49,11 +59,9 @@ PROBE_ENDPOINT = "/api/v1/radius/nas/99999/probe-radius"
 
 
 class TestRADIUSProbePermission:
-    """The RADIUS probe endpoint sends a Disconnect-Request (UDP 3799).
-    This is an ACTIVE operation, not read-only.
-    Current: uses RADIUS_READ. Required: RADIUS_COA or dedicated diagnostic permission.
+    """The RADIUS probe sends an active Disconnect-Request over UDP 3799.
 
-    Tests below verify the current permission model and document the security gap.
+    It requires the dedicated RADIUS_COA permission rather than read-only access.
     """
 
     def test_viewer_rejected_from_probe(self, client):
@@ -65,8 +73,11 @@ class TestRADIUSProbePermission:
 
         def _viewer_user():
             return AdminUser(
-                id=10, username="viewer", email="viewer@test.com",
-                admin_role=AdminRole.VIEWER, is_active=True,
+                id=10,
+                username="viewer",
+                email="viewer@test.com",
+                admin_role=AdminRole.VIEWER,
+                is_active=True,
             )
 
         _app.dependency_overrides[get_current_user] = _viewer_user
@@ -79,13 +90,25 @@ class TestRADIUSProbePermission:
         finally:
             _app.dependency_overrides.pop(get_current_user, None)
 
-    def test_probe_permission_model_documented(self):
-        """Document that probe uses RADIUS_READ permission, not RADIUS_COA.
-        This means users with RADIUS_READ can trigger active network probes.
-        After fix: should use RADIUS_COA or a dedicated diagnostic permission."""
+    def test_probe_permission_model_uses_coa(self):
+        """Both registered probe routes require the active-operation permission."""
+        from app.api import deps
         from app.domains.identity.models.auth_types_model import Permission
+        from app.main import app as _app
+        from fastapi.routing import APIRoute
 
-        assert hasattr(Permission, "RADIUS_READ"), "RADIUS_READ permission must exist"
-        assert hasattr(Permission, "RADIUS_COA"), "RADIUS_COA permission must exist"
-        # The probe endpoint uses RADIUS_READ (documented in source at router.py:703)
-        # After fix: should use RADIUS_COA or a dedicated diagnostic permission
+        for path in (
+            "/api/v1/radius/nas/{nas_id}/probe-radius",
+            "/api/v1/radius/nas/{nas_id}/probe-radius/",
+        ):
+            route = next(
+                route
+                for route in _app.routes
+                if isinstance(route, APIRoute) and route.path == path
+            )
+            permissions = [
+                dependency.call.required_permission
+                for dependency in route.dependant.dependencies
+                if isinstance(dependency.call, deps.PermissionChecker)
+            ]
+            assert permissions == [Permission.RADIUS_COA]

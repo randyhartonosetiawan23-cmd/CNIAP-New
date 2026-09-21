@@ -4,6 +4,18 @@
 // IMPACT  : NAS registration form lifecycle and data-loss prevention.
 // REF     : NAS-FRONTEND-STABILITY-AUDIT-2026-08-22
 
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove device-role controls while retaining service-capability and parent-controller coverage.
+// REASON  : Device role is no longer an operator-facing NAS registration choice; service topology controls remain required.
+// IMPACT  : NAS registration modal UI and accessibility regression coverage only.
+// REF     : NAS-ROLE-REMOVAL-2026-09-21
+
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add regression coverage for NAS registration validation and payload semantics.
+// REASON  : The newer modal lost contract checks for optional MACs and secrets, validated inactive SNMPv3 fields, and rewrote the poller flag.
+// IMPACT  : NAS registration modal validation and submitted payload coverage only.
+// REF     : NAS-FORM-CONTRACT-2026-09-08
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfirmationProvider } from '@/context/ConfirmationContext';
@@ -76,25 +88,20 @@ describe('NasRegistrationModal form lifecycle', () => {
    expect(screen.getByPlaceholderText(/10\.10\.10\.254/)).toHaveValue('10.200.0.42');
   });
 
-  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
-  // CHANGE  : Require role changes to preserve explicitly selected service capabilities.
-  // REASON  : Role is topology metadata; changing it silently removed RADIUS, DNS, and flow services.
-  // IMPACT  : NAS create/edit decision safety and capability visibility.
-  // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
-  it('changes device role without rewriting service capabilities', () => {
-    const initialData = makeInitialData();
-    initialData.extra_data = {
-      device_role: 'core_nas',
-      capabilities: ['icmp', 'snmp', 'flow', 'radius', 'dns'],
-    };
-    render(modal(initialData));
+ it('hides device role controls while preserving service and parent controls', () => {
+  const initialData = makeInitialData();
+  initialData.extra_data = {
+    device_role: 'core_nas',
+    capabilities: ['icmp', 'snmp', 'flow', 'radius', 'dns'],
+  };
+  render(modal(initialData));
 
-    fireEvent.click(screen.getByRole('button', { name: /Access Point \(AP \/ Wireless\)/ }));
-
-    expect(screen.getByRole('button', { name: /RADIUS AAA/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /Flow Engine/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /DNS Tracker/ })).toHaveAttribute('aria-pressed', 'true');
-  });
+  expect(screen.queryByText('Device role & service profile')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Core Router \/ Gateway/ })).not.toBeInTheDocument();
+  expect(screen.getByText('Service capabilities')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'RADIUS AAA: Selected' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('combobox', { name: 'Parent Controller / Gateway NAS' })).toBeInTheDocument();
+ });
 
   it('requires new credentials when an existing NAS is moved from SNMPv2c to SNMPv3', () => {
     const initialData = makeInitialData();
@@ -112,6 +119,72 @@ describe('NasRegistrationModal form lifecycle', () => {
     expect(screen.getByText('Privacy Password required')).toBeInTheDocument();
   });
 
+  it('rejects an invalid supplied management MAC outside DHCP discovery', async () => {
+    const initialData = makeInitialData();
+    initialData.nasname = '10.200.0.42';
+    initialData.shortname = 'Edge-42';
+    initialData.secret = 'Secret123';
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(modal(initialData, { onSubmit }));
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Management MAC Address' }), {
+      target: { value: 'AA:BB:CC' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add NAS registry' }));
+
+    expect(await screen.findByText('Invalid MAC format (e.g. CC:2D:E0:AB:12:34)')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('normalizes a supplied management MAC outside DHCP discovery', async () => {
+    const initialData = makeInitialData();
+    initialData.nasname = '10.200.0.42';
+    initialData.shortname = 'Edge-42';
+    initialData.secret = 'Secret123';
+    initialData.management_mac = 'aa-bb-cc-dd-ee-ff';
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(modal(initialData, { onSubmit }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add NAS registry' }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ management_mac: 'AA:BB:CC:DD:EE:FF' }),
+    ));
+  });
+
+  it('skips SNMPv3 credential validation and preserves false when its poller is disabled', async () => {
+    const initialData = makeInitialData();
+    initialData.nasname = '10.200.0.42';
+    initialData.shortname = 'Edge-42';
+    initialData.secret = 'Secret123';
+    initialData.snmp_version = 'v3';
+    initialData.is_monitored = false;
+    initialData.extra_data = { capabilities: ['icmp', 'radius', 'snmp'] };
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(modal(initialData, { onSubmit }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add NAS registry' }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ is_monitored: false }),
+    ));
+    expect(screen.queryByText('Security Name required')).not.toBeInTheDocument();
+  });
+
+  it('enforces the backend shared-secret policy before submit', async () => {
+    const initialData = makeInitialData();
+    initialData.nasname = '10.200.0.42';
+    initialData.shortname = 'Edge-42';
+    initialData.secret = 'short';
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(modal(initialData, { onSubmit }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add NAS registry' }));
+
+    expect(await screen.findByText('Shared secret must be at least 8 characters long.')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
   // CHANGE  : Protect the backend ports-as-interface-count contract in the Add NAS workflow.
   // REASON  : The form mislabeled and submitted RADIUS UDP 1812 as a physical interface count.
@@ -121,7 +194,7 @@ describe('NasRegistrationModal form lifecycle', () => {
     const initialData = makeInitialData();
     initialData.nasname = '10.200.0.42';
     initialData.shortname = 'Edge-42';
-    initialData.secret = 'strong-secret';
+    initialData.secret = 'strong-secret1';
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(modal(initialData, { onSubmit }));
 
@@ -156,23 +229,4 @@ describe('NasRegistrationModal form lifecycle', () => {
     expect(screen.getByRole('button', { name: 'More information about IP Resolution Strategy' })).toBeInTheDocument();
   });
 
-  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
-  // CHANGE  : Require explicit selected/enabled state announcements for topology and service cards.
-  // REASON  : Subtle fills and small indicator dots made the screenshot state ambiguous at a glance.
-  // IMPACT  : NAS role and capability selection confidence for visual, keyboard, and assistive-technology users.
-  // REF     : NAS-REGISTRATION-UI-POLISH-2026-09-20
-  it('makes topology and service selection state explicit', () => {
-    const initialData = makeInitialData();
-    initialData.is_monitored = false;
-    initialData.extra_data = {
-      device_role: 'core_nas',
-      capabilities: ['icmp', 'radius'],
-    };
-    render(modal(initialData));
-
-    expect(screen.getByText('2 of 5 service modules selected')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Core Router / Gateway: Selected' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'RADIUS AAA: Selected' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Flow Engine: Not selected' })).toHaveAttribute('aria-pressed', 'false');
-  });
 });

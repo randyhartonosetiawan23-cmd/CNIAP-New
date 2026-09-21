@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -10,7 +16,7 @@ import {
  Shield,
  Activity,
  Clock
-} from "lucide-react";
+} from "@/lib/icons";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
@@ -47,6 +53,12 @@ import { type DateRange } from "@/components/ui/DateRangePicker";
 // REASON : Resolve lint errors and align with project structure
 // IMPACT : RADIUS Dashboard stability
 // REF : LINT-FIX-2026
+
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Expose loading and retry states for the aggregate NAS SLA summary.
+// REASON  : The dashboard previously removed the SLA section during pending and failed queries.
+// IMPACT  : RADIUS dashboard SLA observability and operator recovery only.
+// REF     : NAS-SLA-DASHBOARD-RECOVERY-2026-09-21
 
 function SlaCard({ label, uptime, within, total, target }: {
  label: string;
@@ -97,7 +109,12 @@ export default function RadiusDashboardPage() {
  const { data: activeSessions, isLoading: sessionsLoading } = useActiveSessions({});
  const { data: nasHealth } = useNasHealth();
  const { pulse, clearPulse } = useRealtime();
- const { data: slaSummary } = useNasSlaSummary();
+ const {
+  data: slaSummary,
+  isLoading: slaSummaryLoading,
+  error: slaSummaryError,
+  refetch: refetchSlaSummary,
+ } = useNasSlaSummary();
  const [now, setNow] = useState(() => Date.now());
 
  useEffect(() => {
@@ -295,6 +312,21 @@ export default function RadiusDashboardPage() {
  </div>
 
  {/* SLA Compliance Summary */}
+ <section aria-labelledby="radius-sla-summary-heading" className="space-y-3">
+ <h2 id="radius-sla-summary-heading" className="sr-only">NAS SLA compliance summary</h2>
+ {slaSummaryLoading && (
+  <div className="rounded border border-zinc-800 bg-zinc-900/60 p-4 text-sm text-zinc-400" role="status">
+   Loading NAS SLA summary...
+  </div>
+ )}
+ {slaSummaryError && (
+  <div className="flex items-center justify-between gap-3 rounded border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-300" role="alert">
+   <span>Unable to load NAS SLA summary.</span>
+   <Button type="button" onClick={() => refetchSlaSummary()} variant="outline" size="sm">
+    Retry
+   </Button>
+  </div>
+ )}
  {slaSummary && (
  <div className="grid grid-cols-3 gap-4">
  <SlaCard label="24h" uptime={slaSummary.overall_uptime_24h} within={slaSummary.within_sla_24h} total={slaSummary.monitored_nas} target={slaSummary.sla_target_pct} />
@@ -302,6 +334,7 @@ export default function RadiusDashboardPage() {
  <SlaCard label="30d" uptime={slaSummary.overall_uptime_30d} within={slaSummary.within_sla_30d} total={slaSummary.monitored_nas} target={slaSummary.sla_target_pct} />
  </div>
  )}
+ </section>
 
  {/* 5. Quick Administrative Actions */}
  <RadiusQuickActions />

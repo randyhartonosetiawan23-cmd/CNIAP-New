@@ -1,3 +1,9 @@
+# [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Validate and normalize management MAC values and condition SNMPv3 credentials on active polling.
+# REASON  : NAS PATCH discarded management_mac while disabled SNMPv3 configurations were rejected unnecessarily.
+# IMPACT  : NAS create/update API contract and Rust SNMP configuration boundary.
+# REF     : NAS-FORM-CONTRACT-2026-09-21
+
 import re
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -13,11 +19,30 @@ from pydantic import (
 from structlog import get_logger
 
 from app.domains.radius.models import NasType, SnmpVersion
+from app.domains.radius.models.radius_models import MAC_REGEX
 
 logger = get_logger("schema.nas")
 
 if TYPE_CHECKING:
     pass
+
+
+def _normalize_management_mac(value: Any) -> str | None:
+    """Normalize an optional management MAC to canonical colon notation."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise TypeError("management_mac must be a valid MAC address.")
+
+    normalized = value.strip().upper()
+    if not normalized:
+        return None
+    if not MAC_REGEX.fullmatch(normalized):
+        raise ValueError(
+            "management_mac must be a valid MAC address (e.g. AA:BB:CC:DD:EE:FF).",
+        )
+    return normalized.replace("-", ":")
+
 
 # ============================================================================
 # Base Schema (Shared) - dipakai untuk Create/Read
@@ -312,6 +337,11 @@ class NasBase(BaseModel):
             raise ValueError(msg)
         return val
 
+    @field_validator("management_mac")
+    @classmethod
+    def validate_management_mac(cls, v: str | None) -> str | None:
+        return _normalize_management_mac(v)
+
     @field_validator("tags")
     @classmethod
     def normalize_tags(cls, v: list[str]) -> list[str]:
@@ -410,8 +440,8 @@ class NasCreate(NasBase):
 
     @model_validator(mode="after")
     def validate_snmpv3_fields(self) -> NasCreate:
-        """Ensure SNMPv3 credentials are provided if version is v3 during creation."""
-        if self.snmp_version == SnmpVersion.V3:
+        """Require SNMPv3 credentials only while the poller is enabled."""
+        if self.is_monitored and self.snmp_version == SnmpVersion.V3:
             if not self.snmp_security_name:
                 raise ValueError("snmp_security_name is required for SNMPv3")
             if not self.snmp_auth_password:
@@ -496,6 +526,7 @@ class NasUpdate(BaseModel):
     extra_data: dict[str, Any] | None = None
     aliases: list[str] | None = None
     interface_info: dict[str, Any] | None = None
+    management_mac: str | None = Field(default=None, max_length=17)
 
     site_id: int | None = None
     rack_id: int | None = None
@@ -547,6 +578,11 @@ class NasUpdate(BaseModel):
     @classmethod
     def validate_shortname(cls, v: str | None) -> str | None:
         return NasBase.validate_shortname(v)
+
+    @field_validator("management_mac")
+    @classmethod
+    def validate_management_mac(cls, v: str | None) -> str | None:
+        return _normalize_management_mac(v)
 
     @field_validator("type_", mode="before")
     @classmethod

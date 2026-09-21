@@ -6,6 +6,12 @@ CHANGE : Added a canonical inter-service contract reference covering HTTP, WebSo
 REASON : The project now runs parallel active paths across Rust, Go, Backend, RabbitMQ, and NATS, while older documents still describe superseded boundaries.
 IMPACT : Architecture documentation, debugging, integration reviews, and future implementation work.
 REF    : README.md, backend/app/common/schemas/messages_schema.py, backend/app/core/messaging.py, backend/app/core/websocket.py, backend/app/core/background_services.py, rust_engine/src/queue/rabbitmq.rs, rust_engine/src/queue/nats.rs, go_engine/cmd/main.go
+
+DATE   : 2026-09-21
+CHANGE : Corrected the NAS secret lookup contract to document header-only authentication.
+REASON : Runtime and ADR-0004 reject query-string credentials, while stale text still described dual acceptance.
+IMPACT : FreeRADIUS-to-Backend security contract documentation.
+REF    : NAS-LOOKUP-HEADER-AUTH-2026-09-21
 -->
 
 ## Purpose
@@ -26,6 +32,22 @@ This document is the canonical runtime reference for service-to-service contract
 | `active` | Wired in current runtime and should be treated as a supported contract. |
 | `legacy` | Still present in code or schema, but no longer the preferred or complete runtime path. Remove it instead of extending it when a full migration has already completed. |
 | `planned` | Declared or partially scaffolded, but not fully wired end-to-end in current runtime. |
+
+<!--
+[DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+CHANGE  : Document the selected-NAS historical flow trend read contract.
+REASON  : NAS drilldowns must read Rust-owned flow telemetry without scanning the raw flow hypertable or silently changing generic accounting charts.
+IMPACT  : FastAPI radius trends, TimescaleDB flow projections, Rust flow direction semantics, and NAS frontend charts.
+REF     : NAS-FLOW-TREND-SOURCE-2026-08-29
+-->
+
+<!--
+[DATE: 2026-08-30] [randyhartonosetiawan23@mhs.politala.ac.id]
+CHANGE : Document IPFIX forwarding and exporter-based NAS attribution alongside the selected-NAS flow contract.
+REASON : UDP/4739 records must reach the existing Rust aggregation path with stable device identity before historical flow reads can be populated.
+IMPACT : Rust IPFIX/sFlow collectors, TimescaleDB flow aggregates, and FastAPI NAS trend reads.
+REF    : CNIAP-IPFIX-FLOW-FIX-2026-08-30
+-->
 
 ## Contract Discipline
 
@@ -86,13 +108,52 @@ Rules:
 | Source | Target | Auth | Contract | Notes |
 | --- | --- | --- | --- | --- |
 | Frontend | Backend | JWT / session | `/api/v1/*` | Backend is the only browser-facing API surface. |
+| Frontend | Backend | JWT / session | `/api/v1/radius/stats/network/trends` | Selected-NAS reads prefer the indexed Rust flow projection; generic and unavailable-flow reads retain the accounting fallback. |
 | Frontend | Backend | JWT token query param | `/ws?token=<jwt>&rooms=...` | Room-based fan-out for `dashboard`, `monitoring`, `alerts`, `topology`, and `global`. |
 | Backend | Rust Engine | `X-API-Key` | `GET /health`, `GET /api/v1/collectors/status`, `GET /api/v1/cache/stats`, `GET /api/v1/flows`, `GET /api/v1/predictions`, `GET /api/v1/anomalies/recent`, `POST /api/v1/snmp/nas/{nas_id}/interfaces/discover` | Access is mediated by the backend proxy layer, not the browser. `GET /api/v1/predictions` prefers the internal `flow_stats_hourly` aggregate for full hourly buckets and uses raw `flow_stats_5min` only for the leading partial bucket so the 24h result stays exact; it still falls back to `flow_stats_5min` during bootstrap if the aggregate is absent. Rust SNMP interface polling also uses a bounded in-memory cache for `nas_interface_monitoring` rows, so DEV rollout additions are observed automatically without a service restart once the cache TTL expires. NAS port stats are served from Redis live hashes first (`cniap:nas:{nas_id}:interfaces`) and fall back to TimescaleDB only when a live sample is missing. |
 | Backend | Go Engine | `X-API-Key` | `GET /health` and infrastructure checks | Current synchronous use is operational visibility, not the primary command plane. |
 | FreeRADIUS | Rust Engine | Internal network boundary | `POST /api/v1/radius/accounting` | Accepts raw JSON bytes because `rlm_rest` does not reliably send a strict content type. |
-| FreeRADIUS | Backend | `X-RADIUS-Lookup-Token: <RADIUS_SECRET>` header (canonical). Legacy `?token=<RADIUS_SECRET>` query is DEPRECATED but still accepted during the migration window; deprecated usage increments `radius_nas_lookup_deprecated_query_token_total`. | `GET /api/v1/radius/nas-lookup` | Returns the NAS shared secret as plain text for internal NAS lookup only. Migrate callers to the header and stop logging the credential in URLs. |
+| FreeRADIUS | Backend | `X-RADIUS-Lookup-Token: <RADIUS_SECRET>` header only. Query-string credentials are rejected with `403`. | `GET /api/v1/radius/nas-lookup` | Returns the NAS shared secret as plain text for internal NAS lookup only. The header prevents credentials from entering URLs, access logs, proxies, and traces. |
 | FreeRADIUS | Backend | Internal trusted call | `POST /api/v1/radius/admin-accounting` | Inserts or updates admin-device accounting into `radacct`. |
 | Backend | Zabbix | Zabbix credentials or token | JSON-RPC over HTTP(S) | Observer path only. |
+
+### Selected-NAS historical flow trends
+
+The NAS detail chart sends the selected NAS primary address as `nas_ip` to
+`/api/v1/radius/stats/network/trends`. The backend resolves that address to the
+stable `Nas.id` and reads `flow_stats_nas_hourly`, a TimescaleDB continuous
+aggregate grouped by `(device_id, hour_bucket)`. The projection stores the Rust
+direction contract:
+
+- `upload_bytes`: private source to public destination, plus ambiguous traffic;
+- `download_bytes`: public source to private destination;
+- `total_bytes`, `total_packets`, and `total_flows`: aggregate counters;
+- `sessions`: `0` for flow-derived rows because flow records have no RADIUS
+  session identity.
+
+For sFlow input, Rust resolves `Nas.id` from the sFlow agent address first and
+the UDP peer address second through `NasIpCache`. Unmapped packets remain
+explicitly unattributed (`device_id=0`) and cannot appear in a selected-NAS
+trend until the exporter identity mapping is corrected.
+
+For IPv4 IPFIX input on UDP/4739, Rust uses the exporter UDP peer address for
+the same `NasIpCache` lookup and forwards decoded `ParsedFlow` batches through
+the existing `FlowAggregator` path. An unmapped exporter is retained as
+`nas_id=None` rather than dropped. IPv6 exporters are rejected explicitly
+because the current `ParsedFlow` and template-cache contracts are IPv4-only.
+
+Configure each exporter on exactly one IPFIX ingress. The existing NetFlow
+service accepts IPFIX on UDP/2055, while the dedicated collector accepts it on
+UDP/4739; sending the same exporter stream to both paths can double-count
+telemetry because the flow writer has no cross-collector deduplication key.
+
+The existing global `flow_stats_hourly` relation remains unchanged because it
+is a prediction-read aggregate without `device_id`. If the per-NAS projection
+is absent, empty, or unavailable, FastAPI falls back to its existing accounting
+queries and emits a structured source/fallback log. The projection is
+materialized-only and refreshed by a five-minute Timescale policy; this avoids
+falling through to an unbounded raw-table scan during initial backfill. The
+fallback is a compatibility path, not a second owner of Rust telemetry.
 
 ### Backend WebSocket envelope
 
@@ -410,13 +471,11 @@ These are deliberate warnings, not implementation instructions:
 - Execution still commits per row via `CRUDBase.create`; single-transaction
   batches require a future CRUDBase refactor.
 
-### FreeRADIUS → Backend lookup auth migration
+### FreeRADIUS → Backend lookup auth
 
-1. Callers migrate from `?token=` to the `X-RADIUS-Lookup-Token` header.
-2. Both are accepted during the window; deprecated usage increments
-   `radius_nas_lookup_deprecated_query_token_total`.
-3. Query-token support is removed in a follow-up release after caller
-   migration is verified in staging.
+The `X-RADIUS-Lookup-Token` header is the only supported authentication
+transport. The legacy `?token=` query parameter is rejected with `403` and is
+not logged or counted as a deprecated success path.
 
 ## RADIUS Accounting Payload Contracts (2026-08-22)
 

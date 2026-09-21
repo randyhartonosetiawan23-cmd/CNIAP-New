@@ -11,6 +11,13 @@
 // REF         : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
 // ============================================================
 
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Cover resolve-control authorization through the current AuthContext contract.
+// REASON      : Recovery must not restore the removed canWrite prop or expose outage mutations to read-only operators.
+// RISK        : UI permission drift could invite mutation requests that backend RBAC rejects.
+// MITIGATION  : Assert resolve visibility for radius:write and absence for radius:read.
+// REF         : NAS-AUDIT-RECOVERY-2026-09-21
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -34,7 +41,11 @@ vi.mock('@/context/ToastContext', () => ({
   useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
 vi.mock('@/hooks/useNasOutageData', () => ({
-  useCurrentNasOutage: () => ({ data: { has_open_outage: false }, isLoading: false, error: queries.currentError }),
+  useCurrentNasOutage: () => ({
+    data: { has_open_outage: true, outage: { ...incident, status: 'acknowledged' } },
+    isLoading: false,
+    error: queries.currentError,
+  }),
   useNasOutages: (_nasId: number, page = 1) => {
     queries.page = page;
     return {
@@ -45,6 +56,7 @@ vi.mock('@/hooks/useNasOutageData', () => ({
   },
   useNasOutageAnnotations: () => ({ data: [] }),
   useAcknowledgeOutage: () => ({ mutate: vi.fn(), isPending: false }),
+  useResolveOutage: () => ({ mutate: vi.fn(), isPending: false }),
   useAnnotateOutage: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -55,6 +67,7 @@ describe('NasAuditTimeline permissions', () => {
 
     expect(screen.getByText('INC #91')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Note' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull();
   });
 
   it('shows annotation controls to radius writers', () => {
@@ -62,6 +75,7 @@ describe('NasAuditTimeline permissions', () => {
     render(<NasAuditTimeline nasId={7} />);
 
     expect(screen.getByRole('button', { name: 'Add Note' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Resolve' })).toBeInTheDocument();
   });
 
   it('shows the complete incident count and navigates paginated history', () => {

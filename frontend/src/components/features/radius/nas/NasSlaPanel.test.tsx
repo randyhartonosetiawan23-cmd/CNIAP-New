@@ -4,35 +4,63 @@
 // IMPACT  : NAS Audit & SLA operator-interpretation regression coverage.
 // REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
 
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add regression coverage for the NAS SLA panel retry path.
+// REASON  : A transient SLA query failure currently leaves operators without an in-place recovery action.
+// IMPACT  : NAS detail SLA error-state behavior only.
+// REF     : NAS-SLA-RECOVERY-2026-09-21
+
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NasSlaPanel } from './NasSlaPanel';
 
-vi.mock('@/hooks/useNasOutageData', () => ({
-  useNasSla: () => ({
-    data: {
-      nas_id: 7,
-      nasname: 'edge-07',
-      sla_target_pct: 99.9,
-      periods: [{
-        period_label: '24h', period_hours: 24, total_downtime_seconds: 0,
-        total_downtime_hours: 0, uptime_percentage: 100, sla_target_pct: 99.9,
-        sla_met: true, outage_count: 0, total_outage_duration_seconds: 0,
-        mttr_seconds: null, mtbf_seconds: null, maintenance_excluded_seconds: 0,
-      }],
-    },
-    isLoading: false,
-    error: null,
-  }),
+const completeSla = {
+  nas_id: 7,
+  nasname: 'edge-07',
+  sla_target_pct: 99.9,
+  periods: [{
+    period_label: '24h', period_hours: 24, total_downtime_seconds: 0,
+    total_downtime_hours: 0, uptime_percentage: 100, sla_target_pct: 99.9,
+    sla_met: true, outage_count: 0, total_outage_duration_seconds: 0,
+    mttr_seconds: null, mtbf_seconds: null, maintenance_excluded_seconds: 0,
+  }],
+};
+const slaState = vi.hoisted(() => ({
+  data: null as typeof completeSla | null,
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
 }));
 
-describe('NasSlaPanel calculation provenance', () => {
+vi.mock('@/hooks/useNasOutageData', () => ({
+  useNasSla: () => slaState,
+}));
+
+describe('NasSlaPanel', () => {
+  beforeEach(() => {
+    slaState.data = completeSla;
+    slaState.isLoading = false;
+    slaState.error = null;
+    vi.clearAllMocks();
+  });
+
   it('does not present incident-derived 100% as proof of monitoring coverage', () => {
     render(<NasSlaPanel nasId={7} />);
 
     expect(screen.getByText('100.00%')).toBeInTheDocument();
     expect(screen.getByText(/Calculated from recorded critical outage incidents/i)).toBeInTheDocument();
     expect(screen.getByText(/does not confirm continuous probe coverage/i)).toBeInTheDocument();
+  });
+
+  it('announces SLA failures and exposes a retry action', () => {
+    slaState.data = null;
+    slaState.error = new Error('SLA service unavailable');
+
+    render(<NasSlaPanel nasId={42} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/failed to load sla data/i);
+    fireEvent.click(screen.getByRole('button', { name: /retry sla data/i }));
+    expect(slaState.refetch).toHaveBeenCalledOnce();
   });
 });

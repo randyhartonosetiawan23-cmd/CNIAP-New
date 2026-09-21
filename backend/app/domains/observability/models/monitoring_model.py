@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Column, DateTime, Enum, Index, Text, text
+from sqlalchemy import BigInteger, Column, DateTime, Enum, Index, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
@@ -204,6 +204,18 @@ class MonitoringAlert(SQLModel, table=True):
 
 
 class DeviceStatus(SQLModel, table=True):
+    # ============================================================
+    # CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Declare NAS traffic projections as PostgreSQL BIGINT.
+    # REASON      : Rust telemetry uses i64 bps values, which can exceed INTEGER capacity.
+    # RISK        : Database migration is required for existing deployments.
+    # MITIGATION  : Pair this backward-compatible widening with an audited Alembic migration and model regression test.
+    # TESTING     : Focused model metadata and offline Alembic SQL validation.
+    # APPROVAL    : Pending repository review.
+    # REF         : NAS-TRAFFIC-BIGINT-2026-09-04
+    # ============================================================
     # [2026-05-19] engineer@sistem.id
     # CHANGE  : Corrected outdated class docstring stating telemetry updates are from Go Engine to Rust Engine
     # REASON  : SNMP metric polling was migrated to Rust Engine (Supreme Telemetry Core) on 2026-05-16
@@ -254,13 +266,28 @@ class DeviceStatus(SQLModel, table=True):
     interface_down_count: int | None = Field(default=None)
 
     # Traffic (bytes per second)
-    traffic_in_bps: int | None = Field(default=None)
-    traffic_out_bps: int | None = Field(default=None)
+    traffic_in_bps: int | None = Field(
+        default=None,
+        sa_column=Column(BigInteger, nullable=True),
+    )
+    traffic_out_bps: int | None = Field(
+        default=None,
+        sa_column=Column(BigInteger, nullable=True),
+    )
 
     # Connectivity & SLA (from SNMP/Ping)
-    latency_ms: float | None = Field(default=None, description="Round-trip time in milliseconds")
-    packet_loss: float | None = Field(default=None, description="Percentage of packet loss")
-    availability_pct: float | None = Field(default=None, description="Availability SLA percentage")
+    latency_ms: float | None = Field(
+        default=None,
+        description="Round-trip time in milliseconds",
+    )
+    packet_loss: float | None = Field(
+        default=None,
+        description="Percentage of packet loss",
+    )
+    availability_pct: float | None = Field(
+        default=None,
+        description="Availability SLA percentage",
+    )
 
     # Additional metrics
     metrics: dict[str, Any] = Field(

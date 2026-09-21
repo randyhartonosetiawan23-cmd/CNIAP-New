@@ -10,6 +10,12 @@
 // IMPACT  : NAS incident-history navigation, error semantics, and keyboard accessibility.
 // REF     : NAS-ENTERPRISE-UX-ACCURACY-2026-09-20
 
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Restore acknowledged-outage resolution and retryable incident history through current permission semantics.
+// REASON  : Acknowledged incidents had no completion action, and transient history failures were dead ends.
+// IMPACT  : NAS audit lifecycle controls and incident-history recovery only.
+// REF     : NAS-AUDIT-RECOVERY-2026-09-21
+
 "use client";
 
 import React, { useState } from 'react';
@@ -18,6 +24,7 @@ import {
   useNasOutages,
   useNasOutageAnnotations,
   useAcknowledgeOutage,
+  useResolveOutage,
   useAnnotateOutage,
 } from '@/hooks/useNasOutageData';
 import type { NasOutageIncident } from '@/types';
@@ -191,7 +198,9 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
 function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boolean }) {
   const { data, isLoading, error } = useCurrentNasOutage(nasId);
   const acknowledgeMutation = useAcknowledgeOutage();
+  const resolveMutation = useResolveOutage();
   const [ackNote, setAckNote] = useState('');
+  const [resolveNote, setResolveNote] = useState('');
   const { showSuccess, showError } = useToast();
 
   if (isLoading) return null;
@@ -205,8 +214,12 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
   if (!data?.has_open_outage || !data.outage) return null;
 
   const incident = data.outage;
+  const status = incident.status.toLowerCase();
+  const canAcknowledge = canWrite && status === 'open';
+  const canResolve = canWrite && (status === 'open' || status === 'acknowledged');
 
   const handleAcknowledge = () => {
+    if (!canAcknowledge) return;
     acknowledgeMutation.mutate(
       {
         outageId: incident.id,
@@ -224,13 +237,30 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
     );
   };
 
+  const handleResolve = () => {
+    const annotation = resolveNote.trim();
+    if (!canResolve || !annotation) return;
+    resolveMutation.mutate(
+      { outageId: incident.id, data: { annotation } },
+      {
+        onSuccess: () => {
+          setResolveNote('');
+          showSuccess('Outage Resolved', `Incident #${incident.id} resolved.`);
+        },
+        onError: (err: unknown) => {
+          showError('Resolve Failed', err instanceof Error ? err.message : 'Could not resolve outage.');
+        },
+      },
+    );
+  };
+
   return (
     <article className="space-y-2 border border-border border-l-2 border-l-rose-500 bg-surface-1 p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-1.5 font-mono">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
           <span className="font-bold text-rose-300 text-[11px] uppercase">
-            Active Outage #{incident.id}
+            {status === 'acknowledged' ? 'Acknowledged Outage' : 'Active Outage'} #{incident.id}
           </span>
           <span className="text-zinc-500">·</span>
           <span className="text-rose-400 font-semibold text-[10.5px]">
@@ -239,7 +269,7 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
         </div>
         <div className="flex items-center gap-1 text-zinc-400 text-[10.5px]">
           <Time size={12} className="text-zinc-500" />
-          <span>Active for:</span>
+          <span>{status === 'acknowledged' ? 'Open for:' : 'Active for:'}</span>
           <span className="text-zinc-100 font-bold tabular-nums">
             {formatDuration(incident.duration_seconds)}
           </span>
@@ -252,7 +282,7 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
         </div>
       )}
 
-      {canWrite && <div className="flex items-center gap-2 pt-0.5">
+      {canAcknowledge && <div className="flex items-center gap-2 pt-0.5">
         <input
           type="text"
           aria-label={`Acknowledgement note for incident ${incident.id}`}
@@ -271,6 +301,30 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
           {acknowledgeMutation.isPending ? 'Saving...' : 'Acknowledge'}
         </button>
       </div>}
+
+      {canResolve && (
+        <div className="flex items-center gap-2 pt-0.5">
+          <label className="sr-only" htmlFor={`nas-outage-resolve-${incident.id}`}>Resolution note</label>
+          <input
+            id={`nas-outage-resolve-${incident.id}`}
+            type="text"
+            value={resolveNote}
+            onChange={(e) => setResolveNote(e.target.value)}
+            placeholder="Resolution note..."
+            maxLength={2000}
+            className="flex-1 bg-zinc-950 border border-zinc-700/80 rounded px-2.5 py-1 text-[11px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 focus-visible:ring-2 focus-visible:ring-emerald-400"
+            onKeyDown={(e) => { if (e.key === 'Enter') handleResolve(); }}
+          />
+          <button
+            type="button"
+            onClick={handleResolve}
+            disabled={!resolveNote.trim() || resolveMutation.isPending}
+            className="px-3 py-1 bg-emerald-700 hover:bg-emerald-600 text-white font-mono font-medium text-[10.5px] rounded transition-colors disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            {resolveMutation.isPending ? 'Resolving...' : 'Resolve'}
+          </button>
+        </div>
+      )}
     </article>
   );
 }
@@ -279,7 +333,7 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
 
 export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
   const [page, setPage] = useState(1);
-  const { data, isLoading, error } = useNasOutages(nasId, page, 20);
+  const { data, isLoading, error, refetch } = useNasOutages(nasId, page, 20);
   // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
   // CHANGE  : Match outage annotation and acknowledgement controls to backend radius:write enforcement.
   // REASON  : Read-only operators could see and invoke controls that the API correctly rejects.
@@ -298,8 +352,16 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
 
   if (error) {
     return (
-      <div role="alert" className="p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
-        Failed to load incident history.
+      <div role="alert" className="flex items-center justify-center gap-2 p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
+        <span>Failed to load incident history.</span>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          aria-label="Retry outage history"
+          className="rounded border border-rose-500/30 px-2 py-1 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+        >
+          Retry
+        </button>
       </div>
     );
   }

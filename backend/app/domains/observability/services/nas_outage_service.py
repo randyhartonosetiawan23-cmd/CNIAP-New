@@ -18,21 +18,38 @@ IMPACT  : New service consumed by background task and API endpoints.
 REF     : Phase 1 — NAS Outage Audit & SLA
 """
 
+# ============================================================
+# CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Derive outage freshness from the shared NAS policy and normalize Rust SNMP failure fields.
+# REASON      : A local ICMP aging threshold generated normal-cadence churn, while Rust failure payloads use is_snmp_active and telemetry_state.
+# RISK        : Incorrect normalization could delay a real outage classification.
+# MITIGATION  : Preserve explicit telemetry states, retain inactive/stale escalation, and cover policy/failure contracts with regressions.
+# TESTING     : Focused NAS outage service tests.
+# APPROVAL    : Pending repository review.
+# REF         : NAS-OUTAGE-FRESHNESS-CONTRACT-2026-09-04
+# ============================================================
+
+# [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Remove dead imports and normalize outage-service lint violations.
+# REASON  : The affected service had stale imports, legacy type syntax, and
+#           incomplete exception diagnostics that blocked zero-warning checks.
+# IMPACT  : Outage polling diagnostics, SLA service typing, and source hygiene.
+# REF     : NAS-OUTAGE-RUFF-ZERO-2026-09-04
+
 from __future__ import annotations
 
 import hashlib
 import json
 from datetime import UTC, datetime, timedelta
-from typing import Any, Optional
+from typing import Any
 
 import structlog
-from pydantic import SecretStr
-from sqlalchemy import and_, func, or_, select, text, update
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import delete
 
 from app.core.cache import cache
-from app.core.config import settings
 from app.domains.observability.models.monitoring_model import DeviceStatus
 from app.domains.observability.models.nas_outage_model import (
     AnnotationAction,
@@ -45,18 +62,16 @@ from app.domains.observability.models.nas_outage_model import (
     OutageStatus,
     ServiceCatalog,
     ServiceNasDependency,
-    SignalSource,
     TelemetryChannelState,
 )
 from app.domains.observability.schemas.nas_outage_schema import (
     CauseEstimate,
     DetectedTransition,
-    NasOutageIncidentRead,
     NasSlaPeriodSummary,
     NasSlaResponse,
-    NasStatusEventRead,
-    RedisChannelState,
 )
+from app.domains.radius.models import Nas
+from app.domains.radius.services.nas_freshness_policy import get_freshness_policy
 
 logger = structlog.get_logger(__name__)
 
@@ -78,7 +93,7 @@ CONNECTIVITY_SIGNALS: list[str] = ["icmp", "snmp"]
 
 # Stale thresholds (seconds) — matches backend _sample_channel defaults
 STALE_THRESHOLDS: dict[str, int] = {
-    "icmp": 120,
+    "icmp": 360,
     "snmp": 300,
     "radius": 600,
     "flow": 900,
@@ -133,8 +148,17 @@ def _compute_fingerprint(
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def _stale_after_seconds(signal: str) -> int:
+    """Return the canonical freshness window, with a legacy-only fallback."""
+    threshold = get_freshness_policy().get_threshold(signal)
+    if threshold is not None:
+        return threshold.stale_after_seconds
+    return STALE_THRESHOLDS.get(signal, 300)
+
+
 def _derive_channel_state(
-    raw: dict[str, Any] | None, signal: str
+    raw: dict[str, Any] | None,
+    signal: str,
 ) -> tuple[str, str | None, float]:
     """Derive a normalized telemetry state from raw Redis data.
 
@@ -145,10 +169,13 @@ def _derive_channel_state(
         return TelemetryChannelState.INACTIVE, "no_data", 0.7
 
     now = datetime.now(UTC)
-    is_online = raw.get("is_online", True)
+    is_online = raw.get(
+        "is_snmp_active" if signal == "snmp" else "is_online",
+        raw.get("is_online", True),
+    )
     last_seen_str = raw.get("last_seen") or raw.get("last_attempt_at")
     reason = raw.get("reason")
-    state_from_raw = raw.get("state")
+    state_from_raw = raw.get("state") or raw.get("telemetry_state")
 
     # If Redis already has a computed state, prefer it
     if state_from_raw and state_from_raw in (
@@ -177,17 +204,14 @@ def _derive_channel_state(
         return TelemetryChannelState.UNKNOWN, "never_seen", 0.5
 
     # Check staleness
-    stale_after = STALE_THRESHOLDS.get(signal, 300)
+    stale_after = _stale_after_seconds(signal)
     age_seconds = (now - last_seen).total_seconds()
 
-    if age_seconds < stale_after * 0.5:
+    if age_seconds < stale_after:
         return TelemetryChannelState.HEALTHY, reason, 0.95
-    elif age_seconds < stale_after:
-        return TelemetryChannelState.DEGRADED, reason or "aging", 0.8
-    elif age_seconds < stale_after * 3:
+    if age_seconds < stale_after * 3:
         return TelemetryChannelState.STALE, reason or "stale", 0.7
-    else:
-        return TelemetryChannelState.INACTIVE, reason or "inactive", 0.9
+    return TelemetryChannelState.INACTIVE, reason or "inactive", 0.9
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -284,7 +308,7 @@ class TransitionDetector:
                 transitions = await self.poll_signal(nas_id, signal, session)
                 all_transitions.extend(transitions)
             except Exception as exc:
-                logger.error(
+                logger.exception(
                     "nas_outage.poll_signal_error",
                     nas_id=nas_id,
                     signal=signal,
@@ -312,7 +336,7 @@ class TransitionDetector:
             existing = await session.execute(
                 select(NasStatusEvent).where(
                     NasStatusEvent.event_fingerprint == fingerprint,
-                )
+                ),
             )
             if existing.scalars().first():
                 logger.debug("nas_outage.duplicate_event", fingerprint=fingerprint)
@@ -344,7 +368,7 @@ class TransitionDetector:
         nas_id: int,
         signal: str,
         session: AsyncSession,
-    ) -> Optional[NasStatusEvent]:
+    ) -> NasStatusEvent | None:
         """Get the most recent status event for a NAS+signal combo."""
         result = await session.execute(
             select(NasStatusEvent)
@@ -353,7 +377,7 @@ class TransitionDetector:
                 NasStatusEvent.signal_source == signal,
             )
             .order_by(NasStatusEvent.observed_at.desc())
-            .limit(1)
+            .limit(1),
         )
         return result.scalars().first()
 
@@ -503,7 +527,7 @@ class CauseEstimator:
                             TelemetryChannelState.STALE,
                             TelemetryChannelState.INACTIVE,
                         )
-                    ]
+                    ],
                 )
                 return CauseEstimate(
                     estimated_cause="Flow/DNS telemetry ingestion issue — possible exporter or pipeline problem",
@@ -549,7 +573,7 @@ class IncidentManager:
         transitions: list[DetectedTransition],
         current_states: dict[str, str],
         session: AsyncSession,
-    ) -> Optional[NasOutageIncident]:
+    ) -> NasOutageIncident | None:
         """Open a new incident or update an existing open one.
 
         Called when a transition to an unhealthy state is detected.
@@ -559,11 +583,30 @@ class IncidentManager:
 
         if open_incident:
             return await self._update_incident(
-                open_incident, transitions, current_states, session
+                open_incident,
+                transitions,
+                current_states,
+                session,
             )
 
         return await self._create_incident(nas_id, transitions, current_states, session)
 
+    # ============================================================
+    # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-09-05] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Persist outage state transitions and their audit entries in
+    #               one transaction, and store one elapsed SLA duration per incident.
+    # REASON      : A close/resolve action double-counted SLA impact and a commit
+    #               before its annotation could leave non-auditable state.
+    # RISK        : Historical SLA data is not corrected by this forward-only fix.
+    # MITIGATION  : Restore the pre-change file backup; review any separate data
+    #               correction before it is executed against shared data.
+    # TESTING     : Focused regression tests cover close, acknowledge, resolve,
+    #               and override lifecycle integrity.
+    # APPROVAL    : Pending repository review.
+    # REF         : NAS-DETAIL-SLA-AUDIT-INTEGRITY-2026-09-05
+    # ============================================================
     async def close_incident(
         self,
         nas_id: int,
@@ -571,7 +614,7 @@ class IncidentManager:
         current_states: dict[str, str],
         session: AsyncSession,
         annotation: str = "All signals recovered",
-    ) -> Optional[NasOutageIncident]:
+    ) -> NasOutageIncident | None:
         """Close an open incident when all signals have recovered."""
         open_incident = await self._get_open_incident(nas_id, session)
         if not open_incident:
@@ -585,10 +628,9 @@ class IncidentManager:
         open_incident.duration_seconds = duration
         open_incident.updated_at = now
 
-        # Update SLA impact
-        open_incident.sla_impact_seconds = (
-            open_incident.sla_impact_seconds or 0
-        ) + duration
+        # SLA impact represents this incident's elapsed outage, not a running
+        # total across successive updates to the same incident.
+        open_incident.sla_impact_seconds = duration
 
         # Record recovery cause estimate
         estimate = self.cause_estimator.estimate(transitions, current_states)
@@ -597,17 +639,16 @@ class IncidentManager:
             open_incident.cause_confidence = estimate.confidence
 
         session.add(open_incident)
-        await session.commit()
-        await session.refresh(open_incident)
-
-        # Auto-annotate
         await self._add_annotation(
             open_incident.id,
             AnnotationAction.RESOLVED,
             annotation,
             "system",
             session,
+            commit=False,
         )
+        await session.commit()
+        await session.refresh(open_incident)
 
         return open_incident
 
@@ -617,19 +658,16 @@ class IncidentManager:
         annotation: str,
         created_by: str,
         session: AsyncSession,
-    ) -> Optional[NasOutageIncident]:
+    ) -> NasOutageIncident | None:
         """Mark an open incident as acknowledged by an admin."""
         incident = await self._get_incident(outage_id, session)
-        if not incident:
+        if not incident or incident.status != OutageStatus.OPEN:
             return None
 
         prev_status = incident.status
         incident.status = OutageStatus.ACKNOWLEDGED
         incident.updated_at = datetime.now(UTC)
         session.add(incident)
-        await session.commit()
-        await session.refresh(incident)
-
         await self._add_annotation(
             outage_id,
             AnnotationAction.ACKNOWLEDGED,
@@ -638,7 +676,10 @@ class IncidentManager:
             session,
             previous_value=prev_status,
             new_value=OutageStatus.ACKNOWLEDGED,
+            commit=False,
         )
+        await session.commit()
+        await session.refresh(incident)
         return incident
 
     async def resolve_incident(
@@ -646,38 +687,35 @@ class IncidentManager:
         outage_id: int,
         annotation: str,
         created_by: str,
-        estimated_cause: Optional[str] = None,
-        cause_confidence: Optional[float] = None,
+        estimated_cause: str | None = None,
+        cause_confidence: float | None = None,
         session: AsyncSession = None,
-    ) -> Optional[NasOutageIncident]:
+    ) -> NasOutageIncident | None:
         """Manually resolve an outage incident."""
         incident = await self._get_incident(outage_id, session)
-        if not incident:
+        if not incident or incident.status not in (
+            OutageStatus.OPEN,
+            OutageStatus.ACKNOWLEDGED,
+        ):
             return None
 
         now = datetime.now(UTC)
         prev_status = incident.status
         prev_cause = incident.estimated_cause
-        prev_confidence = incident.cause_confidence
 
         incident.status = OutageStatus.CLOSED
         incident.closed_at = now
         incident.updated_at = now
 
-        if incident.duration_seconds is None and incident.opened_at:
+        if incident.opened_at:
             incident.duration_seconds = int((now - incident.opened_at).total_seconds())
-            incident.sla_impact_seconds = (
-                incident.sla_impact_seconds or 0
-            ) + incident.duration_seconds
+            incident.sla_impact_seconds = incident.duration_seconds
 
         if estimated_cause:
             incident.estimated_cause = estimated_cause
             incident.cause_confidence = cause_confidence
 
         session.add(incident)
-        await session.commit()
-        await session.refresh(incident)
-
         await self._add_annotation(
             outage_id,
             AnnotationAction.RESOLVED,
@@ -686,7 +724,10 @@ class IncidentManager:
             session,
             previous_value=prev_cause or prev_status,
             new_value=estimated_cause or OutageStatus.CLOSED,
+            commit=False,
         )
+        await session.commit()
+        await session.refresh(incident)
         return incident
 
     async def override_field(
@@ -697,13 +738,13 @@ class IncidentManager:
         annotation: str,
         created_by: str,
         session: AsyncSession,
-    ) -> Optional[NasOutageIncident]:
+    ) -> NasOutageIncident | None:
         """Override a field on an incident (cause or severity)."""
         incident = await self._get_incident(outage_id, session)
         if not incident:
             return None
 
-        prev_value: Optional[str] = None
+        prev_value: str | None = None
         if field == "estimated_cause":
             prev_value = incident.estimated_cause
             incident.estimated_cause = new_value
@@ -716,9 +757,6 @@ class IncidentManager:
 
         incident.updated_at = datetime.now(UTC)
         session.add(incident)
-        await session.commit()
-        await session.refresh(incident)
-
         action = (
             AnnotationAction.OVERRIDE_CAUSE
             if field == "estimated_cause"
@@ -732,7 +770,10 @@ class IncidentManager:
             session,
             previous_value=prev_value,
             new_value=new_value,
+            commit=False,
         )
+        await session.commit()
+        await session.refresh(incident)
         return incident
 
     async def add_annotation(
@@ -741,7 +782,7 @@ class IncidentManager:
         annotation: str,
         created_by: str,
         session: AsyncSession,
-    ) -> Optional[NasOutageAnnotation]:
+    ) -> NasOutageAnnotation | None:
         """Add a free-form annotation to an outage."""
         incident = await self._get_incident(outage_id, session)
         if not incident:
@@ -760,7 +801,7 @@ class IncidentManager:
         self,
         nas_id: int,
         session: AsyncSession,
-    ) -> Optional[NasOutageIncident]:
+    ) -> NasOutageIncident | None:
         result = await session.execute(
             select(NasOutageIncident)
             .where(
@@ -769,11 +810,11 @@ class IncidentManager:
                     [
                         OutageStatus.OPEN,
                         OutageStatus.ACKNOWLEDGED,
-                    ]
+                    ],
                 ),
             )
             .order_by(NasOutageIncident.opened_at.desc())
-            .limit(1)
+            .limit(1),
         )
         return result.scalars().first()
 
@@ -781,9 +822,9 @@ class IncidentManager:
         self,
         outage_id: int,
         session: AsyncSession,
-    ) -> Optional[NasOutageIncident]:
+    ) -> NasOutageIncident | None:
         result = await session.execute(
-            select(NasOutageIncident).where(NasOutageIncident.id == outage_id)
+            select(NasOutageIncident).where(NasOutageIncident.id == outage_id),
         )
         return result.scalars().first()
 
@@ -830,8 +871,7 @@ class IncidentManager:
             maintenance_excluded_seconds=0,
         )
         session.add(incident)
-        await session.commit()
-        await session.refresh(incident)
+        await session.flush()
 
         # Auto-annotate
         await self._add_annotation(
@@ -840,7 +880,10 @@ class IncidentManager:
             f"Outage auto-detected: {estimate.estimated_cause}",
             "system",
             session,
+            commit=False,
         )
+        await session.commit()
+        await session.refresh(incident)
 
         return incident
 
@@ -893,14 +936,33 @@ class IncidentManager:
     ) -> None:
         """Process a state transition from the NATS consumer.
 
-        Routes to open/update/close based on the new state.
+        Routes to open/update/close based on the complete connectivity state.
         Called by nas_status_consumer._feed_outage_pipeline.
         """
+        # ============================================================
+        # CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+        # ============================================================
+        # [DATE: 2026-09-03] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE      : Correlate NATS transitions with all connectivity signals.
+        # REASON      : A single event cannot determine device-level outage state.
+        # RISK        : Incorrect correlation can create or prematurely close SLA incidents.
+        # MITIGATION  : Reuse the persisted latest ICMP/SNMP state and existing lifecycle policy.
+        # TESTING     : Regression tests cover telemetry-only degradation and recovery.
+        # APPROVAL    : Pending repository review.
+        # REF         : NAS-OUTAGE-TRANSITION-CORRELATION-2026-09-03
+        # ============================================================
         # Build DetectedTransition
-        from datetime import UTC, datetime as _dt
 
-        prev_channel = TelemetryChannelState(previous_state) if previous_state in [s.value for s in TelemetryChannelState] else TelemetryChannelState.UNKNOWN
-        new_channel = TelemetryChannelState(new_state) if new_state in [s.value for s in TelemetryChannelState] else TelemetryChannelState.UNKNOWN
+        prev_channel = (
+            TelemetryChannelState(previous_state)
+            if previous_state in [s.value for s in TelemetryChannelState]
+            else TelemetryChannelState.UNKNOWN
+        )
+        new_channel = (
+            TelemetryChannelState(new_state)
+            if new_state in [s.value for s in TelemetryChannelState]
+            else TelemetryChannelState.UNKNOWN
+        )
 
         transition = DetectedTransition(
             nas_id=nas_id,
@@ -913,18 +975,26 @@ class IncidentManager:
             evidence=evidence,
         )
 
-        # Current states: only the signal that just changed
-        current_states = {signal_source: new_state}
+        # Refresh every signal after the event was persisted.  Device-level
+        # outage decisions must not infer connectivity from one event.
+        current_states = await nas_outage_service._get_current_states(nas_id, session)
 
-        # Determine if new state is healthy or unhealthy
+        # Require all connectivity signals to be unhealthy before opening an
+        # outage.  RADIUS/FLOW/DNS are event-driven and do not decide device
+        # availability.
         unhealthy_states = {
             TelemetryChannelState.INACTIVE.value,
             TelemetryChannelState.STALE.value,
             TelemetryChannelState.DEGRADED.value,
             TelemetryChannelState.UNKNOWN.value,
         }
+        connectivity_unhealthy = all(
+            current_states.get(signal, TelemetryChannelState.UNKNOWN)
+            in unhealthy_states
+            for signal in CONNECTIVITY_SIGNALS
+        )
 
-        if new_state in unhealthy_states:
+        if connectivity_unhealthy:
             # Open or update incident
             await self.open_or_update_incident(
                 nas_id=nas_id,
@@ -933,19 +1003,16 @@ class IncidentManager:
                 session=session,
             )
         else:
-            # Check if all signals are now healthy → close incident
+            # Close only when every connectivity signal has recovered.
             open_incident = await self._get_open_incident(nas_id, session)
-            if open_incident:
-                # Re-derive full channel states for closure check
-                all_states = {signal_source: new_state}
-                if nas_outage_service._all_healthy(all_states):
-                    await self.close_incident(
-                        nas_id=nas_id,
-                        transitions=[transition],
-                        current_states=current_states,
-                        session=session,
-                        annotation=f"Signal {signal_source} recovered: {reason_code}",
-                    )
+            if open_incident and nas_outage_service._all_healthy(current_states):
+                await self.close_incident(
+                    nas_id=nas_id,
+                    transitions=[transition],
+                    current_states=current_states,
+                    session=session,
+                    annotation=f"Signal {signal_source} recovered: {reason_code}",
+                )
 
     async def _add_annotation(
         self,
@@ -954,8 +1021,9 @@ class IncidentManager:
         annotation: str,
         created_by: str,
         session: AsyncSession,
-        previous_value: Optional[str] = None,
-        new_value: Optional[str] = None,
+        previous_value: str | None = None,
+        new_value: str | None = None,
+        commit: bool = True,
     ) -> NasOutageAnnotation:
         record = NasOutageAnnotation(
             outage_id=outage_id,
@@ -966,8 +1034,9 @@ class IncidentManager:
             created_by=created_by,
         )
         session.add(record)
-        await session.commit()
-        await session.refresh(record)
+        if commit:
+            await session.commit()
+            await session.refresh(record)
         return record
 
 
@@ -1026,30 +1095,71 @@ class SlaCalculator:
 
         Uses a single SQL query for each period to avoid N+1.
         """
+        # [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Batch incident reads by SLA period for the bulk endpoint.
+        # REASON  : The previous implementation queried once per NAS and period.
+        # IMPACT  : /radius/nas/sla/bulk query cardinality; response contract unchanged.
+        # REF     : NAS-SLA-BULK-QUERY-CARDINALITY-2026-09-04
         now = datetime.now(UTC)
         nas_ids = [nas_id for nas_id, _ in nas_rows]
-        nas_map = {nas_id: name for nas_id, name in nas_rows}
 
         if not nas_ids:
             return []
 
-        results: list[NasSlaResponse] = []
+        periods_by_nas: dict[int, list[NasSlaPeriodSummary]] = {
+            nas_id: [] for nas_id in nas_ids
+        }
 
-        for nas_id, nasname in nas_rows:
-            periods = []
-            for label, hours in [("24h", 24), ("7d", 168), ("30d", 720)]:
-                since = now - timedelta(hours=hours)
-                summary = await self._compute_period(
-                    nas_id, since, now, label, hours, sla_target, session
+        for label, hours in [("24h", 24), ("7d", 168), ("30d", 720)]:
+            since = now - timedelta(hours=hours)
+            result = await session.execute(
+                select(NasOutageIncident).where(
+                    NasOutageIncident.nas_id.in_(nas_ids),
+                    NasOutageIncident.status.in_(
+                        [
+                            OutageStatus.CLOSED,
+                            OutageStatus.OPEN,
+                            OutageStatus.ACKNOWLEDGED,
+                            OutageStatus.MAINTENANCE,
+                        ],
+                    ),
+                    NasOutageIncident.severity == OutageSeverity.CRITICAL,
+                    NasOutageIncident.opened_at <= now,
+                    or_(
+                        NasOutageIncident.closed_at.is_(None),
+                        NasOutageIncident.closed_at >= since,
+                    ),
+                ),
+            )
+            incidents_by_nas: dict[int, list[NasOutageIncident]] = {
+                nas_id: [] for nas_id in nas_ids
+            }
+            for incident in result.scalars().all():
+                incidents_by_nas.setdefault(incident.nas_id, []).append(incident)
+
+            for nas_id in nas_ids:
+                periods_by_nas[nas_id].append(
+                    await self._compute_period(
+                        nas_id,
+                        since,
+                        now,
+                        label,
+                        hours,
+                        sla_target,
+                        session,
+                        incidents=incidents_by_nas[nas_id],
+                    ),
                 )
-                periods.append(summary)
+
+        results: list[NasSlaResponse] = []
+        for nas_id, nasname in nas_rows:
             results.append(
                 NasSlaResponse(
                     nas_id=nas_id,
                     nasname=nasname,
                     sla_target_pct=sla_target,
-                    periods=periods,
-                )
+                    periods=periods_by_nas[nas_id],
+                ),
             )
 
         return results
@@ -1063,6 +1173,7 @@ class SlaCalculator:
         period_hours: int,
         sla_target: float,
         session: AsyncSession,
+        incidents: list[NasOutageIncident] | None = None,
     ) -> NasSlaPeriodSummary:
         """Compute SLA for a single time period."""
         total_seconds = int((now - since).total_seconds())
@@ -1072,32 +1183,34 @@ class SlaCalculator:
         # REASON  : SNMP/RADIUS monitoring degradations were being counted as NAS availability downtime, making all rows show the same 99.31% after a shared telemetry restart window.
         # IMPACT  : /radius/nas/{id}/sla and /radius/nas/sla/bulk availability math; incident audit records remain unchanged.
         # REF     : NAS-SLA-DEVICE-OUTAGE-ONLY-2026-07-06
-        result = await session.execute(
-            select(NasOutageIncident).where(
-                NasOutageIncident.nas_id == nas_id,
-                NasOutageIncident.status.in_(
-                    [
-                        OutageStatus.CLOSED,
-                        OutageStatus.OPEN,
-                        OutageStatus.ACKNOWLEDGED,
-                        OutageStatus.MAINTENANCE,
-                    ],
+        if incidents is None:
+            result = await session.execute(
+                select(NasOutageIncident).where(
+                    NasOutageIncident.nas_id == nas_id,
+                    NasOutageIncident.status.in_(
+                        [
+                            OutageStatus.CLOSED,
+                            OutageStatus.OPEN,
+                            OutageStatus.ACKNOWLEDGED,
+                            OutageStatus.MAINTENANCE,
+                        ],
+                    ),
+                    NasOutageIncident.severity == OutageSeverity.CRITICAL,
+                    NasOutageIncident.opened_at <= now,
+                    or_(
+                        NasOutageIncident.closed_at.is_(None),
+                        NasOutageIncident.closed_at >= since,
+                    ),
                 ),
-                NasOutageIncident.severity == OutageSeverity.CRITICAL,
-                NasOutageIncident.opened_at <= now,
-                or_(
-                    NasOutageIncident.closed_at.is_(None),
-                    NasOutageIncident.closed_at >= since,
-                ),
-            ),
-        )
-        incidents = result.scalars().all()
+            )
+            incidents = result.scalars().all()
+        incidents = incidents or []
 
         def _sla_duration_seconds(incident: NasOutageIncident) -> int | None:
             return (
-                incident.sla_impact_seconds
-                if incident.sla_impact_seconds is not None
-                else incident.duration_seconds
+                incident.duration_seconds
+                if incident.duration_seconds is not None
+                else incident.sla_impact_seconds
             )
 
         # Sum only the incident interval that overlaps this SLA period. Active
@@ -1123,7 +1236,7 @@ class SlaCalculator:
             )
 
         # Compute MTBF (mean time between failures)
-        mtbf: Optional[float] = None
+        mtbf: float | None = None
         resolved_incidents = [
             inc
             for inc in incidents
@@ -1184,9 +1297,27 @@ class SlaCalculator:
             "sla_target_pct": self.DEFAULT_SLA_TARGET,
         }
 
-        # Count NAS with device_status entries (monitored)
+        # ============================================================
+        # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+        # ============================================================
+        # [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE      : Scope aggregate SLA to active monitored NAS registry rows.
+        # REASON      : Historical DeviceStatus rows inflated compliance totals after devices were disabled or deleted.
+        # RISK        : Incorrect registry filtering could undercount enterprise SLA results.
+        # MITIGATION  : Retain DeviceStatus as the projection while joining canonical NAS flags; covered by SQL regression.
+        # TESTING     : Focused aggregate SLA regression and service suite.
+        # APPROVAL    : Pending repository review; no deployment authorized.
+        # REF         : NAS-SLA-ACTIVE-SCOPE-2026-09-21
+        # ============================================================
+        # DeviceStatus is a cache, not the inventory source of truth.
         dev_result = await session.execute(
-            select(DeviceStatus).distinct(DeviceStatus.nas_id)
+            select(DeviceStatus)
+            .join(Nas, DeviceStatus.nas_id == Nas.id)
+            .where(
+                Nas.is_deleted.is_(False),
+                Nas.is_monitored.is_(True),
+            )
+            .distinct(DeviceStatus.nas_id),
         )
         monitored_nas = [d.nas_id for d in dev_result.scalars().all() if d.nas_id]
         results["total_nas"] = len(monitored_nas)
@@ -1204,7 +1335,7 @@ class SlaCalculator:
         total_uptime_30d: list[float] = []
 
         for nas_id in monitored_nas:
-            for label, hours, pass_counter, uptime_list in [
+            for label, hours, _pass_counter, uptime_list in [
                 ("24h", 24, "24h", total_uptime_24h),
                 ("7d", 168, "7d", total_uptime_7d),
                 ("30d", 720, "30d", total_uptime_30d),
@@ -1271,7 +1402,7 @@ class ServiceImpactMapper:
         result = await session.execute(
             select(ServiceNasDependency).where(
                 ServiceNasDependency.nas_id == incident.nas_id,
-            )
+            ),
         )
         deps = result.scalars().all()
         if not deps:
@@ -1309,7 +1440,7 @@ class ServiceImpactMapper:
             select(NasOutageServiceImpact).where(
                 NasOutageServiceImpact.outage_id == incident.id,
                 NasOutageServiceImpact.ended_at.is_(None),
-            )
+            ),
         )
         impacts = result.scalars().all()
         for impact in impacts:
@@ -1324,7 +1455,7 @@ class ServiceImpactMapper:
         self,
         service_id: int,
         session: AsyncSession,
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Get current status of a service based on its NAS dependencies."""
         service = await session.get(ServiceCatalog, service_id)
         if not service:
@@ -1333,7 +1464,7 @@ class ServiceImpactMapper:
         dep_result = await session.execute(
             select(ServiceNasDependency).where(
                 ServiceNasDependency.service_id == service_id,
-            )
+            ),
         )
         deps = dep_result.scalars().all()
         if not deps:
@@ -1362,12 +1493,12 @@ class ServiceImpactMapper:
                     [
                         OutageStatus.OPEN,
                         OutageStatus.ACKNOWLEDGED,
-                    ]
+                    ],
                 ),
-            )
+            ),
         )
         active_outages = outage_result.scalars().all()
-        outage_nas_ids = set(o.nas_id for o in active_outages)
+        outage_nas_ids = {o.nas_id for o in active_outages}
 
         down_count = len(outage_nas_ids)
         healthy_count = total - down_count
@@ -1437,7 +1568,7 @@ class NasOutageService:
                     if key in summary:
                         summary[key] += result[key]
             except Exception as exc:
-                logger.error(
+                logger.exception(
                     "nas_outage.detection_cycle_error",
                     nas_id=nas_id,
                     error=str(exc),
@@ -1463,16 +1594,22 @@ class NasOutageService:
         transitions = await self.detector.poll_all_signals(nas_id, session)
         if not transitions:
             # No transitions detected — check if should close stale incident
+            # [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE  : Count a no-transition closure only when an incident was actually closed.
+            # REASON  : Healthy NAS cycles reported false closures when close_incident returned None.
+            # IMPACT  : Outage cycle summary and operational telemetry accuracy.
+            # REF     : NAS-OUTAGE-CLOSURE-COUNTER-2026-09-21
             current_states = await self._get_current_states(nas_id, session)
             if self._all_healthy(current_states):
-                await self.incident_manager.close_incident(
+                incident = await self.incident_manager.close_incident(
                     nas_id,
                     [],
                     current_states,
                     session,
                     annotation="All signals healthy — no transition detected",
                 )
-                result["incidents_closed"] = 1
+                if incident:
+                    result["incidents_closed"] = 1
             return result
 
         # Record transitions

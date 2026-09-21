@@ -1,6 +1,21 @@
 // ============================================================
 // CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
 // ============================================================
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Restore NAS validation and payload semantics without restoring the removed Device-role UI.
+// REASON      : Optional MACs and shared secrets bypassed contract checks, inactive SNMPv3 fields blocked submit, and submit rewrote the poller flag.
+// RISK        : Incorrect registration values can reject FastAPI requests or enable unintended Rust SNMP polling.
+// MITIGATION  : Limit changes to client validation and payload normalization covered by focused regression tests.
+// TESTING     : Focused Vitest, frontend type-check, and touched-path ESLint required before completion.
+// APPROVAL    : Pending repository review.
+// REF         : NAS-FORM-CONTRACT-2026-09-08
+
+// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove the operator-facing device-role selector and focus the NAS profile on services and parent topology.
+// REASON  : Device role is no longer a registration choice; service capabilities and parent association remain operational controls.
+// IMPACT  : NAS registration modal presentation and accessibility only; persisted role metadata and payload compatibility remain unchanged.
+// REF     : NAS-ROLE-REMOVAL-2026-09-21
+
 // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Stop collecting RADIUS UDP 1812 as interface count and use one labeled control per service toggle.
 // REASON  : The backend ports field represents physical interfaces, while nested click handlers duplicated checkbox activation.
@@ -215,7 +230,7 @@ export function NasRegistrationModal({
   const resetKey = isEditing ? `edit:${editIdentity}` : 'create';
   const lastResetKeyRef = React.useRef<string | null>(null);
 
-  // Extract capabilities and role from extra_data
+  // Keep persisted device role metadata for existing payload compatibility; operators control capabilities directly.
   const extra = (formData.extra_data as Record<string, unknown>) || {};
   const deviceRole = (extra.device_role as 'core_nas' | 'access_point' | 'switch') || 'core_nas';
   const capabilities: ('icmp' | 'snmp' | 'flow' | 'radius' | 'dns')[] = Array.isArray(extra.capabilities)
@@ -279,24 +294,6 @@ export function NasRegistrationModal({
       });
     }
     setFormData(prev => ({ ...prev, [key]: value }));
-    setIsDirty(true);
-  };
-
-  const handleRoleChange = (role: 'core_nas' | 'access_point' | 'switch') => {
-    const currentExtra = (formData.extra_data as Record<string, unknown>) || {};
-
-    // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
-    // CHANGE  : Treat device role as topology metadata without applying a hidden service preset.
-    // REASON  : Role changes silently removed explicit RADIUS, DNS, flow, and lifecycle selections.
-    // IMPACT  : NAS create/edit capability preservation and operator decision safety.
-    // REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20
-    setFormData(prev => ({
-      ...prev,
-      extra_data: {
-        ...currentExtra,
-        device_role: role,
-      }
-    }));
     setIsDirty(true);
   };
 
@@ -380,24 +377,27 @@ export function NasRegistrationModal({
       errors.shortname = "Letters, numbers, spaces, dots, underscores, dashes only";
     }
 
-    // Dynamic DHCP MAC tracking validation
-    if (ipDiscoveryMode === 'dhcp_mac') {
-      const mac = formData.management_mac?.trim();
-      if (!mac) {
-        errors.management_mac = "MAC address required for Dynamic DHCP tracking";
-      } else if (!/^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/.test(mac)) {
-        errors.management_mac = "Invalid MAC format (e.g. CC:2D:E0:AB:12:34)";
-      }
+    const managementMac = formData.management_mac?.trim();
+    if (ipDiscoveryMode === 'dhcp_mac' && !managementMac) {
+      errors.management_mac = "MAC address required for Dynamic DHCP tracking";
+    } else if (managementMac && !/^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/.test(managementMac)) {
+      errors.management_mac = "Invalid MAC format (e.g. CC:2D:E0:AB:12:34)";
     }
-    
-    // Secret is only strictly required if RADIUS AAA service is actively enabled on new registration
-    if (isRadiusActive && !isEditing && !formData.secret?.trim()) {
+
+    const secret = formData.secret?.trim() ?? '';
+    if (isRadiusActive && !isEditing && !secret) {
       errors.secret = "Secret required when RADIUS AAA service is enabled";
+    } else if (secret.length > 0 && secret.length < 8) {
+      errors.secret = "Shared secret must be at least 8 characters long.";
+    } else if (secret.length > 64) {
+      errors.secret = "Shared secret is too long (max 64).";
+    } else if (secret && (!/[A-Za-z]/.test(secret) || !/[0-9]/.test(secret))) {
+      errors.secret = "Shared secret must contain at least one letter and one digit.";
     }
     if (!formData.type?.trim()) errors.type = "Vendor profile required";
 
-    // SNMPv3 Validation only if SNMP is active and v3
-    if (capabilities.includes('snmp') && formData.snmp_version === 'v3') {
+    // Validate SNMPv3 credentials only when the configured poller is actually enabled.
+    if (capabilities.includes('snmp') && formData.is_monitored && formData.snmp_version === 'v3') {
       if (!formData.snmp_security_name?.trim()) errors.snmp_security_name = "Security Name required";
       const requiresNewV3Credentials = !isEditing || initialData.snmp_version !== 'v3';
       if (requiresNewV3Credentials && !formData.snmp_auth_password?.trim()) errors.snmp_auth_password = "Auth Password required";
@@ -425,7 +425,7 @@ export function NasRegistrationModal({
       }
 
       if (payload.management_mac) {
-        payload.management_mac = payload.management_mac.trim().toUpperCase();
+        payload.management_mac = payload.management_mac.trim().toUpperCase().replace(/-/g, ':');
       }
 
       // Dynamic DHCP fallback address
@@ -433,7 +433,7 @@ export function NasRegistrationModal({
         payload.nasname = '0.0.0.0';
       }
 
-      payload.is_monitored = capabilities.includes('snmp');
+      payload.is_monitored = capabilities.includes('snmp') && Boolean(formData.is_monitored);
 
       // Ensure extra_data contains capabilities, device_role, parent_nas_id, and ip_discovery_mode
       const currentExtra = (payload.extra_data as Record<string, unknown>) || {};
@@ -533,64 +533,22 @@ export function NasRegistrationModal({
               <TabPanel value="core" activeTab={activeTab}>
                 <div className="space-y-4 pb-6">
 
-                  {/* Device Role & Capability Configuration Card */}
-                   <section aria-labelledby="nas-profile-heading" className="space-y-3 border border-border bg-surface-1 p-3.5">
+                  {/* Service Capabilities & Parent Controller */}
+                  <section aria-labelledby="nas-services-heading" className="space-y-4 border border-border bg-surface-1 p-3.5">
                     <div className="flex items-start justify-between gap-3 border-b border-zinc-800/80 pb-2">
-                      <div>
-                        <h3 id="nas-profile-heading" className="text-[11px] font-bold tracking-tight text-zinc-100">Device role &amp; service profile</h3>
+                      <div className="min-w-0">
+                        <h3 id="nas-services-heading" className="text-[11px] font-bold tracking-tight text-zinc-100">Service capabilities</h3>
                         <p className="mt-0.5 text-[9.5px] leading-relaxed text-muted-foreground">
-                          Set the topology context, then choose the service modules this node should expose.
+                          Choose the service modules this node should expose and monitor.
                         </p>
                       </div>
-                      <span className="shrink-0 border border-sky-400/30 bg-sky-500/10 px-2 py-1 text-[9px] font-mono font-semibold text-sky-300">
-                        {deviceRole === 'access_point' ? 'Edge AP' : deviceRole === 'switch' ? 'L2/L3 switch' : 'Core router'}
+                      <span aria-live="polite" className="shrink-0 border border-sky-400/30 bg-sky-500/10 px-2 py-1 text-[9px] font-mono font-semibold text-sky-300">
+                        {capabilitySummary}
                       </span>
                     </div>
 
-                    {/* Role Selector Pills */}
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                      {[
-                        { id: 'core_nas', label: 'Core Router / Gateway', desc: 'Full AAA + Telemetry' },
-                        { id: 'access_point', label: 'Access Point (AP / Wireless)', desc: 'ICMP / Local AP' },
-                        { id: 'switch', label: 'Distribution / Access Switch', desc: 'ICMP / SNMP Port Discovery' }
-                      ].map(r => (
-                        <button
-                          key={r.id}
-                          type="button"
-                          aria-pressed={deviceRole === r.id}
-                          onClick={() => handleRoleChange(r.id as 'core_nas' | 'access_point' | 'switch')}
-                          className={cn(
-                            "flex min-h-[72px] flex-col justify-between gap-2 rounded-none border p-3 text-left transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                            deviceRole === r.id
-                               ? "border-sky-400/60 border-l-sky-400 bg-sky-500/10 text-foreground"
-                               : "border-border bg-surface-0 text-muted-foreground hover:border-border-strong hover:text-foreground"
-                          )}
-                          aria-label={`${r.label}: ${deviceRole === r.id ? 'Selected' : 'Not selected'}`}
-                        >
-                          <span className="flex items-start justify-between gap-2">
-                            <span className="text-[11px] font-bold tracking-tight">{r.label}</span>
-                            {deviceRole === r.id && <Checkmark size={14} className="shrink-0 text-sky-300" aria-hidden="true" />}
-                          </span>
-                          <span className="flex items-center justify-between gap-2 text-[9px] text-zinc-400">
-                            <span>{r.desc}</span>
-                            <span className={cn(
-                              "shrink-0 font-mono",
-                              deviceRole === r.id ? "text-sky-300" : "text-zinc-600"
-                            )}>
-                              {deviceRole === r.id ? 'Selected' : 'Available'}
-                            </span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-
                     {/* Active Capability Toggles */}
-                    <div className="space-y-1.5 pt-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-[10px] font-bold tracking-tight text-zinc-300">Service capabilities</span>
-                        <span aria-live="polite" className="text-[9px] font-mono text-muted-foreground">{capabilitySummary}</span>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
+                    <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3 lg:grid-cols-5">
                         {[
                           { id: 'icmp', label: 'ICMP Ping', desc: 'Reachability baseline' },
                           { id: 'radius', label: 'RADIUS AAA', desc: 'Auth & Accounting' },
@@ -634,35 +592,48 @@ export function NasRegistrationModal({
                             </button>
                           );
                         })}
-                      </div>
                     </div>
 
-                    {/* Parent Controller Selector for child nodes or DHCP MAC tracking */}
-                    {(deviceRole !== 'core_nas' || ipDiscoveryMode === 'dhcp_mac') && (
-                      <div className="pt-2 border-t border-zinc-800/80">
-                        <IndustrialField 
-                          label="Parent Controller / Gateway NAS" 
-                          tooltip="Upstream gateway or BRAS router managing this node and its DHCP leases."
-                        >
-                          <Select
-                            value={parentNasId ? String(parentNasId) : 'none'}
-                            onValueChange={(val) => handleParentChange(val === 'none' ? null : Number(val))}
-                          >
-                            <SelectTrigger className="h-8.5 bg-surface-0 border border-border hover:border-border-strong focus:border-border-strong focus:ring-1 focus:ring-ring rounded-none font-medium text-[11px] text-foreground">
-                              <SelectValue placeholder="Auto-detect / Standalone (No Parent Controller)" />
-                            </SelectTrigger>
-                            <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
-                              <SelectItem value="none" className="text-[11px] text-zinc-400">Auto-detect from Subnet / ARP</SelectItem>
-                              {nasList.filter(n => n.id !== (formData as { id?: number }).id).map(nas => (
-                                <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
-                                  {nas.shortname || nas.nasname} ({nas.nasname})
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </IndustrialField>
+                    {/* Parent Controller Selector */}
+                    <div className="space-y-2 border-t border-zinc-800/80 pt-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h4 className="text-[10px] font-bold tracking-tight text-zinc-300">Parent controller</h4>
+                          <p id="parent-nas-help" className="mt-0.5 text-[9px] leading-relaxed text-muted-foreground">
+                            Link this NAS to the upstream gateway that manages its topology or DHCP leases.
+                          </p>
+                        </div>
+                        <span className="shrink-0 pt-0.5 text-[9px] font-mono text-muted-foreground">
+                          {parentNasId ? 'Linked' : 'Standalone'}
+                        </span>
                       </div>
-                    )}
+                      <IndustrialField
+                        fieldId="parent-nas"
+                        label="Parent Controller / Gateway NAS"
+                        tooltip="Upstream gateway or BRAS router managing this node and its DHCP leases."
+                      >
+                        <Select
+                          value={parentNasId ? String(parentNasId) : 'none'}
+                          onValueChange={(val) => handleParentChange(val === 'none' ? null : Number(val))}
+                        >
+                          <SelectTrigger
+                            id="parent-nas"
+                            aria-describedby="parent-nas-help"
+                            className="h-8.5 bg-surface-0 border border-border hover:border-border-strong focus:border-border-strong focus:ring-1 focus:ring-ring rounded-none font-medium text-[11px] text-foreground"
+                          >
+                            <SelectValue placeholder="Standalone / no parent controller" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
+                            <SelectItem value="none" className="text-[11px] text-zinc-400">Standalone / no parent controller</SelectItem>
+                            {nasList.filter(n => n.id !== (formData as { id?: number }).id).map(nas => (
+                              <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
+                                {nas.shortname || nas.nasname} ({nas.nasname})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </IndustrialField>
+                    </div>
                   </section>
 
                   {/* Network Identity & IP Resolution */}

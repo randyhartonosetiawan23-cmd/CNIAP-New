@@ -7,6 +7,19 @@ The consumer writes to the same Redis canonical channels that Phase 1 reads from
 and records NasStatusEvent entries for the outage detection pipeline.
 """
 
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Preserve outage-pipeline failures for JetStream retry and commit only after lifecycle processing.
+# REASON      : Swallowed failures and an early commit acknowledged incomplete events as successful or duplicate work.
+# RISK        : Retry volume may increase while a persistent incident-processing fault remains active.
+# MITIGATION  : Existing max-delivery and dead-letter handling bounds retries; revert this source hunk before deployment if required.
+# TESTING     : Focused consumer regressions verify propagation and commit ordering.
+# APPROVAL    : Pending repository review; no deployment authorized.
+# REF         : NAS-OUTAGE-NATS-RETRY-INTEGRITY-2026-09-21
+# ============================================================
+
 from __future__ import annotations
 
 import asyncio
@@ -95,7 +108,9 @@ class NasStatusConsumer:
                 error=str(e),
                 subject=getattr(msg, "subject", None),
                 num_delivered=getattr(
-                    getattr(msg, "metadata", None), "num_delivered", None
+                    getattr(msg, "metadata", None),
+                    "num_delivered",
+                    None,
                 ),
             )
             max_deliver = 5
@@ -141,9 +156,9 @@ class NasStatusConsumer:
         if observed_at_str:
             try:
                 observed_at = datetime.fromisoformat(
-                    observed_at_str.replace("Z", "+00:00")
+                    observed_at_str.replace("Z", "+00:00"),
                 )
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 observed_at = datetime.now(UTC)
         else:
             observed_at = datetime.now(UTC)
@@ -187,33 +202,37 @@ class NasStatusConsumer:
         2. Triggers IncidentManager to open/update/close incidents
         """
         try:
+            from sqlalchemy import select
+
             from app.db.session import AsyncSessionLocal
             from app.domains.observability.models.nas_outage_model import (
                 NasStatusEvent,
             )
             from app.domains.observability.services.nas_outage_service import (
-                IncidentManager,
-                NasOutageService,
                 _compute_fingerprint,
                 nas_outage_service,
             )
-            from sqlalchemy import select
 
             async with AsyncSessionLocal() as session:
                 # 1. Compute fingerprint for dedup
                 fingerprint = _compute_fingerprint(
-                    nas_id, signal_source, previous_state, new_state, observed_at
+                    nas_id,
+                    signal_source,
+                    previous_state,
+                    new_state,
+                    observed_at,
                 )
 
                 # Check for duplicate
                 existing = await session.execute(
                     select(NasStatusEvent).where(
-                        NasStatusEvent.event_fingerprint == fingerprint
-                    )
+                        NasStatusEvent.event_fingerprint == fingerprint,
+                    ),
                 )
                 if existing.scalars().first():
                     logger.debug(
-                        "nas_status_consumer.duplicate", fingerprint=fingerprint
+                        "nas_status_consumer.duplicate",
+                        fingerprint=fingerprint,
                     )
                     return
 
@@ -230,16 +249,8 @@ class NasStatusConsumer:
                     event_fingerprint=fingerprint,
                 )
                 session.add(event)
-                await session.commit()
-
-                logger.info(
-                    "nas_status_consumer.event_recorded",
-                    nas_id=nas_id,
-                    signal=signal_source,
-                    fingerprint=fingerprint[:16],
-                )
-
-                # 3. Trigger incident management (open/update/close)
+                # 3. Process the lifecycle before committing the event. A failure
+                # must leave the transition retryable instead of a false duplicate.
                 await nas_outage_service.incident_manager.process_transition(
                     nas_id=nas_id,
                     signal_source=signal_source,
@@ -252,10 +263,22 @@ class NasStatusConsumer:
                     session=session,
                 )
 
+                await session.commit()
+
+                logger.info(
+                    "nas_status_consumer.event_recorded",
+                    nas_id=nas_id,
+                    signal=signal_source,
+                    fingerprint=fingerprint[:16],
+                )
+
         except Exception as e:
             logger.exception(
-                "nas_status_consumer.pipeline_error", nas_id=nas_id, error=str(e)
+                "nas_status_consumer.pipeline_error",
+                nas_id=nas_id,
+                error=str(e),
             )
+            raise
 
 
 # Module-level singleton

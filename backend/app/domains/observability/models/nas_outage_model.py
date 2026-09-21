@@ -15,24 +15,17 @@ REF     : Phase 1 — NAS Outage Audit & SLA
 """
 
 from datetime import UTC, datetime
-from decimal import Decimal
 from enum import StrEnum
-from typing import Any, Optional
+from typing import Any
 
-from pydantic import SecretStr
 from sqlalchemy import (
-    JSON,
-    Column,
-    DateTime,
-    Float,
-    ForeignKey,
     BigInteger,
+    DateTime,
     Integer,
     Text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
-
 
 # ─── Helper ──────────────────────────────────────────────────────────────────
 
@@ -147,7 +140,7 @@ class NasStatusEvent(SQLModel, table=True):
     __tablename__ = "nas_status_events"
     __table_args__ = {"comment": "Immutable signal transition ledger for NAS telemetry"}
 
-    id: Optional[int] = Field(
+    id: int | None = Field(
         default=None,
         sa_type=BigInteger,
         primary_key=True,
@@ -159,7 +152,7 @@ class NasStatusEvent(SQLModel, table=True):
         index=True,
     )
     signal_source: str = Field(max_length=32)
-    previous_state: Optional[str] = Field(default=None, max_length=32)
+    previous_state: str | None = Field(default=None, max_length=32)
     new_state: str = Field(max_length=32)
     observed_at: datetime = Field(sa_type=DateTime(timezone=True))
     ingested_at: datetime = Field(
@@ -167,8 +160,8 @@ class NasStatusEvent(SQLModel, table=True):
         default_factory=utcnow,
         sa_column_kwargs={"server_default": None},  # set by DB now()
     )
-    reason_code: Optional[str] = Field(default=None, max_length=128)
-    confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    reason_code: str | None = Field(default=None, max_length=128)
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     evidence_json: dict[str, Any] = Field(
         default_factory=dict,
         sa_type=JSONB,
@@ -196,7 +189,7 @@ class NasOutageIncident(SQLModel, table=True):
     __tablename__ = "nas_outage_incidents"
     __table_args__ = {"comment": "Outage lifecycle per NAS device"}
 
-    id: Optional[int] = Field(
+    id: int | None = Field(
         default=None,
         sa_type=BigInteger,
         primary_key=True,
@@ -208,8 +201,8 @@ class NasOutageIncident(SQLModel, table=True):
         index=True,
     )
     opened_at: datetime = Field(sa_type=DateTime(timezone=True))
-    closed_at: Optional[datetime] = Field(default=None, sa_type=DateTime(timezone=True))
-    duration_seconds: Optional[int] = Field(default=None, sa_type=BigInteger)
+    closed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    duration_seconds: int | None = Field(default=None, sa_type=BigInteger)
 
     status: str = Field(
         max_length=20,
@@ -221,18 +214,18 @@ class NasOutageIncident(SQLModel, table=True):
         default=OutageSeverity.MAJOR,
         sa_column_kwargs={"server_default": None},
     )
-    primary_signal: Optional[str] = Field(default=None, max_length=32)
-    estimated_cause: Optional[str] = Field(default=None, max_length=255)
-    cause_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    primary_signal: str | None = Field(default=None, max_length=32)
+    estimated_cause: str | None = Field(default=None, max_length=255)
+    cause_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
     evidence_json: dict[str, Any] = Field(
         default_factory=dict,
         sa_type=JSONB,
         sa_column_kwargs={"server_default": None},
     )
-    correlation_id: Optional[str] = Field(default=None, max_length=64)
-    affected_sessions_count: Optional[int] = Field(default=None, sa_type=Integer)
-    sla_impact_seconds: Optional[int] = Field(default=None, sa_type=BigInteger)
+    correlation_id: str | None = Field(default=None, max_length=64)
+    affected_sessions_count: int | None = Field(default=None, sa_type=Integer)
+    sla_impact_seconds: int | None = Field(default=None, sa_type=BigInteger)
     maintenance_excluded_seconds: int = Field(
         default=0,
         sa_type=BigInteger,
@@ -250,7 +243,7 @@ class NasOutageIncident(SQLModel, table=True):
     )
 
     # Relationships
-    annotations: list["NasOutageAnnotation"] = Relationship(
+    annotations: list[NasOutageAnnotation] = Relationship(
         back_populates="outage",
         sa_relationship_kwargs={"lazy": "selectin"},
     )
@@ -271,7 +264,7 @@ class ServiceCatalog(SQLModel, table=True):
     __tablename__ = "service_catalog"
     __table_args__ = {"comment": "Business services depending on NAS infrastructure"}
 
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     name: str = Field(max_length=128, unique=True)
     service_type: str = Field(
         max_length=32,
@@ -290,8 +283,8 @@ class ServiceCatalog(SQLModel, table=True):
         sa_column_kwargs={"server_default": None},
         description="International standard SLA target (default 99.9%)",
     )
-    description: Optional[str] = Field(default=None, sa_type=Text)
-    owner: Optional[str] = Field(default=None, max_length=128)
+    description: str | None = Field(default=None, sa_type=Text)
+    owner: str | None = Field(default=None, max_length=128)
     is_active: bool = Field(default=True)
     created_at: datetime = Field(
         sa_type=DateTime(timezone=True),
@@ -318,7 +311,7 @@ class ServiceNasDependency(SQLModel, table=True):
     __tablename__ = "service_nas_dependencies"
     __table_args__ = {"comment": "Service-to-NAS dependency mapping"}
 
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     service_id: int = Field(
         sa_type=Integer,
         foreign_key="service_catalog.id",
@@ -355,7 +348,7 @@ class NasOutageServiceImpact(SQLModel, table=True):
     __tablename__ = "nas_outage_service_impacts"
     __table_args__ = {"comment": "Outage impact on business services"}
 
-    id: Optional[int] = Field(
+    id: int | None = Field(
         default=None,
         sa_type=BigInteger,
         primary_key=True,
@@ -376,8 +369,8 @@ class NasOutageServiceImpact(SQLModel, table=True):
         sa_column_kwargs={"server_default": None},
     )
     started_at: datetime = Field(sa_type=DateTime(timezone=True))
-    ended_at: Optional[datetime] = Field(default=None, sa_type=DateTime(timezone=True))
-    duration_seconds: Optional[int] = Field(default=None, sa_type=BigInteger)
+    ended_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    duration_seconds: int | None = Field(default=None, sa_type=BigInteger)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -386,6 +379,18 @@ class NasOutageServiceImpact(SQLModel, table=True):
 
 
 class NasOutageAnnotation(SQLModel, table=True):
+    # ============================================================
+    # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-09-05] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Align the annotation FK model with append-only audit storage.
+    # REASON      : A cascading parent delete contradicts immutable audit evidence.
+    # RISK        : Parent deletion with retained annotations will be rejected.
+    # MITIGATION  : The migration uses a lock timeout and has an explicit downgrade.
+    # TESTING     : Model contract and post-migration database verification.
+    # APPROVAL    : Pending explicit migration-execution approval.
+    # REF         : NAS-DETAIL-SLA-AUDIT-INTEGRITY-2026-09-05
+    # ============================================================
     """Audit trail for every manual action on an outage incident.
 
     Every change (acknowledge, resolve, annotate, override) is recorded
@@ -395,7 +400,7 @@ class NasOutageAnnotation(SQLModel, table=True):
     __tablename__ = "nas_outage_annotations"
     __table_args__ = {"comment": "Audit trail for manual outage changes"}
 
-    id: Optional[int] = Field(
+    id: int | None = Field(
         default=None,
         sa_type=BigInteger,
         primary_key=True,
@@ -403,12 +408,12 @@ class NasOutageAnnotation(SQLModel, table=True):
     outage_id: int = Field(
         sa_type=Integer,
         foreign_key="nas_outage_incidents.id",
-        ondelete="CASCADE",
+        ondelete="RESTRICT",
     )
     action: str = Field(max_length=32)
     annotation: str = Field(sa_type=Text)
-    previous_value: Optional[str] = Field(default=None, sa_type=Text)
-    new_value: Optional[str] = Field(default=None, sa_type=Text)
+    previous_value: str | None = Field(default=None, sa_type=Text)
+    new_value: str | None = Field(default=None, sa_type=Text)
     created_by: str = Field(max_length=128)
     created_at: datetime = Field(
         sa_type=DateTime(timezone=True),

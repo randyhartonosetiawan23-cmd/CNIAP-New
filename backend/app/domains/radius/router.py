@@ -7,6 +7,13 @@ Security Standards:
 - RFC 3576/5176: CoA support
 """
 
+# [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Normalize legacy exception syntax in NAS telemetry coercion paths.
+# REASON  : Unparenthesized multiple-exception syntax prevents Python 3.13
+#           tooling from parsing the router module.
+# IMPACT  : Router importability and NAS page telemetry fallback behavior.
+# REF     : NAS-ROUTER-PYTHON-COMPAT-2026-09-04
+
 import io
 import json
 from datetime import UTC, datetime, timedelta
@@ -23,7 +30,6 @@ from fastapi import (
     status,
 )
 from fastapi.responses import Response
-from prometheus_client import Counter
 from pydantic import BaseModel, SecretStr
 from sqlalchemy import case, func, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -386,30 +392,15 @@ async def get_nas_telemetry_summary(
 # ============================================================
 # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
 # ============================================================
-# [2026-08-21] [randyhartonosetiawan23@mhs.politala.ac.id]
-# CHANGE      : /nas-lookup accepts the RADIUS_SECRET via the
-#               X-RADIUS-Lookup-Token header (canonical) while keeping the
-#               legacy ?token= query parameter in a deprecated dual-accept
-#               window; deprecated usage is counted and warned.
-# REASON      : Query-string credentials leak into access logs, proxies, and
-#               tracing; header transport removes the credential from URLs.
-# RISK        : FreeRADIUS callers still sending ?token= keep working during
-#               the window; removal of query support is a follow-up after
-#               caller migration is verified.
-# MITIGATION  : Constant-time compare retained; 403 on missing/invalid;
-#               deprecation counter for migration tracking; rollback =
-#               revert this hunk (wire format stays backward compatible).
-# TESTING     : test_nas_client_lookup.py — header success, deprecated query
-#               success, both-missing 403, invalid 403.
-# APPROVAL    : Pending security review.
-# REF         : NAS-LOOKUP-HEADER-AUTH-2026-08-21
+# [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Align source documentation with the existing header-only NAS lookup contract.
+# REASON      : Stale dual-accept comments and metrics contradicted runtime rejection of query credentials.
+# RISK        : Unmigrated legacy callers continue to receive 403; runtime behavior is unchanged.
+# MITIGATION  : Constant-time header authentication remains; rollback only restores documentation, not query auth.
+# TESTING     : Header success and query-token rejection regression coverage.
+# APPROVAL    : Pending security review; no deployment authorized.
+# REF         : NAS-LOOKUP-HEADER-AUTH-2026-09-21
 # ============================================================
-NAS_LOOKUP_DEPRECATED_TOKEN_TOTAL = Counter(
-    "radius_nas_lookup_deprecated_query_token_total",
-    "Deprecated ?token= query auth usage on /radius/nas-lookup",
-)
-
-
 @unprotected_router.get("/nas-lookup")
 async def lookup_nas_client(
     request: Request,
@@ -1470,15 +1461,27 @@ async def check_nas_health(
 # REASON  : Implements active synthetic Disconnect-Request probe to test bidirectional NAS/RADIUS secret validation and UDP routing.
 # IMPACT  : RADIUS router, NAS diagnostics
 # REF     : none
+# ============================================================
+# CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-03] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Require the dedicated RADIUS CoA permission for the active probe endpoint.
+# REASON      : A UDP 3799 Disconnect-Request is an active control-plane operation, not a read-only query.
+# RISK        : Existing callers with only radius:read will receive 403 until granted radius:coa.
+# MITIGATION  : Apply the same contract to both slash variants; frontend controls are gated separately and backend authorization remains authoritative.
+# TESTING     : APIRoute dependency regression coverage for both route variants.
+# APPROVAL    : Pending repository review.
+# REF         : NAS-PROBE-RBAC-2026-09-03
+# ============================================================
 @router.post(
     "/nas/{nas_id}/probe-radius",
     summary="Active Bidirectional RADIUS Probe",
-    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_COA))],
 )
 @router.post(
     "/nas/{nas_id}/probe-radius/",
     include_in_schema=False,
-    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_READ))],
+    dependencies=[Depends(deps.PermissionChecker(Permission.RADIUS_COA))],
 )
 async def probe_nas_radius_link(
     *,
@@ -3496,6 +3499,18 @@ async def get_nas_sla_bulk(
 
 
 @router.get("/nas/{nas_id}/sla", response_model=NasSlaResponse)
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Reject SLA requests for absent or soft-deleted NAS records.
+# REASON      : The endpoint fabricated a successful SLA response for entities outside the NAS registry contract.
+# RISK        : Consumers relying on the undocumented synthetic response now receive 404.
+# MITIGATION  : Restore the prior source hunk before deployment only if a verified consumer requires migration.
+# TESTING     : Focused router contract verifies registry filtering and calculator suppression.
+# APPROVAL    : Pending repository review; no deployment authorized.
+# REF         : NAS-DETAIL-SLA-AUDIT-INTEGRITY-2026-09-21
+# ============================================================
 async def get_nas_sla(
     nas_id: int,
     session: deps.SessionDep,
@@ -3508,11 +3523,14 @@ async def get_nas_sla(
     """Get SLA summary (24h, 7d, 30d) for a NAS device."""
     from app.domains.radius.models import Nas
 
-    nas_result = await session.execute(select(Nas).where(Nas.id == nas_id))
+    nas_result = await session.execute(
+        select(Nas).where(Nas.id == nas_id, Nas.is_deleted.is_(False)),
+    )
     nas = nas_result.scalars().first()
-    nasname = nas.nasname if nas else f"NAS-{nas_id}"
+    if not nas:
+        raise HTTPException(status_code=404, detail="NAS not found")
 
-    sla = await _sla_calculator.get_nas_sla(nas_id, nasname, session)
+    sla = await _sla_calculator.get_nas_sla(nas_id, nas.nasname, session)
     return sla
 
 

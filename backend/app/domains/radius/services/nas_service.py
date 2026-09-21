@@ -50,6 +50,16 @@ _RESOURCE_TELEMETRY_FIELDS = frozenset(
 )
 
 
+# [DATE: 2026-08-31] OpenCode
+# CHANGE  : Define the bounded lookback shared by NAS flow freshness probes.
+# REASON  : The NAS inventory and detail summary must agree that a sample older
+#           than the bounded operational window is absent, not merely stale.
+# IMPACT  : NAS flow channel state and flow summary response semantics.
+# REF     : NAS-FLOW-FRESHNESS-CONSISTENCY-2026-08-31
+_FLOW_SAMPLE_LOOKBACK = timedelta(hours=24)
+_FLOW_PEER_STATEMENT_TIMEOUT = "750ms"
+
+
 class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
     """Service layer for NAS (Network Access Server).
 
@@ -763,7 +773,9 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
         if not nas_row:
             return None
 
-        cutoff = datetime.now(UTC) - timedelta(hours=hours)
+        now = datetime.now(UTC)
+        cutoff = now - timedelta(hours=hours)
+        freshness_cutoff = max(cutoff, now - _FLOW_SAMPLE_LOOKBACK)
         summary = NasFlowSummary(
             nas_id=nas_id,
             exporter=str(nas_row.nasname),
@@ -771,90 +783,177 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
             state="inactive",
             reason="no_flow_sample",
         )
-        # [2026-07-07] CNIAP-NAS-FLOW-STABILITY-2026-07-07
-        # CHANGE  : Add statement_timeout to prevent long-running flow summary
-        #           queries from blocking the request session on large hypertables.
-        # REASON  : flow_stats_1min can have millions of rows per device; scanning
-        #           old chunks causes request timeouts.
-        # IMPACT  : NAS flow summary endpoint responsiveness.
-        # REF     : CNIAP-NAS-FLOW-STABILITY-2026-07-07
-        await session.execute(text("SET LOCAL statement_timeout = '3000ms'"))
-        # [2026-07-19] Codex
-        # CHANGE  : Use time-bucketed subquery for explicit partition pruning.
-        # REASON  : The previous query relied on implicit chunk exclusion which
-        #           may scan full chunks when device_id distribution is skewed.
-        # IMPACT  : NAS flow summary query performance on large hypertables.
-        # REF     : NAS-FLOW-PARTITION-PRUNING-2026-07-19
-        totals_query = text("""
+        projection_query = text("""
             SELECT
-                MAX(time) AS latest_seen,
+                MAX(hour_bucket) AS latest_bucket,
+                COALESCE(SUM(total_bytes), 0)::bigint AS bytes,
+                COALESCE(SUM(total_packets), 0)::bigint AS packets,
+                COALESCE(SUM(total_flows), 0)::bigint AS flows
+            FROM flow_stats_nas_hourly
+            WHERE device_id = :nas_id
+              AND hour_bucket >= :cutoff
+              AND hour_bucket < :now
+        """)
+        raw_totals_query = text("""
+            SELECT
                 COALESCE(SUM(bytes), 0)::bigint AS bytes,
                 COALESCE(SUM(packets), 0)::bigint AS packets,
                 COALESCE(SUM(flow_count), 0)::bigint AS flows
             FROM flow_stats_1min
-            WHERE time >= :cutoff AND time < NOW()
-              AND device_id = :nas_id
+            WHERE device_id = :nas_id AND time >= :cutoff
         """)
-        # [2026-07-19] Codex
-        # CHANGE  : Add explicit upper bound and time-first filter order.
-        # REASON  : Consistent partition pruning with the totals query above.
-        # IMPACT  : NAS flow summary peer query performance.
-        # REF     : NAS-FLOW-PARTITION-PRUNING-2026-07-19
+        latest_query = text("""
+            SELECT time AS latest_seen
+            FROM flow_stats_1min
+            WHERE device_id = :nas_id AND time >= :cutoff
+            ORDER BY time DESC
+            LIMIT 1
+        """)
+        # ============================================================
+        # CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+        # ============================================================
+        # [DATE: 2026-08-31] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE      : Read NAS top-peer breakdowns from the 5-minute flow hypertable,
+        #               isolate each optional query, and cap peer enrichment at 750ms.
+        # REASON      : The 1-minute hypertable is retained for only seven days and
+        #               makes a 168-hour grouped peer scan unnecessarily expensive;
+        #               an optional peer failure must not poison the summary session.
+        # RISK        : Five-minute samples are less granular than the live one-minute
+        #               table, and a timed-out peer query may omit peer details.
+        # MITIGATION  : Preserve the same device/time predicate, use the indexed
+        #               5-minute aggregate retained for 30 days, cap results at five,
+        #               use a 750ms per-peer timeout, and keep totals/freshness
+        #               independent from peer enrichment.
+        # TESTING     : Focused NAS flow-summary regression, Ruff, and query-plan review.
+        # APPROVAL    : Pending repository review.
+        # REF         : NAS-FLOW-TREND-SOURCE-2026-08-31
+        # ============================================================
         peer_query = """
             SELECT {peer_column}::text AS ip,
                    COALESCE(SUM(bytes), 0)::bigint AS bytes,
                    COALESCE(SUM(packets), 0)::bigint AS packets,
                    COALESCE(SUM(flow_count), 0)::bigint AS flows
-            FROM flow_stats_1min
-            WHERE time >= :cutoff AND time < NOW()
-              AND device_id = :nas_id
+            FROM flow_stats_5min
+            WHERE device_id = :nas_id AND time >= :cutoff
             GROUP BY {peer_column}
             ORDER BY bytes DESC
             LIMIT 5
         """
 
+        projection_totals = None
         try:
-            totals = (
-                (
-                    await session.execute(
-                        totals_query,
-                        {"nas_id": nas_id, "cutoff": cutoff},
-                    )
-                )
-                .mappings()
-                .first()
-            )
-            if totals:
-                summary.latest_seen = totals["latest_seen"]
-                summary.bytes = int(totals["bytes"] or 0)
-                summary.packets = int(totals["packets"] or 0)
-                summary.flows = int(totals["flows"] or 0)
-            if summary.latest_seen:
-                channel = self._sample_channel(
-                    summary.latest_seen,
-                    source="rust_flow_aggregate",
-                    stale_after=timedelta(
-                        seconds=settings.NAS_FLOW_STALE_AFTER_SECONDS,
-                    ),
-                    missing_reason="no_flow_sample",
-                )
-                summary.state = channel["state"]
-                summary.reason = channel["reason"]
-
-            for column, target in (
-                ("src_ip", "top_sources"),
-                ("dst_ip", "top_destinations"),
-            ):
-                rows = (
+            # Optional projection reads are isolated so a missing relation or
+            # timeout cannot poison the caller's transaction before fallback.
+            async with session.begin_nested():
+                await session.execute(text("SET LOCAL statement_timeout = '3000ms'"))
+                projection_totals = (
                     (
                         await session.execute(
-                            text(peer_query.format(peer_column=column)),
-                            {"nas_id": nas_id, "cutoff": cutoff},
+                            projection_query,
+                            {"nas_id": nas_id, "cutoff": cutoff, "now": now},
                         )
                     )
                     .mappings()
-                    .all()
+                    .first()
                 )
+        except SAError as e:
+            logger.warning(
+                "nas.flow_summary.projection_unavailable",
+                nas_id=nas_id,
+                error=str(e),
+            )
+
+        if projection_totals and projection_totals["latest_bucket"] is not None:
+            summary.bytes = int(projection_totals["bytes"] or 0)
+            summary.packets = int(projection_totals["packets"] or 0)
+            summary.flows = int(projection_totals["flows"] or 0)
+        else:
+            try:
+                async with session.begin_nested():
+                    await session.execute(
+                        text("SET LOCAL statement_timeout = '3000ms'"),
+                    )
+                    raw_totals = (
+                        (
+                            await session.execute(
+                                raw_totals_query,
+                                {"nas_id": nas_id, "cutoff": cutoff},
+                            )
+                        )
+                        .mappings()
+                        .first()
+                    )
+                if raw_totals:
+                    summary.bytes = int(raw_totals["bytes"] or 0)
+                    summary.packets = int(raw_totals["packets"] or 0)
+                    summary.flows = int(raw_totals["flows"] or 0)
+            except SAError as e:
+                logger.warning(
+                    "nas.flow_summary.raw_fallback_failed",
+                    nas_id=nas_id,
+                    error=str(e),
+                )
+                summary.state = "unknown"
+                summary.reason = "flow_summary_unavailable"
+                return summary
+
+        try:
+            async with session.begin_nested():
+                await session.execute(text("SET LOCAL statement_timeout = '3000ms'"))
+                latest = (
+                    (
+                        await session.execute(
+                            latest_query,
+                            {"nas_id": nas_id, "cutoff": freshness_cutoff},
+                        )
+                    )
+                    .mappings()
+                    .first()
+                )
+        except SAError as e:
+            logger.warning(
+                "nas.flow_summary.freshness_query_failed",
+                nas_id=nas_id,
+                error=str(e),
+            )
+            summary.state = "unknown"
+            summary.reason = "flow_freshness_unavailable"
+            latest = None
+
+        if latest and latest["latest_seen"]:
+            summary.latest_seen = latest["latest_seen"]
+            channel = self._sample_channel(
+                summary.latest_seen,
+                source="rust_flow_aggregate",
+                stale_after=timedelta(
+                    seconds=settings.NAS_FLOW_STALE_AFTER_SECONDS,
+                ),
+                missing_reason="no_flow_sample",
+            )
+            summary.state = channel["state"]
+            summary.reason = channel["reason"]
+
+        for column, target in (
+            ("src_ip", "top_sources"),
+            ("dst_ip", "top_destinations"),
+        ):
+            try:
+                async with session.begin_nested():
+                    await session.execute(
+                        text(
+                            f"SET LOCAL statement_timeout = '{_FLOW_PEER_STATEMENT_TIMEOUT}'",
+                        ),
+                    )
+                    rows = (
+                        (
+                            await session.execute(
+                                text(peer_query.format(peer_column=column)),
+                                {"nas_id": nas_id, "cutoff": cutoff},
+                            )
+                        )
+                        .mappings()
+                        .all()
+                    )
                 setattr(
                     summary,
                     target,
@@ -868,57 +967,16 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                         for row in rows
                     ],
                 )
-            return summary
-        except SAError as e:
-            logger.warning("nas.flow_summary.query_failed", nas_id=nas_id, error=str(e))
-            # [2026-07-19] Codex
-            # CHANGE  : Fall back to 5-minute aggregate on primary query failure.
-            # REASON  : flow_stats_1min may time out on very large datasets;
-            #           flow_stats_5min has 6x fewer rows and better chunk pruning.
-            # IMPACT  : NAS flow summary resilience under database pressure.
-            # REF     : NAS-FLOW-PARTITION-PRUNING-2026-07-19
-            try:
-                fallback_query = text("""
-                    SELECT
-                        MAX(time) AS latest_seen,
-                        COALESCE(SUM(bytes), 0)::bigint AS bytes,
-                        COALESCE(SUM(packets), 0)::bigint AS packets,
-                        COALESCE(SUM(flow_count), 0)::bigint AS flows
-                    FROM flow_stats_5min
-                    WHERE time >= :cutoff AND time < NOW()
-                      AND device_id = :nas_id
-                """)
-                fallback_result = await session.execute(
-                    fallback_query,
-                    {"nas_id": nas_id, "cutoff": cutoff},
-                )
-                fb = fallback_result.mappings().first()
-                if fb and fb["latest_seen"]:
-                    summary.latest_seen = fb["latest_seen"]
-                    summary.bytes = int(fb["bytes"] or 0)
-                    summary.packets = int(fb["packets"] or 0)
-                    summary.flows = int(fb["flows"] or 0)
-                    summary.reason = "flow_summary_fallback_5min"
-                    if summary.latest_seen:
-                        channel = self._sample_channel(
-                            summary.latest_seen,
-                            source="rust_flow_aggregate_5min",
-                            stale_after=timedelta(
-                                seconds=settings.NAS_FLOW_STALE_AFTER_SECONDS,
-                            ),
-                            missing_reason="no_flow_sample",
-                        )
-                        summary.state = channel["state"]
-                        summary.reason = channel["reason"]
-            except SAError as fb_err:
+            except SAError as e:
                 logger.warning(
-                    "nas.flow_summary.fallback_failed",
+                    "nas.flow_summary.peer_enrichment_failed",
                     nas_id=nas_id,
-                    error=str(fb_err),
+                    peer_column=column,
+                    error=str(e),
                 )
-                summary.state = "unknown"
-                summary.reason = "flow_summary_unavailable"
-            return summary
+                setattr(summary, target, [])
+
+        return summary
 
     async def _apply_telemetry_channels(
         self,
