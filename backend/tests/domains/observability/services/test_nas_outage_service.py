@@ -519,6 +519,72 @@ class TestDetectionCycleCounters:
             annotation="All signals healthy — no transition detected",
         )
 
+    # [DATE: 2026-09-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Distinguish newly opened incidents from existing incident updates.
+    # REASON  : A live detection cycle reported five new incidents as updates.
+    # IMPACT  : NAS outage lifecycle telemetry and operator-facing summaries.
+    # REF     : NAS-OUTAGE-OPEN-COUNTER-2026-09-22
+    @pytest.mark.asyncio
+    async def test_new_incident_counts_as_opened(self) -> None:
+        service = NasOutageService()
+        transition = SimpleNamespace(signal_source="icmp")
+        service.detector.poll_all_signals = mock.AsyncMock(return_value=[transition])
+        service.detector.record_transitions = mock.AsyncMock(return_value=[object()])
+        service._get_current_states = mock.AsyncMock(
+            return_value={
+                "icmp": TelemetryChannelState.INACTIVE,
+                "snmp": TelemetryChannelState.INACTIVE,
+            },
+        )
+        service.incident_manager._get_open_incident = mock.AsyncMock(return_value=None)
+        incident = SimpleNamespace(
+            status=OutageStatus.OPEN,
+            closed_at=None,
+            duration_seconds=None,
+        )
+        service.incident_manager.open_or_update_incident = mock.AsyncMock(
+            return_value=incident,
+        )
+        service.impact_mapper.create_service_impacts = mock.AsyncMock()
+        session = mock.AsyncMock()
+
+        result = await service._process_nas(42, session)
+
+        assert result["incidents_opened"] == 1
+        assert result["incidents_updated"] == 0
+
+    @pytest.mark.asyncio
+    async def test_existing_incident_counts_as_updated(self) -> None:
+        service = NasOutageService()
+        transition = SimpleNamespace(signal_source="icmp")
+        service.detector.poll_all_signals = mock.AsyncMock(return_value=[transition])
+        service.detector.record_transitions = mock.AsyncMock(return_value=[object()])
+        service._get_current_states = mock.AsyncMock(
+            return_value={
+                "icmp": TelemetryChannelState.INACTIVE,
+                "snmp": TelemetryChannelState.INACTIVE,
+            },
+        )
+        existing = SimpleNamespace(status=OutageStatus.OPEN, closed_at=None)
+        service.incident_manager._get_open_incident = mock.AsyncMock(
+            return_value=existing,
+        )
+        incident = SimpleNamespace(
+            status=OutageStatus.OPEN,
+            closed_at=None,
+            duration_seconds=120,
+        )
+        service.incident_manager.open_or_update_incident = mock.AsyncMock(
+            return_value=incident,
+        )
+        service.impact_mapper.create_service_impacts = mock.AsyncMock()
+        session = mock.AsyncMock()
+
+        result = await service._process_nas(42, session)
+
+        assert result["incidents_opened"] == 0
+        assert result["incidents_updated"] == 1
+
 
 # ==============================================================================
 # SlaCalculator - unit-level tests

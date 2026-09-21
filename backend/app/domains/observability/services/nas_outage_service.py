@@ -1634,6 +1634,16 @@ class NasOutageService:
         )
 
         if has_unhealthy:
+            # [DATE: 2026-09-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE  : Capture incident existence before opening or updating it.
+            # REASON  : A newly created open incident is otherwise indistinguishable
+            #           from an existing incident after persistence.
+            # IMPACT  : Detection-cycle opened/updated telemetry only.
+            # REF     : NAS-OUTAGE-OPEN-COUNTER-2026-09-22
+            existing_incident = await self.incident_manager._get_open_incident(
+                nas_id,
+                session,
+            )
             incident = await self.incident_manager.open_or_update_incident(
                 nas_id,
                 transitions,
@@ -1644,7 +1654,7 @@ class NasOutageService:
                 if incident.status in (OutageStatus.OPEN, OutageStatus.ACKNOWLEDGED):
                     result[
                         "incidents_updated"
-                        if incident.closed_at is None
+                        if existing_incident is not None
                         else "incidents_opened"
                     ] = 1
                 # Create service impacts if new incident
