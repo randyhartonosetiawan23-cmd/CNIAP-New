@@ -10,9 +10,9 @@
 #               of an incident with annotations will be rejected after upgrade.
 # MITIGATION  : Five-second lock timeout, transactional DDL, source backup, and
 #               explicit migration-execution approval before any restart.
-# TESTING     : Model contract regression, Alembic graph/SQL rendering, and
-#               post-upgrade database trigger verification are required.
-# APPROVAL    : Pending explicit migration-execution approval.
+# TESTING     : Model contract regression, rerunnable DDL contract, Alembic
+#               upgrade, and post-upgrade database trigger verification.
+# APPROVAL    : User approved migration execution on 2026-09-21.
 # REF         : NAS-DETAIL-SLA-AUDIT-INTEGRITY-2026-09-05
 # ============================================================
 
@@ -49,7 +49,7 @@ def upgrade() -> None:
     )
     op.execute(
         f"""
-        CREATE FUNCTION {_FUNCTION_NAME}()
+        CREATE OR REPLACE FUNCTION {_FUNCTION_NAME}()
         RETURNS trigger
         LANGUAGE plpgsql
         AS $$
@@ -61,6 +61,10 @@ def upgrade() -> None:
         """,
     )
 
+    # Existing deployments may have the target DDL without the Alembic stamp.
+    op.execute(
+        f"DROP TRIGGER IF EXISTS {_TRIGGER_NAME} ON nas_outage_annotations",
+    )
     op.execute(
         f"""
         CREATE TRIGGER {_TRIGGER_NAME}
