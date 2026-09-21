@@ -17,3 +17,4 @@ def test_backend_dockerfile_uses_installed_uvicorn_runtime() -> None:
     assert 'CMD ["/app/.venv/bin/uvicorn", "app.main:app",' in source
     assert '"--host", "0.0.0.0",' in source
     assert '"--port", "8000",' in source
+    assert '"--workers", "1",' in source

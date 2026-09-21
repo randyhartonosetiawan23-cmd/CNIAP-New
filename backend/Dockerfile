@@ -134,11 +134,12 @@ ENTRYPOINT ["/usr/bin/tini", "--"]
 
 # [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
 # CHANGE  : Start the production image with its installed Uvicorn executable.
-# REASON  : Gunicorn is not part of the locked production dependency set.
+# REASON  : Gunicorn is not installed, and one worker preserves single-owner
+#           FastAPI lifespan consumers and detector loops.
 # IMPACT  : Backend image default command and standalone container startup.
 # REF     : BACKEND-IMAGE-RUNTIME-COMMAND-2026-09-21
 CMD ["/app/.venv/bin/uvicorn", "app.main:app", \
     "--host", "0.0.0.0", \
     "--port", "8000", \
-    "--workers", "3", \
+    "--workers", "1", \
     "--timeout-graceful-shutdown", "30"]
