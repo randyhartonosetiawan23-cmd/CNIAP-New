@@ -132,15 +132,13 @@ EXPOSE 8000
 # [Resilience] Entrypoint via Tini (proper signal handling)
 ENTRYPOINT ["/usr/bin/tini", "--"]
 
-# [Production] Gunicorn with Uvicorn workers
-# - workers: Optimized to 3 for 3GB RAM stability (reduced from 4)
-# - timeout: 120s for long-running requests
-# - graceful-timeout: 30s for graceful shutdown
-CMD ["gunicorn", "app.main:app", \
+# [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Start the production image with its installed Uvicorn executable.
+# REASON  : Gunicorn is not part of the locked production dependency set.
+# IMPACT  : Backend image default command and standalone container startup.
+# REF     : BACKEND-IMAGE-RUNTIME-COMMAND-2026-09-21
+CMD ["/app/.venv/bin/uvicorn", "app.main:app", \
+    "--host", "0.0.0.0", \
+    "--port", "8000", \
     "--workers", "3", \
-    "--worker-class", "uvicorn.workers.UvicornWorker", \
-    "--bind", "0.0.0.0:8000", \
-    "--timeout", "120", \
-    "--graceful-timeout", "30", \
-    "--access-logfile", "-", \
-    "--error-logfile", "-"]
+    "--timeout-graceful-shutdown", "30"]
