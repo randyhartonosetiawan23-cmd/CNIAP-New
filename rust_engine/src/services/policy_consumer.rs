@@ -13,6 +13,19 @@
 //! - Rate-limits rule updates
 //! - Logs all changes for audit
 
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-11] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Prevent RabbitMQ credentials from entering policy-consumer logs.
+// REASON      : The configured AMQP URI contains username/password userinfo.
+// RISK        : Logging less connection detail can reduce troubleshooting context.
+// MITIGATION  : Preserve scheme, host, port, and vhost while removing only userinfo.
+// TESTING     : URL-redaction regression test, cargo test, fmt, and clippy.
+// APPROVAL    : Pending repository review and rollout approval.
+// REF         : SECURITY-RABBITMQ-LOG-REDACTION-2026-09-11
+// ============================================================
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -38,6 +51,29 @@ fn rabbitmq_pkcs12_password() -> String {
     std::env::var("RABBITMQ_PKCS12_PASSWORD").unwrap_or_else(|_| "changeit".to_string())
 }
 
+fn redact_rabbitmq_url(url: &str) -> String {
+    let Some(scheme_end) = url.find("://") else {
+        return "<invalid RabbitMQ URL>".to_string();
+    };
+
+    let authority_start = scheme_end + 3;
+    let authority_end = url[authority_start..]
+        .find(['/', '?', '#'])
+        .map_or(url.len(), |offset| authority_start + offset);
+
+    let authority = &url[authority_start..authority_end];
+    let host_port = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host_port)| host_port);
+
+    format!(
+        "{}{}{}",
+        &url[..authority_start],
+        host_port,
+        &url[authority_end..]
+    )
+}
+
 /// Policy consumer state
 pub struct PolicyConsumer {
     matcher: Arc<RwLock<PolicyMatcher>>,
@@ -58,7 +94,10 @@ impl PolicyConsumer {
             self.config.rabbitmq_url.clone()
         };
 
-        info!("[policy_consumer] Connecting to RabbitMQ: {}", rabbitmq_url);
+        info!(
+            "[policy_consumer] Connecting to RabbitMQ: {}",
+            redact_rabbitmq_url(&rabbitmq_url)
+        );
 
         // Connect with retry logic
         let conn = self.connect_with_retry(&rabbitmq_url, 5).await?;
@@ -297,5 +336,14 @@ mod tests {
         assert_eq!(update.rules.len(), 1);
         assert_eq!(update.rules[0].name, "test_rule");
         assert_eq!(update.rules[0].mode, "active");
+    }
+    #[test]
+    fn test_redact_rabbitmq_url_removes_credentials_preserves_endpoint() {
+        let redacted =
+            redact_rabbitmq_url("amqps://policy_user:test%40password@rabbitmq.example:5671/%2f");
+
+        assert_eq!(redacted, "amqps://rabbitmq.example:5671/%2f");
+        assert!(!redacted.contains("policy_user"));
+        assert!(!redacted.contains("test%40password"));
     }
 }

@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 // [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -23,7 +29,7 @@ import ReactFlow, {
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import dagre from 'dagre';
-import { Loader2, RefreshCw, LayoutTemplate } from 'lucide-react';
+import { Loader2, RefreshCw, LayoutTemplate } from '@/lib/icons';
 import { apiFetch } from '@/lib/api-client';
 // import { topologyApi, TopologyGraph } from '@/services/topology-api'; // Deprecated
 import DeviceNode from './DeviceNode';

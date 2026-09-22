@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 
 "use client";
 
@@ -9,7 +21,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch } from "@/lib/api-client";
-import { ArrowLeft, RefreshCw, Settings, Trash2 } from "lucide-react";
+import { ArrowLeft, RefreshCw, Settings, Trash2 } from "@/lib/icons";
 import { useParams, useRouter } from "@/lib/next-compat";
 import { useCallback, useEffect, useState } from "react";
 
@@ -160,7 +172,7 @@ export default function SubnetDetailPage() {
  </div>
  <div className="h-2 bg-secondary rounded-full overflow-hidden">
  <div
- className="h-full bg-primary-500 transition-all duration-500"
+  className="h-full bg-primary-500 transition-[width] duration-500"
  style={{ width: `${subnet.utilization_pct}%` }}
  />
  </div>

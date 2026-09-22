@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 // ============================================================
@@ -48,7 +60,7 @@ import {
  Globe,
  Cpu,
   Database
- } from "lucide-react";
+ } from "@/lib/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   collectorIsRunning,
@@ -268,7 +280,7 @@ export default function TrafficPage() {
   key={p}
   aria-pressed={period === p}
   onClick={() => setPeriod(p)}
-  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${period === p
+  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${period === p
   ? 'bg-surface-2 text-primary shadow-lg ring-1 ring-[rgba(255,255,255,0.05)]'
   : 'text-foreground-muted hover:text-foreground'}`}
   >

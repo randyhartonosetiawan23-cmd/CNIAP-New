@@ -1,3 +1,8 @@
+// [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE: Keep the simulation compiler check compatible with TypeScript 6.
+// REASON: TypeScript 6 deprecates baseUrl but the existing alias still depends on it.
+// IMPACT: The simulation type-check remains warning-free without changing runtime paths.
+// REF: FRONTEND-SIMULATION-TSC6-2026-09-01
 {
   "compilerOptions": {
     "target": "ES2020",
@@ -11,6 +16,7 @@
     "outDir": "./dist",
     "rootDir": ".",
     "baseUrl": ".",
+    "ignoreDeprecations": "6.0",
     "paths": {
       "@/*": ["../src/*"]
     },

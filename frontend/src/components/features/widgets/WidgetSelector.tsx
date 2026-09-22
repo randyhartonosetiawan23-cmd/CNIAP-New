@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical transforms from widget selection controls.
+// REASON  : Widget picker controls must preserve stable grid geometry during interaction.
+// IMPACT  : Widget selector presentation only; selection and close behavior remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 'use client';
 
 /**
@@ -24,7 +42,7 @@ import {
  TrendingUp,
  Radar,
  Droplets,
-} from 'lucide-react';
+} from '@/lib/icons';
 
 export interface WidgetConfig {
  id: string;
@@ -215,7 +233,7 @@ export function WidgetSelector({
  <button
  key={cat.id}
  onClick={() => setSelectedCategory(cat.id)}
- className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${selectedCategory === cat.id
+ className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${selectedCategory === cat.id
  ? 'bg-[rgba(79,70,229,0.2)] text-indigo-400 border border-[rgba(79,70,229,0.3)]'
  : 'text-gray-400 hover:bg-[rgba(255,255,255,0.05)]'
  }`}
@@ -230,13 +248,11 @@ export function WidgetSelector({
  {filteredWidgets.map(widget => (
  <motion.button
  key={widget.id}
- whileHover={{ scale: 1.02 }}
- whileTap={{ scale: 0.98 }}
- onClick={() => {
+  onClick={() => {
  onSelect(widget);
  onClose();
  }}
- className="p-4 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(79,70,229,0.3)] hover:bg-[rgba(255,255,255,0.1)] text-left transition-all group"
+ className="p-4 rounded-xl bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(79,70,229,0.3)] hover:bg-[rgba(255,255,255,0.1)] text-left transition-colors group"
  >
  <div className="flex items-start gap-3">
  <div className="p-2 rounded-lg bg-[rgba(79,70,229,0.1)] text-indigo-400 group-hover:bg-[rgba(79,70,229,0.2)] transition-colors">

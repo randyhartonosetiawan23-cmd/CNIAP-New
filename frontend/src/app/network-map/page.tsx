@@ -1,10 +1,16 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageContainer } from '@/components/ui/PageContainer';
 
 import { Card } from '@/components/ui/Card';
-import { Loader2, Globe } from 'lucide-react';
+import { Loader2, Globe } from '@/lib/icons';
 import React, { Suspense } from 'react';
 import { lazy as dynamic } from 'react';
 import { FeatureGuard } from '@/components/features/auth/FeatureGuard';

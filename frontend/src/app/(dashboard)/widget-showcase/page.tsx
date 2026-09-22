@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * CNIAP v2 - Widget Showcase
  */
@@ -6,7 +12,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { WidgetStates } from '@/components/widgets/states/WidgetStates';
-import { Activity, AlertTriangle, Gauge, ShieldCheck, TrendingUp, Wifi } from 'lucide-react';
+import { Activity, AlertTriangle, Gauge, ShieldCheck, TrendingUp, Wifi } from '@/lib/icons';
 import { Card } from '@/components/ui/Card';
 
 type ShowcaseTab = 'loading' | 'error' | 'empty' | 'skeleton' | 'data';

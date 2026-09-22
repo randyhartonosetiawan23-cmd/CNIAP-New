@@ -1,7 +1,19 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React from "react";
-import { ChevronRight, Globe, HardDrive, LayoutGrid, User, Home } from "lucide-react";
+import { ChevronRight, Globe, HardDrive, LayoutGrid, User, Home } from "@/lib/icons";
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
@@ -37,7 +49,7 @@ export function TieredBreadcrumbs({
  <nav className={cn("flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900/50 border border-zinc-800 rounded-full w-fit mb-6", className)}>
  <Link 
  to="/dashboard"
- className="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-500 hover:text-zinc-100 transition-all"
+ className="p-1.5 rounded-full hover:bg-zinc-800 text-zinc-500 hover:text-zinc-100 transition-colors"
  >
  <Home size={14} />
  </Link>
@@ -53,7 +65,7 @@ export function TieredBreadcrumbs({
  <Link
  to={tier.href}
  className={cn(
- "flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold tracking-tight transition-all",
+ "flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold tracking-tight transition-colors",
  currentTier === tier.id
  ? "bg-zinc-800 text-zinc-100 border border-zinc-700 shadow-sm"
  : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50"

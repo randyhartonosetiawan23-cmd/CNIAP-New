@@ -1,3 +1,16 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Target the explicit confirmation backdrop in the dismissal regression test.
+// REASON      : Radix portal focus guards made the first portal child an unstable overlay selector.
+// RISK        : Test selector changes only; backdrop dismissal behavior remains the assertion.
+// MITIGATION  : Use the dedicated backdrop test identifier and retain the pointer interaction.
+// TESTING     : Focused ConfirmationContext and full frontend unit tests.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-UI-A11Y-2026-09-19
+// ============================================================
+
 /**
  * ConfirmationContext Unit Tests
  * Verifies the confirmation overlay: open/close, confirm/cancel callbacks,
@@ -133,7 +146,7 @@ describe('ConfirmationContext', () => {
  expect(screen.getByText('Delete Item?')).toBeTruthy();
 
  // Click the backdrop (the fixed overlay div behind the dialog)
- const backdrop = screen.getByTestId('confirmation-dialog').parentElement!.firstElementChild!;
+  const backdrop = screen.getByTestId('confirmation-backdrop');
  fireEvent.pointerDown(backdrop);
 
  await waitFor(() => {

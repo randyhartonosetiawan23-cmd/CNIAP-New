@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useState, useRef } from "react";
@@ -6,7 +24,7 @@ import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Label";
 import { useToast } from "@/context/ToastContext";
 import { bulkCreateRadiusUsers, type RadiusUserCreatePayload } from "@/services/radius-api";
-import { Upload, X, FileText, CheckCircle2, AlertCircle, Loader2, ShieldAlert } from "lucide-react";
+import { Upload, X, FileText, CheckCircle2, AlertCircle, Loader2, ShieldAlert } from "@/lib/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { cn } from "@/lib/utils";
@@ -136,9 +154,9 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
  <React.Fragment key={s.id}>
  <div className="flex flex-col items-center gap-2 group">
  <div className={cn(
- "w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-500",
+  "w-10 h-10 rounded-2xl flex items-center justify-center transition-colors duration-500",
  step === s.id 
- ? "bg-primary text-primary-foreground shadow-xl shadow-[rgba(6,182,212,0.2)] scale-110" 
+  ? "bg-primary text-primary-foreground shadow-xl shadow-[rgba(6,182,212,0.2)]"
  : (idx < ["upload", "processing", "result"].indexOf(step) 
  ? "bg-success/20 text-success" 
  : "bg-surface-subtle text-muted-foreground")
@@ -186,7 +204,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
 
  <div 
  className={cn(
- "flex-1 border-2 border-dashed rounded-[2rem] p-12 transition-all duration-500 flex flex-col items-center justify-center text-center cursor-pointer group relative overflow-hidden",
+ "flex-1 border-2 border-dashed rounded-[2rem] p-12 transition-colors duration-500 flex flex-col items-center justify-center text-center cursor-pointer group relative overflow-hidden",
  file ? "border-primary bg-primary/[0.03]" : "border-[rgba(255,255,255,0.05)] hover:border-[rgba(6,182,212,0.4)] hover:bg-primary/[0.01]"
  )}
  onClick={() => fileInputRef.current?.click()}
@@ -200,8 +218,8 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
  />
  
  <div className={cn(
- "w-20 h-20 rounded-[1.5rem] flex items-center justify-center mb-6 transition-all duration-500 shadow-2xl",
- file ? "bg-primary text-primary-foreground rotate-0" : "bg-surface-subtle text-muted-foreground group-hover:scale-110 group-hover:rotate-6"
+ "w-20 h-20 rounded-[1.5rem] flex items-center justify-center mb-6 transition-colors duration-500 shadow-2xl",
+ file ? "bg-primary text-primary-foreground rotate-0" : "bg-surface-subtle text-muted-foreground  "
  )}>
  <Upload className="w-10 h-10" />
  </div>
@@ -284,7 +302,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
  <p className="text-[10px] tracking-widest text-muted-foreground font-black mt-2">Provisioned</p>
  </div>
  <div className={cn(
- "p-6 border rounded-[1.5rem] flex flex-col items-center justify-center relative overflow-hidden group transition-all",
+ "p-6 border rounded-[1.5rem] flex flex-col items-center justify-center relative overflow-hidden group transition-colors",
  result.failed.length > 0 ? "bg-destructive/[0.03] border-destructive/10" : "bg-surface-subtle border-[rgba(255,255,255,0.05)] opacity-50"
  )}>
  <div className="absolute top-0 right-0 p-3 opacity-10">

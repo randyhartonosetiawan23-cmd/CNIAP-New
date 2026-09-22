@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Assert the shared Input enterprise control-height contract.
+// REASON  : Keep form controls aligned with the h-9 enterprise density standard.
+// IMPACT  : Frontend component contract coverage only.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 import * as React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -23,7 +29,7 @@ describe('Input Component', () => {
  render(<Input data-testid="custom-input" className="custom-class-123" />);
  const inputElement = screen.getByTestId('custom-input');
  expect(inputElement).toHaveClass('custom-class-123');
- expect(inputElement).toHaveClass('flex', 'h-10', 'w-full', 'rounded-none', 'border');
+ expect(inputElement).toHaveClass('flex', 'h-9', 'w-full', 'rounded-none', 'border');
  });
 
  it('handles onChange events', () => {

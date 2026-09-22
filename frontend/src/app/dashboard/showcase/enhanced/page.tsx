@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical transforms from showcase template cards.
+// REASON  : Demonstration controls must model the same stable interaction contract as production controls.
+// IMPACT  : Showcase template card presentation only; template selection remains unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 /**
  * Enhanced Dashboard Showcase - CNIAP v2
  * 
@@ -19,7 +37,7 @@ import {
  Zap,
  Smartphone,
  Command as CommandIcon,
-} from "lucide-react";
+} from "@/lib/icons";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/context/ToastContext";
 import { useConfirmAction } from "@/hooks/useConfirmAction";
@@ -432,11 +450,9 @@ interface TemplateCardProps {
 function TemplateCard({ template, isSelected, onSelect }: TemplateCardProps) {
  return (
  <motion.button
- whileHover={{ scale: 1.02 }}
- whileTap={{ scale: 0.98 }}
- onClick={onSelect}
+  onClick={onSelect}
  className={`
- p-4 rounded-lg border-2 transition-all text-left
+ p-4 rounded-lg border-2 transition-colors text-left
  ${isSelected
  ? "border-blue-500 bg-blue-500/10"
  : "border-slate-700 bg-[rgba(2,6,23,0.5)] hover:border-slate-600"

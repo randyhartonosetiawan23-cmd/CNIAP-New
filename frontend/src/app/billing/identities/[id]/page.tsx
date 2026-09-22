@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 /**
@@ -34,7 +46,7 @@ import {
  Mail,
  Globe,
  Zap
-} from 'lucide-react';
+} from '@/lib/icons';
 import { motion } from 'framer-motion';
 
 export default function IdentityDetailPage() {
@@ -133,7 +145,7 @@ export default function IdentityDetailPage() {
  </div>
  <div className="space-y-3">
  {devices.map((device) => (
- <div key={device.id} className="p-4 rounded-xl bg-white/5 border border-transparent hover:border-white/10 transition-all flex items-center justify-between">
+ <div key={device.id} className="p-4 rounded-xl bg-white/5 border border-transparent hover:border-white/10 transition-colors flex items-center justify-between">
  <div className="flex items-center gap-4">
  <div className="p-2 rounded-lg bg-primary/10 text-primary">
  {device.hostname?.toLowerCase().includes('iphone') ? <Smartphone size={18} /> : <Laptop size={18} />}

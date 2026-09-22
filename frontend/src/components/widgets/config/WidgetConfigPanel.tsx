@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Widget Configuration Panel - CNIAP v2
  * 
@@ -21,8 +39,8 @@ import {
  BarChart3,
  Calendar,
  Gauge,
- type LucideIcon,
-} from 'lucide-react';
+ type AppIcon,
+} from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -39,7 +57,7 @@ export interface DataSource {
  id: string;
  name: string;
  provider: 'api' | 'internal' | 'zabbix' | 'prometheus' | 'grafana' | 'radius' | 'postgres' | 'rust';
- icon?: LucideIcon;
+ icon?: AppIcon;
  description?: string;
  params?: Record<string, unknown>;
  endpoint?: string;
@@ -48,7 +66,7 @@ export interface DataSource {
 export interface ChartType {
  id: string;
  name: string;
- icon: LucideIcon;
+ icon: AppIcon;
 }
 
 export interface WidgetConfig {
@@ -239,7 +257,7 @@ export function WidgetConfigPanel({
  key={tab.id}
  onClick={() => setActiveTab(tab.id)}
  className={cn(
- 'flex items-center gap-2 px-4 py-3 text-sm font-medium transition-all relative rounded-t-lg',
+ 'flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors relative rounded-t-lg',
  activeTab === tab.id
  ? 'text-white bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] shadow-[0_12px_32px_-24px_var(--tab-accent)]'
  : 'text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.05)]'
@@ -351,7 +369,7 @@ function TimeSettings({
  key={range.value}
  onClick={() => onChange({ timeRange: range })}
  className={cn(
- 'px-3 py-2.5 text-sm rounded-lg border transition-all hover:scale-[1.02]',
+ 'px-3 py-2.5 text-sm rounded-lg border transition-colors ',
  timeRange?.value === range.value
  ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
@@ -378,7 +396,7 @@ function TimeSettings({
  key={interval.value}
  onClick={() => onChange({ refreshInterval: interval.value })}
  className={cn(
- 'px-3 py-2.5 text-sm rounded-lg border transition-all flex items-center justify-center gap-2 hover:scale-[1.02]',
+ 'px-3 py-2.5 text-sm rounded-lg border transition-colors flex items-center justify-center gap-2 ',
  refreshInterval === interval.value
  ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
@@ -406,7 +424,7 @@ function TimeSettings({
  key={scopeType.id}
  onClick={() => onChange({ scope: { type: scopeType.id as ScopeType, id: scope?.id, label: scope?.label } })}
  className={cn(
- 'px-3 py-2.5 text-sm rounded-lg border transition-all flex items-center justify-center gap-2 hover:scale-[1.02]',
+ 'px-3 py-2.5 text-sm rounded-lg border transition-colors flex items-center justify-center gap-2 ',
  scope?.type === scopeType.id
  ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
@@ -482,7 +500,7 @@ function DataSettings({
  key={source.id}
  onClick={() => onChange({ dataSource: { ...source, params: (dataSource as { params?: Record<string, unknown> } | undefined)?.params } })}
  className={cn(
- 'w-full px-4 py-3 rounded-lg border transition-all flex items-center gap-3 hover:scale-[1.01]',
+ 'w-full px-4 py-3 rounded-lg border transition-colors flex items-center gap-3 ',
  dataSource?.id === source.id
  ? 'bg-[rgba(6,182,212,0.2)] border-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
@@ -630,7 +648,7 @@ function DisplaySettings({
  value={title || ''}
  onChange={(e) => onChange({ title: e.target.value })}
  placeholder="Enter custom widget title..."
- className="w-full px-4 py-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] focus:border-primary transition-all"
+ className="w-full px-4 py-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(6,182,212,0.5)] focus:border-primary transition-colors"
  />
  </div>
 
@@ -649,7 +667,7 @@ function DisplaySettings({
  key={type.id}
  onClick={() => onChange({ chartType: type })}
  className={cn(
- 'px-3 py-3 rounded-lg border transition-all flex items-center gap-2 hover:scale-[1.02]',
+ 'px-3 py-3 rounded-lg border transition-colors flex items-center gap-2 ',
  chartType?.id === type.id
  ? 'bg-[rgba(6,182,212,0.2)] border-primary text-primary shadow-lg shadow-[rgba(6,182,212,0.2)]'
  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] text-muted-foreground hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
@@ -679,7 +697,7 @@ function DisplaySettings({
  key={scheme.id}
  onClick={() => onChange({ colorScheme: scheme.id })}
  className={cn(
- 'p-3 rounded-lg border transition-all flex flex-col items-center gap-2 hover:scale-105',
+ 'p-3 rounded-lg border transition-colors flex flex-col items-center gap-2 ',
  colorScheme === scheme.id
  ? 'bg-[rgba(6,182,212,0.2)] border-primary shadow-lg'
  : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]'
@@ -709,7 +727,7 @@ function DisplaySettings({
  <div className="space-y-3">
  <label className="block text-sm font-semibold mb-3">Display Options</label>
  
- <label className="flex items-center gap-3 p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] cursor-pointer hover:bg-[rgba(255,255,255,0.1)] transition-all hover:scale-[1.01]">
+ <label className="flex items-center gap-3 p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] cursor-pointer hover:bg-[rgba(255,255,255,0.1)] transition-colors ">
  <input
  type="checkbox"
  checked={showLegend ?? true}
@@ -719,7 +737,7 @@ function DisplaySettings({
  <span className="text-sm font-medium">Show Legend</span>
  </label>
 
- <label className="flex items-center gap-3 p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] cursor-pointer hover:bg-[rgba(255,255,255,0.1)] transition-all hover:scale-[1.01]">
+ <label className="flex items-center gap-3 p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] cursor-pointer hover:bg-[rgba(255,255,255,0.1)] transition-colors ">
  <input
  type="checkbox"
  checked={showGrid ?? true}

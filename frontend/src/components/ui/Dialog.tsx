@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Legacy compatibility - Re-export Radix Dialog primitives
  * @deprecated Import from '@radix-ui/react-dialog' or use composed components instead
@@ -8,7 +14,7 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { IconX as X } from "@tabler/icons-react";
+import { IconX as X } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 const Dialog = DialogPrimitive.Root;

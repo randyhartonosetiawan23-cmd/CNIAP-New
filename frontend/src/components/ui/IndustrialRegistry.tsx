@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared registry shells and section headers.
+// REASON  : Registry surfaces used legacy zinc backgrounds, heavy depth, and oversized label tracking.
+// IMPACT  : Shared registry presentation only; status and child-content contracts remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 // [2026-05-04] Antigravity
 // CHANGE : Created IndustrialRegistry shared component system
 // REASON : Unify registry aesthetics and structural containers across the RADIUS management plane
@@ -6,7 +18,7 @@
 
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from '@/lib/icons';
 
 interface RegistryHeaderProps {
  icon?: React.ReactNode;
@@ -20,7 +32,7 @@ interface RegistryHeaderProps {
 }
 
 export const RegistryHeader: React.FC<RegistryHeaderProps> = ({
- icon = <ShieldCheck className="w-6 h-6 text-zinc-100" />,
+ icon = <ShieldCheck className="w-5 h-5 text-foreground" />,
  title,
  description,
  statusLabel,
@@ -33,25 +45,25 @@ export const RegistryHeader: React.FC<RegistryHeaderProps> = ({
  success: 'bg-emerald-500', // Standardization with emerald-500
  warning: 'bg-warning',
  danger: 'bg-destructive',
- neutral: 'bg-zinc-500'
+ neutral: 'bg-muted-foreground'
  };
 
  const textColorMap = {
  success: 'text-emerald-400', // Standardization with emerald-400
  warning: 'text-warning',
  danger: 'text-destructive',
- neutral: 'text-zinc-500'
+ neutral: 'text-muted-foreground'
  };
 
  return (
  <div className={cn("flex flex-col gap-2", className)}>
  <div className="flex items-center justify-between">
  <div className="flex items-center gap-6">
- <div className="p-3.5 rounded-none bg-zinc-950 flex items-center justify-center border border-zinc-800 shadow-sm ring-1 ring-zinc-800/50">
+ <div className="p-3 rounded-none bg-surface-1 flex items-center justify-center border border-border shadow-none">
  {icon}
  </div>
  <div className="flex flex-col gap-1.5">
- <h2 className="text-lg font-bold tracking-tight text-zinc-100 leading-none">
+ <h2 className="text-base font-semibold tracking-tight text-foreground leading-none">
  {title}
  </h2>
  <div className="flex items-center gap-4">
@@ -61,8 +73,8 @@ export const RegistryHeader: React.FC<RegistryHeaderProps> = ({
  {statusCount} / {totalCount} {statusLabel.toLowerCase()}
  </span>
  </div>
- <div className="w-px h-3 bg-zinc-800" />
- <span className="text-[10px] text-zinc-500 font-semibold">
+ <div className="w-px h-3 bg-border" />
+ <span className="text-xs text-muted-foreground font-medium">
  {description}
  </span>
  </div>
@@ -99,23 +111,23 @@ export const IndustrialSectionHeader: React.FC<{
  <div className="flex items-center justify-between">
  <div className="flex items-center gap-4">
  {icon && (
- <div className="p-2.5 bg-zinc-900/50 border border-zinc-800/80 text-zinc-400 group-hover:text-primary transition-colors shadow-inner">
+ <div className="p-2.5 bg-surface-2 border border-border text-muted-foreground group-hover:text-primary transition-colors shadow-none">
  {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ size?: number; strokeWidth?: number }>, { size: 16, strokeWidth: 2 }) : icon}
  </div>
  )}
  <div className="flex flex-col">
  <div className="flex items-center gap-3">
- <h3 className="text-[13px] font-black tracking-[0.15em] text-zinc-100 leading-none">
+ <h3 className="text-sm font-semibold tracking-tight text-foreground leading-none">
  {title}
  </h3>
  {count !== undefined && (
- <div className="px-2 py-0.5 bg-primary/10 border border-primary/20 rounded-none text-[9px] font-black tabular-nums text-primary tracking-widest">
+ <div className="px-2 py-0.5 bg-primary/10 border border-primary/20 rounded-none text-xs font-semibold tabular-nums text-primary tracking-tight">
  {count} UNIT
  </div>
  )}
  </div>
  {subtitle && (
- <span className="text-[10px] text-zinc-500 font-bold tracking-widest mt-1.5 opacity-60">
+ <span className="text-xs text-muted-foreground font-medium tracking-tight mt-1.5">
  {subtitle}
  </span>
  )}
@@ -127,7 +139,7 @@ export const IndustrialSectionHeader: React.FC<{
  </div>
  )}
  </div>
- <div className="h-px w-full bg-gradient-to-r from-zinc-800 via-zinc-800/20 to-transparent" />
+ <div className="h-px w-full bg-border" />
  </div>
  );
 };
@@ -138,12 +150,11 @@ export const IndustrialRegistry: React.FC<IndustrialRegistryProps> = ({
  transparent = false
 }) => {
  return (
- <div className={cn(
- "rounded-none overflow-hidden transition-all relative",
- transparent ? "bg-transparent border-transparent p-0" : "bg-zinc-950 border border-zinc-800 shadow-xl p-6",
+ <div data-testid="industrial-registry" className={cn(
+ "rounded-none overflow-hidden transition-colors relative",
+ transparent ? "bg-transparent border-transparent p-0" : "bg-surface-1 border border-border shadow-none p-5",
  className
  )}>
- {!transparent && <div className="absolute inset-0 bg-gradient-to-b from-white/[0.01] to-transparent pointer-events-none" />}
  <div className="relative z-10">
  {children}
  </div>

@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from pydantic import SecretStr
-from sqlalchemy import String, cast, select
+from sqlalchemy import String, cast, select, update
 from sqlalchemy.exc import IntegrityError
 from structlog import get_logger
 
@@ -44,6 +44,7 @@ async def _exec_model(session: Any, statement: Any) -> Any:
 
 logger = get_logger("service.radius_coa")
 
+
 # ============================================================
 # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
 # ============================================================
@@ -53,7 +54,8 @@ logger = get_logger("service.radius_coa")
 #               replays collapse onto one durable audit row.
 # REASON      : ADR-0004 Fase 5 - dispatch idempotency backed by the live
 #               uq_coa_audit_idempotency_key index; audit-before-dispatch.
-# RISK        : Low - additive optional parameter; legacy callers unaffected.
+# RISK        : Duplicate retries must not re-publish or be mistaken for a
+#               different operation.
 # MITIGATION  : Revert this file; columns are nullable by design.
 # TESTING     : tests/domains/radius/services/test_coa_idempotency.py
 # APPROVAL    : Randy Hartono Setiawan
@@ -74,6 +76,135 @@ def build_dispatch_idempotency_key(
         return None
     material = "\0".join([action, nas_ip, identity]).encode()
     return hashlib.sha256(material).hexdigest()
+
+
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-02] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Reload the winning CoA audit after a duplicate-key race and
+#               return its durable outcome instead of reporting a false send.
+# REASON      : The shared service path must not republish a duplicate, but a
+#               unique-index loser must still report an already accepted action.
+# RISK        : A mismatched key must never be acknowledged as the original
+#               operation; database lookup failure remains fail-closed.
+# MITIGATION  : Compare username, NAS, request type, and stored attributes;
+#               only matching terminal SUCCESS rows return True; in-flight or
+#               failed rows remain retryable/unsuccessful to callers.
+# TESTING     : test_coa_status_race.py covers successful duplicate replay and
+#               the existing publish/status race paths.
+# APPROVAL    : Pending repository review.
+# REF         : COA-API-IDEMPOTENCY-PUBLISH-FAILURE
+# ============================================================
+async def _load_audit_by_idempotency_key(
+    idempotency_key: str,
+) -> CoAAudit | None:
+    """Reload the durable winner after a unique-key insertion race."""
+    from app.core.db import get_async_session
+
+    statement = select(CoAAudit).where(
+        CoAAudit.idempotency_key == idempotency_key,
+    )
+    async with get_async_session() as session:
+        result = await _exec_model(session, statement)
+        return result.first()
+
+
+def _duplicate_audit_is_accepted(
+    audit: CoAAudit,
+    *,
+    username: str,
+    nas_ip: str,
+    request_type: str,
+    attributes: dict[str, Any],
+) -> bool:
+    """Return whether a duplicate represents the same accepted operation."""
+    status = audit.status
+    if isinstance(status, str):
+        status = CoAStatus(status)
+    if (
+        audit.username != username
+        or audit.nas_ip != nas_ip
+        or audit.request_type != request_type
+        or (audit.attributes or {}) != attributes
+    ):
+        return False
+    return status == CoAStatus.SUCCESS
+
+
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Add an atomic guard for the post-publish SENT transition.
+# REASON      : A Go result can commit SUCCESS, FAILED, or TIMEOUT before the
+#               dispatch marker transaction runs; an unconditional marker must
+#               never regress that terminal audit state.
+# RISK        : A stale marker could make completed NAS actions appear pending
+#               or hide a rejection in operational audit history.
+# MITIGATION  : Compare-and-set only PENDING rows; zero-row updates preserve
+#               terminal outcomes and require no data cleanup or migration.
+# TESTING     : test_coa_status_race.py covers API and service dispatch paths.
+# APPROVAL    : Pending repository review.
+# REF         : COA-AUDIT-RACE-CONDITION
+# ============================================================
+async def mark_audit_dispatched(
+    *,
+    session: AsyncSession,
+    request_id: str,
+) -> bool:
+    """Mark a still-pending audit as sent without regressing its outcome."""
+    dispatched_at = datetime.now(UTC)
+    result = await session.execute(
+        update(CoAAudit)
+        .where(CoAAudit.request_id == request_id)
+        .where(CoAAudit.status == CoAStatus.PENDING)
+        .where(CoAAudit.dispatched_at.is_(None))
+        .values(
+            status=CoAStatus.SENT,
+            dispatched_at=dispatched_at,
+            updated_at=dispatched_at,
+        ),
+    )
+    return getattr(result, "rowcount", 0) == 1
+
+
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-02] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Add an atomic PENDING-only FAILED transition for dispatch
+#               publish failures.
+# REASON      : A broker exception after audit insertion must not leave a
+#               request permanently PENDING or overwrite a terminal result.
+# RISK        : The failure marker may be unavailable during a database outage;
+#               the caller must still fail closed and emit an operational log.
+# MITIGATION  : Compare-and-set only PENDING rows; callers retain the original
+#               publish failure response and no message is re-published.
+# TESTING     : test_coa_status_race.py covers the API failure path.
+# APPROVAL    : Pending repository review.
+# REF         : COA-API-IDEMPOTENCY-PUBLISH-FAILURE
+# ============================================================
+async def mark_audit_failed(
+    *,
+    session: AsyncSession,
+    request_id: str,
+    error_message: str,
+) -> bool:
+    """Mark a still-pending audit failed without regressing terminal state."""
+    failed_at = datetime.now(UTC)
+    result = await session.execute(
+        update(CoAAudit)
+        .where(CoAAudit.request_id == request_id)
+        .where(CoAAudit.status == CoAStatus.PENDING)
+        .where(CoAAudit.dispatched_at.is_(None))
+        .values(
+            status=CoAStatus.FAILED,
+            error_message=error_message,
+            updated_at=failed_at,
+        ),
+    )
+    return getattr(result, "rowcount", 0) == 1
 
 
 class RadiusCoAService:
@@ -130,6 +261,9 @@ class RadiusCoAService:
                 nas_port=nas_port,
             )
             queue = "go.coa.generic"
+        audit_attributes = (
+            dict(attributes) if isinstance(attributes, dict) else {"list": attributes}
+        )
 
         # [2026-05-26] Codex
         # CHANGE  : Use dedicated, short-lived database session for CoAAudit insertions and updates.
@@ -139,46 +273,88 @@ class RadiusCoAService:
         if username:
             from app.core.db import get_async_session
 
-# ============================================================
-# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
-# ============================================================
-# [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
-# CHANGE      : Audit-first dispatch with durable idempotency.
-# REASON      : Duplicate PoD/CoA deliveries caused double device actions;
-#               missing audits allowed untraceable dispatches.
-# RISK        : Dispatch now fails closed when the audit row cannot be
-#               written; duplicates return False without re-publishing.
-# MITIGATION  : Columns nullable; revert restores fire-and-forget audit.
-# TESTING     : test_coa_idempotency.py; staging soak on disconnect flow.
-# APPROVAL    : Randy Hartono Setiawan
-# REF         : docs/adr/0004-radius-session-identity-accounting-v2.md
-# ============================================================
+            # ============================================================
+            # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+            # ============================================================
+            # [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE      : Audit-first dispatch with durable idempotency.
+            # REASON      : Duplicate PoD/CoA deliveries caused double device actions;
+            #               missing audits allowed untraceable dispatches.
+            # RISK        : Dispatch now fails closed when the audit row cannot be
+            #               written; duplicate winners must be reloaded safely.
+            # MITIGATION  : Columns nullable; revert restores fire-and-forget audit.
+            # TESTING     : test_coa_idempotency.py; staging soak on disconnect flow.
+            # APPROVAL    : Randy Hartono Setiawan
+            # REF         : docs/adr/0004-radius-session-identity-accounting-v2.md
+            # ============================================================
+            # ============================================================
+            # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+            # ============================================================
+            # [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE      : Keep expected idempotency races inside the audit session scope.
+            # REASON      : A handled duplicate commit escaped the context manager and was logged as an error.
+            # RISK        : Noisy error telemetry can hide real database failures and trigger false incident response.
+            # MITIGATION  : Roll back the losing transaction before replay lookup; no second dispatch is allowed.
+            # TESTING     : test_coa_duplicate_service_race.py proves no error escapes the scope.
+            # APPROVAL    : Randy Hartono Setiawan
+            # REF         : COA-API-IDEMPOTENCY-PUBLISH-FAILURE
+            # ============================================================
+            duplicate_insert = False
             try:
                 async with get_async_session() as audit_session:
                     audit_entry = CoAAudit(
                         username=username,
                         nas_ip=nas_ip,
                         request_type=request_type,
-                        attributes=attributes
-                        if isinstance(attributes, dict)
-                        else {"list": attributes},
+                        attributes=audit_attributes,
                         status=CoAStatus.PENDING,
                         request_id=task_id,
                         idempotency_key=idempotency_key,
                     )
                     audit_session.add(audit_entry)
-                    await audit_session.commit()
-            except IntegrityError:
-                logger.warning(
-                    "radius.coa.duplicate_dispatch_skipped",
-                    idempotency_key=idempotency_key,
-                    task_id=task_id,
-                )
-                return False
+                    try:
+                        await audit_session.commit()
+                    except IntegrityError:
+                        duplicate_insert = True
+                        await audit_session.rollback()
             except Exception:
                 # Fail-closed: security actions never dispatch without a
                 # durable audit row (ADR-0004 Fase 5, ASVS L2).
                 logger.exception("radius.coa.audit_insert_failed_no_dispatch")
+                return False
+
+            if duplicate_insert:
+                if idempotency_key:
+                    try:
+                        existing_audit = await _load_audit_by_idempotency_key(
+                            idempotency_key,
+                        )
+                    except Exception:
+                        logger.exception(
+                            "radius.coa.duplicate_audit_lookup_failed",
+                            idempotency_key=idempotency_key,
+                        )
+                        return False
+                    if existing_audit is not None:
+                        accepted = _duplicate_audit_is_accepted(
+                            existing_audit,
+                            username=username,
+                            nas_ip=nas_ip,
+                            request_type=request_type,
+                            attributes=audit_attributes,
+                        )
+                        logger.info(
+                            "radius.coa.duplicate_dispatch_reused",
+                            idempotency_key=idempotency_key,
+                            task_id=task_id,
+                            accepted=accepted,
+                        )
+                        return accepted
+                logger.warning(
+                    "radius.coa.audit_insert_integrity_error",
+                    idempotency_key=idempotency_key,
+                    task_id=task_id,
+                )
                 return False
 
         logger.debug(
@@ -195,16 +371,16 @@ class RadiusCoAService:
 
                 try:
                     async with get_async_session() as audit_session:
-                        stmt = select(CoAAudit).where(
-                            CoAAudit.request_id == task_id,
+                        marked = await mark_audit_dispatched(
+                            session=audit_session,
+                            request_id=task_id,
                         )
-                        res = await audit_session.execute(stmt)
-                        audit = res.scalars().first()
-                        if audit and audit.dispatched_at is None:
-                            audit.status = CoAStatus.SENT
-                            audit.dispatched_at = datetime.now(UTC)
-                            audit.updated_at = datetime.now(UTC)
-                            await audit_session.commit()
+                        await audit_session.commit()
+                        if not marked:
+                            logger.info(
+                                "radius.coa.dispatch_marker_skipped_terminal",
+                                request_id=task_id,
+                            )
                 except Exception:
                     logger.warning("radius.coa.dispatched_at_update_failed")
             return True
@@ -214,17 +390,23 @@ class RadiusCoAService:
 
                 try:
                     async with get_async_session() as audit_session:
-                        stmt = select(CoAAudit).where(CoAAudit.request_id == task_id)
-                        res = await _exec_model(audit_session, stmt)
-                        audit = res.first()
-                        if audit:
-                            audit.status = CoAStatus.FAILED
-                            audit.error_message = str(e)
-                            audit.updated_at = datetime.now(UTC)
-                            await audit_session.commit()
+                        marked_failed = await mark_audit_failed(
+                            session=audit_session,
+                            request_id=task_id,
+                            error_message=f"Go Engine publish failed ({type(e).__name__})",
+                        )
+                        await audit_session.commit()
+                        if not marked_failed:
+                            logger.info(
+                                "radius.coa.publish_failure_marker_skipped_terminal",
+                                request_id=task_id,
+                            )
                 except Exception:
                     logger.warning("radius.coa.audit_update_failed")
-            logger.exception("radius.coa.publish_failed", error=str(e))
+            logger.exception(
+                "radius.coa.publish_failed",
+                error_type=type(e).__name__,
+            )
             return False
 
     async def verify_session_disconnected(
@@ -246,7 +428,8 @@ class RadiusCoAService:
             row = audit.first()
             if row is None:
                 logger.warning(
-                    "radius.coa.verify.audit_not_found", request_id=request_id,
+                    "radius.coa.verify.audit_not_found",
+                    request_id=request_id,
                 )
                 return False
             username, request_type = row
@@ -354,8 +537,14 @@ class RadiusCoAService:
         IMPLEMENTS THE "HARDCODED" LOGIC requested by User for stability.
         """
         task_id = str(uuid.uuid4())
+        # [DATE: 2026-09-02] [randyhartonosetiawan23@mhs.politala.ac.id]
+        # CHANGE  : Include requested rates in the bandwidth idempotency key.
+        # REASON  : A target can legitimately receive different rate changes;
+        #           target-only keys incorrectly classify them as duplicates.
+        # IMPACT  : Internal CoA service dispatch deduplication only.
+        # REF     : COA-API-IDEMPOTENCY-PUBLISH-FAILURE
         idem_key = build_dispatch_idempotency_key(
-            action="change_bandwidth",
+            action=f"change_bandwidth:{max_down_kbps}:{max_up_kbps}",
             nas_ip=nas_ip,
             session_id=session_id,
             framed_ip=framed_ip,

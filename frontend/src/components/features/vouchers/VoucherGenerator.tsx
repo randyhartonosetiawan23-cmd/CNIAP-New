@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Keep voucher template color controls at a stable size.
+// REASON  : Selected template emphasis should use border and overlay feedback instead of resizing neighboring controls.
+// IMPACT  : Voucher template selector presentation only; generation and configuration behavior remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -6,7 +18,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Button } from "@/components/ui/Button";
 import { VoucherPreview } from "./VoucherPreview";
-import { Ticket, Zap, Printer, Loader2 } from "lucide-react";
+import { Ticket, Zap, Printer, Loader2 } from "@/lib/icons";
 import { apiFetch } from "@/lib/api-client";
 import { useToast } from "@/context/ToastContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
@@ -214,7 +226,7 @@ export const VoucherGenerator = () => {
  <button
  key={c}
  onClick={() => setTemplate({ ...template, color: c })}
- className={`w-10 h-10 rounded-xl border-2 transition-all duration-300 relative overflow-hidden ${template.color === c ? 'border-primary scale-110 shadow-lg shadow-[rgba(6,182,212,0.2)]' : 'border-[rgba(255,255,255,0.05)] scale-100 hover:border-[rgba(255,255,255,0.2)]'}`}
+  className={`w-10 h-10 rounded-xl border-2 transition-colors duration-300 relative overflow-hidden ${template.color === c ? 'border-primary shadow-lg shadow-[rgba(6,182,212,0.2)]' : 'border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.2)]'}`}
  style={{ backgroundColor: c }}
  aria-label={`Select color ${c}`}
  >

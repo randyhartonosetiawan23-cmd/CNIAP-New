@@ -499,6 +499,8 @@ services:
       # REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-05
       TOKIO_WORKER_THREADS: "4"
       RUST_LOG: "info,cniap_engine=info,tracing::span=off,sqlx::postgres::notice=error,async_snmp::client=off,async_snmp::v3=error"
+      # AccountingEventV2 is emitted only after the authoritative Rust flush.
+      RUST_ACCOUNTING_EVENT_V2_PUBLISH: "true"
     volumes:
       - *secret_volume_mount
       - /tmp/cniap-secrets-bootstrap:/run/secrets-extra:ro
@@ -601,6 +603,20 @@ services:
       RABBITMQ_GO_QUEUE: "go_engine_jobs"
       NATS_URL: "nats://nats:4222"
       NATS_TOKEN_FILE: /run/secrets/nats_token
+      # ============================================================
+      # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+      # ============================================================
+      # [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+      # CHANGE      : Align Go TaskIQ result writes with the backend canonical DB.
+      # REASON      : The live Go worker wrote taskiq:result keys to Redis DB0 while
+      #               the backend canonical result backend is DB1.
+      # RISK        : Existing legacy DB0 keys remain until their TTL expires.
+      # MITIGATION  : Backend reads DB1 first and retains a read-only DB0 fallback.
+      # TESTING     : Redis contract test plus post-rollout DB key verification.
+      # APPROVAL    : User authorized remediation; rollout remains validation-gated.
+      # REF         : COA-REDIS-RESULT-DB-CONTRACT
+      # ============================================================
+      REDIS_DB: "1"
       # [PERF] Increased SNMP concurrency for 3000+ devices
       SNMP_CONCURRENCY: "200"  # From 50
       SNMP_POLLING_INTERVAL: "30"  # From 10s (reduce CPU load)
@@ -697,7 +713,7 @@ services:
     # Traefik DISABLED - Vite frontend now active
     # labels:
     #   - "traefik.enable=true"
-    #   - "traefik.http.routers.cniap-frontend.rule=Host(`cniap.dev`) || (Host(`acc.politala.ac.id`) && PathPrefix(`/cniap`))"
+    #   - "traefik.http.routers.cniap-frontend.rule=(Host(`acc.politala.ac.id`) && PathPrefix(`/cniap`))"
     #   - "traefik.http.routers.cniap-frontend.entrypoints=websecure"
     #   - "traefik.http.routers.cniap-frontend.tls=true"
     #   - "traefik.http.routers.cniap-frontend.tls.certresolver=letsencrypt"
@@ -735,8 +751,21 @@ services:
     networks:
       - nms_bridge_2026
     labels:
+      # ============================================================
+      # CRITICAL CHANGE — EXPLICIT PRODUCTION APPROVAL RECEIVED
+      # ============================================================
+      # [DATE: 2026-09-15] [randyhartonosetiawan23@mhs.politala.ac.id]
+      # CHANGE      : Remove the retired bare cniap.dev host from the frontend router.
+      # REASON      : The supported production origin is acc.politala.ac.id under /cniap.
+      # RISK        : Requests addressed to the retired bare host will no longer route to CNIAP.
+      # MITIGATION  : Compose and Traefik dynamic-config backups are captured; acc.politala.ac.id smoke checks gate rollout.
+      # TESTING     : Effective Compose labels, Traefik reload, and HTTPS /cniap route checks are required.
+      # APPROVAL    : User explicitly requested removal on 2026-09-15.
+      # IMPACT      : Frontend Traefik host matching only; API, backend, and data services are unchanged.
+      # REF         : CNIAP-UI-UX-CONSISTENCY-2026-09-15
+      # ============================================================
       - "traefik.enable=true"
-      - "traefik.http.routers.cniap-frontend-vite.rule=Host(`cniap.dev`) || (Host(`acc.politala.ac.id`) && PathPrefix(`/cniap`))"
+      - "traefik.http.routers.cniap-frontend-vite.rule=(Host(`acc.politala.ac.id`) && PathPrefix(`/cniap`))"
       - "traefik.http.routers.cniap-frontend-vite.entrypoints=websecure"
       - "traefik.http.routers.cniap-frontend-vite.tls=true"
       - "traefik.http.routers.cniap-frontend-vite.tls.certresolver=letsencrypt"
@@ -767,6 +796,9 @@ services:
       TINI_SUBREAPER: "1"
       NATS_URL: "nats://nats:4222"
       NATS_TOKEN_FILE: /run/secrets/nats_token
+      SECURITY_HEADERS_ENABLED: "true"
+      RADIUS_V2_PROJECTION_DISABLED: "false"
+      RADIUS_V2_RECONCILE_REPAIR: "false"
       # [DATE: 2026-09-22] [randyhartonosetiawan23@mhs.politala.ac.id]
       # CHANGE  : Enable the validated single-owner NAS outage detector.
       # REASON  : A cache-initialized live cycle completed cleanly for all monitored NAS devices.

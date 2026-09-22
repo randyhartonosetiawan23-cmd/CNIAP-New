@@ -18,8 +18,13 @@ overrides:
   picomatch: ">=4.0.4"
   diff: ">=4.0.4"
   lodash: ">=4.18.1"
-  dompurify: ">=3.3.3"
-  vite: ">=7.3.2"
+  dompurify: ">=3.4.15"
+# [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Raise the Vite workspace override floor to the patched 8.3.0 release.
+# REASON  : The previous override floor admitted Vite versions covered by the server.fs.deny advisory.
+# IMPACT  : Frontend dependency resolution and lockfile reproducibility only.
+# REF     : VITE-SECURITY-FLOOR-2026-09-17
+  vite: ">=8.3.0"
   serialize-javascript: ">=7.0.5"
   "@eslint/eslintrc>ajv": "6.12.6"
   flatted: ">=3.4.2"

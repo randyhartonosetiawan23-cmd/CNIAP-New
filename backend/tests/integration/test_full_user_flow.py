@@ -1,3 +1,11 @@
+# [DATE: 2026-09-02] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Await the asynchronous CoA disconnect dispatch in the integration
+#           flow before asserting its result.
+# REASON  : The previous test asserted the coroutine object and never executed
+#           the RabbitMQ/CoA path.
+# IMPACT  : Integration-test coverage only; production behavior is unchanged.
+# REF     : COA-API-IDEMPOTENCY-PUBLISH-FAILURE
+
 from typing import TYPE_CHECKING
 from unittest import mock
 
@@ -145,7 +153,7 @@ async def test_full_user_flow_integration(
 
     # Trigger Disconnect
     # This should log success and publish to RabbitMQ
-    success = radius_coa_service.send_disconnect_request(
+    success = await radius_coa_service.send_disconnect_request(
         nas_ip="10.10.10.10",
         secret=SecretStr("SecureSecret123"),
         username=voucher_code,

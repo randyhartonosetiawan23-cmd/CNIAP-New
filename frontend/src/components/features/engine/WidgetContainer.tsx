@@ -1,8 +1,20 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import { cn } from "@/lib/utils";
 import type { WidgetDefinition, WidgetInstance } from "@/types/widget";
-import { Copy, GripHorizontal, Info, MoreHorizontal, Settings2, Trash2 } from "lucide-react";
+import { Copy, GripHorizontal, Info, MoreHorizontal, Settings2, Trash2 } from "@/lib/icons";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useWidgetRegistry } from "@/context/WidgetRegistryContext";
@@ -38,7 +50,7 @@ export function WidgetContainer({ instance, definition, isEditing, children }: W
  return (
  <div
  className={cn(
- "h-full flex flex-col rounded-none overflow-hidden relative group transition-all duration-300",
+ "h-full flex flex-col rounded-none overflow-hidden relative group transition-colors duration-300",
  "bg-surface-0 border border-border",
  !isEditing && "hover:border-border-strong shadow-2xl",
  isEditing && "border-dashed border-info/40 bg-info/5"
@@ -117,7 +129,7 @@ export function WidgetContainer({ instance, definition, isEditing, children }: W
 
  {/* CONTROLS (Only visible on hover or editing) */}
  <div className={cn(
- "flex items-center gap-1 transition-all duration-200",
+ "flex items-center gap-1 transition-colors duration-200",
  isEditing || showSettings ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4 group-hover:opacity-100 group-hover:translate-x-0"
  )}>
  {isEditing && (

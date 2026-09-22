@@ -18,6 +18,7 @@ from aio_pika import DeliveryMode, ExchangeType, Message
 from structlog import get_logger
 
 from app.common.schemas.messages_schema import MESSAGE_TYPES, MessageEnvelope
+from app.core.config import settings
 
 # [FIX] Moved broker import inside _publish_message to break circular dependency
 # from app.core.taskiq_broker import broker
@@ -197,11 +198,7 @@ async def wait_for_result(
     result_queue: str,
     timeout: float = REQUEST_TIMEOUT,
 ) -> dict[str, Any] | None:
-    """[2026-05-08] Antigravity
-    CHANGE  : Fixed result backend DB routing (DB 1).
-    REASON  : TaskIQ results were inaccessible due to DB 0 default lookup.
-    IMPACT  : CoA/Disconnect request-response reliability.
-    """
+    """Poll the canonical result DB, then support legacy Go DB0 keys."""
     try:
         async with asyncio.timeout(timeout):
             # [IMPLEMENTED] Result waiting via Redis polling (TaskIQ result backend)
@@ -214,8 +211,32 @@ async def wait_for_result(
             result_key = f"taskiq:result:{task_id}"
 
             while True:
-                # [FIX] TaskIQ result backend is on DB 1
-                result = await cache.get(result_key, db_index=1)
+                # ============================================================
+                # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+                # ============================================================
+                # [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+                # CHANGE      : Read Go results from the configured canonical DB
+                #               and fall back to the legacy DB0 location.
+                # REASON      : Development Go workers currently write result
+                #               keys with their DB0 metadata client, while the
+                #               canonical TaskIQ result path is DB1.
+                # RISK        : Without the fallback, completed CoA operations
+                #               are reported as 30-second API timeouts.
+                # MITIGATION  : DB1 remains authoritative; DB0 is read-only
+                #               compatibility fallback and no keys are deleted.
+                # TESTING     : Regression test covers DB1 miss followed by DB0 hit.
+                # APPROVAL    : Pending repository review.
+                # REF         : COA-REDIS-RESULT-DB-CONTRACT
+                # ============================================================
+                result = await cache.get(
+                    result_key,
+                    db_index=settings.REDIS_DB_GO,
+                )
+                if result is None and settings.REDIS_DB != settings.REDIS_DB_GO:
+                    result = await cache.get(
+                        result_key,
+                        db_index=settings.REDIS_DB,
+                    )
                 if result:
                     logger.info(
                         "messaging.result.received",

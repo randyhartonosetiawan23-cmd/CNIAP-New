@@ -1,6 +1,24 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 import React, { memo } from 'react';
 import { Card } from '@/components/ui/Card';
-import { Server, ExternalLink } from 'lucide-react';
+import { Server, ExternalLink } from '@/lib/icons';
 
 interface InfraItem {
  name: string;
@@ -24,7 +42,7 @@ const STATUS_COLORS = {
 const InfraItemCard = memo(function InfraItemCard({ item }: { item: InfraItem }) {
  const colors = STATUS_COLORS[item.status];
  return (
- <div className="group p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] transition-all cursor-pointer">
+ <div className="group p-3 rounded-lg bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.1)] transition-colors cursor-pointer">
  <div className="flex items-center justify-between">
  <div className="flex items-center gap-3">
  <div className="relative flex items-center justify-center w-2 h-2">
@@ -36,7 +54,7 @@ const InfraItemCard = memo(function InfraItemCard({ item }: { item: InfraItem })
  <p className="text-[10px] text-gray-500">{item.uptime} uptime {item.msg && `• ${item.msg}`}</p>
  </div>
  </div>
- <Server className="w-3.5 h-3.5 text-gray-600 group-hover:text-indigo-400 transition-colors opacity-0 group-hover:opacity-100" />
+  <Server className="w-3.5 h-3.5 text-gray-600 group-hover:text-indigo-400 transition-[color,opacity] opacity-0 group-hover:opacity-100" />
  </div>
  </div>
  );
@@ -69,9 +87,9 @@ function InfrastructureListComponent({ items, onOpenExternal }: InfrastructureLi
  <div className="pt-4 mt-2 border-t border-[rgba(255,255,255,0.05)]">
  <button
  onClick={onOpenExternal}
- className="w-full py-2 flex items-center justify-center gap-2 text-xs font-medium text-indigo-300 bg-[rgba(79,70,229,0.1)] border border-[rgba(79,70,229,0.2)] rounded-lg hover:bg-[rgba(79,70,229,0.2)] transition-all group"
+ className="w-full py-2 flex items-center justify-center gap-2 text-xs font-medium text-indigo-300 bg-[rgba(79,70,229,0.1)] border border-[rgba(79,70,229,0.2)] rounded-lg hover:bg-[rgba(79,70,229,0.2)] transition-colors group"
  >
- <ExternalLink className="w-3 h-3 group-hover:scale-110 transition-transform" />
+ <ExternalLink className="w-3 h-3  transition-transform" />
  Open Zabbix Console
  </button>
  </div>

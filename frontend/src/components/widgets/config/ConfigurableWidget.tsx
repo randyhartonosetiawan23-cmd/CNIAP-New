@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Configurable Widget Wrapper - CNIAP v2
  * 
@@ -8,7 +14,7 @@
 'use client';
 
 import React, { useMemo, useCallback } from 'react';
-import { Settings } from 'lucide-react';
+import { Settings } from '@/lib/icons';
 import { BaseWidget } from '@/components/widgets/base/BaseWidget';
 import { WidgetConfigPanel, type WidgetConfig as PanelWidgetConfig } from '@/components/widgets/config/WidgetConfigPanel';
 import { useWidgetConfig, useWidgetRefresh } from '@/hooks/useWidgetConfig';

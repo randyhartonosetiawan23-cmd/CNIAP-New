@@ -106,6 +106,37 @@ export function sanitizeRedirectUrl(url: string, fallback: string = '/'): string
     return url;
 }
 
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Add strict same-origin path validation for notification redirects.
+// REASON      : API-provided notification links must not navigate the browser to external or executable URL schemes.
+// RISK        : Incorrect validation could allow external navigation or block valid application routes.
+// MITIGATION  : Fail closed for non-root-relative paths and cover accepted and rejected schemes with regression tests.
+// TESTING     : secure-utils unit tests; full type-check, lint, and unit suite remain required.
+// APPROVAL    : Pending repository review.
+// REF         : UI-NOTIFICATION-REDIRECT-2026-09-17
+// ============================================================
+
+/**
+ * Check whether a value is a single-slash, same-origin application path.
+ * Protocol-relative paths, absolute URLs, and executable schemes are rejected.
+ */
+export function isSafeInternalPath(url: string): boolean {
+    if (!url || !url.startsWith('/') || url.startsWith('//') || url.includes('\\')) {
+        return false;
+    }
+
+    try {
+        const origin = typeof window === 'undefined' ? 'http://localhost' : window.location.origin;
+        const parsed = new URL(url, origin);
+        return parsed.origin === origin && ['http:', 'https:'].includes(parsed.protocol);
+    } catch {
+        return false;
+    }
+}
+
 // =============================================================================
 // Password Strength
 // =============================================================================

@@ -1,3 +1,16 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Align hotspot device mutation typing with the backend update schema.
+// REASON      : The frontend exposed the full read model as an unrestricted mutation payload.
+// RISK        : Device mutation callers receive a narrower compile-time contract.
+// MITIGATION  : Revert this file; backend extra-field validation remains authoritative.
+// TESTING     : Frontend type-check and focused Session Center tests still required.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-RBAC-DATA-2026-09-19
+// ============================================================
+
 /**
  * [ENTERPRISE] Hotspot API Service - CNIAP
  *
@@ -192,6 +205,14 @@ export async function getHotspotIdentity(id: number | string) {
 }
 
 // Devices
+export interface HotspotDeviceUpdate {
+    device_name?: string | null;
+    device_type?: string | null;
+    status?: 'active' | 'blocked' | 'expired';
+    is_auto_login_enabled?: boolean;
+    is_blocked?: boolean;
+}
+
 export async function getHotspotDevices(params?: { q?: string; identity_id?: number; limit?: number; offset?: number }) {
     const sp = new URLSearchParams();
     if (params?.q) sp.set("q", params.q);
@@ -201,7 +222,7 @@ export async function getHotspotDevices(params?: { q?: string; identity_id?: num
     return apiFetch<{ items: HotspotDevice[]; total: number }>(`/hotspot/devices?${sp}`);
 }
 
-export async function updateHotspotDevice(id: number, data: Partial<HotspotDevice>) {
+export async function updateHotspotDevice(id: number, data: HotspotDeviceUpdate) {
     return apiFetch<HotspotDevice>(`/hotspot/devices/${id}`, {
         method: "PATCH",
         body: JSON.stringify(data),

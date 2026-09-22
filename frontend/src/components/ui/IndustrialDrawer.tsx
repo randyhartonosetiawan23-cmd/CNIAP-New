@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [2026-05-07] Antigravity
 // CHANGE : Created IndustrialDrawer component for context-aware detail panels
 // REASON : Replace blocking modals with professional side drawers for better operational flow
@@ -6,7 +12,7 @@
 
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { IconX } from '@tabler/icons-react';
+import { IconX } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 
 interface IndustrialDrawerProps {

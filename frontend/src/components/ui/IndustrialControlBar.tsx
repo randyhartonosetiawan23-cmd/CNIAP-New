@@ -1,3 +1,21 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the shared registry filter action to the neutral enterprise scale.
+// REASON  : The open-filter state still used the blue primary token while other controls used neutral surfaces.
+// IMPACT  : Shared control-bar presentation only; filter, refresh, pagination, and reset behavior remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize registry control surfaces, scale, and focus states.
+// REASON  : Registry controls mixed h-10 controls, legacy colors, heavy depth, and physical scale effects.
+// IMPACT  : Shared registry control bar presentation only; filter and pagination behavior remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 // [2026-05-05] Antigravity
 // CHANGE : Created IndustrialControlBar shared component
 // REASON : Standardize the registry control patterns (Page/Refresh/Intelligence/Presets)
@@ -13,7 +31,7 @@ import {
  IconAdjustmentsHorizontal, 
  IconChevronDown,
  IconX
-} from "@tabler/icons-react";
+} from "@/lib/icons";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface IndustrialControlBarProps {
@@ -68,9 +86,9 @@ export function IndustrialControlBar({
  const pageSizes = [10, 25, 50, 100];
 
  return (
- <div className="flex flex-col gap-3">
+ <div data-testid="control-bar" data-ui-contract="control-bar" className="flex flex-col gap-3 border border-border bg-surface-0 p-3">
  {/* Top Row: Search & Action Matrix */}
- <div className="flex items-center gap-4">
+ <div className="flex items-center gap-3">
  {!hideSearch && (
  <div className="relative flex-1 group">
  <IconSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 group-focus-within:text-zinc-100 transition-colors" />
@@ -78,7 +96,7 @@ export function IndustrialControlBar({
  value={query}
  onChange={(e) => onQueryChange(e.target.value)}
  placeholder={placeholder}
- className="pl-10 h-10 bg-zinc-950 border-zinc-800 focus:bg-zinc-900/40 focus:border-zinc-700 transition-all rounded-none text-xs font-semibold placeholder:text-zinc-500 text-zinc-100 shadow-inner"
+ className="pl-10 h-9 bg-surface-1 border-border focus:bg-surface-2 focus:border-border-strong transition-colors rounded-none text-xs font-medium placeholder:text-muted-foreground text-foreground shadow-none"
  />
  </div>
  )}
@@ -86,18 +104,18 @@ export function IndustrialControlBar({
  {hideSearch && <div className="flex-1" />}
 
  {/* Action Matrix: all controls share h-10 and consistent type treatment */}
- <div className="flex items-stretch border border-zinc-800 divide-x divide-zinc-800">
+ <div className="flex items-stretch border border-border divide-x divide-border">
  {onPageSizeChange && (
- <div className="relative flex items-center bg-zinc-950" ref={dropdownRef}>
+ <div className="relative flex items-center bg-surface-1" ref={dropdownRef}>
  {/* Custom Dropdown Trigger */}
  <button
  onClick={() => setIsPageSizeOpen(!isPageSizeOpen)}
- className="h-10 px-4 flex items-center gap-3 hover:bg-zinc-900/60 transition-colors group cursor-pointer"
+ className="h-9 px-4 flex items-center gap-3 hover:bg-surface-highlight transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  >
- <span className="text-[10px] font-bold tracking-tight text-zinc-500 whitespace-nowrap select-none">
+ <span className="text-xs font-medium tracking-tight text-muted-foreground whitespace-nowrap select-none">
  Rows
  </span>
- <span className="text-[10px] font-bold font-mono tabular-nums text-zinc-100 min-w-[2ch]">
+ <span className="text-xs font-medium font-mono tabular-nums text-foreground min-w-[2ch]">
  {pageSize}
  </span>
  <IconChevronDown className={cn(
@@ -114,7 +132,7 @@ export function IndustrialControlBar({
  animate={{ opacity: 1, y: 0 }}
  exit={{ opacity: 0, y: 4 }}
  transition={{ duration: 0.15, ease: "easeOut" }}
- className="absolute top-full right-0 mt-1 w-24 bg-zinc-900 border border-zinc-800 shadow-2xl z-50 py-1"
+ className="absolute top-full right-0 mt-1 w-24 bg-surface-1 border border-border shadow-panel-soft z-50 py-1"
  >
  {pageSizes.map((size) => (
  <button
@@ -124,10 +142,10 @@ export function IndustrialControlBar({
  setIsPageSizeOpen(false);
  }}
  className={cn(
- "w-full px-4 py-2 text-left text-[10px] font-bold font-mono tabular-nums transition-colors flex items-center justify-between",
+ "w-full px-4 py-2 text-left text-xs font-medium font-mono tabular-nums transition-colors flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
  pageSize === size 
- ? "text-zinc-100 bg-zinc-800" 
- : "text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800/50"
+ ? "text-foreground bg-surface-highlight"
+ : "text-muted-foreground hover:text-foreground hover:bg-surface-highlight"
  )}
  >
  {size}
@@ -145,27 +163,27 @@ export function IndustrialControlBar({
  <button
  onClick={onRefresh}
  disabled={isRefreshing}
- className="h-10 px-5 bg-zinc-950 hover:bg-zinc-900 text-[10px] font-black tracking-[0.2em] text-zinc-500 hover:text-zinc-100 transition-all flex items-center gap-3 border-none disabled:opacity-50 group"
+ className="h-9 px-4 bg-surface-1 hover:bg-surface-highlight text-xs font-semibold tracking-tight text-muted-foreground hover:text-foreground transition-colors flex items-center gap-3 border border-border disabled:opacity-50 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  >
- <IconRefresh className={cn("w-3.5 h-3.5 group-hover:text-primary transition-colors", isRefreshing && "animate-spin")} strokeWidth={2.5} />
+  <IconRefresh className={cn("w-3.5 h-3.5 group-hover:text-foreground transition-colors", isRefreshing && "animate-spin")} strokeWidth={2.5} />
  Sync
  </button>
 
  <button
  onClick={onToggleAdvanced}
  className={cn(
- "h-10 px-5 transition-all flex items-center gap-3 text-[10px] font-black tracking-[0.2em] border-none group",
+ "h-9 px-4 transition-colors flex items-center gap-3 text-xs font-semibold tracking-tight border group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
  isAdvancedOpen
- ? "bg-primary text-white"
- : "bg-zinc-950 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-100"
+  ? "bg-action-primary text-action-primary-foreground border-border-strong"
+ : "bg-surface-1 text-muted-foreground border-border hover:bg-surface-highlight hover:text-foreground"
  )}
  >
- <IconAdjustmentsHorizontal className={cn("w-3.5 h-3.5", isAdvancedOpen ? "text-white" : "group-hover:text-primary transition-colors")} strokeWidth={2.5} />
+  <IconAdjustmentsHorizontal className={cn("w-3.5 h-3.5", isAdvancedOpen ? "text-action-primary-foreground" : "group-hover:text-foreground transition-colors")} strokeWidth={2.5} />
  Filters
  {activeFiltersCount > 0 && (
  <div className={cn(
- "ml-1 px-1.5 py-0.5 text-[9px] font-black leading-none",
- isAdvancedOpen ? "bg-white/20 text-white" : "bg-zinc-800 text-zinc-100"
+ "ml-1 px-1.5 py-0.5 text-[10px] font-semibold leading-none",
+ isAdvancedOpen ? "bg-white/20 text-white" : "bg-surface-highlight text-foreground"
  )}>
  {activeFiltersCount}
  </div>
@@ -175,7 +193,7 @@ export function IndustrialControlBar({
  {activeFiltersCount > 0 && (
  <button
  onClick={onReset}
- className="h-10 px-4 bg-rose-950/20 hover:bg-rose-900/30 text-rose-500 hover:text-rose-400 transition-all border-none"
+ className="h-9 px-3 bg-destructive/10 hover:bg-destructive/20 text-destructive hover:text-destructive/80 transition-colors border border-destructive/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  title="Reset all filters"
  >
  <IconX className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -186,7 +204,7 @@ export function IndustrialControlBar({
 
  {/* Bottom Row: Registry Metadata */}
  <div className="flex items-center justify-between px-2">
- <div className="text-[11px] font-medium text-zinc-500">
+ <div className="text-xs font-medium text-muted-foreground">
  {metadataLeft || "Sync stream active"}
  </div>
  <div className="flex items-center gap-2 px-2.5 py-1 bg-emerald-500/5 border border-emerald-500/10">
@@ -206,8 +224,8 @@ export function IndustrialControlBar({
  exit={{ height: 0, opacity: 0 }}
  className="overflow-hidden"
  >
- <div className="p-6 bg-zinc-950 border border-zinc-800 shadow-2xl relative">
- <div className="absolute inset-0 bg-gradient-to-b from-white/[0.01] to-transparent pointer-events-none" />
+ <div className="p-5 bg-surface-1 border border-border shadow-none relative">
+ <div className="absolute inset-x-0 top-0 h-px bg-border pointer-events-none" />
  <div className="relative z-10">
  {children}
  </div>
@@ -215,7 +233,7 @@ export function IndustrialControlBar({
  {/* Panel Close Trigger */}
  <button 
  onClick={onToggleAdvanced}
- className="absolute top-4 right-4 p-1 text-zinc-500 hover:text-zinc-100 transition-colors z-20"
+  className="absolute top-4 right-4 p-1 text-muted-foreground hover:text-foreground transition-colors z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
  <IconX className="w-3.5 h-3.5" />
  </button>
@@ -243,10 +261,10 @@ export function IndustrialFilterChip({
  <button
  onClick={onClick}
  className={cn(
- "px-3 py-1 rounded-none text-[10px] font-bold tracking-tight transition-all border active:scale-95",
+ "px-3 py-1 rounded-none text-xs font-medium tracking-tight transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
  active 
- ? "bg-zinc-100 border-zinc-100 text-zinc-950" 
- : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100"
+ ? "bg-foreground border-foreground text-background"
+ : "bg-surface-1 border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  {label}

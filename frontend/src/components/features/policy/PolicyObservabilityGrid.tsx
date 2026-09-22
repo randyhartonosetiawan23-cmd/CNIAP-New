@@ -13,7 +13,7 @@ import {
  Chemistry as IconTestPipe, 
  Globe as IconWorld,
  Flash as IconZap
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import type { PolicyStats } from '@/services/policy-api';
 
 interface PolicyObservabilityGridProps {

@@ -1,3 +1,16 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Normalize pagination metadata after unwrapping standard API responses.
+// REASON      : Paginated RADIUS responses placed meta.total inside data, leaving route totals undefined.
+// RISK        : Shared response normalization changes the shape consumed by paginated frontend services.
+// MITIGATION  : Revert this file; the API client regression test covers envelope and pagination behavior.
+// TESTING     : api-client unit tests, frontend type-check, lint, and full unit suite.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-PAGINATION-2026-09-19
+// ============================================================
+
 /**
  * [SECURITY] Enhanced API Client - CNIAP
  * [OWASP ASVS V3] Session Management
@@ -251,20 +264,20 @@ export async function apiFetch<T>(
 
     const json = await response.json();
 
-    // [COMPATIBILITY] Unwrap 'data' envelope if present, unless skipped
-    if (!options.skipUnwrap && json && typeof json === "object" && "data" in json) {
-      return json.data as T;
-    }
+    // [COMPATIBILITY] Unwrap 'data' envelope before normalizing its payload.
+    const payload = !options.skipUnwrap && json && typeof json === "object" && "data" in json
+      ? json.data
+      : json;
 
-    // [COMPAT] Normalize { items, meta: { total } } -> flatten total to top level
-    if (json && typeof json === "object" && "meta" in json && !("total" in json)) {
-      const meta = json.meta as { total?: number } | undefined;
+    // [COMPAT] Normalize { items, meta: { total } } -> flatten total to top level.
+    if (payload && typeof payload === "object" && "meta" in payload && !("total" in payload)) {
+      const meta = payload.meta as { total?: number } | undefined;
       if (meta?.total !== undefined) {
-        json.total = meta.total;
+        return { ...payload, total: meta.total } as T;
       }
     }
 
-    return json;
+    return payload as T;
   } catch (error) {
 
     if (callerSignal?.aborted && !didTimeout) throw error;

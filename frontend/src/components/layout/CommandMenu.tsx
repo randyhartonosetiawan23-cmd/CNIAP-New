@@ -1,3 +1,15 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace command-menu scale entrance with a restrained opacity transition.
+// REASON  : The command menu is mounted by the active root shell and must follow the no-scale interaction baseline.
+// IMPACT  : Command-menu presentation only; keyboard navigation, RBAC filtering, and command actions remain unchanged.
+// REF     : UI-GLOBAL-SHELL-CONSISTENCY-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE : Added explicit command-menu open event for click-driven global search.
 // REASON : Dispatching synthetic keyboard shortcuts from the header was brittle and made search feel non-functional.
@@ -14,7 +26,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Command } from "cmdk";
-import { LogOut, Search } from "lucide-react";
+import { LogOut, Search } from "@/lib/icons";
 import { useRouter } from "@/lib/next-compat";
 import { useAuth } from "@/context/AuthContext";
 import { useFeatures } from "@/context/FeatureContext";
@@ -75,7 +87,7 @@ export function CommandMenu() {
  onClick={() => setOpen(false)}
  >
  <div
- className="w-full max-w-xl bg-surface-0 border border-border/50 rounded-sm shadow-panel overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+  className="w-full max-w-xl overflow-hidden rounded-none border border-border/50 bg-surface-0 shadow-panel animate-in fade-in duration-150"
  onClick={(e) => e.stopPropagation()}
  >
  <Command label="Global Command Menu" className="bg-transparent">

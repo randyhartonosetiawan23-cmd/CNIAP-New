@@ -1,4 +1,10 @@
-import type { LucideIcon } from "lucide-react";
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+import type { AppIcon } from "@/lib/icons";
 import type React from "react";
 
 // 1. SCOPE DEFINITIONS
@@ -23,7 +29,7 @@ export interface WidgetDefinition {
     id: string; // Unique ID (e.g., "system-cpu-chart")
     name: string; // Display Name (e.g., "CPU Usage")
     description: string;
-    icon: LucideIcon;
+    icon: AppIcon;
     defaultConfig: WidgetConfig;
     component: React.ComponentType<{ config: WidgetConfig; scope?: WidgetScope; id: string }>;
     category: "monitoring" | "network" | "security" | "system" | "utility" | "traffic" | "analytics";

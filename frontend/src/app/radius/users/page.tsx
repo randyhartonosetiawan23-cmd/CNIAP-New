@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 'use client';
 
 // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -460,7 +466,7 @@ export default function RadiusUsersPage() {
  id="user-table-search"
  type="text"
  placeholder="Search by identity, full name, or comment..."
- className="w-full bg-zinc-900 border border-zinc-700 pl-7 pr-3 h-8 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 focus:bg-zinc-800 transition-all rounded"
+ className="w-full bg-zinc-900 border border-zinc-700 pl-7 pr-3 h-8 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 focus:bg-zinc-800 transition-colors rounded"
  value={filters.query}
  onChange={(e) => setFilters({ ...filters, query: e.target.value })}
  />
@@ -468,7 +474,7 @@ export default function RadiusUsersPage() {
  {/* Filter Toggle */}
  <button
  onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
- className="h-8 px-3 flex items-center gap-1.5 text-[11px] font-semibold border rounded transition-all shrink-0 relative"
+ className="h-8 px-3 flex items-center gap-1.5 text-[11px] font-semibold border rounded transition-colors shrink-0 relative"
  style={{
  color: isFilterPanelOpen ? 'rgb(228 228 231)' : 'rgb(161 161 170)',
  background: isFilterPanelOpen ? 'rgba(161,161,170,0.12)' : 'rgba(39,39,42,0.6)',

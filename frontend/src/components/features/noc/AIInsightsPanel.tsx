@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 /**
@@ -20,7 +38,7 @@ import {
  Sparkles,
  TrendingUp,
  Zap,
-} from 'lucide-react';
+} from '@/lib/icons';
 import { useCallback, useState } from 'react';
 import { WidgetStates } from '@/components/widgets/states/WidgetStates';
 import { BaseWidget } from '@/components/widgets/base/BaseWidget';
@@ -136,11 +154,11 @@ export function AIInsightsPanel({
  animate={{ opacity: 1, x: 0 }}
  exit={{ opacity: 0, scale: 0.95 }}
  transition={{ delay: idx * 0.05 }}
- className={`p-3 rounded-xl border cursor-pointer transition-all ${SEVERITY_COLORS[insight.severity]} hover:bg-[rgba(255,255,255,0.03)] group`}
+ className={`p-3 rounded-xl border cursor-pointer transition-colors ${SEVERITY_COLORS[insight.severity]} hover:bg-[rgba(255,255,255,0.03)] group`}
  onClick={() => setExpandedId(isExpanded ? null : insight.id)}
  >
  <div className="flex items-start gap-3">
- <div className={`p-2 rounded-lg bg-[rgba(0,0,0,0.2)] ${SEVERITY_TEXT[insight.severity]} group-hover:scale-110 transition-transform`}>
+ <div className={`p-2 rounded-lg bg-[rgba(0,0,0,0.2)] ${SEVERITY_TEXT[insight.severity]}  transition-transform`}>
  <Icon className="w-4 h-4" />
  </div>
  <div className="flex-1 min-w-0">

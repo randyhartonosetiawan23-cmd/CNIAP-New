@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Zabbix Map Widget - CNIAP v2
  * 
@@ -11,7 +29,7 @@ import { BaseWidget } from '@/components/widgets/base/BaseWidget';
 import { useWidgetData } from '@/hooks/useWidgetData';
 import { getZabbixMapDetails } from '@/services/zabbix-api';
 import type { BaseWidgetProps } from '@/types/widget-base';
-import { Network, Server, Router } from 'lucide-react';
+import { Network, Server, Router } from '@/lib/icons';
 
 interface ZabbixMapData {
  sysmapid: string;
@@ -63,14 +81,14 @@ export function ZabbixMapWidget(props: BaseWidgetProps) {
  {data.selements.map((el) => (
  <div
  key={el.selementid}
- className="absolute flex flex-col items-center gap-1 group transition-transform hover:scale-110"
+ className="absolute flex flex-col items-center gap-1 group transition-transform "
  style={{
  left: `${(parseInt(el.x) / parseInt(data.width)) * 100}%`,
  top: `${(parseInt(el.y) / parseInt(data.height)) * 100}%`,
  transform: 'translate(-50%, -50%)'
  }}
  >
- <div className="w-10 h-10 rounded-full bg-slate-950 border border-slate-800 flex items-center justify-center text-primary shadow-lg shadow-[rgba(0,0,0,0.5)] group-hover:border-[rgba(6,182,212,0.5)] group-hover:bg-[rgba(6,182,212,0.05)] transition-all">
+ <div className="w-10 h-10 rounded-full bg-slate-950 border border-slate-800 flex items-center justify-center text-primary shadow-lg shadow-[rgba(0,0,0,0.5)] group-hover:border-[rgba(6,182,212,0.5)] group-hover:bg-[rgba(6,182,212,0.05)] transition-colors">
  {el.label.toLowerCase().includes('core') ? <Router className="w-5 h-5" /> : <Server className="w-5 h-5" />}
  </div>
  <span className="text-[9px] font-bold text-slate-400 bg-[rgba(2,6,23,0.8)] px-1.5 py-0.5 rounded border border-slate-800 group-hover:text-white transition-colors">

@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the shared page header surface and typography contract.
+// REASON  : Route headers mixed legacy zinc colors with the enterprise token layer.
+// IMPACT  : Shared page headers only; route structure and navigation behavior remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 // [DATE: 2026-08-28] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Render the primary page title with a native h1 element.
 // REASON  : A styled div with an ARIA heading role was not a semantic document heading and weakened heading-based navigation.
@@ -5,13 +11,13 @@
 // REF     : CNIAP-0155
 
 // [2026-05-18] engineer@sistem.id
-// CHANGE : Refactored PageHeader to use standard Carbon Icons and React.ElementType instead of legacy lucide-react.
-// REASON : Eliminate lucide-react dependency and establish single Carbon Icons standard across the workspace.
+// CHANGE : Refactored PageHeader to use standard Carbon Icons and React.ElementType instead of legacy icon.
+// REASON : Eliminate the retired icon dependency and establish single Carbon Icons standard across the workspace.
 // IMPACT : Global PageHeader layout and imports
 // REF : none
 
 import React from 'react';
-import { ChevronRight, Home } from '@carbon/icons-react';
+import { ChevronRight, Home } from '@/lib/icons/carbon';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router';
 
@@ -45,12 +51,12 @@ export function PageHeader({
  return (
   <div className={cn('mb-5', className)}>
    {breadcrumbs && breadcrumbs.length > 0 && (
-    <nav aria-label="Breadcrumb" className="mb-3 px-1 text-[11px] font-medium tracking-tight text-zinc-500">
+    <nav aria-label="Breadcrumb" className="mb-3 px-1 text-xs font-medium tracking-tight text-muted-foreground">
      <ol className="flex flex-wrap items-center gap-1.5">
       <li>
        <Link
         to="/dashboard"
-        className="inline-flex items-center gap-1.5 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
        >
         <Home className="h-3.5 w-3.5" aria-hidden="true" />
         Dashboard
@@ -61,16 +67,16 @@ export function PageHeader({
 
        return (
         <li key={`${item.label}-${index}`} className="inline-flex items-center gap-1.5">
-         <ChevronRight className="h-3 w-3 text-zinc-700" aria-hidden="true" />
+         <ChevronRight className="h-3 w-3 text-muted-foreground/60" aria-hidden="true" />
          {item.href && !isCurrent ? (
           <Link
            to={item.href}
-           className="transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+           className="transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
            {item.label}
           </Link>
          ) : (
-          <span className={cn(isCurrent ? 'text-zinc-300' : 'text-zinc-500')} aria-current={isCurrent ? 'page' : undefined}>
+          <span className={cn(isCurrent ? 'text-foreground-secondary' : 'text-muted-foreground')} aria-current={isCurrent ? 'page' : undefined}>
            {item.label}
           </span>
          )}
@@ -81,19 +87,19 @@ export function PageHeader({
     </nav>
    )}
 
-   <div className="relative flex flex-col gap-4 border border-zinc-800 bg-zinc-900 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-5">
+    <div data-ui-contract="page-header" className="relative flex flex-col gap-4 border border-border bg-surface-1 rounded-none px-4 py-4 md:flex-row md:items-center md:justify-between md:px-5">
     <div className="flex min-w-0 items-start gap-3 md:items-center">
      {Icon && (
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-zinc-800 bg-zinc-950" aria-hidden="true">
-       <Icon className="h-5 w-5 text-zinc-400" />
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-surface-2" aria-hidden="true">
+       <Icon className="h-5 w-5 text-muted-foreground" />
       </div>
      )}
      <div className="min-w-0 space-y-1">
-      <h1 className="flex items-center gap-3 truncate text-base font-semibold tracking-tight text-zinc-100 md:text-lg">
+      <h1 className="flex items-center gap-3 truncate text-base font-semibold tracking-tight text-foreground md:text-lg">
        {title}
       </h1>
       {subtitle && (
-       <div className="max-w-3xl text-xs font-medium leading-relaxed text-zinc-400">
+       <div className="max-w-3xl text-xs font-medium leading-relaxed text-muted-foreground">
         {subtitle}
        </div>
       )}

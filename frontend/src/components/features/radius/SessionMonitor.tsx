@@ -1,237 +1,228 @@
-// [2026-05-18] engineer@sistem.id
-// CHANGE : Standardized SessionMonitor to use Carbon icons (Activity, Flash, Power, ChevronLeft, ChevronRight) and 4px rounded corners.
-// REASON : Consistency with NAS visual layout system and CNIAP-wide standard.
-// IMPACT : RADIUS Sessions monitor stream table.
-// REF : BORDER-RADIUS-HARMONIZATION-2
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Consume the shared session stream, gate mutations, and remove custom fake pagination controls.
+// REASON      : The monitor issued an independent query, exposed write actions without permission context, and rendered inert controls.
+// RISK        : Session monitor rendering and mutation affordances change for authenticated operators.
+// MITIGATION  : Revert this file; route contract tests and backend RBAC remain available.
+// TESTING     : Focused Vitest, frontend type-check, lint, and authenticated E2E still required.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-RBAC-DATA-2026-09-19
+// ============================================================
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Make the operational stream explicit and compact when no sessions are reported.
+// REASON  : The stream presented a live status beside ten blank rows, obscuring the actual zero-session state.
+// IMPACT  : Session monitor presentation only; session queries, selection, and mutation handlers remain unchanged.
+// REF     : RADIUS-SESSIONS-UI-CONSISTENCY-2026-09-18
+
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove the table-local refresh action from the operational stream.
+// REASON  : SessionControlHeader already owns the route refresh action, matching the NAS page control hierarchy.
+// IMPACT  : Session monitor action presentation only; refresh behavior remains available through the page header.
+// REF     : RADIUS-SESSIONS-UI-DE-DUPLICATION-2026-09-19
 
 "use client";
 
 import React, { useMemo, useState } from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
-import { 
- Activity, 
+import {
+ Activity,
  Flash,
  Power,
- ChevronLeft,
- ChevronRight
-} from '@carbon/icons-react';
-import { useActiveSessions } from '@/hooks/useActiveSessions';
+} from '@/lib/icons/carbon';
+import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { formatBytes, formatDuration } from '@/lib/formatters';
 import type { ActiveSession } from '@/services/radius-api';
 
 interface SessionMonitorProps {
  title?: string;
- username?: string;
- nas_ip?: string;
  compact?: boolean;
+ sessions: ActiveSession[];
+ loading: boolean;
+ error?: unknown;
+ activeSessionCount?: number;
+ canWrite: boolean;
+ handleDisconnect: (session: ActiveSession) => Promise<boolean>;
+ handleDisconnectMany: (sessions: ActiveSession[]) => Promise<void>;
+ handleBoost: (session: ActiveSession) => Promise<void>;
 }
 
 export function SessionMonitor({
  title = "Active Orchestration",
- username,
- nas_ip,
- compact = false
+ compact = false,
+ sessions,
+ loading,
+ error,
+ activeSessionCount,
+ canWrite,
+ handleDisconnect,
+ handleDisconnectMany,
+ handleBoost,
 }: SessionMonitorProps) {
- const { 
- sessions, 
- loading, 
- refresh, 
- handleDisconnect, 
- handleBoost 
- } = useActiveSessions({ username, nas_ip });
-
- const [pageSize, setPageSize] = useState(20);
+ const { confirmAction } = useConfirmAction();
+ const [selectedSessions, setSelectedSessions] = useState<(ActiveSession & { id: string })[]>([]);
 
  const columns = useMemo((): Column<ActiveSession & { id: string }>[] => [
  {
- header: 'Identity',
- columns: [
- {
- header: 'User Principal',
- sortable: true,
- cell: (s: ActiveSession) => (
- <div className="flex items-center gap-2 py-0.5">
- <div className="w-1 h-3 rounded-full bg-emerald-500/80 shadow-[0_0_8px_rgba(16,185,129,0.3)]" />
- <div className="flex flex-col">
- <span className="font-semibold text-zinc-100 tracking-tight text-[12px]">
- {s.username}
- </span>
- <span className="text-[10px] text-zinc-500 font-medium tabular-nums">
- ip: {s.framed_ip_address || 'Unassigned'}
- </span>
- </div>
- </div>
- )
- }
- ]
+  header: 'Identity',
+  columns: [
+  {
+   header: 'User Principal',
+   sortable: true,
+   cell: (s: ActiveSession) => (
+   <div className="flex items-center gap-2 py-0.5">
+    <div className="h-3 w-1 rounded-none bg-success" />
+    <div className="flex flex-col">
+    <span className="text-xs font-semibold tracking-tight text-foreground">{s.username}</span>
+    <span className="text-[10px] font-medium tabular-nums text-muted-foreground">
+    ip: {s.framed_ip_address || 'Unassigned'}
+    </span>
+    </div>
+   </div>
+   )
+  }
+  ]
  },
  {
- header: 'Network Context',
- columns: [
- {
- header: 'Nas Gateway',
- cell: (s: ActiveSession) => (
- <div className="flex flex-col">
- <span className="text-zinc-300 font-semibold tabular-nums text-[11px]">
- {s.nas_ip_address}
- </span>
- <span className="text-[9px] text-zinc-500 font-mono truncate max-w-[100px]">
- {s.acct_session_id}
- </span>
- </div>
- )
- },
- (!compact ? {
- header: 'Temporal Stream',
- cell: (s: ActiveSession) => (
- <div className="flex flex-col">
- <span className="text-zinc-300 font-medium text-[11px]">
- {formatDuration(s.duration_seconds)}
- </span>
- <span className="text-[9px] text-zinc-500">
- since {s.acct_start_time ? new Date(s.acct_start_time).toLocaleTimeString() : '---'}
- </span>
- </div>
- )
- } : null)
- ].filter(Boolean) as Column<ActiveSession & { id: string }>[]
+  header: 'Network Context',
+  columns: [
+  {
+   header: 'NAS gateway',
+   cell: (s: ActiveSession) => (
+   <div className="flex flex-col">
+    <span className="text-[11px] font-semibold tabular-nums text-foreground-secondary">{s.nas_ip_address}</span>
+    <span className="max-w-[100px] truncate font-mono text-[9px] text-muted-foreground">{s.acct_session_id}</span>
+   </div>
+   )
+  },
+  ...(!compact ? [{
+   header: 'Temporal stream',
+   cell: (s: ActiveSession) => (
+   <div className="flex flex-col">
+    <span className="text-[11px] font-medium text-foreground-secondary">{formatDuration(s.duration_seconds)}</span>
+    <span className="text-[9px] text-muted-foreground">
+    since {s.acct_start_time ? new Date(s.acct_start_time).toLocaleTimeString() : 'Unknown'}
+    </span>
+   </div>
+   )
+  }] : [])
+  ] as Column<ActiveSession & { id: string }>['columns']
  },
  {
- header: 'Traffic Telemetry',
- columns: [
- {
- header: 'Traffic (Rx/Tx)',
- align: 'right',
- cell: (s: ActiveSession) => (
- <div className="flex items-center gap-4 tabular-nums text-[11px]">
- <div className="flex flex-col items-end">
- <span className="text-emerald-400 font-bold leading-none">{formatBytes(s.acct_output_octets)}</span>
- <span className="text-zinc-600 text-[9px] font-bold">Down</span>
- </div>
- <div className="flex flex-col items-end">
- <span className="text-blue-400 font-bold leading-none">{formatBytes(s.acct_input_octets)}</span>
- <span className="text-zinc-600 text-[9px] font-bold">Up</span>
- </div>
- </div>
- )
- }
- ]
+  header: 'Traffic telemetry',
+  columns: [
+  {
+   header: 'Traffic (Rx/Tx)',
+   align: 'right',
+   cell: (s: ActiveSession) => (
+   <div className="flex items-center gap-4 tabular-nums text-[11px]">
+    <div className="flex flex-col items-end">
+    <span className="font-bold leading-none text-success">{formatBytes(s.acct_output_octets)}</span>
+    <span className="text-[9px] font-semibold text-muted-foreground">Down</span>
+    </div>
+    <div className="flex flex-col items-end">
+    <span className="font-bold leading-none text-info">{formatBytes(s.acct_input_octets)}</span>
+    <span className="text-[9px] font-semibold text-muted-foreground">Up</span>
+    </div>
+   </div>
+   )
+  }
+  ]
  }
  ], [compact]);
 
- const mappedSessions = useMemo(() => sessions.map((s, i) => ({
- ...s,
- id: s.acct_session_id || `sess-${i}`
+ const mappedSessions = useMemo(() => sessions.map((session, index) => ({
+  ...session,
+  id: session.acct_session_id || `sess-${index}`,
  })), [sessions]);
 
- const [selectedSessions, setSelectedSessions] = React.useState<(ActiveSession & { id: string })[]>([]);
-
- const handleSelectionChange = React.useCallback((items: (ActiveSession & { id: string })[]) => {
- setSelectedSessions(items);
- }, []);
+ const displayedCount = activeSessionCount ?? sessions.length;
+ const hasError = error !== undefined && error !== null;
+ const handleSelectionChange = (items: (ActiveSession & { id: string })[]) => {
+  setSelectedSessions(items);
+ };
 
  return (
- <div className="bg-transparent border-0 rounded overflow-hidden">
- <div className="flex items-center justify-between px-4 py-2 bg-[#0f0f11] border-b border-zinc-800/60">
- <div className="flex items-center gap-2">
- <Activity className="w-4 h-4 text-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.2)]" />
- <h2 className="text-[11px] font-black text-zinc-400 tracking-widest">{title}</h2>
- </div>
- <div className="flex items-center gap-4 text-[10px] font-bold text-zinc-500">
- {selectedSessions.length > 0 && (
- <div className="flex items-center gap-3 pr-4 border-r border-zinc-800 mr-2 animate-in fade-in slide-in-from-right-4">
- <span className="text-emerald-500 font-black tracking-tighter">{selectedSessions.length} SELECTED</span>
- <button 
- onClick={() => {
- if (confirm(`Confirm session termination for ${selectedSessions.length} active sessions?`)) {
- selectedSessions.forEach(s => handleDisconnect(s));
- setSelectedSessions([]);
- }
- }}
- className="px-3 py-1 bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/20 transition-all font-black text-[9px] tracking-widest rounded"
- >
- Terminate
- </button>
- </div>
- )}
- <span className="tracking-tighter">Live Stream Active</span>
- <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
- </div>
- </div>
+  <div className="overflow-hidden border border-border bg-surface-0 rounded-none">
+  <div className="flex flex-col gap-3 border-b border-border bg-surface-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+   <div className="flex items-center gap-2">
+   <Activity className="h-4 w-4 text-success" />
+   <h2 className="text-[11px] font-semibold tracking-tight text-foreground-secondary">{title}</h2>
+   </div>
+   <div className="flex flex-wrap items-center gap-3 text-[10px] font-medium text-muted-foreground">
+   {canWrite && selectedSessions.length > 0 && (
+    <div className="flex items-center gap-3 border-r border-border pr-3">
+    <span className="font-semibold text-success">{selectedSessions.length} selected</span>
+    <button
+    type="button"
+    onClick={() => confirmAction({
+     title: 'Terminate selected sessions?',
+     message: `This will send a packet of disconnect for ${selectedSessions.length} active sessions.`,
+     type: 'danger',
+     confirmLabel: 'Terminate sessions',
+     onConfirm: async () => {
+      await handleDisconnectMany(selectedSessions);
+      setSelectedSessions([]);
+     },
+    })}
+    className="min-h-8 border border-destructive/30 bg-destructive/10 px-3 py-1 text-[10px] font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-none"
+    >
+    Terminate
+    </button>
+    </div>
+   )}
+   <span>{displayedCount > 0 ? `${displayedCount} active sessions` : 'No active sessions'}</span>
+   <span className={`h-1.5 w-1.5 rounded-full ${displayedCount > 0 ? 'bg-success' : 'bg-muted-foreground'}`} aria-hidden="true" />
+   </div>
+  </div>
 
- <DataTable
- data={mappedSessions}
- columns={columns}
- loading={loading}
- onRefresh={refresh}
- enableSearch
- enableRowSelection
- onSelectionChange={handleSelectionChange}
- searchPlaceholder="Filter identity or context..."
- density="compact"
- borderless
- rowClassName="group"
- minRows={10}
- actions={(s: ActiveSession) => (
- <div className="flex items-center gap-1 opacity-20 group-hover:opacity-100 transition-all duration-200">
- <button 
- onClick={() => handleBoost(s)}
- className="h-7 w-7 flex items-center justify-center text-zinc-500 hover:text-amber-400 hover:bg-zinc-800/50 transition-all rounded"
- title="CoA Boost"
- >
- <Flash size={14} />
- </button>
- <button 
- onClick={() => handleDisconnect(s)}
- className="h-7 w-7 flex items-center justify-center text-zinc-500 hover:text-rose-500 hover:bg-zinc-800/50 transition-all rounded"
- title="Terminate"
- >
- <Power size={14} />
- </button>
- <div className="w-px h-3 bg-zinc-800 mx-1" />
- <button className="h-7 w-7 flex items-center justify-center text-zinc-600 hover:text-zinc-100 transition-all rounded">
- <ChevronRight size={14} />
- </button>
- </div>
- )}
- footer={
- <div className="h-10 bg-[#0c0c0e] border-t border-zinc-800/50 flex items-center justify-between px-4">
- <div className="flex items-center gap-3">
- <span className="text-[10px] font-bold text-zinc-500 tracking-widest">
- {sessions.length} ACCOUNTING STREAMS
- </span>
- </div>
+  {hasError && (
+   <div role="alert" className="border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive">
+   Unable to load active sessions. Refresh and try again.
+   </div>
+  )}
 
- <div className="flex items-center gap-6">
- <div className="flex items-center gap-2">
- <span className="text-[10px] font-bold text-zinc-600 tracking-tighter">Density</span>
- <select 
- className="bg-zinc-950 border border-zinc-800 text-[10px] font-bold text-zinc-300 px-1.5 py-0.5 rounded focus:outline-none focus:border-zinc-700"
- value={pageSize}
- onChange={(e) => setPageSize(Number(e.target.value))}
- >
- <option value={10}>10</option>
- <option value={20}>20</option>
- <option value={50}>50</option>
- <option value={100}>100</option>
- </select>
- </div>
-
- <div className="flex items-center gap-1">
- <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
- <ChevronLeft size={16} />
- </button>
- <span className="text-[10px] font-mono font-bold text-zinc-400 px-2">
- 01 <span className="text-zinc-700 mx-1">/</span> {Math.ceil(sessions.length / pageSize) || 1}
- </span>
- <button className="p-1 text-zinc-600 hover:text-zinc-300 disabled:opacity-20 transition-colors">
- <ChevronRight size={16} />
- </button>
- </div>
- </div>
- </div>
- }
- />
- </div>
+  <DataTable
+   data={mappedSessions}
+   columns={columns}
+   loading={loading}
+   enableSearch
+   clientSidePagination
+   enableRowSelection={canWrite}
+   onSelectionChange={canWrite ? handleSelectionChange : undefined}
+   searchPlaceholder="Filter identity or context..."
+   emptyIcon={<Activity className="h-5 w-5" />}
+   emptyTitle="No active sessions"
+   emptyDescription="RADIUS has not reported an active session yet."
+   density="compact"
+   borderless
+   rowClassName="group"
+   minRows={0}
+   actions={canWrite ? (session: ActiveSession) => (
+    <div className="flex items-center gap-1">
+    <button
+    type="button"
+    onClick={() => { void handleBoost(session); }}
+    className="flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-none"
+    aria-label={`Boost session for ${session.username}`}
+    title="Change bandwidth"
+    >
+    <Flash size={14} />
+    </button>
+    <button
+    type="button"
+    onClick={() => { void handleDisconnect(session); }}
+    className="flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-none"
+    aria-label={`Terminate session for ${session.username}`}
+    title="Terminate session"
+    >
+    <Power size={14} />
+    </button>
+    </div>
+   ) : undefined}
+  />
+  </div>
  );
 }

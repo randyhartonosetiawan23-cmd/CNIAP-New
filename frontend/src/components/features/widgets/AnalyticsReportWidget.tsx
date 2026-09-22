@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 import React from 'react';
@@ -6,7 +18,7 @@ import { useWidgetData } from '@/hooks/useWidgetData';
 import { apiFetch } from '@/lib/api-client';
 import { Button } from '@/components/ui/Button';
 import exportService from '@/services/export-api';
-import { FileText, Download, Users, Activity } from 'lucide-react';
+import { FileText, Download, Users, Activity } from '@/lib/icons';
 import type { BaseWidgetProps } from '@/types/widget-base';
 
 interface AnalyticsSummary {
@@ -77,14 +89,14 @@ export function AnalyticsReportWidget({ dateRange, ...baseProps }: AnalyticsRepo
  <div className="flex flex-col h-full space-y-4">
  {/* Primary Stats Grid */}
  <div className="grid grid-cols-2 gap-3">
- <div className="p-3 bg-zinc-900/50 border border-zinc-800/50 rounded-none group hover:border-zinc-500 transition-all">
+ <div className="p-3 bg-zinc-900/50 border border-zinc-800/50 rounded-none group hover:border-zinc-500 transition-colors">
  <div className="flex items-center gap-2 mb-1 opacity-60">
  <Activity className="w-3 h-3 text-indigo-400" />
  <span className="text-[9px] font-black tracking-widest">Total Traffic</span>
  </div>
  <p className="text-xl font-bold tracking-tight text-zinc-100">{formatBytes(data.total_traffic_bytes)}</p>
  </div>
- <div className="p-3 bg-zinc-900/50 border border-zinc-800/50 rounded-none group hover:border-zinc-500 transition-all">
+ <div className="p-3 bg-zinc-900/50 border border-zinc-800/50 rounded-none group hover:border-zinc-500 transition-colors">
  <div className="flex items-center gap-2 mb-1 opacity-60">
  <Users className="w-3 h-3 text-cyan-400" />
  <span className="text-[9px] font-black tracking-widest">Unique Users</span>

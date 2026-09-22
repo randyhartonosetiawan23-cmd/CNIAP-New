@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Widget Configuration Demo Page - CNIAP v2
  * 
@@ -9,7 +15,7 @@
 import React, { useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui/Card';
-import { Settings, Activity, BarChart3, Users } from 'lucide-react';
+import { Settings, Activity, BarChart3, Users } from '@/lib/icons';
 import { ConfigurableWidget } from '@/components/widgets/config/ConfigurableWidget';
 import { LineChart, BarChart, PieChart } from '@/components/charts/EnhancedCharts';
 import { EnhancedKPICard, type KPIMetric } from '@/components/widgets/enhanced/EnhancedKPICard';

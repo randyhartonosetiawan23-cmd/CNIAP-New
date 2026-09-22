@@ -1,4 +1,15 @@
-from unittest.mock import AsyncMock, MagicMock
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Cover device registry projection and atomic RADIUS cleanup.
+# REASON      : The Session registry needs a tested list/update service contract;
+#               device removal must not commit before dependent authorization rows.
+# IMPACT      : Hotspot service tests only; no schema or deployment changes.
+# REF         : RADIUS-SESSION-DEVICE-CONTRACT-2026-09-19
+# ============================================================
+
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from app.domains.hotspot.models import AuthEventType, OAuthProvider
@@ -179,6 +190,47 @@ async def test_remove_device(service, mock_session):
     res = await service.remove_device(mock_session, 1, oauth_identity_id=1)
     assert res is True
     assert device.status == DeviceStatus.BLOCKED
+    assert mock_session.commit.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_list_devices_returns_enriched_page(service, mock_session):
+    device = AccessDevice(
+        id=1,
+        oauth_identity_id=9,
+        mac_address="AA:BB:CC:DD:EE:FF",
+        status=DeviceStatus.ACTIVE,
+    )
+    identity = UserOAuthIdentity(id=9, username="student@example.com")
+    count_result = MagicMock()
+    count_result.scalar.return_value = 1
+    page_result = MagicMock()
+    page_result.all.return_value = [(device, identity, None)]
+    mock_session.execute.side_effect = [count_result, page_result]
+
+    intelligence = {
+        "hostname": "student-phone",
+        "vendor": "Example Vendor",
+        "os": {"family": "Android", "flavor": None},
+        "device_type": "phone",
+        "is_randomized": False,
+        "icon": "smartphone",
+    }
+    with patch(
+        "app.domains.radius.services.device_intelligence_service.device_intelligence_service.classify_device",
+        new=AsyncMock(return_value=intelligence),
+    ):
+        result = await service.list_devices(
+            mock_session,
+            query="student",
+            limit=25,
+            offset=50,
+        )
+
+    assert result["total"] == 1
+    assert result["items"][0]["identity_username"] == "student@example.com"
+    assert result["items"][0]["is_blocked"] is False
+    assert result["items"][0]["vendor"] == "Example Vendor"
 
 
 @pytest.mark.asyncio

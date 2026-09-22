@@ -12,6 +12,7 @@ import {
     isValidUsername,
     isSafeUrl,
     sanitizeRedirectUrl,
+    isSafeInternalPath,
     checkPasswordStrength,
     checkRateLimit,
 } from './secure-utils';
@@ -266,6 +267,27 @@ describe('sanitizeRedirectUrl', () => {
     it('returns fallback when url is undefined-like (null cast)', () => {
         // Cast to test runtime null-guard in sanitizeRedirectUrl(!url branch)
         expect(sanitizeRedirectUrl(null as unknown as string)).toBe('/');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// isSafeInternalPath
+// ---------------------------------------------------------------------------
+describe('isSafeInternalPath', () => {
+    it('accepts a root-relative application path', () => {
+        expect(isSafeInternalPath('/settings/system')).toBe(true);
+    });
+
+    it('rejects protocol-relative external paths', () => {
+        expect(isSafeInternalPath('//attacker.example/console')).toBe(false);
+    });
+
+    it('rejects absolute external URLs', () => {
+        expect(isSafeInternalPath('https://attacker.example/console')).toBe(false);
+    });
+
+    it('rejects executable URL schemes', () => {
+        expect(isSafeInternalPath('javascript:alert(1)')).toBe(false);
     });
 });
 

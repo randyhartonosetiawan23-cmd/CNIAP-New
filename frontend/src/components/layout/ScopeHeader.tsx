@@ -1,7 +1,19 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import { usePathname } from "@/lib/next-compat";
-import { ChevronRight, Home, Building2, Network, Globe, Shield, Users, Settings } from "lucide-react";
+import { ChevronRight, Home, Building2, Network, Globe, Shield, Users, Settings } from "@/lib/icons";
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +58,7 @@ export function ScopeHeader() {
  return (
  <div className="flex items-center gap-2 mb-6 text-sm text-muted-foreground animate-fade-in select-none">
  <Link to="/dashboard" className="hover:text-primary transition-colors flex items-center gap-1 group">
- <Home className="w-4 h-4 group-hover:scale-110 transition-transform" />
+ <Home className="w-4 h-4  transition-transform" />
  </Link>
 
  {segments.map((segment, index) => {

@@ -1,8 +1,26 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the bulk import action to the shared neutral control treatment.
+// REASON  : The upload action used a gradient, glow, and all-property transition that diverged from enterprise controls.
+// IMPACT  : User import action presentation only; CSV validation and import API behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Keep the upload dropzone size stable while dragging.
+// REASON  : Drag state must use border and surface feedback instead of physical resizing.
+// IMPACT  : Bulk import dropzone presentation only; file selection and validation remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
 
 import { apiFetch } from "@/lib/api-client";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Check, FileText, RefreshCw, Upload, Users } from "lucide-react";
+import { AlertTriangle, Check, FileText, RefreshCw, Upload, Users } from "@/lib/icons";
 import React, { useRef, useState } from "react";
 import { useToast } from "@/context/ToastContext";
 import { PageContainer } from "@/components/ui/PageContainer";
@@ -101,9 +119,9 @@ export default function ImportUsersPage() {
  onDrop={handleDrop}
  onClick={() => fileInputRef.current?.click()}
  className={`
- border-2 border-dashed rounded-2xl p-12 flex flex-col items-center justify-center cursor-pointer transition-all
+  border-2 border-dashed rounded-2xl p-12 flex flex-col items-center justify-center cursor-pointer transition-colors
  ${isDragging
- ? "border-primary bg-[rgba(6,182,212,0.05)] scale-[1.02]"
+  ? "border-primary bg-[rgba(6,182,212,0.05)]"
  : "border-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)] hover:bg-[rgba(255,255,255,0.05)]"}
  `}
  style={{ minHeight: "300px" }}
@@ -182,10 +200,10 @@ export default function ImportUsersPage() {
 
  <div className="flex justify-end">
  <button
+  type="button"
  onClick={handleUpload}
  disabled={isUploading}
- className="bg-primary hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white px-8 py-3 rounded-xl font-bold flex items-center gap-2 transition-all shadow-lg hover:shadow-[rgba(6,182,212,0.25)]"
- style={{ background: "var(--gradient-primary)" }}
+ className="inline-flex h-9 items-center justify-center gap-2 border border-border-strong bg-action-primary px-6 text-sm font-semibold text-action-primary-foreground transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
  >
  {isUploading ? (
  <><RefreshCw className="w-5 h-5 animate-spin" /> Uploading...</>

@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 /**
@@ -12,7 +24,7 @@
 
 import { apiFetch } from '@/lib/api-client';
 import { motion } from 'framer-motion';
-import { AlertCircle, AlertTriangle, Bell, BellRing, Info } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Bell, BellRing, Info } from '@/lib/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { WidgetStates } from '@/components/widgets/states/WidgetStates';
@@ -122,7 +134,7 @@ export function AlertTicker({ speed = 50, className = '' }: AlertTickerProps) {
  return (
  <div
  key={`${alert.id}-${idx}`}
- className={`flex items-center gap-3 mx-4 px-4 py-2 rounded-lg cursor-pointer transition-transform hover:scale-105 ${config.bg} ${config.text} ${config.animate ? 'animate-pulse' : ''}`}
+ className={`flex items-center gap-3 mx-4 px-4 py-2 rounded-lg cursor-pointer transition-transform  ${config.bg} ${config.text} ${config.animate ? 'animate-pulse' : ''}`}
  >
  <Icon className="w-5 h-5 shrink-0" />
  <div className="flex flex-col min-w-0">

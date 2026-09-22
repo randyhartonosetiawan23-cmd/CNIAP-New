@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * RADIUS Bandwidth Control Modal - CNIAP v2
  * 
@@ -11,7 +17,7 @@ import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { useToast } from '@/context/ToastContext';
 import { changeBandwidth } from '@/services/radius-api';
-import { Gauge, Save, X } from 'lucide-react';
+import { Gauge, Save, X } from '@/lib/icons';
 
 interface BandwidthControlModalProps {
  session: {

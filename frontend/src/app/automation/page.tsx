@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 // [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -23,7 +35,7 @@ import {
  RefreshCw,
  Cpu,
  History,
-} from "lucide-react";
+} from "@/lib/icons";
 import type { VendorInfo, AutomationResponse } from "@/services/automation-api";
 import automationService from "@/services/automation-api";
 import { apiFetch } from "@/lib/api-client";
@@ -181,7 +193,7 @@ export default function AutomationPage() {
  variant="secondary"
  onClick={() => window.location.reload()}
  size="sm"
- className="bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.05)] backdrop-blur-md hover:bg-[rgba(255,255,255,0.1)] text-slate-300 transition-all duration-300"
+ className="bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.05)] backdrop-blur-md hover:bg-[rgba(255,255,255,0.1)] text-slate-300 transition-colors duration-300"
  >
  <RefreshCw className="h-4 w-4 mr-2" /> Refresh
  </Button>
@@ -255,7 +267,7 @@ export default function AutomationPage() {
  placeholder="Search devices..."
  value={searchQuery}
  onChange={(e) => setSearchQuery(e.target.value)}
- className="pl-9 bg-white/[0.03] border-[rgba(255,255,255,0.05)] focus:border-[rgba(6,182,212,0.5)] transition-all duration-300"
+ className="pl-9 bg-white/[0.03] border-[rgba(255,255,255,0.05)] focus:border-[rgba(6,182,212,0.5)] transition-colors duration-300"
  />
  <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors" />
  </div>

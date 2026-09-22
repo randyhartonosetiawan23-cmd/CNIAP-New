@@ -1,3 +1,15 @@
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Add regression coverage for unavailable RabbitMQ channels.
+// REASON      : The live CoA failure path can reach GetChannel before a connection is ready.
+// RISK        : Test-only change; no runtime or data contract is modified.
+// MITIGATION  : Revert this test change; production rollback remains the captured remote backup.
+// TESTING     : RED phase; focused queue tests must fail before the implementation change.
+// APPROVAL    : Pending reviewer approval.
+// REF         : none
+// ============================================================
 package queue
 
 import (
@@ -80,14 +92,11 @@ func TestConnection_Reconnect_Cancelled(t *testing.T) {
 	}
 }
 
-func TestConnection_GetChannel_NilConn(t *testing.T) {
+func TestConnection_GetChannel_NilConnReturnsError(t *testing.T) {
 	conn := NewConnection("amqp://localhost")
 
-	// This will panic because conn.conn is nil and we call conn.conn.Channel()
-	defer func() {
-		if r := recover(); r == nil {
-			t.Error("Expected panic when calling GetChannel on nil connection")
-		}
-	}()
-	_, _ = conn.GetChannel("test")
+	_, err := conn.GetChannel("test")
+	if err == nil {
+		t.Fatal("expected an error when RabbitMQ connection is unavailable")
+	}
 }

@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Enhanced Widget Empty State Component - CNIAP v2
  * 
@@ -13,24 +19,24 @@ import {
  Activity,
  AlertCircle,
  Settings,
- type LucideIcon,
-} from 'lucide-react';
+ type AppIcon,
+} from '@/lib/icons';
 import { Button } from '@/components/ui/Button';
 
 interface WidgetEmptyStateProps {
  variant?: 'no-data' | 'no-results' | 'offline' | 'disabled' | 'error';
  title?: string;
  message?: string;
- icon?: LucideIcon;
+ icon?: AppIcon;
  action?: {
  label: string;
  onClick: () => void;
- icon?: LucideIcon;
+ icon?: AppIcon;
  };
  secondaryAction?: {
  label: string;
  onClick: () => void;
- icon?: LucideIcon;
+ icon?: AppIcon;
  };
  className?: string;
 }

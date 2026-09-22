@@ -1,5 +1,17 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 import React from "react";
-import { Activity, ChevronRight, Shield, Zap } from "lucide-react";
+import { Activity, ChevronRight, Shield, Zap } from "@/lib/icons";
 import { SectionHeader } from "./SectionHeader";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +48,7 @@ export const RecentActionsList: React.FC<RecentActionsListProps> = ({ data, onVi
  data.map((action) => (
  <div
  key={action.id}
- className="group flex items-center justify-between p-3 rounded-xl bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] transition-all cursor-pointer"
+ className="group flex items-center justify-between p-3 rounded-xl bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] transition-colors cursor-pointer"
  >
  <div className="flex items-center gap-4">
  <div className={cn(

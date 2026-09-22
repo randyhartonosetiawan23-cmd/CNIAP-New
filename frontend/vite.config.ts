@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Use the native ESM directory value for Vite path aliases.
+// REASON  : Vite 8 warns when the legacy CommonJS __dirname value is used by its native config loader.
+// IMPACT  : Build configuration path resolution only; application bundles and runtime routes remain unchanged.
+// REF     : VITE-NATIVE-CONFIG-2026-09-17
+
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
@@ -7,7 +13,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
   server: {

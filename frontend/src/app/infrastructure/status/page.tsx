@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -14,7 +32,7 @@ import {
  Cpu,
  HardDrive,
  Zap
-} from "lucide-react";
+} from "@/lib/icons";
 import { Link } from "react-router";
 import { apiFetch } from "@/lib/api-client";
 import { PageContainer } from "@/components/ui/PageContainer";
@@ -182,7 +200,7 @@ export default function SystemStatusPage() {
  return (
  <div
  key={key}
- className={`rounded-xl border p-5 transition-all hover:scale-[1.02] ${statusColors[service.status]}`}
+ className={`rounded-xl border p-5 transition-colors  ${statusColors[service.status]}`}
  >
  <div className="flex items-start justify-between mb-4">
  <div className="flex items-center gap-3">
@@ -228,28 +246,28 @@ export default function SystemStatusPage() {
  to="/infrastructure/zabbix"
  className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
  >
- <Activity className="w-8 h-8 mx-auto mb-2 text-blue-400 group-hover:scale-110 transition" />
+ <Activity className="w-8 h-8 mx-auto mb-2 text-blue-400  transition" />
  <p className="text-sm text-white">Zabbix Console</p>
  </Link>
  <Link
  to="/alerts"
  className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
  >
- <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-400 group-hover:scale-110 transition" />
+ <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-amber-400  transition" />
  <p className="text-sm text-white">Active Alerts</p>
  </Link>
  <Link
  to="/audit"
  className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
  >
- <Clock className="w-8 h-8 mx-auto mb-2 text-purple-400 group-hover:scale-110 transition" />
+ <Clock className="w-8 h-8 mx-auto mb-2 text-purple-400  transition" />
  <p className="text-sm text-white">Audit Logs</p>
  </Link>
  <button
  onClick={() => fetchStatus(true)}
  className="p-4 bg-[rgba(2,6,23,0.5)] hover:bg-[rgba(2,6,23,0.5)] rounded-lg text-center transition group"
  >
- <RefreshCw className="w-8 h-8 mx-auto mb-2 text-emerald-400 group-hover:scale-110 transition" />
+ <RefreshCw className="w-8 h-8 mx-auto mb-2 text-emerald-400  transition" />
  <p className="text-sm text-white">Sync Status</p>
  </button>
  </div>

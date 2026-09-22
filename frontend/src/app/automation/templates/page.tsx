@@ -1,4 +1,22 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove bespoke primary-action glow and make template controls explicit buttons.
+// REASON  : Shared Button already owns the neutral action token; route-level cyan shadows created visual drift and unclear submit semantics.
+// IMPACT  : Template management action presentation and button semantics only; CRUD behavior remains unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -35,7 +53,7 @@ import {
  Search,
  Workflow,
  Settings2
-} from 'lucide-react';
+} from '@/lib/icons';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { apiFetch } from '@/lib/api-client';
@@ -294,7 +312,7 @@ export default function TemplatesPage() {
  { label: "Templates", href: "/automation/templates" }
  ]}
  actions={
- <Button onClick={() => setIsCreateOpen(true)} className="shadow-lg shadow-[rgba(6,182,212,0.2)]">
+  <Button type="button" onClick={() => setIsCreateOpen(true)}>
  <Plus className="w-4 h-4 mr-2" />
  New Template
  </Button>
@@ -317,7 +335,7 @@ export default function TemplatesPage() {
  <select
  value={vendorFilter}
  onChange={(e) => setVendorFilter(e.target.value)}
- className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] transition-all outline-hidden"
+ className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] transition-colors outline-hidden"
  >
  <option value="">All Vendors</option>
  {VENDOR_OPTIONS.map((v) => (
@@ -327,7 +345,7 @@ export default function TemplatesPage() {
  <select
  value={statusFilter}
  onChange={(e) => setStatusFilter(e.target.value)}
- className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] transition-all outline-hidden"
+ className="h-10 px-3 bg-background/50 border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] transition-colors outline-hidden"
  >
  <option value="">All Statuses</option>
  <option value="DRAFT">Draft</option>
@@ -353,14 +371,14 @@ export default function TemplatesPage() {
  </div>
  <h3 className="text-lg font-bold text-white tracking-tight">No templates found</h3>
  <p className="mt-1 text-sm text-muted-foreground">Start by creating your first configuration template</p>
- <Button variant="outline" className="mt-6" onClick={() => setIsCreateOpen(true)}>
+  <Button type="button" variant="outline" className="mt-6" onClick={() => setIsCreateOpen(true)}>
  <Plus className="w-4 h-4 mr-2" /> Create Template
  </Button>
  </Card>
  ) : (
  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
  {filteredTemplates.map((template) => (
- <Card key={template.id} className="p-6 hover:border-[rgba(6,182,212,0.4)] transition-all duration-300 group relative flex flex-col">
+ <Card key={template.id} className="p-6 hover:border-[rgba(6,182,212,0.4)] transition-colors duration-300 group relative flex flex-col">
  <div className="flex items-start justify-between mb-4">
  <div className="flex items-center gap-4">
  <div className="p-2.5 rounded-xl bg-[rgba(6,182,212,0.1)] text-primary group-hover:bg-[rgba(6,182,212,0.2)] transition-colors border border-[rgba(6,182,212,0.1)]">
@@ -452,7 +470,7 @@ export default function TemplatesPage() {
  <select
  value={formData.vendor}
  onChange={(e) => handleFormChange('vendor', e.target.value)}
- className="w-full h-10 px-3 bg-background border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] transition-all outline-hidden"
+ className="w-full h-10 px-3 bg-background border border-input rounded-lg text-sm font-medium focus:ring-2 focus:ring-[rgba(6,182,212,0.2)] transition-colors outline-hidden"
  >
  {VENDOR_OPTIONS.map((v) => (
  <option key={v.value} value={v.value}>{v.label}</option>
@@ -476,10 +494,10 @@ export default function TemplatesPage() {
  </div>
 
  <div className="flex justify-end gap-3 pt-4">
- <Button variant="ghost" onClick={() => { setIsCreateOpen(false); resetForm(); }}>
+  <Button type="button" variant="ghost" onClick={() => { setIsCreateOpen(false); resetForm(); }}>
  Cancel
  </Button>
- <Button onClick={handleCreate} className="shadow-lg shadow-[rgba(6,182,212,0.2)]">
+  <Button type="button" onClick={handleCreate}>
  Create Template
  </Button>
  </div>
@@ -536,10 +554,10 @@ export default function TemplatesPage() {
  </div>
 
  <div className="flex justify-end gap-3 pt-4">
- <Button variant="ghost" onClick={() => { setIsEditOpen(false); resetForm(); }}>
+  <Button type="button" variant="ghost" onClick={() => { setIsEditOpen(false); resetForm(); }}>
  Cancel
  </Button>
- <Button onClick={handleUpdate} className="shadow-lg shadow-[rgba(6,182,212,0.2)]">
+  <Button type="button" onClick={handleUpdate}>
  Save Changes
  </Button>
  </div>

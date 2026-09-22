@@ -4,7 +4,12 @@
 # ==============================================================================
 
 # Stage 1: Build
-FROM node:24-alpine AS builder
+# [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Pin the frontend build base image to the digest used by the isolated validation build.
+# REASON  : Reproducible container builds must not resolve mutable image tags.
+# IMPACT  : Frontend builder image selection only.
+# REF     : CONTAINER-REPRODUCIBILITY-2026-09-17
+FROM node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd AS builder
 
 WORKDIR /app
 
@@ -14,14 +19,19 @@ ENV PNPM_HOME=/pnpm
 ENV PATH=/pnpm:$PATH
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-RUN pnpm install --no-frozen-lockfile --prod=false
+RUN pnpm install --frozen-lockfile --prod=false
 
 COPY . .
 ENV NODE_OPTIONS="--max-old-space-size=1024"
 RUN pnpm exec vite build
 
 # Stage 2: Serve
-FROM nginx:alpine
+# [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Pin the nginx runtime image and run the static server without root privileges.
+# REASON  : The previous runtime image used mutable tags and started nginx as root.
+# IMPACT  : Frontend runtime image reproducibility and container privilege boundary.
+# REF     : CONTAINER-NONROOT-2026-09-17
+FROM nginx:alpine@sha256:8491795299c8e739b7fcc6285d531d9812ce2666e07bd3dd8db00020ad132295
 
 LABEL org.opencontainers.image.title="CNIAP Enterprise - Frontend (Vite)"
 LABEL org.opencontainers.image.description="Vite + React Router frontend for CNIAP"
@@ -34,6 +44,15 @@ COPY --from=builder /app/dist /usr/share/nginx/html/cniap
 # Copy nginx config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
+# Keep nginx runtime state writable after dropping root privileges.
+RUN sed -i \
+      -e 's#^pid .*#pid /tmp/nginx.pid;#' \
+      -e '/^user[[:space:]]*nginx;/d' \
+      /etc/nginx/nginx.conf \
+    && chown -R nginx:nginx /var/cache/nginx /var/log/nginx
+
+USER nginx
+ENTRYPOINT ["nginx"]
 EXPOSE 3000
 
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["-g", "daemon off;"]

@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Standardized form text, section headers, and close action to use strict Title Case and match ProfileCreateModal design standards
 // REASON : User request: complete visual cleanup, consistency, and alignment with the "Title Case" standard across pages
@@ -17,7 +35,7 @@ import {
  IconAlertCircle as AlertCircle,
  IconBraces as Braces,
  IconClock as Clock
-} from '@tabler/icons-react';
+} from '@/lib/icons';
 import type { BandwidthProfile, BandwidthProfileCreate } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -246,7 +264,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
  value={formData.name}
  onChange={(e) => handleChange('name', e.target.value)}
  className={cn(
- "h-10 bg-zinc-900 border-border pl-10 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-100",
+ "h-10 bg-zinc-900 border-border pl-10 focus:border-primary transition-colors rounded font-bold text-[13px] text-zinc-100",
  fieldErrors.name && "border-destructive focus:border-destructive"
  )}
  />
@@ -262,7 +280,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
  placeholder="Standard Campus High Speed"
  value={formData.description || ''}
  onChange={(e) => handleChange('description', e.target.value)}
- className="h-10 bg-zinc-900 border-border pl-10 focus:border-primary transition-all rounded font-bold text-[13px] text-zinc-100"
+ className="h-10 bg-zinc-900 border-border pl-10 focus:border-primary transition-colors rounded font-bold text-[13px] text-zinc-100"
  />
  <div className="absolute left-0 top-0 bottom-0 w-10 flex items-center justify-center">
  <Settings className="w-3.5 h-3.5 text-zinc-600 group-focus-within/input:text-zinc-200" />
@@ -412,7 +430,7 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
  <select 
  value={formData.priority}
  onChange={(e) => handleChange('priority', parseInt(e.target.value))}
- className="w-full h-10 bg-zinc-900 border border-zinc-800 px-4 text-[13px] font-bold text-zinc-100 focus:border-primary outline-none transition-all rounded appearance-none"
+ className="w-full h-10 bg-zinc-900 border border-zinc-800 px-4 text-[13px] font-bold text-zinc-100 focus:border-primary outline-none transition-colors rounded appearance-none"
  >
  <option value={1} title="L1 (CRIT): Highest priority. Uninterrupted flow for CRIT (ICMP, Protocols, DNS).">Level 1 - Critical (CRIT)</option>
  <option value={2} title="L2 (HIGH): High priority. Guaranteed flow for Real-time traffic (VoIP, Video Conf).">Level 2 - High Priority (HIGH)</option>
@@ -464,14 +482,14 @@ export const BandwidthProfileModal: React.FC<BandwidthProfileModalProps> = ({
  type="button"
  onClick={onClose}
  disabled={isSubmitting}
- className="h-11 px-8 rounded text-[11px] font-bold tracking-widest text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition-all"
+ className="h-11 px-8 rounded text-[11px] font-bold tracking-widest text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition-colors"
  >
  Discard
  </Button>
  <Button
  type="submit"
  isLoading={isSubmitting}
- className="h-11 bg-zinc-100 hover:bg-white text-black rounded px-12 font-black tracking-[0.2em] text-[11px] transition-all active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.05)]"
+ className="h-11 bg-zinc-100 hover:bg-white text-black rounded px-12 font-black tracking-[0.2em] text-[11px] transition-colors  shadow-[0_0_20px_rgba(255,255,255,0.05)]"
  >
  {initialData ? "Synchronize Template" : "Commit Template"}
  </Button>

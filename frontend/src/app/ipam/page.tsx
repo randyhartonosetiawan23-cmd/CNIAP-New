@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 // [DATE: 2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -13,7 +19,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { Plus, Network, Server, RefreshCw, LayoutGrid, List, Activity, AlertCircle, Globe } from "lucide-react";
+import { Plus, Network, Server, RefreshCw, LayoutGrid, List, Activity, AlertCircle, Globe } from "@/lib/icons";
 import { DataTable } from "@/components/ui/DataTable";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { apiFetch } from "@/lib/api-client";

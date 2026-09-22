@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 
 'use client';
 
@@ -30,7 +42,7 @@ import {
  Clock,
  CheckCircle,
  ExternalLink
-} from 'lucide-react';
+} from '@/lib/icons';
 import type { BaseWidgetProps } from '@/types/widget-base';
 
 // Unified incident type from multiple sources
@@ -308,7 +320,7 @@ export function IncidentSummaryWidget(props: IncidentSummaryWidgetProps) {
  animate={{ opacity: 1, x: 0 }}
  exit={{ opacity: 0, x: 20 }}
  transition={{ delay: idx * 0.03 }}
- className={`group p-3 rounded-xl border transition-all ${config.border} ${config.bg} hover:bg-[rgba(255,255,255,0.03)]`}
+ className={`group p-3 rounded-xl border transition-colors ${config.border} ${config.bg} hover:bg-[rgba(255,255,255,0.03)]`}
  >
  <div className="flex items-start gap-3">
  {/* Severity Icon */}

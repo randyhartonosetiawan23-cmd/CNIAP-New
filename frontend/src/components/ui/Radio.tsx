@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove press scaling from the radio control.
+// REASON  : Form controls need stable geometry and rely on checked/focus states for feedback.
+// IMPACT  : Radio presentation only; checked state and input behavior remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 "use client";
 
 /**
@@ -53,14 +59,13 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
  <motion.div
  className={cn(
  config.box,
- 'rounded-full border-2 transition-all duration-200',
+  'rounded-full border-2 transition-colors duration-200',
  'border-(--color-border) bg-(--color-input)',
  'peer-checked:border-(--color-primary)',
  'peer-focus-visible:ring-2 peer-focus-visible:ring-(--color-primary)/50',
  'flex items-center justify-center'
  )}
- whileTap={{ scale: 0.95 }}
- >
+  >
  <motion.div
  className={cn(
  config.dot,

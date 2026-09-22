@@ -1,5 +1,11 @@
 import { test, expect } from '../fixtures/helpers';
 
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Run NAS mutation-affordance coverage with the explicit admin fixture.
+// REASON  : Add NAS is correctly gated by radius:write; the generic authenticated fixture intentionally has no mutation permissions.
+// IMPACT  : NAS E2E authorization fixture selection only; production behavior is unchanged.
+// REF     : NAS-PROBE-RBAC-2026-09-03
+
 // [2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Mock the deployed cursor-page contract and assert concrete NAS rows.
 // REASON  : The previous bare-array mock violated {items, meta} and conditional assertions passed vacuously.
@@ -31,7 +37,7 @@ const inventoryItems = [
 ];
 
 test.describe('Network Access Servers (NAS) Management', () => {
-    test.beforeEach(async ({ authenticatedPage: page }) => {
+    test.beforeEach(async ({ adminPage: page }) => {
         await page.route('**/api/v1/radius/nas/page*', async (route) => {
             await route.fulfill({
                 status: 200,
@@ -52,14 +58,14 @@ test.describe('Network Access Servers (NAS) Management', () => {
         await page.goto('/cniap/radius/nas/', { waitUntil: 'domcontentloaded' });
     });
 
-    test('should display the NAS inventory table', async ({ authenticatedPage: page }) => {
+    test('should display the NAS inventory table', async ({ adminPage: page }) => {
         await expect(page.getByRole('heading', { name: 'NAS Inventory' })).toBeVisible();
         await expect(page.getByRole('table')).toBeVisible();
         await expect(page.getByText('Core-Router', { exact: true })).toBeVisible();
         await expect(page.getByText('WLC-Campus', { exact: true })).toBeVisible();
     });
 
-    test('should display add NAS button', async ({ authenticatedPage: page }) => {
+    test('should display add NAS button', async ({ adminPage: page }) => {
         await expect(page.getByRole('button', { name: 'Add NAS' })).toBeVisible();
     });
 });

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { getDefaultApiPayload } from '../../e2e/fixtures/helpers';
 
 /**
  * Comprehensive E2E Test Suite for CNIAP Frontend
@@ -6,8 +7,13 @@ import { test, expect, type Page } from '@playwright/test';
  */
 
 // Test Configuration
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align the comprehensive suite default URL with the Vite Playwright preview port.
+// REASON  : The config starts the isolated preview on port 3100, while this suite bypassed baseURL with a stale port 3000 default.
+// IMPACT  : Comprehensive E2E routing only; production runtime configuration is unchanged.
+// REF     : UI-E2E-PORT-CONSISTENCY-2026-09-17
 const BASE_URL = (() => {
-    const raw = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+    const raw = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3100';
     return raw.includes('/cniap') ? raw.replace(/\/$/, '') : `${raw.replace(/\/$/, '')}/cniap`;
 })();
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -20,8 +26,15 @@ const TEST_USER = {
 
 const SEEDED_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbl9jb3JlIiwiZXhwIjo0MTAyNDQ0ODAwfQ.mock-signature';
 
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace network-idle waits with DOM readiness assertions in the broad E2E smoke suite.
+// REASON  : Dashboard polling and WebSocket paths are intentionally active and prevent network-idle from settling.
+// IMPACT  : E2E synchronization only; application runtime behavior remains unchanged.
+// REF     : E2E-DETERMINISTIC-READINESS-2026-09-17
+
 test.describe('Authentication Flow', () => {
     test('should load login page', async ({ page }) => {
+        await mockPublicTerms(page);
         await page.goto(`${BASE_URL}/login`);
 
         // Check page title
@@ -69,9 +82,6 @@ test.describe('Dashboard Features', () => {
     test('should display dashboard summary widgets', async ({ page }) => {
         await page.goto(`${BASE_URL}/dashboard`);
 
-        // Wait for dashboard to load
-        await page.waitForLoadState('networkidle');
-
         await expect(page.locator('main, [role="main"]').first()).toBeVisible();
     });
 
@@ -104,9 +114,6 @@ test.describe('Network Topology', () => {
     test('should load topology page', async ({ page }) => {
         await page.goto(`${BASE_URL}/topology`);
 
-        // Wait for page load
-        await page.waitForLoadState('networkidle');
-
         await expect(page.locator('main, [role="main"]').first()).toBeVisible();
     });
 });
@@ -119,11 +126,8 @@ test.describe('Monitoring Integration', () => {
     test('should load monitoring page with metrics', async ({ page }) => {
         await page.goto(`${BASE_URL}/monitoring`);
 
-        // Wait for data to load
-        await page.waitForLoadState('networkidle');
-        await page.waitForTimeout(2000); // Allow charts to render
-
         // Page should be visible (even if no data)
+        await expect(page.locator('main, [role="main"]').first()).toBeVisible();
         const pageLoaded = await page.locator('body').isVisible();
         expect(pageLoaded).toBeTruthy();
     });
@@ -137,8 +141,6 @@ test.describe('Analytics Dashboard', () => {
     test('should load analytics page', async ({ page }) => {
         await page.goto(`${BASE_URL}/analytics`);
 
-        await page.waitForLoadState('networkidle');
-
         await expect(page.locator('main, [role="main"]').first()).toBeVisible();
     });
 });
@@ -151,15 +153,11 @@ test.describe('User Management', () => {
     test('should display users list', async ({ page }) => {
         await page.goto(`${BASE_URL}/users`);
 
-        await page.waitForLoadState('networkidle');
-
         await expect(page.locator('main, [role="main"]').first()).toBeVisible();
     });
 
     test('should open user creation modal', async ({ page }) => {
         await page.goto(`${BASE_URL}/users`);
-
-        await page.waitForLoadState('networkidle');
 
         // Try to click "Add User" or similar button
         const addButton = page.getByRole('button', { name: /add|new|create/i }).first();
@@ -168,7 +166,7 @@ test.describe('User Management', () => {
         if (buttonExists) {
             await addButton.click();
             // Modal should appear
-            await page.waitForTimeout(500);
+            await expect(page.getByRole('dialog').first()).toBeVisible();
         }
     });
 });
@@ -234,6 +232,7 @@ test.describe('Responsive Design', () => {
     test('should work on mobile viewport', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 667 }); // iPhone viewport
 
+        await mockPublicTerms(page);
         await page.goto(`${BASE_URL}/login`);
 
         // Login form should still be usable
@@ -247,7 +246,6 @@ test.describe('Responsive Design', () => {
         await performLogin(page);
         await page.goto(`${BASE_URL}/dashboard`);
 
-        await page.waitForLoadState('networkidle');
         const dashboardLoaded = await page.locator('body').isVisible();
         expect(dashboardLoaded).toBeTruthy();
     });
@@ -318,6 +316,28 @@ async function mockAuthRoutes(page: Page, options: { allowLogin: boolean }) {
                     require_password_change: false,
                 },
             }),
+        });
+    });
+
+    await mockPublicTerms(page);
+
+    await page.route('**/api/v1/**', async (route) => {
+        const url = route.request().url();
+        if (url.includes('/api/v1/auth/')) return route.fallback();
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(getDefaultApiPayload(url)),
+        });
+    });
+}
+
+async function mockPublicTerms(page: Page) {
+    await page.route('**/api/public/portal/terms**', async (route) => {
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ data: { content: 'Authoritative portal terms' } }),
         });
     });
 }

@@ -1,8 +1,26 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Standardized top offset, heights, Carbon icons, border roundings, and sentence-casing in UserFilterPanel to match NasFilterPanel NOC standards.
 // REASON : User request: complete redesign to achieve NOC-grade parity with NAS workspace
 // IMPACT : RADIUS Users advanced filter panel styling and layout
 // REF : NOC-OPERATIONAL-REDSIGN, WINBOX-UX-REDESIGN
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add semantic dialog and button contracts to the user filter panel.
+// REASON  : The pending panel exposed click-only controls without explicit types, labels, or pressed state.
+// IMPACT  : User filter panel keyboard and screen-reader behavior; filtering callbacks remain unchanged.
+// REF     : UI-ACTION-CONSISTENCY-2026-09-17
 
 "use client";
 
@@ -13,7 +31,7 @@ import {
  Filter, 
  Tag as Tags, 
  Activity 
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import type { UserFilters } from './user-management.types';
 
 interface UserFilterPanelProps {
@@ -60,14 +78,24 @@ export function UserFilterPanel({ isOpen, onClose, filters, onFiltersChange, ava
 
  return (
  <>
- <div className="fixed inset-0 z-[59]" onClick={onClose} />
- <div className="fixed top-[64px] right-0 w-80 h-[calc(100vh-64px)] bg-[#0c0c0d] border-l border-zinc-800/60 shadow-xl z-[60] flex flex-col animate-in slide-in-from-right duration-200">
+ <button
+  type="button"
+  aria-label="Close filter panel"
+  className="fixed inset-0 z-[59] cursor-default bg-transparent"
+  onClick={onClose}
+ />
+ <div
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="user-filter-panel-title"
+  className="fixed top-[64px] right-0 z-[60] flex h-[calc(100vh-64px)] w-80 flex-col border-l border-zinc-800/60 bg-[#0c0c0d] shadow-xl animate-in slide-in-from-right duration-200"
+ >
  <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/40">
  <div className="flex items-center gap-2">
  <Filter size={16} className="text-zinc-400" />
- <h3 className="text-[13px] font-semibold text-zinc-100 tracking-tight">Advanced filters</h3>
+ <h3 id="user-filter-panel-title" className="text-[13px] font-semibold text-zinc-100 tracking-tight">Advanced filters</h3>
  </div>
- <button onClick={onClose} className="p-1 hover:bg-zinc-800 text-zinc-500 transition-colors active:scale-90 rounded">
+ <button type="button" aria-label="Close filters" onClick={onClose} className="p-1 hover:bg-zinc-800 text-zinc-500 transition-colors  rounded">
  <X size={16} />
  </button>
  </div>
@@ -83,9 +111,11 @@ export function UserFilterPanel({ isOpen, onClose, filters, onFiltersChange, ava
  {(['online', 'offline'] as const).map(status => (
  <button
  key={status}
+ type="button"
+ aria-pressed={filters.statuses.includes(status)}
  onClick={() => toggleStatus(status)}
  className={cn(
- "px-3 py-2 text-[11px] font-medium transition-all border text-left active:scale-[0.98] rounded tracking-wide",
+ "px-3 py-2 text-[11px] font-medium transition-colors border text-left  rounded tracking-wide",
  filters.statuses.includes(status)
  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700"
@@ -110,9 +140,11 @@ export function UserFilterPanel({ isOpen, onClose, filters, onFiltersChange, ava
  availableGroups.map(group => (
  <button
  key={group}
+ type="button"
+ aria-pressed={filters.groups.includes(group)}
  onClick={() => toggleGroup(group)}
  className={cn(
- "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-all active:scale-[0.98] font-mono rounded",
+ "w-full flex items-center justify-between px-3 py-2 text-[11px] font-medium border transition-colors  font-mono rounded",
  filters.groups.includes(group)
  ? "bg-amber-500/10 border-amber-500/20 text-amber-500"
  : "bg-transparent border-transparent text-zinc-500 hover:bg-zinc-900/50"
@@ -129,14 +161,16 @@ export function UserFilterPanel({ isOpen, onClose, filters, onFiltersChange, ava
 
  <div className="p-6 border-t border-zinc-800/40 bg-zinc-900/20 flex items-center gap-3">
  <button
+ type="button"
  onClick={clearFilters}
  className="flex-1 py-2 text-[12px] font-bold text-zinc-500 hover:text-zinc-200 transition-colors rounded"
  >
  Reset filters
  </button>
  <button
+ type="button"
  onClick={onClose}
- className="flex-1 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-[12px] font-black transition-all active:scale-95 rounded"
+ className="flex-1 py-2 bg-zinc-100 hover:bg-white text-zinc-950 text-[12px] font-black transition-colors  rounded"
  >
  Apply filters
  </button>

@@ -1,7 +1,13 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import { useMemo } from "react";
-import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle } from "@/lib/icons";
 import type { BaseWidgetProps } from "@/types/widget-base";
 import { LineChart } from "@/components/charts/EnhancedCharts";
 import { ConfigurableWidget } from "@/components/widgets/config/ConfigurableWidget";

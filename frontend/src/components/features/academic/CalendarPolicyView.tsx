@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Keep the calendar current-day marker at a stable size.
+// REASON  : Selected date emphasis should use semantic color and border treatment, not physical scaling.
+// IMPACT  : Calendar marker presentation only; date navigation and exam selection remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 "use client";
 
 import React, { useState } from "react";
@@ -15,7 +33,7 @@ import {
  isWithinInterval,
  parseISO 
 } from "date-fns";
-import { ChevronLeft, ChevronRight, Shield, Zap } from "lucide-react";
+import { ChevronLeft, ChevronRight, Shield, Zap } from "@/lib/icons";
 import type { ExamSchedule } from "@/services/academic-api";
 import { cn } from "@/lib/utils";
 
@@ -80,7 +98,7 @@ export function CalendarPolicyView({ exams, onSelectExam }: CalendarPolicyViewPr
  <div className="flex items-center gap-4 bg-surface-highlight/50 p-1.5 rounded-2xl border border-border">
  <button 
  onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} 
- className="p-2 hover:bg-card rounded-xl transition-all hover:shadow-md"
+ className="p-2 hover:bg-card rounded-xl transition-colors hover:shadow-md"
  >
  <ChevronLeft className="w-5 h-5" />
  </button>
@@ -89,7 +107,7 @@ export function CalendarPolicyView({ exams, onSelectExam }: CalendarPolicyViewPr
  </span>
  <button 
  onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} 
- className="p-2 hover:bg-card rounded-xl transition-all hover:shadow-md"
+ className="p-2 hover:bg-card rounded-xl transition-colors hover:shadow-md"
  >
  <ChevronRight className="w-5 h-5" />
  </button>
@@ -122,8 +140,8 @@ export function CalendarPolicyView({ exams, onSelectExam }: CalendarPolicyViewPr
  >
  <div className="flex justify-between items-start">
  <span className={cn(
- "text-sm font-semibold w-8 h-8 flex items-center justify-center rounded-xl transition-all",
- isTodayLocal && "bg-primary text-primary-foreground shadow-lg shadow-[rgba(6,182,212,0.3)] scale-110",
+  "text-sm font-semibold w-8 h-8 flex items-center justify-center rounded-xl transition-colors",
+  isTodayLocal && "bg-primary text-primary-foreground shadow-lg shadow-[rgba(6,182,212,0.3)]",
  !isTodayLocal && isCurrentMonth && "text-foreground",
  !isTodayLocal && !isCurrentMonth && "text-foreground-muted"
  )}>
@@ -142,7 +160,7 @@ export function CalendarPolicyView({ exams, onSelectExam }: CalendarPolicyViewPr
  key={exam.id}
  onClick={() => onSelectExam(exam)}
  className={cn(
- "text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl text-left truncate flex items-center gap-2 transition-all group",
+ "text-[10px] sm:text-xs px-2.5 py-1.5 rounded-xl text-left truncate flex items-center gap-2 transition-colors group",
  exam.is_active 
  ? "bg-gradient-to-r from-[rgba(6,182,212,0.2)] to-[rgba(6,182,212,0.1)] border border-[rgba(6,182,212,0.3)] text-primary font-bold shadow-sm"
  : "bg-surface-highlight/50 border border-border text-foreground-base hover:border-[rgba(6,182,212,0.3)]"

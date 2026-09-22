@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Bandwidth Gauge Widget - CNIAP v2 (Enhanced)
  *
@@ -8,7 +14,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Gauge } from "lucide-react"; // Changed from Activity to Gauge for better visual representation
+import { Gauge } from "@/lib/icons"; // Changed from Activity to Gauge for better visual representation
 import { useWidgetData } from "@/hooks/useWidgetData";
 import { apiFetch } from "@/lib/api-client";
 import type { BaseWidgetProps } from "@/types/widget-base";

@@ -4,6 +4,12 @@
 // IMPACT  : /audit page data validity, visual cleanliness, and investigation ergonomics.
 // REF     : NOC-AUDIT-PAGE-PURPOSE-BUILT-2026-08-20
 
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align audit route surfaces and controls with the shared enterprise visual contract.
+// REASON  : The route retained bespoke hex/zinc surfaces and inconsistent control geometry.
+// IMPACT  : Audit route presentation and accessibility only; audit data, actions, and permission behavior are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -35,7 +41,7 @@ import {
   TrashCan as Trash,
   Add as Plus,
   Compare,
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import {
   Dialog,
   DialogContent,
@@ -62,12 +68,12 @@ function QuickCopy({ text, label }: { text: string; label?: string }) {
       onClick={handleCopy}
       title={copied ? 'Copied' : `Copy ${label || text}`}
       aria-label={copied ? 'Copied' : `Copy ${label || text}`}
-      className="inline-flex items-center justify-center p-1 rounded text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-colors shrink-0"
+      className="inline-flex min-h-6 min-w-6 items-center justify-center p-1 rounded-none text-foreground-muted hover:text-foreground hover:bg-surface-highlight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background shrink-0"
     >
       {copied ? (
         <Checkmark size={11} className="text-emerald-400 shrink-0" />
       ) : (
-        <Copy size={11} className="opacity-40 hover:opacity-100 transition-opacity shrink-0 text-zinc-400" />
+        <Copy size={11} className="opacity-40 hover:opacity-100 transition-opacity shrink-0 text-foreground-secondary" />
       )}
     </button>
   );
@@ -77,7 +83,7 @@ function QuickCopy({ text, label }: { text: string; label?: string }) {
 
 function getActionBadge(action: string) {
   const actionLower = action.toLowerCase();
-  let colorClass = "bg-zinc-800 text-zinc-300 border-zinc-700";
+  let colorClass = "bg-surface-2 text-foreground-secondary border-border-strong";
 
   if (actionLower.includes('create') || actionLower.includes('add') || actionLower.includes('register')) {
     colorClass = "bg-emerald-950/50 text-emerald-300 border-emerald-800/60";
@@ -90,7 +96,7 @@ function getActionBadge(action: string) {
   }
 
   return (
-    <span className={cn("px-1.5 py-0.2 text-[9.5px] font-mono font-medium rounded border uppercase", colorClass)}>
+    <span className={cn("px-1.5 py-0.2 text-[9.5px] font-mono font-medium rounded-none border uppercase", colorClass)}>
       {action}
     </span>
   );
@@ -170,27 +176,27 @@ function AuditDetailDialog({
 
   return (
     <Dialog open={!!log} onOpenChange={onClose}>
-      <DialogContent className="w-full max-w-2xl bg-[#0b0c10] border border-zinc-800 p-0 overflow-hidden shadow-2xl rounded">
+      <DialogContent className="w-full max-w-2xl bg-surface-1 border border-border p-0 overflow-hidden shadow-none rounded-none">
         <DialogTitle className="sr-only">Audit Event #{log.id}</DialogTitle>
-        <div className="bg-[#12131a] px-4 py-2.5 border-b border-zinc-800 flex items-center justify-between font-mono text-xs">
-          <div className="flex items-center gap-2 text-zinc-200 font-bold">
-            <Code size={14} className="text-zinc-400" />
+        <div className="bg-surface-2 px-4 py-2.5 border-b border-border flex items-center justify-between font-mono text-xs">
+          <div className="flex items-center gap-2 text-foreground font-bold">
+            <Code size={14} className="text-foreground-secondary" />
             <span>Audit Event #{log.id} Payload</span>
           </div>
           <div className="flex items-center gap-2">
             {diffs.length > 0 && (
-              <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded p-0.5 text-[9.5px]">
+              <div className="flex items-center bg-surface-1 border border-border rounded-none p-0.5 text-[9.5px]">
                 <button
                   type="button"
                   onClick={() => setActiveView('payload')}
-                  className={cn("px-2 py-0.5 rounded transition-colors", activeView === 'payload' ? "bg-zinc-800 text-zinc-200 font-bold" : "text-zinc-500 hover:text-zinc-300")}
+                  className={cn("px-2 py-0.5 rounded-none transition-colors", activeView === 'payload' ? "bg-surface-highlight text-foreground font-bold" : "text-foreground-muted hover:text-foreground-secondary")}
                 >
                   Raw JSON
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveView('diff')}
-                  className={cn("px-2 py-0.5 rounded transition-colors flex items-center gap-1", activeView === 'diff' ? "bg-zinc-800 text-zinc-200 font-bold" : "text-zinc-500 hover:text-zinc-300")}
+                  className={cn("px-2 py-0.5 rounded-none transition-colors flex items-center gap-1", activeView === 'diff' ? "bg-surface-highlight text-foreground font-bold" : "text-foreground-muted hover:text-foreground-secondary")}
                 >
                   <Compare size={10} />
                   <span>Diff ({diffs.length})</span>
@@ -200,51 +206,51 @@ function AuditDetailDialog({
             <button
               type="button"
               onClick={handleCopyJson}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-zinc-200 transition-colors"
+              className="inline-flex min-h-9 items-center gap-1 px-2.5 py-0.5 rounded-none bg-surface-highlight hover:bg-surface-2 text-[10px] font-mono text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               {copied ? <Checkmark size={11} className="text-emerald-400" /> : <Copy size={11} />}
               <span>{copied ? 'Copied' : 'Copy JSON'}</span>
             </button>
-            <DialogClose className="p-1 text-zinc-400 hover:text-zinc-100 rounded">
+            <DialogClose className="min-h-9 min-w-9 p-1 text-foreground-secondary hover:text-foreground rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
               <Close size={14} />
             </DialogClose>
           </div>
         </div>
 
         <div className="p-4 space-y-3 max-h-[70vh] overflow-y-auto custom-scrollbar font-mono text-[11px]">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 bg-zinc-950/60 border border-zinc-800/80 rounded text-[10px] text-zinc-400">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 bg-surface-0/60 border border-border rounded-none text-[10px] text-foreground-secondary">
             <div>
-              <span className="text-zinc-500 block text-[9px] uppercase font-semibold">Timestamp</span>
-              <span className="text-zinc-200 tabular-nums">{format(new Date(log.timestamp), 'yyyy-MM-dd HH:mm:ss')}</span>
+              <span className="text-foreground-muted block text-[9px] uppercase font-semibold">Timestamp</span>
+              <span className="text-foreground tabular-nums">{format(new Date(log.timestamp), 'yyyy-MM-dd HH:mm:ss')}</span>
             </div>
             <div>
-              <span className="text-zinc-500 block text-[9px] uppercase font-semibold">Operator</span>
-              <span className="text-zinc-200 font-semibold">{log.username || 'system'}</span>
+              <span className="text-foreground-muted block text-[9px] uppercase font-semibold">Operator</span>
+              <span className="text-foreground font-semibold">{log.username || 'system'}</span>
             </div>
             <div>
-              <span className="text-zinc-500 block text-[9px] uppercase font-semibold">Result</span>
+              <span className="text-foreground-muted block text-[9px] uppercase font-semibold">Result</span>
               <span className={cn("font-bold uppercase", log.success ? "text-emerald-400" : "text-rose-400")}>
                 {log.success ? 'SUCCESS' : 'FAILED'}
               </span>
             </div>
             <div>
-              <span className="text-zinc-500 block text-[9px] uppercase font-semibold">Severity</span>
-              <span className="text-zinc-300 font-semibold uppercase">{log.severity || 'info'}</span>
+              <span className="text-foreground-muted block text-[9px] uppercase font-semibold">Severity</span>
+              <span className="text-foreground-secondary font-semibold uppercase">{log.severity || 'info'}</span>
             </div>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-semibold text-zinc-500">Resource Context</span>
-            <div className="p-2 bg-zinc-950/60 border border-zinc-800/80 rounded text-[10.5px] text-zinc-300 flex justify-between">
+            <span className="text-[10px] uppercase font-semibold text-foreground-muted">Resource Context</span>
+            <div className="p-2 bg-surface-0/60 border border-border rounded-none text-[10.5px] text-foreground-secondary flex justify-between">
               <span>{log.resource_type || 'General'}{log.resource_id ? ` #${log.resource_id}` : ''}</span>
-              <span className="text-zinc-500">IP: {log.ip_address || '—'}</span>
+              <span className="text-foreground-muted">IP: {log.ip_address || '—'}</span>
             </div>
           </div>
 
           {log.user_agent && (
             <div className="space-y-1">
-              <span className="text-[10px] uppercase font-semibold text-zinc-500">Client Agent</span>
-              <div className="p-2 bg-zinc-950/60 border border-zinc-800/80 rounded text-[10px] text-zinc-400 break-all">
+              <span className="text-[10px] uppercase font-semibold text-foreground-muted">Client Agent</span>
+              <div className="p-2 bg-surface-0/60 border border-border rounded-none text-[10px] text-foreground-secondary break-all">
                 {log.user_agent}
               </div>
             </div>
@@ -253,20 +259,20 @@ function AuditDetailDialog({
           {/* Diff View if changes exist */}
           {activeView === 'diff' && diffs.length > 0 ? (
             <div className="space-y-1">
-              <span className="text-[10px] uppercase font-semibold text-zinc-500">Forensic Field Mutation Diff</span>
-              <div className="border border-zinc-800 rounded overflow-hidden">
+              <span className="text-[10px] uppercase font-semibold text-foreground-muted">Forensic Field Mutation Diff</span>
+              <div className="border border-border rounded-none overflow-hidden">
                 <table className="w-full text-left text-[10.5px] font-mono">
-                  <thead className="bg-zinc-950 border-b border-zinc-800 text-[9.5px] text-zinc-500 uppercase">
+                  <thead className="bg-surface-0 border-b border-border text-[9.5px] text-foreground-muted uppercase">
                     <tr>
                       <th className="py-1 px-2.5">Field</th>
                       <th className="py-1 px-2.5">Before</th>
                       <th className="py-1 px-2.5">After</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/60">
+                  <tbody className="divide-y divide-border/60">
                     {diffs.map((d) => (
-                      <tr key={d.field} className="bg-zinc-900/30">
-                        <td className="py-1 px-2.5 text-zinc-300 font-semibold">{d.field}</td>
+                      <tr key={d.field} className="bg-surface-2/30">
+                        <td className="py-1 px-2.5 text-foreground-secondary font-semibold">{d.field}</td>
                         <td className="py-1 px-2.5 text-rose-300/90 bg-rose-950/20">{d.before}</td>
                         <td className="py-1 px-2.5 text-emerald-300/90 bg-emerald-950/20">{d.after}</td>
                       </tr>
@@ -277,8 +283,8 @@ function AuditDetailDialog({
             </div>
           ) : (
             <div className="space-y-1">
-              <span className="text-[10px] uppercase font-semibold text-zinc-500">Event Payload</span>
-              <pre className="p-2.5 bg-black border border-zinc-800/80 rounded text-[10px] text-zinc-300 overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-56 custom-scrollbar">
+              <span className="text-[10px] uppercase font-semibold text-foreground-muted">Event Payload</span>
+              <pre className="p-2.5 bg-surface-0 border border-border rounded-none text-[10px] text-foreground-secondary overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-56 custom-scrollbar">
                 {parsedJson ? JSON.stringify(parsedJson, null, 2) : 'No payload details attached.'}
               </pre>
             </div>
@@ -343,8 +349,8 @@ function AuditLogsTab({
       sortable: true,
       size: 150,
       cell: (log: AuditLog) => (
-        <div className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-300 tabular-nums">
-          <Clock size={11} className="text-zinc-500 shrink-0" />
+        <div className="flex items-center gap-1.5 font-mono text-[11px] text-foreground-secondary tabular-nums">
+          <Clock size={11} className="text-foreground-muted shrink-0" />
           <span>{format(new Date(log.timestamp), 'yyyy-MM-dd HH:mm:ss')}</span>
         </div>
       ),
@@ -355,7 +361,7 @@ function AuditLogsTab({
       sortable: true,
       size: 130,
       cell: (log: AuditLog) => (
-        <span className="font-mono text-zinc-200 text-[11px] font-semibold">
+        <span className="font-mono text-foreground text-[11px] font-semibold">
           {log.username || 'system'}
         </span>
       ),
@@ -373,7 +379,7 @@ function AuditLogsTab({
       sortable: true,
       size: 160,
       cell: (log: AuditLog) => (
-        <span className="text-zinc-400 font-mono text-[11px]">
+        <span className="text-foreground-secondary font-mono text-[11px]">
           {log.resource_type || 'system'}{log.resource_id ? ` #${log.resource_id}` : ''}
         </span>
       ),
@@ -384,7 +390,7 @@ function AuditLogsTab({
       sortable: true,
       size: 140,
       cell: (log: AuditLog) => (
-        <div className="flex items-center gap-1 font-mono text-[11px] text-zinc-300 tabular-nums">
+        <div className="flex items-center gap-1 font-mono text-[11px] text-foreground-secondary tabular-nums">
           <span>{log.ip_address || '127.0.0.1'}</span>
           {log.ip_address && <QuickCopy text={log.ip_address} label="IP" />}
         </div>
@@ -398,9 +404,9 @@ function AuditLogsTab({
       size: 90,
       cell: (log: AuditLog) => (
         <span className={cn(
-          "px-1.5 py-0.2 text-[9.5px] font-mono font-semibold rounded uppercase",
+          "px-1.5 py-0.2 text-[9.5px] font-mono font-semibold rounded-none uppercase",
           log.success
-            ? "bg-zinc-800 text-emerald-400 border border-zinc-700"
+            ? "bg-surface-2 text-emerald-400 border border-border-strong"
             : "bg-rose-950/60 text-rose-300 border border-rose-800/60"
         )}>
           {log.success ? 'OK' : 'FAIL'}
@@ -416,7 +422,7 @@ function AuditLogsTab({
         <button
           type="button"
           onClick={() => setInspectingLog(log)}
-          className="p-1 rounded text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+          className="min-h-6 min-w-6 p-1 rounded-none text-foreground-secondary hover:text-foreground hover:bg-surface-highlight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           title="Inspect Payload"
         >
           <Code size={13} />
@@ -456,16 +462,16 @@ function AuditLogsTab({
   return (
     <div className="space-y-2.5">
       {/* Search & Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-[#0b0c10] p-2 rounded border border-zinc-800/80">
+      <div data-ui-contract="audit-toolbar" className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-surface-1 p-2 rounded-none border border-border">
         <div className="flex-1 flex items-center gap-2 min-w-0">
           <div className="relative flex-1 max-w-md">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
             <Input
               type="search"
               placeholder="Filter by operator, action, resource, or IP..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-8 text-[11px] font-mono bg-zinc-950 border-zinc-800 text-zinc-200 rounded"
+              className="pl-8 h-9 text-[11px] font-mono bg-surface-0 border-border text-foreground rounded-none"
               onKeyDown={(e) => { if (e.key === 'Enter') void fetchLogs(); }}
             />
           </div>
@@ -473,7 +479,7 @@ function AuditLogsTab({
           <button
             type="button"
             onClick={fetchLogs}
-            className="inline-flex items-center gap-1 h-8 px-2.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 text-[10.5px] font-mono rounded transition-colors"
+            className="inline-flex items-center gap-1 h-9 px-2.5 bg-surface-2 hover:bg-surface-highlight text-foreground-secondary border border-border text-[10.5px] font-mono rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <Filter size={11} />
             <span>Apply</span>
@@ -485,7 +491,7 @@ function AuditLogsTab({
             type="button"
             onClick={fetchLogs}
             disabled={loading}
-            className="inline-flex items-center gap-1 h-8 px-2.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 text-[10.5px] font-mono rounded transition-colors"
+            className="inline-flex items-center gap-1 h-9 px-2.5 bg-surface-2 hover:bg-surface-highlight text-foreground-secondary border border-border text-[10.5px] font-mono rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             title="Refresh logs"
           >
             <Refresh size={11} className={cn(loading && "animate-spin")} />
@@ -494,7 +500,7 @@ function AuditLogsTab({
           <button
             type="button"
             onClick={exportLogs}
-            className="inline-flex items-center gap-1 h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-[10.5px] font-mono rounded transition-colors"
+            className="inline-flex items-center gap-1 h-9 px-2.5 bg-surface-highlight hover:bg-surface-2 text-foreground border border-border-strong text-[10.5px] font-mono rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <Download size={11} />
             <span>Export CSV</span>
@@ -503,7 +509,7 @@ function AuditLogsTab({
       </div>
 
       {/* Logs Table */}
-      <div className="border border-zinc-800/80 rounded overflow-hidden bg-[#0b0c10]">
+      <div className="border border-border rounded-none overflow-hidden bg-surface-1">
         <DataTable
           title="Audit Log Registry"
           data={logs}
@@ -601,7 +607,7 @@ function IpRulesTab({
       sortable: true,
       size: 180,
       cell: (r: IpAccessRule) => (
-        <div className="flex items-center gap-1 font-mono text-[11px] text-zinc-200 font-semibold tabular-nums">
+        <div className="flex items-center gap-1 font-mono text-[11px] text-foreground font-semibold tabular-nums">
           <span>{r.ip_address}</span>
           <QuickCopy text={r.ip_address} label="IP" />
         </div>
@@ -614,7 +620,7 @@ function IpRulesTab({
       size: 120,
       cell: (r: IpAccessRule) => (
         <span className={cn(
-          "px-1.5 py-0.2 text-[9.5px] font-mono font-medium rounded uppercase",
+          "px-1.5 py-0.2 text-[9.5px] font-mono font-medium rounded-none uppercase",
           r.rule_type === 'whitelist'
             ? "bg-emerald-950/50 text-emerald-300 border border-emerald-800/60"
             : "bg-rose-950/50 text-rose-300 border border-rose-800/60"
@@ -628,7 +634,7 @@ function IpRulesTab({
       accessorKey: 'description',
       size: 250,
       cell: (r: IpAccessRule) => (
-        <span className="text-[11px] text-zinc-400 font-mono">{r.description || '—'}</span>
+        <span className="text-[11px] text-foreground-secondary font-mono">{r.description || '—'}</span>
       ),
     },
     {
@@ -639,10 +645,10 @@ function IpRulesTab({
       size: 90,
       cell: (r: IpAccessRule) => (
         <span className={cn(
-          "px-1.5 py-0.2 text-[9px] font-mono font-semibold rounded uppercase",
+          "px-1.5 py-0.2 text-[9px] font-mono font-semibold rounded-none uppercase",
           r.is_active
-            ? "bg-zinc-800 text-emerald-400 border border-zinc-700"
-            : "bg-zinc-900 text-zinc-500 border border-zinc-800"
+            ? "bg-surface-2 text-emerald-400 border border-border-strong"
+            : "bg-surface-1 text-foreground-muted border border-border"
         )}>
           {r.is_active ? 'ACTIVE' : 'INACTIVE'}
         </span>
@@ -657,7 +663,7 @@ function IpRulesTab({
         <button
           type="button"
           onClick={() => handleDeleteRule(r.id, r.ip_address)}
-          className="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 transition-colors"
+          className="min-h-6 min-w-6 p-1 rounded-none text-foreground-secondary hover:text-rose-400 hover:bg-surface-highlight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           title={`Delete ${r.ip_address}`}
         >
           <Trash size={13} />
@@ -669,8 +675,8 @@ function IpRulesTab({
   return (
     <div className="space-y-2.5">
       {/* Header Controls */}
-      <div className="flex items-center justify-between bg-[#0b0c10] p-2 rounded border border-zinc-800/80">
-        <span className="text-[11px] font-semibold text-zinc-300 font-mono">
+      <div data-ui-contract="audit-toolbar" className="flex items-center justify-between bg-surface-1 p-2 rounded-none border border-border">
+        <span className="text-[11px] font-semibold text-foreground-secondary font-mono">
           Firewall Policy Rules ({rules.length})
         </span>
         <div className="flex items-center gap-1.5">
@@ -678,7 +684,7 @@ function IpRulesTab({
             type="button"
             onClick={fetchRules}
             disabled={loading}
-            className="inline-flex items-center gap-1 h-8 px-2.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 text-[10.5px] font-mono rounded transition-colors"
+            className="inline-flex items-center gap-1 h-9 px-2.5 bg-surface-2 hover:bg-surface-highlight text-foreground-secondary border border-border text-[10.5px] font-mono rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <Refresh size={11} className={cn(loading && "animate-spin")} />
             <span>Refresh</span>
@@ -686,7 +692,7 @@ function IpRulesTab({
           <button
             type="button"
             onClick={() => setIsAddOpen(true)}
-            className="inline-flex items-center gap-1 h-8 px-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-[10.5px] font-mono font-medium rounded transition-colors"
+            className="inline-flex items-center gap-1 h-9 px-2.5 bg-surface-highlight hover:bg-surface-2 text-foreground border border-border-strong text-[10.5px] font-mono font-medium rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <Plus size={12} />
             <span>Add Rule</span>
@@ -695,7 +701,7 @@ function IpRulesTab({
       </div>
 
       {/* Rules Table */}
-      <div className="border border-zinc-800/80 rounded overflow-hidden bg-[#0b0c10]">
+      <div className="border border-border rounded-none overflow-hidden bg-surface-1">
         <DataTable
           title="IP Policy Registry"
           data={rules}
@@ -708,37 +714,37 @@ function IpRulesTab({
       {/* Add IP Rule Dialog */}
       {isAddOpen && (
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-          <DialogContent className="w-full max-w-md bg-[#0b0c10] border border-zinc-800 p-0 overflow-hidden shadow-2xl rounded">
+          <DialogContent className="w-full max-w-md bg-surface-1 border border-border p-0 overflow-hidden shadow-none rounded-none">
             <DialogTitle className="sr-only">Add IP Rule</DialogTitle>
-            <div className="bg-[#12131a] px-4 py-2.5 border-b border-zinc-800 flex items-center justify-between font-mono text-xs text-zinc-200 font-bold">
+            <div className="bg-surface-2 px-4 py-2.5 border-b border-border flex items-center justify-between font-mono text-xs text-foreground font-bold">
               <span>Create Access Rule</span>
-              <DialogClose className="p-1 text-zinc-400 hover:text-zinc-100 rounded">
+              <DialogClose className="min-h-9 min-w-9 p-1 text-foreground-secondary hover:text-foreground rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                 <Close size={14} />
               </DialogClose>
             </div>
             <form onSubmit={handleCreateRule} className="p-4 space-y-3 font-mono text-xs">
               <div className="space-y-1">
-                <label className="text-[10.5px] text-zinc-400">IP Address / CIDR *</label>
+                <label className="text-[10.5px] text-foreground-secondary">IP Address / CIDR *</label>
                 <Input
                   type="text"
                   placeholder="192.168.1.100 or 10.0.0.0/24"
                   value={newIp}
                   onChange={(e) => setNewIp(e.target.value)}
                   required
-                  className="h-8 text-[11px] font-mono bg-zinc-950 border-zinc-800 text-zinc-100"
+                  className="h-9 text-[11px] font-mono bg-surface-0 border-border text-foreground rounded-none"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10.5px] text-zinc-400">Policy Mode *</label>
+                <label className="text-[10.5px] text-foreground-secondary">Policy Mode *</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setNewType('whitelist')}
                     className={cn(
-                      "h-7 rounded border text-[10px] font-mono font-bold transition-colors",
+                      "h-9 rounded-none border text-[10px] font-mono font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                       newType === 'whitelist'
-                        ? "bg-zinc-800 text-emerald-400 border-zinc-700"
-                        : "bg-zinc-950 border-zinc-800 text-zinc-500"
+                        ? "bg-surface-2 text-emerald-400 border-border-strong"
+                        : "bg-surface-0 border-border text-foreground-muted"
                     )}
                   >
                     WHITELIST
@@ -747,10 +753,10 @@ function IpRulesTab({
                     type="button"
                     onClick={() => setNewType('blacklist')}
                     className={cn(
-                      "h-7 rounded border text-[10px] font-mono font-bold transition-colors",
+                      "h-9 rounded-none border text-[10px] font-mono font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                       newType === 'blacklist'
-                        ? "bg-zinc-800 text-rose-400 border-zinc-700"
-                        : "bg-zinc-950 border-zinc-800 text-zinc-500"
+                        ? "bg-surface-2 text-rose-400 border-border-strong"
+                        : "bg-surface-0 border-border text-foreground-muted"
                     )}
                   >
                     BLACKLIST
@@ -758,27 +764,27 @@ function IpRulesTab({
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-[10.5px] text-zinc-400">Description</label>
+                <label className="text-[10.5px] text-foreground-secondary">Description</label>
                 <Input
                   type="text"
                   placeholder="Optional rule notes..."
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
-                  className="h-8 text-[11px] font-mono bg-zinc-950 border-zinc-800 text-zinc-100"
+                  className="h-9 text-[11px] font-mono bg-surface-0 border-border text-foreground rounded-none"
                 />
               </div>
               <div className="pt-2 flex justify-end gap-1.5">
                 <button
                   type="button"
                   onClick={() => setIsAddOpen(false)}
-                  className="h-7 px-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 border border-zinc-800 text-[10.5px] rounded"
+                  className="h-9 px-3 bg-surface-2 hover:bg-surface-highlight text-foreground-secondary border border-border text-[10.5px] rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || !newIp.trim()}
-                  className="h-7 px-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 text-[10.5px] font-bold rounded transition-colors disabled:opacity-50"
+                  className="h-9 px-3 bg-surface-highlight hover:bg-surface-2 text-foreground border border-border-strong text-[10.5px] font-bold rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50"
                 >
                   {isSubmitting ? 'Saving...' : 'Save Rule'}
                 </button>
@@ -818,22 +824,22 @@ export default function AuditPage() {
   }, [cachedLogs, cachedRules]);
 
   return (
-    <PageContainer className="bg-[#08090c] min-h-screen text-zinc-300">
+    <PageContainer data-testid="audit-page" className="bg-background min-h-screen text-foreground">
       <PageHeader
         title="Audit & Security"
         subtitle="Operational event logging and IP access policy controls"
         icon={Shield}
         breadcrumbs={[{ label: 'Security' }, { label: 'Audit' }]}
         actions={
-          <div className="flex items-center gap-1 bg-[#0b0c10] p-0.5 rounded border border-zinc-800 select-none font-mono text-[11px]">
+          <div className="flex items-center gap-1 bg-surface-1 p-0.5 rounded-none border border-border select-none font-mono text-[11px]">
             <button
               type="button"
               onClick={() => setActiveTab('logs')}
               className={cn(
-                "px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5",
+                "min-h-9 px-2.5 py-1 rounded-none font-medium transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 activeTab === 'logs'
-                  ? "bg-zinc-800 text-zinc-100 border border-zinc-700"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-surface-highlight text-foreground border border-border-strong"
+                  : "text-foreground-secondary hover:text-foreground"
               )}
             >
               <Events size={13} />
@@ -843,10 +849,10 @@ export default function AuditPage() {
               type="button"
               onClick={() => setActiveTab('ip-rules')}
               className={cn(
-                "px-2.5 py-1 rounded font-medium transition-colors flex items-center gap-1.5",
+                "min-h-9 px-2.5 py-1 rounded-none font-medium transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 activeTab === 'ip-rules'
-                  ? "bg-zinc-800 text-zinc-100 border border-zinc-700"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-surface-highlight text-foreground border border-border-strong"
+                  : "text-foreground-secondary hover:text-foreground"
               )}
             >
               <Shield size={13} />
@@ -859,22 +865,22 @@ export default function AuditPage() {
       {/* 3 Compact Industrial Telemetry Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 my-3 font-mono">
         {/* Card 1: Total Events */}
-        <div className="p-3 bg-[#0b0c10] border border-zinc-800/80 rounded space-y-1 select-none">
-          <div className="flex items-center justify-between text-zinc-400 text-[10px]">
+        <div data-ui-contract="audit-metric" className="p-3 bg-surface-1 border border-border rounded-none space-y-1 select-none">
+          <div className="flex items-center justify-between text-foreground-secondary text-[10px]">
             <span className="uppercase font-semibold tracking-wider">Audit Trail Buffer</span>
             <span>LIVE</span>
           </div>
           <div className="flex items-baseline justify-between pt-0.5">
-            <span className="text-[18px] font-bold text-zinc-100 tabular-nums">
+            <span className="text-[18px] font-bold text-foreground tabular-nums">
               {stats.totalLogs.toLocaleString()}
             </span>
-            <span className="text-[10px] text-zinc-500">events logged</span>
+            <span className="text-[10px] text-foreground-muted">events logged</span>
           </div>
         </div>
 
         {/* Card 2: Compliance Posture */}
-        <div className="p-3 bg-[#0b0c10] border border-zinc-800/80 rounded space-y-1 select-none">
-          <div className="flex items-center justify-between text-zinc-400 text-[10px]">
+        <div data-ui-contract="audit-metric" className="p-3 bg-surface-1 border border-border rounded-none space-y-1 select-none">
+          <div className="flex items-center justify-between text-foreground-secondary text-[10px]">
             <span className="uppercase font-semibold tracking-wider">Success Ratio</span>
             <span className={cn(stats.failedLogs > 0 ? "text-amber-400 font-semibold" : "text-emerald-400")}>
               {stats.failedLogs > 0 ? `${stats.failedLogs} ALERTS` : 'NORMAL'}
@@ -887,27 +893,27 @@ export default function AuditPage() {
             )}>
               {stats.successRate.toFixed(1)}%
             </span>
-            <span className="text-[10px] text-zinc-500">{stats.successLogs} OK / {stats.failedLogs} FAIL</span>
+            <span className="text-[10px] text-foreground-muted">{stats.successLogs} OK / {stats.failedLogs} FAIL</span>
           </div>
         </div>
 
         {/* Card 3: Active IP Access Rules */}
-        <div className="p-3 bg-[#0b0c10] border border-zinc-800/80 rounded space-y-1 select-none">
-          <div className="flex items-center justify-between text-zinc-400 text-[10px]">
+        <div data-ui-contract="audit-metric" className="p-3 bg-surface-1 border border-border rounded-none space-y-1 select-none">
+          <div className="flex items-center justify-between text-foreground-secondary text-[10px]">
             <span className="uppercase font-semibold tracking-wider">Firewall IP Rules</span>
             <span className="text-emerald-400 font-semibold">ACTIVE</span>
           </div>
           <div className="flex items-baseline justify-between pt-0.5">
-            <span className="text-[18px] font-bold text-zinc-100 tabular-nums">
+            <span className="text-[18px] font-bold text-foreground tabular-nums">
               {stats.activeRulesCount.toLocaleString()}
             </span>
-            <span className="text-[10px] text-zinc-500">enforcing policies</span>
+            <span className="text-[10px] text-foreground-muted">enforcing policies</span>
           </div>
         </div>
       </div>
 
       {/* Tab Panels */}
-      <div className="bg-[#08090c] rounded">
+      <div className="bg-background rounded-none">
         <TabPanel value="logs" activeTab={activeTab}>
           <AuditLogsTab onDataLoaded={setCachedLogs} />
         </TabPanel>
@@ -918,4 +924,3 @@ export default function AuditPage() {
     </PageContainer>
   );
 }
-

@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import { Card } from "@/components/ui/Card";
@@ -6,7 +18,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { useAuth } from "@/context/AuthContext";
 import { featureApi } from "@/services/feature-api";
 import type { FeatureFlag } from "@/services/feature-api";
-import { AlertCircle, Check, Lock, Settings, ToggleLeft, ToggleRight, Zap } from "lucide-react";
+import { AlertCircle, Check, Lock, Settings, ToggleLeft, ToggleRight, Zap } from "@/lib/icons";
 import { useEffect, useState } from "react";
 
 // ============================================================================
@@ -117,7 +129,7 @@ function FeatureToggle({
  <button
  onClick={handleToggle}
  disabled={feature.is_core || loading || disabled}
- className={`ml-4 transition-all duration-200 ${feature.is_core
+ className={`ml-4 transition-colors duration-200 ${feature.is_core
  ? "text-[rgba(255,255,255,0.3)] cursor-not-allowed"
  : feature.is_enabled
  ? "text-green-400 hover:text-green-300"

@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React from "react";
@@ -6,7 +18,7 @@ import {
  Server, 
  RefreshCcw, 
  Activity
-} from "lucide-react";
+} from "@/lib/icons";
 import { useNasHealth } from "@/hooks/useRadiusData";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/ScrollArea";
@@ -60,7 +72,7 @@ export function NasHealthWidget() {
  {!isLoading && nasHealth?.results.map((nas) => (
  <div 
  key={nas.nasname}
- className="flex items-center justify-between p-3 rounded-lg bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700 transition-all"
+ className="flex items-center justify-between p-3 rounded-lg bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700 transition-colors"
  >
  <div className="flex flex-col gap-1">
  <div className="flex items-center gap-2">

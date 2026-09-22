@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 /**
@@ -10,7 +16,7 @@
  * - Dev debug panel with stack trace
  */
 
-import { AlertTriangle, RefreshCw, Home, Bug } from "lucide-react";
+import { AlertTriangle, RefreshCw, Home, Bug } from "@/lib/icons";
 import type { ErrorInfo, ReactNode } from "react";
 import { Component } from "react";
 

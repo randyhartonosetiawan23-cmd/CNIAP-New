@@ -1,3 +1,33 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove decorative gradients and glow-like KPI ornaments from shared metric cards.
+// REASON  : KPI variants still diverged from the flat NAS surface and introduced non-semantic visual noise.
+// IMPACT  : Shared metric presentation only; values, loading state, callbacks, and chart data remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-18
+
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Match compact KPI cards to the NAS operational typography and geometry baseline.
+// REASON  : Compact cards still used 24px values and wider spacing than the shared NAS observability cards.
+// IMPACT  : Compact MetricCard presentation only; values, loading state, callbacks, and data flow remain unchanged.
+// REF     : RADIUS-SESSIONS-NAS-TYPOGRAPHY-2026-09-19
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared KPI card surfaces and interaction states.
+// REASON  : KPI variants mixed legacy elevation, surfaces, and physical click scaling.
+// IMPACT  : Shared MetricCard presentation only; KPI values, links, and click behavior remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 // [2026-07-05] Antigravity
 // CHANGE : Remove unused ArrowUpRight, ArrowDownRight imports and trendObj to resolve lint errors.
 // REASON : Adhere to strict zero-warning linting standards.
@@ -33,12 +63,12 @@ const HealthTimeline = ({ data, color }: { data: number[]; color: string }) => {
  return (
  <div className="flex gap-[0.5px] h-full items-end pb-1 px-1 relative group/timeline">
  {/* Subtle background track */}
- <div className="absolute inset-x-1 bottom-1 h-1/2 bg-zinc-800/20 rounded-none -z-0" />
+  <div className="absolute inset-x-1 bottom-1 h-1/2 bg-surface-2 rounded-none -z-0" />
  
  {data.map((v, i) => (
  <div
  key={i}
- className="flex-1 rounded-none transition-all duration-700 ease-out z-10"
+  className="flex-1 rounded-none transition-[height,background-color,opacity] duration-700 ease-out z-10"
  style={{
  height: `${Math.max(v * 100, 4)}%`,
  backgroundColor: color,
@@ -65,13 +95,13 @@ export const MetricCard: React.FC<MetricCardProps> = ({
  onClick,
 }) => {
  const colorStyles = {
- primary: "text-zinc-100",
- success: "text-emerald-500",
- warning: "text-amber-500",
- danger: "text-rose-500",
- info: "text-blue-500",
- neutral: "text-zinc-500",
- secondary: "text-zinc-600",
+  primary: "text-foreground",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-destructive",
+  info: "text-info",
+  neutral: "text-muted-foreground",
+  secondary: "text-muted-foreground",
  };
 
  const hexColors = {
@@ -86,12 +116,12 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 
  if (loading) {
  return (
- <Card className={cn("p-6 flex flex-col gap-4 min-h-[140px] bg-zinc-950 border-zinc-800", className)}>
+ <Card data-testid="metric-card" className={cn("p-6 flex flex-col gap-4 min-h-[140px] border border-border bg-surface-1 rounded-none", className)}>
  <div className="flex justify-between">
- <div className="h-4 w-24 bg-zinc-900 animate-pulse rounded-none" />
- <div className="h-10 w-10 bg-zinc-900 animate-pulse rounded-none" />
+  <div className="h-4 w-24 bg-surface-2 animate-pulse rounded-none" />
+  <div className="h-10 w-10 bg-surface-2 animate-pulse rounded-none" />
  </div>
- <div className="h-8 w-32 bg-zinc-900 animate-pulse rounded-none" />
+  <div className="h-8 w-32 bg-surface-2 animate-pulse rounded-none" />
  </Card>
  );
  }
@@ -99,44 +129,31 @@ export const MetricCard: React.FC<MetricCardProps> = ({
  // [2026-05-09] UNI-SPLUNK WIDGET VARIANT
  if (variant === "industrial") {
  return (
- <Card 
+ <Card data-testid="metric-card"
  onClick={onClick}
  className={cn(
- "bg-surface-1 border border-border/40 p-5 group transition-all relative overflow-hidden shadow-xl",
- onClick ? "cursor-pointer hover:border-primary/40 active:scale-[0.98]" : "cursor-default",
+ "bg-surface-1 border border-border rounded-none p-5 group transition-colors relative overflow-hidden",
+ onClick ? "cursor-pointer hover:border-border-strong hover:bg-surface-highlight" : "cursor-default",
  className
  )}
  >
- <div className="absolute inset-0 bg-gradient-to-br from-white/[0.01] to-transparent pointer-events-none" />
- 
- {/* UniFi-style Status Ring Overlay */}
- <div className="absolute -right-4 -top-4 opacity-[0.05] group-hover:opacity-[0.12] transition-all duration-700 pointer-events-none">
- <div className={cn(
- "w-24 h-24 rounded-full border-[12px] transition-all duration-500",
- color === 'success' ? "border-success/40" :
- color === 'warning' ? "border-warning/40" :
- color === 'danger' ? "border-destructive/40" :
- "border-primary/40"
- )} />
- </div>
-
  <div className="flex flex-col h-full justify-between relative z-10">
  <div className="space-y-3">
  <div className="flex items-center justify-between">
  <div className="flex items-center gap-2">
  <div className={cn(
- "w-1.5 h-1.5 rounded-none shadow-[0_0_8px]",
- color === 'success' ? "bg-success shadow-success/40" :
- color === 'warning' ? "bg-warning shadow-warning/40" :
- color === 'danger' ? "bg-destructive shadow-destructive/40" :
- "bg-primary shadow-primary/40"
+  "w-1.5 h-1.5 rounded-none",
+  color === 'success' ? "bg-success" :
+  color === 'warning' ? "bg-warning" :
+  color === 'danger' ? "bg-destructive" :
+  "bg-primary"
  )} />
  <div className="text-[10px] font-bold text-muted-foreground tracking-tight group-hover:text-foreground-secondary transition-colors">
  {title}
  </div>
  </div>
  {icon && (
- <div className="text-zinc-700 group-hover:text-zinc-500 transition-colors">
+  <div className="text-muted-foreground group-hover:text-foreground-secondary transition-colors">
  {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ size?: number; strokeWidth?: number }>, { size: 14, strokeWidth: 2.5 }) : icon}
  </div>
  )}
@@ -144,11 +161,11 @@ export const MetricCard: React.FC<MetricCardProps> = ({
  
  <div className="flex flex-col gap-1">
  <div className="flex items-baseline gap-2">
- <span className="text-3xl font-black text-zinc-100 tabular-nums leading-none tracking-tight font-mono group-hover:text-white transition-colors">
+  <span className="text-3xl font-bold text-foreground tabular-nums leading-none tracking-tight font-mono group-hover:text-foreground-secondary transition-colors">
  {value}
  </span>
  {subValue && (
- <span className="text-[9px] font-black text-zinc-600 tracking-widest">
+  <span className="text-[9px] font-semibold text-muted-foreground tracking-widest">
  {subValue}
  </span>
  )}
@@ -158,7 +175,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 
  <div className="mt-6 flex flex-col gap-3">
  {sparklineData && (
- <div className="h-6 w-full opacity-20 group-hover:opacity-60 transition-all duration-500 border-b border-border/20">
+  <div className="h-6 w-full opacity-20 group-hover:opacity-60 transition-opacity duration-500 border-b border-border/20">
  <HealthTimeline data={sparklineData} color={hexColors[color]} />
  </div>
  )}
@@ -172,25 +189,24 @@ export const MetricCard: React.FC<MetricCardProps> = ({
 
  if (variant === "compact") {
  return (
- <Card className={cn(
- "relative overflow-hidden transition-all group flex flex-col justify-between h-28 p-4 border-zinc-800/50 bg-zinc-950 shadow-sm hover:shadow-md",
- onClick && "cursor-pointer hover:bg-zinc-900/50 active:scale-[0.98]",
+ <Card data-testid="metric-card" className={cn(
+  "relative overflow-hidden transition-colors group flex min-h-[118px] flex-col justify-between gap-4 p-3 border border-border bg-surface-1 rounded-none",
+ onClick && "cursor-pointer hover:bg-surface-highlight hover:border-border-strong",
  className
  )} onClick={onClick}>
- <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] to-transparent pointer-events-none" />
  <div className="flex items-center gap-3 z-10">
- {icon && <div className={cn("opacity-80 transition-transform group-hover:scale-110 duration-500", colorStyles[color])}>
+  {icon && <div className={cn("opacity-80", colorStyles[color])}>
  {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: "w-4 h-4" }) : icon}
  </div>}
- <span className="text-[10px] tracking-tight text-zinc-500 font-bold group-hover:text-zinc-400 transition-colors">{title}</span>
+   <span className="text-[10px] font-semibold tracking-[0.08em] text-muted-foreground group-hover:text-foreground-secondary transition-colors">{title}</span>
  </div>
 
  <div className="flex flex-col gap-1.5 z-10 pt-1">
  <div className="flex items-baseline gap-2">
- <div className="text-2xl font-black tracking-tight text-foreground font-mono tabular-nums">{value}</div>
+  <div className="text-[22px] font-bold tracking-tight text-foreground font-mono tabular-nums leading-none">{value}</div>
 
  </div>
- {subValue && <div className="text-[10px] text-zinc-500 font-bold tracking-tight mt-0.5">{subValue}</div>}
+  {subValue && <div className="text-[10px] text-muted-foreground font-semibold tracking-tight mt-0.5">{subValue}</div>}
  </div>
 
  {sparklineData && (
@@ -203,25 +219,24 @@ export const MetricCard: React.FC<MetricCardProps> = ({
  }
 
  return (
- <Card 
+ <Card data-testid="metric-card"
  onClick={onClick}
  className={cn(
- "p-5 flex flex-col justify-between h-full min-h-[140px] relative group overflow-hidden border-zinc-800/60 bg-zinc-950 shadow-lg", 
- onClick && "cursor-pointer hover:border-zinc-700/80 hover:bg-zinc-900/20 active:scale-[0.98] transition-all",
+ "p-5 flex flex-col justify-between h-full min-h-[140px] relative group overflow-hidden border border-border bg-surface-1 rounded-none",
+ onClick && "cursor-pointer hover:border-border-strong hover:bg-surface-highlight transition-colors",
  className
  )}
  >
- <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] via-transparent to-transparent pointer-events-none" />
  <div className="flex justify-between items-start gap-4 z-10">
  <div className="flex flex-col gap-2 min-w-0">
- <p className="text-[10px] font-bold text-zinc-500 tracking-tight whitespace-nowrap">
+  <p className="text-[10px] font-semibold text-muted-foreground tracking-tight whitespace-nowrap">
  {title}
  </p>
  <div className="flex items-baseline gap-2 flex-wrap">
- <h3 className="text-[30px] font-black text-zinc-100 font-mono tracking-tighter tabular-nums leading-none whitespace-nowrap">
+  <h3 className="text-[30px] font-bold text-foreground font-mono tracking-tighter tabular-nums leading-none whitespace-nowrap">
  {value}
  </h3>
- {subValue && <span className="text-[10px] text-zinc-600 font-bold tracking-tight whitespace-nowrap">{subValue}</span>}
+  {subValue && <span className="text-[10px] text-muted-foreground font-semibold tracking-tight whitespace-nowrap">{subValue}</span>}
  </div>
  </div>
  {icon && (
@@ -238,12 +253,10 @@ export const MetricCard: React.FC<MetricCardProps> = ({
  )}
 
  {action && (
- <div className="mt-4 pt-3 border-t border-zinc-800 z-20">
+  <div className="mt-4 pt-3 border-t border-border z-20">
  {action}
  </div>
  )}
  </Card>
  );
 };
-
-

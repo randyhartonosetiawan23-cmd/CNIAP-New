@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React from "react";
@@ -8,7 +20,7 @@ import {
  BarChart3,
  ShieldCheck,
  AlertTriangle
-} from "lucide-react";
+} from "@/lib/icons";
 import { useCoAMetrics } from "@/hooks/useRadiusData";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +66,7 @@ export function CoAMetricsWidget() {
  <div className="h-1.5 w-full bg-zinc-900 rounded-full overflow-hidden border border-white/5">
  <div 
  className={cn(
- "h-full rounded-full transition-all duration-1000",
+  "h-full rounded-full transition-[width,background-color] duration-1000",
  successRate > 95 ? "bg-emerald-500" : "bg-amber-500"
  )}
  style={{ width: `${successRate}%` }}

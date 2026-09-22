@@ -1,3 +1,18 @@
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Add regression coverage for hotspot device API and audit contracts.
+# REASON      : Session device controls currently call missing routes and the delete
+#               mutation is not explicitly authorized or actor-audited.
+# RISK        : Device registry changes affect FreeRADIUS MAC authorization state.
+# MITIGATION  : Keep changes scoped to the device router/service and run focused
+#               authorization, contract, and existing hotspot tests before review.
+# TESTING     : Focused pytest is required; this test must fail before implementation.
+# APPROVAL    : Pending repository review.
+# REF         : RADIUS-SESSION-DEVICE-CONTRACT-2026-09-19
+# ============================================================
+
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
@@ -19,6 +34,8 @@ def mock_hotspot_service():
         mock_srv.register_device = AsyncMock()
         mock_srv.remove_device = AsyncMock()
         mock_srv.get_device_by_mac = AsyncMock()
+        mock_srv.list_devices = AsyncMock()
+        mock_srv.update_device = AsyncMock()
         mock_srv.delete_user_data = AsyncMock()
         yield mock_srv
 
@@ -168,6 +185,70 @@ async def test_remove_device(auth_async_client: AsyncClient, mock_hotspot_servic
     mock_hotspot_service.remove_device.return_value = True
     resp = await auth_async_client.delete("/api/v1/hotspot/devices/1")
     assert resp.status_code == 200
+
+
+async def test_list_devices_returns_paginated_contract(
+    auth_async_client: AsyncClient,
+    mock_hotspot_service,
+):
+    mock_hotspot_service.list_devices.return_value = {
+        "items": [
+            {
+                "id": 1,
+                "mac_address": "AA:BB:CC:DD:EE:FF",
+                "status": "active",
+            },
+        ],
+        "total": 1,
+    }
+
+    resp = await auth_async_client.get(
+        "/api/v1/hotspot/devices?q=phone&limit=25&offset=50",
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["data"] == mock_hotspot_service.list_devices.return_value
+    mock_hotspot_service.list_devices.assert_awaited_once_with(
+        session=mock_hotspot_service.list_devices.call_args.kwargs["session"],
+        query="phone",
+        identity_id=None,
+        limit=25,
+        offset=50,
+    )
+
+
+async def test_update_device_returns_updated_device_and_audits_actor(
+    auth_async_client: AsyncClient,
+    mock_hotspot_service,
+):
+    mock_hotspot_service.update_device.return_value = {
+        "id": 1,
+        "oauth_identity_id": 9,
+        "mac_address": "AA:BB:CC:DD:EE:FF",
+        "device_name": "Phone",
+        "device_type": "phone",
+        "status": "blocked",
+        "is_auto_login_enabled": False,
+        "last_seen_at": None,
+        "last_seen_ap": None,
+        "last_ip_address": None,
+        "created_at": "2026-09-19T00:00:00Z",
+    }
+
+    with patch("app.domains.hotspot.router.audit_service") as mock_audit:
+        mock_audit.log_action = AsyncMock()
+        resp = await auth_async_client.patch(
+            "/api/v1/hotspot/devices/1",
+            json={"status": "blocked", "is_auto_login_enabled": False},
+        )
+
+    assert resp.status_code == 200
+    assert resp.json()["data"]["status"] == "blocked"
+    mock_audit.log_action.assert_awaited_once()
+    audit_kwargs = mock_audit.log_action.call_args.kwargs
+    assert audit_kwargs["action"] == "hotspot.device.update"
+    assert audit_kwargs["entity_type"] == "AccessDevice"
+    assert audit_kwargs["entity_id"] == "1"
 
 
 async def test_get_device_by_mac(auth_async_client: AsyncClient, mock_hotspot_service):

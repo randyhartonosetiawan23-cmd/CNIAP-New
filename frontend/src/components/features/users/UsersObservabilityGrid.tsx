@@ -8,7 +8,7 @@
 
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { UserMultiple, UserAvatar, Security, UserAccess } from '@carbon/icons-react';
+import { UserMultiple, UserAvatar, Security, UserAccess } from '@/lib/icons/carbon';
 
 interface UsersObservabilityGridProps {
  total: number;

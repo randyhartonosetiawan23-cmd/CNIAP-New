@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Dashboard Showcase - CNIAP v2
  * 
@@ -24,7 +30,7 @@ import {
  Sparkles,
  LayoutDashboard,
  ArrowRight,
-} from 'lucide-react';
+} from '@/lib/icons';
 import { useToast } from '@/context/ToastContext';
 
 // Enhanced components

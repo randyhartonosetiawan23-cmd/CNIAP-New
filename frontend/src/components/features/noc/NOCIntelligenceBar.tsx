@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * NOC Intelligence Bar - CNIAP v2
  * 
@@ -15,7 +27,7 @@ import {
  ChevronRight,
  ExternalLink,
  Info
-} from 'lucide-react';
+} from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { useRealtimeAlerts } from '@/context/RealtimeContext';
@@ -101,7 +113,7 @@ export function NOCIntelligenceBar() {
  return (
  <div className="px-4 md:px-0 mb-6">
  <div className={cn(
- "relative overflow-hidden rounded-2xl border transition-all duration-500 group",
+ "relative overflow-hidden rounded-2xl border transition-colors duration-500 group",
  getSeverityStyles(current.severity)
  )}>
  {/* Cinematic Background Scan line */}
@@ -144,7 +156,7 @@ export function NOCIntelligenceBar() {
  variant="ghost"
  size="sm"
  asChild
- className="h-8 px-3 text-[10px] font-black text-inherit border border-current/10 hover:bg-current/5 transition-all"
+ className="h-8 px-3 text-[10px] font-black text-inherit border border-current/10 hover:bg-current/5 transition-colors"
  >
  <a href={current.actionHref}>
  Analyze <ChevronRight className="w-3 h-3 ml-1" />

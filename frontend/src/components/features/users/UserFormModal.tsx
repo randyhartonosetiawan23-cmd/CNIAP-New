@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-07-05] OpenCode
 // CHANGE : Created UserFormModal with tabbed layout matching NAS Registration Modal pattern.
 // REASON : Align user create/edit form with enterprise NOC layout reference.
@@ -14,7 +20,7 @@ import { Input } from '@/components/ui/Input';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Label } from '@/components/ui/Label';
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
-import { Close, UserAvatar, Security, Settings, View, ViewOff, Warning } from '@carbon/icons-react';
+import { Close, UserAvatar, Security, Settings, View, ViewOff, Warning } from '@/lib/icons/carbon';
 import type { User, UserCreate, UserUpdate } from '@/types';
 
 interface UserFormModalProps {
@@ -337,7 +343,7 @@ export function UserFormModal({ isOpen, onClose, onSubmit, editingUser }: UserFo
  <Button
  onClick={handleAction}
  isLoading={isSubmitting}
- className="h-8 rounded bg-zinc-200 px-5 text-[11px] font-bold text-zinc-950 shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-colors hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+ className="h-8 rounded bg-zinc-200 px-5 text-[11px] font-bold text-zinc-950 shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-colors hover:bg-white  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
  >
  {isEditing ? 'Save Changes' : 'Create User'}
  </Button>

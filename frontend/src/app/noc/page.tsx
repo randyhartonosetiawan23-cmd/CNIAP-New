@@ -1,10 +1,16 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import { AlertTicker } from '@/components/features/noc/AlertTicker';
 import { DashboardGrid } from "@/components/features/engine/DashboardGrid";
 import { WidgetRegistryProvider, useWidgetRegistry } from "@/context/WidgetRegistryContext";
 import { useEffect } from "react";
-import { Clock } from 'lucide-react';
+import { Clock } from '@/lib/icons';
 
 /**
  * [NOC] Dashboard Controller

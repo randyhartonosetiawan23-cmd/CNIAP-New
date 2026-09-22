@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 /**
@@ -24,7 +36,7 @@ import {
  Key,
  Shield,
  Zap
-} from "lucide-react";
+} from "@/lib/icons";
 import React, { useState } from "react";
 
 // =============================================================================
@@ -391,7 +403,7 @@ export const UnifiedTimeline: React.FC<UnifiedTimelineProps> = ({
  }
  }}
  className={cn(
- "flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium transition-all",
+ "flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium transition-colors",
  selectedCategories.includes(key)
  ? cn(config.bgColor, config.color)
  : "bg-[rgba(255,255,255,0.05)] text-gray-500 hover:bg-[rgba(255,255,255,0.1)]"

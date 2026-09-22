@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Standardized Zabbix Monitoring Widgets - CNIAP v2
  * 
@@ -16,7 +28,7 @@ import {
  Server,
  Search,
  ShieldAlert
-} from "lucide-react";
+} from "@/lib/icons";
 import type { BaseWidgetProps } from '@/types/widget-base';
 
 // --- Gauge Widget ---
@@ -73,7 +85,7 @@ export function GaugeWidget(props: GaugeWidgetProps) {
  strokeLinecap="round"
  strokeDasharray={strokeDasharray}
  strokeDashoffset={strokeDashoffset}
- className="transition-all duration-1000 ease-out"
+ className="transition-colors duration-1000 ease-out"
  />
  </svg>
  <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
@@ -210,7 +222,7 @@ export function HostNavigator(props: BaseWidgetProps) {
  value={search}
  onChange={(e) => setSearch(e.target.value)}
  placeholder="Search Infrastructure Hostname..."
- className="w-full pl-8 pr-3 py-1.5 bg-slate-900 border border-[rgba(255,255,255,0.05)] rounded-lg text-xs focus:outline-none focus:border-[rgba(6,182,212,0.5)] transition-all placeholder:text-slate-600"
+ className="w-full pl-8 pr-3 py-1.5 bg-slate-900 border border-[rgba(255,255,255,0.05)] rounded-lg text-xs focus:outline-none focus:border-[rgba(6,182,212,0.5)] transition-colors placeholder:text-slate-600"
  />
  </div>
  </div>
@@ -219,7 +231,7 @@ export function HostNavigator(props: BaseWidgetProps) {
  {filteredData.map((host) => (
  <button
  key={host.hostid}
- className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(6,182,212,0.3)] hover:bg-[rgba(6,182,212,0.05)] transition-all group text-left"
+ className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-[rgba(255,255,255,0.05)] hover:border-[rgba(6,182,212,0.3)] hover:bg-[rgba(6,182,212,0.05)] transition-colors group text-left"
  >
  <div className={host.available === '1' ? 'text-emerald-500' : 'text-rose-500'}>
  <Server className="w-5 h-5 opacity-40 group-hover:opacity-100 transition-opacity" />

@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 /**
@@ -28,7 +40,7 @@ import {
  ShieldCheck,
  ShieldOff,
  Zap
-} from "lucide-react";
+} from "@/lib/icons";
 import React from "react";
 
 // =============================================================================
@@ -228,7 +240,7 @@ export const PolicyChip: React.FC<PolicyChipProps> = ({
  return (
  <div
  className={cn(
- "inline-flex items-center gap-2 px-2 py-1 rounded-lg border cursor-pointer transition-all",
+ "inline-flex items-center gap-2 px-2 py-1 rounded-lg border cursor-pointer transition-colors",
  "hover:bg-[rgba(255,255,255,0.03)] border-[rgba(255,255,255,0.1)]",
  className
  )}
@@ -245,7 +257,7 @@ export const PolicyChip: React.FC<PolicyChipProps> = ({
  return (
  <div
  className={cn(
- "group p-4 rounded-xl border transition-all cursor-pointer",
+ "group p-4 rounded-xl border transition-colors cursor-pointer",
  "hover:bg-[rgba(255,255,255,0.02)] border-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]",
  className
  )}
@@ -305,7 +317,7 @@ export const PolicyChip: React.FC<PolicyChipProps> = ({
  return (
  <div
  className={cn(
- "group flex items-center justify-between p-3 rounded-lg border transition-all cursor-pointer",
+ "group flex items-center justify-between p-3 rounded-lg border transition-colors cursor-pointer",
  "hover:bg-[rgba(255,255,255,0.02)] border-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)]",
  className
  )}

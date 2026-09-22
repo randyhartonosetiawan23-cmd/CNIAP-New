@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 import { cn } from "@/lib/utils";
 import React from "react";
 
@@ -68,7 +74,7 @@ export function ProgressRing({
  strokeLinecap="round"
  strokeDasharray={circumference}
  strokeDashoffset={strokeDashoffset}
- className={cn("transition-all duration-500 ease-out drop-shadow-sm", strokeColorClass)}
+  className={cn("transition-[stroke-dashoffset] duration-500 ease-out drop-shadow-sm", strokeColorClass)}
  />
  </svg>
 

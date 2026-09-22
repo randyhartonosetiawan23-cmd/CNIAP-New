@@ -1,8 +1,14 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 import React from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "reactflow";
-import { Filter, GitBranch, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
+import { Filter, GitBranch, CheckCircle, XCircle, AlertTriangle } from "@/lib/icons";
 
 interface FlowToolbarProps {
  onAddCondition: () => void;

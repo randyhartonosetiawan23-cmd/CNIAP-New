@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Standardized border radius from rounded-sm to rounded (4px level 2 rounding) for Filter Chips and Apply buttons.
 // REASON : Satisfy visual parity request with NAS operational dashboard.
@@ -9,7 +15,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Close as IconX } from '@carbon/icons-react';
+import { Close as IconX } from '@/lib/icons/carbon';
 
 interface PolicyFilters {
  scopes: string[];
@@ -100,7 +106,7 @@ export function PolicyFilterPanel({
  </button>
  <button 
  onClick={onClose}
- className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[10px] font-black tracking-widest transition-all rounded border border-zinc-700"
+ className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[10px] font-black tracking-widest transition-colors rounded border border-zinc-700"
  >
  Apply Parameters
  </button>
@@ -117,7 +123,7 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
  <button
  onClick={onClick}
  className={cn(
- "px-3 py-1.5 rounded text-[10px] font-bold tracking-wider transition-all border",
+ "px-3 py-1.5 rounded text-[10px] font-bold tracking-wider transition-colors border",
  active 
  ? "bg-zinc-100 border-zinc-100 text-zinc-950 shadow-[0_0_10px_rgba(255,255,255,0.1)]" 
  : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"

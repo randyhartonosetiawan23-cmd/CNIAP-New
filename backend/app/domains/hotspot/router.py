@@ -1,3 +1,20 @@
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Add explicit RBAC, paginated device APIs, and mutation auditing.
+# REASON      : The Session device registry called missing routes and the existing
+#               delete route could mutate RADIUS authorization state after only the
+#               global authentication/scope guard.
+# RISK        : Device status and FreeRADIUS MAC entries are security-sensitive;
+#               an incorrect change can block access or permit unauthorized access.
+# MITIGATION  : Use Permission.DEVICE_READ/WRITE, preserve the existing soft-delete
+#               behavior, commit RADIUS cleanup atomically, and verify focused tests.
+# TESTING     : Hotspot router and permission contract tests are required before merge.
+# APPROVAL    : Pending repository review.
+# REF         : RADIUS-SESSION-DEVICE-CONTRACT-2026-09-19
+# ============================================================
+
 """Hotspot Domain Router - CNIAP Enterprise v0.9
 [DOMAIN] Hotspot Platform
 [LAYER] API Router
@@ -23,6 +40,7 @@ from fastapi import (
 from pydantic import BaseModel, EmailStr
 from sqlmodel import distinct, func, select
 
+from app.api import deps
 from app.api.deps import CurrentUserDep, RequestContextDep, SessionDep
 from app.core.middleware.feature_guard import FeatureGuard
 from app.core.responses import StandardJSONResponse
@@ -37,6 +55,8 @@ from app.domains.hotspot.models.hotspot_models import (
     WifiEvent,
 )
 from app.domains.hotspot.schemas.hotspot import (
+    AccessDeviceRead,
+    AccessDeviceUpdate,
     VoucherGenerateRequest,
     VoucherTemplateCreate,
     VoucherUpdate,
@@ -46,6 +66,7 @@ from app.domains.hotspot.services.event_service import event_service
 from app.domains.hotspot.services.hotspot_service import hotspot_service
 from app.domains.hotspot.services.routeros_service import routeros_service
 from app.domains.hotspot.services.voucher_service import voucher_service
+from app.domains.identity.models.auth_types_model import Permission
 from app.domains.identity.models.user_model import AdminRole
 from app.domains.observability.services.audit_service import audit_service
 from app.domains.radius.models import RadAcct
@@ -212,7 +233,11 @@ async def deactivate_identity(
 # =============================================================================
 
 
-@router.get("/identities/{identity_id}/devices", summary="Get User Devices")
+@router.get(
+    "/identities/{identity_id}/devices",
+    summary="Get User Devices",
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_READ))],
+)
 async def get_user_devices(
     session: SessionDep,
     identity_id: int,
@@ -226,10 +251,14 @@ async def get_user_devices(
         include_inactive=include_inactive,
     )
 
-    return {"status": "success", "data": devices}
+    return StandardJSONResponse(content=devices)
 
 
-@router.post("/identities/{identity_id}/devices", summary="Register Device")
+@router.post(
+    "/identities/{identity_id}/devices",
+    summary="Register Device",
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_WRITE))],
+)
 async def register_device(
     session: SessionDep,
     identity_id: int,
@@ -253,11 +282,81 @@ async def register_device(
         return StandardJSONResponse(content=device, status_code=status.HTTP_201_CREATED)
 
 
-@router.delete("/devices/{device_id}", summary="Remove Device")
+@router.get(
+    "/devices",
+    summary="List Hotspot Devices",
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_READ))],
+)
+async def list_devices(
+    session: SessionDep,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    identity_id: Annotated[int | None, Query(gt=0)] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> StandardJSONResponse:
+    """List registered devices using the frontend's stable collection contract."""
+    result = await hotspot_service.list_devices(
+        session=session,
+        query=q,
+        identity_id=identity_id,
+        limit=limit,
+        offset=offset,
+    )
+    return StandardJSONResponse(content=result)
+
+
+@router.patch(
+    "/devices/{device_id}",
+    summary="Update Hotspot Device",
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_WRITE))],
+)
+async def update_device(
+    session: SessionDep,
+    current_user: CurrentUserDep,
+    device_id: int,
+    data: AccessDeviceUpdate,
+) -> StandardJSONResponse:
+    """Update device metadata or its MAC authorization status."""
+    try:
+        device = await hotspot_service.update_device(
+            session,
+            device_id,
+            **data.model_dump(exclude_unset=True),
+        )
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+
+    if not device:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Device not found",
+        )
+
+    await audit_service.log_action(
+        session,
+        action="hotspot.device.update",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="AccessDevice",
+        entity_id=str(device_id),
+        details=data.model_dump(mode="json", exclude_unset=True),
+    )
+
+    return StandardJSONResponse(
+        content=AccessDeviceRead.model_validate(device).model_dump(mode="json"),
+    )
+
+
+@router.delete(
+    "/devices/{device_id}",
+    summary="Remove Device",
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_WRITE))],
+)
 async def remove_device(
     session: SessionDep,
+    current_user: CurrentUserDep,
     device_id: int,
-) -> dict[str, Any]:
+) -> StandardJSONResponse:
     """Remove a registered device."""
     success = await hotspot_service.remove_device(session, device_id)
 
@@ -267,10 +366,24 @@ async def remove_device(
             detail="Device not found",
         )
 
-    return {"status": "success", "message": "Device removed"}
+    await audit_service.log_action(
+        session,
+        action="hotspot.device.remove",
+        user_id=current_user.id,
+        username=current_user.username,
+        entity_type="AccessDevice",
+        entity_id=str(device_id),
+        details={"mutation": "soft_block_and_radius_cleanup"},
+    )
+
+    return StandardJSONResponse(message="Device removed")
 
 
-@router.get("/devices/by-mac", summary="Get Device by MAC")
+@router.get(
+    "/devices/by-mac",
+    summary="Get Device by MAC",
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_READ))],
+)
 async def get_device_by_mac(
     session: SessionDep,
     mac_address: str,
@@ -284,7 +397,7 @@ async def get_device_by_mac(
             detail="Device not found",
         )
 
-    return {"status": "success", "data": device}
+    return StandardJSONResponse(content=device)
 
 
 # =============================================================================
@@ -907,7 +1020,11 @@ class MacBindingCreate(BaseModel):
 from app.domains.radius.models.radius_models import RadiusUserMetadata  # noqa: E402
 
 
-@router.get("/mac-bindings", summary="List MAC Bindings")
+@router.get(
+    "/mac-bindings",
+    summary="List MAC Bindings",
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_READ))],
+)
 async def list_mac_bindings(
     session: SessionDep,
     current_user: CurrentUserDep,
@@ -962,7 +1079,12 @@ async def list_mac_bindings(
     return StandardJSONResponse(content=data)
 
 
-@router.post("/mac-bindings", summary="Create MAC Binding", status_code=201)
+@router.post(
+    "/mac-bindings",
+    summary="Create MAC Binding",
+    status_code=201,
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_WRITE))],
+)
 async def create_mac_binding(
     session: SessionDep,
     current_user: CurrentUserDep,
@@ -999,7 +1121,11 @@ async def create_mac_binding(
     )
 
 
-@router.delete("/mac-bindings/{binding_id}", summary="Delete MAC Binding")
+@router.delete(
+    "/mac-bindings/{binding_id}",
+    summary="Delete MAC Binding",
+    dependencies=[Depends(deps.PermissionChecker(Permission.DEVICE_WRITE))],
+)
 async def delete_mac_binding(
     session: SessionDep,
     current_user: CurrentUserDep,

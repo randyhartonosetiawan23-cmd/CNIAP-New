@@ -1,7 +1,19 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 import React from "react";
 import type { NodeTypes } from "reactflow";
 import { Handle, Position } from "reactflow";
-import { AlertTriangle, CheckCircle, Filter, GitBranch, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle, Filter, GitBranch, XCircle } from "@/lib/icons";
 
 // =============================================================================
 // CUSTOM NODE TYPES
@@ -17,7 +29,7 @@ export interface ConditionNodeData {
 export const ConditionNode = ({ data, selected }: { data: ConditionNodeData; selected: boolean }) => {
  return (
  <div
- className={`px-4 py-3 rounded-lg border-2 transition-all min-w-45 ${selected
+ className={`px-4 py-3 rounded-lg border-2 transition-colors min-w-45 ${selected
  ? "border-indigo-500 bg-[rgba(79,70,229,0.8)] shadow-lg shadow-[rgba(79,70,229,0.2)]"
  : "border-[rgba(79,70,229,0.5)] bg-[rgba(79,70,229,0.6)]"
  }`}
@@ -46,7 +58,7 @@ export const LogicNode = ({ data, selected }: { data: LogicNodeData; selected: b
  const isAnd = data.operator === "AND";
  return (
  <div
- className={`px-4 py-3 rounded-lg border-2 transition-all ${selected
+ className={`px-4 py-3 rounded-lg border-2 transition-colors ${selected
  ? "border-purple-500 bg-purple-950/80 shadow-lg shadow-purple-500/20"
  : "border-purple-400/50 bg-purple-950/60"
  }`}
@@ -84,7 +96,7 @@ export const ActionNode = ({ data, selected }: { data: ActionNodeData; selected:
 
  return (
  <div
- className={`px-4 py-3 rounded-lg border-2 transition-all min-w-35 ${selected
+ className={`px-4 py-3 rounded-lg border-2 transition-colors min-w-35 ${selected
  ? isDeny
  ? "border-red-500 bg-red-950/80 shadow-lg shadow-red-500/20"
  : "border-green-500 bg-green-950/80 shadow-lg shadow-green-500/20"

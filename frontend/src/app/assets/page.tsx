@@ -1,8 +1,20 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [DATE: 2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE : Added createLabel="Add Site" to Sites DataTable.
 // REASON : Resolves UI discrepancy where the create button label incorrectly displayed "Add Node" instead of "Add Site".
 // IMPACT : Assets management Sites tab displays correct visual label.
 // REF : none
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the site form submit action to the shared neutral control treatment.
+// REASON  : The form used a blue-to-purple gradient and large rounded surface that diverged from the enterprise action hierarchy.
+// IMPACT  : Site form action presentation only; submit payload and mutation behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 'use client';
 
@@ -20,7 +32,7 @@ import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import type { Rack, Room, Site, SiteCreate } from '@/types';
 import { apiFetch } from '@/lib/api-client';
-import { DoorOpen, MapPin, Server } from 'lucide-react';
+import { DoorOpen, MapPin, Server } from '@/lib/icons';
 import React, { useCallback, useEffect, useState } from 'react';
 
 // =============================================================================
@@ -252,7 +264,10 @@ function SitesTab() {
  <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-gray-400 hover:text-white">
  Cancel
  </button>
- <button type="submit" className="px-6 py-2 bg-linear-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium">
+ <button
+ type="submit"
+ className="inline-flex h-9 items-center justify-center gap-2 border border-border-strong bg-action-primary px-6 py-2 text-sm font-semibold text-action-primary-foreground transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+ >
  {editingSite ? 'Update Site' : 'Create Site'}
  </button>
  </div>

@@ -14,7 +14,7 @@ import {
  Gateway,
  Network_2,
  Chip
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 import { cn } from "@/lib/utils";
 
 interface VendorIconProps {

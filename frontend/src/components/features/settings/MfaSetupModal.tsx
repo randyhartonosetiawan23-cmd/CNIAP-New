@@ -1,8 +1,20 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 import { useAuth } from "@/context/AuthContext";
 import { apiPost } from "@/lib/api-client";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
-import { X, ShieldCheck, RefreshCw } from "lucide-react";
+import { X, ShieldCheck, RefreshCw } from "@/lib/icons";
 
 interface MfaSetupModalProps {
  isOpen: boolean;
@@ -183,7 +195,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
  <input
  type="password"
  placeholder="Current Password"
- className="w-full bg-[#050912] border border-slate-800 rounded-lg px-4 py-3 text-white outline-none focus:border-[rgba(14,165,233,0.5)] focus:ring-1 focus:ring-[rgba(14,165,233,0.5)] transition-all"
+ className="w-full bg-[#050912] border border-slate-800 rounded-lg px-4 py-3 text-white outline-none focus:border-[rgba(14,165,233,0.5)] focus:ring-1 focus:ring-[rgba(14,165,233,0.5)] transition-colors"
  value={password}
  onChange={(e) => setPassword(e.target.value)}
  autoFocus
@@ -225,7 +237,7 @@ export default function MfaSetupModal({ isOpen, onClose, onSuccess, mode = "setu
  type="text"
  maxLength={6}
  placeholder="000000"
- className="text-center text-3xl tracking-[0.5em] font-mono w-full bg-[#050912] border border-slate-800 rounded-lg py-3 text-white focus:border-[rgba(14,165,233,0.5)] focus:ring-1 focus:ring-[rgba(14,165,233,0.5)] outline-none transition-all placeholder:text-slate-800"
+ className="text-center text-3xl tracking-[0.5em] font-mono w-full bg-[#050912] border border-slate-800 rounded-lg py-3 text-white focus:border-[rgba(14,165,233,0.5)] focus:ring-1 focus:ring-[rgba(14,165,233,0.5)] outline-none transition-colors placeholder:text-slate-800"
  value={otpCode}
  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
  onKeyDown={(e) => e.key === "Enter" && handleVerify()}

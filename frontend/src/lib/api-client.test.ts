@@ -129,6 +129,34 @@ describe("apiFetch", () => {
         expect(result).toEqual({ id: 1, name: "Test" });
     });
 
+    // [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Cover pagination metadata inside the standard API data envelope.
+    // REASON  : Session history and authentication totals became undefined after the
+    //           client returned data before flattening the nested pagination metadata.
+    // IMPACT  : Shared API response normalization and paginated frontend consumers.
+    // REF     : RADIUS-SESSION-PAGINATION-2026-09-19
+    it("preserves pagination totals after unwrapping the standard response envelope", async () => {
+        global.fetch = vi.fn().mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: async () => ({
+                status: "success",
+                data: {
+                    items: [],
+                    meta: { total: 37, limit: 50, offset: 0 },
+                },
+            }),
+        } as Response);
+
+        const result = await apiFetch<{ items: unknown[]; total: number }>("/radius/accounting");
+
+        expect(result).toEqual({
+            items: [],
+            meta: { total: 37, limit: 50, offset: 0 },
+            total: 37,
+        });
+    });
+
     it("returns raw response when no data envelope is present", async () => {
         global.fetch = vi.fn().mockResolvedValue({
             ok: true,

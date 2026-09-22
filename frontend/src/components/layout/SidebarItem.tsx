@@ -1,3 +1,9 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Compact sidebar icon, label, nested-menu, and flyout spacing around the NAS shell baseline.
+// REASON  : Navigation rows reserved excessive icon slots and submenu padding, increasing scan distance without adding hierarchy.
+// IMPACT  : Sidebar presentation and keyboard focus only; route matching, RBAC, and navigation behavior remain unchanged.
+// REF     : UI-SIDEBAR-DENSITY-2026-09-18
+
 // [2026-05-15] Antigravity / engineer@sistem.id
 // CHANGE : Full enterprise hardening - collapsed centering, tooltip fix, glow fix, use client restore
 // REASON : Multiple visual and functional bugs found during audit: icon alignment, tooltip positioning,
@@ -13,7 +19,7 @@
 
 "use client";
 
-import { ChevronDown } from "@carbon/icons-react";
+import { ChevronDown } from "@/lib/icons/carbon";
 import { Link } from "react-router";
 import { createPortal } from "react-dom";
 import { memo, useEffect, useMemo, useState } from "react";
@@ -86,7 +92,7 @@ function SidebarItemTrigger({
  />
  )}
 
- <span className="flex h-8 w-8 flex-none items-center justify-center">
+  <span className="flex h-7 w-7 flex-none items-center justify-center">
  <NavIcon
  icon={item.icon}
  size={isNested ? 15 : 16}
@@ -100,7 +106,7 @@ function SidebarItemTrigger({
  <span className={cn(
  collapsed
  ? "hidden"
- : "flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap"
+  : "flex min-w-0 flex-1 items-center gap-1.5 whitespace-nowrap"
  )}>
  <span className={cn(
  "truncate tracking-tight transition-colors duration-150",
@@ -124,16 +130,16 @@ function SidebarItemTrigger({
  );
 
  const rowClassName = cn(
- "group relative flex h-8 w-full flex-nowrap items-center overflow-hidden rounded-none pr-2",
- "transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-0",
- depth > 0 ? "pl-[27.5px] gap-2" : "pl-[18px] gap-2",
+  "group relative flex h-8 w-full flex-nowrap items-center overflow-hidden rounded-none pr-1.5",
+  "transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
+  depth > 0 ? "pl-8 gap-1.5" : "pl-3 gap-1.5",
  isExactActive && !hasChildren
  ? "text-primary bg-foreground/[0.06]"
  : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
  isActive && hasChildren && "text-foreground font-semibold bg-foreground/[0.025]",
  );
 
- const style = !collapsed && depth > 0 ? { paddingLeft: `${27.5 + depth * 8}px` } : undefined;
+  const style = !collapsed && depth > 0 ? { paddingLeft: `${24 + depth * 8}px` } : undefined;
 
  if (hasChildren) {
  return (
@@ -214,7 +220,7 @@ export const SidebarItem = memo(function SidebarItem({
  setHoverTooltip({
  text: item.name,
  top: rect.top + (rect.height / 2),
- left: rect.right + 10,
+  left: rect.right + 6,
  });
  };
 
@@ -251,12 +257,12 @@ export const SidebarItem = memo(function SidebarItem({
  <DropdownMenuPortal>
  <DropdownMenuContent
  side="right"
- sideOffset={10}
+  sideOffset={6}
  align="center"
  collisionPadding={12}
- className="w-56 bg-popover border border-border/40 p-1 shadow-panel-soft z-[9999] rounded-sm"
+  className="w-56 bg-popover border border-border p-1 shadow-panel-soft z-[9999] rounded-none"
  >
- <DropdownMenuLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground/75 tracking-[0.03em] border-b border-border/30 mb-1">
+  <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground/75 tracking-[0.03em] border-b border-border/30 mb-0.5">
  {item.name}
  </DropdownMenuLabel>
  {item.children?.map((child) => {
@@ -271,7 +277,7 @@ export const SidebarItem = memo(function SidebarItem({
  to={child.path}
  aria-current={childActive ? "page" : undefined}
  className={cn(
- "flex items-center gap-2 px-2.5 py-1.75 rounded-sm transition-colors w-full text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+  "flex items-center gap-1.5 px-2.5 py-1.5 rounded-none transition-colors w-full text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
  childActive
  ? "bg-primary/10 text-primary font-semibold"
  : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]",
@@ -296,7 +302,7 @@ export const SidebarItem = memo(function SidebarItem({
 
  {activeHoverTooltip && typeof document !== 'undefined' && createPortal(
  <div
- className="pointer-events-none fixed z-[10000] rounded-[3px] border border-[#3a3a3a] bg-[#1f1f1f] px-2 py-1 text-[11px] font-normal text-zinc-100 shadow-[0_4px_16px_rgba(0,0,0,0.45)] backdrop-blur-sm"
+  className="pointer-events-none fixed z-[10000] rounded-none border border-border bg-surface-1 px-2 py-1 text-[11px] font-normal text-foreground shadow-panel-soft"
  style={{ top: activeHoverTooltip.top, left: activeHoverTooltip.left, transform: 'translateY(-50%)' }}
  >
  {activeHoverTooltip.text}
@@ -314,7 +320,7 @@ export const SidebarItem = memo(function SidebarItem({
  transition={{ duration: 0.16, ease: "easeInOut" }}
  className="overflow-hidden"
  >
- <div className="pt-1 pb-1 space-y-px border-l border-border/25 ml-[2.375rem]">
+  <div className="pt-0.5 pb-0.5 space-y-px border-l border-border/25 ml-7">
  {item.children?.map((child) => (
  <SidebarItem
  key={child.path}

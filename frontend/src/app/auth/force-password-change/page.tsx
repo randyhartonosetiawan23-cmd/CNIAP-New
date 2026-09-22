@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Resolve password-rotation branding assets through Vite's deployment base path.
+// REASON  : The production static bundle is served below `/cniap/`, not the origin root.
+// IMPACT  : Password-rotation branding asset URLs only; password and session behavior remain unchanged.
+// REF     : FRONTEND-STATIC-ASSET-BASE-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [DATE: 2026-08-17] engineer@sistem.id
 // CHANGE  : Standardized Force Password Change to Professional Cyan/Sky Blue Enterprise NOC Palette.
 // REASON  : Full visual and UX consistency with the redesigned Login Gateway (no AI slop, uniform enterprise styling).
@@ -20,7 +38,7 @@ import {
   ArrowRight,
   Lock,
   KeyRound
-} from "lucide-react";
+} from "@/lib/icons";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -55,6 +73,7 @@ function calculatePasswordStrength(password: string): PasswordStrength {
 }
 
 function ForcePasswordChangeContent() {
+  const logoSrc = `${import.meta.env.BASE_URL}logo-cniap-icon.svg`;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; suggestion?: string } | null>(null);
@@ -160,7 +179,7 @@ function ForcePasswordChangeContent() {
         {/* Top Header */}
         <div className="relative z-10 flex items-center gap-3">
           <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-lg flex items-center justify-center shadow-inner">
-            <img src="/logo-cniap-icon.svg" alt="CNIAP" className="w-5 h-5 brightness-125" />
+            <img src={logoSrc} alt="CNIAP" className="w-5 h-5 brightness-125" />
           </div>
           <div>
             <span className="text-sm font-mono font-bold tracking-wider text-zinc-100 uppercase block">
@@ -227,7 +246,7 @@ function ForcePasswordChangeContent() {
           {/* Mobile Header */}
           <div className="flex items-center gap-3 lg:hidden mb-6 pb-4 border-b border-zinc-800/80">
             <div className="w-9 h-9 bg-zinc-900 border border-zinc-800 rounded-lg flex items-center justify-center">
-              <img src="/logo-cniap-icon.svg" alt="CNIAP" className="w-5 h-5 brightness-125" />
+              <img src={logoSrc} alt="CNIAP" className="w-5 h-5 brightness-125" />
             </div>
             <div>
               <h2 className="text-sm font-bold text-zinc-100">CNIAP Security Gateway</h2>
@@ -292,7 +311,7 @@ function ForcePasswordChangeContent() {
                   value={formData.current_password}
                   onChange={handleChange}
                   required
-                  className="h-11 w-full bg-[#040507] border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-xs font-mono focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-all"
+                  className="h-11 w-full bg-[#040507] border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-xs font-mono focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-colors"
                   placeholder="••••••••••••"
                   disabled={isSubmitting}
                   autoComplete="current-password"
@@ -327,7 +346,7 @@ function ForcePasswordChangeContent() {
                   value={formData.new_password}
                   onChange={handleChange}
                   required
-                  className="h-11 w-full bg-[#040507] border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-xs font-mono focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-all"
+                  className="h-11 w-full bg-[#040507] border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-xs font-mono focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-colors"
                   placeholder="Establish new password"
                   disabled={isSubmitting}
                   autoComplete="new-password"
@@ -350,7 +369,7 @@ function ForcePasswordChangeContent() {
                     {[0, 1, 2, 3].map((i) => (
                       <div
                         key={i}
-                        className={`h-1 flex-1 rounded-sm transition-all duration-300 ${
+                        className={`h-1 flex-1 rounded-sm transition-colors duration-300 ${
                           i <= passwordStrength.score - 1
                             ? passwordStrength.barColorClass
                             : 'bg-zinc-800/80'
@@ -390,7 +409,7 @@ function ForcePasswordChangeContent() {
                   value={formData.confirm_password}
                   onChange={handleChange}
                   required
-                  className="h-11 w-full bg-[#040507] border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-xs font-mono focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-all"
+                  className="h-11 w-full bg-[#040507] border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-xs font-mono focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/20 transition-colors"
                   placeholder="Verify new password"
                   disabled={isSubmitting}
                   autoComplete="new-password"
@@ -416,7 +435,7 @@ function ForcePasswordChangeContent() {
             <Button
               type="submit"
               disabled={isSubmitting || !allRequirementsMet || !passwordsMatch}
-              className="w-full h-11 bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed mt-4"
+              className="w-full h-11 bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed mt-4"
             >
               {isSubmitting ? (
                 <>

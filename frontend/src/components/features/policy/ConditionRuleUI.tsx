@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Standardized border radius from rounded-lg and rounded-md to rounded (4px level 2 rounding) for policy condition input fields and groups.
 // REASON : Satisfy visual parity request with NAS operational dashboard.
@@ -40,7 +46,7 @@ export const ConditionRuleUI: React.FC<ConditionRuleUIProps> = ({
  onChange
 }) => {
  return (
- <div className="grid grid-cols-1 md:grid-cols-3 gap-2 p-3 bg-zinc-900 border border-zinc-800 rounded group hover:border-zinc-700 transition-all shadow-sm">
+ <div className="grid grid-cols-1 md:grid-cols-3 gap-2 p-3 bg-zinc-900 border border-zinc-800 rounded group hover:border-zinc-700 transition-colors shadow-sm">
  {/* Field */}
  <div>
  <select

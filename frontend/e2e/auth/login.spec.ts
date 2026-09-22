@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Mock the authoritative public terms request in the isolated login suite.
+// REASON  : The login page loads terms on mount, and the standalone static server has no backend service.
+// IMPACT  : E2E isolation only; production API routing remains unchanged.
+// REF     : E2E-LOGIN-TERMS-ISOLATION-2026-09-17
+
 import { test, expect } from '../fixtures/helpers';
 import type { Page } from '@playwright/test';
 import { testUsers } from '../fixtures/test-users';
@@ -51,6 +57,14 @@ test.describe('Authentication Flow', () => {
                         require_password_change: false,
                     },
                 }),
+            });
+        });
+
+        await page.route('**/api/public/portal/terms', async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ data: { content: 'Authoritative portal terms' } }),
             });
         });
 

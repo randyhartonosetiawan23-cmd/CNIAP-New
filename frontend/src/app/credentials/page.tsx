@@ -20,7 +20,7 @@ import {
  Information,
  Network_2,
  Settings,
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 import { useState, useReducer, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getToken, parseJwtPayload } from "@/lib/api-client";
@@ -148,7 +148,7 @@ export default function CredentialsPage() {
  return (
  <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">
  {/* Header */}
- <header className="sticky top-0 z-50 flex h-[52px] items-center justify-between border-b border-zinc-800/50 bg-zinc-950 px-4 md:px-5">
+ <header data-ui-contract="page-header" className="relative z-10 flex min-h-[72px] items-center justify-between gap-4 border border-zinc-800 bg-zinc-900 px-4 py-4 md:px-5">
  <div className="flex items-center gap-2.5 min-w-0">
  <div className="h-9 w-9 bg-zinc-900/80 flex items-center justify-center rounded-md shrink-0">
  <Key size={16} className="text-zinc-500" />
@@ -394,3 +394,8 @@ export default function CredentialsPage() {
  </div>
  );
 }
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Adopt the shared operational page-header geometry.
+// REASON  : Credentials retained a bespoke sticky toolbar that diverged from standard route headers.
+// IMPACT  : Credentials header presentation only.
+// REF     : UI-CONSISTENCY-CONTRACT-2026-09-16

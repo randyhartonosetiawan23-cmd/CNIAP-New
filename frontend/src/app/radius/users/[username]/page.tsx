@@ -1,4 +1,16 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the RADIUS user forensic route to the enterprise visual contract.
+// REASON  : The route retained bespoke hex/zinc surfaces, elevated panels, and undersized controls.
+// IMPACT  : RADIUS user-detail presentation and accessibility only; data hooks and actions are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
 
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Replaced the redundant Quota limits configuration form with an elegant real-time Quota Usage Monitoring telemetry panel
@@ -35,7 +47,7 @@ import {
  IconBrandAndroid as Android,
  IconBrandWindows as Windows,
  IconChevronRight as ChevronRight
-} from "@tabler/icons-react";
+} from "@/lib/icons";
 import { Button } from "@/components/ui/Button";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
@@ -131,11 +143,11 @@ export default function UserForensicPage() {
 
  if (userLoading || !user) {
  return (
- <div className="min-h-screen bg-[#0c0c0e] p-8">
- <div className="space-y-8 animate-pulse pb-20">
- <div className="h-20 bg-zinc-900 border border-zinc-800 w-full" />
- <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
- {[1, 2, 3, 4].map(i => <div key={i} className="h-32 bg-zinc-900 border border-zinc-800" />)}
+  <div className="min-h-screen bg-background p-4 md:p-8">
+  <div className="space-y-8 animate-pulse pb-20">
+  <div className="h-20 bg-surface-2 border border-border w-full" />
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+  {[1, 2, 3, 4].map(i => <div key={i} className="h-32 bg-surface-2 border border-border" />)}
  </div>
  </div>
  </div>
@@ -143,26 +155,26 @@ export default function UserForensicPage() {
  }
 
  return (
- <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col">
- {/* Strict NOC-Grade Header & Breadcrumbs */}
- <header className="flex-none bg-[#0c0c0e] border-b border-zinc-800 px-6 py-4 flex flex-col justify-between items-start gap-4 sticky top-0 z-10">
+  <div data-testid="user-forensic-page" className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/30 flex flex-col">
+  {/* Strict NOC-Grade Header & Breadcrumbs */}
+  <header data-ui-contract="page-header" className="relative z-10 flex min-h-[72px] flex-col justify-between gap-4 border border-border bg-surface-1 rounded-none px-4 py-4 md:px-5">
  <div className="flex items-center gap-3 text-[11px] font-mono tracking-tight w-full justify-between">
  <div className="flex items-center gap-3">
  <Button 
  variant="ghost" 
- className="bg-transparent hover:bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-100 h-6 px-2 rounded-none font-bold tracking-tight transition-all"
+  className="bg-transparent hover:bg-surface-highlight border border-border text-foreground-muted hover:text-foreground h-9 px-3 rounded-none font-bold tracking-tight transition-colors"
  onClick={() => router.back()}
  >
  <ArrowLeft className="w-3 h-3 mr-1.5" />
  Return
  </Button>
- <div className="h-3 w-px bg-zinc-800" />
- <div className="flex items-center gap-2 text-zinc-500">
- <span className="hover:text-zinc-300 cursor-pointer">Radius</span>
+  <div className="h-3 w-px bg-border" />
+  <div className="flex items-center gap-2 text-foreground-muted">
+  <span className="hover:text-foreground-secondary cursor-pointer">Radius</span>
  <span>/</span>
- <span className="hover:text-zinc-300 cursor-pointer">Identities</span>
+  <span className="hover:text-foreground-secondary cursor-pointer">Identities</span>
  <span>/</span>
- <span className="text-zinc-100 font-bold px-1.5 py-0.5 bg-zinc-900 border border-zinc-800">{username}</span>
+  <span className="text-foreground font-bold px-1.5 py-0.5 bg-surface-2 border border-border">{username}</span>
  </div>
  </div>
  
@@ -170,7 +182,7 @@ export default function UserForensicPage() {
  <Button 
  variant="outline" 
  disabled={actionLoading === 'revoke_all'}
- className="border-rose-500/20 bg-[#0c0c0e] text-rose-500 hover:bg-rose-500 hover:text-white h-7 px-3 rounded-none font-bold text-[10px] transition-all"
+  className="border-rose-500/30 bg-surface-1 text-rose-400 hover:bg-rose-500 hover:text-white h-9 px-3 rounded-none font-bold text-[10px] transition-colors"
  onClick={handleRevokeAll}
  title="Terminate all active user sessions globally"
  >
@@ -181,23 +193,23 @@ export default function UserForensicPage() {
  </div>
  </header>
 
- <main className="flex-1 overflow-y-auto custom-scrollbar p-6">
- <div className="flex flex-col gap-6 max-w-[1600px] mx-auto">
+  <main className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6">
+  <div className="flex w-full max-w-[1600px] mx-auto flex-col gap-6">
  
  {/* TOP METRICS STRIP: Dense, 4-col, separate rounded cards */}
- <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-[#0c0c0e]">
- <div className="bg-[#111113] border border-zinc-800/40 rounded p-4 flex items-center justify-between group hover:bg-[#151517] transition-all duration-300">
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-background">
+  <div className="bg-surface-1 border border-border rounded-none p-4 flex items-center justify-between group hover:bg-surface-highlight/20 transition-colors duration-200">
  <div className="flex flex-col gap-0.5">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight tracking-widest">Active Sessions</span>
+  <span className="text-[10px] font-bold text-foreground-muted tracking-tight tracking-widest">Active Sessions</span>
  <span className="text-xl font-black text-blue-400 font-mono tracking-tight">{sessions?.length || 0}</span>
  </div>
- <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800/80 flex items-center justify-center text-zinc-500 group-hover:text-blue-400/80 transition-colors">
+  <div className="w-8 h-8 rounded-none bg-surface-2 border border-border flex items-center justify-center text-foreground-muted group-hover:text-blue-400/80 transition-colors">
  <Network size={16} strokeWidth={1.5} />
  </div>
  </div>
- <div className="bg-[#111113] border border-zinc-800/40 rounded p-4 flex items-center justify-between group hover:bg-[#151517] transition-all duration-300">
+  <div className="bg-surface-1 border border-border rounded-none p-4 flex items-center justify-between group hover:bg-surface-highlight/20 transition-colors duration-200">
  <div className="flex flex-col gap-0.5">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight tracking-widest">Total Usage</span>
+  <span className="text-[10px] font-bold text-foreground-muted tracking-tight tracking-widest">Total Usage</span>
  <span className="text-xl font-black text-emerald-400 font-mono tracking-tight">
  {(() => {
  const bytes = (usage?.total_bytes_in || 0) + (usage?.total_bytes_out || 0);
@@ -207,27 +219,27 @@ export default function UserForensicPage() {
  })()}
  </span>
  </div>
- <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800/80 flex items-center justify-center text-zinc-500 group-hover:text-emerald-400/80 transition-colors">
+  <div className="w-8 h-8 rounded-none bg-surface-2 border border-border flex items-center justify-center text-foreground-muted group-hover:text-emerald-400/80 transition-colors">
  <Gauge size={16} strokeWidth={1.5} />
  </div>
  </div>
- <div className="bg-[#111113] border border-zinc-800/40 rounded p-4 flex items-center justify-between group hover:bg-[#151517] transition-all duration-300">
+  <div className="bg-surface-1 border border-border rounded-none p-4 flex items-center justify-between group hover:bg-surface-highlight/20 transition-colors duration-200">
  <div className="flex flex-col gap-0.5">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight tracking-widest">Identity Profile</span>
- <span className="text-[13px] font-black text-zinc-200 mt-1 truncate max-w-[150px]">{user.groups?.[0] || 'Default'}</span>
+  <span className="text-[10px] font-bold text-foreground-muted tracking-tight tracking-widest">Identity Profile</span>
+  <span className="text-[13px] font-black text-foreground mt-1 truncate max-w-[150px]">{user.groups?.[0] || 'Default'}</span>
  </div>
- <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800/80 flex items-center justify-center text-zinc-500 group-hover:text-zinc-300 transition-colors">
+  <div className="w-8 h-8 rounded-none bg-surface-2 border border-border flex items-center justify-center text-foreground-muted group-hover:text-foreground-secondary transition-colors">
  <ShieldCheck size={16} strokeWidth={1.5} />
  </div>
  </div>
- <div className="bg-[#111113] border border-zinc-800/40 rounded p-4 flex items-center justify-between group hover:bg-[#151517] transition-all duration-300">
+  <div className="bg-surface-1 border border-border rounded-none p-4 flex items-center justify-between group hover:bg-surface-highlight/20 transition-colors duration-200">
  <div className="flex flex-col gap-0.5">
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight tracking-widest">Last Seen</span>
- <span className="text-[13px] font-black text-zinc-200 mt-1">
+  <span className="text-[10px] font-bold text-foreground-muted tracking-tight tracking-widest">Last Seen</span>
+  <span className="text-[13px] font-black text-foreground mt-1">
  {sessions?.[0]?.acct_start_time ? format(new Date(sessions?.[0]?.acct_start_time), "MMM dd, HH:mm") : "Offline"}
  </span>
  </div>
- <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800/80 flex items-center justify-center text-zinc-500 group-hover:text-zinc-300 transition-colors">
+  <div className="w-8 h-8 rounded-none bg-surface-2 border border-border flex items-center justify-center text-foreground-muted group-hover:text-foreground-secondary transition-colors">
  <Clock size={16} strokeWidth={1.5} />
  </div>
  </div>
@@ -239,42 +251,42 @@ export default function UserForensicPage() {
  {/* LEFT COLUMN: Quota & Active Orbits (Span 4) */}
  <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
  {/* Usage Metrics Panel */}
- <div className="bg-[#111113] border border-zinc-800/40 rounded flex flex-col h-fit shadow-md hover:border-zinc-700/50 transition-colors duration-300">
- <div className="border-b border-zinc-800/40 p-3 bg-zinc-900/10 rounded-t flex items-center gap-2">
- <Database size={14} className="text-zinc-400" />
- <h3 className="text-[11px] font-bold text-zinc-200 tracking-wide">Usage Metrics</h3>
+  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col h-fit shadow-none hover:border-border-strong transition-colors duration-200">
+  <div className="border-b border-border p-3 bg-surface-2 flex items-center gap-2">
+  <Database size={14} className="text-foreground-secondary" />
+  <h3 className="text-[11px] font-bold text-foreground tracking-wide">Usage Metrics</h3>
  </div>
  <div className="p-4">
  {usageLoading ? (
- <div className="h-16 animate-pulse bg-zinc-900" />
+  <div className="h-16 animate-pulse bg-surface-2" />
  ) : usage ? (
  <div className="flex flex-col gap-3">
- <div className="flex justify-between items-center pb-2 border-b border-zinc-800/50">
- <span className="text-[10px] text-zinc-500">Upload (Ingress)</span>
- <span className="text-[11px] font-mono font-bold text-zinc-300">{(usage.total_bytes_in / (1024**2)).toFixed(2)} MB</span>
+  <div className="flex justify-between items-center pb-2 border-b border-border/60">
+  <span className="text-[10px] text-foreground-muted">Upload (Ingress)</span>
+  <span className="text-[11px] font-mono font-bold text-foreground-secondary">{(usage.total_bytes_in / (1024**2)).toFixed(2)} MB</span>
  </div>
- <div className="flex justify-between items-center pb-2 border-b border-zinc-800/50">
- <span className="text-[10px] text-zinc-500">Download (Egress)</span>
+  <div className="flex justify-between items-center pb-2 border-b border-border/60">
+  <span className="text-[10px] text-foreground-muted">Download (Egress)</span>
  <span className="text-[11px] font-mono font-bold text-emerald-400">{(usage.total_bytes_out / (1024**2)).toFixed(2)} MB</span>
  </div>
  </div>
  ) : (
- <div className="py-6 text-center text-zinc-600 text-[10px]">No consumption data available</div>
+  <div className="py-6 text-center text-foreground-muted text-[10px]">No consumption data available</div>
  )}
  </div>
  </div> {/* Active Quota Monitoring Panel */}
- <div className="bg-[#111113] border border-zinc-800/40 rounded flex flex-col h-fit shadow-md hover:border-zinc-700/50 transition-colors duration-300">
- <div className="border-b border-zinc-800/40 p-3 bg-zinc-900/10 rounded-t flex items-center gap-2">
- <Gauge size={14} className="text-zinc-400" />
- <h3 className="text-[11px] font-bold text-zinc-200 tracking-wide">Active Quota Monitoring</h3>
+  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col h-fit shadow-none hover:border-border-strong transition-colors duration-200">
+  <div className="border-b border-border p-3 bg-surface-2 flex items-center gap-2">
+  <Gauge size={14} className="text-foreground-secondary" />
+  <h3 className="text-[11px] font-bold text-foreground tracking-wide">Active Quota Monitoring</h3>
  </div>
  <div className="p-4 space-y-4">
  {quotaUsageLoading ? (
  <div className="space-y-3 py-2 animate-pulse">
- <div className="h-3 bg-zinc-900 rounded w-1/3" />
- <div className="h-2 bg-zinc-900 rounded" />
- <div className="h-3 bg-zinc-900 rounded w-1/4" />
- <div className="h-2 bg-zinc-900 rounded" />
+  <div className="h-3 bg-surface-2 rounded-none w-1/3" />
+  <div className="h-2 bg-surface-2 rounded-none" />
+  <div className="h-3 bg-surface-2 rounded-none w-1/4" />
+  <div className="h-2 bg-surface-2 rounded-none" />
  </div>
  ) : (
  (() => {
@@ -310,12 +322,12 @@ export default function UserForensicPage() {
  {/* Data Quota */}
  <div className="space-y-1.5">
  <div className="flex justify-between items-end">
- <span className="text-[9px] font-black tracking-wider text-zinc-500">Data Quota Limit</span>
- <span className="text-[11px] font-mono font-bold text-zinc-300">
+  <span className="text-[9px] font-black tracking-wider text-foreground-muted">Data Quota Limit</span>
+  <span className="text-[11px] font-mono font-bold text-foreground-secondary">
  {limitDataMb > 0 ? (
  <>
- <span className="text-zinc-200">{consumedDataMb.toFixed(1)}</span>
- <span className="text-zinc-500 text-[10px]"> / {limitDataMb} MB</span>
+  <span className="text-foreground">{consumedDataMb.toFixed(1)}</span>
+  <span className="text-foreground-muted text-[10px]"> / {limitDataMb} MB</span>
  </>
  ) : (
  <span className="text-emerald-400 font-bold text-[9px] tracking-wider">Unlimited</span>
@@ -323,10 +335,10 @@ export default function UserForensicPage() {
  </span>
  </div>
  {limitDataMb > 0 ? (
- <div className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-900">
+  <div className="w-full h-1.5 bg-surface-0 rounded-none overflow-hidden border border-border">
  <div 
  className={cn(
- "h-full rounded-full transition-all duration-500",
+  "h-full rounded-none transition-[width,background-color] duration-200",
  dataPercent > 90 ? "bg-red-500" : dataPercent > 75 ? "bg-amber-500" : "bg-emerald-400"
  )} 
  style={{ width: `${dataPercent}%` }}
@@ -338,12 +350,12 @@ export default function UserForensicPage() {
  {/* Time Quota */}
  <div className="space-y-1.5">
  <div className="flex justify-between items-end">
- <span className="text-[9px] font-black tracking-wider text-zinc-500">Time Quota Limit</span>
- <span className="text-[11px] font-mono font-bold text-zinc-300">
+  <span className="text-[9px] font-black tracking-wider text-foreground-muted">Time Quota Limit</span>
+  <span className="text-[11px] font-mono font-bold text-foreground-secondary">
  {limitTimeHours > 0 ? (
  <>
- <span className="text-zinc-200">{consumedTimeHours.toFixed(1)}</span>
- <span className="text-zinc-500 text-[10px]"> / {limitTimeHours} hrs</span>
+  <span className="text-foreground">{consumedTimeHours.toFixed(1)}</span>
+  <span className="text-foreground-muted text-[10px]"> / {limitTimeHours} hrs</span>
  </>
  ) : (
  <span className="text-blue-400 font-bold text-[9px] tracking-wider">Unlimited</span>
@@ -351,10 +363,10 @@ export default function UserForensicPage() {
  </span>
  </div>
  {limitTimeHours > 0 ? (
- <div className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-900">
+  <div className="w-full h-1.5 bg-surface-0 rounded-none overflow-hidden border border-border">
  <div 
  className={cn(
- "h-full rounded-full transition-all duration-500",
+  "h-full rounded-none transition-[width,background-color] duration-200",
  timePercent > 90 ? "bg-red-500" : timePercent > 75 ? "bg-amber-500" : "bg-blue-400"
  )} 
  style={{ width: `${timePercent}%` }}
@@ -364,28 +376,28 @@ export default function UserForensicPage() {
  </div>
 
  {/* Detailed Telemetry Grid */}
- <div className="pt-2 border-t border-zinc-800/40 grid grid-cols-2 gap-3 text-[10px]">
- <div className="bg-zinc-950 p-2 rounded border border-zinc-900/60">
- <div className="text-zinc-500 tracking-widest text-[8px] font-black">Daily Data Used</div>
- <div className="font-mono font-bold text-zinc-300 mt-0.5">{(dailyData / (1024**2)).toFixed(2)} MB</div>
+  <div className="pt-2 border-t border-border/60 grid grid-cols-2 gap-3 text-[10px]">
+  <div className="bg-surface-0 p-2 rounded-none border border-border/60">
+  <div className="text-foreground-muted tracking-widest text-[8px] font-black">Daily Data Used</div>
+  <div className="font-mono font-bold text-foreground-secondary mt-0.5">{(dailyData / (1024**2)).toFixed(2)} MB</div>
  </div>
- <div className="bg-zinc-950 p-2 rounded border border-zinc-900/60">
- <div className="text-zinc-500 tracking-widest text-[8px] font-black">Daily Time Used</div>
- <div className="font-mono font-bold text-zinc-300 mt-0.5">{(dailyTime / 60).toFixed(0)} min</div>
+  <div className="bg-surface-0 p-2 rounded-none border border-border/60">
+  <div className="text-foreground-muted tracking-widest text-[8px] font-black">Daily Time Used</div>
+  <div className="font-mono font-bold text-foreground-secondary mt-0.5">{(dailyTime / 60).toFixed(0)} min</div>
  </div>
  </div>
 
  {/* Speed Limit Passive Info */}
  <div className="grid grid-cols-2 gap-3 text-[10px]">
- <div className="bg-zinc-950 p-2 rounded border border-zinc-900/60">
- <div className="text-zinc-500 tracking-widest text-[8px] font-black">Download Limit</div>
- <div className="font-mono font-bold text-zinc-300 mt-0.5">
+  <div className="bg-surface-0 p-2 rounded-none border border-border/60">
+  <div className="text-foreground-muted tracking-widest text-[8px] font-black">Download Limit</div>
+  <div className="font-mono font-bold text-foreground-secondary mt-0.5">
  {user?.bandwidth_limit_kbps ? `${(user.bandwidth_limit_kbps / 1024).toFixed(1)} Mbps` : "No Limit"}
  </div>
  </div>
- <div className="bg-zinc-950 p-2 rounded border border-zinc-900/60">
- <div className="text-zinc-500 tracking-widest text-[8px] font-black">Upload Limit</div>
- <div className="font-mono font-bold text-zinc-300 mt-0.5">
+  <div className="bg-surface-0 p-2 rounded-none border border-border/60">
+  <div className="text-foreground-muted tracking-widest text-[8px] font-black">Upload Limit</div>
+  <div className="font-mono font-bold text-foreground-secondary mt-0.5">
  {user?.upload_limit_kbps ? `${(user.upload_limit_kbps / 1024).toFixed(1)} Mbps` : "No Limit"}
  </div>
  </div>
@@ -398,16 +410,17 @@ export default function UserForensicPage() {
  </div>
 
  {/* Active Orbits Panel */}
- <div className="bg-[#111113] border border-zinc-800/40 rounded flex flex-col flex-1 min-h-[300px] shadow-md hover:border-zinc-700/50 transition-colors duration-300">
- <div className="border-b border-zinc-800/40 p-3 bg-zinc-900/10 rounded-t flex items-center justify-between">
+  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col flex-1 min-h-[300px] shadow-none hover:border-border-strong transition-colors duration-200">
+  <div className="border-b border-border p-3 bg-surface-2 flex items-center justify-between">
  <div className="flex items-center gap-2">
  <Network size={14} className="text-blue-400" />
  <h3 className="text-[11px] font-bold text-blue-400/90 tracking-wide">Active Sessions</h3>
  </div>
- <Button 
- variant="ghost" 
- size="sm" 
- className="h-6 w-6 p-0 hover:bg-zinc-800/60 text-zinc-500"
+   <Button
+   variant="ghost"
+   size="sm"
+  className="h-9 w-9 p-0 hover:bg-surface-highlight text-foreground-muted"
+  aria-label="Sort active sessions"
  onClick={() => setSessionsSort(sessionsSort === 'asc' ? 'desc' : 'asc')}
  >
  {sessionsSort === 'desc' ? <SortDescending size={12} /> : <SortAscending size={12} />}
@@ -416,7 +429,7 @@ export default function UserForensicPage() {
  <ScrollArea className="flex-1 p-3">
  {sessionsLoading ? (
  <div className="space-y-2">
- {[1, 2].map(i => <div key={i} className="h-20 bg-zinc-900/50 border border-zinc-800 animate-pulse" />)}
+  {[1, 2].map(i => <div key={i} className="h-20 bg-surface-2/50 border border-border animate-pulse" />)}
  </div>
  ) : sessions && sessions.length > 0 ? (
  <div className="space-y-3">
@@ -425,26 +438,26 @@ export default function UserForensicPage() {
  const timeB = b.acct_start_time ? new Date(b.acct_start_time).getTime() : 0;
  return sessionsSort === 'desc' ? timeB - timeA : timeA - timeB;
  }).map((session, idx) => (
- <div key={idx} className="bg-zinc-950/40 border border-zinc-800/40 p-3 flex flex-col gap-3 group rounded-[3px] hover:border-zinc-750 transition-colors">
- <div className="flex items-center justify-between border-b border-zinc-800/30 pb-2">
+  <div key={idx} className="bg-surface-0/40 border border-border p-3 flex flex-col gap-3 group rounded-none hover:border-border-strong transition-colors">
+  <div className="flex items-center justify-between border-b border-border/60 pb-2">
  <span className="text-[11px] font-mono font-bold text-emerald-400">{session.framed_ip_address}</span>
- <span className="text-[9px] font-mono text-zinc-500 bg-zinc-900 px-1 border border-zinc-800">{session.nas_ip_address}</span>
+  <span className="text-[9px] font-mono text-foreground-muted bg-surface-2 px-1 border border-border">{session.nas_ip_address}</span>
  </div>
  <div className="flex flex-col gap-0.5 mt-1">
  <div className="flex items-center gap-1.5 overflow-hidden">
- <span className="text-[10px] font-bold text-zinc-200 truncate">{session.hostname || session.vendor || 'Unknown Device'}</span>
+  <span className="text-[10px] font-bold text-foreground truncate">{session.hostname || session.vendor || 'Unknown Device'}</span>
  {session.os && (
- <span className="text-[8px] font-bold text-zinc-500 bg-zinc-900 border border-zinc-800 px-1 tracking-tighter shrink-0">{session.os}</span>
+  <span className="text-[8px] font-bold text-foreground-muted bg-surface-2 border border-border px-1 tracking-tighter shrink-0">{session.os}</span>
  )}
  </div>
- <span className="text-[10px] font-mono text-zinc-500">{session.mac_address || 'No MAC'}</span>
+  <span className="text-[10px] font-mono text-foreground-muted">{session.mac_address || 'No MAC'}</span>
  </div>
- <div className="flex items-center justify-between mt-auto pt-2 border-t border-zinc-800/30">
- <span className="text-[9px] font-mono text-zinc-600">ID: {session.acct_session_id?.substring(0, 8)}</span>
+  <div className="flex items-center justify-between mt-auto pt-2 border-t border-border/60">
+  <span className="text-[9px] font-mono text-foreground-muted">ID: {session.acct_session_id?.substring(0, 8)}</span>
  <Button 
  size="sm" 
  disabled={actionLoading === session.acct_session_id || !session.nas_ip_address || !session.acct_session_id}
- className="h-6 px-3 bg-zinc-900 hover:bg-rose-500 hover:text-white border border-zinc-800 transition-all text-[9px] font-bold rounded"
+  className="h-9 px-3 bg-surface-2 hover:bg-rose-500 hover:text-white border border-border transition-colors text-[9px] font-bold rounded-none"
  onClick={() => {
  if (session.nas_ip_address && session.acct_session_id) {
  handleForceDisconnect(session.nas_ip_address, session.acct_session_id);
@@ -459,8 +472,8 @@ export default function UserForensicPage() {
  </div>
  ) : (
  <div className="flex flex-col items-center justify-center py-16 opacity-30">
- <Network size={32} className="text-zinc-600 mb-2" />
- <p className="text-[10px] font-bold text-zinc-500">No active sessions detected</p>
+  <Network size={32} className="text-foreground-muted mb-2" />
+  <p className="text-[10px] font-bold text-foreground-muted">No active sessions detected</p>
  </div>
  )}
  </ScrollArea>
@@ -470,15 +483,15 @@ export default function UserForensicPage() {
  {/* MIDDLE COLUMN: Radar & Domains (Span 4) */}
  <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
  {/* Device Radar */}
- <div className="bg-[#111113] border border-zinc-800/40 rounded flex flex-col h-[300px] shadow-md hover:border-zinc-700/50 transition-colors duration-300">
- <div className="border-b border-zinc-800/40 p-3 bg-zinc-900/10 rounded-t flex items-center gap-2">
+  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col h-[300px] shadow-none hover:border-border-strong transition-colors duration-200">
+  <div className="border-b border-border p-3 bg-surface-2 flex items-center gap-2">
  <Radar size={14} className="text-emerald-400" />
  <h3 className="text-[11px] font-bold text-emerald-400/90 tracking-wide">Identity Radar</h3>
  </div>
  <ScrollArea className="flex-1 p-3">
  {devicesLoading ? (
  <div className="space-y-2">
- {[1, 2, 3].map(i => <div key={i} className="h-10 bg-zinc-900/50 border border-zinc-800 animate-pulse" />)}
+  {[1, 2, 3].map(i => <div key={i} className="h-10 bg-surface-2/50 border border-border animate-pulse" />)}
  </div>
  ) : devices && devices.length > 0 ? (
  <div className="flex flex-col gap-1">
@@ -487,38 +500,38 @@ export default function UserForensicPage() {
  const OsIcon = dev.os?.family ? OS_ICON_MAP[dev.os.family] : null;
  
  return (
- <div key={i} className="flex items-center gap-3 p-2 border-b border-zinc-800/40 last:border-0 hover:bg-zinc-900/40 group">
- <div className="w-8 h-8 flex items-center justify-center bg-zinc-900 border border-zinc-800 shrink-0 relative rounded-[3px]">
+  <div key={i} className="flex items-center gap-3 p-2 border-b border-border/60 last:border-0 hover:bg-surface-highlight/40 group">
+  <div className="w-8 h-8 flex items-center justify-center bg-surface-2 border border-border shrink-0 relative rounded-none">
  <DevIcon size={14} className="text-emerald-400/80" />
  {OsIcon && (
- <div className="absolute -bottom-1 -right-1 bg-zinc-950 p-[1px] border border-zinc-800 rounded-full">
- <OsIcon size={8} className="text-zinc-500" />
+  <div className="absolute -bottom-1 -right-1 bg-surface-0 p-[1px] border border-border rounded-none">
+  <OsIcon size={8} className="text-foreground-muted" />
  </div>
  )}
  </div>
  <div className="flex flex-col gap-0 flex-1 min-w-0">
  <div className="flex items-center gap-2">
- <span className="text-[10px] font-bold text-zinc-100 truncate">
+  <span className="text-[10px] font-bold text-foreground truncate">
  {dev.hostname || dev.vendor}
  </span>
  {dev.is_randomized && (
- <span className="text-[8px] font-bold text-amber-400/70 bg-amber-400/10 border border-amber-400/20 px-1 rounded shrink-0">Randomized</span>
+  <span className="text-[8px] font-bold text-amber-400/70 bg-amber-400/10 border border-amber-400/20 px-1 rounded-none shrink-0">Randomized</span>
  )}
  </div>
  <div className="flex items-center gap-1.5 overflow-hidden">
- <span className="text-[9px] font-mono text-zinc-600 shrink-0">{dev.mac}</span>
+  <span className="text-[9px] font-mono text-foreground-muted shrink-0">{dev.mac}</span>
  {dev.hostname && (
  <>
- <ChevronRight size={8} className="text-zinc-800 shrink-0" />
- <span className="text-[9px] font-bold text-zinc-700 truncate">{dev.vendor}</span>
+  <ChevronRight size={8} className="text-foreground-muted shrink-0" />
+  <span className="text-[9px] font-bold text-foreground-muted truncate">{dev.vendor}</span>
  </>
  )}
  </div>
  </div>
  <div className="flex flex-col items-end gap-1 shrink-0">
- <span className="text-[10px] font-mono font-bold text-zinc-500">{dev.session_count} <span className="opacity-50 font-sans">Sessions</span></span>
+  <span className="text-[10px] font-mono font-bold text-foreground-muted">{dev.session_count} <span className="opacity-50 font-sans">Sessions</span></span>
  {dev.os?.family && (
- <span className="text-[8px] font-bold text-zinc-600 bg-zinc-900 border border-zinc-800 px-1 tracking-tighter rounded-[2px]">{dev.os.family}</span>
+  <span className="text-[8px] font-bold text-foreground-muted bg-surface-2 border border-border px-1 tracking-tighter rounded-none">{dev.os.family}</span>
  )}
  </div>
  </div>
@@ -526,14 +539,14 @@ export default function UserForensicPage() {
  })}
  </div>
  ) : (
- <div className="py-12 text-center text-zinc-600 text-[10px]">No historic devices identified</div>
+  <div className="py-12 text-center text-foreground-muted text-[10px]">No historic devices identified</div>
  )}
  </ScrollArea>
  </div>
 
  {/* L7 Domain Horizon */}
- <div className="bg-[#111113] border border-zinc-800/40 rounded flex flex-col flex-1 min-h-[300px] shadow-md hover:border-zinc-700/50 transition-colors duration-300">
- <div className="border-b border-zinc-800/40 p-3 bg-zinc-900/10 rounded-t flex items-center justify-between">
+  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col flex-1 min-h-[300px] shadow-none hover:border-border-strong transition-colors duration-200">
+  <div className="border-b border-border p-3 bg-surface-2 flex items-center justify-between">
  <div className="flex items-center gap-2">
  <Globe size={14} className="text-indigo-400" />
  <h3 className="text-[11px] font-bold text-indigo-400/90 tracking-wide">L7 Forensics Layer</h3>
@@ -542,7 +555,8 @@ export default function UserForensicPage() {
  <Button 
  variant="ghost" 
  size="sm" 
- className="h-6 w-6 p-0 hover:bg-zinc-800 text-zinc-500"
+  className="h-9 w-9 p-0 hover:bg-surface-highlight text-foreground-muted"
+  aria-label="Sort domain activity"
  onClick={() => setDomainSort(domainSort === 'asc' ? 'desc' : 'asc')}
  >
  {domainSort === 'desc' ? <SortDescending size={12} /> : <SortAscending size={12} />}
@@ -550,7 +564,7 @@ export default function UserForensicPage() {
  <select
  value={domainGranularity}
  onChange={(e) => setDomainGranularity(e.target.value as '1h' | '1d' | '1w' | '1m' | '1y')}
- className="bg-[#0c0c0e] border border-zinc-850 text-zinc-400 hover:text-zinc-200 text-[9px] font-bold px-2 py-0.5 rounded outline-none focus:border-indigo-500/50 cursor-pointer h-6"
+  className="bg-surface-0 border border-border text-foreground-secondary hover:text-foreground text-[9px] font-bold px-2 py-0.5 rounded-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer h-9"
  >
  <option value="1h">Last Hour</option>
  <option value="1d">Last 24 Hours</option>
@@ -562,19 +576,19 @@ export default function UserForensicPage() {
  <ScrollArea className="flex-1 p-3">
  {domainsLoading ? (
  <div className="space-y-2">
- {[1, 2, 3, 4, 5].map(i => <div key={i} className="h-8 bg-zinc-900/50 border border-zinc-800 flex-1 animate-pulse" />)}
+  {[1, 2, 3, 4, 5].map(i => <div key={i} className="h-8 bg-surface-2/50 border border-border flex-1 animate-pulse" />)}
  </div>
  ) : domains && domains.length > 0 ? (
  <div className="flex flex-col">
  {[...domains].sort((a, b) => domainSort === 'desc' ? b.hits - a.hits : a.hits - b.hits).map((dom: UserDomain, i: number) => (
- <div key={i} className="flex items-center justify-between p-2 border-b border-zinc-800/30 hover:bg-zinc-900/30 transition-colors">
- <span className="text-[10px] font-mono text-zinc-400 truncate max-w-[200px]">{dom.domain}</span>
+  <div key={i} className="flex items-center justify-between p-2 border-b border-border/60 hover:bg-surface-highlight/30 transition-colors">
+  <span className="text-[10px] font-mono text-foreground-secondary truncate max-w-[200px]">{dom.domain}</span>
  <span className="text-[10px] font-mono font-bold text-indigo-400/80">{dom.hits} <span className="opacity-50 font-sans">Hits</span></span>
  </div>
  ))}
  </div>
  ) : (
- <div className="py-12 text-center text-zinc-600 text-[10px]">No activity patterns correlated</div>
+  <div className="py-12 text-center text-foreground-muted text-[10px]">No activity patterns correlated</div>
  )}
  </ScrollArea>
  </div>
@@ -584,11 +598,11 @@ export default function UserForensicPage() {
  {/* RIGHT COLUMN: Trend Chart & Audit Log (Span 4) */}
  <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
  {/* Trend Chart Panel */}
- <div className="bg-[#111113] border border-zinc-800/40 rounded flex flex-col h-[300px] overflow-hidden shadow-md hover:border-zinc-700/50 transition-colors duration-300">
- <div className="border-b border-zinc-800/40 p-3 bg-zinc-900/10 rounded-t flex items-center justify-between">
+  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col h-[300px] overflow-hidden shadow-none hover:border-border-strong transition-colors duration-200">
+  <div className="border-b border-border p-3 bg-surface-2 flex items-center justify-between">
  <div className="flex items-center gap-2">
- <ChartLine size={14} className="text-zinc-500" />
- <h3 className="text-[11px] font-bold text-zinc-300 tracking-wide">Historical Throughput Trend</h3>
+  <ChartLine size={14} className="text-foreground-muted" />
+  <h3 className="text-[11px] font-bold text-foreground-secondary tracking-wide">Historical Throughput Trend</h3>
  </div>
  </div>
  <div className="p-4 flex-1 w-full relative">
@@ -603,10 +617,10 @@ export default function UserForensicPage() {
  </div>
  
  {/* Audit Log Panel */}
- <div className="bg-[#111113] border border-zinc-800/40 rounded flex flex-col flex-1 min-h-[300px] shadow-md hover:border-zinc-700/50 transition-colors duration-300">
- <div className="border-b border-zinc-800/40 p-3 bg-zinc-900/10 rounded-t flex items-center gap-2">
- <ClipboardList size={14} className="text-zinc-500" />
- <h3 className="text-[11px] font-bold text-zinc-300 tracking-wide">System Audit Trail</h3>
+  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col flex-1 min-h-[300px] shadow-none hover:border-border-strong transition-colors duration-200">
+  <div className="border-b border-border p-3 bg-surface-2 flex items-center gap-2">
+  <ClipboardList size={14} className="text-foreground-muted" />
+  <h3 className="text-[11px] font-bold text-foreground-secondary tracking-wide">System Audit Trail</h3>
  </div>
  <div className="p-3 flex-1 overflow-hidden">
  <CoAAuditLog username={username} limit={10} />
@@ -620,3 +634,8 @@ export default function UserForensicPage() {
  </div>
  );
 }
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Adopt the shared operational page-header geometry.
+// REASON  : RADIUS user details retained a bespoke sticky toolbar that diverged from standard route headers.
+// IMPACT  : RADIUS user-detail header presentation only.
+// REF     : UI-CONSISTENCY-CONTRACT-2026-09-16

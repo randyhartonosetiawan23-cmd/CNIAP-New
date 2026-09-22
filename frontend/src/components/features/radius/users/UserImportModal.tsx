@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Refactored UserImportModal to use folder-tab geometry, max-w-2xl dialog content, skipDuplicates checkbox, and server-side importUsersBulk CSV API.
 // REASON : Achieves absolute layout and parity consistency with NasImportModal, moving identity validation and duplicate protection logic completely server-side.
@@ -25,7 +37,7 @@ import {
  Idea,
  Close,
  Warning
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { importUsersBulk, getUserImportTemplate, getRadiusUsers } from '@/services/radius-api';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
@@ -235,7 +247,7 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
  }
  }}
  className={cn(
- "relative group cursor-pointer border border-dashed transition-all p-5 flex flex-col items-center gap-3 rounded outline-none focus-within:ring-1 focus-within:ring-zinc-500/50",
+ "relative group cursor-pointer border border-dashed transition-colors p-5 flex flex-col items-center gap-3 rounded outline-none focus-within:ring-1 focus-within:ring-zinc-500/50",
  file ? "border-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10" : 
  isDragging ? "border-sky-400 bg-sky-500/5" :
  "border-zinc-500 bg-black/20 hover:bg-black/40 hover:border-zinc-300"
@@ -250,7 +262,7 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
  />
  
  <div className={cn(
- "w-10 h-10 rounded flex items-center justify-center transition-transform group-hover:scale-110",
+ "w-10 h-10 rounded flex items-center justify-center transition-transform ",
  file ? "bg-emerald-500/20 text-emerald-500" : "bg-zinc-900 border border-zinc-800/50 text-zinc-400"
  )}>
  {file ? <Checkmark size={18} /> : <Import size={18} />}
@@ -298,9 +310,9 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
  <button 
  type="button"
  onClick={() => handleDownloadTemplate('xlsx')}
- className="p-2.5 bg-black/40 border border-zinc-800 hover:border-zinc-500 hover:bg-zinc-900/50 transition-all flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
+ className="p-2.5 bg-black/40 border border-zinc-800 hover:border-zinc-500 hover:bg-zinc-900/50 transition-colors flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
  >
- <div className="w-8 h-8 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 group-hover:text-emerald-500 group-hover:border-emerald-500/20 transition-all rounded shrink-0">
+ <div className="w-8 h-8 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 group-hover:text-emerald-500 group-hover:border-emerald-500/20 transition-colors rounded shrink-0">
  <List size={16} />
  </div>
  <div className="flex flex-col min-w-0">
@@ -312,9 +324,9 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
  <button 
  type="button"
  onClick={() => handleDownloadTemplate('csv')}
- className="p-2.5 bg-black/40 border border-zinc-800 hover:border-zinc-500 hover:bg-zinc-900/50 transition-all flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
+ className="p-2.5 bg-black/40 border border-zinc-800 hover:border-zinc-500 hover:bg-zinc-900/50 transition-colors flex items-center gap-3 group rounded cursor-pointer text-left outline-none"
  >
- <div className="w-8 h-8 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 group-hover:text-emerald-500 group-hover:border-emerald-500/20 transition-all rounded shrink-0">
+ <div className="w-8 h-8 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 group-hover:text-emerald-500 group-hover:border-emerald-500/20 transition-colors rounded shrink-0">
  <List size={16} />
  </div>
  <div className="flex flex-col min-w-0">
@@ -412,7 +424,7 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
  </div>
  <Button 
  onClick={handleExport}
- className="h-8 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-6 rounded shadow-md border border-zinc-300/25 transition-all active:scale-[0.98]"
+ className="h-8 bg-zinc-200 hover:bg-white text-zinc-950 font-bold text-[11px] px-6 rounded shadow-md border border-zinc-300/25 transition-colors "
  >
  Generate CSV Manifest
  </Button>
@@ -445,7 +457,7 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
  <Button
  onClick={onClose}
  disabled={isUploading}
- className="h-8 px-4 bg-transparent hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded font-bold text-[11px] transition-all"
+ className="h-8 px-4 bg-transparent hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded font-bold text-[11px] transition-colors"
  >
  Cancel
  </Button>
@@ -453,7 +465,7 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
  onClick={handleUpload}
  disabled={!file || isUploading}
  isLoading={isUploading}
- className="h-8 px-5 bg-zinc-200 hover:bg-white text-zinc-950 rounded font-bold text-[11px] shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-all active:scale-95"
+ className="h-8 px-5 bg-zinc-200 hover:bg-white text-zinc-950 rounded font-bold text-[11px] shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-colors "
  >
  Execute Import
  </Button>
@@ -468,7 +480,7 @@ export function UserImportModal({ isOpen, onClose, onSuccess }: UserImportModalP
  }
  onClose();
  }}
- className="h-8 px-5 bg-zinc-200 hover:bg-white text-zinc-950 rounded font-bold text-[11px] shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-all active:scale-95"
+ className="h-8 px-5 bg-zinc-200 hover:bg-white text-zinc-950 rounded font-bold text-[11px] shadow-[0_0_8px_rgba(255,255,255,0.05)] transition-colors "
  >
  Finish Operations
  </Button>

@@ -1,10 +1,22 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import { useSyncExternalStore, useState, useEffect } from "react";
 import { lazy as dynamic } from "react";
 import "leaflet/dist/leaflet.css";
 import { Card } from "@/components/ui/Card";
-import { Maximize2, Minimize2, AlertCircle } from "lucide-react";
+import { Maximize2, Minimize2, AlertCircle } from "@/lib/icons";
 import topologyService, { type Site } from "@/services/topology-api";
 
 // Dynamically import Leaflet components to avoid SSR issues
@@ -115,7 +127,7 @@ export default function NetworkMap() {
  }
 
  return (
- <Card className={`relative transition-all duration-500 ease-in-out ${isExpanded ? "fixed inset-4 z-50 h-[calc(100vh-2rem)]" : "h-100"}`}>
+  <Card className={`relative transition-[height,inset] duration-500 ease-in-out ${isExpanded ? "fixed inset-4 z-50 h-[calc(100vh-2rem)]" : "h-100"}`}>
  {/* Header / Controls */}
  <div className="absolute top-4 right-4 z-[1000] flex gap-2">
  <button

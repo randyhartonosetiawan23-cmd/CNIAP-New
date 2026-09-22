@@ -1,3 +1,16 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Align session count typing with the backend response used by the Session Center.
+// REASON      : The UI discarded the backend today-session count and could not present scope-correct metrics.
+// RISK        : Session KPI typing changes for all consumers of getSessionCounts.
+// MITIGATION  : Revert this file; TypeScript validation covers the API contract.
+// TESTING     : Focused Vitest and frontend type-check still required.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-RBAC-DATA-2026-09-19
+// ============================================================
+
 /**
  * [ENTERPRISE] RADIUS API Service - CNIAP
  *
@@ -266,7 +279,11 @@ export async function getActiveSessions(params?: {
  * Unified count endpoint - Provides active session and user totals.
  */
 export async function getSessionCounts() {
-    return apiFetch<{ active_sessions: number; unique_users_today: number }>("/radius/sessions/count");
+    return apiFetch<{
+        active_sessions: number;
+        today_sessions: number;
+        unique_users_today: number;
+    }>("/radius/sessions/count");
 }
 
 // Stats

@@ -1,6 +1,12 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
-import { Building2, ChevronDown, Globe, MapPin } from "lucide-react";
+import { Building2, ChevronDown, Globe, MapPin } from "@/lib/icons";
 import {
  DropdownMenu,
  DropdownMenuContent,

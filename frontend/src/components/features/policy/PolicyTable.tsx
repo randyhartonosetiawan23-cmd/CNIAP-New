@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Standardized PolicyTable to use Carbon icons (Security, Flash, ChevronLeft, ChevronRight, Settings) for visual alignment with NOC theme.
 // REASON : User requested complete consistency with NAS and Profiles pages.
@@ -26,7 +32,7 @@ import {
  ChevronLeft as IconChevronLeft,
  ChevronRight as IconChevronRightTabler,
  Settings as IconSettings
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { cn } from '@/lib/utils';
 import type { PolicyRule } from '@/services/policy-api';
 import { PolicyEffectBadge } from "@/components/ui/PolicyChip";
@@ -159,7 +165,7 @@ export function PolicyTable({
  actions={(p) => (
  <button
  onClick={() => onEdit(p)}
- className="h-7 w-7 rounded border border-zinc-800/80 bg-zinc-900/20 flex items-center justify-center hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors active:scale-90"
+ className="h-7 w-7 rounded border border-zinc-800/80 bg-zinc-900/20 flex items-center justify-center hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors "
  title="Edit Rule Configuration"
  >
  <IconSettings size={14} />

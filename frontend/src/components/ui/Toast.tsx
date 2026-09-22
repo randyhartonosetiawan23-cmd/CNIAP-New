@@ -1,7 +1,19 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize toast surfaces and motion with the flat NAS interaction baseline.
+// REASON  : Transient feedback used glass panels, heavy elevation, and spring scale motion that obscured dense workflows.
+// IMPACT  : Toast presentation and motion only; notification delivery, dismissal, and durations remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, CheckCircle, Info, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Info, X, XCircle } from '@/lib/icons';
 import React, { createContext, useCallback, useContext, useState } from 'react';
 
 // =============================================================================
@@ -133,22 +145,22 @@ interface ToastItemProps {
 
 const toastStyles: Record<ToastType, { bg: string; border: string; icon: React.ReactNode }> = {
  success: {
- bg: 'bg-[rgba(16,185,129,0.1)]',
+ bg: 'bg-surface-1',
  border: 'border-[rgba(16,185,129,0.3)]',
  icon: <CheckCircle className="w-5 h-5 text-emerald-400" />,
  },
  error: {
- bg: 'bg-red-500/10',
+ bg: 'bg-surface-1',
  border: 'border-red-500/30',
  icon: <XCircle className="w-5 h-5 text-red-400" />,
  },
  warning: {
- bg: 'bg-amber-500/10',
+ bg: 'bg-surface-1',
  border: 'border-amber-500/30',
  icon: <AlertTriangle className="w-5 h-5 text-amber-400" />,
  },
  info: {
- bg: 'bg-blue-500/10',
+ bg: 'bg-surface-1',
  border: 'border-blue-500/30',
  icon: <Info className="w-5 h-5 text-blue-400" />,
  },
@@ -160,25 +172,25 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
  return (
  <motion.div
  layout
- initial={{ opacity: 0, y: 50, scale: 0.9 }}
- animate={{ opacity: 1, y: 0, scale: 1 }}
- exit={{ opacity: 0, x: 100, scale: 0.9 }}
- transition={{ type: 'spring', damping: 25, stiffness: 300 }}
- className={`pointer-events-auto p-4 rounded-xl border backdrop-blur-xl shadow-lg ${style.bg} ${style.border}`}
+ initial={{ opacity: 0, y: 8 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: 8 }}
+ transition={{ duration: 0.15, ease: 'easeOut' }}
+ className={`pointer-events-auto p-3 rounded-none border ${style.bg} ${style.border}`}
  >
  <div className="flex items-start gap-3">
  <div className="shrink-0 mt-0.5">{style.icon}</div>
  <div className="flex-1 min-w-0">
- <p className="text-sm font-semibold text-white">{toast.title}</p>
+ <p className="text-sm font-semibold text-foreground">{toast.title}</p>
  {toast.message && (
- <p className="text-xs text-gray-400 mt-1 line-clamp-2">{toast.message}</p>
+ <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{toast.message}</p>
  )}
  </div>
  <button
  onClick={() => onDismiss(toast.id)}
- className="shrink-0 p-1 rounded-lg hover:bg-[rgba(255,255,255,0.1)] transition-colors"
+ className="shrink-0 p-1 rounded-none hover:bg-surface-highlight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
- <X className="w-4 h-4 text-gray-400" />
+ <X className="w-4 h-4 text-muted-foreground" />
  </button>
  </div>
  </motion.div>

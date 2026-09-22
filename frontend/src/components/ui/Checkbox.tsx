@@ -1,8 +1,32 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Replace motion-based checkbox internals with stable CSS opacity transitions.
+// REASON      : Happy DOM reported unhandled AbortError rejections when Framer Motion cancelled checkbox animations during test cleanup, and controls must not resize during interaction.
+// RISK        : Checkbox checkmark animation implementation changes without changing input semantics.
+// MITIGATION  : Revert this file; controlled-selection and accessibility tests cover the component contract.
+// TESTING     : Focused Vitest, frontend type-check, and lint still required.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-UI-A11Y-2026-09-19
+// ============================================================
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove press scaling from the checkbox control.
+// REASON  : Form controls need stable geometry and rely on checked/focus states for feedback.
+// IMPACT  : Checkbox presentation only; checked state and input behavior remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 "use client"
 
 import * as React from "react"
-import { motion } from "framer-motion"
-import { Check } from "lucide-react"
+import { Check } from "@/lib/icons"
 
 import { cn } from "@/lib/utils"
 
@@ -65,29 +89,23 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
  disabled={disabled}
  {...props}
  />
- <motion.div
+  <div
  className={cn(
  config.box,
- "rounded-none border-2 transition-all duration-200",
+  "rounded-none border-2 transition-colors duration-200",
  "border-border bg-background",
  "peer-checked:border-primary peer-checked:bg-primary",
  "peer-focus-visible:ring-2 peer-focus-visible:ring-primary/50",
  "flex items-center justify-center",
  boxClassName
  )}
- whileTap={{ scale: 0.95 }}
- >
- <motion.div
- initial={false}
- animate={{
- scale: isChecked ? 1 : 0,
- opacity: isChecked ? 1 : 0,
- }}
- transition={{ duration: 0.15, ease: "easeOut" }}
- >
- <Check className={cn(config.icon, "text-white stroke-[3]", checkClassName)} />
- </motion.div>
- </motion.div>
+  >
+  <div className={cn(
+   "opacity-0 transition-opacity duration-150 peer-checked:opacity-100",
+  )}>
+  <Check className={cn(config.icon, "text-white stroke-[3]", checkClassName)} />
+  </div>
+  </div>
  </div>
 
  {(label || description) && (

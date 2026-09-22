@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove hover scaling from KPI cards.
+// REASON  : KPI surfaces must remain stable when operators inspect dense metrics.
+// IMPACT  : KPI card presentation only; click handling and metric calculations remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 /**
  * [2026-07-05] Antigravity
  * CHANGE : Clean up unused imports and variables to resolve lint errors
@@ -9,7 +27,7 @@
 import React, { memo, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
-import { type LucideIcon } from 'lucide-react';
+import { type AppIcon } from '@/lib/icons';
 import { WidgetTheme, formatMetricValue } from '@/styles/widget-themes';
 import { LineChart } from '@/components/charts/EnhancedCharts';
 
@@ -24,7 +42,7 @@ export interface KPIMetric {
  trendValue?: number; // Percentage change
  sparklineData?: number[]; // Historical data for mini chart
  color?: 'blue' | 'green' | 'red' | 'amber' | 'purple' | 'cyan';
- icon?: LucideIcon;
+ icon?: AppIcon;
  status?: 'success' | 'warning' | 'error' | 'neutral';
  target?: number; // Optional target value
 }
@@ -120,10 +138,9 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
  <motion.div
  initial={{ opacity: 0, y: 10 }}
  animate={{ opacity: 1, y: 0 }}
- whileHover={{ scale: 1.02 }}
- onClick={onClick}
+  onClick={onClick}
  className={cn(
- 'relative overflow-hidden rounded-xl p-4 cursor-pointer transition-all duration-300',
+ 'relative overflow-hidden rounded-xl p-4 cursor-pointer transition-colors duration-300',
  'bg-[rgba(255,255,255,0.03)] backdrop-blur-xl border border-[rgba(255,255,255,0.05)]',
  'hover:bg-[rgba(255,255,255,0.05)] hover:border-[rgba(255,255,255,0.1)] hover:shadow-lg',
  className
@@ -170,10 +187,9 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
  <motion.div
  initial={{ opacity: 0, y: 10 }}
  animate={{ opacity: 1, y: 0 }}
- whileHover={{ scale: 1.01 }}
- onClick={onClick}
+  onClick={onClick}
  className={cn(
- 'relative overflow-hidden rounded-2xl p-6 cursor-pointer transition-all duration-300',
+ 'relative overflow-hidden rounded-2xl p-6 cursor-pointer transition-colors duration-300',
  'bg-gradient-to-br from-[rgba(255,255,255,0.05)] to-[rgba(255,255,255,0.02)] backdrop-blur-xl border border-[rgba(255,255,255,0.1)]',
  'hover:from-[rgba(255,255,255,0.08)] hover:to-[rgba(255,255,255,0.03)] hover:border-[rgba(255,255,255,0.15)] hover:shadow-2xl',
  className
@@ -273,10 +289,9 @@ export const EnhancedKPICard = memo(function EnhancedKPICard({
  <motion.div
  initial={{ opacity: 0, y: 10 }}
  animate={{ opacity: 1, y: 0 }}
- whileHover={{ scale: 1.02 }}
- onClick={onClick}
+  onClick={onClick}
  className={cn(
- 'relative overflow-hidden rounded-xl p-5 cursor-pointer transition-all duration-300',
+ 'relative overflow-hidden rounded-xl p-5 cursor-pointer transition-colors duration-300',
  'bg-gradient-to-br from-[rgba(255,255,255,0.05)] to-[rgba(255,255,255,0.02)] backdrop-blur-xl border border-[rgba(255,255,255,0.08)]',
  'hover:from-[rgba(255,255,255,0.07)] hover:to-[rgba(255,255,255,0.03)] hover:border-[rgba(255,255,255,0.12)] hover:shadow-xl',
  className

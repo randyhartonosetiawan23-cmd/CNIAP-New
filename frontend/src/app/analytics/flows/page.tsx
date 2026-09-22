@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // ============================================================
 // CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
 // ============================================================
@@ -27,7 +33,7 @@ import { apiFetch, apiPost } from "@/lib/api-client";
 import { useToast } from "@/context/ToastContext";
 import {
  Activity, RefreshCw, Play, Square, Zap, Server, Globe, Clock
-} from "lucide-react";
+} from "@/lib/icons";
 import { formatDistanceToNow } from "date-fns";
 import {
  getTopTalkerBytes,

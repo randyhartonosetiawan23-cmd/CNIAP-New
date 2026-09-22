@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 /**
@@ -21,7 +39,7 @@ import {
  Radio,
  CheckCircle,
  AlertCircle,
-} from 'lucide-react';
+} from '@/lib/icons';
 import { useToast } from '@/context/ToastContext';
 import { BaseWidget } from '@/components/widgets/base/BaseWidget';
 import type { BaseWidgetProps } from '@/types/widget-base';
@@ -178,13 +196,13 @@ export function QuickActionsPanel({
  <div className="flex gap-2">
  <button
  onClick={() => executeAction(confirmAction)}
- className="flex-1 py-1.5 px-3 text-[10px] font-bold tracking-widest rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/20 transition-all"
+ className="flex-1 py-1.5 px-3 text-[10px] font-bold tracking-widest rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/20 transition-colors"
  >
  Proceed
  </button>
  <button
  onClick={() => setConfirmAction(null)}
- className="flex-1 py-1.5 px-3 text-[10px] font-bold tracking-widest rounded-lg bg-[rgba(255,255,255,0.05)] text-gray-500 hover:bg-[rgba(255,255,255,0.1)] transition-all"
+ className="flex-1 py-1.5 px-3 text-[10px] font-bold tracking-widest rounded-lg bg-[rgba(255,255,255,0.05)] text-gray-500 hover:bg-[rgba(255,255,255,0.1)] transition-colors"
  >
  Abuse
  </button>
@@ -202,15 +220,13 @@ export function QuickActionsPanel({
  return (
  <motion.button
  key={action.id}
- whileHover={{ scale: 1.02 }}
- whileTap={{ scale: 0.98 }}
- onClick={() => executeAction(action)}
+  onClick={() => executeAction(action)}
  disabled={isExecuting || !!executingAction}
- className={`relative p-2.5 rounded-xl border transition-all text-left ${action.bgColor} ${executingAction && executingAction !== action.id ? 'opacity-40 grayscale' : ''
+ className={`relative p-2.5 rounded-xl border transition-colors text-left ${action.bgColor} ${executingAction && executingAction !== action.id ? 'opacity-40 grayscale' : ''
  } group`}
  >
  <div className="flex items-start gap-2.5">
- <div className={`p-1.5 rounded-lg bg-[rgba(0,0,0,0.2)] group-hover:scale-110 transition-transform`}>
+ <div className={`p-1.5 rounded-lg bg-[rgba(0,0,0,0.2)]  transition-transform`}>
  {isExecuting ? (
  <RefreshCw className={`w-3.5 h-3.5 ${action.color} animate-spin`} />
  ) : (

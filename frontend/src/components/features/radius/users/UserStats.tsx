@@ -1,9 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 import React from 'react';
 import { 
  IconUserCircle as UserCircle,
  IconActivity as Activity,
  IconShieldLock as ShieldLock
-} from '@tabler/icons-react';
+} from '@/lib/icons';
 import { IndustrialMetricCard } from '@/components/ui/IndustrialMetricCard';
 import { motion } from 'framer-motion';
 

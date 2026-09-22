@@ -1,10 +1,21 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Add table footer structure and pagination accessibility coverage.
+// REASON      : Session custom footers were rendered directly inside table rows and
+//               shared pagination icon buttons had no accessible names.
+// IMPACT      : Shared DataTable DOM and keyboard/screen-reader behavior only.
+// REF         : RADIUS-SESSION-UI-A11Y-2026-09-19
+// ============================================================
+
 // [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Add controlled-selection regression coverage for the shared DataTable.
 // REASON  : Clearing NAS bulk selection in the parent left internal row checkboxes selected.
 // IMPACT  : Shared table selection state and NAS bulk actions.
 // REF     : NAS-DATATABLE-CONTROLLED-SELECTION-2026-07-20
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { DataTable, type Column } from './DataTable';
@@ -84,11 +95,41 @@ describe('DataTable safety and accessibility', () => {
   expect(columnHeader).toHaveAttribute('aria-sort', 'ascending');
  });
 
- it('gives select-all and row selection checkboxes accessible names', () => {
+  it('gives select-all and row selection checkboxes accessible names', () => {
   render(<DataTable data={rows} columns={columns} enableRowSelection />);
 
   expect(screen.getByRole('checkbox', { name: 'Select all rows on this page' })).toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: 'Select row 1' })).toBeInTheDocument();
-  expect(screen.getByRole('checkbox', { name: 'Select row 2' })).toBeInTheDocument();
- });
+   expect(screen.getByRole('checkbox', { name: 'Select row 2' })).toBeInTheDocument();
+  });
+
+  it('renders custom footer content inside a table cell', () => {
+    render(
+      <DataTable
+        data={rows}
+        columns={columns}
+        footer={<div data-testid="custom-footer">Session footer</div>}
+      />,
+    );
+
+    const footer = screen.getByTestId('custom-footer');
+    expect(footer.closest('td')).toHaveAttribute('colspan', '1');
+  });
+
+  it('names shared pagination controls for assistive technology', () => {
+    render(
+      <DataTable
+        data={rows}
+        columns={columns}
+        totalCount={40}
+        page={1}
+        pageSize={2}
+        onPageChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeInTheDocument();
+    cleanup();
+  });
 });

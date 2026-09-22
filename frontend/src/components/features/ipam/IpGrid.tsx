@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 "use client";
 
 import { cn } from "@/lib/utils";
@@ -41,7 +47,7 @@ export function IpGrid({ cidr, allocatedIps, gateway, onIpClick }: IpGridProps) 
  <TooltipTrigger asChild>
  <div
  className={cn(
- "aspect-square rounded-md text-[8px] md:text-[10px] flex items-center justify-center font-mono cursor-pointer transition-all",
+ "aspect-square rounded-md text-[8px] md:text-[10px] flex items-center justify-center font-mono cursor-pointer transition-colors",
  stateClass
  )}
  onClick={() => !isNetwork && !isBroadcast && onIpClick?.(ip)}

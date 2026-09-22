@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useMemo, useState } from 'react';
@@ -6,7 +18,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { BaseWidget } from "@/components/widgets/base/BaseWidget";
 import type { BaseWidgetProps } from "@/types/widget-base";
 import { useTrafficHeatmap } from '@/hooks/useTrafficData';
-import { Calendar, Clock } from 'lucide-react';
+import { Calendar, Clock } from '@/lib/icons';
 import { WidgetStates } from '@/components/widgets/states/WidgetStates';
 
 const hours24 = Array.from({ length: 24 }, (_, i) => `${i}:00`);
@@ -21,7 +33,7 @@ const RangeSelector = ({ timeRange, onRangeChange }: RangeSelectorProps) => (
  <div className="flex bg-zinc-900/50 backdrop-blur-sm rounded-md p-0.5 border border-[rgba(255,255,255,0.05)]">
  <button
  onClick={() => onRangeChange(24)}
- className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium transition-all ${timeRange === 24
+ className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium transition-colors ${timeRange === 24
  ? "bg-[rgba(255,255,255,0.1)] text-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.2)]"
  : "text-zinc-500 hover:text-zinc-300"
  }`}
@@ -31,7 +43,7 @@ const RangeSelector = ({ timeRange, onRangeChange }: RangeSelectorProps) => (
  </button>
  <button
  onClick={() => onRangeChange(168)}
- className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium transition-all ${timeRange === 168
+ className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium transition-colors ${timeRange === 168
  ? "bg-[rgba(255,255,255,0.1)] text-fuchsia-400 shadow-[0_0_10px_rgba(232,121,249,0.2)]"
  : "text-zinc-500 hover:text-zinc-300"
  }`}

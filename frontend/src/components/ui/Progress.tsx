@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 "use client"
 
 import * as React from "react"
@@ -21,7 +27,7 @@ const Progress = React.forwardRef<
  >
  <ProgressPrimitive.Indicator
  className={cn(
- "h-full w-full flex-1 bg-primary transition-all",
+  "h-full w-full flex-1 bg-primary transition-transform",
  indicatorClassName
  )}
  style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
@@ -83,7 +89,7 @@ function CircularProgress({
  strokeDasharray={circumference}
  strokeDashoffset={offset}
  strokeLinecap="round"
- className="text-primary transition-all duration-300"
+  className="text-primary transition-[stroke-dashoffset] duration-300"
  />
  </svg>
  {showValue && (

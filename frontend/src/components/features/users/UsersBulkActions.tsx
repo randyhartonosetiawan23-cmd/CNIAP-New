@@ -7,7 +7,7 @@
 "use client";
 
 import React, { useEffect } from 'react';
-import { CheckmarkFilled as CheckCircle, Play as Enable, StopFilled as Disable, TrashCan as Trash2, Close } from '@carbon/icons-react';
+import { CheckmarkFilled as CheckCircle, Play as Enable, StopFilled as Disable, TrashCan as Trash2, Close } from '@/lib/icons/carbon';
 
 interface UsersBulkActionsProps {
  selectedCount: number;

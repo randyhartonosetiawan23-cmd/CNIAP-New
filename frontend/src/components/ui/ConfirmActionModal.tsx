@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize confirmation dialog surfaces, density, and focus treatment.
+// REASON  : Confirmation flows used hardcoded elevated surfaces and inconsistent control hierarchy.
+// IMPACT  : Shared confirmation modal presentation only; action, rollback, audit, and typed-confirmation behavior remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Use the dedicated neutral action token for non-destructive confirmation and explicit button types.
+// REASON  : Informational confirmation was still coupled to the blue primary token, and native buttons lacked explicit semantics.
+// IMPACT  : Non-destructive confirmation presentation and button semantics only; destructive severity remains red.
+// REF     : UI-ACTION-TOKEN-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Keep danger confirmations on the destructive action variant.
+// REASON  : The danger severity configuration incorrectly fell through to a neutral confirmation button.
+// IMPACT  : Confirmation severity presentation only; confirmation callbacks and dialog state remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
+
 "use client";
 
 /**
@@ -16,7 +34,7 @@ import {
  Undo,
  TrashCan,
  Lightning,
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 import React, { useCallback, useMemo, useState } from "react";
 import {
  Dialog,
@@ -132,7 +150,7 @@ const severityConfig: Record<ActionSeverity, {
  color: "text-orange-400",
  bgColor: "bg-orange-500/10",
  borderColor: "border-orange-500/30",
- variant: "default",
+ variant: "destructive",
  },
  critical: {
  icon: TrashCan,
@@ -148,7 +166,7 @@ const severityConfig: Record<ActionSeverity, {
 // =============================================================================
 
 const ImpactPreview: React.FC<{ items: ImpactItem[] }> = ({ items }) => (
- <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 rounded-lg bg-surface-subtle/30 border border-white/5">
+ <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 rounded-none bg-surface-2 border border-border">
  {items.map((item, idx) => {
  const itemSeverity = item.severity || "info";
  const config = severityConfig[itemSeverity];
@@ -157,7 +175,7 @@ const ImpactPreview: React.FC<{ items: ImpactItem[] }> = ({ items }) => (
  <p className={cn("text-2xl font-black tracking-tight", config.color)}>
  {typeof item.value === "number" ? item.value.toLocaleString() : item.value}
  </p>
- <p className="text-[10px] text-muted-foreground font-bold tracking-widest mt-1">{item.label}</p>
+ <p className="text-xs text-muted-foreground font-medium tracking-tight mt-1">{item.label}</p>
  </div>
  );
  })}
@@ -171,8 +189,8 @@ const AffectedItemsList: React.FC<{ items: string[], maxVisible?: number }> = ({
 
  return (
  <div className="space-y-2">
- <p className="text-[10px] font-black tracking-widest text-muted-foreground">Affected Entities ({items.length})</p>
- <div className="p-3 rounded-xl bg-surface-subtle/20 border border-white/5 max-h-48 overflow-y-auto">
+ <p className="text-xs font-semibold tracking-tight text-muted-foreground">Affected entities ({items.length})</p>
+ <div className="p-3 rounded-none bg-surface-2 border border-border max-h-48 overflow-y-auto">
  <ul className="space-y-1.5">
  {visibleItems.map((item, idx) => (
  <li key={idx} className="flex items-center gap-2 text-xs font-medium text-foreground/80">
@@ -183,8 +201,9 @@ const AffectedItemsList: React.FC<{ items: string[], maxVisible?: number }> = ({
  </ul>
  {!showAll && hiddenCount > 0 && (
  <button
- onClick={() => setShowAll(true)}
- className="mt-3 text-[10px] font-black tracking-widest text-primary hover:text-primary/80 transition-colors"
+  type="button"
+  onClick={() => setShowAll(true)}
+ className="mt-3 text-xs font-semibold tracking-tight text-primary hover:text-primary/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  + {hiddenCount} more entities
  </button>
@@ -197,7 +216,7 @@ const AffectedItemsList: React.FC<{ items: string[], maxVisible?: number }> = ({
 const RollbackInfoCard: React.FC<{ rollback: RollbackInfo }> = ({ rollback }) => {
  if (!rollback.available) {
  return (
- <div className="flex items-center gap-3 p-4 rounded-sm bg-amber-500/5 border border-amber-500/20">
+ <div className="flex items-center gap-3 p-4 rounded-none bg-warning/10 border border-warning/20">
  <WarningAlt size={20} className="text-amber-500 shrink-0" />
  <p className="text-xs text-amber-500/90 font-medium leading-relaxed">
  No automatic rollback available. Ensure a manual database/config backup exists before proceeding.
@@ -207,15 +226,15 @@ const RollbackInfoCard: React.FC<{ rollback: RollbackInfo }> = ({ rollback }) =>
  }
 
  return (
- <div className="flex items-start gap-4 p-4 rounded-sm bg-emerald-500/5 border border-emerald-500/20">
+ <div className="flex items-start gap-4 p-4 rounded-none bg-success/10 border border-success/20">
  <Undo size={20} className="text-emerald-500 shrink-0 mt-0.5" />
  <div className="space-y-1">
  <p className="text-[11px] font-black text-emerald-500 tracking-tight">Safety Net Active</p>
- <p className="text-xs text-zinc-400 leading-relaxed">{rollback.description || rollback.method}</p>
+ <p className="text-xs text-muted-foreground leading-relaxed">{rollback.description || rollback.method}</p>
  {rollback.snapshotId && (
- <div className="flex items-center gap-2 mt-2 px-2 py-1 rounded bg-emerald-500/10 w-fit">
- <span className="text-[9px] font-black text-emerald-500 tracking-widest">Snapshot ID:</span>
- <code className="text-[9px] text-emerald-400 font-mono">{rollback.snapshotId}</code>
+ <div className="flex items-center gap-2 mt-2 px-2 py-1 rounded-none bg-success/10 w-fit">
+ <span className="text-xs font-semibold text-success tracking-tight">Snapshot ID:</span>
+ <code className="text-xs text-success font-mono">{rollback.snapshotId}</code>
  </div>
  )}
  </div>
@@ -308,7 +327,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
 
  return (
  <Dialog open={isOpen} onOpenChange={handleOpenChange}>
- <DialogContent className={cn("sm:max-w-[400px] p-0 overflow-hidden border-zinc-800/80 bg-[#111113] shadow-2xl rounded-none")}>
+ <DialogContent className={cn("sm:max-w-[400px] p-0 overflow-hidden border-border bg-surface-1 shadow-none rounded-none")}>
  {/* ── HEADER ─────────────────────────────────────────── */}
  <DialogHeader className="px-5 pt-5 pb-0">
  <div className="flex items-start gap-3">
@@ -320,10 +339,10 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
  <Icon size={16} className={cn(severityConf.color)} />
  </div>
  <div className="flex flex-col gap-0.5 pt-0.5 flex-1 min-w-0">
- <DialogTitle className="text-[13px] font-bold text-zinc-100 tracking-tight leading-tight">
+ <DialogTitle className="text-sm font-semibold text-foreground tracking-tight leading-tight">
  {resolvedConfig.title}
  </DialogTitle>
- <DialogDescription className="text-[11px] text-zinc-500 leading-relaxed">
+ <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
  {resolvedConfig.subtitle}
  </DialogDescription>
  </div>
@@ -361,12 +380,12 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
  {resolvedConfig.rollback && <RollbackInfoCard rollback={resolvedConfig.rollback} />}
 
  {step === "confirm" && resolvedConfig.requiresTypedConfirmation && (
- <div className="border border-zinc-800 bg-zinc-900/40 p-3 space-y-2.5">
- <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-widest text-zinc-500">
+ <div className="border border-border bg-surface-2 p-3 space-y-2.5">
+ <div className="flex items-center gap-1.5 text-xs font-semibold tracking-tight text-muted-foreground">
  <Lightning size={12} className="text-amber-500" />
  Safety Lock
  </div>
- <p className="text-[11px] text-zinc-400 leading-relaxed">
+ <p className="text-xs text-muted-foreground leading-relaxed">
  Type{" "}
  <code className="font-mono text-amber-400 font-bold px-1 py-0.5 bg-amber-500/10 border border-amber-500/20 text-[10px]">
  {resolvedConfig.confirmationText || "confirm"}
@@ -377,8 +396,8 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
  type="text"
  value={typedConfirmation}
  onChange={(e) => setTypedConfirmation(e.target.value)}
- className="w-full h-8 px-3 bg-zinc-950 border border-zinc-700 text-zinc-100 font-mono text-[12px] tracking-widest focus:outline-none focus:border-amber-500/50 transition-none placeholder:text-zinc-700"
- placeholder={(resolvedConfig.confirmationText || "confirm").toUpperCase()}
+ className="w-full h-9 px-3 bg-surface-1 border border-border text-foreground font-mono text-xs tracking-tight focus:outline-none focus:border-warning/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-colors placeholder:text-muted-foreground"
+ placeholder={resolvedConfig.confirmationText || "confirm"}
  autoFocus
  />
  </div>
@@ -388,16 +407,16 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
  <div className="flex items-start gap-3 p-3 border border-red-500/20 bg-red-500/5">
  <WarningAlt size={14} className="text-red-500 shrink-0 mt-0.5" />
  <div>
- <p className="text-[10px] font-black text-red-500 tracking-tight">Error</p>
- <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">{error}</p>
+ <p className="text-xs font-semibold text-destructive tracking-tight">Error</p>
+ <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{error}</p>
  </div>
  </div>
  )}
 
  {/* Audit trail — compact inline indicator */}
  <div className="flex items-center gap-2 pt-1">
- <RecentlyViewed size={12} className="text-zinc-700" />
- <span className="text-[10px] text-zinc-700 tracking-widest font-bold">Audit Trail Active</span>
+ <RecentlyViewed size={12} className="text-muted-foreground" />
+ <span className="text-xs text-muted-foreground tracking-tight font-medium">Audit trail active</span>
  </div>
  </>
  )}
@@ -405,37 +424,40 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
 
  {/* ── FOOTER ─────────────────────────────────────────── */}
  {step !== "complete" && step !== "executing" && (
- <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-zinc-800/60 bg-zinc-950/40">
- <button
- onClick={onClose}
- className="h-7 px-4 text-[11px] font-semibold text-zinc-400 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-700 bg-transparent transition-none"
+ <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-surface-2">
+  <button
+  type="button"
+  onClick={onClose}
+ className="h-9 px-4 text-xs font-medium text-muted-foreground hover:text-foreground border border-border hover:border-border-strong bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  {resolvedConfig.cancelButtonText || "Cancel"}
  </button>
 
  {step === "preview" ? (
- <button
- onClick={() => setStep("confirm")}
+  <button
+  type="button"
+  onClick={() => setStep("confirm")}
  className={cn(
- "h-7 px-4 text-[11px] font-bold transition-none border",
+ "h-9 px-4 text-xs font-semibold transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
  severityConf.variant === "destructive"
- ? "border-red-500/40 text-red-400 hover:bg-red-500/10 bg-transparent"
- : "border-zinc-700 text-zinc-200 hover:bg-zinc-800 bg-transparent"
+ ? "border-destructive/40 text-destructive hover:bg-destructive/10 bg-transparent"
+ : "border-border text-foreground-secondary hover:bg-surface-highlight bg-transparent"
  )}
  >
  Continue →
  </button>
  ) : (
- <button
- onClick={handleConfirm}
+  <button
+  type="button"
+  onClick={handleConfirm}
  disabled={!isConfirmationValid}
  className={cn(
- "h-7 px-4 text-[11px] font-bold transition-none border",
+ "h-9 px-4 text-xs font-semibold transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
  isConfirmationValid
  ? severityConf.variant === "destructive"
- ? "bg-red-600/90 border-red-600 text-white hover:bg-red-600"
- : "bg-blue-600 border-blue-600 text-white hover:bg-blue-700"
- : "bg-transparent border-zinc-800 text-zinc-700 cursor-not-allowed"
+ ? "bg-destructive border-destructive text-destructive-foreground hover:bg-destructive/90"
+  : "bg-action-primary border-border-strong text-action-primary-foreground hover:bg-action-primary/90"
+ : "bg-transparent border-border text-muted-foreground cursor-not-allowed"
  )}
  >
  {resolvedConfig.confirmButtonText || "Confirm"}

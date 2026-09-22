@@ -1,3 +1,15 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove custom time-range scale motion from the active header control.
+// REASON  : The time-range picker is rendered in the global header and must follow the no-scale interaction baseline.
+// IMPACT  : Time-range overlay presentation only; range state, refresh behavior, and custom date handling remain unchanged.
+// REF     : UI-GLOBAL-SHELL-CONSISTENCY-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Standardized header time range controls to 36px enterprise console sizing.
 // REASON  : Header controls must align vertically with search, notification, settings, and fullscreen actions.
@@ -10,10 +22,16 @@
 // IMPACT : TimeRangeSelector presentation and control.
 // REF : none
 
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the custom time-range action and complete keyboard control semantics.
+// REASON  : The apply action used the informational blue token, a heavy shadow, and an all-property transition.
+// IMPACT  : Time-range selector presentation and keyboard semantics only; refresh and range state behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
+
 'use client';
 
 import { motion } from 'framer-motion';
-import { Calendar, ChevronDown, Clock, RefreshCw, X } from 'lucide-react';
+import { Calendar, ChevronDown, Clock, RefreshCw, X } from '@/lib/icons';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -169,8 +187,11 @@ export function TimeRangeSelector() {
  {/* Time Range Dropdown */}
  <div className="relative">
  <button
+  type="button"
+  aria-haspopup="menu"
+  aria-expanded={isOpen}
  onClick={() => setIsOpen(!isOpen)}
- className="flex h-9 min-w-35 items-center justify-between gap-2 border border-zinc-900 bg-black/20 px-3 text-[11px] font-bold text-zinc-300 transition-colors hover:border-zinc-800 hover:bg-zinc-950/70 select-none"
+ className="flex h-9 min-w-35 items-center justify-between gap-2 border border-zinc-900 bg-black/20 px-3 text-[11px] font-bold text-zinc-300 transition-colors hover:border-zinc-800 hover:bg-zinc-950/70 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  <div className="flex items-center gap-2 overflow-hidden">
  <Calendar className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
@@ -187,10 +208,12 @@ export function TimeRangeSelector() {
  animate={{ opacity: 1, y: 0 }}
  exit={{ opacity: 0, y: -4 }}
  transition={{ duration: 0.15 }}
- className="absolute right-0 mt-1 w-48 rounded-md border border-border/50 bg-popover shadow-panel z-50 overflow-hidden py-1"
+  className="absolute right-0 z-50 mt-1 w-48 overflow-hidden rounded-none border border-border/50 bg-popover py-1 shadow-panel"
  >
  {TIME_RANGE_OPTIONS.map((option) => (
  <button
+  type="button"
+  aria-pressed={timeRange === option.value}
  key={option.value}
  onClick={() => {
  if (option.value === 'custom') {
@@ -223,10 +246,12 @@ export function TimeRangeSelector() {
 
  {/* Refresh Button */}
  <button
+  type="button"
+  aria-label="Refresh data"
  onClick={refresh}
  disabled={isRefreshing}
- className="flex h-9 w-9 items-center justify-center border border-zinc-900 bg-black/20 text-zinc-500 transition-colors hover:border-zinc-800 hover:bg-zinc-950 hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
  title="Refresh data"
+ className="flex h-9 w-9 items-center justify-center border border-zinc-900 bg-black/20 text-zinc-500 transition-colors hover:border-zinc-800 hover:bg-zinc-950 hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
  </button>
@@ -234,16 +259,16 @@ export function TimeRangeSelector() {
  {/* Custom Range Picker Modal/Popover */}
  {showCustomPicker && (
  <>
- <div className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" onClick={() => setShowCustomPicker(false)} />
+ <div className="fixed inset-0 z-[60] bg-black/40" onClick={() => setShowCustomPicker(false)} />
  <motion.div
- initial={{ opacity: 0, scale: 0.98, y: 10 }}
- animate={{ opacity: 1, scale: 1, y: 0 }}
- exit={{ opacity: 0, scale: 0.98, y: 10 }}
- className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[70] w-80 rounded-lg border border-border/50 bg-popover shadow-panel p-4"
+  initial={{ opacity: 0, y: 10 }}
+  animate={{ opacity: 1, y: 0 }}
+  exit={{ opacity: 0, y: 10 }}
+ className="fixed top-1/2 left-1/2 z-[70] w-[calc(100vw-2rem)] max-w-80 -translate-x-1/2 -translate-y-1/2 rounded-none border border-border/50 bg-popover shadow-panel p-4"
  >
  <div className="flex items-center justify-between mb-4">
  <h3 className="text-xs font-bold tracking-[0.1em] text-zinc-400">Custom Range</h3>
- <button onClick={() => setShowCustomPicker(false)} className="text-zinc-500 hover:text-zinc-200 p-1">
+ <button type="button" aria-label="Close custom time range" onClick={() => setShowCustomPicker(false)} className="p-1 text-zinc-500 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
  <X className="w-4 h-4" />
  </button>
  </div>
@@ -255,7 +280,7 @@ export function TimeRangeSelector() {
  type="datetime-local"
  value={tempStart}
  onChange={(e) => setTempStart(e.target.value)}
- className="w-full rounded border border-border/60 bg-surface-1 px-3 py-2 text-xs text-foreground focus:outline-none focus:border-primary/50 transition-colors [color-scheme:dark]"
+  className="w-full rounded-none border border-border/60 bg-surface-1 px-3 py-2 text-xs text-foreground transition-colors focus:border-primary/50 focus:outline-none [color-scheme:dark]"
  />
  </div>
  <div className="space-y-1.5">
@@ -264,20 +289,22 @@ export function TimeRangeSelector() {
  type="datetime-local"
  value={tempEnd}
  onChange={(e) => setTempEnd(e.target.value)}
- className="w-full rounded border border-border/60 bg-surface-1 px-3 py-2 text-xs text-foreground focus:outline-none focus:border-primary/50 transition-colors [color-scheme:dark]"
+  className="w-full rounded-none border border-border/60 bg-surface-1 px-3 py-2 text-xs text-foreground transition-colors focus:border-primary/50 focus:outline-none [color-scheme:dark]"
  />
  </div>
 
  <div className="pt-2 flex gap-2">
  <button
+  type="button"
  onClick={() => setShowCustomPicker(false)}
- className="flex-1 h-8 rounded bg-secondary text-secondary-foreground transition-colors hover:bg-surface-highlight"
+ className="flex-1 h-9 rounded-none border border-border bg-secondary text-secondary-foreground transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  Cancel
  </button>
  <button
+  type="button"
  onClick={handleCustomApply}
- className="flex-1 h-8 rounded bg-primary text-primary-foreground text-xs font-bold transition-all shadow-lg shadow-primary/10 hover:bg-primary/90"
+ className="flex-1 h-9 rounded-none border border-border-strong bg-action-primary text-action-primary-foreground text-xs font-semibold transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  Apply Range
  </button>
@@ -297,6 +324,8 @@ export function TimeRangeSelector() {
 
  {/* Auto Refresh Status/Toggle */}
  <button
+  type="button"
+  aria-pressed={autoRefresh}
  onClick={() => setAutoRefresh(!autoRefresh)}
  className={cn(
  "hidden h-9 items-center gap-1.5 border px-3 text-[10px] font-bold transition-colors select-none lg:flex",

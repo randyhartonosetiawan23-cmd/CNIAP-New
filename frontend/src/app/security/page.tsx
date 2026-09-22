@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 // [DATE: 2026-07-27] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -27,7 +45,7 @@ import {
   Wifi,
   Key,
   HardDrive
-} from 'lucide-react';
+} from '@/lib/icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { securityApi, type XDPActionResponse, type SpoofingAlert } from '@/services/security-api';
 import { pkiApi, type PKIStatusResponse } from '@/services/pki-api';
@@ -94,7 +112,7 @@ function XDPBlockControl() {
             placeholder="IPv4 Address (e.g. 192.168.1.50)"
             value={ip}
             onChange={e => setIp(e.target.value)}
-            className="pl-10 bg-[rgba(0,0,0,0.2)] border-border/50 focus:border-[rgba(6,182,212,0.5)] transition-all"
+            className="pl-10 bg-[rgba(0,0,0,0.2)] border-border/50 focus:border-[rgba(6,182,212,0.5)] transition-colors"
           />
           <Crosshair className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors" />
         </div>
@@ -183,7 +201,7 @@ function SpoofingScanner() {
         onClick={runScan}
         isLoading={isScanning}
         className="w-full h-auto py-6 text-base font-bold border-[rgba(6,182,212,0.3)] text-primary hover:bg-[rgba(6,182,212,0.05)] group"
-        leftIcon={<Search className={`w-5 h-5 ${isScanning ? 'animate-spin' : 'group-hover:scale-110 transition-transform'}`} />}
+        leftIcon={<Search className={`w-5 h-5 ${isScanning ? 'animate-spin' : ' transition-transform'}`} />}
       >
         {isScanning ? 'ORCHESTRATING SCAN...' : 'INITIATE SPOOFING SCAN (60M WINDOW)'}
       </Button>
@@ -198,7 +216,7 @@ function SpoofingScanner() {
               transition={{ delay: idx * 0.1 }}
               className="bg-[rgba(0,0,0,0.2)] border border-destructive/20 rounded-xl p-4 flex gap-4 items-start group hover:border-destructive/50 transition-colors"
             >
-              <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center text-destructive group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center text-destructive  transition-transform">
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div className="flex-1 space-y-1">
@@ -445,7 +463,7 @@ function PKISyncDashboard() {
                 placeholder="Search Router IP..."
                 value={filterIp}
                 onChange={e => setFilterIp(e.target.value)}
-                className="pl-10 bg-[rgba(0,0,0,0.2)] border-border/50 focus:border-[rgba(6,182,212,0.5)] transition-all"
+                className="pl-10 bg-[rgba(0,0,0,0.2)] border-border/50 focus:border-[rgba(6,182,212,0.5)] transition-colors"
               />
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted group-focus-within:text-primary transition-colors" />
             </div>
@@ -505,7 +523,7 @@ function PKISyncDashboard() {
                 placeholder="-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
                 value={certPem}
                 onChange={e => setCertPem(e.target.value)}
-                className="w-full h-24 p-3 bg-[rgba(0,0,0,0.3)] rounded-xl border border-border/50 text-[10px] font-mono text-primary placeholder-foreground-muted/40 focus:border-primary/50 focus:outline-none transition-all resize-none"
+                className="w-full h-24 p-3 bg-[rgba(0,0,0,0.3)] rounded-xl border border-border/50 text-[10px] font-mono text-primary placeholder-foreground-muted/40 focus:border-primary/50 focus:outline-none transition-colors resize-none"
               />
             </div>
 
@@ -515,7 +533,7 @@ function PKISyncDashboard() {
                 placeholder="-----BEGIN ENCRYPTED PRIVATE KEY-----\n...\n-----END ENCRYPTED PRIVATE KEY-----"
                 value={keyPem}
                 onChange={e => setKeyPem(e.target.value)}
-                className="w-full h-24 p-3 bg-[rgba(0,0,0,0.3)] rounded-xl border border-border/50 text-[10px] font-mono text-primary placeholder-foreground-muted/40 focus:border-primary/50 focus:outline-none transition-all resize-none"
+                className="w-full h-24 p-3 bg-[rgba(0,0,0,0.3)] rounded-xl border border-border/50 text-[10px] font-mono text-primary placeholder-foreground-muted/40 focus:border-primary/50 focus:outline-none transition-colors resize-none"
               />
             </div>
 
@@ -607,7 +625,7 @@ export default function SecurityOpsPage() {
       <div className="flex border-b border-border/40 mb-6">
         <button
           onClick={() => setActiveTab('mitigation')}
-          className={`px-6 py-3 text-xs font-black tracking-widest transition-all border-b-2 flex items-center gap-2 ${
+          className={`px-6 py-3 text-xs font-black tracking-widest transition-colors border-b-2 flex items-center gap-2 ${
             activeTab === 'mitigation'
               ? 'border-primary text-primary bg-[rgba(6,182,212,0.03)]'
               : 'border-transparent text-foreground-muted hover:text-foreground hover:bg-surface-2/20'
@@ -618,7 +636,7 @@ export default function SecurityOpsPage() {
         </button>
         <button
           onClick={() => setActiveTab('pki')}
-          className={`px-6 py-3 text-xs font-black tracking-widest transition-all border-b-2 flex items-center gap-2 ${
+          className={`px-6 py-3 text-xs font-black tracking-widest transition-colors border-b-2 flex items-center gap-2 ${
             activeTab === 'pki'
               ? 'border-primary text-primary bg-[rgba(6,182,212,0.03)]'
               : 'border-transparent text-foreground-muted hover:text-foreground hover:bg-surface-2/20'

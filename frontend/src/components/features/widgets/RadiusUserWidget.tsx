@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Enhanced RADIUS Active Sessions Widget - CNIAP v2
  * 
@@ -19,7 +31,7 @@ import {
  Activity,
  ArrowUpRight,
  ArrowDownLeft
-} from "lucide-react";
+} from "@/lib/icons";
 import { Button } from '@/components/ui/Button';
 import {
  DropdownMenu,
@@ -118,7 +130,7 @@ export function RadiusUserWidget(props: BaseWidgetProps) {
  {sessions.map((session, idx) => (
  <div
  key={`${session.username}-${idx}`}
- className="flex items-center justify-between px-4 py-3 hover:bg-[rgba(6,182,212,0.05)] transition-all group"
+ className="flex items-center justify-between px-4 py-3 hover:bg-[rgba(6,182,212,0.05)] transition-colors group"
  >
  <div className="flex items-center gap-3 min-w-0">
  <div className="relative">

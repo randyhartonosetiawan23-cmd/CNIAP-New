@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove hover, press, and icon rotation transforms from stat cards.
+// REASON  : Metric surfaces should use stable geometry and restrained interaction feedback.
+// IMPACT  : Stat card presentation only; click handling and trend rendering remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 'use client';
 
 /**
@@ -12,13 +24,13 @@
 
 // ReactNode not needed in this component
 import { motion } from 'framer-motion';
-import type { LucideIcon } from 'lucide-react';
+import type { AppIcon } from '@/lib/icons';
 
 interface StatCardProps {
  title: string;
  value: string | number;
  subtitle?: string;
- icon: LucideIcon;
+ icon: AppIcon;
  trend?: {
  value: number;
  label: string;
@@ -98,9 +110,7 @@ export function EnhancedStatCard({
  ${onClick ? 'cursor-pointer' : ''}
  ${className}
  `}
- whileHover={{ y: -4, transition: { duration: 0.2 } }}
- whileTap={onClick ? { scale: 0.98 } : undefined}
- onClick={onClick}
+  onClick={onClick}
  >
  {/* Content */}
  <div className="relative z-10">
@@ -108,8 +118,7 @@ export function EnhancedStatCard({
  <div className="flex items-center justify-between mb-3">
  <motion.div
  className={`p-2.5 rounded-xl ${config.iconBg} ${config.iconColor}`}
- whileHover={{ rotate: [0, -10, 10, 0], transition: { duration: 0.4 } }}
- >
+  >
  <Icon className="w-5 h-5" />
  </motion.div>
 

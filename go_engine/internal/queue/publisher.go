@@ -1,9 +1,21 @@
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Reacquire and configure the publisher channel after RabbitMQ reconnects.
+// REASON      : The previous publisher retained a concrete channel belonging to a closed connection.
+// RISK        : A publish racing a transport failure can still return an error; the consumer retry/DLX policy bounds redelivery.
+// MITIGATION  : Roll back the three queue source files using /tmp/cniap-coa-queue-backup-20260901/ before any deployment.
+// TESTING     : Nil-channel, closed-channel recovery, focused CoA, race, vet, and broker integration tests.
+// APPROVAL    : Pending reviewer approval.
+// REF         : none
+// ============================================================
 // Package queue provides RabbitMQ publisher for Go Engine
 //
 // Responsibilities:
 //   - Publish results to go.*.results queues
 //   - Publisher confirms for reliability
-//   - Retry logic for failed publishes
+//   - Reacquire channels after RabbitMQ transport replacement
 package queue
 
 import (
@@ -11,6 +23,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,19 +39,38 @@ const (
 type Publisher struct {
 	conn *Connection
 	ch   *amqp.Channel
+	mu   sync.Mutex
 }
 
 // NewPublisher creates a new message publisher
 func NewPublisher(conn *Connection) (*Publisher, error) {
-	ch, err := conn.GetChannel("publisher")
+	if conn == nil {
+		return nil, fmt.Errorf("publisher requires a connection manager")
+	}
+
+	publisher := &Publisher{conn: conn}
+	publisher.mu.Lock()
+	_, err := publisher.ensureChannelLocked()
+	publisher.mu.Unlock()
 	if err != nil {
 		return nil, err
+	}
+
+	log.Println("[publisher] Publisher initialized")
+	return publisher, nil
+}
+
+// configurePublisherChannel enables confirms and declares the exchange on a
+// newly created channel. Both settings are scoped to the AMQP channel.
+func configurePublisherChannel(ch *amqp.Channel) error {
+	if ch == nil {
+		return fmt.Errorf("publisher channel is nil")
 	}
 
 	// [SECURITY] Enable publisher confirms
 	// Reference: https://www.rabbitmq.com/docs/confirms
 	if err := ch.Confirm(false); err != nil {
-		return nil, fmt.Errorf("failed to enable publisher confirms: %w", err)
+		return fmt.Errorf("failed to enable publisher confirms: %w", err)
 	}
 
 	// Declare exchange (idempotent)
@@ -51,15 +83,71 @@ func NewPublisher(conn *Connection) (*Publisher, error) {
 		false,        // no-wait
 		nil,          // arguments
 	); err != nil {
-		return nil, fmt.Errorf("failed to declare exchange: %w", err)
+		return fmt.Errorf("failed to declare exchange: %w", err)
+	}
+	return nil
+}
+
+// ensureChannelLocked returns a usable publisher channel. The caller must
+// hold p.mu so channel configuration and publishing remain serialized.
+func (p *Publisher) ensureChannelLocked() (*amqp.Channel, error) {
+	if p == nil || p.conn == nil {
+		return nil, fmt.Errorf("publisher connection is unavailable")
 	}
 
-	log.Println("[publisher] Publisher initialized")
+	ch, err := p.conn.GetChannel("publisher")
+	if err != nil {
+		return nil, fmt.Errorf("failed to get publisher channel: %w", err)
+	}
+	if p.ch == ch && !ch.IsClosed() {
+		return ch, nil
+	}
 
-	return &Publisher{
-		conn: conn,
-		ch:   ch,
-	}, nil
+	if err := configurePublisherChannel(ch); err != nil {
+		_ = ch.Close()
+		return nil, err
+	}
+	p.ch = ch
+	return ch, nil
+}
+
+func (p *Publisher) publishWithConfirm(ctx context.Context, exchange string, routingKey string, msg amqp.Publishing, errorPrefix string) error {
+	if p == nil {
+		return fmt.Errorf("publisher is nil")
+	}
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	ch, err := p.ensureChannelLocked()
+	if err != nil {
+		return err
+	}
+
+	confirm, err := ch.PublishWithDeferredConfirmWithContext(
+		ctx,
+		exchange,
+		routingKey,
+		false,
+		false,
+		msg,
+	)
+	if err != nil {
+		// Force the next operation to ask Connection for a fresh channel. The
+		// current message is returned to the caller so the delivery policy can
+		// decide whether to retry or dead-letter it without duplicating here.
+		if ch.IsClosed() && p.ch == ch {
+			p.ch = nil
+		}
+		return fmt.Errorf("%s: %w", errorPrefix, err)
+	}
+	if confirm == nil {
+		return fmt.Errorf("%s: broker confirmation is unavailable", errorPrefix)
+	}
+	if !confirm.Wait() {
+		return fmt.Errorf("message not confirmed by broker")
+	}
+	return nil
 }
 
 // Publish sends a message to a queue with envelope wrapping
@@ -90,29 +178,15 @@ func (p *Publisher) Publish(ctx context.Context, queue string, messageType strin
 	pubCtx, cancel := context.WithTimeout(ctx, publishTimeout)
 	defer cancel()
 
-	// Publish with confirms
-	confirm, err := p.ch.PublishWithDeferredConfirmWithContext(
-		pubCtx,
-		exchangeName, // exchange
-		queue,        // routing key
-		false,        // mandatory
-		false,        // immediate
-		amqp.Publishing{
-			ContentType:     "application/json",
-			ContentEncoding: "utf-8",
-			DeliveryMode:    amqp.Persistent,
-			MessageId:       messageID,
-			Timestamp:       time.Now(),
-			Body:            body,
-		},
-	)
-	if err != nil {
-		return fmt.Errorf("failed to publish: %w", err)
-	}
-
-	// Wait for confirm
-	if !confirm.Wait() {
-		return fmt.Errorf("message not confirmed by broker")
+	if err := p.publishWithConfirm(pubCtx, exchangeName, queue, amqp.Publishing{
+		ContentType:     "application/json",
+		ContentEncoding: "utf-8",
+		DeliveryMode:    amqp.Persistent,
+		MessageId:       messageID,
+		Timestamp:       time.Now(),
+		Body:            body,
+	}, "failed to publish"); err != nil {
+		return err
 	}
 
 	log.Printf("[publisher] Published message %s to %s", messageID, queue)
@@ -147,29 +221,15 @@ func (p *Publisher) PublishRaw(ctx context.Context, exchange string, routingKey 
 
 	messageID := uuid.New().String()
 
-	// Publish with confirms
-	confirm, err := p.ch.PublishWithDeferredConfirmWithContext(
-		pubCtx,
-		exchange,   // exchange
-		routingKey, // routing key
-		false,      // mandatory
-		false,      // immediate
-		amqp.Publishing{
-			ContentType:     "application/json",
-			ContentEncoding: "utf-8",
-			DeliveryMode:    amqp.Persistent,
-			MessageId:       messageID,
-			Timestamp:       time.Now(),
-			Body:            body,
-		},
-	)
-	if err != nil {
-		return fmt.Errorf("failed to publish raw: %w", err)
-	}
-
-	// Wait for confirm
-	if !confirm.Wait() {
-		return fmt.Errorf("message not confirmed by broker")
+	if err := p.publishWithConfirm(pubCtx, exchange, routingKey, amqp.Publishing{
+		ContentType:     "application/json",
+		ContentEncoding: "utf-8",
+		DeliveryMode:    amqp.Persistent,
+		MessageId:       messageID,
+		Timestamp:       time.Now(),
+		Body:            body,
+	}, "failed to publish raw"); err != nil {
+		return err
 	}
 
 	log.Printf("[publisher] Published raw message %s to %s/%s", messageID, exchange, routingKey)
@@ -178,8 +238,18 @@ func (p *Publisher) PublishRaw(ctx context.Context, exchange string, routingKey 
 
 // Close closes the publisher channel
 func (p *Publisher) Close() error {
-	if p.ch != nil && !p.ch.IsClosed() {
-		return p.ch.Close()
+	if p == nil {
+		return nil
 	}
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if p.ch != nil && !p.ch.IsClosed() {
+		err := p.ch.Close()
+		p.ch = nil
+		return err
+	}
+	p.ch = nil
 	return nil
 }

@@ -14,6 +14,7 @@ import {
  setToken,
 } from "@/lib/api-client";
 import { useRouter } from "@/lib/next-compat";
+import { isSafeInternalPath } from "@/utils/secure-utils";
 import React, {
  createContext,
  useCallback,
@@ -21,6 +22,19 @@ import React, {
  useEffect,
  useState,
 } from "react";
+
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Validate credential and MFA redirect parameters before navigation.
+// REASON      : Auth completion previously sent /infra/ matches directly to browser navigation.
+// RISK        : An attacker-controlled redirect query could cause external navigation after login.
+// MITIGATION  : Fail closed to /radius unless the redirect is a single-slash same-origin path.
+// TESTING     : Auth redirect security regression contract and frontend validation suite.
+// APPROVAL    : Pending repository review.
+// REF         : AUTH-REDIRECT-SECURITY-2026-09-18
+// ============================================================
 
 // ============================================================================
 // Types
@@ -227,10 +241,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
  if (loginData.user.require_password_change) {
  router.push("/auth/force-password-change");
+ } else if (redirectPath && !isSafeInternalPath(redirectPath)) {
+ router.push("/radius");
  } else if (redirectPath) {
  // [UX] Handle Infrastructure Tools (External)
  if (redirectPath.startsWith('/infra/') || redirectPath.includes('/infra/')) {
- window.location.href = redirectPath;
+ window.location.assign(redirectPath);
  return;
  }
 
@@ -281,10 +297,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
  if (data.user.require_password_change) {
  router.push("/auth/force-password-change");
+ } else if (redirectPath && !isSafeInternalPath(redirectPath)) {
+ router.push("/radius");
  } else if (redirectPath) {
  // [UX] Handle Infrastructure Tools (External)
  if (redirectPath.startsWith('/infra/') || redirectPath.includes('/infra/')) {
- window.location.href = redirectPath;
+ window.location.assign(redirectPath);
  return;
  }
 

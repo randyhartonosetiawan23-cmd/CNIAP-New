@@ -1,3 +1,15 @@
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Add regression coverage for bounded consumer redelivery.
+// REASON      : CoA side effects can already be sent when result publishing fails; infinite requeue repeats them.
+// RISK        : Test-only change; no runtime or data contract is modified.
+// MITIGATION  : Revert this test change; production rollback remains the captured remote backup.
+// TESTING     : RED phase; the redelivered handler-error test must fail before implementation.
+// APPROVAL    : Pending reviewer approval.
+// REF         : none
+// ============================================================
 package queue
 
 import (
@@ -5,7 +17,32 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+
+	amqp "github.com/rabbitmq/amqp091-go"
 )
+
+type recordingAcknowledger struct {
+	ackCalls    int
+	nackCalls   int
+	rejectCalls int
+	requeue     []bool
+}
+
+func (a *recordingAcknowledger) Ack(_ uint64, _ bool) error {
+	a.ackCalls++
+	return nil
+}
+
+func (a *recordingAcknowledger) Nack(_ uint64, _ bool, requeue bool) error {
+	a.nackCalls++
+	a.requeue = append(a.requeue, requeue)
+	return nil
+}
+
+func (a *recordingAcknowledger) Reject(_ uint64, _ bool) error {
+	a.rejectCalls++
+	return nil
+}
 
 // =============================================================================
 // Consumer Creation Tests
@@ -159,6 +196,51 @@ func TestHandler_Error(t *testing.T) {
 	}
 	if err.Error() != "processing failed" {
 		t.Errorf("Expected 'processing failed', got '%s'", err.Error())
+	}
+}
+
+func TestConsumer_RedeliveredHandlerErrorDoesNotRequeue(t *testing.T) {
+	consumer := NewConsumer(nil)
+	acknowledger := &recordingAcknowledger{}
+	message := amqp.Delivery{
+		Acknowledger: acknowledger,
+		DeliveryTag:  1,
+		MessageId:    "coa-result-publish-failure",
+		Redelivered:  true,
+		Body:         []byte(`{"message_id":"msg-1","payload":{}}`),
+	}
+
+	consumer.handleMessage(message, func(context.Context, []byte) error {
+		return errors.New("result publish failed after side effect")
+	})
+
+	if acknowledger.nackCalls != 1 {
+		t.Fatalf("expected one nack, got %d", acknowledger.nackCalls)
+	}
+	if len(acknowledger.requeue) != 1 || acknowledger.requeue[0] {
+		t.Fatalf("expected redelivered failure to be dead-lettered, requeue history: %v", acknowledger.requeue)
+	}
+}
+
+func TestConsumer_FirstHandlerErrorRequeues(t *testing.T) {
+	consumer := NewConsumer(nil)
+	acknowledger := &recordingAcknowledger{}
+	message := amqp.Delivery{
+		Acknowledger: acknowledger,
+		DeliveryTag:  1,
+		MessageId:    "transient-handler-failure",
+		Body:         []byte(`{"message_id":"msg-1","payload":{}}`),
+	}
+
+	consumer.handleMessage(message, func(context.Context, []byte) error {
+		return errors.New("transient failure")
+	})
+
+	if acknowledger.nackCalls != 1 {
+		t.Fatalf("expected one nack, got %d", acknowledger.nackCalls)
+	}
+	if len(acknowledger.requeue) != 1 || !acknowledger.requeue[0] {
+		t.Fatalf("expected first failure to be requeued, requeue history: %v", acknowledger.requeue)
 	}
 }
 

@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Flattened column structure to eliminate nested headers and refined column labels (Identity, Entity Name, Status, Access Groups, Sessions, Data Usage (30d), Date Created) for maximum clarity and parity with NAS Table.
 // REASON : User request: "hilangkan nest header dan sesuaikan lagi agar sama seperti halaman NAS, dan selain itu istilahnya coba ganti agar lebih jelas dan konsisten"
@@ -16,7 +22,7 @@ import {
  ChevronLeft, 
  ChevronRight,
  UserMultiple as IconUsers
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/utils';
@@ -222,25 +228,25 @@ export function UserTable({
  density="compact"
  borderless
  actions={(user: RadiusUser) => (
- <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-all duration-200">
+  <div className="flex items-center justify-center gap-1 opacity-40 group-hover:opacity-100 transition-opacity duration-200">
  <button
  onClick={() => onDisconnect?.(user.username)}
  disabled={!user.is_active}
- className="p-1.5 text-zinc-500 hover:text-amber-500 hover:bg-zinc-800 disabled:opacity-20 transition-all rounded cursor-pointer"
+ className="p-1.5 text-zinc-500 hover:text-amber-500 hover:bg-zinc-800 disabled:opacity-20 transition-colors rounded cursor-pointer"
  title="Quick Disconnect (CoA)"
  >
  <Zap size={14} />
  </button>
  <button
  onClick={() => onEdit(user)}
- className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-all rounded cursor-pointer"
+ className="p-1.5 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-800 transition-colors rounded cursor-pointer"
  title="Modify Configuration"
  >
  <Edit size={14} />
  </button>
  <button
  onClick={() => onDeepInspect(user.username)}
- className="p-1.5 text-zinc-500 hover:text-emerald-400 hover:bg-zinc-800 transition-all rounded cursor-pointer"
+ className="p-1.5 text-zinc-500 hover:text-emerald-400 hover:bg-zinc-800 transition-colors rounded cursor-pointer"
  title="Forensic Analysis"
  >
  <ExternalLink size={14} />
@@ -248,7 +254,7 @@ export function UserTable({
  <div className="w-px h-3 bg-zinc-800 mx-1" />
  <button
  onClick={() => onDelete(user)}
- className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-all rounded cursor-pointer"
+ className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition-colors rounded cursor-pointer"
  title="Revoke Identity"
  >
  <Trash size={14} />
@@ -284,7 +290,7 @@ export function UserTable({
  type="button"
  onClick={() => table.setPageSize(size)}
  className={cn(
- "px-2.5 py-0.5 text-[10px] font-bold transition-all border-r last:border-0 border-zinc-800 tabular-nums cursor-pointer",
+ "px-2.5 py-0.5 text-[10px] font-bold transition-colors border-r last:border-0 border-zinc-800 tabular-nums cursor-pointer",
  table.getState().pagination.pageSize === size
  ? "bg-zinc-800 text-zinc-100"
  : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
@@ -336,7 +342,7 @@ export function UserTable({
  type="button"
  onClick={() => table.previousPage()}
  disabled={!table.getCanPreviousPage()}
- className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded cursor-pointer"
+ className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-colors border border-zinc-800 rounded cursor-pointer"
  >
  <ChevronLeft size={14} />
  </button>
@@ -344,7 +350,7 @@ export function UserTable({
  type="button"
  onClick={() => table.nextPage()}
  disabled={!table.getCanNextPage()}
- className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-all border border-zinc-800 rounded cursor-pointer"
+ className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-colors border border-zinc-800 rounded cursor-pointer"
  >
  <ChevronRight size={14} />
  </button>

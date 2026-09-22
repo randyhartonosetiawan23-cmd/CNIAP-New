@@ -597,30 +597,24 @@ async def db_engine() -> AsyncGenerator[AsyncEngine]:
                         await _sync_pg_enum_values(conn)
                         await conn.commit()
 
-                    # [FIX] Stamp alembic_version so migration tracking persists.
-                    try:
-                        async with engine.connect() as conn:
-                            await conn.execute(
-                                text(
-                                    "CREATE TABLE IF NOT EXISTS alembic_version "
-                                    "(version_num VARCHAR(32) NOT NULL, "
-                                    "CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num))",
-                                ),
-                            )
-                            await conn.execute(
-                                text(
-                                    "INSERT INTO alembic_version (version_num) "
-                                    "VALUES ('stabilize_db_fk_flow') "
-                                    "ON CONFLICT DO NOTHING",
-                                ),
-                            )
-                            await conn.commit()
-                    except Exception as _alembic_err:
-                        import logging
-
-                        logging.warning(
-                            f"Alembic version stamp skipped: {_alembic_err}",
-                        )
+                    # ============================================================
+                    # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+                    # ============================================================
+                    # [DATE: 2026-08-30] [randyhartonosetiawan23@mhs.politala.ac.id]
+                    # CHANGE      : Keep the test schema bootstrap from writing Alembic state.
+                    # REASON      : The fixture uses create_all() rather than migrations; stamping
+                    #              a production revision polluted the shared DEV database and
+                    #              created a second Alembic head during test runs.
+                    # RISK        : Tests that incorrectly depend on a synthetic version row may
+                    #              need to be isolated or updated instead of masking schema drift.
+                    # MITIGATION  : Preserve create_all() and enum/hypertable setup, while leaving
+                    #              migration ownership exclusively to the application migration
+                    #              runner and an isolated test database.
+                    # TESTING     : Focused flow tests, backend service tests, and post-test
+                    #              alembic check on the DEV database.
+                    # APPROVAL    : Pending repository review.
+                    # REF         : CNIAP-TEST-ALEMBIC-ISOLATION-2026-08-30
+                    # ============================================================
 
                     marker_path.touch()
 

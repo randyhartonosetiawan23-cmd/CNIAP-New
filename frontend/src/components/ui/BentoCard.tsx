@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize BentoCard geometry, surface, and hover behavior.
+// REASON  : Showcase and settings cards used blur, oversized radius, heavy elevation, and hover lift.
+// IMPACT  : Shared BentoCard presentation only; grid spans and child content contracts remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
@@ -40,7 +46,6 @@ export const BentoCard = ({
  whileInView={{ opacity: 1, y: 0 }}
  viewport={{ once: true, margin: "-50px" }}
  transition={{ duration: 0.4, ease: "easeOut" }}
- whileHover={{ y: -4, transition: { duration: 0.2 } }}
  className={cn(
  colSpanClass,
  rowSpanClass,
@@ -48,19 +53,19 @@ export const BentoCard = ({
  className
  )}
  >
- <Card className={cn(
- "flex-1 flex flex-col relative overflow-hidden backdrop-blur-2xl rounded-[24px] border border-white/5",
- "transition-all duration-300 hover:shadow-2xl hover:shadow-primary/10 hover:border-primary/20",
+ <Card data-testid="bento-card" className={cn(
+ "flex-1 flex flex-col relative overflow-hidden rounded-none border border-border bg-surface-1",
+ "transition-colors duration-200 hover:border-border-strong hover:bg-surface-highlight",
  className
  )}>
- <div className="absolute inset-0 bg-linear-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+ <div className="absolute inset-x-0 top-0 h-px bg-border pointer-events-none" />
 
  {(title || headerAction) && (
- <CardHeader className={cn("flex flex-row justify-between items-start z-10 relative space-y-0", !noPadding && "p-6 pb-2")}>
+ <CardHeader className={cn("flex flex-row justify-between items-start z-10 relative space-y-0", !noPadding ? "p-5 pb-2" : "p-0")}>
  {title && (
  <div className="space-y-1">
- <CardTitle className="font-semibold text-lg text-foreground tracking-tight flex items-center gap-2">
- {Icon && <Icon className="w-5 h-5 text-primary drop-shadow-[0_0_8px_rgba(var(--primary),0.5)]" />}
+ <CardTitle className="font-semibold text-sm text-foreground tracking-tight flex items-center gap-2">
+ {Icon && <Icon className="w-4 h-4 text-primary" />}
  {title}
  </CardTitle>
  {subtitle && <CardDescription className="text-xs text-foreground-muted mt-0.5">{subtitle}</CardDescription>}
@@ -70,7 +75,7 @@ export const BentoCard = ({
  </CardHeader>
  )}
 
- <CardContent className={cn("relative z-10 flex-1 w-full p-0", !noPadding && "px-6 pb-6 pt-2")}>
+ <CardContent className={cn("relative z-10 flex-1 w-full p-0", !noPadding ? "px-5 pb-5 pt-2" : "p-0")}>
  {children}
  </CardContent>
  </Card>

@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Use the native ESM directory value for Vitest path aliases.
+// REASON  : Vite 8 warns when the legacy CommonJS __dirname value is used by its native config loader.
+// IMPACT  : Test configuration path resolution only; test environments and assertions remain unchanged.
+// REF     : VITEST-NATIVE-CONFIG-2026-09-17
+
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
@@ -26,7 +32,7 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            "@": path.resolve(__dirname, "./src"),
+            "@": path.resolve(import.meta.dirname, "./src"),
         },
     },
 });

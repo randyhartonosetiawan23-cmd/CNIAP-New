@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Standard Widget Header - CNIAP v2
  * 
@@ -5,7 +17,7 @@
  */
 
 import React from 'react';
-import { RefreshCw, Settings, Info, Radar, Network, ShieldCheck, Activity, ChartLine, Database, Cpu } from 'lucide-react';
+import { RefreshCw, Settings, Info, Radar, Network, ShieldCheck, Activity, ChartLine, Database, Cpu } from '@/lib/icons';
 import { Button } from '@/components/ui/Button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
 import type { WidgetStatus } from '@/types/widget-base';
@@ -135,7 +147,7 @@ export function WidgetHeader({
  size="icon"
  onClick={onRefresh}
  className={cn(
- "h-7 w-7 text-muted-foreground hover:text-primary hover:bg-[rgba(6,182,212,0.05)] transition-all",
+ "h-7 w-7 text-muted-foreground hover:text-primary hover:bg-[rgba(6,182,212,0.05)] transition-colors",
  status === 'loading' && "text-blue-400"
  )}
  >
@@ -147,7 +159,7 @@ export function WidgetHeader({
  variant="ghost"
  size="icon"
  onClick={onConfigure}
- className="h-7 w-7 text-muted-foreground hover:text-amber-500 hover:bg-amber-500/5 transition-all"
+ className="h-7 w-7 text-muted-foreground hover:text-amber-500 hover:bg-amber-500/5 transition-colors"
  >
  <Settings className="w-3.5 h-3.5" />
  </Button>

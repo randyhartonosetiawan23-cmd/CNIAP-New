@@ -516,6 +516,14 @@ async fn main() -> std::io::Result<()> {
         let ipfix_port = config.ipfix_port;
         let ipfix_agg_tx = agg_tx.clone();
         let ipfix_cache = cache_client.clone();
+        let ipfix_nas_cache = nas_ip_cache.clone();
+        // [DATE: 2026-08-30] [randyhartonosetiawan23@mhs.politala.ac.id]
+        // CHANGE  : Inject the shared NAS IP cache into the IPFIX collector.
+        // REASON  : IPFIX data must retain exporter identity before aggregation
+        //           so selected-NAS flow trends do not fall back to device_id=0.
+        // IMPACT  : Rust IPFIX collector attribution and downstream TimescaleDB
+        //           flow aggregation; no public API or schema change.
+        // REF     : CNIAP-IPFIX-FLOW-FIX-2026-08-30
         tokio::spawn(async move {
             // Create internal flow channel (ParsedFlow -> FlowAggregator -> AggregationResult -> DB writer)
             let (ipfix_flow_tx, ipfix_flow_rx) = mpsc::channel::<Vec<ParsedFlow>>(1000);
@@ -539,7 +547,11 @@ async fn main() -> std::io::Result<()> {
                 );
                 aggregator.run(ipfix_flow_rx).await;
             });
-            let collector = crate::ipfix::IpfixCollector::new(ipfix_port, ipfix_flow_tx);
+            let collector = crate::ipfix::IpfixCollector::with_nas_cache(
+                ipfix_port,
+                ipfix_flow_tx,
+                ipfix_nas_cache,
+            );
             if let Err(e) = collector.start().await {
                 log::error!("IPFIX collector error: {}", e);
             }

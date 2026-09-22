@@ -1,3 +1,15 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Use the neutral enterprise selection treatment for shared tabs.
+// REASON  : Generic tab selection inherited the blue primary token even when no telemetry meaning was present.
+// IMPACT  : Tab presentation and keyboard focus only; tab state, ARIA roles, and navigation remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared tab surfaces and keyboard focus treatment.
+// REASON  : Tabs retained legacy surfaces and transition-all despite the shared enterprise contract.
+// IMPACT  : Shared tabs only; tab state, ARIA roles, and navigation remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 'use client';
 
 // [2026-05-17] engineer@sistem.id
@@ -65,7 +77,7 @@ export function Tabs({ tabs, value, onValueChange, defaultTab, onChange, classNa
  <div
  role="tablist"
  aria-label="Navigation Tabs"
- className="inline-flex p-0.5 rounded-none border bg-zinc-950/40 border-zinc-800"
+ className="inline-flex p-0.5 rounded-none border border-border bg-surface-1"
  >
  {tabs.map((tab) => {
  const isSelected = activeTab === tab.id;
@@ -79,10 +91,10 @@ export function Tabs({ tabs, value, onValueChange, defaultTab, onChange, classNa
  aria-controls={`panel-${tab.id}`}
  onClick={() => handleTabChange(tab.id)}
  className={cn(
- "relative px-4 py-2 text-xs font-bold tracking-tight rounded-none select-none outline-none border-b-2 transition-all duration-150",
+ "relative px-4 py-2 text-xs font-semibold tracking-tight rounded-none select-none outline-none border-b-2 transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
  isSelected 
- ? "text-primary bg-primary/10 border-primary" 
- : "text-zinc-500 border-transparent hover:text-zinc-300 hover:bg-zinc-900/10"
+  ? "text-foreground bg-surface-highlight border-border-strong"
+ : "text-muted-foreground border-transparent hover:text-foreground hover:bg-surface-highlight"
  )}
  >
  <span className="relative z-10 flex items-center gap-2">

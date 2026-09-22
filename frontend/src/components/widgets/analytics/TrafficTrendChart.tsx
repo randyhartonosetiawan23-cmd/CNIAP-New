@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useMemo, useState } from "react";
@@ -34,7 +46,7 @@ import {
   IconRefresh,
   IconArrowDown,
   IconArrowUp
-} from "@tabler/icons-react";
+} from "@/lib/icons";
 
 export interface TrafficTrendChartProps {
   nasIp?: string;
@@ -386,7 +398,7 @@ export function TrafficTrendChart({
                 type="button"
                 onClick={() => setChartType('line')}
                 className={cn(
-                  "px-2.5 h-full text-[9.5px] font-bold transition-all rounded-sm",
+                  "px-2.5 h-full text-[9.5px] font-bold transition-colors rounded-sm",
                   chartType === 'line' ? "bg-emerald-500 text-zinc-950 shadow-sm" : "text-zinc-400 hover:text-zinc-200"
                 )}
               >
@@ -396,7 +408,7 @@ export function TrafficTrendChart({
                 type="button"
                 onClick={() => setChartType('bar')}
                 className={cn(
-                  "px-2.5 h-full text-[9.5px] font-bold transition-all rounded-sm",
+                  "px-2.5 h-full text-[9.5px] font-bold transition-colors rounded-sm",
                   chartType === 'bar' ? "bg-emerald-500 text-zinc-950 shadow-sm" : "text-zinc-400 hover:text-zinc-200"
                 )}
               >
@@ -412,7 +424,7 @@ export function TrafficTrendChart({
                   type="button"
                   onClick={() => handleGranularityChange(i)}
                   className={cn(
-                    "px-2.5 h-full flex items-center justify-center text-[9.5px] font-bold tracking-wider uppercase transition-all rounded-sm",
+                    "px-2.5 h-full flex items-center justify-center text-[9.5px] font-bold tracking-wider uppercase transition-colors rounded-sm",
                     intervalSelection === i ? "text-zinc-950 bg-emerald-500 shadow-sm" : "text-zinc-400 hover:text-zinc-200"
                   )}
                 >
@@ -427,7 +439,7 @@ export function TrafficTrendChart({
                 type="button"
                 onClick={() => handleGranularityChange("custom")}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 h-7 text-[9.5px] font-bold border transition-all rounded",
+                  "flex items-center gap-1.5 px-2.5 h-7 text-[9.5px] font-bold border transition-colors rounded",
                   intervalSelection === "custom"
                     ? "bg-emerald-500 text-zinc-950 border-emerald-500 shadow-sm"
                     : "bg-[#14161d] text-zinc-400 border-zinc-800 hover:border-zinc-700 hover:text-zinc-200"
@@ -449,7 +461,7 @@ export function TrafficTrendChart({
                   a.download = `traffic_${nasIp || 'node'}_${format(new Date(), 'yyyyMMdd_HHmm')}.csv`;
                   a.click();
                 }}
-                className="flex items-center justify-center px-2.5 h-7 bg-[#14161d] text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-all rounded group"
+                className="flex items-center justify-center px-2.5 h-7 bg-[#14161d] text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-colors rounded group"
                 title="Export CSV"
               >
                 <IconArrowDown className="w-3 h-3 rotate-180" />
@@ -461,7 +473,7 @@ export function TrafficTrendChart({
                 onClick={() => {
                   refetch();
                 }}
-                className="flex items-center justify-center w-7 h-7 bg-[#14161d] text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-all rounded group"
+                className="flex items-center justify-center w-7 h-7 bg-[#14161d] text-zinc-400 border border-zinc-800 hover:text-zinc-200 hover:border-zinc-700 transition-colors rounded group"
                 title="Refresh Stream"
               >
                 <IconRefresh className={cn("w-3 h-3", isLoading && "animate-spin text-emerald-400")} />
@@ -534,7 +546,7 @@ export function TrafficTrendChart({
                             setCustomRange({ from: start, to: end });
                           }}
                           className={cn(
-                            "h-7 flex items-center justify-center text-[9px] font-bold transition-all border rounded",
+                            "h-7 flex items-center justify-center text-[9px] font-bold transition-colors border rounded",
                             isSelected 
                               ? "bg-emerald-500 text-zinc-950 border-emerald-500 shadow-sm" 
                               : "bg-[#0e1017] text-zinc-400 border-zinc-800 hover:border-zinc-700 hover:text-zinc-200"

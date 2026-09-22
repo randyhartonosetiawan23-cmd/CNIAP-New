@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Lazy Loading Widget Exports - CNIAP v2
  * 
@@ -8,7 +14,7 @@
 import { lazy, Suspense } from 'react';
 import type { ComponentType } from 'react';
 import type { BaseWidgetProps } from '@/types/widget-base';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/lib/icons';
 
 // Loading fallback component
 function WidgetSkeleton() {

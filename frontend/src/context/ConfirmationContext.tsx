@@ -1,3 +1,16 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Close confirmation dialogs explicitly on backdrop pointer-down with idempotent cancellation.
+// REASON      : The shared Radix overlay did not dismiss under the repository test environment's direct pointer event.
+// RISK        : Backdrop interactions now invoke the existing cancellation path before Radix outside-dismiss handling.
+// MITIGATION  : Revert this file; confirmation context regression tests cover cancel, confirm, loading, and backdrop behavior.
+// TESTING     : Focused ConfirmationContext and full frontend unit tests.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-UI-A11Y-2026-09-19
+// ============================================================
+
 'use client';
 
 import { 
@@ -6,10 +19,16 @@ import {
   Information, 
   Close, 
   Renew 
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { DialogPrimitive } from '@/components/ui/Dialog';
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align the shared confirmation dialog with the neutral enterprise action and focus contracts.
+// REASON  : The legacy provider used blue info actions, elevated hardcoded surfaces, and invisible keyboard focus.
+// IMPACT  : Confirmation dialog presentation only; confirmation callbacks and severity behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 // =============================================================================
 // CONFIRMATION DIALOG TYPES
@@ -48,12 +67,14 @@ export function useConfirmation() {
 
 export function ConfirmationProvider({ children }: { children: React.ReactNode }) {
  const [isOpen, setIsOpen] = useState(false);
- const [options, setOptions] = useState<ConfirmationOptions | null>(null);
- const [isLoading, setIsLoading] = useState(false);
+  const [options, setOptions] = useState<ConfirmationOptions | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const cancellationRef = React.useRef<ConfirmationOptions | null>(null);
 
- const confirm = useCallback((opts: ConfirmationOptions) => {
- setOptions(opts);
- setIsOpen(true);
+  const confirm = useCallback((opts: ConfirmationOptions) => {
+  cancellationRef.current = null;
+  setOptions(opts);
+  setIsOpen(true);
  }, []);
 
  const handleConfirm = async () => {
@@ -67,10 +88,12 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
  setIsOpen(false);
  setOptions(null);
  }
- };
+  };
 
- const handleCancel = () => {
- options?.onCancel?.();
+  const handleCancel = () => {
+  if (!options || cancellationRef.current === options) return;
+  cancellationRef.current = options;
+  options?.onCancel?.();
  setIsOpen(false);
  setOptions(null);
  };
@@ -95,7 +118,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
  iconBg: 'bg-blue-500/10',
  iconColor: 'text-blue-500',
  borderColor: 'border-blue-500/20',
- confirmBtn: 'bg-blue-600 hover:bg-blue-700 text-white border-transparent',
+ confirmBtn: 'bg-action-primary hover:bg-action-primary/90 text-action-primary-foreground border-border-strong',
  },
  };
 
@@ -111,11 +134,15 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
  {options && (
  <DialogPrimitive.Root open={isOpen} onOpenChange={(open) => { if (!open) handleCancel(); }}>
  <DialogPrimitive.Portal>
- <DialogPrimitive.Overlay className="fixed inset-0 z-[9999] bg-zinc-950/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+  <DialogPrimitive.Overlay
+  data-testid="confirmation-backdrop"
+  onPointerDown={handleCancel}
+  className="fixed inset-0 z-[9999] bg-zinc-950/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+  />
  <DialogPrimitive.Content
  data-testid="confirmation-dialog"
  aria-describedby={undefined}
- className="fixed left-[50%] top-[50%] z-[10000] w-full max-w-[440px] translate-x-[-50%] translate-y-[-50%] bg-[#0c0c0e] border border-zinc-800 shadow-2xl rounded-sm overflow-hidden outline-none duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+  className="fixed left-[50%] top-[50%] z-[10000] w-[calc(100%-2rem)] max-w-[440px] translate-x-[-50%] translate-y-[-50%] bg-surface-1 border border-border shadow-panel rounded-none overflow-hidden outline-none duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
  >
  {/* Header Section */}
  <div className="p-6 pb-2 flex items-start gap-4">
@@ -133,19 +160,20 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
  <button
  type="button"
  onClick={handleCancel}
- className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-none rounded"
+ aria-label="Close confirmation dialog"
+ className="min-h-9 min-w-9 p-1.5 hover:bg-surface-highlight text-muted-foreground hover:text-foreground transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  <Close size={18} />
  </button>
  </div>
 
  {/* Actions Section - Compact NOC Style */}
- <div className="px-6 py-4 mt-4 flex gap-3 justify-end border-t border-zinc-800/50 bg-zinc-900/20">
+ <div className="px-6 py-4 mt-4 flex flex-wrap gap-3 justify-end border-t border-border bg-surface-2">
  <button
  type="button"
  onClick={handleCancel}
  disabled={isLoading}
- className="h-8 px-5 text-[12px] font-bold text-zinc-200 hover:text-white border border-zinc-700 bg-zinc-800/50 hover:bg-zinc-700 transition-none disabled:opacity-50 rounded"
+ className="h-9 px-5 text-[12px] font-bold text-foreground-secondary hover:text-foreground border border-border bg-surface-1 hover:bg-surface-highlight transition-colors disabled:opacity-50 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  {options.cancelLabel || 'Cancel'}
  </button>
@@ -153,7 +181,7 @@ export function ConfirmationProvider({ children }: { children: React.ReactNode }
  type="button"
  onClick={handleConfirm}
  disabled={isLoading}
- className={cn("h-8 px-5 text-[12px] font-bold border transition-none flex items-center gap-2 disabled:opacity-50 rounded", config.confirmBtn)}
+ className={cn("h-9 px-5 text-[12px] font-bold border transition-colors flex items-center gap-2 disabled:opacity-50 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", config.confirmBtn)}
  >
  {isLoading && (
  <Renew size={14} className="animate-spin" />

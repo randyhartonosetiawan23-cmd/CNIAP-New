@@ -4,6 +4,12 @@
 // IMPACT  : Dashboard/NOC E2E selector correctness; production layout behavior is unchanged.
 // REF     : CNIAP-0155
 
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Restrict refresh-button discovery to visible controls in responsive layouts.
+// REASON  : The desktop refresh control remains mounted but hidden on mobile, and the broad selector selected it first.
+// IMPACT  : Dashboard refresh E2E selector reliability; production layout behavior is unchanged.
+// REF     : UI-ACTION-CONSISTENCY-2026-09-17
+
 import { test, expect, waitForLoadingToFinish } from '../fixtures/helpers';
 
 test.describe('Main Dashboard', () => {
@@ -77,7 +83,7 @@ test.describe('Main Dashboard', () => {
 
     test('should refresh data when refresh button clicked', async ({ authenticatedPage: page }) => {
         // Look for refresh button
-        const refreshBtn = page.locator('button:has-text("Refresh"), button[aria-label*="Refresh"], button[aria-label*="Reload"]').first();
+        const refreshBtn = page.locator('button:visible[aria-label*="Refresh"], button:visible[aria-label*="Reload"], button:visible:has-text("Refresh")').first();
 
         if (await refreshBtn.count() > 0) {
             await refreshBtn.click();

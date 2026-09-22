@@ -1,8 +1,16 @@
+from __future__ import annotations
+
+import warnings
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal
-import warnings
 
-from sqlalchemy import cast, distinct, func, String, text
+from sqlalchemy import (
+    String,
+    cast,
+    distinct,
+    func,
+    text,
+)
 from sqlalchemy.exc import SQLAlchemyError as SAError
 from sqlmodel import delete, select
 from structlog import get_logger
@@ -12,6 +20,7 @@ from app.domains.analytics.models.aggregation_models import (
     AnalyticsHourlyUsage,
 )
 from app.domains.radius.models import (
+    Nas,
     RadAcct,
     RadCheck,
     RadiusUserMetadata,
@@ -39,10 +48,10 @@ if TYPE_CHECKING:
 
 
 async def _exec_raw(
-    session: "AsyncSession",
-    statement,
-    params: dict | None = None,
-):
+    session: Any,
+    statement: Any,
+    params: dict[str, Any] | None = None,
+) -> Any:
     """Execute raw SQL via connection, bypassing SQLModel ORM warning."""
     conn = await session.connection()
     if params is not None:
@@ -50,7 +59,7 @@ async def _exec_raw(
     return await conn.execute(statement)
 
 
-async def _exec_model(session, statement):
+async def _exec_model(session: Any, statement: Any) -> Any:
     """Return scalar/model results across SQLModel and SQLAlchemy async sessions."""
     if hasattr(session, "exec"):
         return await session.exec(statement)
@@ -63,6 +72,7 @@ async def _exec_model(session, statement):
         )
         result = await session.execute(statement)
     return result.scalars()
+
 
 logger = get_logger("service.radius")
 
@@ -272,7 +282,10 @@ class RadiusService:
             # IMPACT  : RadiusUserMetadata persistence
             # REF     : none
             from sqlalchemy import select
-            meta_stmt = select(RadiusUserMetadata).where(RadiusUserMetadata.username == user_in.username)
+
+            meta_stmt = select(RadiusUserMetadata).where(
+                RadiusUserMetadata.username == user_in.username,
+            )
             meta_res = await _exec_model(session, meta_stmt)
             db_meta = meta_res.first()
 
@@ -520,6 +533,7 @@ class RadiusService:
 
         # 6. [NOC-HARDENING] Operational Telemetry (Live)
         from app.domains.radius.services.quota_service import quota_service
+
         usage = await quota_service.get_usage_metrics(session, username)
 
         # Real-time active session counts from Redis
@@ -566,8 +580,16 @@ class RadiusService:
                 # Parse "upk/downk"
                 parts = r.value.split("/")
                 if len(parts) == 2:
-                    effective_up = int(parts[0].replace("k", "")) if parts[0].replace("k", "").isdigit() else None
-                    effective_down = int(parts[1].replace("k", "")) if parts[1].replace("k", "").isdigit() else None
+                    effective_up = (
+                        int(parts[0].replace("k", ""))
+                        if parts[0].replace("k", "").isdigit()
+                        else None
+                    )
+                    effective_down = (
+                        int(parts[1].replace("k", ""))
+                        if parts[1].replace("k", "").isdigit()
+                        else None
+                    )
 
         # 8. [2026-05-18] engineer@sistem.id
         # CHANGE  : Explicitly map is_active from RadiusUserMetadata to RadiusUserRead
@@ -618,6 +640,7 @@ class RadiusService:
 
         # [NOC-HARDENING] Bulk Operational Telemetry Fetch
         from app.domains.radius.services.quota_service import quota_service
+
         bulk_usage = await quota_service.get_bulk_usage_metrics(session, usernames)
 
         # Real-time active session counts from Redis
@@ -676,7 +699,14 @@ class RadiusService:
         # REASON  : Ensure list endpoint populates the correct active/disabled status
         # IMPACT  : RADIUS bulk user listing
         # REF     : none
-        meta_map = {m.username: {"full_name": m.full_name, "department": m.department, "is_active": m.is_active} for m in all_meta}
+        meta_map = {
+            m.username: {
+                "full_name": m.full_name,
+                "department": m.department,
+                "is_active": m.is_active,
+            }
+            for m in all_meta
+        }
 
         # Grouping by username
         checks_map: dict[str, list[RadCheck]] = {u: [] for u in usernames}
@@ -751,8 +781,16 @@ class RadiusService:
                     # Parse "upk/downk"
                     parts = r.value.split("/")
                     if len(parts) == 2:
-                        effective_up = int(parts[0].replace("k", "")) if parts[0].replace("k", "").isdigit() else None
-                        effective_down = int(parts[1].replace("k", "")) if parts[1].replace("k", "").isdigit() else None
+                        effective_up = (
+                            int(parts[0].replace("k", ""))
+                            if parts[0].replace("k", "").isdigit()
+                            else None
+                        )
+                        effective_down = (
+                            int(parts[1].replace("k", ""))
+                            if parts[1].replace("k", "").isdigit()
+                            else None
+                        )
 
             # [2026-05-18] engineer@sistem.id
             # CHANGE  : Map both full_name and is_active to RadiusUserRead in bulk list
@@ -814,14 +852,20 @@ class RadiusService:
             return None
 
         primary = next(
-            (c for c in checks if c.attribute in ["Cleartext-Password", "User-Password"]),
+            (
+                c
+                for c in checks
+                if c.attribute in ["Cleartext-Password", "User-Password"]
+            ),
             checks[0],
         )
 
         try:
             # 2. Update Password if provided
             if user_in.password and primary:
-                primary.attribute = RADCHECK_PASSWORD_ATTR # Automatically upgrade to preferred format
+                primary.attribute = (
+                    RADCHECK_PASSWORD_ATTR  # Automatically upgrade to preferred format
+                )
                 primary.value = user_in.password.get_secret_value()
                 primary.op = ":="  # Ensure op is set
                 session.add(primary)
@@ -834,8 +878,10 @@ class RadiusService:
             # 4. Update Groups if provided
             if user_in.groups is not None:
                 from sqlalchemy import delete
+
                 # Delete existing groups
-                await _exec_raw(session, 
+                await _exec_raw(
+                    session,
                     delete(RadUserGroup).where(RadUserGroup.username == username),
                 )
                 # Add new groups
@@ -856,9 +902,13 @@ class RadiusService:
             # REF     : none
             from sqlalchemy import delete
 
-            if user_in.bandwidth_limit_kbps is not None or user_in.upload_limit_kbps is not None:
+            if (
+                user_in.bandwidth_limit_kbps is not None
+                or user_in.upload_limit_kbps is not None
+            ):
                 # Delete old
-                await _exec_raw(session, 
+                await _exec_raw(
+                    session,
                     delete(RadReply).where(
                         RadReply.username == username,
                         RadReply.attribute == "Mikrotik-Rate-Limit",
@@ -879,7 +929,8 @@ class RadiusService:
                     )
 
             if user_in.data_quota_mb is not None:
-                await _exec_raw(session, 
+                await _exec_raw(
+                    session,
                     delete(RadCheck).where(
                         RadCheck.username == username,
                         RadCheck.attribute == "Usage-Data-Monthly-Limit",
@@ -897,7 +948,8 @@ class RadiusService:
                     )
 
             if user_in.time_quota_hours is not None:
-                await _exec_raw(session, 
+                await _exec_raw(
+                    session,
                     delete(RadCheck).where(
                         RadCheck.username == username,
                         RadCheck.attribute == "Usage-Time-Monthly-Limit",
@@ -919,7 +971,11 @@ class RadiusService:
             # REASON  : Ensure user status (active/disabled) and department are persistent
             # IMPACT  : RadiusUserMetadata persistence
             # REF     : none
-            if user_in.full_name is not None or user_in.is_active is not None or user_in.department is not None:
+            if (
+                user_in.full_name is not None
+                or user_in.is_active is not None
+                or user_in.department is not None
+            ):
                 stmt_meta = select(RadiusUserMetadata).where(
                     RadiusUserMetadata.username == username,
                 )
@@ -939,7 +995,9 @@ class RadiusService:
                     db_meta = RadiusUserMetadata(
                         username=username,
                         full_name=user_in.full_name,
-                        is_active=user_in.is_active if user_in.is_active is not None else True,
+                        is_active=user_in.is_active
+                        if user_in.is_active is not None
+                        else True,
                         department=user_in.department,
                         created_by=updated_by,
                     )
@@ -948,13 +1006,15 @@ class RadiusService:
             # 6. Update Custom Attributes if provided
             if user_in.custom_attributes is not None:
                 # 5a. Clear existing custom attributes (preserving password)
-                await _exec_raw(session, 
+                await _exec_raw(
+                    session,
                     delete(RadCheck).where(
                         RadCheck.username == username,
                         RadCheck.attribute != RADCHECK_PASSWORD_ATTR,
                     ),
                 )
-                await _exec_raw(session, 
+                await _exec_raw(
+                    session,
                     delete(RadReply).where(RadReply.username == username),
                 )
 
@@ -1100,16 +1160,22 @@ class RadiusService:
 
         try:
             # Delete in 4 tables (RadReply, RadUserGroup, RadCheck, RadiusUserMetadata)
-            await _exec_raw(session, delete(RadReply).where(RadReply.username == username))
-            await _exec_raw(session, 
+            await _exec_raw(
+                session,
+                delete(RadReply).where(RadReply.username == username),
+            )
+            await _exec_raw(
+                session,
                 delete(RadUserGroup).where(RadUserGroup.username == username),
             )
-            await _exec_raw(session, 
+            await _exec_raw(
+                session,
                 delete(RadiusUserMetadata).where(
                     RadiusUserMetadata.username == username,
                 ),
             )
-            result = await _exec_raw(session, 
+            result = await _exec_raw(
+                session,
                 delete(RadCheck).where(RadCheck.username == username),
             )
 
@@ -1354,6 +1420,158 @@ class RadiusService:
             "total_duration_seconds": total_duration,
         }
 
+    # ============================================================
+    # CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Prefer a per-NAS Rust flow continuous aggregate for selected-NAS
+    #               trend reads and preserve the existing accounting fallback.
+    # REASON      : The NAS detail chart passed a NAS IP but the endpoint only read
+    #               RADIUS accounting aggregates, so active Rust flow telemetry was
+    #               invisible when a NAS had no matching radacct projection.
+    # RISK        : Flow records do not carry RADIUS session counts; the new
+    #               projection must retain Rust ingress/egress semantics while
+    #               generic network/user/group charts retain accounting behavior.
+    # MITIGATION  : Activate the flow path only for a known NAS IP without a group
+    #               filter, keep the response shape stable, read only the indexed
+    #               projection, and fall back on unavailable/empty/error states.
+    # TESTING     : NAS flow-source selection, accounting CIDR filtering, focused
+    #               pytest, Ruff, and type checks.
+    # APPROVAL    : Pending repository review.
+    # REF         : NAS-FLOW-TREND-SOURCE-2026-08-29
+    # ============================================================
+    async def _query_nas_flow_usage(
+        self,
+        session: AsyncSession,
+        *,
+        nas_ip: str,
+        granularity: UsageGranularity,
+        limit: int,
+        start_date: datetime | None,
+        end_date: datetime | None,
+    ) -> list[dict[str, Any]] | None:
+        """Read selected-NAS flow aggregates without changing generic charts.
+
+        ``None`` means the flow projection is not applicable, unavailable, or
+        empty; callers may then use the existing accounting read path.
+        """
+        nas_result = await session.execute(
+            select(Nas.id).where(Nas.nasname == nas_ip),
+        )
+        nas_row = nas_result.first()
+        if not nas_row or nas_row[0] is None:
+            return None
+
+        now = datetime.now(UTC)
+        effective_end = end_date or now
+        if effective_end > now:
+            effective_end = now
+        lookback = {
+            "hour": timedelta(hours=limit),
+            "day": timedelta(days=limit),
+            "week": timedelta(days=limit * 7),
+            "month": timedelta(days=limit * 31),
+            "year": timedelta(days=limit * 366),
+        }[granularity]
+        effective_start = start_date or (effective_end - lookback)
+        if effective_start >= effective_end:
+            return None
+
+        bucket_unit = {
+            "hour": "hour",
+            "day": "day",
+            "week": "week",
+            "month": "month",
+            "year": "year",
+        }[granularity]
+        projection_name = "flow_stats_nas_hourly"
+        projection_exists = await _exec_raw(
+            session,
+            text("SELECT to_regclass('public.flow_stats_nas_hourly')"),
+        )
+        if projection_exists.scalar_one_or_none() is None:
+            logger.info(
+                "radius.usage.trends.flow_projection_unavailable",
+                nas_id=int(nas_row[0]),
+                nas_ip=nas_ip,
+                projection=projection_name,
+            )
+            return None
+
+        # Read the per-NAS continuous aggregate rather than scanning the raw
+        # five-minute hypertable. The aggregate stores the Rust direction
+        # contract and is indexed by device_id/time for bounded drilldowns.
+        flow_statement = text(
+            """
+            SELECT
+                date_trunc(CAST(:bucket_unit AS text), hour_bucket) AS time,
+                COALESCE(SUM(upload_bytes), 0)::BIGINT AS upload,
+                COALESCE(SUM(download_bytes), 0)::BIGINT AS download
+            FROM flow_stats_nas_hourly
+            WHERE device_id = :nas_id
+              AND hour_bucket >= :start_date
+              AND hour_bucket < :end_date
+            GROUP BY date_trunc(CAST(:bucket_unit AS text), hour_bucket)
+            ORDER BY time DESC
+            LIMIT :limit
+            """,
+        )
+
+        try:
+            # A statement timeout aborts the current PostgreSQL transaction.
+            # Keep the bounded probe in a savepoint so the accounting fallback
+            # remains usable when a large hypertable is under pressure.
+            async with session.begin_nested():
+                await session.execute(text("SET LOCAL statement_timeout = '5000ms'"))
+                result = await _exec_raw(
+                    session,
+                    flow_statement,
+                    {
+                        "bucket_unit": bucket_unit,
+                        "start_date": effective_start,
+                        "end_date": effective_end,
+                        "nas_id": int(nas_row[0]),
+                        "limit": limit,
+                    },
+                )
+                rows = result.mappings().all()
+        except SAError as exc:
+            logger.warning(
+                "radius.usage.trends.flow_query_failed",
+                nas_ip=nas_ip,
+                error=str(exc),
+            )
+            return None
+
+        if not rows:
+            logger.info(
+                "radius.usage.trends.flow_projection_empty",
+                nas_id=int(nas_row[0]),
+                nas_ip=nas_ip,
+                projection=projection_name,
+                start=str(effective_start),
+                end=str(effective_end),
+            )
+            return None
+
+        logger.info(
+            "radius.usage.trends.flow_source",
+            nas_id=int(nas_row[0]),
+            nas_ip=nas_ip,
+            granularity=granularity,
+            points=len(rows),
+        )
+        return [
+            {
+                "time": row["time"],
+                "upload": int(row["upload"] or 0),
+                "download": int(row["download"] or 0),
+                "total": int((row["upload"] or 0) + (row["download"] or 0)),
+                "sessions": 0,
+            }
+            for row in rows
+        ]
+
     async def get_network_usage_stats(
         self,
         session: AsyncSession,
@@ -1368,6 +1586,18 @@ class RadiusService:
         Aggregates data from AnalyticsDailyUsage or AnalyticsHourlyUsage.
         """
         limit = max(1, min(limit, 2000))
+
+        if nas_ip and not groupname:
+            flow_rows = await self._query_nas_flow_usage(
+                session,
+                nas_ip=nas_ip,
+                granularity=granularity,
+                limit=limit,
+                start_date=start_date,
+                end_date=end_date,
+            )
+            if flow_rows:
+                return flow_rows
 
         async def _query_usage(
             model: type[AnalyticsDailyUsage] | type[AnalyticsHourlyUsage],
@@ -1398,7 +1628,7 @@ class RadiusService:
             if end_date:
                 stmt = stmt.where(bucket_col < end_date)
             if nas_ip:
-                stmt = stmt.where(model.nas_ip == nas_ip)
+                stmt = stmt.where(func.host(model.nas_ip) == nas_ip)
             if groupname and hasattr(model, "groupname"):
                 stmt = stmt.where(model.groupname == groupname)
 
@@ -1421,7 +1651,8 @@ class RadiusService:
 
             if groupname:
                 stmt = stmt.join(
-                    RadUserGroup, RadUserGroup.username == RadAcct.username,
+                    RadUserGroup,
+                    RadUserGroup.username == RadAcct.username,
                 )
                 stmt = stmt.where(RadUserGroup.groupname == groupname)
             if start_date:
@@ -1434,7 +1665,7 @@ class RadiusService:
 
             stmt = stmt.where(RadAcct.acctstarttime < effective_end)
             if nas_ip:
-                stmt = stmt.where(RadAcct.nasipaddress == nas_ip)
+                stmt = stmt.where(func.host(RadAcct.nasipaddress) == nas_ip)
 
             stmt = stmt.group_by(bucket_expr).order_by(bucket_expr.desc()).limit(limit)
 
@@ -1452,7 +1683,9 @@ class RadiusService:
                 if start_date is not None
                 else datetime.now(UTC) - timedelta(hours=limit - 1)
             )
-            window_end: datetime = end_date if end_date is not None else datetime.now(UTC)
+            window_end: datetime = (
+                end_date if end_date is not None else datetime.now(UTC)
+            )
 
             params: dict[str, Any] = {
                 "window_start": window_start,
@@ -1475,7 +1708,7 @@ class RadiusService:
                         COALESCE(SUM(total_upload), 0) AS upload,
                         COALESCE(SUM(total_download), 0) AS download
                     FROM analytics_hourly_usage
-                    WHERE (cast(:nas_ip AS text) IS NULL OR cast(nas_ip AS text) = cast(:nas_ip AS text))
+                    WHERE (cast(:nas_ip AS text) IS NULL OR host(nas_ip) = cast(:nas_ip AS text))
                     GROUP BY date_trunc('hour', bucket)
                 ),
                 active_sess AS (
@@ -1486,7 +1719,7 @@ class RadiusService:
                     LEFT JOIN radacct r ON (
                         r.acctstarttime < s.slot + '1 hour'::interval
                         AND (r.acctstoptime IS NULL OR r.acctstoptime > s.slot)
-                        AND (cast(:nas_ip AS text) IS NULL OR cast(r.nasipaddress AS text) = cast(:nas_ip AS text))
+                        AND (cast(:nas_ip AS text) IS NULL OR host(r.nasipaddress) = cast(:nas_ip AS text))
                     )
                     GROUP BY s.slot
                 )
@@ -1514,8 +1747,14 @@ class RadiusService:
                         "download": int(crow["download"] or 0),
                         "total": int(crow["total"] or 0),
                         "sessions": int(crow["sessions"] or 0),
-                        "upload_mbps": round((float(crow["upload"] or 0) * 8) / 3_600_000_000, 3),
-                        "download_mbps": round((float(crow["download"] or 0) * 8) / 3_600_000_000, 3),
+                        "upload_mbps": round(
+                            (float(crow["upload"] or 0) * 8) / 3_600_000_000,
+                            3,
+                        ),
+                        "download_mbps": round(
+                            (float(crow["download"] or 0) * 8) / 3_600_000_000,
+                            3,
+                        ),
                     }
                     for crow in continuous_rows
                 ]
@@ -1527,7 +1766,8 @@ class RadiusService:
 
         # Non-hourly granularities (day, week, month):
         rows = await _query_usage(
-            AnalyticsDailyUsage, AnalyticsDailyUsage.day_bucket,
+            AnalyticsDailyUsage,
+            AnalyticsDailyUsage.day_bucket,
         )
         if not rows:
             logger.info(
@@ -1537,7 +1777,8 @@ class RadiusService:
                 groupname=groupname,
             )
             rows = await _query_usage(
-                AnalyticsHourlyUsage, AnalyticsHourlyUsage.bucket,
+                AnalyticsHourlyUsage,
+                AnalyticsHourlyUsage.bucket,
             )
         if not rows:
             logger.info(

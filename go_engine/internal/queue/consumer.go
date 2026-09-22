@@ -1,3 +1,15 @@
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Bound handler-error redelivery before dead-lettering.
+// REASON      : A CoA side effect may complete before result publication fails; unconditional requeue caused an infinite repeat loop.
+// RISK        : A second handler failure is routed to the configured DLX instead of being retried again.
+// MITIGATION  : Inspect/replay the DLQ message after fixing the dependency; roll back this file from the captured remote backup if required.
+// TESTING     : Redelivered and first-failure regression tests; full Go race, vet, and broker integration validation remain required.
+// APPROVAL    : Pending reviewer approval.
+// REF         : none
+// ============================================================
 // Package queue provides RabbitMQ consumer for Go Engine
 //
 // Responsibilities:
@@ -185,9 +197,12 @@ func (c *Consumer) handleMessage(msg amqp.Delivery, handler MessageHandler) {
 	if err := handler(c.ctx, envelope.Payload); err != nil {
 		log.Printf("[consumer] Handler error: %v", err)
 
-		// [PERF] Requeue on error (will be retried with backoff)
-		// If retry limit exceeded, message goes to DLQ via policy
-		if err := msg.Nack(false, true); err != nil {
+		// Retry a first failure once. A requeued AMQP delivery is marked as
+		// redelivered; do not requeue it again or a poison message can repeat an
+		// already-completed CoA/PoD side effect indefinitely. Requeue=false lets
+		// the configured dead-letter policy handle the failed delivery.
+		requeue := !msg.Redelivered
+		if err := msg.Nack(false, requeue); err != nil {
 			log.Printf("[consumer] Failed to nack message: %v", err)
 		}
 		return

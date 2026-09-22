@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove press scaling from mobile widget cards.
+// REASON  : Touch feedback must not resize dense dashboard content.
+// IMPACT  : Mobile widget card presentation only; refresh and settings handlers remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 /**
  * Mobile Dashboard Layout - CNIAP v2
  * 
@@ -19,7 +37,7 @@ import {
  LayoutGrid,
  Filter,
  RefreshCw,
-} from 'lucide-react';
+} from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { useSwipe, useDoubleTap } from '@/hooks/useTouchGestures';
 import { useIsMobile, useViewportSize } from '@/hooks/useResponsive';
@@ -310,7 +328,7 @@ export function SwipeableWidgetCarousel({
  onIndexChange?.(index);
  }}
  className={cn(
- 'w-2 h-2 rounded-full transition-all duration-300',
+ 'w-2 h-2 rounded-full transition-colors duration-300',
  index === currentIndex
  ? 'w-6 bg-primary'
  : 'bg-[rgba(255,255,255,0.3)] hover:bg-[rgba(255,255,255,0.5)]'
@@ -354,8 +372,7 @@ export function MobileWidgetCard({
 
  return (
  <motion.div
- whileTap={{ scale: 0.98 }}
- className={cn(
+  className={cn(
  'bg-[rgba(255,255,255,0.05)] backdrop-blur-xl rounded-2xl border border-[rgba(255,255,255,0.1)] overflow-hidden',
  className
  )}

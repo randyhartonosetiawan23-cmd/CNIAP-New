@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -22,7 +40,7 @@ import {
  Play,
  XCircle,
  LayoutGrid,
-} from "lucide-react";
+} from "@/lib/icons";
 import type { PredictionResponse, SecurityPosture, AnomalyEvent, Recommendation, RecommendationSummary } from "@/services/ai-api";
 import aiService from "@/services/ai-api";
 
@@ -134,7 +152,7 @@ export default function AIPage() {
  leftIcon={<RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />}
  onClick={loadData}
  isLoading={isLoading}
- className="bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.05)] backdrop-blur-md hover:bg-[rgba(255,255,255,0.1)] transition-all duration-300"
+ className="bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.05)] backdrop-blur-md hover:bg-[rgba(255,255,255,0.1)] transition-colors duration-300"
  >
  Refresh
  </Button>
@@ -144,10 +162,10 @@ export default function AIPage() {
 
  {/* Top Stats */}
  <div className="grid gap-4 md:grid-cols-4">
- <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group">
+ <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-colors duration-300 group">
  <div className="flex items-center justify-between mb-3">
  <span className="text-[10px] font-black text-primary tracking-widest">Risk Score</span>
- <Shield className={`h-4 w-4 ${riskLevel.color} group-hover:scale-110 transition-transform`} />
+ <Shield className={`h-4 w-4 ${riskLevel.color}  transition-transform`} />
  </div>
  <div className={`text-4xl font-black mb-2 ${riskLevel.color}`}>
  {security?.risk_score ?? 0}
@@ -155,10 +173,10 @@ export default function AIPage() {
  <Badge variant={riskLevel.variant} className="font-bold">{riskLevel.label}</Badge>
  </Card>
 
- <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group">
+ <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-colors duration-300 group">
  <div className="flex items-center justify-between mb-3">
  <span className="text-[10px] font-black text-orange-400 tracking-widest">Active Threats</span>
- <AlertTriangle className="h-4 w-4 text-orange-400 group-hover:scale-110 transition-transform" />
+ <AlertTriangle className="h-4 w-4 text-orange-400  transition-transform" />
  </div>
  <div className="text-4xl font-black text-white mb-2">
  {security?.active_threats ?? 0}
@@ -166,10 +184,10 @@ export default function AIPage() {
  <p className="text-[10px] font-medium text-gray-500">Requiring attention</p>
  </Card>
 
- <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group">
+ <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-colors duration-300 group">
  <div className="flex items-center justify-between mb-3">
  <span className="text-[10px] font-black text-blue-400 tracking-widest">Predicted Peak</span>
- <TrendingUp className="h-4 w-4 text-blue-400 group-hover:scale-110 transition-transform" />
+ <TrendingUp className="h-4 w-4 text-blue-400  transition-transform" />
  </div>
  <div className="text-4xl font-black text-white mb-2">
  {predictionStats.peak?.toLocaleString() || 0}
@@ -177,10 +195,10 @@ export default function AIPage() {
  <p className="text-[10px] font-medium text-gray-500 tracking-tight">at {predictionStats.peakHour}:00</p>
  </Card>
 
- <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group">
+ <Card className="p-5 bg-white/[0.03] backdrop-blur-md border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-colors duration-300 group">
  <div className="flex items-center justify-between mb-3">
  <span className="text-[10px] font-black text-yellow-400 tracking-widest">Model</span>
- <Zap className="h-4 w-4 text-yellow-400 group-hover:scale-110 transition-transform" />
+ <Zap className="h-4 w-4 text-yellow-400  transition-transform" />
  </div>
  <div className="text-2xl font-black text-white mb-2 capitalize truncate">
  {predictions?.model?.replace('_', ' ') ?? 'Loading...'}
@@ -222,14 +240,14 @@ export default function AIPage() {
  initial={{ height: 0 }}
  animate={{ height: `${height}%` }}
  transition={{ duration: 1, delay: idx * 0.02, ease: "circOut" }}
- className={`w-full rounded-t-lg transition-all duration-500 relative overflow-hidden ${isCurrentHour
+ className={`w-full rounded-t-lg transition-colors duration-500 relative overflow-hidden ${isCurrentHour
  ? 'bg-gradient-to-t from-purple-600 to-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.4)]'
  : pred.confidence > 0.8
  ? 'bg-gradient-to-t from-[rgba(6,182,212,0.8)] to-[rgba(6,182,212,0.4)] shadow-[0_0_10px_rgba(59,130,246,0.2)]'
  : pred.confidence > 0.6
  ? 'bg-gradient-to-t from-blue-400/60 to-blue-400/30'
  : 'bg-gradient-to-t from-blue-300/40 to-blue-300/20'
- } group-hover/bar:scale-x-110 group-hover/bar:brightness-125`}
+ }  group-hover/bar:brightness-125`}
  />
  </div>
  {idx % 3 === 0 && (
@@ -283,7 +301,7 @@ export default function AIPage() {
  initial={{ opacity: 0, x: -10 }}
  animate={{ opacity: 1, x: 0 }}
  transition={{ delay: idx * 0.05 }}
- className="p-4 rounded-xl bg-white/[0.02] border border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-all duration-300 group/item relative overflow-hidden"
+ className="p-4 rounded-xl bg-white/[0.02] border border-[rgba(255,255,255,0.05)] hover:bg-white/[0.05] transition-colors duration-300 group/item relative overflow-hidden"
  >
  <div 
  className="absolute left-0 top-0 bottom-0 w-1 shadow-[2px_0_10px_rgba(0,0,0,0.3)]" 
@@ -349,7 +367,7 @@ export default function AIPage() {
  initial={{ opacity: 0, scale: 0.8 }}
  animate={{ opacity: 1, scale: 1 }}
  transition={{ delay: hour * 0.02 }}
- className="aspect-square rounded-lg flex items-center justify-center text-[10px] font-black border border-[rgba(255,255,255,0.05)] transition-all hover:scale-110 hover:z-20 cursor-help group/cell"
+ className="aspect-square rounded-lg flex items-center justify-center text-[10px] font-black border border-[rgba(255,255,255,0.05)] transition-colors  hover:z-20 cursor-help group/cell"
  style={{ 
  backgroundColor: bg,
  boxShadow: factor > 0.8 ? `0 0 10px ${bg}` : 'none'
@@ -416,7 +434,7 @@ export default function AIPage() {
  recommendations.map((rec) => (
  <div
  key={rec.id}
- className={`p-4 rounded-lg bg-[rgba(255,255,255,0.05)] border-l-3 transition-all hover:bg-[rgba(255,255,255,0.1)] ${rec.priority === 'critical' ? 'border-red-500' :
+ className={`p-4 rounded-lg bg-[rgba(255,255,255,0.05)] border-l-3 transition-colors hover:bg-[rgba(255,255,255,0.1)] ${rec.priority === 'critical' ? 'border-red-500' :
  rec.priority === 'high' ? 'border-orange-500' :
  rec.priority === 'medium' ? 'border-yellow-500' : 'border-blue-500'
  }`}
@@ -520,7 +538,7 @@ export default function AIPage() {
  status: predictions?.model === 'mock_fallback' ? 'warning' : 'active'
  }
  ].map((item, idx) => (
- <div key={idx} className="p-4 rounded-xl bg-white/[0.02] border border-[rgba(255,255,255,0.05)] flex flex-col items-center justify-center text-center group hover:bg-white/[0.05] transition-all duration-300">
+ <div key={idx} className="p-4 rounded-xl bg-white/[0.02] border border-[rgba(255,255,255,0.05)] flex flex-col items-center justify-center text-center group hover:bg-white/[0.05] transition-colors duration-300">
  <div className={`text-2xl font-black mb-1 ${item.status === 'warning' ? 'text-blue-400 animate-spin-slow' : 'text-green-400'}`}>
  {item.icon}
  </div>

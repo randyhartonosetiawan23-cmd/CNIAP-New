@@ -1,8 +1,26 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical scaling from the academic tab selection state.
+// REASON  : Selected controls must not resize relative to their siblings.
+// IMPACT  : Academic tab presentation only; tab state and data loading remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 "use client";
 
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
-import { Calendar, Monitor, Play, Plus, Shield, Square, Zap, RefreshCw, GraduationCap } from "lucide-react";
+import { Calendar, Monitor, Play, Plus, Shield, Square, Zap, RefreshCw, GraduationCap } from "@/lib/icons";
 import React, { useEffect, useState, useCallback } from "react";
 import academicApi, { type AcademicYear, type Semester, type ExamSchedule } from "@/services/academic-api";
 import { PageContainer } from "@/components/ui/PageContainer";
@@ -108,14 +126,14 @@ export default function AcademicPage() {
 
  {/* Tabs Container */}
  <div className="flex flex-col gap-6">
- <div className="flex gap-1 p-1 rounded-xl w-fit bg-surface-1/50 border border-[rgba(255,255,255,0.05)] backdrop-blur-md">
+  <div className="flex gap-1 p-1 rounded-xl w-fit bg-surface-1/50 border border-[rgba(255,255,255,0.05)] backdrop-blur-md">
  {["calendar", "exams", "semesters", "years"].map((tab) => (
  <button
  key={tab}
  id={`tab-${tab}`}
  onClick={() => setActiveTab(tab as typeof activeTab)}
- className={`px-6 py-2 rounded-lg text-sm font-black tracking-widest transition-all duration-300 ${activeTab === tab 
- ? "bg-primary text-primary-foreground shadow-lg shadow-[rgba(6,182,212,0.2)] scale-[1.02]" 
+  className={`px-6 py-2 rounded-lg text-sm font-black tracking-widest transition-colors duration-300 ${activeTab === tab
+   ? "bg-primary text-primary-foreground shadow-lg shadow-[rgba(6,182,212,0.2)]"
  : "text-foreground-muted hover:text-foreground hover:bg-[rgba(255,255,255,0.05)]"
  }`}
  >
@@ -171,7 +189,7 @@ export default function AcademicPage() {
  initial={{ opacity: 0, x: -10 }}
  animate={{ opacity: 1, x: 0 }}
  transition={{ delay: idx * 0.05 }}
- className={`p-6 rounded-2xl border flex flex-col md:flex-row gap-6 items-start md:items-center justify-between transition-all group glass-card-interactive ${
+ className={`p-6 rounded-2xl border flex flex-col md:flex-row gap-6 items-start md:items-center justify-between transition-colors group glass-card-interactive ${
  exam.is_active ? "border-[rgba(6,182,212,0.4)] ring-1 ring-[rgba(6,182,212,0.2)] bg-[rgba(6,182,212,0.05)]" : ""
  }`}
  >
@@ -227,7 +245,7 @@ export default function AcademicPage() {
  initial={{ opacity: 0, scale: 0.95 }}
  animate={{ opacity: 1, scale: 1 }}
  transition={{ delay: idx * 0.03 }}
- className="p-5 rounded-2xl border border-[rgba(255,255,255,0.05)] bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.05] hover:border-[rgba(6,182,212,0.3)] transition-all group cursor-default"
+ className="p-5 rounded-2xl border border-[rgba(255,255,255,0.05)] bg-white/[0.03] backdrop-blur-md hover:bg-white/[0.05] hover:border-[rgba(6,182,212,0.3)] transition-colors group cursor-default"
  >
  <div className="flex justify-between items-start mb-3">
  <h3 className="font-bold text-foreground group-hover:text-primary transition-colors">{sem.name}</h3>
@@ -254,7 +272,7 @@ export default function AcademicPage() {
  initial={{ opacity: 0, x: 20 }}
  animate={{ opacity: 1, x: 0 }}
  transition={{ delay: idx * 0.05 }}
- className="p-4 rounded-xl border border-[rgba(255,255,255,0.05)] bg-white/[0.03] backdrop-blur-md flex justify-between items-center group hover:bg-white/[0.05] hover:border-[rgba(6,182,212,0.3)] transition-all"
+ className="p-4 rounded-xl border border-[rgba(255,255,255,0.05)] bg-white/[0.03] backdrop-blur-md flex justify-between items-center group hover:bg-white/[0.05] hover:border-[rgba(6,182,212,0.3)] transition-colors"
  >
  <div className="flex items-center gap-4">
  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${year.is_active ? 'bg-[rgba(6,182,212,0.2)] text-primary' : 'bg-[rgba(255,255,255,0.05)] text-foreground-muted'}`}>

@@ -1,3 +1,15 @@
+// ============================================================
+// 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Make RabbitMQ connection and channel lifecycle reconnect-safe.
+// REASON      : Reconnects replaced the connection while cached channels and publishers still referenced the old transport.
+// RISK        : AMQP channels are recreated after reconnect; in-flight publishes may return an error and be handled by the queue retry policy.
+// MITIGATION  : Roll back the three queue source files using /tmp/cniap-coa-queue-backup-20260901/ before any deployment.
+// TESTING     : Focused queue regression tests; full Go race, vet, and integration validation remain required.
+// APPROVAL    : Pending reviewer approval.
+// REF         : none
+// ============================================================
 // Package queue provides RabbitMQ connection management for Go Engine
 //
 // Design:
@@ -13,6 +25,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -30,6 +43,10 @@ const (
 	reconnectBackoffMult  = 2
 )
 
+// ErrNotConnected indicates that a channel cannot be created because the
+// connection manager has not established a usable RabbitMQ connection.
+var ErrNotConnected = errors.New("rabbitmq connection is not available")
+
 // Connection manages RabbitMQ connection with auto-recovery
 type Connection struct {
 	url        string
@@ -45,6 +62,8 @@ type Connection struct {
 	// Callbacks
 	onConnected    func()
 	onDisconnected func()
+
+	shutdownOnce sync.Once
 }
 
 // NewConnection creates a new RabbitMQ connection manager
@@ -105,7 +124,29 @@ func (c *Connection) Connect() error {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
 
+	// Replace the transport and invalidate every channel created from the old
+	// connection. AMQP channels are scoped to their connection and cannot be
+	// reused after a reconnect.
+	c.channelsMu.Lock()
+	oldConn := c.conn
+	oldChannels := c.channels
 	c.conn = conn
+	c.channels = make(map[string]*amqp.Channel)
+	c.channelsMu.Unlock()
+
+	for name, oldChannel := range oldChannels {
+		if oldChannel != nil && !oldChannel.IsClosed() {
+			if closeErr := oldChannel.Close(); closeErr != nil {
+				log.Printf("[queue] Error closing stale channel %s: %v", name, closeErr)
+			}
+		}
+	}
+	if oldConn != nil && oldConn != conn && !oldConn.IsClosed() {
+		if closeErr := oldConn.Close(); closeErr != nil {
+			log.Printf("[queue] Error closing stale RabbitMQ connection: %v", closeErr)
+		}
+	}
+
 	log.Println("[queue] Connected to RabbitMQ")
 
 	if c.onConnected != nil {
@@ -113,14 +154,14 @@ func (c *Connection) Connect() error {
 	}
 
 	// Monitor connection errors
-	go c.monitorConnection()
+	go c.monitorConnection(conn)
 
 	return nil
 }
 
 // monitorConnection watches for connection failures and triggers reconnection
-func (c *Connection) monitorConnection() {
-	connErrors := c.conn.NotifyClose(make(chan *amqp.Error))
+func (c *Connection) monitorConnection(conn *amqp.Connection) {
+	connErrors := conn.NotifyClose(make(chan *amqp.Error, 1))
 
 	select {
 	case err := <-connErrors:
@@ -168,17 +209,16 @@ func (c *Connection) reconnect() {
 
 // GetChannel returns a channel by name, creating if doesn't exist
 func (c *Connection) GetChannel(name string) (*amqp.Channel, error) {
-	c.channelsMu.RLock()
-	ch, exists := c.channels[name]
-	c.channelsMu.RUnlock()
+	c.channelsMu.Lock()
+	defer c.channelsMu.Unlock()
 
-	if exists && !ch.IsClosed() {
+	if ch, exists := c.channels[name]; exists && ch != nil && !ch.IsClosed() {
 		return ch, nil
 	}
 
-	// Create new channel
-	c.channelsMu.Lock()
-	defer c.channelsMu.Unlock()
+	if c.conn == nil || c.conn.IsClosed() {
+		return nil, fmt.Errorf("%w: cannot create channel %q", ErrNotConnected, name)
+	}
 
 	ch, err := c.conn.Channel()
 	if err != nil {
@@ -203,23 +243,30 @@ func (c *Connection) Close() error {
 
 	c.cancel() // Stop monitoring
 
-	// Close all channels
+	// Detach resources while holding the lifecycle lock, then close them
+	// outside the lock so a broker/client callback cannot deadlock the manager.
 	c.channelsMu.Lock()
-	for name, ch := range c.channels {
-		if err := ch.Close(); err != nil {
-			log.Printf("[queue] Error closing channel %s: %v", name, err)
-		}
-	}
+	channels := c.channels
+	conn := c.conn
+	c.channels = make(map[string]*amqp.Channel)
+	c.conn = nil
 	c.channelsMu.Unlock()
 
-	// Close connection
-	if c.conn != nil && !c.conn.IsClosed() {
-		if err := c.conn.Close(); err != nil {
+	for name, ch := range channels {
+		if ch != nil && !ch.IsClosed() {
+			if err := ch.Close(); err != nil {
+				log.Printf("[queue] Error closing channel %s: %v", name, err)
+			}
+		}
+	}
+
+	if conn != nil && !conn.IsClosed() {
+		if err := conn.Close(); err != nil {
 			return fmt.Errorf("failed to close connection: %w", err)
 		}
 	}
 
-	close(c.shutdownCh)
+	c.shutdownOnce.Do(func() { close(c.shutdownCh) })
 	log.Println("[queue] Connection closed")
 
 	return nil

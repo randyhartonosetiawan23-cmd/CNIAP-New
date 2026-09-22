@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [DATE: 2026-08-17] engineer@sistem.id
 // CHANGE  : Refactored Authentication Gateway (/login) to Enterprise NOC Standard.
 // REASON  : User requirement for professional, high-density, mobile-friendly NOC visual ergonomics.
@@ -19,7 +31,7 @@ import {
   ArrowLeft,
   Lock,
   Globe
-} from "lucide-react";
+} from "@/lib/icons";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -305,7 +317,7 @@ export default function LoginPage() {
                       error ? 'border-rose-500/50 focus:border-rose-500' : 'border-zinc-800 focus:border-emerald-500/70'
                     } text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 text-sm font-mono focus:outline-none focus:ring-1 ${
                       error ? 'focus:ring-rose-500/20' : 'focus:ring-emerald-500/20'
-                    } transition-all`}
+                    } transition-colors`}
                     placeholder="admin@politala.ac.id"
                     disabled={isSubmitting}
                     autoComplete="username"
@@ -339,7 +351,7 @@ export default function LoginPage() {
                         error ? 'border-rose-500/50 focus:border-rose-500' : 'border-zinc-800 focus:border-emerald-500/70'
                       } text-zinc-100 placeholder:text-zinc-600 rounded px-3.5 pr-10 text-sm font-mono focus:outline-none focus:ring-1 ${
                         error ? 'focus:ring-rose-500/20' : 'focus:ring-emerald-500/20'
-                      } transition-all`}
+                      } transition-colors`}
                       placeholder="••••••••••••"
                       disabled={isSubmitting}
                       autoComplete="current-password"
@@ -390,7 +402,7 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting || !identifier.trim() || !password}
-                  className="w-full h-11 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed mt-2"
+                  className="w-full h-11 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed mt-2"
                 >
                   {isSubmitting ? (
                     <>
@@ -421,7 +433,7 @@ export default function LoginPage() {
                     window.location.assign(`${basePath}/api/v1/auth/saml/login`);
                   }}
                   disabled={isSubmitting}
-                  className="w-full h-10 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-zinc-100 rounded text-xs font-semibold tracking-wide transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full h-10 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-zinc-100 rounded text-xs font-semibold tracking-wide transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <Server size={14} className="text-zinc-400" />
                   <span>Single Sign-On (SAML / Eduroam)</span>
@@ -456,7 +468,7 @@ export default function LoginPage() {
                         inputMode="numeric"
                         pattern="[0-9]*"
                         maxLength={1}
-                        className="w-10 sm:w-12 h-12 text-center text-lg font-bold font-mono bg-zinc-950/90 border border-zinc-800 rounded text-zinc-100 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/20 outline-none transition-all"
+                        className="w-10 sm:w-12 h-12 text-center text-lg font-bold font-mono bg-zinc-950/90 border border-zinc-800 rounded text-zinc-100 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/20 outline-none transition-colors"
                         value={digit}
                         onChange={(e) => {
                           const val = e.target.value.replace(/\D/g, '').slice(-1);
@@ -506,7 +518,7 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting || otpValues.some(v => !v)}
-                  className="w-full h-11 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full h-11 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-zinc-950 font-bold text-xs uppercase tracking-wider rounded transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? (
                     <>
@@ -621,7 +633,7 @@ export default function LoginPage() {
 
               <Button
                 onClick={() => setShowForgotModal(false)}
-                className="w-full h-10 bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-xs rounded transition-all"
+                className="w-full h-10 bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-xs rounded transition-colors"
               >
                 Return to Login
               </Button>

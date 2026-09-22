@@ -1,8 +1,20 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React from "react";
 import type { OperationalState } from "@/types/widget-enterprise";
-import { Loader2, AlertTriangle, RefreshCw, ServerCrash } from "lucide-react";
+import { Loader2, AlertTriangle, RefreshCw, ServerCrash } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { motion } from "framer-motion";
@@ -128,7 +140,7 @@ export function EnterpriseWidgetWrapper({
  className="h-full"
  >
  <Card className={cn(
- "flex flex-col h-full border-[rgba(255,255,255,0.05)] bg-surface-1/40 backdrop-blur-xl shadow-glass transition-all duration-300 hover:border-[rgba(6,182,212,0.2)] hover:shadow-glass-lg",
+ "flex flex-col h-full border-[rgba(255,255,255,0.05)] bg-surface-1/40 backdrop-blur-xl shadow-glass transition-colors duration-300 hover:border-[rgba(6,182,212,0.2)] hover:shadow-glass-lg",
  state === 'ERROR' && "border-destructive/50 shadow-destructive/10 bg-destructive/5",
  state === 'DEGRADED' && "border-warning/50 bg-warning/5",
  state === 'STALE' && "opacity-90 grayscale-[0.2]",

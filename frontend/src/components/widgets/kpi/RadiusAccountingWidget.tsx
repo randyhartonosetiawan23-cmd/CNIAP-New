@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * RADIUS Accounting Widget - CNIAP v2
  * 
@@ -18,7 +24,7 @@ import {
  ArrowUpRight,
  ArrowDownRight,
  Activity
-} from "lucide-react";
+} from "@/lib/icons";
 import { BaseWidget } from "@/components/widgets/base/BaseWidget";
 import { useWidgetData } from "@/hooks/useWidgetData";
 import type { BaseWidgetProps } from "@/types/widget-base";

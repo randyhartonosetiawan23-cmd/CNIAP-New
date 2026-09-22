@@ -1,3 +1,14 @@
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Extend the device update contract for Session registry mutations.
+# REASON      : The frontend previously sent is_blocked while the backend schema
+#               only accepted status and auto-login fields.
+# IMPACT      : Hotspot Pydantic request validation and Session device updates only.
+# REF         : RADIUS-SESSION-DEVICE-CONTRACT-2026-09-19
+# ============================================================
+
 """Hotspot Platform Schemas - CNIAP Enterprise v0.9
 Standard: OWASP ASVS + GDPR Compliance + Zero Trust
 Matches: models/hotspot.py
@@ -13,7 +24,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.domains.identity.models.auth_event import AuthEventType
 
@@ -180,6 +191,15 @@ class AccessDeviceUpdate(BaseModel):
     device_type: str | None = None
     status: DeviceStatus | None = None
     is_auto_login_enabled: bool | None = None
+    is_blocked: bool | None = None
+
+    @model_validator(mode="after")
+    def reject_conflicting_status_fields(self) -> AccessDeviceUpdate:
+        """Require one unambiguous authorization status per mutation."""
+        if self.status is not None and self.is_blocked is not None:
+            msg = "status and is_blocked cannot be supplied together"
+            raise ValueError(msg)
+        return self
 
 
 # ==============================================================================

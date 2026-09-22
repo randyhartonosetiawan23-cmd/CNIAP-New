@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-05-14] Antigravity
 // CHANGE : Refactored PolicyPage for industrial-grade operational parity
 // REASON : Consistency with NAS and RADIUS identity modules
@@ -32,7 +44,7 @@ import {
  Globe, 
  Warning as AlertTriangle,
  Add as IconPlus 
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 
@@ -344,7 +356,7 @@ export default function PolicyPage() {
 
 function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
  return (
- <div className="p-5 bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700 transition-all group rounded">
+ <div className="p-5 bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700 transition-colors group rounded">
  <div className="flex items-center gap-3 mb-3">
  <div className="p-2 bg-zinc-950 rounded border border-zinc-800 transition-colors group-hover:border-zinc-600">
  {icon}
@@ -369,7 +381,7 @@ function TemplateCard({ title, description, onUse }: { title: string; descriptio
  size="sm"
  variant="outline"
  onClick={onUse}
- className="h-8 px-4 rounded border-zinc-700 hover:border-zinc-400 text-zinc-400 hover:text-zinc-100 transition-all active:scale-95 shrink-0"
+ className="h-8 px-4 rounded border-zinc-700 hover:border-zinc-400 text-zinc-400 hover:text-zinc-100 transition-colors  shrink-0"
  >
  <IconPlus size={14} className="mr-2" />
  <span className="text-[10px] font-black">Apply Template</span>

@@ -1,5 +1,11 @@
 'use client';
 
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the guest device registry route to the enterprise visual contract.
+// REASON  : The route retained bespoke hex/zinc surfaces, elevated effects, and undersized controls.
+// IMPACT  : Guest registry presentation and accessibility only; data hooks, mutations, and navigation are unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 // [2026-05-19] randyhartonosetiawan23@mhs.politala.ac.id
 // CHANGE : Created Guest Accounts directory page under /radius/guests
 // REASON : User requirement to manage and monitor auto-registered guest accounts in a dedicated NOC-grade UI
@@ -65,7 +71,7 @@ import {
  MeterAlt,
  Settings,
  Warning
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Checkbox } from "@/components/ui/Checkbox";
 import {
@@ -102,32 +108,32 @@ function GuestControlHeader({
  onRefreshCadenceChange
 }: GuestControlHeaderProps) {
  return (
- <header className="h-14 bg-[#111113] border-b border-zinc-800/50 px-4 md:px-5 flex items-center justify-between sticky top-0 z-50 shadow-lg shadow-black/20">
+  <header data-ui-contract="page-header" className="relative z-10 flex min-h-[72px] items-center justify-between gap-4 border border-border bg-surface-1 rounded-none px-4 py-4 md:px-5">
  {/* Left: Identity & Status */}
  <div className="flex items-center gap-2.5 min-w-0">
- <div className="w-8 h-8 md:w-9 md:h-9 bg-zinc-900 border border-zinc-800 flex items-center justify-center rounded shadow-inner shrink-0">
- <IconMobile size={16} className="text-zinc-400" />
+  <div className="w-8 h-8 md:w-9 md:h-9 bg-surface-2 border border-border flex items-center justify-center rounded-none shadow-none shrink-0">
+  <IconMobile size={16} className="text-foreground-muted" />
  </div>
  <div className="flex flex-col justify-center min-w-0">
- <h1 className="text-[14px] md:text-[15px] font-bold text-zinc-200 tracking-tight leading-tight truncate">
+  <h1 className="text-[14px] md:text-[15px] font-bold text-foreground tracking-tight leading-tight truncate">
  Guest Device Registry
  </h1>
  <div className="hidden sm:flex items-center gap-2 mt-0.5">
  <div className="flex items-center gap-1.5">
  <div className={cn(
- "w-1 h-1 rounded-full transition-all duration-500",
+  "w-1 h-1 rounded-full transition-colors duration-500",
  isApiHealthy
- ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-heartbeat"
- : "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"
+  ? "bg-emerald-500 animate-heartbeat"
+  : "bg-rose-500"
  )} />
- <span className="text-[9px] text-zinc-400 font-semibold tracking-tight">
+  <span className="text-[9px] text-foreground-muted font-semibold tracking-tight">
  {isApiHealthy ? 'Active' : 'Offline'}
  </span>
  </div>
- <span className="text-zinc-800 font-bold text-[8px]">•</span>
+  <span className="text-foreground-muted font-bold text-[8px]">•</span>
  <div className="flex items-center gap-1">
- <span className="text-[8px] text-zinc-400 font-bold tracking-tighter opacity-80">Sync</span>
- <span className="text-[9px] text-zinc-100 font-mono font-bold tracking-tight">{lastSyncTime}</span>
+  <span className="text-[8px] text-foreground-muted font-bold tracking-tighter opacity-80">Sync</span>
+  <span className="text-[9px] text-foreground font-mono font-bold tracking-tight">{lastSyncTime}</span>
  </div>
  </div>
  </div>
@@ -137,7 +143,7 @@ function GuestControlHeader({
  <div className="flex items-center gap-1.5 shrink-0">
  <button
  onClick={onRefresh}
- className="h-8 w-8 sm:w-auto sm:px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center justify-center gap-1.5 text-[11px] font-medium rounded"
+  className="h-9 w-9 sm:w-auto sm:px-2.5 text-foreground-muted hover:text-foreground hover:bg-surface-highlight border border-border transition-colors flex items-center justify-center gap-1.5 text-[11px] font-medium rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  title="Refresh"
  >
  <Refresh size={15} className={cn(isRefreshing && "animate-spin [animation-direction:reverse]")} />
@@ -150,12 +156,12 @@ function GuestControlHeader({
  onValueChange={(val) => onRefreshCadenceChange?.(val as '30' | '45' | '60')}
  >
  <SelectTrigger
- className="h-8 w-auto min-w-[70px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] font-bold px-2 rounded focus:outline-none focus:border-zinc-500 transition-colors cursor-pointer justify-between gap-1.5"
+  className="h-9 w-auto min-w-[70px] bg-surface-1 hover:bg-surface-highlight border border-border text-foreground-secondary text-[11px] font-bold px-2 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors cursor-pointer justify-between gap-1.5"
  title="Sync cadence"
  >
  <SelectValue />
  </SelectTrigger>
- <SelectContent className="bg-zinc-950 border border-zinc-800 rounded min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-2xl">
+  <SelectContent className="bg-surface-2 border border-border rounded-none min-w-[78px] w-[var(--radix-select-trigger-width)] shadow-none">
  <SelectItem value="30" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">30s Sync</SelectItem>
  <SelectItem value="45" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">45s Sync</SelectItem>
  <SelectItem value="60" className="text-[11px] font-bold [&>span:first-child]:hidden pl-2 pr-2">60s Sync</SelectItem>
@@ -165,7 +171,7 @@ function GuestControlHeader({
 
  <button
  onClick={onExport}
- className="hidden sm:flex h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all items-center gap-1.5 text-[11px] font-medium rounded"
+  className="hidden sm:flex h-9 px-2.5 text-foreground-muted hover:text-foreground hover:bg-surface-highlight border border-border transition-colors items-center gap-1.5 text-[11px] font-medium rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  title="Export vault"
  >
  <Export size={15} />
@@ -175,7 +181,7 @@ function GuestControlHeader({
  {onOpenSettings && (
  <button
  onClick={onOpenSettings}
- className="h-8 px-2.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 border border-zinc-700 transition-all flex items-center justify-center gap-1.5 text-[11px] font-medium rounded"
+  className="h-9 px-2.5 text-foreground-muted hover:text-foreground hover:bg-surface-highlight border border-border transition-colors flex items-center justify-center gap-1.5 text-[11px] font-medium rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  title="Configure Auto-Registration Settings"
  >
  <SettingsAdjust size={15} />
@@ -185,7 +191,7 @@ function GuestControlHeader({
 
  <button
  onClick={onAddUser}
- className="h-8 px-2.5 md:px-3 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95 rounded whitespace-nowrap shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+  className="h-9 px-2.5 md:px-3 bg-surface-highlight hover:bg-surface-2 text-foreground text-[11px] font-bold flex items-center gap-1.5 transition-colors rounded-none whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
  <Plus size={15} />
  <span>Add Guest Device</span>
@@ -229,12 +235,12 @@ const IndustrialField = ({ label, error, children, className, tooltip }: Industr
  <div className={cn("flex flex-col gap-0.5", className)}>
  <div className="flex items-center justify-between px-1 mb-0.5">
  <div className="flex items-center gap-1.5">
- <label className="text-[10px] font-bold text-zinc-400 tracking-wide">
+  <label className="text-[10px] font-bold text-foreground-muted tracking-wide">
  {label}
  </label>
  {tooltip && (
  <InfoTooltip content={tooltip}>
- <span className="text-zinc-500 hover:text-zinc-300 cursor-help transition-colors select-none">
+  <span className="text-foreground-muted hover:text-foreground-secondary cursor-help transition-colors select-none">
  <Information size={12} />
  </span>
  </InfoTooltip>
@@ -299,24 +305,24 @@ function GuestConfigModalContent({
  </DialogTitle>
 
  {/* WinBox Title Bar */}
- <div className="bg-[#1a1a1e] px-4 py-2 flex items-center justify-between border-b border-zinc-800/50 select-none shrink-0">
+  <div className="bg-surface-2 px-4 py-2 flex items-center justify-between border-b border-border select-none shrink-0">
  <div className="flex items-center gap-2">
- <div className="w-5 h-5 bg-zinc-900 flex items-center justify-center text-zinc-400 rounded-[2px] border border-zinc-700/50 shadow-inner">
+  <div className="w-5 h-5 bg-surface-1 flex items-center justify-center text-foreground-secondary rounded-none border border-border shadow-none">
  <SettingsAdjust size={12} />
  </div>
- <span className="text-[11px] font-bold text-zinc-300 tracking-tight">
+  <span className="text-[11px] font-bold text-foreground tracking-tight">
  Guest Access Settings
  </span>
  </div>
  <div className="flex items-center gap-1">
- <button onClick={handleClose} className="hover:bg-rose-500/20 p-1 transition-colors group rounded cursor-pointer">
- <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
+  <button onClick={handleClose} className="min-h-9 min-w-9 hover:bg-rose-500/20 p-1 transition-colors group rounded-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+  <Close size={14} className="text-foreground-secondary group-hover:text-rose-400" />
  </button>
  </div>
  </div>
 
  {/* Content Area */}
- <div className="flex-1 bg-zinc-950 flex flex-col overflow-hidden">
+  <div className="flex-1 bg-surface-1 flex flex-col overflow-hidden">
  <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
  {/* General Settings Section */}
  <div className="space-y-4">
@@ -331,14 +337,14 @@ function GuestConfigModalContent({
  size="sm"
  checked={config.enable_guest_access}
  onCheckedChange={(val) => handleChange('enable_guest_access', !!val)}
- boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
- checkClassName="text-zinc-950 stroke-[3]"
+  boxClassName="border-border bg-transparent rounded-none peer-checked:bg-surface-highlight peer-checked:border-border-strong"
+  checkClassName="text-foreground stroke-[3]"
  />
  <div className="flex flex-col gap-0.5 select-none">
- <Label htmlFor="enable_guest_access" className="text-[11px] font-bold text-zinc-400 cursor-pointer select-none">
+  <Label htmlFor="enable_guest_access" className="text-[11px] font-bold text-foreground-secondary cursor-pointer select-none">
  Allow guest access
  </Label>
- <span className="text-[9px] text-zinc-500">
+  <span className="text-[9px] text-foreground-muted">
  Allow instant MAC-based guest login button on captive portal page
  </span>
  </div>
@@ -355,7 +361,7 @@ function GuestConfigModalContent({
  placeholder="e.g. guest_pass"
  value={config.guest_password}
  onChange={(e) => handleChange('guest_password', e.target.value)}
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+  className="h-9 bg-surface-2 border-border focus:border-border-strong transition-colors rounded-none font-bold text-[11px] placeholder:text-foreground-muted text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  autoComplete="off"
  />
  </IndustrialField>
@@ -366,7 +372,7 @@ function GuestConfigModalContent({
  {config.enable_guest_access && (
  <>
  {/* Guest Policy Mode Section */}
- <div className="pt-6 border-t border-zinc-900 space-y-4">
+  <div className="pt-6 border-t border-border space-y-4">
  <div className="flex items-center gap-3">
  <Settings size={14} className="text-blue-500" />
  <span className="text-[10px] font-black tracking-wider text-blue-400">Guest Policy Mode</span>
@@ -380,9 +386,9 @@ function GuestConfigModalContent({
  value="global"
  checked={config.guest_policy_mode === 'global'}
  onChange={() => handleChange('guest_policy_mode', 'global')}
- className="w-3 h-3 text-blue-500 bg-zinc-900 border-zinc-700 focus:ring-blue-500"
+  className="w-3 h-3 text-sky-500 bg-surface-2 border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  />
- <span className="text-[11px] font-bold text-zinc-300">Global</span>
+  <span className="text-[11px] font-bold text-foreground-secondary">Global</span>
  </label>
  <label className="flex items-center gap-2 cursor-pointer select-none">
  <input
@@ -391,13 +397,13 @@ function GuestConfigModalContent({
  value="per_nas"
  checked={config.guest_policy_mode === 'per_nas'}
  onChange={() => handleChange('guest_policy_mode', 'per_nas')}
- className="w-3 h-3 text-blue-500 bg-zinc-900 border-zinc-700 focus:ring-blue-500"
+  className="w-3 h-3 text-sky-500 bg-surface-2 border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  />
- <span className="text-[11px] font-bold text-zinc-300">Per NAS</span>
+  <span className="text-[11px] font-bold text-foreground-secondary">Per NAS</span>
  </label>
  </div>
 
- <div className="text-[9px] text-zinc-500 leading-relaxed">
+  <div className="text-[9px] text-foreground-muted leading-relaxed">
  {config.guest_policy_mode === 'global'
  ? 'All NAS devices use the same guest profile. Set the default profile below.'
  : 'Each NAS can have its own guest profile. Assignments are currently managed through the NAS API.'}
@@ -405,7 +411,7 @@ function GuestConfigModalContent({
  </div>
 
  {/* Profile Selector Section */}
- <div className="pt-6 border-t border-zinc-900 space-y-4">
+  <div className="pt-6 border-t border-border space-y-4">
  <div className="flex items-center gap-3">
  <MeterAlt size={14} className="text-emerald-500" />
  <span className="text-[10px] font-black tracking-wider text-emerald-300">
@@ -420,7 +426,7 @@ function GuestConfigModalContent({
  <select
  value={config.guest_radius_profile_id ?? ''}
  onChange={e => handleChange('guest_radius_profile_id', e.target.value ? parseInt(e.target.value) : null)}
- className="flex h-9 w-full rounded border border-zinc-800 bg-zinc-900 px-3 py-1 text-[11px] font-bold text-zinc-200 shadow-sm focus:ring-1 focus:ring-zinc-700 outline-none"
+  className="flex h-9 w-full rounded-none border border-border bg-surface-2 px-3 py-1 text-[11px] font-bold text-foreground shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
  <option value="">-- No profile selected --</option>
  {profiles.map(p => (
@@ -434,28 +440,28 @@ function GuestConfigModalContent({
  const selectedProfile = profiles.find(p => p.id === config.guest_radius_profile_id);
  if (!selectedProfile) return null;
  return (
- <div className="bg-zinc-900/50 rounded border border-zinc-800 p-3 space-y-2">
- <div className="text-[9px] font-bold text-zinc-400 tracking-wider">EFFECTIVE POLICY</div>
+  <div className="bg-surface-2/50 rounded-none border border-border p-3 space-y-2">
+  <div className="text-[9px] font-bold text-foreground-muted tracking-wider">EFFECTIVE POLICY</div>
  <div className="grid grid-cols-2 gap-2 text-[10px]">
  <div className="flex justify-between">
- <span className="text-zinc-500">Profile:</span>
- <span className="text-zinc-200 font-bold">{selectedProfile.name}</span>
+  <span className="text-foreground-muted">Profile:</span>
+  <span className="text-foreground font-bold">{selectedProfile.name}</span>
  </div>
  <div className="flex justify-between">
- <span className="text-zinc-500">Bandwidth:</span>
- <span className="text-zinc-200 font-bold">
+  <span className="text-foreground-muted">Bandwidth:</span>
+  <span className="text-foreground font-bold">
  {selectedProfile.bandwidth_profile
  ? `${(selectedProfile.bandwidth_profile.upload_limit_bps / 1000).toFixed(0)}M / ${(selectedProfile.bandwidth_profile.download_limit_bps / 1000).toFixed(0)}M`
  : 'Inherited'}
  </span>
  </div>
  <div className="flex justify-between">
- <span className="text-zinc-500">Simultaneous Use:</span>
- <span className="text-zinc-200 font-bold">{selectedProfile.simultaneous_use ?? 'Unlimited'}</span>
+  <span className="text-foreground-muted">Simultaneous Use:</span>
+  <span className="text-foreground font-bold">{selectedProfile.simultaneous_use ?? 'Unlimited'}</span>
  </div>
  <div className="flex justify-between">
- <span className="text-zinc-500">Session Timeout:</span>
- <span className="text-zinc-200 font-bold">
+  <span className="text-foreground-muted">Session Timeout:</span>
+  <span className="text-foreground font-bold">
  {selectedProfile.session_timeout ? `${Math.floor(selectedProfile.session_timeout / 3600)}h` : 'Unlimited'}
  </span>
  </div>
@@ -466,7 +472,7 @@ function GuestConfigModalContent({
  </div>
 
  {/* Maintenance & Purge Section */}
- <div className="pt-6 border-t border-zinc-900 space-y-4">
+  <div className="pt-6 border-t border-border space-y-4">
  <div className="flex items-center gap-3">
  <Warning size={14} className="text-rose-500" />
  <span className="text-[10px] font-black tracking-wider text-rose-500">Maintenance & purge</span>
@@ -478,14 +484,14 @@ function GuestConfigModalContent({
  size="sm"
  checked={config.enable_guest_cleanup}
  onCheckedChange={(val) => handleChange('enable_guest_cleanup', !!val)}
- boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
- checkClassName="text-zinc-950 stroke-[3]"
+  boxClassName="border-border bg-transparent rounded-none peer-checked:bg-surface-highlight peer-checked:border-border-strong"
+  checkClassName="text-foreground stroke-[3]"
  />
  <div className="flex flex-col gap-0.5 select-none">
- <Label htmlFor="enable_guest_cleanup" className="text-[11px] font-bold text-zinc-300 cursor-pointer select-none">
+  <Label htmlFor="enable_guest_cleanup" className="text-[11px] font-bold text-foreground-secondary cursor-pointer select-none">
  Auto-purge expired guests
  </Label>
- <span className="text-[9px] text-zinc-500">
+  <span className="text-[9px] text-foreground-muted">
  Automatically clean up guest MAC accounts that have been inactive
  </span>
  </div>
@@ -503,7 +509,7 @@ function GuestConfigModalContent({
  max={365}
  value={config.guest_retention_days}
  onChange={e => handleChange('guest_retention_days', parseInt(e.target.value) || 7)}
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+  className="h-9 bg-surface-2 border-border focus:border-border-strong transition-colors rounded-none font-bold text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  required
  />
  </IndustrialField>
@@ -515,25 +521,25 @@ function GuestConfigModalContent({
  </div>
 
  {/* WinBox Style Action Buttons */}
- <div className="h-[48px] bg-zinc-900 border-t border-zinc-800/50 px-6 flex items-center justify-end gap-2 shrink-0">
+  <div className="h-[48px] bg-surface-2 border-t border-border px-6 flex items-center justify-end gap-2 shrink-0">
  <Button
  onClick={handleClose}
  disabled={isSaving}
- className="h-7 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
+  className="h-9 px-4 bg-surface-highlight hover:bg-surface-1 text-foreground-secondary rounded-none font-bold text-[10px] border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
  >
  Cancel
  </Button>
  <Button
  onClick={() => handleAction(true)}
  isLoading={isSaving}
- className="h-7 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
+  className="h-9 px-6 bg-surface-highlight hover:bg-surface-1 text-foreground-secondary rounded-none font-bold text-[10px] border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
  >
  Apply
  </Button>
  <Button
  onClick={() => handleAction(false)}
  disabled={isSaving}
- className="h-7 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] active:scale-95 cursor-pointer"
+  className="h-9 px-6 bg-surface-highlight hover:bg-surface-1 text-foreground rounded-none font-bold text-[10px] border border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
  >
  OK
  </Button>
@@ -902,7 +908,7 @@ export default function RadiusGuestsPage() {
  };
 
  return (
- <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">
+  <div data-testid="guest-registry-page" className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/30 flex flex-col">
  <GuestControlHeader
  onAddUser={openCreate}
  onRefresh={() => {
@@ -936,10 +942,10 @@ export default function RadiusGuestsPage() {
  availableGroups={availableGroups}
  />
 
- <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-zinc-950">
+  <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-background">
  <div className="flex flex-col min-h-full">
  {/* 1. Observability Grid */}
- <section className="bg-zinc-950 border-b border-zinc-800/50">
+  <section data-ui-contract="observability-grid" className="bg-surface-1 border-b border-border">
  <UserObservabilityGrid
  stats={stats}
  telemetryTrend={telemetryTrend}
@@ -950,17 +956,17 @@ export default function RadiusGuestsPage() {
 
  {/* 2. Main Workspace */}
  <div className="flex-1 flex flex-col">
- <div className="flex flex-col bg-zinc-950">
+  <div className="flex flex-col bg-background">
  {/* Contextual Toolbar */}
- <div className="flex items-center gap-2 px-3 py-2 border-b border-zinc-700/60 bg-zinc-950">
+  <div data-ui-contract="guest-toolbar" className="flex items-center gap-2 px-3 py-2 border-b border-border bg-surface-1">
  {/* Search Input */}
  <div className="relative flex-1 min-w-0 group">
- <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-zinc-300 transition-colors" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+  <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted group-focus-within:text-foreground-secondary transition-colors" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
  <input
  id="guest-table-search"
  type="text"
  placeholder="Search guest device MAC, operational name, or comment..."
- className="w-full bg-zinc-900 border border-zinc-700 pl-7 pr-3 h-8 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 focus:bg-zinc-800 transition-all rounded"
+  className="w-full bg-surface-2 border border-border pl-7 pr-3 h-9 text-[11px] text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-border-strong focus:bg-surface-highlight transition-colors rounded-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  value={filters.query}
  onChange={(e) => setFilters({ ...filters, query: e.target.value })}
  />
@@ -968,24 +974,24 @@ export default function RadiusGuestsPage() {
  {/* Filter Toggle */}
  <button
  onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
- className="h-8 px-3 flex items-center gap-1.5 text-[11px] font-semibold border rounded transition-all shrink-0 relative"
- style={{
- color: isFilterPanelOpen ? 'rgb(228 228 231)' : 'rgb(161 161 170)',
- background: isFilterPanelOpen ? 'rgba(161,161,170,0.12)' : 'rgba(39,39,42,0.6)',
- borderColor: isFilterPanelOpen ? 'rgb(82 82 91)' : 'rgb(63 63 70)'
- }}
+  className={cn(
+  "h-9 px-3 flex items-center gap-1.5 text-[11px] font-semibold border rounded-none transition-colors shrink-0 relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+  isFilterPanelOpen
+  ? "text-foreground bg-surface-highlight border-border-strong"
+  : "text-foreground-muted bg-surface-2 border-border"
+  )}
  title="Advanced filters"
  >
  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
  <span className="hidden sm:inline">Filter</span>
  {((filters.statuses.length > 0 ? 1 : 0) + (filters.groups.length > 0 ? 1 : 0)) > 0 && (
- <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-[8px] font-bold text-zinc-950 leading-none">
+  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-[8px] font-bold text-slate-950 leading-none">
  {(filters.statuses.length > 0 ? 1 : 0) + (filters.groups.length > 0 ? 1 : 0)}
  </span>
  )}
  </button>
  {/* Result count chip */}
- <span className="hidden sm:inline text-[10px] font-bold text-zinc-500 tabular-nums shrink-0 whitespace-nowrap">
+  <span className="hidden sm:inline text-[10px] font-bold text-foreground-muted tabular-nums shrink-0 whitespace-nowrap">
  {filteredUsers.length} device{filteredUsers.length !== 1 ? 's' : ''}
  </span>
  </div>
@@ -996,7 +1002,7 @@ export default function RadiusGuestsPage() {
  onClear={() => setSelectedUsers([])}
  loading={isRefreshing}
  />
- <div className="border-t border-zinc-800/30 overflow-x-auto">
+  <div className="border-t border-border overflow-x-auto">
  <UserTable
  data={filteredUsers}
  loading={loading}
@@ -1025,7 +1031,7 @@ export default function RadiusGuestsPage() {
 
  {/* Guest Auto-Registration Settings Modal */}
  <Dialog open={isSettingsOpen} onOpenChange={(open) => !open && setIsSettingsOpen(false)}>
- <DialogContent className="max-w-xl bg-[#0c0c0e] border border-zinc-800/80 p-0 overflow-hidden shadow-2xl shadow-black rounded [&>button]:hidden">
+  <DialogContent className="max-w-xl bg-surface-1 border border-border p-0 overflow-hidden shadow-none rounded-none [&>button]:hidden">
  {portalConfig && (
  <GuestConfigModalContent
  portalConfig={portalConfig}

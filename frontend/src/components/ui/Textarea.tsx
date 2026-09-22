@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the shared textarea to the same flat surface and focus behavior as Input.
+// REASON  : Textareas were the remaining shared form control using glassmorphism, rounded-xl geometry, and transition-all.
+// IMPACT  : Shared textarea forms across authenticated pages.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 "use client"
 
 import * as React from "react"
@@ -47,7 +53,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
  id={textareaId}
  rows={rows}
  className={cn(
- "flex min-h-20 w-full rounded-xl border border-input bg-background/50 px-4 py-3 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 glass transition-all duration-200",
+ "flex min-h-20 w-full rounded-none border border-input bg-surface-1 px-3 py-3 text-sm text-foreground ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-200",
  error && "border-destructive focus-visible:ring-destructive/30",
  className
  )}

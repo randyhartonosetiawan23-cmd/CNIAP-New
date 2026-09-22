@@ -1,3 +1,15 @@
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Make the Session observability grid the shared four-column KPI layer.
+// REASON  : The route rendered tab-specific MetricCard branches while the reusable grid contained fabricated trend samples and was never mounted.
+// IMPACT  : Session KPI presentation only; values remain supplied by the existing route state and no API behavior changes.
+// REF     : RADIUS-SESSIONS-NAS-STRUCTURE-AUDIT-2026-09-19
+
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Match the NAS KPI grid padding and compact mobile column contract.
+// REASON  : Runtime comparison found Session cards starting at a different horizontal inset and stacking one per row on mobile.
+// IMPACT  : Session KPI grid geometry only; metric values and loading state remain unchanged.
+// REF     : RADIUS-UI-LAYOUT-AUDIT-2026-09-19
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Standardized SessionObservabilityGrid to use Carbon icons (UserMultiple, ConnectionTwoWay, Download, Upload) and gap-2 spacing.
 // REASON : Consistency with NAS visual layout system and CNIAP-wide standard.
@@ -7,13 +19,22 @@
 "use client";
 
 import React from 'react';
-import { TrendWidget } from '@/components/ui/TrendWidget';
+import { TrendWidget, type TrendWidgetProps } from '@/components/ui/TrendWidget';
 import {
  UserMultiple,
  ConnectionTwoWay,
  Download,
  Upload
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
+
+export interface SessionMetric {
+  id: string;
+  title: string;
+  value: string | number;
+  icon: React.ReactNode;
+  description?: string;
+  color?: TrendWidgetProps['color'];
+}
 
 interface SessionObservabilityGridProps {
  stats: {
@@ -22,61 +43,69 @@ interface SessionObservabilityGridProps {
  total_traffic: number;
  auth_success_rate: number;
  download_speed: string;
- upload_speed: string;
- };
- loading: boolean;
+  upload_speed: string;
+  };
+  loading: boolean;
+  metrics?: SessionMetric[];
 }
 
 export function SessionObservabilityGrid({
- stats,
- loading
+  stats,
+  loading,
+  metrics
 }: SessionObservabilityGridProps) {
- return (
- <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 p-0 bg-transparent">
- <TrendWidget
- title="Active Orchestration"
- value={stats.active_sessions}
- unit="Sessions"
- trend={2.4}
- icon={<UserMultiple size={16} className="text-emerald-500" />}
- data={[120, 140, 135, 150, 165, 155, 170]}
- loading={loading}
- description="Live accounting streams"
- color="live"
- />
- <TrendWidget
- title="Identity Reach"
- value={stats.unique_users_today}
- unit="Users"
- trend={1.2}
- icon={<ConnectionTwoWay size={16} className="text-blue-500" />}
- data={[800, 850, 820, 900, 950, 980, 1020]}
- loading={loading}
- description="Unique principals (24h)"
- color="info"
- />
- <TrendWidget
- title="Downstream Throughput"
- value={stats.download_speed || '0.0'}
- unit="Mbps"
- trend={5.7}
- icon={<Download size={16} className="text-emerald-400" />}
- data={[40, 55, 48, 62, 70, 65, 75]}
- loading={loading}
- description="Aggregated ingress traffic"
- color="success"
- />
- <TrendWidget
- title="Upstream Throughput"
- value={stats.upload_speed || '0.0'}
- unit="Mbps"
- trend={-0.8}
- icon={<Upload size={16} className="text-blue-400" />}
- data={[15, 18, 14, 20, 22, 19, 21]}
- loading={loading}
- description="Aggregated egress traffic"
- color="info"
- />
- </div>
- );
+  const defaultMetrics: SessionMetric[] = [
+  {
+  id: 'active-sessions',
+  title: 'Active sessions',
+  value: stats.active_sessions,
+  icon: <UserMultiple size={16} />,
+  description: 'Live accounting streams',
+  color: 'live'
+  },
+  {
+  id: 'unique-users',
+  title: 'Identity reach',
+  value: stats.unique_users_today,
+  icon: <ConnectionTwoWay size={16} />,
+  description: 'Unique principals (24h)',
+  color: 'info'
+  },
+  {
+  id: 'download-traffic',
+  title: 'Downstream traffic',
+  value: stats.download_speed,
+  icon: <Download size={16} />,
+  description: 'Aggregated output octets',
+  color: 'success'
+  },
+  {
+  id: 'upload-traffic',
+  title: 'Upstream traffic',
+  value: stats.upload_speed,
+  icon: <Upload size={16} />,
+  description: 'Aggregated input octets',
+  color: 'info'
+  }
+  ];
+
+  const visibleMetrics = metrics ?? defaultMetrics;
+
+  return (
+   <div data-ui-contract="session-observability-grid" className="grid grid-cols-2 gap-2 bg-surface-0 p-3 md:grid-cols-4 md:p-4">
+  {visibleMetrics.map((metric) => (
+  <div key={metric.id} className="min-h-[118px] [&>div]:h-full">
+  <TrendWidget
+  title={metric.title}
+  value={metric.value}
+  icon={metric.icon}
+  loading={loading}
+  description={metric.description}
+  color={metric.color ?? 'neutral'}
+  valueClassName="text-[22px]"
+  />
+  </div>
+  ))}
+  </div>
+  );
 }

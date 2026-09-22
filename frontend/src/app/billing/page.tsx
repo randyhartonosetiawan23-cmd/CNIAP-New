@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Reformed legacy Captive Portal dashboard into dedicated Billing & Revenue Intelligence Dashboard.
 // REASON : Captive portal active sessions were consolidated into RADIUS session center; this dashboard now focuses purely on subscriptions, plan mix, revenue metrics, and voucher sales.
@@ -36,7 +42,7 @@ import {
  ConnectionTwoWay,
  Printer,
  ChevronRight
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { formatTimestamp } from '@/lib/formatters';
 
 interface VoucherBatch {
@@ -351,7 +357,7 @@ export default function BillingDashboard() {
  </thead>
  <tbody>
  {voucherBatches.slice(0, 5).map((b) => (
- <tr key={b.batch_id} className="border-b border-zinc-800/40 text-zinc-300 hover:bg-zinc-800/10 transition-all font-mono">
+ <tr key={b.batch_id} className="border-b border-zinc-800/40 text-zinc-300 hover:bg-zinc-800/10 transition-colors font-mono">
  <td className="py-3 text-[10px] text-zinc-500">{b.batch_id.substring(0, 15)}...</td>
  <td className="py-3 font-sans font-bold text-zinc-200">{b.template_name}</td>
  <td className="py-3 text-right">Rp {b.price.toLocaleString('id-ID')}</td>

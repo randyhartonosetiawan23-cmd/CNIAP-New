@@ -1,6 +1,12 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 import { type SystemHealth } from "@/components/ui/SystemHealthIndicator";
 import { MetricCard } from "@/components/ui/MetricCard";
-import { Clock, Key, Users, Wifi } from "lucide-react";
+import { Clock, Key, Users, Wifi } from "@/lib/icons";
 import { SectionHeader } from "./SectionHeader";
 import { motion } from "framer-motion";
 

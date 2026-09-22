@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared search and filter control surfaces.
+// REASON  : SearchFilter mixed legacy zinc colors, rounded controls, and inconsistent focus tokens.
+// IMPACT  : Shared search/filter controls only; debounce and filter behavior remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 // [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE : Refactored SearchFilter to match the enterprise NOC design tokens (Carbon icons, rounded corners, height h-9, color palette).
 // REASON : User requested exact visual and behavior parity across admin pages. Deprecated Lucide icons and soft rounded-xl borders.
@@ -11,7 +17,7 @@ import {
  Filter, 
  Search, 
  Close 
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -97,7 +103,7 @@ export function SearchFilter({
  {/* Search Input */}
  <div className="relative flex-1 min-w-0 max-w-md group">
  <Search
- className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-zinc-300 transition-colors"
+ className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-foreground transition-colors"
  size={14}
  />
  <input
@@ -105,12 +111,12 @@ export function SearchFilter({
  value={localSearch}
  onChange={(e) => setLocalSearch(e.target.value)}
  placeholder={searchPlaceholder}
- className="h-9 w-full rounded border border-zinc-800 bg-zinc-900 pl-7 pr-7 text-[12px] text-zinc-200 transition-colors placeholder:text-zinc-650 focus:border-zinc-650 focus:bg-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+ className="h-9 w-full rounded-none border border-border bg-surface-1 pl-7 pr-7 text-xs text-foreground transition-colors placeholder:text-muted-foreground focus:border-border-strong focus:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  />
  {localSearch && (
  <button
  onClick={() => setLocalSearch("")}
- className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300 transition-colors"
+ className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-none text-muted-foreground hover:bg-surface-highlight hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  type="button"
  >
  <Close size={14} />
@@ -133,10 +139,10 @@ export function SearchFilter({
  onClick={() => setOpenDropdown(isOpen ? null : filter.key)}
  type="button"
  className={cn(
- "relative flex h-9 shrink-0 items-center gap-1.5 rounded border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+ "relative flex h-9 shrink-0 items-center gap-1.5 rounded-none border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
  isOpen || hasVal
- ? "bg-zinc-800 border-zinc-600 text-zinc-100"
- : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700"
+ ? "bg-surface-highlight border-border-strong text-foreground"
+ : "bg-surface-1 border-border text-muted-foreground hover:text-foreground hover:border-border-strong"
  )}
  >
  <Filter size={14} />
@@ -150,7 +156,7 @@ export function SearchFilter({
  {/* Dropdown Menu */}
  {isOpen && (
  <div
- className="absolute top-full left-0 mt-1 min-w-[160px] rounded border border-zinc-800 bg-zinc-950 shadow-2xl z-50 py-1"
+ className="absolute top-full left-0 mt-1 min-w-[160px] rounded-none border border-border bg-surface-1 shadow-panel-soft z-50 py-1"
  >
  {/* Clear option */}
  {hasVal && (
@@ -160,7 +166,7 @@ export function SearchFilter({
  setOpenDropdown(null);
  }}
  type="button"
- className="w-full px-3 py-1.5 text-left text-[11px] font-semibold text-rose-450 hover:bg-zinc-900 transition-colors flex items-center gap-1.5"
+ className="w-full px-3 py-1.5 text-left text-xs font-semibold text-destructive hover:bg-destructive/10 transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  >
  <Close size={13} />
  <span>Clear</span>
@@ -175,10 +181,10 @@ export function SearchFilter({
  }}
  type="button"
  className={cn(
- "w-full px-3 py-1.5 text-left text-[11px] transition-colors",
+ "w-full px-3 py-1.5 text-left text-xs transition-colors",
  currentValue === option.value
- ? "bg-zinc-850 text-zinc-100 font-bold"
- : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+ ? "bg-surface-highlight text-foreground font-semibold"
+ : "text-muted-foreground hover:bg-surface-highlight hover:text-foreground"
  )}
  >
  {option.label}
@@ -197,7 +203,7 @@ export function SearchFilter({
  <button
  onClick={handleClearAll}
  type="button"
- className="flex h-9 items-center gap-1 px-3 text-[11px] font-semibold rounded border border-zinc-800 bg-zinc-950 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200 transition-colors"
+ className="flex h-9 items-center gap-1 px-3 text-xs font-semibold rounded-none border border-border bg-surface-1 text-muted-foreground hover:border-border-strong hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  <Close size={13} />
  <span>Reset</span>
@@ -222,10 +228,10 @@ export function StatusPills({ options, value, onChange }: StatusPillsProps) {
  onClick={() => onChange(option.value)}
  type="button"
  className={cn(
- "px-3 py-1 rounded text-[11px] font-semibold transition-all border",
+ "px-3 py-1 rounded-none text-xs font-semibold transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
  value === option.value
- ? "border-blue-500/50 bg-blue-500/10 text-blue-400"
- : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+ ? "border-primary/40 bg-primary/10 text-primary"
+ : "border-border bg-surface-1 text-muted-foreground hover:border-border-strong hover:text-foreground"
  )}
  >
  {option.label}

@@ -23,6 +23,26 @@ from app.domains.radius.services.radius_coa_service import radius_coa_service
 logger = get_logger("radius.coa_consumer")
 
 
+# ============================================================
+# 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-02] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Reject uncorrelated results and propagate consumer exceptions to
+#               the configured RabbitMQ dead-letter path.
+# REASON      : Returning normally ACKed a result that could not be correlated,
+#               or swallowed a transient DB error, leaving audits stuck in SENT.
+# RISK        : The RabbitMQ DLX receives the message instead of automatic
+#               requeue; operators can inspect or replay it after remediation.
+# MITIGATION  : Missing task IDs retain the existing discard path; valid tasks
+#               with absent outcomes and infrastructure errors are rejected.
+# TESTING     : test_coa_consumer.py covers absent-audit and DB-exception paths.
+# APPROVAL    : Pending repository review.
+# REF         : COA-AUDIT-RACE-CONDITION
+# ============================================================
+class _AuditOutcomeNotPersistedError(RuntimeError):
+    """Signal that a valid result cannot yet be correlated to a durable audit."""
+
+
 class CoAResultConsumer:
     """Consumes CoA/Disconnect results from go.coa.results RabbitMQ queue
     and updates the CoAAudit records in the database.
@@ -97,7 +117,9 @@ class CoAResultConsumer:
                     # Process messages
                     async with queue.iterator() as queue_iter:
                         async for message in queue_iter:
-                            async with message.process():
+                            # The configured CoA DLX receives uncorrelatable
+                            # valid results after _process_message raises.
+                            async with message.process(requeue=False):
                                 await self._process_message(message.body)
 
             except asyncio.CancelledError:
@@ -129,7 +151,29 @@ class CoAResultConsumer:
 
             success = payload.get("success", False)
             error = payload.get("error")
-            latency_ms = payload.get("latency_ms", 0.0)
+
+            # ============================================================
+            # 🔴 CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+            # ============================================================
+            # [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE      : Read latency_ms from the nested Go Engine result payload.
+            # REASON      : Go Engine wraps operation details, including latency_ms, under
+            #               the envelope payload.data object.
+            # RISK        : Incorrectly persisted audit latency can mislead operations and
+            #               invalidate CoA performance observability.
+            # MITIGATION  : Preserve the existing top-level field as the first lookup and
+            #               fall back to 0.0 only when neither contract shape has latency.
+            # TESTING     : Regression test for nested latency plus CoA/PoD Docker simulator.
+            # APPROVAL    : Pending reviewer approval.
+            # REF         : none
+            # ============================================================
+            latency_ms = payload.get("latency_ms")
+            if latency_ms is None:
+                result_data = payload.get("data")
+                if isinstance(result_data, dict):
+                    latency_ms = result_data.get("latency_ms")
+            if latency_ms is None:
+                latency_ms = 0.0
 
             # Map success/fail to outcome string for service
             outcome = "success" if success else "failed"
@@ -159,19 +203,11 @@ class CoAResultConsumer:
                         await session.commit()
                         break
                 if attempt < 4:
-                    delay = 0.1 * (2 ** attempt)  # 0.1s, 0.2s, 0.4s, 0.8s
+                    delay = 0.1 * (2**attempt)  # 0.1s, 0.2s, 0.4s, 0.8s
                     await asyncio.sleep(delay)
 
-            # [2026-08-22] ADR-0004 Fase 7: correlation ownership check.
-            # If the audit row never appears after all retries, the task_id
-            # is not owned by any dispatch record -> possible spoofed or
-            # stale result from a previous broker lifecycle.
             if not updated:
-                logger.warning(
-                    "coa_result_consumer.correlation_owner_not_found",
-                    task_id=task_id,
-                    outcome=outcome,
-                )
+                raise _AuditOutcomeNotPersistedError(task_id)
 
             # Post-CoA verification: check session termination after successful CoA
             if updated and outcome == "success":
@@ -188,8 +224,16 @@ class CoAResultConsumer:
                 outcome=outcome,
             )
 
+        except _AuditOutcomeNotPersistedError as exc:
+            logger.exception(
+                "coa_result_consumer.audit_outcome_not_persisted",
+                task_id=str(exc),
+                retries=5,
+            )
+            raise
         except Exception as e:
             logger.exception("coa_result_consumer.process_failed", error=str(e))
+            raise
 
 
 # Module-level singleton

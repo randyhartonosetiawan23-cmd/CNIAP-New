@@ -1,3 +1,9 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align global sidebar utility focus states with the neutral enterprise control scale.
+// REASON  : Shell utility controls retained primary-colored focus rings unrelated to telemetry semantics.
+// IMPACT  : Sidebar utility presentation and keyboard focus only; navigation visibility and logout behavior remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
 // [2026-05-25] engineer@sistem.id
 // CHANGE : Refactored sidebar shell to filter navigation once, share route state with items, and use restrained enterprise surfaces.
 // REASON : Improve NOC/Admin route switching speed, reduce repeated item work, and avoid decorative global sidebar effects.
@@ -17,7 +23,7 @@ import {
  Logout,
  Close,
  User
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 import { AppLogo } from "./AppLogo";
 import { SidebarItem } from "./SidebarItem";
 import { Button } from "@/components/ui/Button";
@@ -93,7 +99,7 @@ export default function Sidebar() {
  variant="ghost"
  size="icon"
  onClick={toggleSidebar}
- className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/70"
+  className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  aria-label="Close navigation"
  >
  <NavIcon icon={Close} size={20} />
@@ -145,7 +151,7 @@ export default function Sidebar() {
  <button
  type="button"
  onClick={toggleSidebar}
- className="w-full h-8 flex items-center justify-center bg-surface-1 border border-border/40 text-zinc-500 hover:text-primary hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+  className="w-full h-8 flex items-center justify-center bg-surface-1 border border-border text-muted-foreground hover:text-foreground hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
  aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
  >
@@ -167,7 +173,7 @@ export default function Sidebar() {
  <button
  type="button"
  onClick={logout}
- className="absolute inset-0 z-20 flex items-center justify-center bg-destructive rounded-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+  className="absolute inset-0 z-20 flex items-center justify-center bg-destructive rounded-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  title="Sign out"
  aria-label="Sign out"
  >
@@ -193,7 +199,7 @@ export default function Sidebar() {
  type="button"
  onClick={logout}
  className={cn(
- "ml-auto h-9 w-9 flex items-center justify-center border border-transparent hover:border-destructive/25 hover:bg-destructive/5 text-muted-foreground hover:text-destructive z-30 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+  "ml-auto h-9 w-9 flex items-center justify-center border border-transparent hover:border-destructive/25 hover:bg-destructive/5 text-muted-foreground hover:text-destructive z-30 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
  collapsed ? "hidden" : "opacity-100 max-w-[36px]"
  )}
  title="Sign out"

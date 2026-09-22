@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Refined BandwidthStats icons and labels to use premium sentence-case naming
 // REASON : Ensuring high-fidelity consistency across the NOC management plane
@@ -14,7 +20,7 @@ import {
  IconAlertTriangle as Alert,
  IconChartLine as ChartLine,
  IconLayersIntersect as Layers
-} from '@tabler/icons-react';
+} from '@/lib/icons';
 import { motion } from 'framer-motion';
 import type { BandwidthProfile } from '@/types';
 

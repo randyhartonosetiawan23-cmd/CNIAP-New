@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 /**
@@ -19,7 +37,7 @@ import {
  Clock,
  ExternalLink,
  XCircle,
-} from 'lucide-react';
+} from '@/lib/icons';
 import { useCallback } from 'react';
 import { BaseWidget } from '@/components/widgets/base/BaseWidget';
 import { useWidgetData } from '@/hooks/useWidgetData';
@@ -140,10 +158,10 @@ export function ExternalSystemsStatus({
  animate={{ opacity: 1, y: 0 }}
  exit={{ opacity: 0, x: 10 }}
  transition={{ delay: idx * 0.05 }}
- className="flex items-center justify-between p-2.5 rounded-xl bg-[rgba(255,255,255,0.02)] hover:bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] transition-all group"
+ className="flex items-center justify-between p-2.5 rounded-xl bg-[rgba(255,255,255,0.02)] hover:bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] transition-colors group"
  >
  <div className="flex items-center gap-3">
- <div className={`p-2 rounded-lg ${sConfig.bg} group-hover:scale-110 transition-transform`}>
+ <div className={`p-2 rounded-lg ${sConfig.bg}  transition-transform`}>
  <StatusIcon className={`w-3.5 h-3.5 ${sConfig.color}`} />
  </div>
  <div>

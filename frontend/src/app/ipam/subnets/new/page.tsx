@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 // [2026-05-17] engineer@sistem.id
@@ -5,6 +11,12 @@
 // REASON : Resolves dead-link route identified in the structure audit, enabling network administrators to provision new subnets.
 // IMPACT : ipam navigation flow, subnet provisioning pipeline
 // REF : none
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize subnet provisioning to the shared neutral control treatment.
+// REASON  : The submit action used a cyan glow and rounded surface instead of the enterprise action hierarchy.
+// IMPACT  : Subnet form action presentation only; provisioning payload and navigation remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 import { useState } from "react";
 import { useRouter } from "@/lib/next-compat";
@@ -14,7 +26,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch } from "@/lib/api-client";
-import { ArrowLeft, Save, Network, Info, Shield, Tag, HelpCircle } from "lucide-react";
+import { ArrowLeft, Save, Network, Info, Shield, Tag, HelpCircle } from "@/lib/icons";
 
 export default function NewSubnetPage() {
  const router = useRouter();
@@ -266,7 +278,7 @@ export default function NewSubnetPage() {
  <Button
  type="submit"
  disabled={isSubmitting}
- className="w-full shadow-lg shadow-[rgba(6,182,212,0.2)] bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 rounded-lg flex items-center justify-center gap-2"
+ className="w-full h-9 border border-border-strong bg-action-primary text-action-primary-foreground font-semibold transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  <Save className="h-4 w-4" />
  {isSubmitting ? "Provisioning..." : "Provision Subnet"}

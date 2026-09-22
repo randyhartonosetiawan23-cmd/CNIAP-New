@@ -1,4 +1,16 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize non-destructive profile security actions and keyboard focus treatment.
+// REASON  : Password and MFA setup actions used ad hoc blue/green surfaces instead of the shared enterprise action hierarchy.
+// IMPACT  : Profile security action presentation and control semantics only; authentication and MFA behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 import { Card } from "@/components/ui/Card";
 import { Tabs, TabPanel } from "@/components/ui/Tabs";
@@ -9,7 +21,7 @@ import { useAuth } from "@/context/AuthContext";
 import { authApi } from "@/services/auth-api";
 import type { Session } from "@/services/auth-api";
 import { format } from "date-fns";
-import { Globe, History, Key, Shield, Smartphone, Trash2, User } from "lucide-react";
+import { Globe, History, Key, Shield, Smartphone, Trash2, User } from "@/lib/icons";
 import { useEffect, useState } from "react";
 import { useToast } from "@/context/ToastContext";
 import { useConfirmAction } from "@/hooks/useConfirmAction";
@@ -303,7 +315,7 @@ export default function ProfilePage() {
  <button
  type="submit"
  disabled={isChangingPassword}
- className="w-full bg-primary-600 hover:bg-primary-500 text-white font-medium py-2 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+ className="inline-flex h-9 w-full items-center justify-center border border-border-strong bg-action-primary px-4 text-sm font-semibold text-action-primary-foreground transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
  >
  {isChangingPassword ? "Updating..." : "Update Password"}
  </button>
@@ -328,8 +340,9 @@ export default function ProfilePage() {
 
  {!isMfaSetupMode ? (
  <button
+ type="button"
  onClick={handleStartMfaSetup}
- className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium transition-colors"
+ className="inline-flex h-9 items-center justify-center border border-border-strong bg-action-primary px-4 text-sm font-semibold text-action-primary-foreground transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  Enable 2FA
  </button>
@@ -363,9 +376,10 @@ export default function ProfilePage() {
  placeholder="000000"
  />
  <button
+ type="button"
  onClick={handleVerifyMfa}
  disabled={mfaOtp.length < 6 || isSubmittingMfa}
- className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+ className="inline-flex h-9 items-center justify-center border border-border-strong bg-action-primary px-4 text-sm font-semibold text-action-primary-foreground transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
  >
  {isSubmittingMfa ? "..." : "Verify"}
  </button>
@@ -374,8 +388,9 @@ export default function ProfilePage() {
  </div>
 
  <button
+ type="button"
  onClick={() => setIsMfaSetupMode(false)}
- className="w-full text-xs text-slate-500 hover:text-slate-300 py-2"
+ className="w-full py-2 text-xs text-slate-500 transition-colors hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  Cancel Setup
  </button>
@@ -395,8 +410,9 @@ export default function ProfilePage() {
 
  {!isMfaDisableMode ? (
  <button
+ type="button"
  onClick={() => setIsMfaDisableMode(true)}
- className="text-sm text-red-400 hover:text-red-300 underline underline-offset-4"
+ className="text-sm text-red-400 underline underline-offset-4 transition-colors hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  Disable Two-Factor Authentication
  </button>
@@ -412,19 +428,21 @@ export default function ProfilePage() {
  placeholder="Current Password"
  />
  <button
+ type="button"
  onClick={handleDisableMfa}
  disabled={!disableMfaPassword || isSubmittingMfa}
- className="px-3 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+ className="inline-flex h-9 items-center justify-center border border-destructive/40 bg-destructive px-3 text-sm font-semibold text-destructive-foreground transition-colors hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
  >
  {isSubmittingMfa ? "..." : "Disable"}
  </button>
  </div>
  <button
+ type="button"
  onClick={() => {
  setIsMfaDisableMode(false);
  setDisableMfaPassword("");
  }}
- className="text-xs text-slate-500 hover:text-slate-300"
+ className="text-xs text-slate-500 transition-colors hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  Cancel
  </button>
@@ -467,8 +485,10 @@ export default function ProfilePage() {
  </div>
 
  <button
+ type="button"
  onClick={() => handleRevokeSession(session.id)}
- className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+ aria-label={`Revoke session from ${session.device_name || session.ip_address}`}
+ className="h-9 w-9 p-2 text-slate-500 transition-colors hover:bg-red-500/10 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  title="Revoke Session"
  >
  <Trash2 size={18} />

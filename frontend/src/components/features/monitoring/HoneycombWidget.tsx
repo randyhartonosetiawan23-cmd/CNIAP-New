@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -6,7 +24,7 @@ import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/Tooltip";
-import { Activity, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2 } from "@/lib/icons";
 import type { BaseWidgetProps } from "@/types/widget-base";
 import { WidgetStates } from '@/components/widgets/states/WidgetStates';
 
@@ -118,7 +136,7 @@ export function HoneycombWidget(props: BaseWidgetProps) {
  animate={{ opacity: 1, scale: 1 }}
  transition={{ delay: i * 0.01, type: "spring", stiffness: 200, damping: 20 }}
  className={cn(
- "relative w-10 h-10 md:w-12 md:h-12 flex items-center justify-center rounded-lg border backdrop-blur-sm cursor-pointer transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-[rgba(0,0,0,0.2)] hover:z-10",
+ "relative w-10 h-10 md:w-12 md:h-12 flex items-center justify-center rounded-lg border backdrop-blur-sm cursor-pointer transition-colors duration-300  hover:shadow-lg hover:shadow-[rgba(0,0,0,0.2)] hover:z-10",
  getHexColor(node)
  )}
  >

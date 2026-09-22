@@ -13,7 +13,7 @@ import {
  StopFilled as PowerOff, 
  TrashCan as Trash2, 
  Close 
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 
 interface UserBulkActionsProps {
  selectedCount: number;

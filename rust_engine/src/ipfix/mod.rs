@@ -10,12 +10,13 @@
 // IMPACT  : Removes a cargo warning; no behavioural change.
 // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
 use crate::models::ParsedFlow;
+use crate::nas_cache::NasIpCache;
 use parking_lot::RwLock; // [PERF] parking_lot::RwLock doesn't poison and is faster
 use std::collections::HashMap;
-use std::net::Ipv4Addr;
-use std::sync::OnceLock;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::{Arc, OnceLock};
 use tokio::net::UdpSocket;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, mpsc::error::TrySendError};
 use tracing::{debug, info, warn};
 
 /// Global IPFIX template cache (lazy initialized)
@@ -80,15 +81,202 @@ impl Default for IpfixTemplateCache {
     }
 }
 
+fn resolve_ipfix_nas_id(
+    exporter_ip: Ipv4Addr,
+    lookup: impl Fn(&IpAddr) -> Option<i32>,
+) -> Option<i32> {
+    lookup(&IpAddr::V4(exporter_ip))
+}
+
+fn ipfix_exporter_ipv4(peer: SocketAddr) -> Option<Ipv4Addr> {
+    match peer {
+        SocketAddr::V4(address) => Some(*address.ip()),
+        SocketAddr::V6(_) => None,
+    }
+}
+
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-30] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Forward decoded IPFIX records as ParsedFlow batches and resolve
+//               exporter NAS identity through the local NAS IP cache.
+// REASON      : The collector decoded records only for metrics and discarded
+//               them, so UDP/4739 traffic never reached aggregation or storage.
+// RISK        : Incorrect exporter identity could attribute flow telemetry to
+//               the wrong NAS; a full queue could also lose a batch.
+// MITIGATION  : Accept only IPv4 exporters supported by the ParsedFlow contract,
+//               resolve the peer IP already used for template lookup, degrade to
+//               nas_id=None when unmapped, and use the existing bounded try_send
+//               path with an explicit drop metric.
+// TESTING     : IPFIX record decoding, NAS resolution, bounded forwarding,
+//               cargo test, cargo fmt, and clippy.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-IPFIX-FLOW-FIX-2026-08-30
+// ============================================================
 pub struct IpfixCollector {
     port: u16,
-    #[allow(dead_code)]
     flow_tx: mpsc::Sender<Vec<ParsedFlow>>,
+    nas_cache: Option<Arc<NasIpCache>>,
 }
 
 impl IpfixCollector {
     pub fn new(port: u16, flow_tx: mpsc::Sender<Vec<ParsedFlow>>) -> Self {
-        Self { port, flow_tx }
+        Self {
+            port,
+            flow_tx,
+            nas_cache: None,
+        }
+    }
+
+    pub fn with_nas_cache(
+        port: u16,
+        flow_tx: mpsc::Sender<Vec<ParsedFlow>>,
+        nas_cache: Option<Arc<NasIpCache>>,
+    ) -> Self {
+        let mut collector = Self::new(port, flow_tx);
+        collector.nas_cache = nas_cache;
+        collector
+    }
+
+    fn forward_flows(&self, parsed_flows: Vec<ParsedFlow>) -> usize {
+        let flow_count = parsed_flows.len();
+        if flow_count == 0 {
+            return 0;
+        }
+
+        match self.flow_tx.try_send(parsed_flows) {
+            Ok(()) => flow_count,
+            Err(TrySendError::Full(_)) => {
+                crate::metrics::inc_flow_channel_drops();
+                warn!(
+                    target: "ipfix",
+                    "IPFIX flow channel full; dropped {} parsed flows",
+                    flow_count
+                );
+                0
+            },
+            Err(TrySendError::Closed(_)) => {
+                crate::metrics::inc_flow_channel_drops();
+                warn!(
+                    target: "ipfix",
+                    "IPFIX flow channel closed; dropped {} parsed flows",
+                    flow_count
+                );
+                0
+            },
+        }
+    }
+
+    fn parse_data_record(
+        data: &[u8],
+        record_offset: &mut usize,
+        record_end: usize,
+        template: &IpfixTemplate,
+        exporter_ip: Ipv4Addr,
+        timestamp: u32,
+        nas_id: Option<i32>,
+    ) -> Option<ParsedFlow> {
+        let start_offset = *record_offset;
+        let mut cursor = start_offset;
+        let mut src_ip: Option<u32> = None;
+        let mut dst_ip: Option<u32> = None;
+        let mut src_port: u16 = 0;
+        let mut dst_port: u16 = 0;
+        let mut protocol: u8 = 0;
+        let mut tcp_flags: u8 = 0;
+        let mut bytes: u64 = 0;
+        let mut packets: u64 = 0;
+
+        for field in &template.fields {
+            // Variable-length information elements require a length prefix in
+            // the record and are not represented by the current fixed-width
+            // template model. Do not advance into an untrusted record.
+            if field.length == 0xFFFF {
+                *record_offset = start_offset;
+                return None;
+            }
+
+            let field_end = match cursor.checked_add(usize::from(field.length)) {
+                Some(end) if end <= record_end && end <= data.len() => end,
+                _ => {
+                    *record_offset = start_offset;
+                    return None;
+                },
+            };
+            let field_data = &data[cursor..field_end];
+
+            // Standard IPFIX information elements (RFC 7011 / IANA registry).
+            match (field.element_id, field.enterprise_id) {
+                (8, None) if field.length == 4 => {
+                    src_ip = Some(u32::from_be_bytes([
+                        field_data[0],
+                        field_data[1],
+                        field_data[2],
+                        field_data[3],
+                    ]));
+                },
+                (12, None) if field.length == 4 => {
+                    dst_ip = Some(u32::from_be_bytes([
+                        field_data[0],
+                        field_data[1],
+                        field_data[2],
+                        field_data[3],
+                    ]));
+                },
+                (7, None) if field.length == 2 => {
+                    src_port = u16::from_be_bytes([field_data[0], field_data[1]]);
+                },
+                (11, None) if field.length == 2 => {
+                    dst_port = u16::from_be_bytes([field_data[0], field_data[1]]);
+                },
+                (4, None) if field.length == 1 => {
+                    protocol = field_data[0];
+                },
+                (6, None) if field.length == 1 || field.length == 2 => {
+                    tcp_flags = Self::parse_variable_int(field_data).min(u8::MAX as u64) as u8;
+                },
+                (1, None) => {
+                    bytes = Self::parse_variable_int(field_data);
+                },
+                (2, None) => {
+                    packets = Self::parse_variable_int(field_data);
+                },
+                (eid, Some(enterprise)) => {
+                    debug!(
+                        target: "ipfix",
+                        "Enterprise field: {} (vendor {}), len={}",
+                        eid,
+                        enterprise,
+                        field.length
+                    );
+                },
+                _ => {
+                    // Other standard fields are intentionally ignored.
+                },
+            }
+
+            cursor = field_end;
+        }
+
+        *record_offset = cursor;
+        let (Some(src_ip), Some(dst_ip)) = (src_ip, dst_ip) else {
+            return None;
+        };
+
+        Some(ParsedFlow {
+            src_ip: Ipv4Addr::from(src_ip.to_be_bytes()),
+            dst_ip: Ipv4Addr::from(dst_ip.to_be_bytes()),
+            src_port,
+            dst_port,
+            protocol,
+            packets: packets.min(u32::MAX as u64) as u32,
+            bytes,
+            tcp_flags,
+            timestamp,
+            exporter: exporter_ip,
+            nas_id,
+        })
     }
 
     /// Parse a variable-length integer from IPFIX field data
@@ -137,10 +325,20 @@ impl IpfixCollector {
                         continue;
                     }
 
-                    let exporter_ip = match peer.ip() {
-                        std::net::IpAddr::V4(ip) => ip,
-                        std::net::IpAddr::V6(_) => Ipv4Addr::new(0, 0, 0, 0),
+                    let exporter_ip = match ipfix_exporter_ipv4(peer) {
+                        Some(ip) => ip,
+                        None => {
+                            crate::metrics::inc_ipfix_invalid_packets();
+                            warn!(
+                                "Unsupported IPv6 IPFIX exporter {}; only IPv4 flow records are supported",
+                                peer
+                            );
+                            continue;
+                        },
                     };
+                    let nas_id = self.nas_cache.as_ref().and_then(|cache| {
+                        resolve_ipfix_nas_id(exporter_ip, |address| cache.lookup_addr(address))
+                    });
 
                     // IPFIX version is always 10 (0x000a)
                     let version = u16::from_be_bytes([data[0], data[1]]);
@@ -156,6 +354,15 @@ impl IpfixCollector {
                     let sequence = u32::from_be_bytes([data[8], data[9], data[10], data[11]]);
                     let domain_id = u32::from_be_bytes([data[12], data[13], data[14], data[15]]);
 
+                    if !(16..=size).contains(&length) {
+                        crate::metrics::inc_ipfix_invalid_packets();
+                        warn!(
+                            "Invalid IPFIX message length from {}: {} bytes in {}-byte datagram",
+                            peer, length, size
+                        );
+                        continue;
+                    }
+
                     debug!(
                         target: "ipfix",
                         "IPFIX packet from {}: len={}, seq={}, domain={}, time={}",
@@ -166,8 +373,9 @@ impl IpfixCollector {
                     let mut offset = 16usize;
                     let mut templates_parsed = 0;
                     let mut data_records = 0;
+                    let mut parsed_flows = Vec::new();
 
-                    while offset + 4 <= size && offset < length {
+                    while offset + 4 <= length {
                         let set_id = u16::from_be_bytes([data[offset], data[offset + 1]]);
                         let set_length =
                             u16::from_be_bytes([data[offset + 2], data[offset + 3]]) as usize;
@@ -176,7 +384,17 @@ impl IpfixCollector {
                             break; // Invalid set
                         }
 
-                        let set_end = offset + set_length;
+                        let set_end = match offset.checked_add(set_length) {
+                            Some(end) if end <= length => end,
+                            _ => {
+                                crate::metrics::inc_ipfix_invalid_packets();
+                                warn!(
+                                    "Invalid IPFIX set length from {}: offset={}, length={}",
+                                    peer, offset, set_length
+                                );
+                                break;
+                            },
+                        };
                         let mut set_offset = offset + 4;
 
                         match set_id {
@@ -262,93 +480,52 @@ impl IpfixCollector {
                                         })
                                         .sum();
 
-                                    if let Some(num_records) =
+                                    if record_size == 0 {
+                                        crate::metrics::inc_ipfix_invalid_packets();
+                                        warn!(
+                                            "IPFIX template {} has no fixed-width record size",
+                                            id
+                                        );
+                                    } else if let Some(num_records) =
                                         (set_length - 4).checked_div(record_size)
                                     {
                                         let mut record_offset = set_offset;
+                                        parsed_flows.reserve(num_records);
 
                                         for _record_idx in 0..num_records {
-                                            // Extract flow metrics using template fields
-                                            let mut src_ip: Option<u32> = None;
-                                            let mut dst_ip: Option<u32> = None;
-                                            let mut bytes: u64 = 0;
-                                            let mut packets: u64 = 0;
+                                            let record_start = record_offset;
+                                            let flow = Self::parse_data_record(
+                                                data,
+                                                &mut record_offset,
+                                                set_end,
+                                                &template,
+                                                exporter_ip,
+                                                export_time,
+                                                nas_id,
+                                            );
 
-                                            for field in &template.fields {
-                                                if record_offset + field.length as usize > size {
-                                                    break;
+                                            if let Some(flow) = flow {
+                                                if flow.bytes > 0 {
+                                                    crate::metrics::inc_bytes(flow.bytes as u32);
                                                 }
-
-                                                let field_data = &data[record_offset
-                                                    ..record_offset + field.length as usize];
-
-                                                // Parse based on IANA element IDs
-                                                // https://www.iana.org/assignments/ipfix/ipfix.xhtml
-                                                match (field.element_id, field.enterprise_id) {
-                                                    // Standard IPFIX elements (no enterprise)
-                                                    (8, None) if field.length == 4 => {
-                                                        // sourceIPv4Address
-                                                        src_ip = Some(u32::from_be_bytes([
-                                                            field_data[0],
-                                                            field_data[1],
-                                                            field_data[2],
-                                                            field_data[3],
-                                                        ]));
-                                                    },
-                                                    (12, None) if field.length == 4 => {
-                                                        // destinationIPv4Address
-                                                        dst_ip = Some(u32::from_be_bytes([
-                                                            field_data[0],
-                                                            field_data[1],
-                                                            field_data[2],
-                                                            field_data[3],
-                                                        ]));
-                                                    },
-                                                    (1, None) => {
-                                                        // octetDeltaCount
-                                                        bytes =
-                                                            Self::parse_variable_int(field_data);
-                                                    },
-                                                    (2, None) => {
-                                                        // packetDeltaCount
-                                                        packets =
-                                                            Self::parse_variable_int(field_data);
-                                                    },
-                                                    (eid, Some(enterprise)) => {
-                                                        // Enterprise-specific field
-                                                        debug!(
-                                                            target: "ipfix",
-                                                            "Enterprise field: {} (vendor {}), len={}",
-                                                            eid, enterprise, field.length
-                                                        );
-                                                    },
-                                                    _ => {
-                                                        // Other standard fields - ignore for now
-                                                    },
-                                                }
-
-                                                record_offset += field.length as usize;
-                                            }
-
-                                            // Update metrics with extracted flow data
-                                            if bytes > 0 {
-                                                crate::metrics::inc_bytes(bytes as u32);
-                                            }
-
-                                            if src_ip.is_some() || dst_ip.is_some() {
                                                 crate::metrics::inc_flows(1);
-                                            }
 
-                                            // Log packet count if available
-                                            if packets > 0 {
-                                                debug!(
-                                                    target: "ipfix",
-                                                    "Flow: {} bytes, {} packets",
-                                                    bytes, packets
-                                                );
+                                                if flow.packets > 0 {
+                                                    debug!(
+                                                        target: "ipfix",
+                                                        "Flow: {} bytes, {} packets",
+                                                        flow.bytes,
+                                                        flow.packets
+                                                    );
+                                                }
+
+                                                parsed_flows.push(flow);
                                             }
 
                                             data_records += 1;
+                                            if record_offset == record_start {
+                                                break;
+                                            }
                                         }
 
                                         debug!(
@@ -374,11 +551,18 @@ impl IpfixCollector {
                         offset = set_end;
                     }
 
+                    if data_records > 0 && nas_id.is_none() {
+                        crate::metrics::inc_unknown_flow_exporters();
+                    }
+                    let forwarded_flows = self.forward_flows(parsed_flows);
+
                     if templates_parsed > 0 || data_records > 0 {
                         debug!(
                             target: "ipfix",
-                            "Processed: {} templates, {} data records",
-                            templates_parsed, data_records
+                            "Processed: {} templates, {} data records, {} forwarded flows",
+                            templates_parsed,
+                            data_records,
+                            forwarded_flows
                         );
                     }
 
@@ -612,5 +796,223 @@ mod tests {
         let standard_id: u16 = 0x0008; // sourceIPv4Address
         let has_enterprise_2 = (standard_id & 0x8000) != 0;
         assert!(!has_enterprise_2);
+    }
+
+    #[test]
+    fn test_ipfix_data_record_preserves_flow_and_nas_identity() {
+        let template = IpfixTemplate {
+            template_id: 256,
+            fields: vec![
+                IpfixField {
+                    element_id: 8,
+                    length: 4,
+                    enterprise_id: None,
+                },
+                IpfixField {
+                    element_id: 12,
+                    length: 4,
+                    enterprise_id: None,
+                },
+                IpfixField {
+                    element_id: 7,
+                    length: 2,
+                    enterprise_id: None,
+                },
+                IpfixField {
+                    element_id: 11,
+                    length: 2,
+                    enterprise_id: None,
+                },
+                IpfixField {
+                    element_id: 4,
+                    length: 1,
+                    enterprise_id: None,
+                },
+                IpfixField {
+                    element_id: 2,
+                    length: 4,
+                    enterprise_id: None,
+                },
+                IpfixField {
+                    element_id: 1,
+                    length: 8,
+                    enterprise_id: None,
+                },
+            ],
+        };
+        let record = [
+            10, 0, 0, 1, // sourceIPv4Address
+            8, 8, 8, 8, // destinationIPv4Address
+            0x1F, 0x90, // sourceTransportPort: 8080
+            0x00, 0x35, // destinationTransportPort: 53
+            17,   // protocolIdentifier: UDP
+            0x00, 0x00, 0x00, 0x07, // packetDeltaCount
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2A, // octetDeltaCount
+        ];
+
+        let mut record_offset = 0;
+        let flow = IpfixCollector::parse_data_record(
+            &record,
+            &mut record_offset,
+            record.len(),
+            &template,
+            Ipv4Addr::new(20, 10, 10, 14),
+            1_000_000,
+            Some(157),
+        )
+        .expect("complete IPFIX record should produce a ParsedFlow");
+
+        assert_eq!(record_offset, record.len());
+        assert_eq!(flow.src_ip, Ipv4Addr::new(10, 0, 0, 1));
+        assert_eq!(flow.dst_ip, Ipv4Addr::new(8, 8, 8, 8));
+        assert_eq!(flow.src_port, 8080);
+        assert_eq!(flow.dst_port, 53);
+        assert_eq!(flow.protocol, 17);
+        assert_eq!(flow.packets, 7);
+        assert_eq!(flow.bytes, 42);
+        assert_eq!(flow.exporter, Ipv4Addr::new(20, 10, 10, 14));
+        assert_eq!(flow.nas_id, Some(157));
+    }
+
+    #[test]
+    fn test_ipfix_nas_resolution_uses_exporter_ip() {
+        let exporter_ip = Ipv4Addr::new(20, 10, 10, 14);
+        let resolved = resolve_ipfix_nas_id(exporter_ip, |address| {
+            (address == &std::net::IpAddr::V4(exporter_ip)).then_some(157)
+        });
+
+        assert_eq!(resolved, Some(157));
+    }
+
+    #[test]
+    fn test_ipfix_rejects_ipv6_exporter_for_ipv4_flow_contract() {
+        let peer = "[2001:db8::14]:4739"
+            .parse::<std::net::SocketAddr>()
+            .expect("test peer should be a valid socket address");
+
+        assert_eq!(ipfix_exporter_ipv4(peer), None);
+    }
+
+    #[tokio::test]
+    async fn test_ipfix_parsed_flow_batch_is_forwarded() {
+        let (flow_tx, mut flow_rx) = mpsc::channel(1);
+        let collector = IpfixCollector::new(4739, flow_tx);
+        let flow = ParsedFlow {
+            src_ip: Ipv4Addr::new(10, 0, 0, 1),
+            dst_ip: Ipv4Addr::new(8, 8, 8, 8),
+            src_port: 8080,
+            dst_port: 53,
+            protocol: 17,
+            packets: 7,
+            bytes: 42,
+            tcp_flags: 0,
+            timestamp: 1_000_000,
+            exporter: Ipv4Addr::new(20, 10, 10, 14),
+            nas_id: Some(157),
+        };
+
+        assert_eq!(collector.forward_flows(vec![flow.clone()]), 1);
+        let received = flow_rx.recv().await.expect("flow batch should be queued");
+        assert_eq!(received.len(), 1);
+        assert_eq!(received[0].src_ip, flow.src_ip);
+        assert_eq!(received[0].dst_ip, flow.dst_ip);
+        assert_eq!(received[0].bytes, flow.bytes);
+        assert_eq!(received[0].nas_id, flow.nas_id);
+    }
+
+    #[tokio::test]
+    async fn test_ipfix_datagram_reaches_flow_channel() {
+        let port_probe = UdpSocket::bind("127.0.0.1:0")
+            .await
+            .expect("test port should be available");
+        let port = port_probe
+            .local_addr()
+            .expect("test socket should expose its address")
+            .port();
+        drop(port_probe);
+
+        let exporter_ip = Ipv4Addr::LOCALHOST;
+        let domain_id = u32::from(port);
+        let template = IpfixTemplate {
+            template_id: 512,
+            fields: vec![
+                IpfixField {
+                    element_id: 8,
+                    length: 4,
+                    enterprise_id: None,
+                },
+                IpfixField {
+                    element_id: 12,
+                    length: 4,
+                    enterprise_id: None,
+                },
+                IpfixField {
+                    element_id: 1,
+                    length: 8,
+                    enterprise_id: None,
+                },
+                IpfixField {
+                    element_id: 2,
+                    length: 4,
+                    enterprise_id: None,
+                },
+            ],
+        };
+        get_ipfix_cache().store(exporter_ip, domain_id, template);
+
+        let record = [
+            10, 0, 0, 1, // sourceIPv4Address
+            8, 8, 8, 8, // destinationIPv4Address
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2A, // octetDeltaCount
+            0x00, 0x00, 0x00, 0x07, // packetDeltaCount
+        ];
+        let set_length = 4 + record.len() as u16;
+        let message_length = 16 + set_length;
+        let mut packet = Vec::with_capacity(message_length as usize);
+        packet.extend_from_slice(&10u16.to_be_bytes());
+        packet.extend_from_slice(&message_length.to_be_bytes());
+        packet.extend_from_slice(&1_000_000u32.to_be_bytes());
+        packet.extend_from_slice(&1u32.to_be_bytes());
+        packet.extend_from_slice(&domain_id.to_be_bytes());
+        packet.extend_from_slice(&512u16.to_be_bytes());
+        packet.extend_from_slice(&set_length.to_be_bytes());
+        packet.extend_from_slice(&record);
+
+        let (flow_tx, mut flow_rx) = mpsc::channel(1);
+        let collector = IpfixCollector::new(port, flow_tx);
+        let collector_task = tokio::spawn(async move { collector.start().await });
+        let sender = UdpSocket::bind("127.0.0.1:0")
+            .await
+            .expect("test sender should bind");
+
+        let batch = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            loop {
+                sender
+                    .send_to(&packet, ("127.0.0.1", port))
+                    .await
+                    .expect("test datagram should be sent");
+
+                match tokio::time::timeout(std::time::Duration::from_millis(50), flow_rx.recv())
+                    .await
+                {
+                    Ok(Some(batch)) => break batch,
+                    Ok(None) => panic!("IPFIX flow channel closed unexpectedly"),
+                    Err(_) => continue,
+                }
+            }
+        })
+        .await
+        .expect("IPFIX datagram should reach the flow channel");
+
+        collector_task.abort();
+        let _ = collector_task.await;
+
+        assert_eq!(batch.len(), 1);
+        assert_eq!(batch[0].src_ip, Ipv4Addr::new(10, 0, 0, 1));
+        assert_eq!(batch[0].dst_ip, Ipv4Addr::new(8, 8, 8, 8));
+        assert_eq!(batch[0].bytes, 42);
+        assert_eq!(batch[0].packets, 7);
+        assert_eq!(batch[0].exporter, exporter_ip);
+        assert_eq!(batch[0].nas_id, None);
     }
 }

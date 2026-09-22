@@ -1,3 +1,27 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove the active header blur and transform decoration from the global shell.
+// REASON  : The rendered header still diverged from the flat NAS interaction baseline despite shared control normalization.
+// IMPACT  : Header presentation only; navigation, search, notification, and theater handlers remain unchanged.
+// REF     : UI-GLOBAL-SHELL-CONSISTENCY-2026-09-18
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align global shell controls and navigation focus states with the shared neutral enterprise scale.
+// REASON  : Search and fullscreen controls retained blue primary treatments unrelated to telemetry meaning.
+// IMPACT  : Shell presentation and keyboard focus only; navigation, search, and layout handlers remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 // [2026-07-06] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Rebalanced global header logo, search, and right-side console controls with consistent sizing and baseline alignment.
 // REASON  : Header looked visually noisy: oversized CNIAP mark near search, duplicate Live label, uneven vertical centering, and inconsistent control heights.
@@ -36,8 +60,8 @@ import {
  resolveNavigationRole,
  type NavigationCommandItem,
 } from "@/config/navigation";
-import { UserMultiple, Network_2 } from "@carbon/icons-react";
-import { Menu, Search, Settings, Monitor } from "lucide-react";
+import { UserMultiple, Network_2 } from "@/lib/icons/carbon";
+import { Menu, Search, Settings, Monitor } from "@/lib/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NotificationCenter } from "./NotificationCenter";
 import { Button } from "@/components/ui/Button";
@@ -172,7 +196,7 @@ export default function Header() {
  };
 
  return (
-  <header className="sticky top-0 z-[60] w-full border-b border-zinc-900/80 bg-[#07080b]/95 backdrop-blur-md">
+   <header className="sticky top-0 z-[60] w-full border-b border-border bg-surface-0">
    <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 md:px-5">
     {/* Mobile Menu */}
     {isMobile && (
@@ -191,7 +215,7 @@ export default function Header() {
     <div className="hidden md:flex flex-1 max-w-[520px] relative">
      <div className="relative w-full">
       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 shrink-0 text-zinc-600" aria-hidden="true" />
-      <input
+       <input
        ref={inputRef}
        type="text"
        value={query}
@@ -203,7 +227,7 @@ export default function Header() {
        onFocus={() => setIsOpen(true)}
        onKeyDown={handleKeyDown}
        placeholder="Search pages..."
-       className="h-9 w-full rounded-none border border-zinc-900 bg-black/30 pl-9 pr-14 text-[12px] font-semibold text-zinc-200 placeholder:text-zinc-600 transition-colors hover:border-zinc-800 hover:bg-zinc-950/70 focus:border-blue-500/40 focus:bg-zinc-950 focus:outline-none focus:ring-1 focus:ring-blue-500/25"
+        className="h-9 w-full rounded-none border border-border bg-surface-1 pl-9 pr-14 text-[12px] font-semibold text-foreground placeholder:text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-highlight focus:border-border-strong focus:bg-surface-1 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
        aria-label="Search pages and navigation"
        aria-expanded={isOpen && filtered.length > 0}
        aria-autocomplete="list"
@@ -218,7 +242,7 @@ export default function Header() {
      {isOpen && filtered.length > 0 && (
       <div
        ref={dropdownRef}
-       className="absolute top-full left-0 z-50 mt-1 w-full overflow-hidden rounded-md border border-border/50 bg-popover shadow-panel"
+        className="absolute top-full left-0 z-50 mt-1 w-full overflow-hidden rounded-none border border-border/50 bg-popover shadow-panel"
        role="listbox"
       >
        {filtered.map(({ item, sectionTitle }, idx) => {
@@ -233,10 +257,10 @@ export default function Header() {
            aria-selected={true}
            onMouseEnter={() => setActiveIndex(idx)}
            onClick={() => navigateTo(item.path)}
-           className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition-all duration-150 bg-zinc-900 border-l-2 border-primary"
+            className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors duration-150 bg-surface-highlight border-l-2 border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
-           <div className="h-7 w-7 bg-zinc-800/80 flex items-center justify-center rounded shrink-0 border border-zinc-700/30">
-            <NavIcon icon={item.icon} size={13} className="text-zinc-300 animate-in fade-in zoom-in duration-200" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center border border-zinc-700/30 bg-zinc-800/80">
+             <NavIcon icon={item.icon} size={13} className="text-zinc-300" />
            </div>
            <div className="flex flex-col min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
@@ -306,25 +330,25 @@ export default function Header() {
      <div className="hidden h-5 w-px bg-zinc-900 lg:block" aria-hidden="true" />
 
      {/* Telemetry Status Dot */}
-     <div className="hidden h-9 items-center border border-zinc-900 bg-black/25 px-3 text-[10px] font-bold tracking-tight text-zinc-400 shadow-sm lg:flex">
+      <div className="hidden h-9 items-center border border-border bg-surface-1 px-3 text-[10px] font-bold tracking-tight text-muted-foreground lg:flex">
       <RealtimeStatusDot className="h-auto border-0 bg-transparent px-0 hover:border-transparent hover:bg-transparent" />
      </div>
 
      <NotificationCenter />
 
-     <Button variant="ghost" size="icon" onClick={() => router.push("/settings")} className="h-9 w-9 rounded-none border border-zinc-900 bg-black/20 text-zinc-500 transition-colors hover:border-zinc-800 hover:bg-zinc-950 hover:text-zinc-200" aria-label="Open settings">
+      <Button variant="ghost" size="icon" onClick={() => router.push("/settings")} className="h-9 w-9 rounded-none border border-border bg-surface-0 text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-highlight hover:text-foreground" aria-label="Open settings">
       <Settings className="w-4 h-4" aria-hidden="true" />
      </Button>
 
      <div className="hidden h-5 w-px bg-zinc-900 lg:block" aria-hidden="true" />
 
-     <button
+       <button
       onClick={toggleTheaterMode}
       className={cn(
-       "flex h-9 items-center gap-2 rounded-none border px-3 text-[10px] font-bold tracking-tight transition-colors",
+        "flex h-9 items-center gap-2 rounded-none border px-3 text-[10px] font-bold tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
        isTheaterMode
-        ? "border-primary/70 bg-primary/90 text-white"
-        : "border-zinc-900 bg-black/20 text-zinc-500 hover:border-zinc-800 hover:bg-zinc-950 hover:text-zinc-200"
+         ? "border-border-strong bg-action-primary text-action-primary-foreground"
+         : "border-border bg-surface-0 text-muted-foreground hover:border-border-strong hover:bg-surface-highlight hover:text-foreground"
       )}
       title={isTheaterMode ? "Exit Fullscreen" : "Enter Fullscreen"}
       aria-label={isTheaterMode ? "Exit Fullscreen" : "Enter Fullscreen"}

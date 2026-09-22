@@ -14,6 +14,12 @@
 import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Mock the authoritative public terms request for authenticated E2E fixtures.
+// REASON  : Authenticated pages still mount shared login/legal components, while isolated E2E runs have no backend service.
+// IMPACT  : E2E isolation only; production API routing remains unchanged.
+// REF     : E2E-LOGIN-TERMS-ISOLATION-2026-09-17
+
 /**
  * Test fixtures for authentication and common utilities
  */
@@ -24,7 +30,7 @@ type TestFixtures = {
     adminPage: Page;
 };
 
-function getDefaultApiPayload(url: string): unknown {
+export function getDefaultApiPayload(url: string): unknown {
     const pathname = new URL(url).pathname.replace(/\/+$/, '');
 
     if (
@@ -117,10 +123,25 @@ function getDefaultApiPayload(url: string): unknown {
     return {};
 }
 
+async function mockPublicTerms(page: Page) {
+    await page.route('**/api/public/portal/terms**', async (route) => {
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ data: { content: 'Authoritative portal terms' } }),
+        });
+    });
+}
+
 export const test = base.extend<TestFixtures>({
+    // [DATE: 2026-09-04] [randyhartonosetiawan23@mhs.politala.ac.id]
+    // CHANGE  : Include the explicit NAS write permission in the administrator E2E identity.
+    // REASON  : The UI correctly fails closed without permissions, while NAS-management assertions require a write-authorized subject.
+    // IMPACT  : Browser-test authentication fixtures only; production RBAC and API authorization remain unchanged.
+    // REF     : NAS-PROBE-RBAC-2026-09-03
     /**
      * Fixture: authenticatedPage
-     * Provides a page with regular user authentication
+     * Provides a page with deterministic administrator authentication.
      */
     authenticatedPage: async ({ page }, testFixture) => {
         const username = process.env.TEST_USER_USERNAME || 'admin_core';
@@ -155,6 +176,7 @@ export const test = base.extend<TestFixtures>({
                         id: 1,
                         username: loginUser,
                         role: 'admin',
+                        permissions: ['radius:write'],
                         require_password_change: false,
                     },
                 }),
@@ -170,6 +192,7 @@ export const test = base.extend<TestFixtures>({
                         id: 1,
                         username,
                         role: 'admin',
+                        permissions: ['radius:write'],
                         require_password_change: false,
                     },
                 }),
@@ -183,6 +206,8 @@ export const test = base.extend<TestFixtures>({
                 body: JSON.stringify({ success: true }),
             });
         });
+
+        await mockPublicTerms(page);
 
         // Seed auth token directly for non-auth flow tests.
         await page.addInitScript((token: string) => {
@@ -231,6 +256,7 @@ export const test = base.extend<TestFixtures>({
                         id: 999,
                         username,
                         role: 'admin',
+                        permissions: ['radius:write'],
                         require_password_change: false,
                     },
                 }),
@@ -246,6 +272,7 @@ export const test = base.extend<TestFixtures>({
                         id: 999,
                         username,
                         role: 'admin',
+                        permissions: ['radius:write'],
                         require_password_change: false,
                     },
                 }),
@@ -259,6 +286,8 @@ export const test = base.extend<TestFixtures>({
                 body: JSON.stringify({ success: true }),
             });
         });
+
+        await mockPublicTerms(page);
 
         await page.addInitScript((token: string) => {
             window.localStorage.setItem('campus_nms_token', token);

@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 /**
  * Base Widget Component - CNIAP v2
  * 
@@ -105,7 +111,7 @@ export function BaseWidget({
 
  return (
  <Card className={cn(
- "group relative flex flex-col overflow-hidden border bg-zinc-950/40 backdrop-blur-xl transition-all duration-500 hover:shadow-[0_0_30px_-10px_rgba(0,0,0,0.5)] hover:bg-zinc-900/40",
+ "group relative flex flex-col overflow-hidden border bg-zinc-950/40 backdrop-blur-xl transition-colors duration-500 hover:shadow-[0_0_30px_-10px_rgba(0,0,0,0.5)] hover:bg-zinc-900/40",
  className
  )} style={cardStyle}>
 

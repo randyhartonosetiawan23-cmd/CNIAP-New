@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 /**
  * [ENTERPRISE] Sankey Chart - CNIAP Enterprise
@@ -11,7 +17,7 @@ import { useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
 import type { EChartsOption } from 'echarts';
 import { Card } from '@/components/ui/Card';
-import { Activity } from 'lucide-react';
+import { Activity } from '@/lib/icons';
 
 export interface SankeyNode {
  name: string;

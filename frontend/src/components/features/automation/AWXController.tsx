@@ -1,8 +1,20 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 import React, { useState, useEffect, useCallback } from 'react';
-import { Play, RotateCw, Activity, Server, FileText } from 'lucide-react';
+import { Play, RotateCw, Activity, Server, FileText } from '@/lib/icons';
 import automationService, { type AWXTemplate, type AWXJobStatus } from '@/services/automation-api';
 import { toast } from 'react-hot-toast';
 import Editor from '@monaco-editor/react';
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Make template selection keyboard-operable and normalize the launch action.
+// REASON  : AWX used a clickable div and a bespoke blue glowing launch button, which failed the shared enterprise interaction contract.
+// IMPACT  : AWX controller selection and action presentation only; template, launch, polling, and output behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 export default function AWXController() {
  const [templates, setTemplates] = useState<AWXTemplate[]>([]);
@@ -78,7 +90,7 @@ export default function AWXController() {
  };
 
  return (
- <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[600px]">
+ <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 min-h-[600px] lg:h-[600px]">
  {/* Template List */}
  <div className="bg-[rgba(2,6,23,0.5)] border border-slate-800 rounded-xl p-4 overflow-hidden flex flex-col">
  <h3 className="text-white font-medium mb-4 flex items-center gap-2">
@@ -89,12 +101,14 @@ export default function AWXController() {
  {templates.length === 0 ? (
  <div className="text-slate-500 text-center py-8">No templates found on AWX server.</div>
  ) : templates.map(t => (
- <div
+ <button
  key={t.id}
+ type="button"
+ aria-pressed={selectedTemplate?.id === t.id}
  onClick={() => setSelectedTemplate(t)}
- className={`p-3 rounded-lg border cursor-pointer transition-all ${selectedTemplate?.id === t.id
- ? 'bg-blue-500/20 border-blue-500/50'
- : 'bg-[rgba(0,0,0,0.2)] border-slate-800 hover:border-slate-700'
+ className={`w-full p-3 text-left rounded-none border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${selectedTemplate?.id === t.id
+ ? 'bg-surface-highlight border-border-strong'
+ : 'bg-surface-1 border-border hover:border-border-strong hover:bg-surface-highlight'
  }`}
  >
  <div className="text-white font-medium text-sm">{t.name}</div>
@@ -102,7 +116,7 @@ export default function AWXController() {
  <div className="flex gap-2 mt-2">
  <span className="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-400 font-mono">{t.playbook}</span>
  </div>
- </div>
+ </button>
  ))}
  </div>
  </div>
@@ -140,11 +154,12 @@ export default function AWXController() {
  </div>
 
  <button
+ type="button"
  onClick={handleLaunch}
  disabled={isRunning}
- className={`w-full py-2.5 rounded-lg font-medium flex items-center justify-center gap-2 transition-all ${isRunning
- ? 'bg-slate-800 text-slate-500'
- : 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20'
+ className={`w-full h-9 rounded-none border font-medium flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${isRunning
+ ? 'border-border bg-surface-2 text-muted-foreground'
+ : 'border-border-strong bg-action-primary text-action-primary-foreground hover:bg-action-primary/90'
  }`}
  >
  {isRunning ? <RotateCw className="animate-spin" size={16} /> : <Play size={16} fill="currentColor" />}

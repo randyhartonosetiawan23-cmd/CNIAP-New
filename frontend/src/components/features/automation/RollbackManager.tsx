@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 // [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -7,7 +19,7 @@
 // REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { History, RotateCcw, FileCode, Clock } from 'lucide-react';
+import { History, RotateCcw, FileCode, Clock } from '@/lib/icons';
 import { rollbackApi, type SnapshotResponse } from '@/services/rollback-api';
 import { motion } from 'framer-motion';
 import { useToast } from '@/context/ToastContext';
@@ -78,7 +90,7 @@ export default function RollbackManager() {
  key={snap.id}
  initial={{ opacity: 0, y: 5 }}
  animate={{ opacity: 1, y: 0 }}
- className="p-3 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] rounded-xl group hover:border-[rgba(79,70,229,0.3)] transition-all"
+ className="p-3 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.05)] rounded-xl group hover:border-[rgba(79,70,229,0.3)] transition-colors"
  >
  <div className="flex justify-between items-center">
  <div className="flex gap-3 items-center">

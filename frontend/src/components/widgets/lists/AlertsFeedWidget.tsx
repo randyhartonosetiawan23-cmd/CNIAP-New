@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Alerts Feed Widget - CNIAP v2
  * 
@@ -19,7 +31,7 @@ import {
  Filter,
  Volume2,
  VolumeX
-} from "lucide-react";
+} from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { useWidgetData } from "@/hooks/useWidgetData";
 import { apiFetch } from "@/lib/api-client";
@@ -94,7 +106,7 @@ function AlertItem({ alert, isNew }: { alert: Alert; isNew: boolean }) {
  exit={{ opacity: 0, x: 20, scale: 0.95 }}
  transition={{ type: "spring", stiffness: 300, damping: 25 }}
  className={cn(
- "group relative flex items-start gap-3 p-3 rounded-lg border transition-all duration-300",
+ "group relative flex items-start gap-3 p-3 rounded-lg border transition-colors duration-300",
  "hover:bg-[rgba(255,255,255,0.05)] cursor-pointer",
  config.bgColor,
  config.borderColor,
@@ -162,7 +174,7 @@ function FilterButton({
  <button
  onClick={onClick}
  className={cn(
- "flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold transition-all",
+ "flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold transition-colors",
  active 
  ? `${color} shadow-lg` 
  : "text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.05)]"
@@ -233,7 +245,7 @@ export function AlertsFeedWidget(props: BaseWidgetProps) {
  <button
  onClick={() => setSoundEnabled(!soundEnabled)}
  className={cn(
- "p-1.5 rounded transition-all",
+ "p-1.5 rounded transition-colors",
  soundEnabled 
  ? "text-primary bg-[rgba(6,182,212,0.1)]" 
  : "text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.05)]"

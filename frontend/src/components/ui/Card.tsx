@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared card surfaces, typography, and elevation.
+// REASON  : Route pages inherited incompatible zinc surfaces, heavy transitions, and oversized card headings.
+// IMPACT  : Shared card primitives across authenticated pages; content and interaction contracts remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -9,7 +15,7 @@ const Card = React.forwardRef<
  <div
  ref={ref}
  className={cn(
- "border border-zinc-800 bg-zinc-950 text-zinc-100 transition-all duration-300",
+ "border border-border bg-surface-1 text-foreground rounded-none transition-colors duration-200",
  className
  )}
  {...props}
@@ -23,7 +29,7 @@ const CardHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
  <div
  ref={ref}
- className={cn("flex flex-col space-y-1.5 p-6", className)}
+ className={cn("flex flex-col space-y-1.5 p-5", className)}
  {...props}
  />
 ))
@@ -36,7 +42,7 @@ const CardTitle = React.forwardRef<
  <h3
  ref={ref}
  className={cn(
- "text-xl font-semibold leading-none tracking-tight text-foreground",
+ "text-sm font-semibold leading-tight tracking-tight text-foreground",
  className
  )}
  {...props}
@@ -50,7 +56,7 @@ const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
  <p
  ref={ref}
- className={cn("text-sm text-muted-foreground mt-1.5 leading-relaxed", className)}
+ className={cn("text-xs text-muted-foreground mt-1 leading-relaxed", className)}
  {...props}
  />
 ))
@@ -60,7 +66,7 @@ const CardContent = React.forwardRef<
  HTMLDivElement,
  React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
- <div ref={ref} className={cn("p-6 pt-0 text-foreground/85", className)} {...props} />
+ <div ref={ref} className={cn("p-5 pt-0 text-foreground/90", className)} {...props} />
 ))
 CardContent.displayName = "CardContent"
 
@@ -70,7 +76,7 @@ const CardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
  <div
  ref={ref}
- className={cn("flex items-center p-6 pt-0 border-t border-zinc-800/70 mt-4 bg-zinc-900/35", className)}
+ className={cn("flex items-center p-5 pt-0 border-t border-border mt-4 bg-surface-2", className)}
  {...props}
  />
 ))

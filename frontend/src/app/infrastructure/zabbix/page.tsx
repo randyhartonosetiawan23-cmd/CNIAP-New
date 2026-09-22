@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 // [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -5,6 +17,12 @@
 // REASON  : Endpoint outages rendered false zero KPIs and an incorrect All Clear state.
 // IMPACT  : Zabbix loading/error/empty-state semantics; endpoint contracts are unchanged.
 // REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove bespoke Zabbix action and tab glow shadows.
+// REASON  : The shared Button token already defines the action surface, while large colored shadows reduce dense monitoring readability.
+// IMPACT  : Zabbix action and tab presentation only; monitoring, acknowledgement, and refresh behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -40,7 +58,7 @@ import {
  Search,
  History as HistoryIcon,
  Sparkles
-} from 'lucide-react';
+} from '@/lib/icons';
 import { useCallback, useEffect, useState } from 'react';
 
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -257,7 +275,7 @@ export default function ZabbixPage() {
  variant={activeTab === 'problems' ? 'default' : 'ghost'}
  size="sm"
  onClick={() => setActiveTab('problems')}
- className={activeTab === 'problems' ? 'shadow-lg shadow-[rgba(79,70,229,0.2)]' : ''}
+  className="transition-colors"
  >
  Alerts {problems.length > 0 && <span className="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full bg-[rgba(255,255,255,0.2)]">{problems.length}</span>}
  </Button>
@@ -265,7 +283,7 @@ export default function ZabbixPage() {
  variant={activeTab === 'hosts' ? 'default' : 'ghost'}
  size="sm"
  onClick={() => setActiveTab('hosts')}
- className={activeTab === 'hosts' ? 'shadow-lg shadow-[rgba(79,70,229,0.2)]' : ''}
+  className="transition-colors"
  >
  Hosts
  </Button>
@@ -273,7 +291,7 @@ export default function ZabbixPage() {
  variant={activeTab === 'history' ? 'default' : 'ghost'}
  size="sm"
  onClick={() => setActiveTab('history')}
- className={activeTab === 'history' ? 'shadow-lg shadow-[rgba(79,70,229,0.2)]' : ''}
+  className="transition-colors"
  >
  History
  </Button>
@@ -304,7 +322,7 @@ export default function ZabbixPage() {
 
  {/* KPI Overlay */}
  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
- <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(16,185,129,0.3)] transition-all">
+ <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(16,185,129,0.3)] transition-colors">
  <div className="flex justify-between items-start">
  <div className="p-2.5 rounded-lg bg-[rgba(16,185,129,0.1)] text-emerald-400 group-hover:bg-[rgba(16,185,129,0.2)] transition-colors border border-[rgba(16,185,129,0.1)]">
  <CheckCircle2 className="w-5 h-5" />
@@ -317,7 +335,7 @@ export default function ZabbixPage() {
  </div>
  </Card>
 
- <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(244,63,94,0.3)] transition-all">
+ <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(244,63,94,0.3)] transition-colors">
  <div className="flex justify-between items-start">
  <div className="p-2.5 rounded-lg bg-[rgba(244,63,94,0.1)] text-rose-400 group-hover:bg-[rgba(244,63,94,0.2)] transition-colors border border-[rgba(244,63,94,0.1)]">
  <Server className="w-5 h-5" />
@@ -330,7 +348,7 @@ export default function ZabbixPage() {
  </div>
  </Card>
 
- <Card className="p-5 flex flex-col justify-between group hover:border-amber-500/30 transition-all">
+ <Card className="p-5 flex flex-col justify-between group hover:border-amber-500/30 transition-colors">
  <div className="flex justify-between items-start">
  <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400 group-hover:bg-amber-500/20 transition-colors border border-amber-500/10">
  <AlertTriangle className="w-5 h-5" />
@@ -343,7 +361,7 @@ export default function ZabbixPage() {
  </div>
  </Card>
 
- <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(79,70,229,0.3)] transition-all">
+ <Card className="p-5 flex flex-col justify-between group hover:border-[rgba(79,70,229,0.3)] transition-colors">
  <div className="flex justify-between items-start">
  <div className="p-2.5 rounded-lg bg-[rgba(79,70,229,0.1)] text-indigo-400 group-hover:bg-[rgba(79,70,229,0.2)] transition-colors border border-[rgba(79,70,229,0.1)]">
  <ExternalLink className="w-5 h-5" />
@@ -614,7 +632,7 @@ export default function ZabbixPage() {
  </div>
  <div className="flex items-center justify-end gap-3 pt-2">
  <Button type="button" variant="ghost" onClick={() => setAckEventId(null)}>Cancel</Button>
- <Button type="submit" disabled={isAckSubmitting || !ackMessage.trim()} variant="default" isLoading={isAckSubmitting} className="shadow-lg shadow-[rgba(6,182,212,0.2)]">
+  <Button type="submit" disabled={isAckSubmitting || !ackMessage.trim()} variant="default" isLoading={isAckSubmitting}>
  Confirm
  </Button>
  </div>
@@ -629,7 +647,7 @@ export default function ZabbixPage() {
  {isFullscreen ? 'Exit Fullscreen' : 'Maximize'}
  </Button>
  </div>
- <div className={`${isFullscreen ? 'h-screen' : 'h-[0px] overflow-hidden'} transition-all bg-black border border-[rgba(255,255,255,0.1)] rounded-xl`}>
+  <div className={`${isFullscreen ? 'h-screen' : 'h-[0px] overflow-hidden'} transition-[height] bg-black border border-[rgba(255,255,255,0.1)] rounded-xl`}>
  {isFullscreen && <iframe
  src={`${zabbixUrl}/zabbix.php?action=dashboard.view&kiosk=1`}
  className="w-full h-full"

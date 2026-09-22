@@ -1,7 +1,25 @@
+// ============================================================
+// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Replace the cancellable Framer Motion entrance with a CSS fade.
+// REASON      : Happy DOM emitted unhandled AbortError rejections when outage-state rendering cancelled the entrance animation during cleanup.
+// RISK        : Empty-state entrance presentation changes without changing content, semantics, or actions.
+// MITIGATION  : Revert this file; the Zabbix outage regression and shared UI tests cover the affected state.
+// TESTING     : Focused Zabbix and full frontend unit tests.
+// APPROVAL    : Pending repository review.
+// REF         : RADIUS-SESSION-UI-A11Y-2026-09-19
+// ============================================================
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
-import { motion } from 'framer-motion';
-import { AlertCircle, Database, Lightbulb, RefreshCw, Ticket, Wifi, WifiOff } from 'lucide-react';
+import { AlertCircle, Database, Lightbulb, RefreshCw, Ticket, Wifi, WifiOff } from '@/lib/icons';
 import React from 'react';
 import { Button } from './Button';
 import { cn } from '@/lib/utils';
@@ -172,11 +190,9 @@ export function EmptyState({
  };
 
  return (
- <motion.div
- initial={{ opacity: 0, y: 10 }}
- animate={{ opacity: 1, y: 0 }}
- className={cn(
- 'surface-panel-soft flex flex-col items-center justify-center gap-2 px-6 py-14 text-center',
+  <div
+  className={cn(
+  'surface-panel-soft flex flex-col items-center justify-center gap-2 px-6 py-14 text-center animate-in fade-in duration-200',
  className
  )}
  role={isStatusState ? 'status' : undefined}
@@ -223,7 +239,7 @@ export function EmptyState({
  {displayAction.label}
  </Button>
  )}
- </motion.div>
+  </div>
  );
 }
 

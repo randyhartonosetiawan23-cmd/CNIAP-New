@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Resolve the shared branding asset through Vite's deployment base path.
+// REASON  : The production static bundle is served below `/cniap/`, not the origin root.
+// IMPACT  : Shared logo asset URL only; component layout and branding remain unchanged.
+// REF     : FRONTEND-STATIC-ASSET-BASE-2026-09-17
+
 import React, { memo } from "react";
 ;
 
@@ -37,7 +43,7 @@ const CniapLogoComponent: React.FC<AppLogoProps> = ({
 }) => {
  const isLockup = variant === "lockup";
  // Updated to use new CNIAP logo asset
- const logoSrc = "/logo-cniap-icon.svg";
+  const logoSrc = `${import.meta.env.BASE_URL}logo-cniap-icon.svg`;
 
  const heightVal = typeof size === 'number' ? size : parseInt(size as string, 10) || 48;
 

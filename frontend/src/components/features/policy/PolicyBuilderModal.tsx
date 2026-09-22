@@ -12,7 +12,7 @@ import {
  Security as Shield,
  Filter,
  Activity
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import type { 
  PolicyRule, 
  PolicyConditionGroup

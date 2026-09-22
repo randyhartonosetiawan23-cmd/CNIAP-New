@@ -6,7 +6,7 @@ import { Spinner } from './Spinner';
 describe('Spinner Component', () => {
  it('renders correctly with default props', () => {
  const { container } = render(<Spinner />);
- // The lucide-react Loader2 component renders an SVG
+ // The Tabler Loader2 component renders an SVG
  const svgElement = container.querySelector('svg');
  expect(svgElement).toBeInTheDocument();
  // Default size md should apply h-6 w-6

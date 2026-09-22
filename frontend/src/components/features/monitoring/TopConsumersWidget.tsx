@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useState } from "react";
@@ -8,7 +20,7 @@ import {
  Activity,
  Users,
  HardDrive
-} from "lucide-react";
+} from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "@/lib/next-compat";
@@ -62,7 +74,7 @@ export function TopConsumersWidget({ category, onCategoryChange }: TopConsumersW
  key={cat.id}
  onClick={() => setCategory(cat.id)}
  className={cn(
- "px-3 py-1.5 rounded-lg text-[10px] font-black tracking-wider transition-all relative overflow-hidden",
+ "px-3 py-1.5 rounded-lg text-[10px] font-black tracking-wider transition-colors relative overflow-hidden",
  activeCategory === cat.id 
  ? "text-primary-foreground" 
  : "text-muted-foreground hover:text-foreground"
@@ -118,7 +130,7 @@ export function TopConsumersWidget({ category, onCategoryChange }: TopConsumersW
  animate={{ opacity: 1, x: 0 }}
  transition={{ delay: idx * 0.05 }}
  onClick={() => handleRowClick(item.identity)}
- className="group/row flex items-center gap-4 p-3 rounded-2xl bg-white/[0.02] border border-white/[0.03] hover:bg-white/[0.05] hover:border-white/10 transition-all cursor-pointer"
+ className="group/row flex items-center gap-4 p-3 rounded-2xl bg-white/[0.02] border border-white/[0.03] hover:bg-white/[0.05] hover:border-white/10 transition-colors cursor-pointer"
  >
  <div className="w-10 h-10 rounded-xl bg-black/20 flex items-center justify-center border border-white/5 group-hover/row:border-secondary/30 transition-colors">
  {activeCategory === "user" ? (

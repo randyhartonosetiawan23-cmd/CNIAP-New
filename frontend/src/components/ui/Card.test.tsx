@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Assert the shared Card enterprise surface contract.
+// REASON  : Prevent regressions to legacy card surfaces and oversized heading scale.
+// IMPACT  : Frontend component contract coverage only.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 import * as React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -30,7 +36,7 @@ describe('Card Components', () => {
 
  // Assert basic default classes for the wrapper Card
  const card = screen.getByTestId('card');
- expect(card).toHaveClass('border-zinc-800', 'bg-zinc-950', 'text-zinc-100');
+ expect(card).toHaveClass('border-border', 'bg-surface-1', 'text-foreground', 'rounded-none');
  });
 
  it('allows custom classNames to be merged', () => {

@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useState } from "react";
@@ -18,7 +30,7 @@ import {
  Wifi,
  Bell,
  ExternalLink
-} from "lucide-react";
+} from "@/lib/icons";
 import { ConditionBuilder } from "./ConditionBuilder";
 
 interface PolicyEditorProps {
@@ -244,7 +256,7 @@ export function PolicyEditor({ policyId, onClose }: PolicyEditorProps) {
  : [...policy.actions, action.id];
  updateField("actions", actions);
  }}
- className={`p-4 rounded-xl border text-left transition-all ${policy.actions.includes(action.id)
+ className={`p-4 rounded-xl border text-left transition-colors ${policy.actions.includes(action.id)
  ? "border-indigo-500 bg-[rgba(79,70,229,0.1)]"
  : "border-[rgba(255,255,255,0.1)] hover:border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.05)]"
  }`}

@@ -1,8 +1,20 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared dropdown surfaces, density, and focus states with the NAS shell.
+// REASON  : Menus still used glassmorphism, oversized rounding, heavy shadows, and legacy hardcoded colors.
+// IMPACT  : Dropdown presentation and keyboard focus only; menu state, selection, and callbacks remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client"
 
 import * as React from "react"
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
-import { IconCheck as Check, IconChevronRight as ChevronRight, IconCircle as Circle } from "@tabler/icons-react"
+import { IconCheck as Check, IconChevronRight as ChevronRight, IconCircle as Circle } from "@/lib/icons"
 
 import { cn } from "@/lib/utils"
 
@@ -27,7 +39,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
  <DropdownMenuPrimitive.SubTrigger
  ref={ref}
  className={cn(
- "flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none text-zinc-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white data-[state=open]:bg-[rgba(255,255,255,0.05)]",
+ "flex cursor-default select-none items-center rounded-none px-2 py-1.5 text-xs outline-none text-foreground-secondary focus:bg-surface-highlight focus:text-foreground data-[state=open]:bg-surface-highlight",
  inset && "pl-8",
  className
  )}
@@ -46,7 +58,7 @@ const DropdownMenuSubContent = React.forwardRef<
  <DropdownMenuPrimitive.SubContent
  ref={ref}
  className={cn(
- "z-50 min-w-[8rem] overflow-hidden rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#0a0a14]/95 backdrop-blur-xl p-1 text-zinc-200 shadow-2xl shadow-[rgba(0,0,0,0.4)]",
+ "z-50 min-w-[8rem] overflow-hidden rounded-none border border-border bg-surface-1 p-1 text-foreground shadow-panel-soft",
  "data-[state=open]:animate-in data-[state=closed]:animate-out",
  "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
  "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -68,9 +80,9 @@ const DropdownMenuContent = React.forwardRef<
  ref={ref}
  sideOffset={sideOffset}
  className={cn(
- "z-50 min-w-[10rem] overflow-hidden rounded-xl border border-[rgba(255,255,255,0.1)]",
- "bg-[#0a0a14]/95 backdrop-blur-xl p-1.5 text-zinc-200",
- "shadow-2xl shadow-[rgba(0,0,0,0.5)]",
+ "z-50 min-w-[10rem] overflow-hidden rounded-none border border-border",
+ "bg-surface-1 p-1 text-foreground",
+ "shadow-panel-soft",
  "data-[state=open]:animate-in data-[state=closed]:animate-out",
  "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
  "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -93,8 +105,8 @@ const DropdownMenuItem = React.forwardRef<
  <DropdownMenuPrimitive.Item
  ref={ref}
  className={cn(
- "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
- "text-zinc-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
+ "relative flex cursor-pointer select-none items-center gap-1.5 rounded-none px-2 py-1.5 text-xs outline-none transition-colors",
+ "text-foreground-secondary focus:bg-surface-highlight focus:text-foreground",
  "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
  inset && "pl-8",
  className
@@ -114,8 +126,8 @@ const DropdownMenuDestructiveItem = React.forwardRef<
  <DropdownMenuPrimitive.Item
  ref={ref}
  className={cn(
- "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
- "text-red-400 focus:bg-red-500/10 focus:text-red-300",
+ "relative flex cursor-pointer select-none items-center gap-1.5 rounded-none px-2 py-1.5 text-xs outline-none transition-colors",
+ "text-destructive focus:bg-destructive/10 focus:text-destructive",
  "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
  className
  )}
@@ -131,8 +143,8 @@ const DropdownMenuCheckboxItem = React.forwardRef<
  <DropdownMenuPrimitive.CheckboxItem
  ref={ref}
  className={cn(
- "relative flex cursor-pointer select-none items-center rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
- "text-zinc-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
+ "relative flex cursor-pointer select-none items-center gap-1.5 rounded-none px-2 py-1.5 text-xs outline-none transition-colors",
+ "text-foreground-secondary focus:bg-surface-highlight focus:text-foreground",
  "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
  className
  )}
@@ -141,7 +153,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
  >
  <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
  <DropdownMenuPrimitive.ItemIndicator>
- <Check className="h-4 w-4 text-cyan-400" />
+ <Check className="h-4 w-4 text-primary" />
  </DropdownMenuPrimitive.ItemIndicator>
  </span>
  {children}
@@ -156,8 +168,8 @@ const DropdownMenuRadioItem = React.forwardRef<
  <DropdownMenuPrimitive.RadioItem
  ref={ref}
  className={cn(
- "relative flex cursor-pointer select-none items-center rounded-lg px-2.5 py-2 text-sm outline-none transition-colors",
- "text-zinc-300 focus:bg-[rgba(255,255,255,0.05)] focus:text-white",
+ "relative flex cursor-pointer select-none items-center gap-1.5 rounded-none px-2 py-1.5 text-xs outline-none transition-colors",
+ "text-foreground-secondary focus:bg-surface-highlight focus:text-foreground",
  "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
  className
  )}
@@ -165,7 +177,7 @@ const DropdownMenuRadioItem = React.forwardRef<
  >
  <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
  <DropdownMenuPrimitive.ItemIndicator>
- <Circle className="h-2 w-2 fill-cyan-400 text-cyan-400" />
+ <Circle className="h-2 w-2 fill-primary text-primary" />
  </DropdownMenuPrimitive.ItemIndicator>
  </span>
  {children}
@@ -182,7 +194,7 @@ const DropdownMenuLabel = React.forwardRef<
  <DropdownMenuPrimitive.Label
  ref={ref}
  className={cn(
- "px-2.5 py-1.5 text-[10px] font-bold tracking-[0.15em] text-zinc-500 select-none",
+ "px-2 py-1.5 text-[10px] font-semibold tracking-tight text-muted-foreground select-none",
  inset && "pl-8",
  className
  )}
@@ -197,7 +209,7 @@ const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
  <DropdownMenuPrimitive.Separator
  ref={ref}
- className={cn("-mx-1 my-1 h-px bg-[rgba(255,255,255,0.1)]", className)}
+ className={cn("-mx-1 my-1 h-px bg-border", className)}
  {...props}
  />
 ))
@@ -209,7 +221,7 @@ const DropdownMenuShortcut = ({
 }: React.HTMLAttributes<HTMLSpanElement>) => {
  return (
  <span
- className={cn("ml-auto text-[10px] font-mono tracking-widest text-zinc-500", className)}
+ className={cn("ml-auto text-[10px] font-mono tracking-tight text-muted-foreground", className)}
  {...props}
  />
  )

@@ -9,6 +9,12 @@ import { Button } from './Button';
 // IMPACT  : Shared button interaction classes only; button contracts and variants remain unchanged.
 // REF     : UI-AUDIT-NAS-BASELINE-2026-09-16
 
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Add regression coverage for the neutral primary action token.
+// REASON  : Default actions must use the off-white enterprise control treatment while blue remains reserved for information and telemetry.
+// IMPACT  : Shared button visual contract only; click, loading, disabled, and variant behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
+
 describe('Button Component', () => {
  it('renders children correctly', () => {
  render(<Button>Click me</Button>);
@@ -37,6 +43,18 @@ describe('Button Component', () => {
 
  rerender(<Button variant="ghost">Ghost</Button>);
  expect(screen.getByText('Ghost')).toHaveClass('hover:bg-surface-highlight');
+ });
+
+ it('uses the neutral action token for the default variant', () => {
+  render(<Button>Primary action</Button>);
+  const button = screen.getByRole('button', { name: 'Primary action' });
+
+  expect(button).toHaveClass(
+   'bg-action-primary',
+   'text-action-primary-foreground',
+   'hover:bg-action-primary/90',
+  );
+  expect(button).not.toHaveClass('bg-primary', 'text-primary-foreground');
  });
 
  it('renders with different sizes', () => {

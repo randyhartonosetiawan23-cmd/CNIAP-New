@@ -1,3 +1,9 @@
+// [DATE: 2026-09-01] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE: Exclude generated frontend verification artifacts from source linting.
+// REASON: Playwright and Vite output is bundled JavaScript, not maintained source.
+// IMPACT: Frontend lint runs cover repository source without generated artifacts.
+// REF: FRONTEND-LINT-GENERATED-OUTPUT-2026-09-01
+
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 import reactHooks from "eslint-plugin-react-hooks";
 
@@ -20,6 +26,8 @@ const eslintConfig = [
       // IMPACT  : Frontend lint stability for pnpm test and Playwright preview workflows.
       // REF     : NAS-ACTIVE-SESSIONS-NUMERIC-BOUNDARY-2026-08-22
       ".vite/**",
+      "playwright-report/**",
+      "test-results/**",
       ".probe*.mjs"
     ]
   },

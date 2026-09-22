@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Enhanced Top Domains Widget - CNIAP v2
  * 
@@ -18,7 +24,7 @@ import {
 } from "@tanstack/react-table";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { Globe, ChevronRight } from "lucide-react";
+import { Globe, ChevronRight } from "@/lib/icons";
 import type { BaseWidgetProps } from '@/types/widget-base';
 
 interface DomainStat {

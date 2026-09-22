@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 // [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -5,6 +11,12 @@
 // REASON  : Visible labels had no programmatic names, and two-column forms overflowed small viewports.
 // IMPACT  : Billing plan form accessibility and responsive layout; submission contracts are unchanged.
 // REF     : UI-AUDIT-PAGE-POLISH-2026-09-16
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize plan submission to the shared neutral control treatment.
+// REASON  : The submit action used a cyan-indigo gradient, glow, and physical scale transforms.
+// IMPACT  : Billing plan action presentation only; plan persistence behavior remains unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 // [DATE: 2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE : Removed duplicate/redundant onCreate prop from Internet Plans DataTable.
@@ -35,7 +47,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/Badge';
 import { PageContainer } from '@/components/ui/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { LayoutGrid } from 'lucide-react';
+import { LayoutGrid } from '@/lib/icons';
 import { Checkbox } from '@/components/ui/Checkbox';
 import type { BandwidthProfile, InternetPlan, InternetPlanCreate } from '@/types';
 import { PlanType } from '@/types';
@@ -373,7 +385,7 @@ export default function PlansPage() {
  </Button>
  <Button 
  type="submit"
- className="h-9 px-6 bg-linear-to-r from-cyan-500 to-indigo-600 border-none text-white font-black text-[10px] tracking-[0.15em] rounded-lg hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(6,182,212,0.25)]"
+ className="h-9 border border-border-strong bg-action-primary px-6 text-[10px] font-semibold tracking-[0.15em] text-action-primary-foreground transition-colors hover:bg-action-primary/90"
  >
  {editingPlan ? 'Save Changes' : 'Create Plan'}
  </Button>

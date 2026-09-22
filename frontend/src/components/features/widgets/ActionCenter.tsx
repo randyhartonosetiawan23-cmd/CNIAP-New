@@ -1,6 +1,18 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 import React, { memo, useCallback } from 'react';
 import { Card } from '@/components/ui/Card';
-import { Zap, X, Check, ArrowRight, AlertTriangle } from 'lucide-react';
+import { Zap, X, Check, ArrowRight, AlertTriangle } from '@/lib/icons';
 
 export interface ActionItem {
  id: string;
@@ -48,7 +60,7 @@ const ActionItemCard = memo(function ActionItemCard({
 
  return (
  <div
- className={`relative group p-3 rounded-xl border transition-all duration-300 ${styles.bg}`}
+ className={`relative group p-3 rounded-xl border transition-colors duration-300 ${styles.bg}`}
  >
  <div className="flex items-start justify-between gap-3">
  <div className="flex-1">
@@ -70,7 +82,7 @@ const ActionItemCard = memo(function ActionItemCard({
 
  <button
  onClick={handleDismiss}
- className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] text-gray-500 hover:text-white transition-all -mr-1 -mt-1"
+  className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-[rgba(255,255,255,0.1)] text-gray-500 hover:text-white transition-[color,background-color,border-color,opacity] -mr-1 -mt-1"
  title="Dismiss"
  >
  <X className="w-3.5 h-3.5" />
@@ -80,7 +92,7 @@ const ActionItemCard = memo(function ActionItemCard({
  <div className="mt-3 pt-2 border-t border-[rgba(255,255,255,0.05)] flex justify-end">
  <button
  onClick={handleExecute}
- className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${styles.btn}`}
+ className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${styles.btn}`}
  >
  Execute Action
  <ArrowRight className="w-3 h-3" />

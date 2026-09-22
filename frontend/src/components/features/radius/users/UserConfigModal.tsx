@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 // [2026-05-18] engineer@sistem.id
 // CHANGE : Merged Identity Profile and Network Policies tabs into a cohesive single tab, sanitized all labels/options to strict sentence-case, and optimized layout spacing.
 // REASON : User requested combining both tabs to reduce provisioning click-path and further polish the UI/UX aesthetics for operational efficiency.
@@ -29,7 +41,7 @@ import {
  View,
  ViewOff,
  Information
-} from '@carbon/icons-react';
+} from '@/lib/icons/carbon';
 import { Badge } from '@/components/ui/Badge';
 import { InfoTooltip } from '@/components/ui/Tooltip';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -319,7 +331,7 @@ export function UserConfigModal({
  placeholder="e.g. noc-admin"
  value={formData.username}
  onChange={(e) => handleChange('username', e.target.value.toLowerCase().replace(/\s/g, ''))}
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+ className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
  autoComplete="off"
  data-lpignore="true"
  />
@@ -339,7 +351,7 @@ export function UserConfigModal({
  placeholder={editingUser ? "•••••••• (No change if empty)" : "Min. 8 characters"}
  value={formData.password}
  onChange={(e) => handleChange('password', e.target.value)}
- className="h-9 bg-zinc-900 border-zinc-800 pr-10 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
+ className="h-9 bg-zinc-900 border-zinc-800 pr-10 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] text-zinc-200 placeholder:text-zinc-500"
  autoComplete="new-password"
  data-lpignore="true"
  />
@@ -363,7 +375,7 @@ export function UserConfigModal({
  placeholder="Individual name / Service role"
  value={formData.full_name}
  onChange={(e) => handleChange('full_name', e.target.value)}
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+ className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
  />
  </IndustrialField>
  <IndustrialField 
@@ -374,7 +386,7 @@ export function UserConfigModal({
  placeholder="e.g. Teknologi Informasi"
  value={formData.department}
  onChange={(e) => handleChange('department', e.target.value)}
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
+ className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] placeholder:text-zinc-500 text-zinc-200"
  />
  </IndustrialField>
  </div>
@@ -421,7 +433,7 @@ export function UserConfigModal({
  setNewGroup('');
  }
  }}
- className="bg-zinc-800 hover:bg-zinc-100 hover:text-zinc-950 text-zinc-100 rounded text-[9px] font-black px-6 h-9 transition-all cursor-pointer"
+ className="bg-zinc-800 hover:bg-zinc-100 hover:text-zinc-950 text-zinc-100 rounded text-[9px] font-black px-6 h-9 transition-colors cursor-pointer"
  >
  Assign
  </Button>
@@ -479,7 +491,7 @@ export function UserConfigModal({
  value={formData.bandwidth_limit_kbps}
  onChange={e => handleChange('bandwidth_limit_kbps', e.target.value)}
  placeholder="e.g. 5120"
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+ className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] text-zinc-200"
  />
  </IndustrialField>
  <IndustrialField 
@@ -492,7 +504,7 @@ export function UserConfigModal({
  value={formData.upload_limit_kbps}
  onChange={e => handleChange('upload_limit_kbps', e.target.value)}
  placeholder="e.g. 2048"
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+ className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] text-zinc-200"
  />
  </IndustrialField>
  <IndustrialField 
@@ -505,7 +517,7 @@ export function UserConfigModal({
  value={formData.data_quota_mb}
  onChange={e => handleChange('data_quota_mb', e.target.value)}
  placeholder="e.g. 50000"
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+ className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] text-zinc-200"
  />
  </IndustrialField>
  <IndustrialField 
@@ -518,7 +530,7 @@ export function UserConfigModal({
  value={formData.time_quota_hours}
  onChange={e => handleChange('time_quota_hours', e.target.value)}
  placeholder="e.g. 720"
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+ className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] text-zinc-200"
  />
  </IndustrialField>
  </div>
@@ -572,7 +584,7 @@ export function UserConfigModal({
  value={newAttrKey}
  onChange={e => setNewAttrKey(e.target.value)}
  placeholder="e.g. Framed-Pool"
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+ className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] text-zinc-200"
  />
  </IndustrialField>
  <IndustrialField 
@@ -583,14 +595,14 @@ export function UserConfigModal({
  value={newAttrValue}
  onChange={e => setNewAttrValue(e.target.value)}
  placeholder="e.g. guest-pool"
- className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-all rounded font-bold text-[11px] text-zinc-200"
+ className="h-9 bg-zinc-900 border-zinc-800 focus:border-zinc-700 transition-colors rounded font-bold text-[11px] text-zinc-200"
  />
  </IndustrialField>
  </div>
  <Button
  type="button"
  onClick={handleAddAttribute}
- className="w-full bg-zinc-800 hover:bg-indigo-600 text-zinc-100 rounded text-[9px] font-black h-9 transition-all tracking-wider cursor-pointer"
+ className="w-full bg-zinc-800 hover:bg-indigo-600 text-zinc-100 rounded text-[9px] font-black h-9 transition-colors tracking-wider cursor-pointer"
  >
  Register attribute
  </Button>
@@ -615,7 +627,7 @@ export function UserConfigModal({
  <button
  type="button"
  onClick={() => handleRemoveAttribute(idx)}
- className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 hover:text-rose-500 text-zinc-500 transition-all rounded cursor-pointer flex items-center justify-center hover:bg-zinc-800"
+  className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 hover:text-rose-500 text-zinc-500 transition-[color,background-color,border-color,opacity] rounded cursor-pointer flex items-center justify-center hover:bg-zinc-800"
  >
  <Trash size={12} />
  </button>
@@ -632,21 +644,21 @@ export function UserConfigModal({
  <Button
  onClick={handleClose}
  disabled={isSubmitting}
- className="h-7 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
+ className="h-7 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-colors  cursor-pointer"
  >
  Cancel
  </Button>
  <Button
  onClick={() => handleAction(true)}
  isLoading={isSubmitting}
- className="h-7 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-all active:scale-95 cursor-pointer"
+ className="h-7 px-6 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-bold text-[10px] border border-zinc-700/50 transition-colors  cursor-pointer"
  >
  Apply
  </Button>
  <Button
  onClick={() => handleAction(false)}
  disabled={isSubmitting}
- className="h-7 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)] active:scale-95 cursor-pointer"
+ className="h-7 px-6 bg-zinc-300 hover:bg-zinc-100 text-zinc-950 rounded font-bold text-[10px] border border-zinc-400/50 transition-colors shadow-[0_0_15px_rgba(255,255,255,0.05)]  cursor-pointer"
  >
  OK
  </Button>

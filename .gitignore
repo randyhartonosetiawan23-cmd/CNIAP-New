@@ -172,6 +172,15 @@ downloads/
 eggs/
 .eggs/
 lib/
+# [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Track frontend-owned icon registries under the ignored lib/ path.
+# REASON  : The application icon boundary must be included in the source patch.
+# IMPACT  : Git tracking only; build output and runtime behavior remain unchanged.
+# REF     : UI-ICON-SYSTEM-2026-09-17
+!frontend/src/lib/
+!frontend/src/lib/icons/
+!frontend/src/lib/icons/index.ts
+!frontend/src/lib/icons/carbon.ts
 lib64/
 parts/
 sdist/

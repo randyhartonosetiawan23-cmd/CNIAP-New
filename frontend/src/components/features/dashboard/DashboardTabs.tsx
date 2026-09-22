@@ -1,9 +1,27 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useState } from "react";
 import { useWidgetRegistry } from "@/context/WidgetRegistryContext";
 import { Button } from "@/components/ui/Button";
-import { Plus, X, LayoutDashboard, Settings2, Check, Tag } from "lucide-react";
+import { Plus, X, LayoutDashboard, Settings2, Check, Tag } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -53,7 +71,7 @@ export function DashboardTabs() {
  variant="ghost"
  size="sm"
  onClick={() => setIsCreateModalOpen(true)}
- className="h-8 px-3 rounded-md border border-dashed border-zinc-800 hover:border-blue-500/50 hover:bg-blue-600/5 text-zinc-400 hover:text-blue-400 transition-all text-[10px] font-bold tracking-widest"
+ className="h-8 px-3 rounded-md border border-dashed border-zinc-800 hover:border-blue-500/50 hover:bg-blue-600/5 text-zinc-400 hover:text-blue-400 transition-colors text-[10px] font-bold tracking-widest"
  >
  <Plus className="w-3.5 h-3.5 mr-2" />
  New View
@@ -70,7 +88,7 @@ export function DashboardTabs() {
  layoutId={isActive ? "activeTab" : undefined}
  onClick={() => !isEditing && switchDashboard(dashboard.id)}
  className={cn(
- "relative flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-2.5 text-[10px] md:text-[11px] font-bold tracking-widest rounded-md transition-all cursor-pointer select-none min-w-[120px] md:min-w-[150px] border",
+ "relative flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-2.5 text-[10px] md:text-[11px] font-bold tracking-widest rounded-md transition-colors cursor-pointer select-none min-w-[120px] md:min-w-[150px] border",
  isActive
  ? "bg-zinc-800/50 border-zinc-700 text-zinc-100 shadow-sm"
  : "text-zinc-500 hover:text-zinc-300 bg-transparent border-transparent hover:bg-zinc-800/30"
@@ -163,7 +181,7 @@ export function DashboardTabs() {
  <button
  key={color.name}
  onClick={() => updateDashboardMetadata(dashboard.id, { color: color.hex })}
- className="w-7 h-7 rounded-full border border-zinc-800 transition-transform hover:scale-110 flex items-center justify-center"
+ className="w-7 h-7 rounded-full border border-zinc-800 transition-transform  flex items-center justify-center"
  style={{ backgroundColor: color.hex }}
  title={color.name}
  >

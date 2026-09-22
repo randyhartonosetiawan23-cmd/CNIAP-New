@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 // [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -23,7 +29,7 @@ import {
  TooltipContent,
  TooltipTrigger,
 } from "@/components/ui/Tooltip";
-import { WifiOff, AlertTriangle } from "lucide-react";
+import { WifiOff, AlertTriangle } from "@/lib/icons";
 
 function _formatBps(bps: number): string {
  if (bps >= 1e9) return `${(bps / 1e9).toFixed(1)} Gbps`;

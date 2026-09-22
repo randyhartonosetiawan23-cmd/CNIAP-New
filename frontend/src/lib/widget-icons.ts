@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 /**
  * Widget Icon Mapping - CNIAP v2
  * 
@@ -33,14 +39,14 @@ import {
   Settings,
   Eye,
   Bell,
-  type LucideIcon,
-} from 'lucide-react';
+  type AppIcon,
+} from '@/lib/icons';
 
 /**
  * Widget type to icon mapping
  * Maps widget identifiers to appropriate Lucide icons
  */
-export const WIDGET_ICONS: Record<string, LucideIcon> = {
+export const WIDGET_ICONS: Record<string, AppIcon> = {
   // Network & Connectivity
   'bandwidth': Activity,
   'bandwidth-gauge': Gauge,
@@ -110,7 +116,7 @@ export const WIDGET_ICONS: Record<string, LucideIcon> = {
  * @param widgetType - The widget type identifier
  * @returns The appropriate Lucide icon component
  */
-export function getWidgetIcon(widgetType: string): LucideIcon {
+export function getWidgetIcon(widgetType: string): AppIcon {
   const normalizedType = widgetType.toLowerCase().replace(/widget$/i, '').trim();
   return WIDGET_ICONS[normalizedType] || WIDGET_ICONS['default'];
 }
@@ -118,7 +124,7 @@ export function getWidgetIcon(widgetType: string): LucideIcon {
 /**
  * Get icon by category
  */
-export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+export const CATEGORY_ICONS: Record<string, AppIcon> = {
   'network': Network,
   'users': Users,
   'system': Server,
@@ -130,7 +136,7 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   'default': Activity,
 };
 
-export function getCategoryIcon(category: string): LucideIcon {
+export function getCategoryIcon(category: string): AppIcon {
   const normalizedCategory = category.toLowerCase();
   return CATEGORY_ICONS[normalizedCategory] || CATEGORY_ICONS['default'];
 }

@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 // [2026-07-05] OpenCode
 // CHANGE : Full redesign of Users page to match NAS Operational Workspace pattern.
 // REASON : Align user management with enterprise NOC layout reference (KPI strip, contextual toolbar, filter panel, bulk actions, tabbed detail modal).
@@ -14,7 +20,7 @@ import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import type { User, UserCreate, UserUpdate } from '@/types';
 import { apiFetch, extractCollection } from '@/lib/api-client';
-import { Security, Add, UserMultiple as UsersIcon, Renew as Refresh, Filter as FilterIcon } from '@carbon/icons-react';
+import { Security, Add, UserMultiple as UsersIcon, Renew as Refresh, Filter as FilterIcon } from '@/lib/icons/carbon';
 import { cn } from '@/lib/utils';
 
 import { UsersObservabilityGrid } from '@/components/features/users/UsersObservabilityGrid';
@@ -299,7 +305,7 @@ export default function UsersPage() {
  return (
  <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">
  {/* Header */}
- <header className="sticky top-0 z-50 flex h-[52px] items-center justify-between border-b border-zinc-800/50 bg-zinc-950 px-4 md:px-5">
+ <header data-ui-contract="page-header" className="relative z-10 flex min-h-[72px] items-center justify-between gap-4 border border-zinc-800 bg-zinc-900 px-4 py-4 md:px-5">
  <div className="flex items-center gap-2.5 min-w-0">
  <div className="h-9 w-9 bg-zinc-900/80 flex items-center justify-center rounded-md shrink-0">
  <UsersIcon size={16} className="text-zinc-500" />
@@ -453,7 +459,7 @@ export default function UsersPage() {
  <button
  type="button"
  onClick={() => setInventoryFilters(DEFAULT_USERS_FILTERS)}
- className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
+ className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-colors shadow-lg"
  >
  Clear filters
  </button>
@@ -461,7 +467,7 @@ export default function UsersPage() {
  <button
  type="button"
  onClick={openCreate}
- className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-all shadow-lg"
+ className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-colors shadow-lg"
  >
  Create User
  </button>
@@ -490,3 +496,8 @@ export default function UsersPage() {
  </div>
  );
 }
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Adopt the shared operational page-header geometry.
+// REASON  : Users retained a bespoke sticky toolbar that diverged from standard route headers.
+// IMPACT  : Users header presentation only.
+// REF     : UI-CONSISTENCY-CONTRACT-2026-09-16

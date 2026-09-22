@@ -1,3 +1,15 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove tooltip scale transitions from the already-flat shared tooltip surface.
+// REASON  : Informational overlays should not use zoom motion in the enterprise shell.
+// IMPACT  : Tooltip presentation only; trigger, timing, and accessible tooltip semantics remain unchanged.
+// REF     : UI-GLOBAL-SHELL-CONSISTENCY-2026-09-18
+
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared tooltip surfaces and readable text tokens with the NAS shell.
+// REASON  : Tooltips still used blur, heavy elevation, and hardcoded colors unrelated to their informational role.
+// IMPACT  : Tooltip presentation only; trigger, timing, and accessible tooltip semantics remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-18
+
 /**
  * Legacy compatibility - Re-export Radix Tooltip primitives
  * @deprecated Import from '@radix-ui/react-tooltip' or use '@/components/@cniap/ui' instead
@@ -25,7 +37,7 @@ const TooltipContent = React.forwardRef<
  ref={ref}
  sideOffset={sideOffset}
  className={cn(
- "z-50 overflow-hidden rounded-none border border-zinc-800 bg-[#0c0c0e]/95 backdrop-blur-md px-3 py-2 text-[11px] font-medium text-zinc-300 shadow-2xl animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 max-w-[280px] leading-relaxed select-none",
+  "z-50 max-w-[280px] overflow-hidden rounded-none border border-border bg-surface-1 px-2.5 py-1.5 text-[11px] font-medium leading-relaxed text-foreground shadow-panel-soft animate-in fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 select-none",
  className
  )}
  {...props}
@@ -53,9 +65,9 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ({ title, content, detail, child
  )}
  </TooltipTrigger>
  <TooltipContent className="max-w-xs">
- {title && <div className="font-semibold text-[12px] text-zinc-100 mb-1">{title}</div>}
- {content && <div className="text-[11px] text-zinc-300" style={{ opacity: 0.9 }}>{content}</div>}
- {detail && <div className="text-[10px] text-zinc-500 mt-1.5 leading-snug">{detail}</div>}
+ {title && <div className="font-semibold text-[12px] text-foreground mb-1">{title}</div>}
+ {content && <div className="text-[11px] text-foreground-secondary">{content}</div>}
+ {detail && <div className="text-[10px] text-muted-foreground mt-1.5 leading-snug">{detail}</div>}
  </TooltipContent>
  </Tooltip>
 );

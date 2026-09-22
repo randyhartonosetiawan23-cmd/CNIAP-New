@@ -1,3 +1,15 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route Tabler icon imports through the application icon registry.
+// REASON  : Keep the external icon package behind one frontend-owned boundary.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 // [DATE: 2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
@@ -5,6 +17,12 @@
 // REASON : An unclosed comment commented out imports and core logic, causing compilation failure; trailing duplicate code caused syntax error; Unlocked was imported but not used.
 // IMPACT : /infrastructure/device-access component compilation and ESLint clean-up.
 // REF : none
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize the credential vault commit action to the shared neutral control treatment.
+// REASON  : The primary vault action bypassed the shared Button token with a bespoke blue surface.
+// IMPACT  : Credential modal action presentation only; credential validation and persistence behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -23,7 +41,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
-import { IconLoader2 as Loader2 } from "@tabler/icons-react";
+import { IconLoader2 as Loader2 } from "@/lib/icons";
 import {
  Security,
  Key,
@@ -44,7 +62,7 @@ import {
  Globe,
  Flash as Zap,
  Locked
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 import { useCallback, useEffect, useState } from "react";
 
 // =============================================================================
@@ -258,7 +276,7 @@ export default function DeviceAccessPage() {
  return (
  <div className="min-h-screen bg-[#0c0c0e] text-zinc-300 font-sans selection:bg-blue-500/30 flex flex-col gap-2">
  {/* Control Header */}
- <header className="sticky top-0 z-50 flex h-[52px] items-center justify-between border-b border-zinc-800/50 bg-zinc-950 px-4 md:px-5">
+ <header data-ui-contract="page-header" className="relative z-10 flex min-h-[72px] items-center justify-between gap-4 border border-zinc-800 bg-zinc-900 px-4 py-4 md:px-5">
  {/* Left: Identity & Status */}
  <div className="flex items-center gap-2.5 min-w-0">
  <div className="h-9 w-9 bg-zinc-900/80 flex items-center justify-center rounded-md shrink-0">
@@ -319,7 +337,7 @@ export default function DeviceAccessPage() {
  { label: "Security Groups", value: safeGroups.length, icon: Network_2, color: "purple", bgClass: "bg-purple-500/10 border-purple-500/20 text-purple-400 group-hover:bg-purple-500/20" },
  { label: "Encrypted State", value: "AES-256", icon: Locked, color: "amber", isString: true, bgClass: "bg-amber-500/10 border-amber-500/20 text-amber-400 group-hover:bg-amber-500/20" },
  ].map((stat, i) => (
- <Card key={i} className="p-4 bg-zinc-900 border-zinc-800 rounded flex items-center gap-4 group hover:border-zinc-700/80 transition-all duration-250 cursor-default shadow-none">
+ <Card key={i} className="p-4 bg-zinc-900 border-zinc-800 rounded flex items-center gap-4 group hover:border-zinc-700/80 transition-colors duration-250 cursor-default shadow-none">
  <div className={`p-2.5 rounded border transition-colors ${stat.bgClass}`}>
  <stat.icon size={18} />
  </div>
@@ -510,7 +528,7 @@ export default function DeviceAccessPage() {
  const isExpanded = expandedGroups.has(group.id);
 
  return (
- <div key={group.id} className="border border-zinc-800 rounded overflow-hidden bg-zinc-900 transition-all hover:border-zinc-700/80">
+ <div key={group.id} className="border border-zinc-800 rounded overflow-hidden bg-zinc-900 transition-colors hover:border-zinc-700/80">
  <div
  className={`p-3.5 flex items-center justify-between cursor-pointer transition-colors ${isExpanded ? "bg-zinc-950/40" : "bg-zinc-950/10 hover:bg-zinc-950/20"}`}
  onClick={() => toggleGroupExpand(group.id)}
@@ -603,7 +621,7 @@ export default function DeviceAccessPage() {
  port: opt.value === "ssh" ? 22 : opt.value === "telnet" ? 23 : undefined,
  })
  }
- className={`p-3 rounded border flex flex-col items-center justify-center gap-1.5 transition-all duration-200 h-16 ${IsSelected
+ className={`p-3 rounded border flex flex-col items-center justify-center gap-1.5 transition-colors duration-200 h-16 ${IsSelected
  ? "border-blue-500/50 bg-blue-500/10 text-blue-400 shadow-none font-semibold"
  : "border-zinc-850 bg-zinc-950 text-zinc-500 hover:border-zinc-800 hover:bg-zinc-900/60"
  }`}
@@ -662,7 +680,7 @@ export default function DeviceAccessPage() {
  onChange={(e) => setFormData({ ...formData, private_key: e.target.value })}
  rows={4}
  placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
- className="w-full bg-zinc-950 border border-zinc-850 rounded p-2 text-zinc-300 font-mono text-xs focus:border-blue-500/50 outline-none transition-all"
+ className="w-full bg-zinc-950 border border-zinc-850 rounded p-2 text-zinc-300 font-mono text-xs focus:border-blue-500/50 outline-none transition-colors"
  />
  </div>
  )}
@@ -795,7 +813,7 @@ export default function DeviceAccessPage() {
  <Button variant="ghost" onClick={() => { setShowModal(false); setEditingCredential(null); }} className="border border-zinc-850 hover:bg-zinc-900 rounded text-xs px-4 h-9">
  Cancel
  </Button>
- <Button onClick={handleSave} className="bg-blue-600 hover:bg-blue-700 text-white rounded border border-blue-500/20 text-xs font-semibold py-2 px-6 h-9 shadow-none">
+ <Button onClick={handleSave} className="h-9 border border-border-strong bg-action-primary px-6 text-xs font-semibold text-action-primary-foreground hover:bg-action-primary/90 shadow-none">
  <Check size={14} className="mr-1.5" />
  {editingCredential ? "Save Changes" : "Commit to Vault"}
  </Button>
@@ -807,3 +825,8 @@ export default function DeviceAccessPage() {
  </div>
  );
 }
+// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Adopt the shared operational page-header geometry.
+// REASON  : Device Access retained a bespoke sticky toolbar that diverged from standard route headers.
+// IMPACT  : Device Access header presentation only.
+// REF     : UI-CONSISTENCY-CONTRACT-2026-09-16

@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical transforms from the widget picker grid.
+// REASON  : Widget controls must preserve stable grid geometry during hover and press.
+// IMPACT  : Dashboard widget picker presentation only; widget creation and layout state remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
 "use client";
 
 // 2026-07-05 / Implement defensive Array.isArray checks and layout mappings / Prevent reduce/filter/map runtime crashes under malformed layouts / Dashboard stability / NOC-OPERATIONAL-STABILITY
@@ -13,7 +31,7 @@ import 'react-resizable/css/styles.css';
 
 import { DashboardTabs } from "@/components/features/dashboard/DashboardTabs";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { LayoutDashboard, PenTool, CheckCircle2, Minimize, Maximize, Plus, X, Search, CloudCheck } from "lucide-react";
+import { LayoutDashboard, PenTool, CheckCircle2, Minimize, Maximize, Plus, X, Search, CloudCheck } from "@/lib/icons";
 import type { WidgetDefinition, WidgetInstance } from "@/types/widget";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -192,7 +210,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
 
  return (
  <div ref={containerRef} className={cn(
- "pb-24 transition-all duration-700 min-h-screen bg-background bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[size:32px_32px] rounded-none",
+ "pb-24 transition-colors duration-700 min-h-screen bg-background bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[size:32px_32px] rounded-none",
  isTheaterMode ? "pt-10 bg-background px-4 md:px-10" : ""
  )}>
  {/* Standardized Page Header - Hidden in Theater Mode */}
@@ -324,7 +342,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
  <button
  onClick={() => setSelectedCategory('all')}
  className={cn(
- "px-3 py-1.5 rounded-none text-[10px] font-bold tracking-widest border transition-all",
+ "px-3 py-1.5 rounded-none text-[10px] font-bold tracking-widest border transition-colors",
  selectedCategory === 'all'
  ? "bg-info/20 border-info text-info"
  : "bg-surface-1 border-border text-foreground-muted hover:text-foreground hover:bg-surface-2"
@@ -338,7 +356,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
  key={cat}
  onClick={() => setSelectedCategory(cat)}
  className={cn(
- "px-3 py-1.5 rounded-none text-[10px] font-bold tracking-widest border transition-all",
+ "px-3 py-1.5 rounded-none text-[10px] font-bold tracking-widest border transition-colors",
  selectedCategory === cat
  ? "bg-info/20 border-info text-info"
  : "bg-surface-1 border-border text-foreground-muted hover:text-foreground hover:bg-surface-2"
@@ -358,7 +376,7 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
  placeholder="Search widgets, categories, data sources..."
  value={widgetSearchQuery}
  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setWidgetSearchQuery(e.target.value)}
- className="w-full h-10 pl-10 pr-4 rounded-none bg-surface-1 border border-border text-[11px] font-bold tracking-widest focus:outline-none focus:ring-1 focus:ring-info focus:border-info transition-all placeholder:text-foreground-muted/50"
+ className="w-full h-10 pl-10 pr-4 rounded-none bg-surface-1 border border-border text-[11px] font-bold tracking-widest focus:outline-none focus:ring-1 focus:ring-info focus:border-info transition-colors placeholder:text-foreground-muted/50"
  />
  </div>
 
@@ -374,10 +392,8 @@ export function DashboardGrid({ title, subtitle }: DashboardGridProps) {
  {widgets.map((def: WidgetDefinition) => (
  <motion.button
  key={def.id}
- whileHover={{ scale: 1.02 }}
- whileTap={{ scale: 0.98 }}
- onClick={() => handleAddWidget(def.id)}
- className="p-4 rounded-none bg-surface-1 border border-border hover:border-info/30 hover:bg-surface-2 text-left transition-all group"
+  onClick={() => handleAddWidget(def.id)}
+ className="p-4 rounded-none bg-surface-1 border border-border hover:border-info/30 hover:bg-surface-2 text-left transition-colors group"
  >
  <div className="flex items-start gap-3">
  <div className="p-2 rounded-none bg-info/10 text-info group-hover:bg-info/20 transition-colors">

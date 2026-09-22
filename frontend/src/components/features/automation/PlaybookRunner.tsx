@@ -1,8 +1,20 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 import React, { useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { Play, Terminal, FileJson, Server, AlertTriangle } from 'lucide-react';
+import { Play, Terminal, FileJson, Server, AlertTriangle } from '@/lib/icons';
 import automationService, { type JobResponse } from '@/services/automation-api';
 import { toast } from 'react-hot-toast';
 
@@ -105,7 +117,7 @@ export default function PlaybookRunner() {
  <button
  onClick={handleRun}
  disabled={isRunning}
- className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg font-medium transition-all ${isRunning
+ className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg font-medium transition-colors ${isRunning
  ? 'bg-slate-800 text-slate-500'
  : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-[rgba(79,70,229,0.2)]'
  }`}
@@ -203,7 +215,7 @@ export function FirmwareUpgradeWidget() {
  <button
  onClick={handleUpgrade}
  disabled={!device || !version || isLoading}
- className="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-500 py-3 rounded-lg flex items-center justify-center gap-2 transition-all mt-2"
+ className="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-500 py-3 rounded-lg flex items-center justify-center gap-2 transition-colors mt-2"
  >
  {isLoading ? <span className="animate-spin">⟳</span> : <AlertTriangle size={16} />}
  {isLoading ? 'Processing...' : 'Start Safe Upgrade'}

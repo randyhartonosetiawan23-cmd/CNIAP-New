@@ -1,3 +1,15 @@
+// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Establish a neutral zinc action surface for enterprise primary controls.
+// REASON  : Blue is reserved for information and telemetry; mutation and submit actions must share the NAS baseline.
+// IMPACT  : Frontend design tokens and shared variant definitions; data and interaction contracts remain unchanged.
+// REF     : UI-UX-NAS-BASELINE-2026-09-18
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CNIAP ENTERPRISE DESIGN SYSTEM v3.0
@@ -98,11 +110,18 @@ export const colors = {
   },
   
   // Semantic Colors
+  // Informational accent only. Primary actions use the neutral action token below.
   primary: {
     DEFAULT: '#3B82F6',  // Blue-500
     hover: '#2563EB',    // Blue-600
     active: '#1D4ED8',   // Blue-700
     glow: 'rgba(59, 130, 246, 0.3)',
+  },
+  action: {
+    DEFAULT: '#E4E4E7',  // Zinc-200
+    hover: '#FAFAFA',    // Zinc-50
+    active: '#D4D4D8',   // Zinc-300
+    foreground: '#18181B', // Zinc-900
   },
   
   // Component Colors
@@ -223,21 +242,21 @@ export const zIndex = {
 
 export const variants = {
   card: {
-    base: 'bg-surface border border-border/50 rounded-lg backdrop-blur-xl',
-    hover: 'hover:border-[rgba(6,182,212,0.3)] transition-all duration-300',
-    elevated: 'shadow-md hover:shadow-lg',
+    base: 'bg-surface-1 border border-border rounded-none',
+    hover: 'hover:border-border-strong transition-colors duration-200',
+    elevated: 'shadow-none',
   },
-  
+
   button: {
-    primary: 'bg-primary text-white hover:bg-primary-hover',
+    primary: 'bg-action-primary text-action-primary-foreground hover:bg-action-primary/90',
     secondary: 'bg-surface-highlight hover:bg-border',
     ghost: 'hover:bg-surface-highlight',
     danger: 'bg-red-500 text-white hover:bg-red-600',
   },
-  
+
   input: {
-    base: 'bg-surface border border-border rounded-lg px-4 py-2.5',
-    focus: 'focus:border-primary focus:ring-2 focus:ring-[rgba(6,182,212,0.2)]',
+    base: 'bg-surface-1 border border-border rounded-none px-3 py-2',
+    focus: 'focus:border-border-strong focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background',
     error: 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
   },
 } as const;

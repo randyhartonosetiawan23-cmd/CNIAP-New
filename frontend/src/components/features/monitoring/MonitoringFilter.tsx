@@ -1,3 +1,21 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Remove physical hover and press transforms from enterprise interactions.
+// REASON  : Scale and rotate utilities caused layout jitter and inconsistent control affordances.
+// IMPACT  : Frontend interaction presentation only; handlers, state, and data flows remain unchanged.
+// REF     : UI-INTERACTION-STABILITY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 "use client";
 
 import React, { useState } from "react";
@@ -11,7 +29,7 @@ import {
  LayoutGrid,
  Server,
  Zap
-} from "lucide-react";
+} from "@/lib/icons";
 // [CLEANUP] Remove unused framer-motion imports
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -184,7 +202,7 @@ export function MonitoringFilter({
  key={g}
  onClick={() => onGranularityChange(g)}
  className={cn(
- "px-2.5 md:px-3 py-1 rounded-md text-[9px] font-black tracking-wide transition-all relative overflow-hidden",
+ "px-2.5 md:px-3 py-1 rounded-md text-[9px] font-black tracking-wide transition-colors relative overflow-hidden",
  granularity === g 
  ? "text-zinc-50 bg-zinc-800 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]" 
  : "text-zinc-500 hover:text-zinc-100 hover:bg-zinc-700/50"
@@ -228,7 +246,7 @@ export function MonitoringFilter({
  variant="ghost" 
  onClick={() => setShowCustomDateRange(!showCustomDateRange)}
  className={cn(
- "h-8 px-2.5 rounded-lg text-[9px] font-black tracking-wide gap-1.5 transition-all shadow-[0_0_0_1px_rgba(255,255,255,0.03)]",
+ "h-8 px-2.5 rounded-lg text-[9px] font-black tracking-wide gap-1.5 transition-colors shadow-[0_0_0_1px_rgba(255,255,255,0.03)]",
  showCustomDateRange
  ? "bg-zinc-800 border border-zinc-700 text-zinc-100 hover:bg-zinc-700"
  : "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
@@ -248,7 +266,7 @@ export function MonitoringFilter({
  placeholder={searchPlaceholder}
  value={search}
  onChange={e => applySearch(e.target.value)}
- className="bg-zinc-900 border border-zinc-800 rounded-xl h-9 pl-9 pr-4 text-[10px] font-bold tracking-widest w-full md:w-72 focus:outline-none focus:border-zinc-600 transition-all placeholder:text-zinc-700"
+ className="bg-zinc-900 border border-zinc-800 rounded-xl h-9 pl-9 pr-4 text-[10px] font-bold tracking-widest w-full md:w-72 focus:outline-none focus:border-zinc-600 transition-colors placeholder:text-zinc-700"
  />
  </div>
 
@@ -256,7 +274,7 @@ export function MonitoringFilter({
  onClick={onRefresh}
  disabled={isRefreshing}
  className={cn(
- "w-9 h-9 flex shrink-0 items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-100 border border-zinc-800 transition-all",
+ "w-9 h-9 flex shrink-0 items-center justify-center rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-100 border border-zinc-800 transition-colors",
  isRefreshing && "animate-spin text-zinc-100 border-zinc-700 bg-zinc-800"
  )}
  >
@@ -289,7 +307,7 @@ export function MonitoringFilter({
  key={s}
  onClick={() => applyStatus(s)}
  className={cn(
- "flex items-center gap-1.5 md:gap-2 px-2.5 md:px-3 py-1 rounded-lg text-[9px] font-bold tracking-widest border transition-all",
+ "flex items-center gap-1.5 md:gap-2 px-2.5 md:px-3 py-1 rounded-lg text-[9px] font-bold tracking-widest border transition-colors",
  status === s
  ? "bg-zinc-100 text-zinc-950 border-zinc-100"
  : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:border-zinc-700 hover:text-zinc-200"
@@ -313,7 +331,7 @@ export function MonitoringFilter({
  key={e}
  onClick={() => applyEntity(e)}
  className={cn(
- "flex items-center gap-1.5 md:gap-2 px-2.5 md:px-3 py-1 rounded-lg text-[9px] font-bold tracking-widest border transition-all",
+ "flex items-center gap-1.5 md:gap-2 px-2.5 md:px-3 py-1 rounded-lg text-[9px] font-bold tracking-widest border transition-colors",
  entity === e
  ? "bg-zinc-100 text-zinc-950 border-zinc-100"
  : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:border-zinc-700 hover:text-zinc-200"
@@ -332,16 +350,16 @@ export function MonitoringFilter({
  <button
  onClick={() => applyAnomalies(!anomalies)}
  className={cn(
- "flex items-center gap-2 px-3 py-1 rounded-lg text-[9px] font-bold tracking-widest border transition-all group flex-1 md:flex-none justify-center",
+ "flex items-center gap-2 px-3 py-1 rounded-lg text-[9px] font-bold tracking-widest border transition-colors group flex-1 md:flex-none justify-center",
  anomalies
  ? "bg-zinc-100 text-zinc-950 border-zinc-100"
  : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 hover:text-zinc-200"
  )}
  >
- <Zap size={10} className="group-hover:scale-110 transition-transform" />
+ <Zap size={10} className=" transition-transform" />
  {anomalies ? "Filtered" : "All"} Anomalies
  </button>
- <button onClick={clearAll} className="flex items-center gap-2 px-3 py-1 rounded-lg text-[9px] font-bold tracking-widest bg-zinc-900 text-zinc-500 border border-zinc-800 hover:text-zinc-200 hover:bg-zinc-800 transition-all flex-1 md:flex-none justify-center">
+ <button onClick={clearAll} className="flex items-center gap-2 px-3 py-1 rounded-lg text-[9px] font-bold tracking-widest bg-zinc-900 text-zinc-500 border border-zinc-800 hover:text-zinc-200 hover:bg-zinc-800 transition-colors flex-1 md:flex-none justify-center">
  <Filter size={10} />
  Reset
  </button>

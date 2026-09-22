@@ -62,7 +62,7 @@ import {
     Chip,
     Script,
     Map
-} from "@carbon/icons-react";
+} from "@/lib/icons/carbon";
 
 export interface NavItem {
     name: string;

@@ -1,3 +1,21 @@
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Allow observability consumers to align KPI value typography with their page baseline.
+// REASON  : The shared widget default rendered Session KPI values at 24px while the verified NAS baseline uses 22px.
+// IMPACT  : Optional KPI value presentation only; default TrendWidget rendering and telemetry data remain unchanged.
+// REF     : RADIUS-SESSIONS-NAS-STRUCTURE-AUDIT-2026-09-19
+
+// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared KPI geometry to the NAS observability density contract.
+// REASON  : Rendered comparison found the shared widget using excessive internal gap and padding, making Session cards taller than NAS cards.
+// IMPACT  : Shared KPI spacing, card height, and typography only; metric values, trends, and loading behavior remain unchanged.
+// REF     : RADIUS-UI-LAYOUT-AUDIT-2026-09-19
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Normalize shared telemetry widget surfaces and status hierarchy.
+// REASON  : TrendWidget used hardcoded surfaces, elevated shadows, rounded geometry, and transition-all.
+// IMPACT  : Shared telemetry widgets only; trend calculations and data rendering remain unchanged.
+// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
+
 // [2026-05-14] Antigravity
 // CHANGE : Created reusable TrendWidget for high-density NOC telemetry
 // REASON : Consistency and anti-redundancy across operational dashboards
@@ -16,10 +34,11 @@ export interface TrendWidgetProps {
  trend?: number;
  negativeIsBad?: boolean;
  icon: React.ReactNode;
- loading?: boolean;
- data?: number[];
- description?: string;
- color?: 'success' | 'info' | 'live' | 'warning' | 'danger' | 'neutral';
+  loading?: boolean;
+  data?: number[];
+  description?: string;
+  color?: 'success' | 'info' | 'live' | 'warning' | 'danger' | 'neutral';
+  valueClassName?: string;
 }
 
 export function TrendWidget({ 
@@ -30,9 +49,10 @@ export function TrendWidget({
  negativeIsBad = true, 
  icon, 
  loading,
- data, 
- description,
- color = 'neutral'
+  data,
+  description,
+  color = 'neutral',
+  valueClassName
 }: TrendWidgetProps) {
  const colors = {
  success: 'text-emerald-400',
@@ -40,7 +60,7 @@ export function TrendWidget({
  live: 'text-emerald-400',
  warning: 'text-amber-400',
  danger: 'text-rose-400',
- neutral: 'text-zinc-100'
+ neutral: 'text-foreground'
  };
 
  const iconColors = {
@@ -49,14 +69,14 @@ export function TrendWidget({
  live: 'text-emerald-400/70',
  warning: 'text-amber-400/70',
  danger: 'text-rose-400/70',
- neutral: 'text-zinc-500/70'
+ neutral: 'text-muted-foreground'
  };
 
  const getTrendClass = (t: number) => {
- if (t === 0) return "text-zinc-600 bg-zinc-950/30 border-zinc-800/20";
- if (t > 0) return "text-emerald-500 bg-emerald-500/5 border-emerald-500/10";
- if (negativeIsBad) return "text-rose-500 bg-rose-500/5 border-rose-500/10";
- return "text-amber-500 bg-amber-500/5 border-amber-500/10";
+ if (t === 0) return "text-muted-foreground bg-surface-2 border-border";
+ if (t > 0) return "text-success bg-success/10 border-success/20";
+ if (negativeIsBad) return "text-destructive bg-destructive/10 border-destructive/20";
+ return "text-warning bg-warning/10 border-warning/20";
  };
 
  // [2026-05-17] engineer@sistem.id
@@ -64,34 +84,34 @@ export function TrendWidget({
  // Internal indicators like the trend badge now use rounded-[2px] for micro-precision.
  // REASON : User requested no gap separations to preserve the solid, dense, unified console bar.
  // IMPACT : All telemetry dashboards utilizing the TrendWidget component.
- if (loading) {
- return (
- <div className="bg-[#111113] p-4 flex flex-col gap-8 animate-pulse border border-zinc-800/50 rounded-[4px] shadow-md">
+  if (loading) {
+  return (
+  <div data-testid="trend-widget" className="flex min-h-[118px] flex-col gap-4 border border-border bg-surface-1 p-3 shadow-none animate-pulse rounded-none">
  <div className="flex items-center justify-between">
- <div className="h-4 w-24 bg-zinc-800 rounded-[2px]" />
+ <div className="h-4 w-24 bg-surface-2 rounded-none" />
  </div>
  <div className="flex items-end justify-between">
- <div className="h-8 w-16 bg-zinc-800 rounded-[2px]" />
- <div className="h-6 w-16 bg-zinc-800 rounded-[2px]" />
+ <div className="h-8 w-16 bg-surface-2 rounded-none" />
+ <div className="h-6 w-16 bg-surface-2 rounded-none" />
  </div>
  </div>
  );
  }
 
- return (
- <div className="bg-[#111113] p-4 flex flex-col gap-8 border border-zinc-800/50 rounded-[4px] shadow-md hover:bg-[#151517] hover:border-zinc-700/60 hover:shadow-lg transition-all duration-300">
- <div className="flex items-center justify-between">
- <div className="flex items-center gap-3">
+  return (
+  <div data-testid="trend-widget" className="flex min-h-[118px] flex-col gap-4 border border-border bg-surface-1 p-3 shadow-none transition-colors duration-200 hover:border-border-strong hover:bg-surface-highlight rounded-none">
+  <div className="flex items-center justify-between">
+  <div className="flex items-center gap-2">
  <span className={cn(iconColors[color])}>
  {icon}
  </span>
- <span className="text-[11px] font-black text-zinc-400 tracking-tight">
+  <span className="text-[10px] font-semibold tracking-[0.08em] text-muted-foreground">
  {title}
  </span>
  </div>
  {trend !== undefined && (
  <div className={cn(
- "text-[9px] font-bold tabular-nums px-1.5 py-0.5 rounded-[2px] border",
+ "text-xs font-semibold tabular-nums px-1.5 py-0.5 rounded-none border",
  getTrendClass(trend)
  )}>
  {trend > 0 ? '+' : ''}{trend}%
@@ -99,20 +119,20 @@ export function TrendWidget({
  )}
  </div>
 
- <div className="flex items-end justify-between gap-6">
+  <div className="flex items-end justify-between gap-5">
  <div className="flex flex-col gap-0.5">
  <div className="flex items-baseline gap-1.5">
- <span className={cn("text-[26px] font-black tabular-nums leading-none tracking-tighter", color === 'neutral' ? 'text-zinc-100' : colors[color])}>
+   <span className={cn("text-[22px] font-bold tabular-nums leading-none tracking-tight", valueClassName, color === 'neutral' ? 'text-foreground' : colors[color])}>
  {value}
  </span>
  {unit && (
- <span className="text-[10px] font-bold text-zinc-600 tracking-tight">
+ <span className="text-xs font-medium text-muted-foreground tracking-tight">
  {unit}
  </span>
  )}
  </div>
  {description && (
- <span className="text-[10px] text-zinc-500 tabular-nums font-bold tracking-tight mt-1">
+  <span className="mt-1 text-[10px] font-medium tabular-nums tracking-tight text-muted-foreground">
  {description}
  </span>
  )}

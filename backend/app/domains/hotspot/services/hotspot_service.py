@@ -1,3 +1,18 @@
+# ============================================================
+# CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+# ============================================================
+# [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE      : Add paginated device listing and atomic device status updates.
+# REASON      : Session device controls lacked a backend collection/update contract;
+#               removal committed the model before FreeRADIUS cleanup completed.
+# RISK        : Partial mutations can leave database authorization state inconsistent.
+# MITIGATION  : Apply device and radcheck/radusergroup changes in one transaction,
+#               preserve soft blocking, and cover the route through regression tests.
+# TESTING     : Hotspot service/router tests are required before merge.
+# APPROVAL    : Pending repository review.
+# REF         : RADIUS-SESSION-DEVICE-CONTRACT-2026-09-19
+# ============================================================
+
 """Hotspot Service - CNIAP Enterprise v0.9
 Purpose: OAuth identity management, device registration, auth event logging
 
@@ -17,7 +32,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlmodel import select
 from structlog import get_logger
 
@@ -357,6 +372,108 @@ class HotspotService:
         result = await session.execute(stmt)
         return list(result.scalars().all())
 
+    async def list_devices(
+        self,
+        session: AsyncSession,
+        *,
+        query: str | None = None,
+        identity_id: int | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        """Return the enriched, paginated device registry projection."""
+        from app.domains.radius.models.radius_models import RadiusUserMetadata
+
+        filters = []
+        normalized_query = query.strip() if query else None
+        if normalized_query:
+            pattern = f"%{normalized_query}%"
+            filters.append(
+                or_(
+                    AccessDevice.mac_address.ilike(pattern),
+                    AccessDevice.device_name.ilike(pattern),
+                    UserOAuthIdentity.username.ilike(pattern),
+                ),
+            )
+        if identity_id is not None:
+            filters.append(AccessDevice.oauth_identity_id == identity_id)
+
+        count_stmt = (
+            select(func.count(AccessDevice.id))
+            .join(
+                UserOAuthIdentity,
+                AccessDevice.oauth_identity_id == UserOAuthIdentity.id,
+            )
+            .where(*filters)
+        )
+        total_result = await session.execute(count_stmt)
+        total = int(total_result.scalar() or 0)
+
+        stmt = (
+            select(AccessDevice, UserOAuthIdentity, RadiusUserMetadata)
+            .join(
+                UserOAuthIdentity,
+                AccessDevice.oauth_identity_id == UserOAuthIdentity.id,
+            )
+            .outerjoin(
+                RadiusUserMetadata,
+                UserOAuthIdentity.username == RadiusUserMetadata.username,
+            )
+            .where(*filters)
+            .order_by(AccessDevice.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        result = await session.execute(stmt)
+
+        items: list[dict[str, Any]] = []
+        for device, identity, metadata in result.all():
+            intelligence = await self._classify_device(
+                session,
+                device.mac_address,
+            )
+            status_value = device.status.value if device.status else DeviceStatus.ACTIVE.value
+            items.append(
+                {
+                    "id": device.id,
+                    "mac_address": device.mac_address,
+                    "device_name": device.device_name,
+                    "hostname": intelligence["hostname"],
+                    "vendor": intelligence["vendor"],
+                    "os": intelligence["os"],
+                    "device_type": intelligence["device_type"],
+                    "is_randomized": intelligence["is_randomized"],
+                    "icon": intelligence["icon"],
+                    "status": status_value,
+                    "identity_id": device.oauth_identity_id,
+                    "identity_username": identity.username,
+                    "identity_name": metadata.full_name if metadata else None,
+                    "is_whitelisted": status_value == DeviceStatus.ACTIVE.value,
+                    "is_blocked": status_value == DeviceStatus.BLOCKED.value,
+                    "is_auto_login_enabled": device.is_auto_login_enabled,
+                    "first_seen": device.created_at.isoformat() if device.created_at else None,
+                    "last_seen": device.last_seen_at.isoformat() if device.last_seen_at else None,
+                    "last_nas_ip": device.last_ip_address,
+                },
+            )
+
+        return {"items": items, "total": total}
+
+    async def _classify_device(
+        self,
+        session: AsyncSession,
+        mac_address: str,
+    ) -> dict[str, Any]:
+        """Keep device intelligence behind one testable service seam."""
+        from app.domains.radius.services.device_intelligence_service import (
+            device_intelligence_service,
+        )
+
+        return await device_intelligence_service.classify_device(
+            mac_address,
+            db_session=session,
+        )
+
     async def get_device_count(
         self,
         session: AsyncSession,
@@ -468,14 +585,61 @@ class HotspotService:
         device.status = DeviceStatus.BLOCKED
         device.is_auto_login_enabled = False
         session.add(device)
-        await session.commit()
 
-        # Cleanup RADIUS
+        # Keep the device projection and RADIUS authorization rows atomic.
         await self._cleanup_radius_device(session, device.mac_address)
         await session.commit()
 
         logger.info("hotspot.device_removed", device_id=device_id)
         return True
+
+    async def update_device(
+        self,
+        session: AsyncSession,
+        device_id: int,
+        *,
+        device_name: str | None = None,
+        device_type: str | None = None,
+        status: DeviceStatus | None = None,
+        is_auto_login_enabled: bool | None = None,
+        is_blocked: bool | None = None,
+    ) -> AccessDevice | None:
+        """Update device metadata and synchronize its RADIUS authorization."""
+        device = await session.get(AccessDevice, device_id)
+        if not device:
+            return None
+
+        if device_name is not None:
+            device.device_name = device_name
+        if device_type is not None:
+            device.device_type = device_type
+        if status is not None:
+            device.status = status
+        if is_blocked is not None:
+            device.status = DeviceStatus.BLOCKED if is_blocked else DeviceStatus.ACTIVE
+            if is_auto_login_enabled is None:
+                is_auto_login_enabled = not is_blocked
+        if is_auto_login_enabled is not None:
+            device.is_auto_login_enabled = is_auto_login_enabled
+        if device.status == DeviceStatus.BLOCKED:
+            device.is_auto_login_enabled = False
+
+        session.add(device)
+        if device.status == DeviceStatus.BLOCKED or not device.is_auto_login_enabled:
+            await self._cleanup_radius_device(session, device.mac_address)
+        else:
+            identity = await session.get(UserOAuthIdentity, device.oauth_identity_id)
+            await self._sync_device_to_radius(session, device, identity)
+
+        await session.commit()
+        await session.refresh(device)
+        logger.info(
+            "hotspot.device_updated",
+            device_id=device_id,
+            status=device.status.value if device.status else None,
+            auto_login=device.is_auto_login_enabled,
+        )
+        return device
 
     async def update_device_activity(
         self,

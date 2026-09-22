@@ -1,7 +1,25 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE : Normalize ZTP primary actions to the shared neutral action treatment.
+// REASON : Route-local cyan glow shadows conflicted with the enterprise action visual contract.
+// IMPACT : ZTP action presentation only; provisioning handlers and service calls are unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
+
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, Trash2, RefreshCw, Server, Clock } from "lucide-react";
+import { Plus, Trash2, RefreshCw, Server, Clock } from "@/lib/icons";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { PageContainer } from "@/components/ui/PageContainer";
@@ -121,7 +139,7 @@ export default function ZtpPage() {
  variant="default"
  leftIcon={<Plus className="h-4 w-4" />}
  onClick={() => setShowAddForm(true)}
- className="shadow-xl shadow-[rgba(6,182,212,0.2)] font-black tracking-widest text-[10px]"
+  className="font-black tracking-widest text-[10px]"
  >
  Add Device
  </Button>
@@ -143,7 +161,7 @@ export default function ZtpPage() {
  <input
  type="text"
  required
- className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white focus:border-[rgba(6,182,212,0.5)] transition-all outline-none"
+ className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white focus:border-[rgba(6,182,212,0.5)] transition-colors outline-none"
  placeholder="Branch-Router-01"
  value={formData.name}
  onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -157,7 +175,7 @@ export default function ZtpPage() {
  placeholder="001122334455"
  pattern="[a-fA-F0-9]{12}"
  title="12 hex characters, no colons"
- className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white font-mono focus:border-[rgba(6,182,212,0.5)] transition-all outline-none"
+ className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white font-mono focus:border-[rgba(6,182,212,0.5)] transition-colors outline-none"
  value={formData.mac_address}
  onChange={e => setFormData({ ...formData, mac_address: e.target.value })}
  />
@@ -166,7 +184,7 @@ export default function ZtpPage() {
  <label className="block text-[10px] font-black text-primary tracking-widest">Config Template</label>
  <select
  required
- className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white focus:border-[rgba(6,182,212,0.5)] transition-all outline-none appearance-none"
+ className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white focus:border-[rgba(6,182,212,0.5)] transition-colors outline-none appearance-none"
  value={formData.template_id}
  onChange={e => setFormData({ ...formData, template_id: e.target.value })}
  >
@@ -181,7 +199,7 @@ export default function ZtpPage() {
  <input
  type="text"
  placeholder="192.168.1.50"
- className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white font-mono focus:border-[rgba(6,182,212,0.5)] transition-all outline-none"
+ className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white font-mono focus:border-[rgba(6,182,212,0.5)] transition-colors outline-none"
  value={formData.target_ip}
  onChange={e => setFormData({ ...formData, target_ip: e.target.value })}
  />
@@ -189,7 +207,7 @@ export default function ZtpPage() {
  <div className="space-y-2">
  <label className="block text-[10px] font-black text-primary tracking-widest">Vendor</label>
  <select
- className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white focus:border-[rgba(6,182,212,0.5)] transition-all outline-none appearance-none"
+ className="w-full bg-white/[0.05] border border-[rgba(255,255,255,0.1)] rounded-xl px-4 py-3 text-white focus:border-[rgba(6,182,212,0.5)] transition-colors outline-none appearance-none"
  value={formData.vendor}
  onChange={e => setFormData({ ...formData, vendor: e.target.value })}
  >
@@ -203,7 +221,7 @@ export default function ZtpPage() {
  <Button type="button" variant="ghost" onClick={() => setShowAddForm(false)} className="hover:bg-[rgba(255,255,255,0.05)] text-slate-400">
  Cancel
  </Button>
- <Button type="submit" variant="default" className="shadow-xl shadow-[rgba(6,182,212,0.3)] px-8">
+  <Button type="submit" variant="default" className="px-8">
  Create Profile
  </Button>
  </div>
@@ -227,7 +245,7 @@ export default function ZtpPage() {
  animate={{ opacity: 1, y: 0 }}
  transition={{ delay: idx * 0.05 }}
  >
- <Card className="p-6 flex items-center justify-between group glass-card hover:bg-white/[0.04] transition-all border-[rgba(255,255,255,0.05)]">
+ <Card className="p-6 flex items-center justify-between group glass-card hover:bg-white/[0.04] transition-colors border-[rgba(255,255,255,0.05)]">
  <div className="flex items-center gap-4">
  <div className={`p-3 rounded-full bg-[rgba(255,255,255,0.05)] ${profile.status === 'completed' ? 'text-green-400' :
  profile.status === 'failed' ? 'text-red-400' : 'text-blue-400'
@@ -260,7 +278,7 @@ export default function ZtpPage() {
  </div>
  </div>
 
- <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-2 group-hover:translate-x-0">
+  <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-[opacity,transform] duration-300 translate-x-2 group-hover:translate-x-0">
  <Button
  variant="destructive"
  size="sm"

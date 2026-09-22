@@ -15,7 +15,7 @@ use crate::nas_cache::NasIpCache;
 //           a plain &[u8] slice; the import is no longer referenced.
 // IMPACT  : Removes a cargo warning; no behavioural change.
 // REF     : CNIAP-DEV-SERVICE-AUDIT-2026-06-06
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::net::UdpSocket;
@@ -59,15 +59,43 @@ const IP_DST_OFFSET: usize = 16;
 const IP_HDR_LEN: usize = 20;
 /// Ethernet frame header length (6+6+2).
 const ETH_HDR_LEN: usize = 14;
+/// Standard sFlow v5 flow-sample header length.
+const STANDARD_FLOW_SAMPLE_HEADER_LEN: usize = 32;
+/// Expanded sFlow v5 flow-sample header length.
+const EXPANDED_FLOW_SAMPLE_HEADER_LEN: usize = 44;
 
 pub struct SflowCollector {
     port: u16,
     /// Sends AggregationResult from the internal FlowAggregator to the global DB writer.
     agg_tx: mpsc::Sender<AggregationResult>,
-    #[allow(dead_code)]
     nas_cache: Option<Arc<NasIpCache>>,
     short_window_secs: u64,
     long_window_secs: u64,
+}
+
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-08-29] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Resolve sFlow NAS identity from the agent or packet peer IP.
+// REASON      : sFlow records were persisted with nas_id=None even though the
+//               runtime already supplied a local NAS IP cache to the collector.
+// RISK        : Agent and peer addresses can differ; an incorrect fallback could
+//               attribute telemetry to the wrong NAS.
+// MITIGATION  : Prefer the RFC agent address, use the UDP peer only when the
+//               agent is not mapped, and leave the flow unattributed otherwise.
+// TESTING     : Agent-address and peer-address resolution regressions, cargo test,
+//               cargo fmt, and clippy.
+// APPROVAL    : Pending repository review.
+// REF         : CNIAP-RUST-SFLOW-NAS-FIX-2026-07-07
+// ============================================================
+fn resolve_sflow_nas_id(
+    agent_ip: Ipv4Addr,
+    peer_ip: IpAddr,
+    lookup: impl Fn(&IpAddr) -> Option<i32>,
+) -> Option<i32> {
+    let agent_addr = IpAddr::V4(agent_ip);
+    lookup(&agent_addr).or_else(|| lookup(&peer_ip))
 }
 
 impl SflowCollector {
@@ -226,6 +254,11 @@ impl SflowCollector {
                         .duration_since(UNIX_EPOCH)
                         .map(|d| d.as_secs() as u32)
                         .unwrap_or(0);
+                    let nas_id = self.nas_cache.as_ref().and_then(|cache| {
+                        resolve_sflow_nas_id(agent_ip, peer.ip(), |address| {
+                            cache.lookup_addr(address)
+                        })
+                    });
 
                     // ── Sample loop ──────────────────────────────────────
                     let mut offset = header_end + 16;
@@ -263,9 +296,34 @@ impl SflowCollector {
                         if enterprise == 0 {
                             match format {
                                 1 | 3 => {
-                                    // Flow sample (1) or Expanded Flow sample (3)
-                                    // Format=1 header: 28 bytes; Format=3 header: 44 bytes.
-                                    let flow_hdr_len: usize = if format == 1 { 28 } else { 44 };
+                                    // Flow sample (1) or Expanded Flow sample (3).
+                                    // A standard flow sample has eight u32 fields (32 bytes);
+                                    // an expanded flow sample has eleven u32 fields (44 bytes).
+                                    // ============================================================
+                                    // CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+                                    // ============================================================
+                                    // [DATE: 2026-08-30] [randyhartonosetiawan23@mhs.politala.ac.id]
+                                    // CHANGE      : Use the RFC 3176 standard flow-sample header
+                                    //               length so num_flow_records is read correctly.
+                                    // REASON      : The previous 28-byte offset treated the
+                                    //               record-count field as the first record type,
+                                    //               causing valid standard sFlow records to be
+                                    //               silently ignored by the live collector.
+                                    // RISK        : Changing the cursor affects standard sFlow
+                                    //               decoding; expanded samples retain their layout.
+                                    // MITIGATION  : Keep the expanded 44-byte path unchanged and
+                                    //               add a byte-layout regression test plus DEV UDP
+                                    //               smoke validation.
+                                    // TESTING     : Standard header layout test, full cargo test,
+                                    //               clippy, and live DEV sFlow ingestion.
+                                    // APPROVAL    : Pending repository review.
+                                    // REF         : CNIAP-SFLOW-STANDARD-HEADER-2026-08-30
+                                    // ============================================================
+                                    let flow_hdr_len: usize = if format == 1 {
+                                        STANDARD_FLOW_SAMPLE_HEADER_LEN
+                                    } else {
+                                        EXPANDED_FLOW_SAMPLE_HEADER_LEN
+                                    };
 
                                     if sample_data_start + flow_hdr_len + 4 > size {
                                         offset = sample_data_end;
@@ -410,7 +468,7 @@ impl SflowCollector {
                                                 tcp_flags: 0,
                                                 timestamp: now_ts,
                                                 exporter: agent_ip,
-                                                nas_id: None,
+                                                nas_id,
                                             });
 
                                             debug!(
@@ -554,6 +612,30 @@ mod tests {
         assert_eq!(collector.long_window_secs, 900);
     }
 
+    #[test]
+    fn test_sflow_nas_id_resolution_prefers_agent_ip() {
+        let agent_ip = Ipv4Addr::new(20, 10, 10, 14);
+        let peer_ip = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 10));
+
+        let nas_id = resolve_sflow_nas_id(agent_ip, peer_ip, |address| {
+            (address == &IpAddr::V4(agent_ip)).then_some(157)
+        });
+
+        assert_eq!(nas_id, Some(157));
+    }
+
+    #[test]
+    fn test_sflow_nas_id_resolution_falls_back_to_peer_ip() {
+        let agent_ip = Ipv4Addr::new(0, 0, 0, 0);
+        let peer_ip = IpAddr::V4(Ipv4Addr::new(20, 10, 10, 14));
+
+        let nas_id = resolve_sflow_nas_id(agent_ip, peer_ip, |address| {
+            (address == &peer_ip).then_some(157)
+        });
+
+        assert_eq!(nas_id, Some(157));
+    }
+
     // ── Byte-level parsing helpers (pure unit tests, no network I/O) ────────
 
     #[test]
@@ -615,6 +697,22 @@ mod tests {
             ip_hdr[IP_SRC_OFFSET + 3],
         );
         assert_eq!(src, Ipv4Addr::new(10, 0, 0, 1));
+    }
+
+    #[test]
+    fn test_standard_flow_sample_header_layout() {
+        let mut header = [0u8; STANDARD_FLOW_SAMPLE_HEADER_LEN];
+        header[STANDARD_FLOW_SAMPLE_HEADER_LEN - 4..].copy_from_slice(&1u32.to_be_bytes());
+
+        let num_flow_records = u32::from_be_bytes([
+            header[28],
+            header[29],
+            header[30],
+            header[31],
+        ]);
+
+        assert_eq!(STANDARD_FLOW_SAMPLE_HEADER_LEN, 32);
+        assert_eq!(num_flow_records, 1);
     }
 
     #[test]

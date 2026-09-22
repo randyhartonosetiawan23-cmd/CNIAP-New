@@ -1,4 +1,22 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
+// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
+// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
+// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
+
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Align the executive report action with the shared neutral control treatment.
+// REASON  : The route used a bespoke blue button that diverged from the enterprise action hierarchy.
+// IMPACT  : Executive report action presentation only; report and analytics behavior remain unchanged.
+// REF     : UI-ACTION-TOKEN-2026-09-17
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -16,7 +34,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Activity, Shield, Server, Network, AlertTriangle, TrendingUp, TrendingDown, CheckCircle, Loader2 } from 'lucide-react';
+import { Activity, Shield, Server, Network, AlertTriangle, TrendingUp, TrendingDown, CheckCircle, Loader2 } from '@/lib/icons';
 import { Card } from '@/components/ui/Card';
 import { Progress } from '@/components/ui/Progress';
 import type { ExecutiveSummary } from '@/services/analytics-api';
@@ -92,7 +110,7 @@ export default function ExecutiveDashboard() {
  strokeWidth="8" fill="none"
  strokeDasharray="251.2"
  strokeDashoffset={251.2 - (251.2 * data.health_score) / 100}
- className="transition-all duration-1000 ease-out"
+ className="transition-colors duration-1000 ease-out"
  />
  </svg>
  <div className="flex flex-col items-center">
@@ -198,7 +216,10 @@ export default function ExecutiveDashboard() {
  <p className="text-sm text-gray-400 mb-4">
  Weekly Health Check PDF scheduled for Monday 08:00 AM.
  </p>
- <button className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-md text-sm font-medium transition-colors">
+ <button
+ type="button"
+ className="inline-flex h-9 items-center justify-center gap-2 border border-border-strong bg-action-primary px-4 py-2 text-sm font-medium text-action-primary-foreground transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+ >
  Generate Now
  </button>
  <p className="text-xs text-slate-500 mt-2">Next Run: Mon, 08:00 AM</p>

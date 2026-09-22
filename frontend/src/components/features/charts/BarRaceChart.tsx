@@ -1,3 +1,9 @@
+// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Route icon imports through the application icon registry.
+// REASON  : Centralize Tabler icon usage behind the application icon registry.
+// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
+// REF     : UI-ICON-SYSTEM-2026-09-17
+
 'use client';
 
 /**
@@ -14,7 +20,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { Card } from '@/components/ui/Card';
-import { BarChart3, Play, Pause } from 'lucide-react';
+import { BarChart3, Play, Pause } from '@/lib/icons';
 
 interface BarRaceItem {
  name: string;
