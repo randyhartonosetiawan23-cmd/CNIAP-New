@@ -86,7 +86,7 @@ dependencies = [
     # =========================================================================
     # GROUP 6: BACKGROUND JOBS & TASK QUEUE
     # =========================================================================
-    "taskiq[reload]>=0.12.1",          # Task queue framework (latest)
+    "taskiq[reload]>=0.12.6",          # Listener lifecycle fix and worker recycling safety
     "taskiq-aio-pika>=0.6.0",          # RabbitMQ backend
     "taskiq-fastapi>=0.4.0",           # FastAPI integration (latest)
     "taskiq-dependencies>=1.5.7",      # DI for tasks (latest)
