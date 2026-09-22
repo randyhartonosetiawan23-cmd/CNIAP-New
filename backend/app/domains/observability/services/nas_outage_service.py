@@ -690,6 +690,7 @@ class IncidentManager:
         estimated_cause: str | None = None,
         cause_confidence: float | None = None,
         session: AsyncSession = None,
+        commit: bool = True,
     ) -> NasOutageIncident | None:
         """Manually resolve an outage incident."""
         incident = await self._get_incident(outage_id, session)
@@ -726,8 +727,9 @@ class IncidentManager:
             new_value=estimated_cause or OutageStatus.CLOSED,
             commit=False,
         )
-        await session.commit()
-        await session.refresh(incident)
+        if commit:
+            await session.commit()
+            await session.refresh(incident)
         return incident
 
     async def override_field(
@@ -1433,6 +1435,7 @@ class ServiceImpactMapper:
         self,
         incident: NasOutageIncident,
         session: AsyncSession,
+        commit: bool = True,
     ) -> None:
         """Mark all service impacts for a resolved outage as ended."""
         now = datetime.now(UTC)
@@ -1448,7 +1451,7 @@ class ServiceImpactMapper:
             impact.duration_seconds = int((now - impact.started_at).total_seconds())
             session.add(impact)
 
-        if impacts:
+        if impacts and commit:
             await session.commit()
 
     async def get_service_status(
@@ -1542,6 +1545,53 @@ class NasOutageService:
         self.incident_manager = IncidentManager()
         self.sla_calculator = SlaCalculator()
         self.impact_mapper = ServiceImpactMapper()
+
+    # ============================================================
+    # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+    # ============================================================
+    # [DATE: 2026-09-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE      : Close active NAS outage incidents and impacts during soft deletion.
+    # REASON      : A deleted NAS is excluded from monitoring, so an open incident must end at deletion.
+    # RISK        : Incorrect transaction handling could create an incomplete outage audit trail.
+    # MITIGATION  : Keep closure and soft deletion in the caller's transaction; rollback the source change or image.
+    # TESTING     : Regression test covers incident closure, SLA duration, and immutable annotation creation.
+    # APPROVAL    : Pending repository review.
+    # REF         : NAS-OUTAGE-CLOSE-ON-SOFT-DELETE-2026-09-22
+    # ============================================================
+    async def close_incidents_for_nas_deletion(
+        self,
+        nas_id: int,
+        session: AsyncSession,
+    ) -> int:
+        """Close active outage records before the caller commits NAS deletion."""
+        result = await session.execute(
+            select(NasOutageIncident)
+            .where(
+                NasOutageIncident.nas_id == nas_id,
+                NasOutageIncident.status.in_(
+                    [OutageStatus.OPEN, OutageStatus.ACKNOWLEDGED],
+                ),
+            )
+            .order_by(NasOutageIncident.opened_at.desc()),
+        )
+        incidents = result.scalars().all()
+        closed_count = 0
+        for incident in incidents:
+            closed = await self.incident_manager.resolve_incident(
+                outage_id=int(incident.id),
+                annotation="NAS soft-deleted; outage incident automatically resolved",
+                created_by="system",
+                session=session,
+                commit=False,
+            )
+            if closed:
+                await self.impact_mapper.resolve_service_impacts(
+                    closed,
+                    session,
+                    commit=False,
+                )
+                closed_count += 1
+        return closed_count
 
     async def run_detection_cycle(
         self,

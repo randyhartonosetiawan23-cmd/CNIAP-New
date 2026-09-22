@@ -1,8 +1,16 @@
 import secrets
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from app.domains.observability.models.nas_outage_model import (
+    AnnotationAction,
+    NasOutageAnnotation,
+    NasOutageIncident,
+    OutageSeverity,
+    OutageStatus,
+)
 from app.domains.radius.models import Nas, NasType
 from app.domains.radius.schemas.nas import NasCreate, NasUpdate
 from app.domains.radius.services.dynamic_nas_service import dynamic_nas_service
@@ -386,3 +394,60 @@ class TestDynamicNasService:
             nas = await dynamic_nas_service.try_adopt_nas(db_session, ip)
             assert nas is not None
             assert nas.nasname == ip
+
+
+# [DATE: 2026-09-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Add regression coverage for closing active outage records on NAS soft delete.
+# REASON  : Soft-deleting a NAS previously left its outage incident open after monitoring excluded the NAS.
+# IMPACT  : NAS deletion transaction, outage SLA lifecycle, and immutable outage annotations.
+# REF     : NAS-OUTAGE-CLOSE-ON-SOFT-DELETE-2026-09-22
+@pytest.mark.asyncio
+async def test_remove_nas_closes_open_outage_incident(
+    db_session: AsyncSession,
+):
+    nas = Nas(
+        nasname=get_random_ip(),
+        shortname="outage-close-on-delete",
+        secret="Secret123A1",
+        is_monitored=False,
+    )
+    db_session.add(nas)
+    await db_session.commit()
+    await db_session.refresh(nas)
+
+    incident = NasOutageIncident(
+        nas_id=int(nas.id),
+        opened_at=datetime.now(UTC) - timedelta(minutes=5),
+        status=OutageStatus.OPEN,
+        severity=OutageSeverity.MAJOR,
+        primary_signal="icmp",
+    )
+    db_session.add(incident)
+    await db_session.commit()
+    await db_session.refresh(incident)
+
+    deleted = await nas_service.remove(db_session, id=nas.id)
+
+    assert deleted is not None
+    assert deleted.is_deleted is True
+
+    incident_result = await db_session.execute(
+        select(NasOutageIncident).where(NasOutageIncident.id == incident.id),
+    )
+    closed_incident = incident_result.scalar_one()
+    assert closed_incident.status == OutageStatus.CLOSED
+    assert closed_incident.closed_at is not None
+    assert closed_incident.duration_seconds is not None
+    assert closed_incident.sla_impact_seconds == closed_incident.duration_seconds
+
+    annotation_result = await db_session.execute(
+        select(NasOutageAnnotation).where(
+            NasOutageAnnotation.outage_id == incident.id,
+        ),
+    )
+    annotation = annotation_result.scalar_one()
+    assert annotation.action == AnnotationAction.RESOLVED
+    assert annotation.created_by == "system"
+    assert annotation.annotation == (
+        "NAS soft-deleted; outage incident automatically resolved"
+    )

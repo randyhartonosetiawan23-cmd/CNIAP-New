@@ -2089,6 +2089,35 @@ class NasService(CRUDBase[Nas, NasCreate, NasUpdate]):
                     db_index=settings.REDIS_DB,
                 )
 
+            # ============================================================
+            # CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
+            # ============================================================
+            # [DATE: 2026-09-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+            # CHANGE      : Reconcile active outage records when a NAS is soft-deleted.
+            # REASON      : Monitoring excludes deleted NAS records, so open outages otherwise remain stale forever.
+            # RISK        : Deletion and outage lifecycle state could diverge if they use separate transactions.
+            # MITIGATION  : The outage closure is staged in this session and committed by the existing soft-delete transaction.
+            # TESTING     : NAS service regression test validates the closed incident and append-only annotation.
+            # APPROVAL    : Pending repository review.
+            # REF         : NAS-OUTAGE-CLOSE-ON-SOFT-DELETE-2026-09-22
+            # ============================================================
+            if not hard_delete:
+                from app.domains.observability.services.nas_outage_service import (
+                    nas_outage_service,
+                )
+
+                closed_incidents = (
+                    await nas_outage_service.close_incidents_for_nas_deletion(
+                        int(obj.id),
+                        session,
+                    )
+                )
+                if closed_incidents:
+                    logger.info(
+                        "nas.remove.outage_incidents_closed",
+                        nas_id=int(obj.id),
+                        incidents_closed=closed_incidents,
+                    )
         return await super().remove(session, id=id, hard_delete=hard_delete)
 
     async def get_diagnostics(
