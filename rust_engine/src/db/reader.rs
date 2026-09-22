@@ -60,11 +60,155 @@ fn flow_hourly_agg_exists_cache() -> &'static DashMap<String, bool> {
 // APPROVAL    : Pending repository review.
 // REF         : CNIAP-FLOW-HOURLY-AGGREGATE-2026-08-29
 // ============================================================
-fn cached_flow_hourly_aggregate() -> Option<bool> {
-    flow_hourly_agg_exists_cache()
-        .get("flow_stats_hourly")
-        .map(|available| *available)
-        .filter(|available| *available)
+
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-11] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Prefer verified prediction and NAS hourly projections when the
+//               legacy global prediction aggregate is unavailable.
+// REASON      : The live database has a current flow_stats_nas_hourly CAGG but
+//               only a stale ordinary flow_stats_hourly materialized view.
+// RISK        : NAS projection rows exclude unmapped device_id values, so the
+//               fallback can undercount traffic until the global CAGG is fixed.
+// MITIGATION  : Select only registered Timescale CAGGs, preserve the raw-query
+//               fallback, and retain the leading partial-hour raw correction.
+// TESTING     : Query-source and SQL-shape regression tests, cargo test, fmt,
+//               clippy, and authenticated live prediction latency verification.
+// APPROVAL    : Pending repository review and rollout approval.
+// REF         : AI-PREDICTION-CAGG-FALLBACK-2026-09-11
+// ============================================================
+
+const FLOW_PREDICTION_AGGREGATE: &str = "flow_stats_prediction_hourly";
+const FLOW_GLOBAL_AGGREGATE: &str = "flow_stats_hourly";
+const FLOW_NAS_AGGREGATE: &str = "flow_stats_nas_hourly";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HourlyAggregateSource {
+    PredictionGlobal,
+    Global,
+    NasProjection,
+    Raw,
+}
+
+fn select_hourly_aggregate(
+    prediction_global: bool,
+    global: bool,
+    nas_projection: bool,
+) -> HourlyAggregateSource {
+    if prediction_global {
+        HourlyAggregateSource::PredictionGlobal
+    } else if global {
+        HourlyAggregateSource::Global
+    } else if nas_projection {
+        HourlyAggregateSource::NasProjection
+    } else {
+        HourlyAggregateSource::Raw
+    }
+}
+
+fn should_use_nas_projection(
+    prediction_samples: usize,
+    nas_samples: usize,
+    requested_hours: usize,
+) -> bool {
+    prediction_samples < requested_hours.max(1) && nas_samples > prediction_samples
+}
+
+fn cached_flow_hourly_aggregate() -> Option<HourlyAggregateSource> {
+    let cache = flow_hourly_agg_exists_cache();
+    if cache
+        .get(FLOW_PREDICTION_AGGREGATE)
+        .is_some_and(|available| *available)
+    {
+        return Some(HourlyAggregateSource::PredictionGlobal);
+    }
+    if cache
+        .get(FLOW_GLOBAL_AGGREGATE)
+        .is_some_and(|available| *available)
+    {
+        return Some(HourlyAggregateSource::Global);
+    }
+    if cache
+        .get(FLOW_NAS_AGGREGATE)
+        .is_some_and(|available| *available)
+    {
+        return Some(HourlyAggregateSource::NasProjection);
+    }
+    None
+}
+
+fn build_hourly_traffic_query(source: HourlyAggregateSource, hours: i32) -> String {
+    let hours = hours.max(1);
+    let full_bucket_query = match source {
+        HourlyAggregateSource::PredictionGlobal => {
+            r#"
+            SELECT hour_bucket, total_bytes
+            FROM flow_stats_prediction_hourly
+            WHERE hour_bucket >= date_trunc('hour', NOW() - INTERVAL '{} hours') + INTERVAL '1 hour'
+              AND hour_bucket <= date_trunc('hour', NOW())
+            "#
+        },
+        HourlyAggregateSource::Global => {
+            r#"
+            SELECT hour_bucket, total_bytes
+            FROM flow_stats_hourly
+            WHERE hour_bucket >= date_trunc('hour', NOW() - INTERVAL '{} hours') + INTERVAL '1 hour'
+              AND hour_bucket <= date_trunc('hour', NOW())
+            "#
+        },
+        HourlyAggregateSource::NasProjection => {
+            r#"
+            SELECT hour_bucket, COALESCE(SUM(total_bytes), 0)::BIGINT AS total_bytes
+            FROM flow_stats_nas_hourly
+            WHERE hour_bucket >= date_trunc('hour', NOW() - INTERVAL '{} hours') + INTERVAL '1 hour'
+              AND hour_bucket <= date_trunc('hour', NOW())
+            GROUP BY hour_bucket
+            "#
+        },
+        HourlyAggregateSource::Raw => "",
+    };
+
+    if source == HourlyAggregateSource::Raw {
+        return format!(
+            r#"
+            SELECT
+                extract(hour from hour_bucket)::int as hour_of_day,
+                COALESCE(SUM(bytes), 0)::double precision as total_bytes
+            FROM (
+                SELECT time_bucket('1 hour', time) AS hour_bucket, bytes
+                FROM flow_stats_5min
+                WHERE time > NOW() - INTERVAL '{} hours'
+            ) hourly
+            GROUP BY hour_bucket
+            ORDER BY hour_bucket ASC
+            "#,
+            hours,
+        );
+    }
+
+    format!(
+        r#"
+        SELECT
+            extract(hour from hour_bucket)::int AS hour_of_day,
+            COALESCE(total_bytes, 0)::double precision AS total_bytes
+        FROM (
+            SELECT
+                time_bucket('1 hour', time) AS hour_bucket,
+                COALESCE(SUM(bytes), 0)::BIGINT AS total_bytes
+            FROM flow_stats_5min
+            WHERE time > NOW() - INTERVAL '{} hours'
+              AND time < date_trunc('hour', NOW() - INTERVAL '{} hours') + INTERVAL '1 hour'
+            GROUP BY hour_bucket
+            UNION ALL
+            {}
+        ) merged
+        ORDER BY hour_bucket ASC
+        "#,
+        hours,
+        hours,
+        full_bucket_query.replace("{}", &hours.to_string()),
+    )
 }
 
 fn is_undefined_table(err: &sqlx::Error) -> bool {
@@ -164,41 +308,53 @@ impl FlowReader {
         Ok(())
     }
 
-    async fn flow_hourly_aggregate_available(&self) -> Result<bool, sqlx::Error> {
-        if let Some(available) = cached_flow_hourly_aggregate() {
-            return Ok(available);
+    async fn flow_hourly_aggregate_source(&self) -> HourlyAggregateSource {
+        if let Some(source) = cached_flow_hourly_aggregate() {
+            return source;
         }
 
-        let available = match sqlx::query_scalar::<_, bool>(
+        let available_aggregates = match sqlx::query_scalar::<_, String>(
             r#"
-            SELECT EXISTS (
-                SELECT 1
-                FROM timescaledb_information.continuous_aggregates
-                WHERE view_schema = $1 AND view_name = $2
-            )
+            SELECT view_name
+            FROM timescaledb_information.continuous_aggregates
+            WHERE view_schema = $1
+              AND view_name IN ($2, $3, $4)
             "#,
         )
         .bind("public")
-        .bind("flow_stats_hourly")
-        .fetch_one(&self.pool)
+        .bind(FLOW_PREDICTION_AGGREGATE)
+        .bind(FLOW_GLOBAL_AGGREGATE)
+        .bind(FLOW_NAS_AGGREGATE)
+        .fetch_all(&self.pool)
         .await
         {
             Ok(available) => available,
             Err(error) => {
                 warn!(
-                    "flow_stats_hourly metadata lookup failed; using raw flow_stats_5min: {}",
+                    "hourly flow aggregate metadata lookup failed; using raw flow_stats_5min: {}",
                     error
                 );
-                false
+                Vec::new()
             },
         };
 
-        if available {
-            flow_hourly_agg_exists_cache().insert("flow_stats_hourly".to_string(), true);
-        } else {
-            flow_hourly_agg_exists_cache().remove("flow_stats_hourly");
+        let source = select_hourly_aggregate(
+            available_aggregates
+                .iter()
+                .any(|name| name == FLOW_PREDICTION_AGGREGATE),
+            available_aggregates
+                .iter()
+                .any(|name| name == FLOW_GLOBAL_AGGREGATE),
+            available_aggregates
+                .iter()
+                .any(|name| name == FLOW_NAS_AGGREGATE),
+        );
+
+        for relation in available_aggregates {
+            flow_hourly_agg_exists_cache().insert(relation, true);
         }
-        Ok(available)
+
+        source
     }
 
     /// Reuse an existing pool when the caller already owns the canonical DB handle.
@@ -223,84 +379,61 @@ impl FlowReader {
             return Ok(Vec::new());
         }
 
-        let use_hourly_aggregate = self.flow_hourly_aggregate_available().await?;
+        let aggregate_source = self.flow_hourly_aggregate_source().await;
+        if aggregate_source == HourlyAggregateSource::NasProjection {
+            warn!(
+                "flow_stats_hourly CAGG unavailable; using flow_stats_nas_hourly prediction projection"
+            );
+        }
+        let query = build_hourly_traffic_query(aggregate_source, hours);
 
-        let query = if use_hourly_aggregate {
-            // [2026-06-06] Codex
-            // CHANGE  : Use a hybrid hourly query that preserves exact 24h semantics.
-            // REASON  : The hourly aggregate is much cheaper for full buckets, but the
-            //           leading partial bucket still needs raw 5min data to match the
-            //           legacy window results exactly.
-            // IMPACT  : Prediction-read latency, DB I/O, and query correctness.
-            // REF     : backend/alembic/versions/2026_06_06_0900-add_flow_stats_hourly_aggregate.py
-            format!(
-                r#"
-                SELECT
-                    extract(hour from hour_bucket)::int as hour_of_day,
-                    COALESCE(total_bytes, 0)::double precision as total_bytes
-                FROM (
-                    SELECT
-                        time_bucket('1 hour', time) AS hour_bucket,
-                        COALESCE(SUM(bytes), 0)::BIGINT AS total_bytes
-                    FROM flow_stats_5min
-                    WHERE time > NOW() - INTERVAL '{} hours'
-                      AND time < date_trunc('hour', NOW() - INTERVAL '{} hours') + INTERVAL '1 hour'
-                    GROUP BY hour_bucket
-                    UNION ALL
-                    SELECT hour_bucket, total_bytes
-                    FROM flow_stats_hourly
-                    WHERE hour_bucket >= date_trunc('hour', NOW() - INTERVAL '{} hours') + INTERVAL '1 hour'
-                      AND hour_bucket <= date_trunc('hour', NOW())
-                ) merged
-                ORDER BY hour_bucket ASC
-                "#,
-                hours, hours, hours
-            )
-        } else {
-            format!(
-                r#"
-                SELECT
-                    extract(hour from hour_bucket)::int as hour_of_day,
-                    COALESCE(SUM(bytes), 0)::double precision as total_bytes
-                FROM (
-                    SELECT time_bucket('1 hour', time) AS hour_bucket, bytes
-                    FROM flow_stats_5min
-                    WHERE time > NOW() - INTERVAL '{} hours'
-                ) hourly
-                GROUP BY hour_bucket
-                ORDER BY hour_bucket ASC
-                "#,
-                hours
-            )
-        };
-
-        let rows = match sqlx::query(&query).fetch_all(&self.pool).await {
+        let mut rows = match sqlx::query(&query).fetch_all(&self.pool).await {
             Ok(rows) => rows,
-            Err(e) if use_hourly_aggregate && is_undefined_table(&e) => {
-                warn!("flow_stats_hourly is missing; falling back to flow_stats_5min");
-                let fallback_query = format!(
-                    r#"
-                    SELECT
-                        extract(hour from hour_bucket)::int as hour_of_day,
-                        COALESCE(SUM(bytes), 0)::double precision as total_bytes
-                    FROM (
-                        SELECT time_bucket('1 hour', time) AS hour_bucket, bytes
-                        FROM flow_stats_5min
-                        WHERE time > NOW() - INTERVAL '{} hours'
-                    ) hourly
-                    GROUP BY hour_bucket
-                    ORDER BY hour_bucket ASC
-                    "#,
-                    hours
+            Err(error)
+                if aggregate_source != HourlyAggregateSource::Raw && is_undefined_table(&error) =>
+            {
+                warn!(
+                    "hourly flow aggregate is missing; falling back to flow_stats_5min: {}",
+                    error
                 );
+                let fallback_query = build_hourly_traffic_query(HourlyAggregateSource::Raw, hours);
                 sqlx::query(&fallback_query).fetch_all(&self.pool).await?
             },
-            Err(e) if is_undefined_table(&e) => {
+            Err(error) if is_undefined_table(&error) => {
                 warn!("flow_stats_5min is missing; returning empty traffic history");
                 return Ok(Vec::new());
             },
-            Err(e) => return Err(e),
+            Err(error) => return Err(error),
         };
+
+        if aggregate_source == HourlyAggregateSource::PredictionGlobal
+            && flow_hourly_agg_exists_cache()
+                .get(FLOW_NAS_AGGREGATE)
+                .is_some_and(|available| *available)
+        {
+            let nas_query = build_hourly_traffic_query(HourlyAggregateSource::NasProjection, hours);
+            match sqlx::query(&nas_query).fetch_all(&self.pool).await {
+                Ok(nas_rows)
+                    if should_use_nas_projection(
+                        rows.len(),
+                        nas_rows.len(),
+                        hours.max(1) as usize,
+                    ) =>
+                {
+                    info!(
+                        "flow_stats_prediction_hourly is warming; using NAS projection temporarily"
+                    );
+                    rows = nas_rows;
+                },
+                Ok(_) => {},
+                Err(error) => {
+                    warn!(
+                        "NAS prediction projection fallback failed; keeping global projection result: {}",
+                        error
+                    );
+                },
+            }
+        }
 
         let mut stats = Vec::new();
         for row in rows {
@@ -463,13 +596,71 @@ mod tests {
     #[test]
     fn hourly_aggregate_cache_does_not_pin_unavailable_state() {
         let cache = flow_hourly_agg_exists_cache();
-        cache.insert("flow_stats_hourly".to_string(), false);
+        cache.insert(FLOW_GLOBAL_AGGREGATE.to_string(), false);
 
         assert_eq!(cached_flow_hourly_aggregate(), None);
 
-        cache.insert("flow_stats_hourly".to_string(), true);
-        assert_eq!(cached_flow_hourly_aggregate(), Some(true));
+        cache.insert(FLOW_GLOBAL_AGGREGATE.to_string(), true);
+        assert_eq!(
+            cached_flow_hourly_aggregate(),
+            Some(HourlyAggregateSource::Global)
+        );
 
-        cache.remove("flow_stats_hourly");
+        cache.remove(FLOW_GLOBAL_AGGREGATE);
+    }
+
+    #[test]
+    fn hourly_aggregate_selection_prefers_global_then_nas_projection() {
+        assert_eq!(
+            select_hourly_aggregate(true, true, true),
+            HourlyAggregateSource::PredictionGlobal,
+        );
+        assert_eq!(
+            select_hourly_aggregate(false, true, true),
+            HourlyAggregateSource::Global,
+        );
+        assert_eq!(
+            select_hourly_aggregate(false, false, true),
+            HourlyAggregateSource::NasProjection,
+        );
+        assert_eq!(
+            select_hourly_aggregate(false, false, false),
+            HourlyAggregateSource::Raw,
+        );
+    }
+
+    #[test]
+    fn nas_projection_query_uses_preaggregated_totals_and_partial_raw_tail() {
+        let query = build_hourly_traffic_query(HourlyAggregateSource::NasProjection, 48);
+
+        assert!(query.contains("FROM flow_stats_nas_hourly"));
+        assert!(query.contains("SUM(total_bytes)"));
+        assert!(query.contains("INTERVAL '48 hours'"));
+        assert!(query.contains("FROM flow_stats_5min"));
+        assert!(query.contains("date_trunc('hour'"));
+        assert!(!query.contains("FROM flow_stats_hourly"));
+    }
+
+    #[test]
+    fn global_projection_query_keeps_legacy_relation_contract() {
+        let query = build_hourly_traffic_query(HourlyAggregateSource::Global, 48);
+
+        assert!(query.contains("FROM flow_stats_hourly"));
+        assert!(!query.contains("FROM flow_stats_nas_hourly"));
+    }
+
+    #[test]
+    fn prediction_projection_query_uses_the_additive_global_relation() {
+        let query = build_hourly_traffic_query(HourlyAggregateSource::PredictionGlobal, 48);
+
+        assert!(query.contains("FROM flow_stats_prediction_hourly"));
+        assert!(query.contains("FROM flow_stats_5min"));
+    }
+
+    #[test]
+    fn warming_prediction_projection_uses_nas_only_when_it_has_more_history() {
+        assert!(should_use_nas_projection(0, 49, 48));
+        assert!(!should_use_nas_projection(48, 49, 48));
+        assert!(!should_use_nas_projection(0, 0, 48));
     }
 }

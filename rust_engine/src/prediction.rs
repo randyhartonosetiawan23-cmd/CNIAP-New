@@ -34,7 +34,28 @@
 //! - `gamma` (0.3): Seasonality smoothing - moderate for daily patterns
 //! - `period` (24): Hourly seasonality for 24-hour campus cycle
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-11] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Define the minimum two-season history required by the traffic
+//               prediction endpoint.
+// REASON      : The endpoint requested 24 samples although Holt-Winters needs
+//               48 samples for a 24-hour seasonal period.
+// RISK        : A larger read window increases database work if the aggregate
+//               path is unavailable.
+// MITIGATION  : Reuse the existing hourly period constants and verified CAGG
+//               fallback in FlowReader; retain the synthetic fallback response.
+// TESTING     : Two-season prediction regression test plus Rust test, fmt, and
+//               clippy validation.
+// APPROVAL    : Pending repository review and rollout approval.
+// REF         : AI-PREDICTION-HISTORY-2026-09-11
+// ============================================================
+
 use crate::analytics::{HoltWinters, PredictionResult};
+
+pub const TRAFFIC_PREDICTION_PERIOD: usize = 24;
+pub const TRAFFIC_PREDICTION_HISTORY_HOURS: i32 = (TRAFFIC_PREDICTION_PERIOD * 2) as i32;
 
 // [REFACTORED] Now uses crate::analytics::HoltWinters for consolidated logic.
 // This module provides the high-level prediction service interface.
@@ -101,5 +122,15 @@ mod tests {
             preds_short.is_empty(),
             "Should return empty for short series"
         );
+    }
+
+    #[test]
+    fn test_prediction_has_two_seasons_of_history() {
+        let ps = PredictionService::new(TRAFFIC_PREDICTION_PERIOD);
+        let history = vec![100.0; TRAFFIC_PREDICTION_HISTORY_HOURS as usize];
+
+        let predictions = ps.predict(&history, TRAFFIC_PREDICTION_PERIOD);
+
+        assert_eq!(predictions.len(), TRAFFIC_PREDICTION_PERIOD);
     }
 }

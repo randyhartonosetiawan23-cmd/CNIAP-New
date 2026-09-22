@@ -19,6 +19,22 @@ use std::sync::Arc;
 // REF         : CNIAP-COLLECTOR-ROUTE-COMPAT-2026-08-29
 // ============================================================
 
+// ============================================================
+// CRITICAL CHANGE — MANDATORY REVIEW BEFORE MERGE/DEPLOY
+// ============================================================
+// [DATE: 2026-09-11] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE      : Read two full seasonal periods for traffic predictions.
+// REASON      : Holt-Winters requires at least 48 hourly samples for its
+//               configured 24-hour season, while the endpoint requested 24.
+// RISK        : A wider history query can increase load if no hourly CAGG is
+//               available.
+// MITIGATION  : FlowReader prefers verified hourly projections and retains the
+//               bounded raw fallback when projections are unavailable.
+// TESTING     : Two-season prediction regression and Rust cargo validation.
+// APPROVAL    : Pending repository review and rollout approval.
+// REF         : AI-PREDICTION-HISTORY-2026-09-11
+// ============================================================
+
 const VERSION: &str = "0.9.0";
 const SERVICE_NAME: &str = "rust_engine";
 
@@ -222,7 +238,9 @@ pub async fn prometheus_metrics() -> impl Responder {
 
 #[get("/api/v1/predictions")]
 pub async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
-    use crate::prediction::PredictionService;
+    use crate::prediction::{
+        PredictionService, TRAFFIC_PREDICTION_HISTORY_HOURS, TRAFFIC_PREDICTION_PERIOD,
+    };
 
     let current_flows =
         crate::metrics::PACKETS_RECEIVED.load(std::sync::atomic::Ordering::Relaxed) as f64;
@@ -233,7 +251,10 @@ pub async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
 
     if let Some(reader) = &data.flow_reader {
         model_type = "holt_winters_real";
-        let history = match reader.get_hourly_traffic_stats(24).await {
+        let history = match reader
+            .get_hourly_traffic_stats(TRAFFIC_PREDICTION_HISTORY_HOURS)
+            .await
+        {
             Ok(h) => h.into_iter().map(|(_, bytes)| bytes).collect::<Vec<f64>>(),
             Err(e) => {
                 log::error!("Failed to fetch history: {}", e);
@@ -242,8 +263,8 @@ pub async fn traffic_predictions(data: web::Data<AppState>) -> impl Responder {
         };
 
         if !history.is_empty() {
-            let predictor = PredictionService::new(24);
-            let preds = predictor.predict(&history, 24);
+            let predictor = PredictionService::new(TRAFFIC_PREDICTION_PERIOD);
+            let preds = predictor.predict(&history, TRAFFIC_PREDICTION_PERIOD);
             for p in preds {
                 let target_hour = ((current_hour as usize) + p.step) % 24;
                 predictions.push(json!({
