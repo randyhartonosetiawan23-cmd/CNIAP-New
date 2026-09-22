@@ -110,42 +110,56 @@ class AnomalyDetectionService:
         }
         return rust_type_map.get(rust_type, AnomalyType.GENERIC)
 
+    # [DATE: 2026-09-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+    # CHANGE  : Isolate Rust endpoint failures during the read-only AI pull.
+    # REASON  : A slow prediction query discarded healthy collector and anomaly data.
+    # IMPACT  : FastAPI AI degradation path and Rust Engine observability.
+    # REF     : CNIAP-RUST-PREDICTION-DEGRADATION-2026-09-22
     async def _fetch_rust_data(self) -> dict | None:
-        """Fetch real-time data from Rust engine."""
+        """Fetch available real-time data from Rust without cascading failures."""
         try:
             async with httpx.AsyncClient(timeout=5.0, headers=self.headers) as client:
-                # Fetch collector status
-                collectors_resp = await client.get(
-                    f"{RUST_ENGINE_URL}/api/v1/collectors",
-                )
-                collectors = (
-                    collectors_resp.json()
-                    if collectors_resp.status_code == 200
-                    else None
-                )
 
-                # Fetch predictions
-                predictions_resp = await client.get(
-                    f"{RUST_ENGINE_URL}/api/v1/predictions",
-                )
-                predictions = (
-                    predictions_resp.json()
-                    if predictions_resp.status_code == 200
-                    else None
-                )
+                async def _get_json(
+                    endpoint: str,
+                    fallback: dict[str, object] | None = None,
+                ) -> dict[str, object] | None:
+                    try:
+                        response = await client.get(f"{RUST_ENGINE_URL}{endpoint}")
+                    except Exception as exc:
+                        logger.warning(
+                            "rust_engine.endpoint_failed",
+                            endpoint=endpoint,
+                            error=str(exc),
+                        )
+                        return fallback
 
-                # Fetch cache stats
-                cache_resp = await client.get(f"{RUST_ENGINE_URL}/api/v1/cache/stats")
-                cache = cache_resp.json() if cache_resp.status_code == 200 else None
+                    if response.status_code != 200:
+                        logger.warning(
+                            "rust_engine.endpoint_unhealthy",
+                            endpoint=endpoint,
+                            status_code=response.status_code,
+                        )
+                        return fallback
 
-                # [NEW] Fetch recent anomalies from Rust (Shared Detector)
-                anomalies_resp = await client.get(
-                    f"{RUST_ENGINE_URL}/api/v1/anomalies/recent",
-                )
-                recent_anomalies = (
-                    anomalies_resp.json()
-                    if anomalies_resp.status_code == 200
-                    else {"anomalies": []}
+                    try:
+                        payload = response.json()
+                    except ValueError as exc:
+                        logger.warning(
+                            "rust_engine.endpoint_invalid_json",
+                            endpoint=endpoint,
+                            error=str(exc),
+                        )
+                        return fallback
+
+                    return payload if isinstance(payload, dict) else fallback
+
+                collectors = await _get_json("/api/v1/collectors")
+                predictions = await _get_json("/api/v1/predictions")
+                cache = await _get_json("/api/v1/cache/stats")
+                recent_anomalies = await _get_json(
+                    "/api/v1/anomalies/recent",
+                    {"anomalies": []},
                 )
 
                 return {
@@ -155,8 +169,8 @@ class AnomalyDetectionService:
                     "recent_anomalies": recent_anomalies,
                     "source": "rust_engine",
                 }
-        except Exception as e:
-            logger.info("rust_engine.demo_mode", reason=str(e))
+        except Exception as exc:
+            logger.info("rust_engine.client_unavailable", reason=str(exc))
             return None
 
     async def analyze_security_posture(

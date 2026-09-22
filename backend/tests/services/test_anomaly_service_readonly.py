@@ -16,7 +16,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-
 # ---------------------------------------------------------------------------
 # Test 1 — pull path performs no DB insert
 # ---------------------------------------------------------------------------
@@ -72,14 +71,14 @@ async def test_analyze_real_data_no_db_insert():
                     "bytes": 10240,
                     "event_id": "test-002",
                 },
-            ]
+            ],
         },
     }
 
     mock_session = AsyncMock()
 
     with patch(
-        "app.domains.ai.services.anomaly_service.notification_service"
+        "app.domains.ai.services.anomaly_service.notification_service",
     ) as mock_notif:
         mock_notif.create_notification = AsyncMock()
         result = await service._analyze_real_data(rust_data, None, mock_session)
@@ -152,3 +151,55 @@ async def test_fetch_db_anomalies_unchanged():
         assert isinstance(event, AnomalyEventSchema), (
             f"Expected schema AnomalyEvent, got {type(event)}"
         )
+
+
+# [DATE: 2026-09-22] [randyhartonosetiawan23@mhs.politala.ac.id]
+# CHANGE  : Preserve healthy Rust endpoint data when prediction fetch times out.
+# REASON  : A slow prediction query currently collapses the complete Rust pull
+#           into demo mode and emits a false unavailable error.
+# IMPACT  : FastAPI AI anomaly data collection and Rust Engine degradation path.
+# REF     : CNIAP-RUST-PREDICTION-DEGRADATION-2026-09-22
+@pytest.mark.asyncio
+async def test_fetch_rust_data_keeps_partial_results_when_prediction_times_out():
+    """A single slow Rust endpoint must not discard healthy endpoint data."""
+    import httpx
+    from app.domains.ai.services.anomaly_service import AnomalyDetectionService
+
+    service = AnomalyDetectionService.__new__(AnomalyDetectionService)
+    service.headers = {}
+
+    class _Response:
+        def __init__(self, payload: dict[str, object]) -> None:
+            self.status_code = 200
+            self._payload = payload
+
+        def json(self) -> dict[str, object]:
+            return self._payload
+
+    class _Client:
+        async def __aenter__(self) -> _Client:
+            return self
+
+        async def __aexit__(self, *_args: object) -> None:
+            return None
+
+        async def get(self, url: str) -> _Response:
+            if url.endswith("/predictions"):
+                raise httpx.ReadTimeout("prediction endpoint timed out")
+            if url.endswith("/collectors"):
+                return _Response({"collectors": {"netflow": True}})
+            if url.endswith("/cache/stats"):
+                return _Response({"cache": {"hits": 1}})
+            return _Response({"anomalies": []})
+
+    with patch(
+        "app.domains.ai.services.anomaly_service.httpx.AsyncClient",
+        return_value=_Client(),
+    ):
+        result = await service._fetch_rust_data()
+
+    assert result is not None
+    assert result["collectors"] == {"collectors": {"netflow": True}}
+    assert result["predictions"] is None
+    assert result["cache"] == {"cache": {"hits": 1}}
+    assert result["recent_anomalies"] == {"anomalies": []}
