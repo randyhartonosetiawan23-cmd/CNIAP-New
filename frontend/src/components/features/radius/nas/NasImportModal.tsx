@@ -197,13 +197,13 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
  return (
  <Dialog open={isOpen} onOpenChange={onClose}>
- <DialogContent className="flex max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-2xl [&>button]:hidden sm:my-6 sm:max-h-[calc(100dvh-48px)] sm:w-[calc(100vw-32px)] sm:rounded lg:w-[860px]">
+  <DialogContent className="flex max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft [&>button]:hidden sm:my-6 sm:max-h-[calc(100dvh-48px)] sm:w-[calc(100vw-32px)] sm:rounded-none lg:w-[860px]">
  <DialogTitle className="sr-only">NAS import and export</DialogTitle>
  
  {/* WinBox Title Bar */}
  <div className="flex items-center justify-between border-b border-border bg-surface-0 px-4 py-3 select-none">
  <div className="flex items-center gap-2">
- <div className="w-5 h-5 bg-zinc-900 flex items-center justify-center text-zinc-400 rounded border border-zinc-800">
+  <div className="flex h-5 w-5 items-center justify-center rounded-none border border-border bg-surface-1 text-muted-foreground">
  <BareMetalServer size={12} className="stroke-[2.5px]" />
  </div>
  <span className="text-[16px] font-semibold text-foreground tracking-tight">
@@ -263,7 +263,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  }}
  className={cn(
  "relative group cursor-pointer border border-dashed transition-colors p-5 flex flex-col items-center gap-3 rounded outline-none focus-within:ring-2 focus-within:ring-ring",
- file ? "border-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10" : 
+  file ? "border-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10" :
   isDragging ? "border-border-strong bg-surface-highlight" :
   "border-border-strong bg-surface-0 hover:bg-surface-1 hover:border-foreground-muted"
  )}
@@ -279,7 +279,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  
  <div className={cn(
  "w-10 h-10 rounded flex items-center justify-center transition-colors",
- file ? "bg-emerald-500/20 text-emerald-500" : "bg-zinc-900 border border-zinc-800/50 text-zinc-400"
+  file ? "bg-emerald-500/20 text-emerald-500" : "border border-border bg-surface-1 text-muted-foreground"
  )}>
  {file ? <Checkmark size={18} /> : <Import size={18} />}
  </div>
@@ -297,7 +297,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
   </div>
   </label>
 
- <div className="flex items-center gap-3 rounded border border-zinc-800/50 bg-black/40 p-3">
+  <div className="flex items-center gap-3 rounded-none border border-border bg-surface-1 p-3">
  {/* [2026-05-18] engineer@sistem.id
  CHANGE : Upgraded Checkbox component to size='sm' with custom boxClassName and checkClassName overrides.
  REASON : Fix default loud blue styling and outer layout squishing by letting the custom component handle size, using a premium zinc-300 fill on check with dark check icon.
@@ -333,7 +333,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  onClick={() => handleDownloadTemplate('xlsx')}
   className="p-2.5 bg-surface-0 border border-border hover:border-border-strong hover:bg-surface-1 transition-colors flex items-center gap-3 group rounded-none cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
- <div className="w-8 h-8 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 group-hover:text-emerald-500 group-hover:border-emerald-500/20 transition-colors rounded shrink-0">
+  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-border bg-surface-1 text-muted-foreground transition-colors group-hover:border-emerald-500/20 group-hover:text-emerald-500">
  <List size={16} />
  </div>
  <div className="flex flex-col min-w-0">
@@ -347,7 +347,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  onClick={() => handleDownloadTemplate('csv')}
   className="p-2.5 bg-surface-0 border border-border hover:border-border-strong hover:bg-surface-1 transition-colors flex items-center gap-3 group rounded-none cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
-  <div className="w-8 h-8 bg-surface-1 border border-border flex items-center justify-center text-muted-foreground group-hover:text-foreground group-hover:border-border-strong transition-colors rounded-none shrink-0">
+   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-border bg-surface-1 text-muted-foreground transition-colors group-hover:border-border-strong group-hover:text-foreground">
  <List size={16} />
  </div>
  <div className="flex flex-col min-w-0">
@@ -373,11 +373,11 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  ) : (
  <div>
  <div className="overflow-hidden rounded border border-border bg-surface-1">
- <div className="px-6 py-4 border-b border-zinc-800 bg-zinc-900/50 flex items-center justify-between">
- <span className="text-[11px] font-bold text-zinc-100">Provisioning Report</span>
- <span className="text-[10px] font-bold text-zinc-500 tracking-tight">v1.0-stable</span>
+  <div className="flex items-center justify-between border-b border-border bg-surface-1 px-6 py-4">
+  <span className="text-[11px] font-bold text-foreground">Provisioning Report</span>
+  <span className="text-[10px] font-bold tracking-tight text-muted-foreground">v1.0-stable</span>
  </div>
- <div className="grid grid-cols-4 divide-x divide-zinc-800">
+  <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
  <div className="p-4 flex flex-col items-center gap-1.5">
  <span className="text-[10px] font-bold text-zinc-500">Total</span>
  <span className="text-xl font-mono font-bold text-zinc-100">{result.total_rows}</span>
@@ -405,7 +405,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  </p>
  <div className="max-h-[140px] overflow-y-auto custom-scrollbar">
  <table className="w-full text-left">
- <thead className="bg-zinc-900/50 border-b border-zinc-800 sticky top-0 z-10">
+  <thead className="sticky top-0 z-10 border-b border-border bg-surface-1">
  <tr>
  <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Row</th>
  <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Asset</th>
@@ -438,8 +438,8 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  <p className="text-[11px] text-muted-foreground font-medium">Download the current registry for analysis or backup.</p>
  </div>
 
- <div className="flex flex-col items-center gap-4 rounded border border-zinc-800 bg-black/40 p-8">
- <div className="w-10 h-10 bg-zinc-900 border border-zinc-800/50 flex items-center justify-center text-zinc-400 rounded">
+  <div className="flex flex-col items-center gap-4 rounded-none border border-border bg-surface-1 p-8">
+  <div className="flex h-10 w-10 items-center justify-center rounded-none border border-border bg-surface-0 text-muted-foreground">
  <Export size={18} />
  </div>
  <div className="text-center space-y-0.5">
@@ -459,14 +459,14 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  </div>
 
  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
- <div className="flex items-center gap-3 rounded border border-zinc-800/50 bg-black/40 p-3">
+  <div className="flex items-center gap-3 rounded-none border border-border bg-surface-1 p-3">
  <Checkmark size={14} className="text-emerald-500 shrink-0" />
  <div className="space-y-0.5 text-left">
  <span className="text-[9.5px] font-semibold text-zinc-300 leading-none block tracking-wider">Registry Fields</span>
  <span className="text-[9px] text-zinc-500 font-bold leading-normal">Identity, placement, and monitoring configuration</span>
  </div>
  </div>
- <div className="flex items-center gap-3 rounded border border-zinc-800/50 bg-black/40 p-3">
+  <div className="flex items-center gap-3 rounded-none border border-border bg-surface-1 p-3">
  <Warning size={14} className="text-rose-500 shrink-0" />
  <div className="space-y-0.5 text-left">
  <span className="text-[9.5px] font-semibold text-zinc-300 leading-none block tracking-wider">Security Masking</span>

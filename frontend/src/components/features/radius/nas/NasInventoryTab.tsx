@@ -37,22 +37,26 @@ function TechnicalRow({
   tooltip?: string;
 }) {
   return (
-    <div className="group/row flex min-h-[42px] items-center justify-between border-b border-zinc-800/60 py-2 last:border-0">
+    <div className="group/row flex min-h-[42px] items-center justify-between border-b border-border/60 py-2 last:border-0">
       <div className="flex items-center gap-1.5">
-        <span className="text-[10px] font-bold tracking-wider uppercase text-zinc-400 group-hover/row:text-zinc-300 transition-colors">
+         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover/row:text-foreground-secondary">
           {label}
         </span>
         {tooltip && (
           <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" className="text-zinc-500 hover:text-emerald-400 transition-colors cursor-help">
+                 <button
+                   type="button"
+                   aria-label={`More information about ${label}`}
+                   className="rounded-none text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-help"
+                 >
                   <Information className="w-3 h-3" />
                 </button>
               </TooltipTrigger>
               <TooltipContent
                 side="top"
-                className="bg-[#14161d] border border-zinc-700/80 text-[10px] font-bold tracking-tight text-zinc-100 max-w-[220px] p-2.5 shadow-2xl z-50"
+                 className="z-50 max-w-[220px] border border-border-strong bg-surface-1 p-2.5 text-[10px] font-bold tracking-tight text-foreground shadow-panel-soft"
               >
                 {tooltip}
               </TooltipContent>
@@ -85,9 +89,9 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Hardware Identity Card */}
         <section className="space-y-3 border border-border bg-surface-1 p-4">
-          <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+          <div className="flex items-center gap-2 border-b border-border pb-2">
             <Chip size={15} className="text-emerald-400" />
-            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Hardware &amp; Firmware Identity</h4>
+             <h4 className="text-[12px] font-bold tracking-tight text-foreground">Hardware &amp; Firmware Identity</h4>
           </div>
           <div className="space-y-0.5">
             <TechnicalRow label="Hardware Model" value={liveNas.model || 'Not Discovered'} />
@@ -104,9 +108,9 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
 
         {/* Physical Location & Compliance Card */}
         <section className="space-y-3 border border-border bg-surface-1 p-4">
-          <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
-            <Location size={15} className="text-blue-400" />
-            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Physical Location &amp; Compliance</h4>
+          <div className="flex items-center gap-2 border-b border-border pb-2">
+            <Location size={15} className="text-sky-400" />
+             <h4 className="text-[12px] font-bold tracking-tight text-foreground">Physical Location &amp; Compliance</h4>
           </div>
           <div className="space-y-0.5">
             <TechnicalRow
@@ -151,7 +155,7 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
                 liveNas.tags && liveNas.tags.length > 0 ? (
                   <div className="flex flex-wrap justify-end gap-1">
                     {liveNas.tags.map(tag => (
-                      <span key={tag} className="px-1.5 py-0.5 text-[9.5px] font-bold font-mono text-zinc-200 bg-[#14161d] border border-zinc-700/60 rounded">
+                       <span key={tag} className="rounded-none border border-border bg-surface-1 px-1.5 py-0.5 text-[9.5px] font-bold font-mono text-foreground-secondary">
                         {tag}
                       </span>
                     ))}
@@ -168,9 +172,9 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
       {/* Operational Role & Description */}
       {liveNas.description && (
         <section className="space-y-2 border border-border bg-surface-1 p-4">
-          <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+          <div className="flex items-center gap-2 border-b border-border pb-2">
             <Security size={15} className="text-purple-400" />
-            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Operational Role</h4>
+             <h4 className="text-[12px] font-bold tracking-tight text-foreground">Operational Role</h4>
           </div>
           <p className="text-[11px] font-medium text-zinc-300 leading-relaxed pt-1">
             {liveNas.description}
@@ -180,9 +184,9 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
 
       {/* Administrative Notes */}
       <section className="space-y-2 border border-border bg-surface-1 p-4">
-        <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2">
+        <div className="flex items-center gap-2 border-b border-border pb-2">
           <Notebook size={15} className="text-amber-400" />
-          <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Administrative Notes &amp; Audit Comments</h4>
+             <h4 className="text-[12px] font-bold tracking-tight text-foreground">Administrative Notes &amp; Audit Comments</h4>
         </div>
         <p className="text-[11px] font-medium text-zinc-400 italic leading-relaxed pt-1">
           {liveNas.comment || 'No operational notes documented for this network access server.'}

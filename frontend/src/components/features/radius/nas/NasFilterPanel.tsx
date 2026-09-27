@@ -1,4 +1,9 @@
-// [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
+// [DATE: 2026-09-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Migrate all hardcoded zinc-* tokens to semantic enterprise surface and text tokens in filter drawer.
+// REASON  : Filter panel used zinc-950/800/500 hardcodes that break under Dawn (light) theme and diverge from shared border/surface system.
+// IMPACT  : NAS filter drawer backdrop, header, section icons, option dots, labels, and footer strip presentation only; filter logic unchanged.
+// REF     : NAS-UIX-POLISH-ENTERPRISE-2026-09-23
+//
 // CHANGE  : Align NAS filter selection states with the neutral enterprise action scale.
 // REASON  : Filter buttons used blue as a generic active treatment, competing with telemetry semantics.
 // IMPACT  : Filter drawer surfaces, focus states, and selected-state contrast only; filtering logic remains unchanged.
@@ -278,7 +283,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
 
  return (
  <>
- <div className="fixed inset-0 z-[59] bg-zinc-950/80" onClick={onClose} />
+ <div className="fixed inset-0 z-[59] bg-background/80 backdrop-blur-sm" onClick={onClose} />
  <aside
  ref={panelRef}
  role="dialog"
@@ -287,27 +292,27 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  tabIndex={-1}
   className="fixed right-0 top-[80px] z-[60] flex h-[calc(100vh-80px)] w-80 flex-col border-l border-border bg-surface-0 shadow-panel-soft focus-visible:outline-none"
  >
- <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-zinc-800/60">
+ <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-border">
  <div className="min-w-0">
- <div className="flex items-center gap-2 text-zinc-400">
+ <div className="flex items-center gap-2 text-muted-foreground">
  <Filter size={15} />
- <h3 className="text-[12px] font-semibold tracking-tight text-zinc-100">Filter NAS inventory</h3>
+ <h3 className="text-[12px] font-semibold tracking-tight text-foreground">Filter NAS inventory</h3>
  </div>
- <p className="mt-1 text-[10px] text-zinc-500 leading-relaxed">
+ <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
  Narrow the registry by state, vendor, or deployment site.
  </p>
  </div>
  <button
  type="button"
  onClick={onClose}
- className="p-2 text-zinc-500 hover:text-zinc-100 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-colors rounded"
+ className="p-2 text-muted-foreground hover:text-foreground hover:bg-surface-highlight border border-transparent hover:border-border transition-colors rounded-none"
  aria-label="Close filters"
  >
  <X size={16} />
  </button>
  </div>
 
- <div className="px-5 py-3 border-b border-zinc-800/60 flex items-center justify-between gap-3 text-[10px] text-zinc-500">
+ <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3 text-[10px] text-muted-foreground">
  <span className="font-medium tracking-tight">
  {hasActiveFilters ? `${activeFilterCount} filter group${activeFilterCount === 1 ? '' : 's'} active` : 'No filters active'}
  </span>
@@ -315,7 +320,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  <button
  type="button"
  onClick={clearFilters}
- className="inline-flex items-center gap-1 rounded px-2 py-1 text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-zinc-100"
+ className="inline-flex items-center gap-1 rounded-none px-2 py-1 text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground"
  >
  <Reset size={12} /> Clear all
  </button>
@@ -324,7 +329,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
 
  <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-6">
  <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
+ <div className="flex items-center gap-2 text-muted-foreground">
  <Timer size={14} />
  <span className="text-[10px] font-bold tracking-[0.08em]">Operational state</span>
  </div>
@@ -346,7 +351,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  >
  <div className="flex items-center justify-between gap-1">
  <span>{statusLabels[status]}</span>
- <span className="text-[10px] font-mono tabular-nums text-zinc-500">
+ <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
  {facetCounts.statusCounts[status] ?? 0}
  </span>
  </div>
@@ -357,13 +362,13 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
 
  <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
+ <div className="flex items-center gap-2 text-muted-foreground">
  <Device size={12} />
  <span className="text-[10px] font-bold tracking-[0.08em]">Hardware vendor</span>
  </div>
  <div className="grid grid-cols-2 gap-2">
  {vendorOptions.length === 0 ? (
- <span className="text-[10px] text-zinc-600 col-span-2">No vendor data</span>
+ <span className="text-[10px] text-muted-foreground/50 col-span-2">No vendor data</span>
  ) : (
  vendorOptions.map((vendor) => {
  const active = filters.vendors.includes(vendor);
@@ -382,7 +387,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  >
  <div className="flex items-center justify-between gap-1">
  <span className="truncate">{vendorLabel(vendor)}</span>
- <span className="text-[10px] font-mono tabular-nums text-zinc-500 shrink-0">
+ <span className="text-[10px] font-mono tabular-nums text-muted-foreground shrink-0">
  {facetCounts.vendorCounts[vendor] ?? 0}
  </span>
  </div>
@@ -394,7 +399,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
 
   <section className="space-y-3">
-  <div className="flex items-center gap-2 text-zinc-500">
+  <div className="flex items-center gap-2 text-muted-foreground">
   <Timer size={14} />
   <span className="text-[10px] font-bold tracking-[0.08em]">Telemetry health</span>
  </div>
@@ -421,7 +426,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  >
  <span className="flex items-center justify-between gap-2">
  <span className="block">{healthLabels[value]}</span>
- <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'healthy' ? 'bg-emerald-500' : value === 'warning' ? 'bg-amber-500' : value === 'critical' ? 'bg-rose-500' : value === 'offline' ? 'bg-zinc-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+ <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'healthy' ? 'bg-emerald-500' : value === 'warning' ? 'bg-amber-500' : value === 'critical' ? 'bg-rose-500' : value === 'offline' ? 'bg-muted-foreground' : 'bg-border', active ? 'opacity-100' : 'opacity-40')} />
  </span>
  </button>
  );
@@ -430,7 +435,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
 
   <section className="space-y-3">
-  <div className="flex items-center gap-2 text-zinc-500">
+  <div className="flex items-center gap-2 text-muted-foreground">
   <Timer size={14} />
   <span className="text-[10px] font-bold tracking-[0.08em]">Poll freshness</span>
  </div>
@@ -457,7 +462,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  >
  <span className="flex items-center justify-between gap-2">
  <span className="block">{pollingLabels[value]}</span>
- <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'fresh' ? 'bg-emerald-500' : value === 'recent' ? 'bg-blue-500' : value === 'stale' ? 'bg-amber-500' : value === 'expired' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+ <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'fresh' ? 'bg-emerald-500' : value === 'recent' ? 'bg-blue-500' : value === 'stale' ? 'bg-amber-500' : value === 'expired' ? 'bg-rose-500' : 'bg-border', active ? 'opacity-100' : 'opacity-40')} />
  </span>
  </button>
  );
@@ -466,7 +471,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
 
   <section className="space-y-3">
-  <div className="flex items-center gap-2 text-zinc-500">
+  <div className="flex items-center gap-2 text-muted-foreground">
   <Device size={12} />
   <span className="text-[10px] font-bold tracking-[0.08em]">Security posture</span>
  </div>
@@ -493,7 +498,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  >
  <span className="flex items-center justify-between gap-2">
  <span className="block">{authLabels[value]}</span>
- <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'secure' ? 'bg-emerald-500' : value === 'mixed' ? 'bg-amber-500' : value === 'legacy' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+ <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'secure' ? 'bg-emerald-500' : value === 'mixed' ? 'bg-amber-500' : value === 'legacy' ? 'bg-rose-500' : 'bg-border', active ? 'opacity-100' : 'opacity-40')} />
  </span>
  </button>
  );
@@ -502,7 +507,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
 
   <section className="space-y-3">
-  <div className="flex items-center gap-2 text-zinc-500">
+  <div className="flex items-center gap-2 text-muted-foreground">
   <AlertCircle size={12} />
   <span className="text-[10px] font-bold tracking-[0.08em]">Latency band</span>
  </div>
@@ -529,7 +534,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  >
  <span className="flex items-center justify-between gap-2">
  <span className="block">{latencyLabels[value]}</span>
- <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'low' ? 'bg-emerald-500' : value === 'moderate' ? 'bg-blue-500' : value === 'high' ? 'bg-amber-500' : value === 'critical' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+ <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'low' ? 'bg-emerald-500' : value === 'moderate' ? 'bg-blue-500' : value === 'high' ? 'bg-amber-500' : value === 'critical' ? 'bg-rose-500' : 'bg-border', active ? 'opacity-100' : 'opacity-40')} />
  </span>
  </button>
  );
@@ -538,7 +543,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
 
   <section className="space-y-3">
-  <div className="flex items-center gap-2 text-zinc-500">
+  <div className="flex items-center gap-2 text-muted-foreground">
   <ArrowUpRight size={12} />
   <span className="text-[10px] font-bold tracking-[0.08em]">Traffic load</span>
  </div>
@@ -565,7 +570,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  >
  <span className="flex items-center justify-between gap-2">
  <span className="block">{trafficLabels[value]}</span>
- <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'light' ? 'bg-emerald-500' : value === 'moderate' ? 'bg-blue-500' : value === 'heavy' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+ <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'light' ? 'bg-emerald-500' : value === 'moderate' ? 'bg-blue-500' : value === 'heavy' ? 'bg-rose-500' : 'bg-border', active ? 'opacity-100' : 'opacity-40')} />
  </span>
  </button>
  );
@@ -574,7 +579,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
 
   <section className="space-y-3">
-  <div className="flex items-center gap-2 text-zinc-500">
+  <div className="flex items-center gap-2 text-muted-foreground">
   <RecentlyViewed size={12} />
   <span className="text-[10px] font-bold tracking-[0.08em]">Last seen</span>
  </div>
@@ -601,7 +606,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  >
  <span className="flex items-center justify-between gap-2">
  <span className="block">{seenLabels[value]}</span>
- <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'fresh' ? 'bg-emerald-500' : value === 'recent' ? 'bg-blue-500' : value === 'stale' ? 'bg-amber-500' : value === 'expired' ? 'bg-rose-500' : 'bg-zinc-700', active ? 'opacity-100' : 'opacity-40')} />
+ <span className={cn("inline-flex h-1.5 w-1.5 rounded-full", value === 'fresh' ? 'bg-emerald-500' : value === 'recent' ? 'bg-blue-500' : value === 'stale' ? 'bg-amber-500' : value === 'expired' ? 'bg-rose-500' : 'bg-border', active ? 'opacity-100' : 'opacity-40')} />
  </span>
  </button>
  );
@@ -610,14 +615,14 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
 
  <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
+ <div className="flex items-center gap-2 text-muted-foreground">
  <MapPin size={12} />
   <span className="text-[10px] font-bold tracking-[0.08em]">Loaded rows: site facets</span>
   </div>
-  <p className="text-[10px] leading-relaxed text-zinc-500">Filters the current cursor window only. Use Server registry filters below to query a site across the registry.</p>
+  <p className="text-[10px] leading-relaxed text-muted-foreground">Filters the current cursor window only. Use Server registry filters below to query a site across the registry.</p>
  <div className="space-y-1">
  {filteredSites.length === 0 ? (
- <p className="text-[11px] text-zinc-600 italic px-3 py-2 border border-dashed border-zinc-800 rounded">
+ <p className="text-[11px] text-muted-foreground/60 italic px-3 py-2 border border-dashed border-border rounded-none">
  No sites currently have registered NAS
  </p>
  ) : (
@@ -638,7 +643,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  >
  <span className="truncate">{site.name}</span>
  <div className="flex items-center gap-2 shrink-0">
- <span className="text-[10px] font-mono tabular-nums text-zinc-500">
+ <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
  {facetCounts.siteCounts[site.id.toString()] ?? 0}
  </span>
   {active && <div className="w-1.5 h-1.5 bg-foreground rounded-full" />}
@@ -653,13 +658,13 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  {/* [2026-08-21] Registry group — enforced server-side via /nas/page params.
      REF: NAS-PAGE-SERVER-FILTERS-2026-08-21 */}
  <section className="space-y-3">
- <div className="flex items-center gap-2 text-zinc-500">
+ <div className="flex items-center gap-2 text-muted-foreground">
  <Device size={12} />
   <span className="text-[10px] font-bold tracking-[0.08em]">Server registry filters</span>
  </div>
 
  <div className="space-y-2">
-  <label className="block text-[10px] font-bold tracking-wider text-zinc-500">SERVER SITE</label>
+  <label className="block text-[10px] font-bold tracking-wider text-muted-foreground">SERVER SITE</label>
  <select
  value={filters.registry.siteId ?? ''}
  onChange={(e) => onFiltersChange({ ...filters, registry: { ...filters.registry, siteId: e.target.value === '' ? null : Number(e.target.value) } })}
@@ -674,7 +679,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
 
  {([['enabled', 'RADIUS enabled'], ['monitored', 'Monitored']] as const).map(([key, label]) => (
  <div key={key} className="space-y-1">
- <span className="block text-[10px] font-bold tracking-wider text-zinc-500">{label.toUpperCase()}</span>
+ <span className="block text-[10px] font-bold tracking-wider text-muted-foreground">{label.toUpperCase()}</span>
  <div className="flex gap-1">
  {(['any', 'yes', 'no'] as const).map((value) => (
  <button
@@ -697,7 +702,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  ))}
 
  <div className="space-y-1">
- <span className="block text-[10px] font-bold tracking-wider text-zinc-500">CAPABILITY</span>
+ <span className="block text-[10px] font-bold tracking-wider text-muted-foreground">CAPABILITY</span>
  <div className="flex flex-wrap gap-1">
  {(['icmp', 'snmp', 'flow', 'dns', 'radius'] as const).map((cap) => (
  <button
@@ -719,7 +724,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </div>
 
  <div className="space-y-1">
- <span className="block text-[10px] font-bold tracking-wider text-zinc-500">ROLE</span>
+ <span className="block text-[10px] font-bold tracking-wider text-muted-foreground">ROLE</span>
  <div className="flex flex-wrap gap-1">
  {(['core_nas', 'switch', 'access_point'] as const).map((role) => (
  <button
@@ -742,7 +747,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
  </div>
 
- <div className="flex items-center gap-3 border-t border-zinc-800/60 bg-zinc-900/20 p-5">
+ <div className="flex items-center gap-3 border-t border-border bg-surface-1/60 p-5">
  <button
  type="button"
  onClick={clearFilters}

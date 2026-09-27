@@ -1,4 +1,9 @@
-// [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
+// [DATE: 2026-09-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Migrate all hardcoded zinc-* color tokens to semantic enterprise tokens.
+// REASON  : Eliminate theme-coupling to dark zinc palette; ensure full Midnight/Dawn compatibility via surface-0/1, border, muted-foreground, and foreground tokens.
+// IMPACT  : NAS table cell coloring, status badges, SLA tone, traffic labels, latency, CPU/temp, sessions bar, pagination controls, and empty-state CTAs. No logic changed.
+// REF     : NAS-UIX-POLISH-ENTERPRISE-2026-09-23
+//
 // CHANGE  : Refine NAS view controls and reduce the decorative registry frame to six rows.
 // REASON  : The high-contrast active segment and ten-row empty canvas overwhelmed small device fleets.
 // IMPACT  : NAS registry control hierarchy and table density only; device data and hierarchy behavior are unchanged.
@@ -154,7 +159,7 @@ function QuickCopy({ text, label }: { text: string; label?: string }) {
       {copied ? (
         <Checkmark size={11} className="text-emerald-400 shrink-0" />
       ) : (
-        <Copy size={11} className="opacity-40 hover:opacity-100 transition-opacity shrink-0 text-zinc-400" />
+        <Copy size={11} className="opacity-40 hover:opacity-100 transition-opacity shrink-0 text-muted-foreground" />
       )}
     </button>
   );
@@ -171,9 +176,9 @@ function NasTelemetryBadge({ label, state, title }: { label: string; state: NasT
         state === 'healthy' && 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20',
         state === 'degraded' && 'text-amber-400 bg-amber-500/10 border border-amber-500/20',
         state === 'stale' && 'text-amber-400 bg-amber-500/10 border border-amber-500/20',
-        state === 'inactive' && 'text-zinc-500 bg-zinc-900/60 border border-zinc-800/40',
+        state === 'inactive' && 'text-muted-foreground bg-surface-1 border border-border',
         state === 'unknown' && 'text-rose-400 bg-rose-500/10 border border-rose-500/20',
-        state === 'disabled' && 'text-zinc-600 bg-zinc-950/40 border border-zinc-800/30 opacity-40',
+        state === 'disabled' && 'text-muted-foreground/40 bg-surface-0 border border-border/30 opacity-40',
       )}
     >
       {label}
@@ -189,29 +194,29 @@ function getNasSlaToneClasses(color: NasSlaTone): { status: string; dot: string;
  return {
  status: 'text-emerald-400',
  dot: 'bg-emerald-400',
- value: 'text-zinc-100',
+ value: 'text-foreground',
  badgeBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
  };
  case 'warning':
  return {
  status: 'text-amber-400',
  dot: 'bg-amber-400',
- value: 'text-zinc-100',
+ value: 'text-foreground',
  badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
  };
  case 'danger':
  return {
  status: 'text-rose-400',
  dot: 'bg-rose-400',
- value: 'text-zinc-100',
+ value: 'text-foreground',
  badgeBg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
  };
  default:
  return {
- status: 'text-zinc-500',
- dot: 'bg-zinc-500',
- value: 'text-zinc-400',
- badgeBg: 'bg-zinc-800/50 text-zinc-400 border-zinc-700/40',
+ status: 'text-muted-foreground',
+ dot: 'bg-muted-foreground',
+ value: 'text-muted-foreground',
+ badgeBg: 'bg-surface-1 text-muted-foreground border-border',
  };
  }
 }
@@ -396,8 +401,8 @@ export function NasTable({
             isChild && "pl-6 relative"
           )}>
             {isChild && (
-              <div className="flex items-center text-zinc-500 shrink-0 select-none -ml-1 mr-0.5 pointer-events-none">
-                <svg width="16" height="22" viewBox="0 0 16 22" fill="none" className="text-zinc-500">
+              <div className="flex items-center text-border-strong shrink-0 select-none -ml-1 mr-0.5 pointer-events-none">
+                <svg width="16" height="22" viewBox="0 0 16 22" fill="none" className="text-border-strong">
                   <path
                     d={isLastChild ? "M3 0v11a4 4 0 0 0 4 4h8" : "M3 0v22M3 11a4 4 0 0 0 4 4h8"}
                     stroke="currentColor"
@@ -420,7 +425,7 @@ export function NasTable({
                   aria-label={isCollapsed ? `Expand ${childCount} sub-devices` : `Collapse ${childCount} sub-devices`}
                    className="p-1 -ml-1 text-muted-foreground hover:text-foreground hover:bg-surface-highlight rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                  {isCollapsed ? <ChevronRight size={13} className="text-sky-400" /> : <ChevronDown size={13} className="text-zinc-400" />}
+                  {isCollapsed ? <ChevronRight size={13} className="text-sky-400" /> : <ChevronDown size={13} className="text-muted-foreground" />}
                 </button>
               )}
 
@@ -477,7 +482,7 @@ export function NasTable({
         return (
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="font-mono text-zinc-300 tabular-nums text-xs">{n.nasname}</span>
+              <span className="font-mono text-foreground tabular-nums text-xs">{n.nasname}</span>
               <QuickCopy text={n.nasname} label="IP address" />
               {isDhcp && (
                 <span className="px-1.5 py-0.2 text-[9px] font-bold tracking-tight rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0">
@@ -486,8 +491,8 @@ export function NasTable({
               )}
             </div>
             {treeNode._isChild && parentName && (
-              <span className="text-[10px] text-zinc-400 font-medium flex items-center gap-1 truncate" title={`Uplink router: ${parentName}`}>
-                <span className="text-zinc-400">↳</span>
+              <span className="text-[10px] text-muted-foreground font-medium flex items-center gap-1 truncate" title={`Uplink router: ${parentName}`}>
+                <span className="text-muted-foreground">↳</span>
                 <span className="truncate">{parentName}</span>
               </span>
             )}
@@ -503,18 +508,18 @@ export function NasTable({
       size: 220,
       cell: (n) => (
         <div className="flex flex-col gap-0.5">
-          <span className="text-zinc-400 font-medium tabular-nums text-[11px] whitespace-nowrap">
+          <span className="text-muted-foreground font-medium tabular-nums text-[11px] whitespace-nowrap">
             {n.vendor || n.type || 'Generic'} {n.model ? `/ ${n.model}` : ''}
           </span>
-          <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium tabular-nums whitespace-nowrap">
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium tabular-nums whitespace-nowrap">
             <span>MAC:</span>
             {n.management_mac ? (
               <>
-                <span className="font-mono text-zinc-300 text-[10px]">{formatMacAddress(n.management_mac)}</span>
+                <span className="font-mono text-foreground text-[10px]">{formatMacAddress(n.management_mac)}</span>
                 <QuickCopy text={formatMacAddress(n.management_mac)} label="MAC address" />
               </>
             ) : (
-              <span className="text-zinc-500">--</span>
+              <span className="text-muted-foreground/50">--</span>
             )}
           </div>
         </div>
@@ -534,7 +539,7 @@ export function NasTable({
         return (
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-zinc-300 font-medium tabular-nums text-[11px]">
+              <span className="text-foreground font-medium tabular-nums text-[11px]">
                 Port: {n.ports || 1812} / SNMP: {n.snmp_version?.startsWith('v') ? n.snmp_version : `v${n.snmp_version || '2c'}`}
               </span>
               {isDhcp && (
@@ -543,7 +548,7 @@ export function NasTable({
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium whitespace-nowrap">
+            <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium whitespace-nowrap">
               <span>{n.site_id ? siteNameById.get(n.site_id) || 'Default Site' : 'Default Site'}</span>
               {treeNode._isChild && treeNode._parentNas && (
                 <span className="text-[9px] text-sky-400/80 font-mono">
@@ -563,7 +568,7 @@ export function NasTable({
       size: 130,
       cell: (n) => (
         <div className="flex flex-col justify-center min-h-[32px]">
-          <span className="text-zinc-100 font-semibold tabular-nums text-[11px] whitespace-nowrap">
+          <span className="text-foreground font-semibold tabular-nums text-[11px] whitespace-nowrap">
             {n.uptime_seconds ? formatUptime(n.uptime_seconds) : 'no telemetry'}
           </span>
         </div>
@@ -641,9 +646,9 @@ export function NasTable({
 
         if (!n.is_enabled && caps.includes('radius')) {
           label = 'Disabled';
-          bg = 'bg-zinc-900';
-          color = 'text-zinc-500';
-          dotColor = 'bg-zinc-600';
+          bg = 'bg-surface-1';
+          color = 'text-muted-foreground';
+          dotColor = 'bg-muted-foreground/50';
           tooltip = 'Administratively disabled.';
         } else if (isDeviceUnreachable) {
           label = 'Offline';
@@ -686,7 +691,7 @@ export function NasTable({
         // Layered border status
         let borderColor = 'border-emerald-500/30';
         if (!n.is_enabled && caps.includes('radius')) {
-          borderColor = 'border-zinc-800';
+          borderColor = 'border-border';
         } else if (isDeviceUnreachable) {
           borderColor = 'border-rose-500/80 border-2';
         } else if (hasStaleTelemetry || hasDegradedTelemetry || hasSnmpAlert) {
@@ -779,13 +784,13 @@ export function NasTable({
  <div className="flex flex-col items-center gap-1">
  <span className={cn(
  "font-bold tabular-nums text-[12px] leading-none",
- !n.is_enabled ? "text-zinc-600 font-medium" : isHigh ? "text-amber-400" : "text-blue-400"
+ !n.is_enabled ? "text-muted-foreground/50 font-medium" : isHigh ? "text-amber-400" : "text-sky-400"
  )}>
  {!n.is_enabled || !hasSessionSample ? '--' : sessions.toLocaleString('en-US')}
  </span>
- <div className="h-1 w-12 bg-zinc-800 rounded-full overflow-hidden">
+ <div className="h-1 w-12 bg-border rounded-full overflow-hidden">
  <div
- className={cn("h-full transition-colors duration-500", !n.is_enabled ? "bg-zinc-800" : isHigh ? "bg-amber-500/60" : "bg-blue-500/60")}
+ className={cn("h-full transition-colors duration-500", !n.is_enabled ? "bg-border" : isHigh ? "bg-amber-500/60" : "bg-sky-500/60")}
                />
             </div>
           </div>
@@ -823,18 +828,18 @@ export function NasTable({
             )}
             <div className="flex items-center gap-3">
               <div className="flex flex-col items-end">
-                <span className="text-zinc-500 text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.received}>
+                <span className="text-muted-foreground text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.received}>
                   ↓ {isWanAggregated ? 'Down' : 'Rx'}
                 </span>
-                <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-zinc-600 font-medium" : "text-emerald-400")}>
+                <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-muted-foreground/40 font-medium" : "text-emerald-400")}>
                   {formatBandwidth(rxBps)}
                 </span>
               </div>
               <div className="flex flex-col items-end">
-                <span className="text-zinc-500 text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.transmitted}>
+                <span className="text-muted-foreground text-[9px] font-medium tracking-tight whitespace-nowrap" title={directionLabels.transmitted}>
                   ↑ {isWanAggregated ? 'Up' : 'Tx'}
                 </span>
-                <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-zinc-600 font-medium" : "text-blue-400")}>
+                <span className={cn("leading-none whitespace-nowrap font-bold tabular-nums text-[11px]", !n.is_enabled ? "text-muted-foreground/40 font-medium" : "text-sky-400")}>
                   {formatBandwidth(txBps)}
                 </span>
               </div>
@@ -856,7 +861,7 @@ export function NasTable({
         return (
           <span className={cn(
             "font-semibold tabular-nums text-[12px] whitespace-nowrap",
-            !n.is_enabled ? 'text-zinc-500' : lat > 100 ? 'text-rose-400' : lat > 50 ? 'text-amber-400' : 'text-emerald-400'
+            !n.is_enabled ? 'text-muted-foreground/50' : lat > 100 ? 'text-rose-400' : lat > 50 ? 'text-amber-400' : 'text-emerald-400'
           )}>
             {hasLat ? `${lat.toFixed(3)} ms` : '--'}
           </span>
@@ -878,13 +883,13 @@ export function NasTable({
           <div className="flex flex-col items-center gap-0.5 whitespace-nowrap">
             <span className={cn(
               "font-bold tabular-nums text-[12px] leading-none",
-              cpu === null ? "text-zinc-600 font-medium" : cpu > 80 ? "text-rose-400 animate-pulse" : cpu > 50 ? "text-amber-400" : "text-zinc-100"
+              cpu === null ? "text-muted-foreground/40 font-medium" : cpu > 80 ? "text-rose-400 animate-pulse" : cpu > 50 ? "text-amber-400" : "text-foreground"
             )}>
               {cpu !== null ? `${cpu.toFixed(1)}%` : '--'}
             </span>
             <span className={cn(
               "text-[10px] tabular-nums font-semibold leading-none mt-0.5",
-              temp === null ? "text-zinc-700" : temp > 75 ? "text-rose-400 font-bold" : temp > 55 ? "text-amber-400 font-semibold" : "text-zinc-500"
+              temp === null ? "text-muted-foreground/30" : temp > 75 ? "text-rose-400 font-bold" : temp > 55 ? "text-amber-400 font-semibold" : "text-muted-foreground"
             )}>
               {temp !== null ? `${temp.toFixed(1)}°C` : '--'}
             </span>
@@ -919,7 +924,7 @@ export function NasTable({
                 {slaDisplay.badge.label}
               </span>
             </div>
-            <span className="text-[10px] font-medium text-zinc-500 leading-none tabular-nums whitespace-nowrap">
+            <span className="text-[10px] font-medium text-muted-foreground leading-none tabular-nums whitespace-nowrap">
               24h · Tgt {slaTarget.toFixed(1)}%
             </span>
           </div>
@@ -1084,7 +1089,7 @@ export function NasTable({
               ref={clearBtnRef}
               type="button"
               onClick={onClearFilters}
-               className="mt-2 h-9 bg-action-primary px-6 text-[11px] font-bold text-action-primary-foreground transition-colors hover:bg-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+               className="mt-2 h-9 bg-action-primary px-6 text-[11px] font-bold text-action-primary-foreground transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Clear filters
             </button>
@@ -1092,24 +1097,24 @@ export function NasTable({
             <button
               type="button"
               onClick={() => onAddNas?.()}
-              className="mt-2 h-9 px-6 bg-zinc-200 hover:bg-white text-zinc-950 text-[11px] font-bold rounded transition-colors"
+              className="mt-2 h-9 px-6 bg-action-primary text-action-primary-foreground text-[11px] font-bold transition-colors hover:bg-action-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Add NAS
             </button>
           ) : null
         ) : null}
-      emptyIcon={hasActiveFilters ? <Filter size={28} className="text-zinc-700" /> : <BareMetalServer size={28} className="text-zinc-700" />}
+      emptyIcon={hasActiveFilters ? <Filter size={28} className="text-border-strong" /> : <BareMetalServer size={28} className="text-border-strong" />}
       emptyTitle={hasActiveFilters ? "No matching NAS devices found" : "No NAS devices registered"}
       emptyDescription={hasActiveFilters ? "Adjust search query or filter criteria to view devices." : "Register a NAS router or gateway to begin RADIUS authentication & telemetry."}
       footer={(table) => (
-        <td colSpan={table.getVisibleFlatColumns().length} className="px-4 py-3 bg-zinc-950 border-t border-zinc-800/50">
+        <td colSpan={table.getVisibleFlatColumns().length} className="px-4 py-3 bg-surface-1 border-t border-border">
           {/* [2026-08-22] Derive span from composed selection/data/action columns. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22 */}
                 {data.length > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
-                      <span className="text-zinc-100 font-bold">{loadedCount}</span> devices synchronized
+                    <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
+                      <span className="text-foreground font-bold">{loadedCount}</span> devices synchronized
                       {!hidePagination && table.getPageCount() > 1 && (
-                        <span className="text-zinc-500 font-sans text-[10px] pl-1">
+                        <span className="text-muted-foreground/60 font-sans text-[10px] pl-1">
                           (Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()})
                         </span>
                       )}
@@ -1118,8 +1123,8 @@ export function NasTable({
  <div className="flex flex-wrap items-center gap-3 sm:gap-6">
  {!hidePagination && (
  <div className="flex items-center gap-2">
- <span className="text-[10px] font-bold text-zinc-500 tracking-wider">Rows per page</span>
- <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded overflow-hidden">
+ <span className="text-[10px] font-bold text-muted-foreground tracking-wider">Rows per page</span>
+ <div className="flex items-center bg-surface-0 border border-border rounded-none overflow-hidden">
  {[10, 20, 50, 100].map((size) => (
  <button
  type="button"
@@ -1127,10 +1132,10 @@ export function NasTable({
  onClick={() => table.setPageSize(size)}
  aria-pressed={table.getState().pagination.pageSize === size}
  className={cn(
- "px-2.5 py-0.5 text-[10px] font-bold transition-colors border-r last:border-0 border-zinc-800 tabular-nums",
+ "px-2.5 py-0.5 text-[10px] font-bold transition-colors border-r last:border-0 border-border tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
  table.getState().pagination.pageSize === size
- ? "bg-zinc-800 text-zinc-100"
- : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900"
+ ? "bg-surface-1 text-foreground"
+ : "text-muted-foreground hover:text-foreground hover:bg-surface-highlight"
  )}
  >
  {size}
@@ -1141,13 +1146,13 @@ export function NasTable({
  )}
 
  {!hidePagination && table.getPageCount() > 1 && (
- <div className="flex items-center gap-1 border-l border-zinc-800/60 pl-6">
+ <div className="flex items-center gap-1 border-l border-border pl-6">
  <button
  type="button"
  onClick={() => table.previousPage()}
  disabled={!table.getCanPreviousPage()}
  aria-label="Previous page"
- className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-colors border border-zinc-800 rounded"
+ className="p-1 hover:bg-surface-highlight text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors border border-border rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  >
  <ChevronLeft size={14} />
  </button>
@@ -1156,7 +1161,7 @@ export function NasTable({
  onClick={() => table.nextPage()}
  disabled={!table.getCanNextPage()}
  aria-label="Next page"
- className="p-1 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 disabled:opacity-20 transition-colors border border-zinc-800 rounded"
+ className="p-1 hover:bg-surface-highlight text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors border border-border rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
  >
  <ChevronRight size={14} />
  </button>

@@ -39,7 +39,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
   if (error) {
     return (
-      <div className="p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
+      <div role="alert" className="rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs font-mono text-rose-300">
         Failed to load service impact records.
       </div>
     );
@@ -51,8 +51,8 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
     return (
       <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
         <Catalog size={18} className="text-zinc-500 mx-auto" />
-        <p className="text-[11px] font-mono font-semibold text-zinc-300">No Service Impact Records</p>
-        <p className="text-[10px] font-mono text-zinc-500">
+         <p className="text-[11px] font-semibold text-foreground-secondary">No service impact records</p>
+         <p className="text-[10px] text-muted-foreground">
           No service-impact records are associated with this NAS. Downstream health is not inferred.
         </p>
       </div>
@@ -62,8 +62,8 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
   return (
     <div className="space-y-2 select-none">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 text-xs font-mono">
-        <span className="font-semibold text-zinc-200 uppercase tracking-wider text-[11px]">
+       <div className="flex items-center justify-between border-b border-border pb-1.5 text-xs font-mono">
+         <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground-secondary">
           Impacted Services ({impacts.length})
         </span>
       </div>
@@ -79,7 +79,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
               key={impact.id}
               className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px] transition-colors hover:border-border-strong"
             >
-              <div className="flex items-center justify-between border-b border-zinc-800/60 pb-1 font-mono">
+               <div className="flex items-center justify-between border-b border-border pb-1 font-mono">
                 <span className="font-semibold text-zinc-200 text-[11.5px]">
                   {impact.service_name || `Service #${impact.service_id}`}
                 </span>
@@ -94,7 +94,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
                   {impact.impact_level?.toUpperCase()} IMPACT
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 py-1 px-1.5 bg-zinc-950/60 border border-zinc-800/60 rounded font-mono text-[10px] text-zinc-400">
+               <div className="grid grid-cols-2 gap-2 rounded-none border border-border bg-surface-0 px-1.5 py-1 text-[10px] font-mono text-muted-foreground sm:grid-cols-3">
                 <div>
                   <span className="block text-[9px] text-zinc-500 uppercase">Started</span>
                   <span className="text-zinc-200 tabular-nums">{formatTimestamp(impact.started_at)}</span>

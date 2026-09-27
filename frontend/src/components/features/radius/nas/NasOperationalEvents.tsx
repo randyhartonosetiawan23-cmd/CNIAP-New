@@ -84,8 +84,8 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
           className="border-b-0"
         />
 
-        <div className="flex items-center gap-3">
-          <div className={cn("flex items-center gap-1.5 rounded border px-2 py-0.5", loading ? "border-amber-500/25 bg-amber-500/10" : "border-border bg-surface-highlight")}>
+          <div className="flex flex-wrap items-center justify-end gap-3 py-1">
+           <div role="status" aria-live="polite" className={cn("flex items-center gap-1.5 rounded-none border px-2 py-0.5", loading ? "border-amber-500/25 bg-amber-500/10" : "border-border bg-surface-highlight")}>
             <span className={cn("text-[9.5px] font-bold font-mono uppercase tracking-wider", loading ? "text-amber-400" : "text-zinc-400")}>
               {loading ? 'Refreshing...' : `Polling every ${pollingSeconds}s`}
             </span>
@@ -112,7 +112,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
             ) : authError ? (
               <div className="flex flex-col items-center justify-center gap-3 py-16">
                 <span className="text-[11.5px] font-semibold text-rose-300">Authentication events unavailable.</span>
-                <button type="button" onClick={() => void refetchAuth()} className="border border-border px-3 py-1.5 text-[10px] font-semibold text-zinc-300 hover:border-border-strong hover:text-foreground">
+                 <button type="button" onClick={() => void refetchAuth()} className="rounded-none border border-border bg-surface-1 px-3 py-1.5 text-[10px] font-semibold text-foreground-secondary transition-colors hover:border-border-strong hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                   Retry authentication events
                 </button>
               </div>
@@ -162,7 +162,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
             ) : acctError ? (
               <div className="flex flex-col items-center justify-center gap-3 py-16">
                 <span className="text-[11.5px] font-semibold text-rose-300">Accounting records unavailable.</span>
-                <button type="button" onClick={() => void refetchAcct()} className="border border-border px-3 py-1.5 text-[10px] font-semibold text-zinc-300 hover:border-border-strong hover:text-foreground">
+                 <button type="button" onClick={() => void refetchAcct()} className="rounded-none border border-border bg-surface-1 px-3 py-1.5 text-[10px] font-semibold text-foreground-secondary transition-colors hover:border-border-strong hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                   Retry accounting records
                 </button>
               </div>

@@ -22,6 +22,19 @@ describe('primary action visual contract', () => {
     );
   });
 
+  it('only uses defined action tokens for NAS primary hover colors', () => {
+    const theme = source('src/app/globals.css');
+    for (const path of [
+      'src/components/features/radius/nas/NasTable.tsx',
+      'src/components/features/radius/nas/NasDnsForensics.tsx',
+    ]) {
+      const tokens = source(path).matchAll(/hover:bg-(action-[\w-]+)/g);
+      for (const [, token] of tokens) {
+        expect(theme, `${path} references an undefined hover color: ${token}`).toContain(`--color-${token}:`);
+      }
+    }
+  });
+
   it.each([
     {
       path: 'src/app/assets/page.tsx',

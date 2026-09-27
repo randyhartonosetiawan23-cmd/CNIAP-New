@@ -1,3 +1,9 @@
+// [DATE: 2026-09-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Harmonize NasObservabilityGrid with shared enterprise surface and text tokens.
+// REASON  : Eliminate hardcoded zinc-950/900 backgrounds so observability cards remain legible across Midnight and Dawn themes.
+// IMPACT  : NAS observability KPI card surface, border, and typography presentation only.
+// REF     : NAS-UIX-POLISH-ENTERPRISE-2026-09-23
+
 // [2026-07-05] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE : Repositioned NAS SLA windows into a compact SLA Posture panel with per-period semantic status.
 // REASON : The previous full-width SLA strip competed with live KPI cards and made historical SLA windows look like primary realtime metrics.
@@ -40,7 +46,7 @@ function TrendWidget({ title, value, change: _change, negativeIsBad: _negativeIs
     live: 'text-sky-400',       // Sky: Positive network throughput
     warning: 'text-amber-400',   // Amber: Warning
     danger: 'text-rose-400',     // Rose: Critical
-    neutral: 'text-zinc-100'     // White/Zinc: Primary Info
+    neutral: 'text-foreground'   // Primary Foreground
  };
 
  const iconColors = {
@@ -49,17 +55,17 @@ function TrendWidget({ title, value, change: _change, negativeIsBad: _negativeIs
     live: 'text-sky-400/70',
     warning: 'text-amber-400/70',
     danger: 'text-rose-400/70',
-    neutral: 'text-zinc-500/70'
+    neutral: 'text-muted-foreground'
  };
 
   return (
-    <div className="flex min-h-[118px] flex-col gap-4 rounded border border-zinc-800/40 bg-zinc-900/50 p-3 transition-colors hover:border-zinc-700/50">
+    <div className="flex min-h-[118px] flex-col gap-4 rounded-none border border-border bg-surface-1/70 p-3 transition-colors hover:bg-surface-1 hover:border-border-strong">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className={cn(iconColors[color])}>
             {React.cloneElement(icon as React.ReactElement, { size: 16 } as React.SVGProps<SVGSVGElement>)}
           </span>
-          <span className="text-[10px] font-semibold tracking-[0.08em] text-zinc-400">
+          <span className="text-[10px] font-semibold tracking-[0.08em] text-muted-foreground">
             {title}
           </span>
         </div>
@@ -67,11 +73,11 @@ function TrendWidget({ title, value, change: _change, negativeIsBad: _negativeIs
 
       <div className="flex items-end justify-between gap-5">
         <div className="flex flex-col gap-1">
-          <span className={cn("text-[22px] font-bold tabular-nums leading-none", color === 'neutral' ? 'text-zinc-100' : colors[color])}>
+          <span className={cn("text-[22px] font-bold tabular-nums leading-none", color === 'neutral' ? 'text-foreground' : colors[color])}>
             {value}
           </span>
           {subInfo && (
-            <span className="text-[10px] text-zinc-400 font-medium tabular-nums whitespace-nowrap">
+            <span className="text-[10px] text-muted-foreground font-medium tabular-nums whitespace-nowrap">
               {subInfo}
             </span>
           )}
@@ -228,7 +234,7 @@ export function NasObservabilityGrid({ stats, telemetryTrend, trafficChange = "0
 
  return (
  <>
-      <div className="grid grid-cols-2 gap-2 bg-zinc-950 p-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:p-4">
+      <div className="grid grid-cols-2 gap-2 bg-surface-0 p-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:p-4">
         <TrendWidget
           title="Registered NAS"
           value={safeStats.total.toLocaleString()}

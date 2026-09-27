@@ -100,7 +100,7 @@ function TechnicalRow({
   };
 
   return (
-    <div className="flex min-h-[30px] items-center justify-between rounded border-b border-zinc-800/40 py-1 px-1.5 last:border-0 hover:bg-zinc-900/40 transition-colors select-none group/tech-row">
+    <div className="group/tech-row flex min-h-[30px] items-center justify-between rounded-none border-b border-border/60 px-1.5 py-1 transition-colors hover:bg-surface-highlight last:border-0 select-none">
       <div className="flex items-center gap-1.5 min-w-0">
         <span className="text-[10.5px] font-medium text-zinc-400 tracking-tight truncate">{label}</span>
         {tooltip && (
@@ -115,8 +115,8 @@ function TechnicalRow({
               </button>
             </TooltipTrigger>
             <TooltipPortal>
-              <TooltipContent side="top" sideOffset={6} className="bg-[#14161d] border border-zinc-700/80 shadow-2xl z-[9999] p-2.5 max-w-[240px] pointer-events-none">
-                <p className="text-[10px] leading-snug text-zinc-200">{tooltip}</p>
+              <TooltipContent side="top" sideOffset={6} className="z-[9999] max-w-[240px] border border-border-strong bg-surface-1 p-2.5 shadow-panel-soft pointer-events-none">
+                <p className="text-[10px] leading-snug text-foreground-secondary">{tooltip}</p>
               </TooltipContent>
             </TooltipPortal>
           </Tooltip>
@@ -140,7 +140,7 @@ function TechnicalRow({
             onClick={handleCopy}
             title={copied ? 'Copied!' : `Copy ${label}`}
             aria-label={copied ? 'Copied to clipboard' : `Copy ${label}`}
-             className="inline-flex items-center justify-center p-0.5 rounded-none text-muted-foreground hover:text-foreground hover:bg-surface-highlight transition-[color,background-color,border-color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background shrink-0 opacity-0 group-hover/tech-row:opacity-100"
+             className="inline-flex shrink-0 items-center justify-center rounded-none p-0.5 text-muted-foreground opacity-0 transition-[color,background-color,border-color,opacity] hover:bg-surface-highlight hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background group-hover/tech-row:opacity-100"
           >
             {copied ? (
               <Checkmark size={11} className="text-emerald-400 shrink-0" />
@@ -178,46 +178,46 @@ function TelemetryChannelBadge({
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild>
         <div className={cn(
-          "flex items-center justify-between px-3 py-2 rounded border transition-colors select-none group cursor-help",
+          "group flex items-center justify-between rounded-none border px-3 py-2 transition-colors select-none cursor-help",
           isDisabled
-            ? "border-zinc-800/40 bg-[#090a0d] opacity-60"
-            : "border-zinc-800/80 bg-[#0a0b0e] hover:border-zinc-700 hover:bg-[#12141d]"
+            ? "border-border/40 bg-surface-0 opacity-60"
+            : "border-border bg-surface-0 hover:border-border-strong hover:bg-surface-1"
         )}>
           <div className="flex items-center gap-2 min-w-0">
             <div className={cn(
               "w-1.5 h-1.5 rounded-full shrink-0",
-              isDisabled && "bg-zinc-600",
+              isDisabled && "bg-muted-foreground/50",
               !isDisabled && isHealthy && "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]",
               !isDisabled && isWarning && "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.6)]",
-              !isDisabled && isInactive && "bg-zinc-600"
+              !isDisabled && isInactive && "bg-muted-foreground/50"
             )} />
             <div className="flex flex-col">
               <span className={cn(
                 "text-[10.5px] font-bold tracking-tight transition-colors leading-none",
-                isDisabled ? "text-zinc-500" : "text-zinc-200 group-hover:text-zinc-100"
+                isDisabled ? "text-muted-foreground" : "text-foreground-secondary group-hover:text-foreground"
               )}>
                 {label}
               </span>
-              <span className="text-[8.5px] font-medium text-zinc-500 leading-none mt-1 truncate">
+              <span className="mt-1 truncate text-[8.5px] font-medium leading-none text-muted-foreground">
                 {isDisabled ? "Monitoring Disabled" : subtext}
               </span>
             </div>
           </div>
 
           <span className={cn(
-            "px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold tracking-wider uppercase border transition-colors shrink-0 ml-2",
-            isDisabled && "text-zinc-500 bg-zinc-900/60 border-zinc-800/60",
+            "ml-2 shrink-0 rounded-none border px-1.5 py-0.5 text-[8.5px] font-mono font-bold uppercase tracking-wider transition-colors",
+            isDisabled && "border-border/60 bg-surface-1 text-muted-foreground",
             !isDisabled && isHealthy && "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
             !isDisabled && isWarning && "text-amber-400 bg-amber-500/10 border-amber-500/25",
-            !isDisabled && isInactive && "text-zinc-400 bg-zinc-800/40 border-zinc-700/40"
+            !isDisabled && isInactive && "border-border bg-surface-highlight text-muted-foreground"
           )}>
             {state}
           </span>
         </div>
       </TooltipTrigger>
       <TooltipPortal>
-        <TooltipContent side="top" sideOffset={6} className="bg-[#14161d] border border-zinc-700/80 shadow-2xl z-[9999] p-2.5 max-w-[240px] pointer-events-none">
-          <p className="text-[10px] leading-snug text-zinc-200">
+              <TooltipContent side="top" sideOffset={6} className="z-[9999] max-w-[240px] border border-border-strong bg-surface-1 p-2.5 shadow-panel-soft pointer-events-none">
+          <p className="text-[10px] leading-snug text-foreground-secondary">
             {isDisabled ? "This telemetry channel is disabled in this device capability profile." : tooltip}
           </p>
         </TooltipContent>
@@ -382,12 +382,12 @@ export function NasOverviewTab({
       <div className="space-y-3.5 pb-4">
         {/* Top Banner: Telemetry Channels (Compact 5-Column Grid) */}
          <div className="space-y-2 border border-border bg-surface-1 p-3">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
+           <div className="flex items-center justify-between border-b border-border pb-2">
             <div className="flex items-center gap-2">
               <Activity size={13} className="text-sky-400" />
-              <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Active Telemetry Channels</span>
+               <span className="text-[11px] font-bold tracking-tight text-foreground">Active Telemetry Channels</span>
             </div>
-            <span className="text-[9px] font-mono text-zinc-400">
+             <span className="text-[9px] font-mono text-muted-foreground">
               {activeCapabilities.length} of {TELEMETRY_CHANNEL_COUNT} channels active · {deviceRole === 'access_point' ? 'Access Point' : deviceRole === 'switch' ? 'Switch' : 'Core Router'}
             </span>
           </div>
@@ -432,10 +432,10 @@ export function NasOverviewTab({
         {/* Service Capabilities & Hierarchy Configuration Card */}
         {canWrite && (
          <div className="space-y-3 border border-border bg-surface-1 p-3.5">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
+           <div className="flex items-center justify-between border-b border-border pb-2">
             <div className="flex items-center gap-2">
               <BareMetalServer size={13} className="text-sky-400" />
-              <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Service Capabilities &amp; Hierarchy Controls</span>
+               <span className="text-[11px] font-bold tracking-tight text-foreground">Service Capabilities &amp; Hierarchy Controls</span>
             </div>
             <div className="flex items-center gap-2">
               {hasCapabilitiesChanges && (
@@ -465,7 +465,7 @@ export function NasOverviewTab({
             <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-0 p-2.5">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Device Operational Role</span>
+                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Device Operational Role</span>
                    <span className="text-[8.5px] font-mono font-bold px-1.5 py-0.2 rounded-none bg-surface-highlight text-foreground border border-border-strong uppercase">
                     {deviceRole === 'access_point' ? 'Edge AP' : deviceRole === 'switch' ? 'L2/L3 Switch' : 'Core Router'}
                   </span>
@@ -480,17 +480,17 @@ export function NasOverviewTab({
                     }
                   }}
                 >
-                  <SelectTrigger className="h-8 bg-[#12141d] border border-zinc-700/80 hover:border-zinc-600 text-zinc-200 font-medium text-[11px] rounded">
+                  <SelectTrigger className="h-8 rounded-none border border-border bg-surface-1 text-[11px] font-medium text-foreground-secondary hover:border-border-strong focus:border-border-strong">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl">
-                    <SelectItem value="core_nas" className="text-[11px] text-zinc-200">Core Router / Gateway (Full AAA)</SelectItem>
-                    <SelectItem value="access_point" className="text-[11px] text-zinc-200">Access Point (AP / Wireless)</SelectItem>
-                    <SelectItem value="switch" className="text-[11px] text-zinc-200">Distribution / Access Switch</SelectItem>
+                  <SelectContent className="border border-border bg-surface-1 shadow-panel-soft">
+                    <SelectItem value="core_nas" className="text-[11px] text-foreground-secondary">Core Router / Gateway (Full AAA)</SelectItem>
+                    <SelectItem value="access_point" className="text-[11px] text-foreground-secondary">Access Point (AP / Wireless)</SelectItem>
+                    <SelectItem value="switch" className="text-[11px] text-foreground-secondary">Distribution / Access Switch</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <p className="text-[9.5px] text-zinc-500 leading-tight">
+               <p className="text-[9.5px] leading-tight text-muted-foreground">
                 {deviceRole === 'core_nas' && 'Autonomous gateway handling subscriber AAA sessions & network routing.'}
                 {deviceRole === 'access_point' && 'Wireless edge device passing client traffic to upstream gateway.'}
                 {deviceRole === 'switch' && 'L2/L3 aggregation switch providing port & interface discovery.'}
@@ -501,8 +501,8 @@ export function NasOverviewTab({
             <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-0 p-2.5">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Parent Gateway / Controller</span>
-                  <span className="text-[8.5px] font-mono text-zinc-500">
+                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Parent Gateway / Controller</span>
+                   <span className="text-[8.5px] font-mono text-muted-foreground">
                     {parentNasId ? 'Subordinate Node' : 'Root Controller'}
                   </span>
                 </div>
@@ -510,20 +510,20 @@ export function NasOverviewTab({
                   value={parentNasId ? String(parentNasId) : 'none'}
                   onValueChange={(val) => setParentNasId(val === 'none' ? null : Number(val))}
                 >
-                  <SelectTrigger className="h-8 bg-[#12141d] border border-zinc-700/80 hover:border-zinc-600 text-zinc-200 font-medium text-[11px] rounded">
+                  <SelectTrigger className="h-8 rounded-none border border-border bg-surface-1 text-[11px] font-medium text-foreground-secondary hover:border-border-strong focus:border-border-strong">
                     <SelectValue placeholder="Standalone (No Parent Controller)" />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#12141d] border border-zinc-700/80 shadow-2xl max-h-56">
-                    <SelectItem value="none" className="text-[11px] text-zinc-400">Standalone (No Parent Controller)</SelectItem>
+                  <SelectContent className="max-h-56 border border-border bg-surface-1 shadow-panel-soft">
+                    <SelectItem value="none" className="text-[11px] text-muted-foreground">Standalone (No Parent Controller)</SelectItem>
                     {nasList.filter(n => n.id !== liveNas.id).map(nas => (
-                      <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
+                      <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-foreground-secondary">
                         {nas.shortname || nas.nasname} ({nas.nasname})
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-              <p className="text-[9.5px] text-zinc-500 leading-tight">
+               <p className="text-[9.5px] leading-tight text-muted-foreground">
                 {parentNasId ? 'Aggregates statistics and topology through selected parent gateway.' : 'Operates independently as top-level network root node.'}
               </p>
             </div>
@@ -532,8 +532,8 @@ export function NasOverviewTab({
             <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-0 p-2.5">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Active Telemetry Services</span>
-                  <span className="text-[8.5px] font-mono text-zinc-500">{activeCapabilities.length} Enabled</span>
+                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Active Telemetry Services</span>
+                   <span className="text-[8.5px] font-mono text-muted-foreground">{activeCapabilities.length} Enabled</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {[
@@ -567,7 +567,7 @@ export function NasOverviewTab({
                   })}
                 </div>
               </div>
-              <p className="text-[9.5px] text-zinc-500 leading-tight">
+               <p className="text-[9.5px] leading-tight text-muted-foreground">
                 Click any service to toggle active polling channels for this device.
               </p>
             </div>
@@ -580,9 +580,9 @@ export function NasOverviewTab({
           {/* Column 1: Node Identity & Operational State */}
           <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-1 p-3">
             <div>
-              <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2 mb-1">
+               <div className="mb-1 flex items-center gap-2 border-b border-border pb-2">
                 <BareMetalServer size={13} className="text-sky-400" />
-                <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Node Identity &amp; State</span>
+                 <span className="text-[11px] font-bold tracking-tight text-foreground">Node Identity &amp; State</span>
               </div>
               <div className="space-y-0.5">
                 <TechnicalRow
@@ -599,7 +599,7 @@ export function NasOverviewTab({
                 />
                 
                 {/* Identity IP with Quick Re-bind Action */}
-                <div className="flex min-h-[30px] items-center justify-between rounded border-b border-zinc-800/40 py-1 px-1.5 hover:bg-zinc-900/40 transition-colors select-none">
+                <div className="flex min-h-[30px] items-center justify-between rounded-none border-b border-border/60 px-1.5 py-1 transition-colors hover:bg-surface-highlight select-none">
                   <span className="text-[10.5px] font-medium text-zinc-400 tracking-tight">Identity IP / FQDN</span>
                   {isEditingIp ? (
                     <div className="flex items-center gap-1.5">
@@ -712,9 +712,9 @@ export function NasOverviewTab({
           {/* Column 2: Hardware & System Resources */}
           <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-1 p-3">
             <div>
-              <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2 mb-1">
-                <Activity size={13} className="text-blue-400" />
-                <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Hardware &amp; System Health</span>
+               <div className="mb-1 flex items-center gap-2 border-b border-border pb-2">
+                 <Activity size={13} className="text-sky-400" />
+                 <span className="text-[11px] font-bold tracking-tight text-foreground">Hardware &amp; System Health</span>
               </div>
               <div className="space-y-0.5">
                 <TechnicalRow
@@ -760,10 +760,10 @@ export function NasOverviewTab({
           {/* Column 3: Telemetry Engine & Integration */}
           <div className="flex flex-col justify-between space-y-2 border border-border bg-surface-1 p-3">
             <div>
-              <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2 mb-1">
+               <div className="mb-1 flex items-center justify-between border-b border-border pb-2">
                 <div className="flex items-center gap-2">
                   <Network_2 size={13} className="text-emerald-400" />
-                  <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Telemetry &amp; Polling Engine</span>
+                   <span className="text-[11px] font-bold tracking-tight text-foreground">Telemetry &amp; Polling Engine</span>
                 </div>
                 <span className="text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 uppercase">
                   {liveNas.snmp_version?.toUpperCase() || "V2C"}
@@ -813,21 +813,21 @@ export function NasOverviewTab({
 
         {/* Traffic Intelligence Bar (Compact 2-Column Throughput Card) */}
         <div className="space-y-2 border border-border bg-surface-1 p-3">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
+           <div className="flex items-center justify-between border-b border-border pb-2">
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Live Traffic &amp; Interface Throughput</span>
-              <span className="text-[8.5px] font-bold font-mono tracking-wider text-zinc-400 border border-zinc-800 bg-zinc-900/80 rounded px-1.5 py-0.5 uppercase">{trafficIntelligence.sourceLabel}</span>
+               <span className="rounded-none border border-border bg-surface-1 px-1.5 py-0.5 text-[8.5px] font-bold font-mono uppercase tracking-wider text-muted-foreground">{trafficIntelligence.sourceLabel}</span>
             </div>
             {liveNas.last_seen && (
-              <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#14161d] border border-zinc-800/80 rounded">
+               <div className="flex items-center gap-1.5 rounded-none border border-border bg-surface-1 px-2 py-0.5">
                 <RecentlyViewed size={10} className="text-zinc-400" />
                 <span className="text-[9px] font-bold text-zinc-400">Updated {format(new Date(liveNas.last_seen), "HH:mm:ss")}</span>
               </div>
             )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-0.5">
-            <div className="p-3 bg-[#0a0b0e] border border-zinc-800/80 rounded group hover:border-emerald-500/30 transition-colors flex items-center justify-between">
+             <div className="group flex items-center justify-between rounded-none border border-border bg-surface-0 p-3 transition-colors hover:border-emerald-500/30">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 shrink-0">
                   <ArrowDownLeft size={16} />
@@ -842,9 +842,9 @@ export function NasOverviewTab({
               </div>
             </div>
 
-            <div className="p-3 bg-[#0a0b0e] border border-zinc-800/80 rounded group hover:border-blue-500/30 transition-colors flex items-center justify-between">
+             <div className="group flex items-center justify-between rounded-none border border-border bg-surface-0 p-3 transition-colors hover:border-sky-500/30">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 shrink-0">
+                 <div className="shrink-0 rounded-none border border-sky-500/20 bg-sky-500/10 p-2 text-sky-400">
                   <ArrowUpRight size={16} />
                 </div>
                 <div className="flex flex-col">
@@ -852,7 +852,7 @@ export function NasOverviewTab({
                   <span className="text-[9px] font-medium text-zinc-500 truncate max-w-[180px]">{trafficIntelligence.sourceDetail}</span>
                 </div>
               </div>
-              <div className="text-xl font-bold font-mono text-blue-400 tabular-nums tracking-tight pl-2">
+               <div className="pl-2 text-xl font-bold font-mono tracking-tight text-sky-400 tabular-nums">
                 {formatThroughput(trafficIntelligence.egressBps)}
               </div>
             </div>

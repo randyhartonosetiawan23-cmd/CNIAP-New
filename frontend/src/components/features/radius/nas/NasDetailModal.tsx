@@ -226,7 +226,7 @@ function FlowFreshnessBanner({
  'flex items-start gap-2 rounded border px-3 py-2',
  presentation.tone === 'healthy' && 'border-emerald-500/15 bg-emerald-500/5 text-emerald-400',
  presentation.tone === 'warning' && 'border-amber-500/20 bg-amber-500/5 text-amber-400',
- presentation.tone === 'muted' && 'border-zinc-800 bg-zinc-950/60 text-zinc-400',
+  presentation.tone === 'muted' && 'border-border bg-surface-0 text-muted-foreground',
  presentation.tone === 'danger' && 'border-rose-500/20 bg-rose-500/5 text-rose-400',
  )}
  >
@@ -848,7 +848,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  tone === 'success' && "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
  tone === 'danger' && "border-rose-500/30 bg-rose-500/10 text-rose-400",
  tone === 'warning' && "border-amber-500/30 bg-amber-500/10 text-amber-400",
- tone === 'muted' && "border-zinc-800 bg-zinc-900/70 text-zinc-400",
+  tone === 'muted' && "border-border bg-surface-1 text-muted-foreground",
  )}>
  <span className={cn(
  "h-1.5 w-1.5 rounded-full shrink-0",
@@ -857,7 +857,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  {label}
  </div>
  </TooltipTrigger>
- <TooltipContent side="top" className="bg-[#14161d] border-zinc-700/80 text-[9px] font-bold text-zinc-100 shadow-2xl">
+  <TooltipContent side="top" className="border border-border-strong bg-surface-1 text-[9px] font-bold text-foreground shadow-panel-soft">
  {tooltip}
  </TooltipContent>
  </Tooltip>
@@ -871,7 +871,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  sortable: true,
  align: 'center',
  cell: (row) => (
- <span className="text-[10px] font-bold font-mono text-zinc-300 tabular-nums">
+  <span className="text-[10px] font-bold font-mono text-foreground-secondary tabular-nums">
  {row.speed_bps > 0 ? formatThroughput(row.speed_bps) : '---'}
  </span>
  )
@@ -899,7 +899,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  {utilPct !== null ? `${utilPct.toFixed(0)}%` : row.sample_state === 'no_sample' ? 'No sample' : 'No speed'}
  </span>
  {utilPct !== null && (
- <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
+  <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
   <div className={cn("h-full rounded-full transition-[width,background-color]", utilColor)} style={{ width: `${utilPct}%` }} />
  </div>
  )}
@@ -921,7 +921,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  return (
  <div className="flex flex-col items-end tabular-nums font-mono whitespace-nowrap">
  <span className="text-emerald-400 font-bold leading-none mb-0.5 text-[10px]">↓ {formatThroughput(row.traffic_in_bps)}</span>
- <span className="text-blue-400 font-bold leading-none text-[10px]">↑ {formatThroughput(row.traffic_out_bps)}</span>
+  <span className="text-sky-400 font-bold leading-none text-[10px]">↑ {formatThroughput(row.traffic_out_bps)}</span>
  </div>
  );
  }
@@ -1016,14 +1016,14 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
 
  return (
  <Dialog open={!!liveNas} onOpenChange={onClose}>
-  <DialogContent aria-describedby={undefined} className="w-full max-w-none sm:w-[calc(100vw-32px)] xl:w-[1120px] mx-auto bg-surface-0 border border-border p-0 overflow-hidden shadow-2xl rounded-none sm:rounded-md [&>button]:hidden sm:my-6 max-h-screen sm:max-h-[calc(100vh-48px)]">
+  <DialogContent aria-describedby={undefined} className="mx-auto w-full max-w-none overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft sm:my-6 sm:max-h-[calc(100vh-48px)] sm:w-[calc(100vw-32px)] xl:w-[1120px] [&>button]:hidden">
  <TooltipProvider delayDuration={0}>
  <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-0 px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className={cn(
                 "w-6 h-6 flex items-center justify-center rounded border",
-                liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-zinc-900 border-zinc-800 text-zinc-400"
+                liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-surface-1 border-border text-muted-foreground"
               )}>
                 <Information size={14} />
               </div>
@@ -1036,13 +1036,13 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
                 </span>
                 <span className={cn(
                   "px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold uppercase border",
-                  liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-zinc-900 border-zinc-800 text-zinc-400"
+                  liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-surface-1 border-border text-muted-foreground"
                 )}>
                   {liveNas.is_online ? 'Online' : liveNas.is_enabled ? 'Unreachable' : 'Disabled'}
                 </span>
               </div>
             </div>
- <div className="flex items-center gap-3">
+  <div className="flex flex-wrap items-center justify-end gap-2">
   <div className="flex items-center gap-1 bg-surface-1 px-1.5 py-0.5 rounded-none border border-border">
  <span className="px-1 text-[10px] font-medium text-muted-foreground">Refresh</span>
  {(['30', '45', '60'] as const).map(mode => (
@@ -1170,11 +1170,11 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
 
   <NasAuditTimeline nasId={liveNas.id} />
 
-  <div className="border-t border-zinc-800/80" />
+   <div className="border-t border-border" />
 
   <NasSlaPanel nasId={liveNas.id} />
 
-  <div className="border-t border-zinc-800/80" />
+   <div className="border-t border-border" />
 
   <NasServiceImpactPanel nasId={liveNas.id} />
   </div>
@@ -1182,13 +1182,13 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  </div>
 
   <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-0 px-4 py-2 sm:px-5">
-            <div className="flex items-center gap-3">
-              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">Sessions: <span className="text-zinc-100 font-bold tabular-nums">{typeof liveNas.active_sessions === 'number' ? liveNas.active_sessions.toLocaleString() : 'No data'}</span></span>
-              <span className="text-zinc-700">|</span>
-              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">RTT: <span className="text-zinc-100 font-bold tabular-nums">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'}</span></span>
-              <span className="text-zinc-700">|</span>
-              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">↓ <span className="text-emerald-400 font-bold font-mono tabular-nums">{formatThroughput(trafficIntelligence.ingressBps)}</span></span>
-              <span className="text-[10px] font-semibold text-zinc-400 tracking-tight">↑ <span className="text-blue-400 font-bold font-mono tabular-nums">{formatThroughput(trafficIntelligence.egressBps)}</span></span>
+             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+               <span className="text-[10px] font-semibold tracking-tight text-muted-foreground">Sessions: <span className="font-bold tabular-nums text-foreground">{typeof liveNas.active_sessions === 'number' ? liveNas.active_sessions.toLocaleString() : 'No data'}</span></span>
+               <span className="text-border">|</span>
+               <span className="text-[10px] font-semibold tracking-tight text-muted-foreground">RTT: <span className="font-bold tabular-nums text-foreground">{typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(3)}ms` : '---'}</span></span>
+               <span className="text-border">|</span>
+               <span className="text-[10px] font-semibold tracking-tight text-muted-foreground">↓ <span className="font-bold font-mono tabular-nums text-emerald-400">{formatThroughput(trafficIntelligence.ingressBps)}</span></span>
+               <span className="text-[10px] font-semibold tracking-tight text-muted-foreground">↑ <span className="font-bold font-mono tabular-nums text-sky-400">{formatThroughput(trafficIntelligence.egressBps)}</span></span>
             </div>
             <div className="flex items-center gap-2">
               <div className={cn("w-1.5 h-1.5 rounded-full", 

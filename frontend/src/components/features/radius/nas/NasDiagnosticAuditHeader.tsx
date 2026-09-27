@@ -98,7 +98,7 @@ export function NasDiagnosticAuditHeader({
           ? "bg-rose-950/30 border-rose-800/60 text-rose-200"
           : statusSeverity === 'degraded'
             ? "bg-amber-950/25 border-amber-800/50 text-amber-200"
-            : "bg-zinc-900/60 border-zinc-800 text-zinc-200"
+            : "bg-surface-1 border-border text-foreground-secondary"
       )}>
         <div className="flex items-center gap-2.5 min-w-0">
           <span className={cn(
@@ -111,20 +111,20 @@ export function NasDiagnosticAuditHeader({
                   ? "bg-emerald-400"
                   : "bg-zinc-500"
           )} />
-          <span className="font-mono font-bold uppercase tracking-wider text-[11px] shrink-0 text-zinc-100">
+          <span className="shrink-0 text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">
             {statusSeverity === 'critical' ? 'CRITICAL DOWN' : statusSeverity === 'degraded' ? 'DEGRADED' : statusSeverity === 'operational' ? 'OPERATIONAL' : 'NO SAMPLE'}
           </span>
-          <span className="text-zinc-500 shrink-0">|</span>
-          <span className="font-mono text-zinc-300 truncate text-[11px]">
+          <span className="shrink-0 text-muted-foreground">|</span>
+          <span className="truncate text-[11px] font-mono text-foreground-secondary">
             {rootCauseText}
           </span>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <div className="flex items-center gap-1.5 text-zinc-400 font-mono text-[10.5px]">
+          <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-muted-foreground">
             <Time size={12} className="text-zinc-500" />
             <span>Last Contact:</span>
-            <span className="text-zinc-200 font-semibold tabular-nums">
+            <span className="font-semibold tabular-nums text-foreground-secondary">
               {liveNas.last_seen ? formatTimestamp(liveNas.last_seen) : 'Never'}
             </span>
           </div>
@@ -132,7 +132,7 @@ export function NasDiagnosticAuditHeader({
             href={`/audit?search=${encodeURIComponent(liveNas.nasname || '')}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800/80 hover:bg-zinc-700 text-[10px] font-mono text-zinc-300 hover:text-zinc-100 border border-zinc-700 transition-colors"
+            className="inline-flex items-center gap-1 rounded-none border border-border bg-surface-1 px-2 py-0.5 text-[10px] font-mono text-foreground-secondary transition-colors hover:border-border-strong hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             title="Open Security Audit Logs for this NAS in new tab"
           >
             <Launch size={11} className="text-zinc-400" />
@@ -145,7 +145,7 @@ export function NasDiagnosticAuditHeader({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         {/* Card 1: Server State */}
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
-          <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
+          <div className="flex items-center justify-between border-b border-border pb-1 text-muted-foreground">
             <span className="flex items-center gap-1.5 font-medium">
               <Plug size={12} className={liveNas.is_online ? "text-emerald-400" : "text-rose-400"} />
               Host Status
@@ -175,7 +175,7 @@ export function NasDiagnosticAuditHeader({
 
         {/* Card 2: ICMP Probe */}
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
-          <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
+          <div className="flex items-center justify-between border-b border-border pb-1 text-muted-foreground">
             <span className="flex items-center gap-1.5 font-medium">
               <Activity size={12} className={!hasIcmpSample ? "text-zinc-500" : !isIcmpFailed ? "text-emerald-400" : "text-rose-400"} />
               ICMP Reachability
@@ -205,7 +205,7 @@ export function NasDiagnosticAuditHeader({
 
         {/* Card 3: Port Links */}
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
-          <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
+          <div className="flex items-center justify-between border-b border-border pb-1 text-muted-foreground">
             <span className="flex items-center gap-1.5 font-medium">
               <Network_2 size={12} className={!hasInterfaceSample ? "text-zinc-500" : downInterfaces.length === 0 ? "text-emerald-400" : "text-amber-400"} />
               Port State
@@ -233,7 +233,7 @@ export function NasDiagnosticAuditHeader({
 
         {/* Card 4: Down Ports List */}
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
-          <div className="flex items-center justify-between pb-1 border-b border-zinc-800/60 text-zinc-400">
+          <div className="flex items-center justify-between border-b border-border pb-1 text-muted-foreground">
             <span className="font-medium">Down Interfaces</span>
             <span className="font-mono text-[10px] text-zinc-500">
               {downInterfaces.length} of {interfaceSummary.totalPorts}

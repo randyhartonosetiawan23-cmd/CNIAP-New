@@ -1,3 +1,9 @@
+// [DATE: 2026-09-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Standardize NasControlHeader with shared design tokens and clean enterprise action styling.
+// REASON  : Eliminate hardcoded zinc colors to ensure full visual consistency across themes without AI-slop or bespoke overrides.
+// IMPACT  : NAS header subtitle, sync status typography, and Add NAS CTA presentation only.
+// REF     : NAS-UIX-POLISH-ENTERPRISE-2026-09-23
+
 // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Strengthen NAS page hierarchy and use an off-white primary creation action.
 // REASON  : The header was visually compressed and the generic primary color competed with status colors.
@@ -149,21 +155,21 @@ export function NasControlHeader({
             NAS Inventory
           </h1>
           <div className="hidden sm:flex items-center gap-2 mt-0.5">
-            <span className="text-[10px] text-zinc-400 font-medium leading-none">
+            <span className="text-[10px] text-muted-foreground font-medium leading-none">
               RADIUS access nodes and telemetry registry
             </span>
-            <span className="text-zinc-700 text-[9px] leading-none">|</span>
+            <span className="text-border text-[9px] leading-none">|</span>
             <div className="flex items-center gap-1.5 leading-none">
               <span className={cn(
                 "w-1.5 h-1.5 rounded-full shrink-0",
                 isApiHealthy ? "bg-emerald-500" : "bg-rose-500"
               )} />
-              <span className="text-[10px] text-zinc-300 font-medium leading-none">
+              <span className="text-[10px] text-foreground-secondary font-medium leading-none">
                 {isApiHealthy ? 'API active' : 'API offline'}
               </span>
             </div>
-            <span className="text-zinc-700 text-[9px] leading-none">|</span>
-            <span className="text-[10px] text-zinc-400 font-mono tabular-nums leading-none">{lastSyncTime}</span>
+            <span className="text-border text-[9px] leading-none">|</span>
+            <span className="text-[10px] text-muted-foreground font-mono tabular-nums leading-none">{lastSyncTime}</span>
           </div>
         </div>
       </div>

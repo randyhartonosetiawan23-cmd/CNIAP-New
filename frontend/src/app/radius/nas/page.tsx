@@ -1,3 +1,9 @@
+// [DATE: 2026-09-23] [randyhartonosetiawan23@mhs.politala.ac.id]
+// CHANGE  : Clean up nested main landmark and pad container against floating bulk-actions overlay.
+// REASON  : Eliminate HTML5 nested main violation and prevent bottom table rows from being covered by bulk actions.
+// IMPACT  : NAS page container layout semantics, accessibility, and pagination visibility.
+// REF     : NAS-UIX-POLISH-ENTERPRISE-2026-09-23
+
 // [DATE: 2026-09-18] [randyhartonosetiawan23@mhs.politala.ac.id]
 // CHANGE  : Normalize NAS workspace controls to the shared neutral action scale.
 // REASON  : Route-local blue focus and action treatments bypassed the shared enterprise Button contract.
@@ -1030,8 +1036,8 @@ export default function NasPage() {
         nasList={nasList}
       />
 
-      <main className="flex-1 overflow-y-auto custom-scrollbar relative bg-surface-0">
-        <div className="flex flex-col min-h-full">
+      <div role="region" aria-label="NAS inventory workspace" className="flex-1 overflow-y-auto custom-scrollbar relative bg-surface-0">
+        <div className={cn("flex flex-col min-h-full transition-[padding]", selectedNas.length > 0 ? "pb-24" : "pb-0")}>
           
           <section className="bg-surface-0 border-b border-border">
             <NasObservabilityGrid 
@@ -1163,7 +1169,7 @@ export default function NasPage() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
 
       <NasDetailModal 
         key={liveActiveNas?.id ?? 'nas-detail-empty'}

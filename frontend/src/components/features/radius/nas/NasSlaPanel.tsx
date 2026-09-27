@@ -64,7 +64,7 @@ function SlaPeriodCard({
   return (
     <div className="space-y-2 border border-border bg-surface-1 p-3 transition-colors hover:border-border-strong">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/60 pb-1.5 font-mono text-[10.5px]">
+       <div className="flex items-center justify-between border-b border-border pb-1.5 font-mono text-[10.5px]">
         <div className="flex items-center gap-1.5 text-zinc-300 font-semibold">
           <Time size={11} className="text-zinc-500" />
           <span>{period.period_label} Window</span>
@@ -72,7 +72,7 @@ function SlaPeriodCard({
         <span className={cn(
           "px-1.5 py-0.2 text-[9.5px] font-bold rounded uppercase",
           isCompliant
-            ? "bg-zinc-800 text-emerald-400 border border-zinc-700"
+             ? "border border-border bg-surface-1 text-emerald-400"
             : "bg-rose-950/60 text-rose-300 border border-rose-800/60"
         )}>
           {isCompliant ? 'SLA MET' : 'BREACH'}
@@ -90,7 +90,7 @@ function SlaPeriodCard({
       </div>
 
       {/* Key-Value Breakdown */}
-      <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-zinc-800/60 font-mono text-[10px] text-zinc-400">
+       <div className="grid grid-cols-2 gap-1.5 border-t border-border pt-1.5 text-[10px] font-mono text-muted-foreground">
         <div className="flex justify-between">
           <span>Downtime:</span>
           <span className={cn("tabular-nums font-semibold", period.total_downtime_hours > 0 ? "text-rose-400" : "text-zinc-200")}>
@@ -119,7 +119,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
   if (isLoading) {
     return (
-      <div className="border border-border bg-surface-1 p-6 text-center text-xs text-muted-foreground">
+       <div className="border border-border bg-surface-1 p-6 text-center text-xs text-muted-foreground">
         Calculating SLA metrics...
       </div>
     );
@@ -127,7 +127,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
   if (error) {
     return (
-      <div role="alert" className="flex items-center justify-center gap-2 p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
+       <div role="alert" className="flex items-center justify-center gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs font-mono text-rose-300">
         <span>Failed to load SLA data.</span>
         <button
           type="button"
@@ -143,10 +143,10 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
   if (!data || data.periods.length === 0) {
     return (
-      <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
+       <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
         <ChartLine size={18} className="text-zinc-500 mx-auto" />
-        <p className="text-[11px] font-mono font-semibold text-zinc-300">No SLA History</p>
-        <p className="text-[10px] font-mono text-zinc-500">
+         <p className="text-[11px] font-semibold text-foreground-secondary">No SLA history</p>
+         <p className="text-[10px] text-muted-foreground">
           Continuous uptime metrics are calculated dynamically over 24h, 7d, and 30d periods.
         </p>
       </div>
@@ -156,8 +156,8 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
   return (
     <div className="space-y-2">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 text-xs font-mono">
-        <span className="font-semibold text-zinc-200 uppercase tracking-wider text-[11px]">
+       <div className="flex items-center justify-between border-b border-border pb-1.5 text-xs font-mono">
+         <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground-secondary">
           SLA Compliance (Target: {data.sla_target_pct.toFixed(1)}%)
         </span>
       </div>
