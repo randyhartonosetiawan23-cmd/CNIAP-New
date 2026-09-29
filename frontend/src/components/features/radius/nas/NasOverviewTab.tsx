@@ -102,13 +102,13 @@ function TechnicalRow({
   return (
     <div className="group/tech-row flex min-h-[30px] items-center justify-between rounded-none border-b border-border/60 px-1.5 py-1 transition-colors hover:bg-surface-highlight last:border-0 select-none">
       <div className="flex items-center gap-1.5 min-w-0">
-        <span className="text-[10.5px] font-medium text-zinc-400 tracking-tight truncate">{label}</span>
+         <span className="truncate text-[10.5px] font-medium tracking-tight text-muted-foreground">{label}</span>
         {tooltip && (
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
               <button
                 type="button"
-                 className="inline-flex items-center justify-center w-3.5 h-3.5 text-[8.5px] font-bold font-mono text-muted-foreground bg-surface-highlight border border-border-strong rounded-full hover:text-foreground hover:border-border-strong hover:bg-surface-2 cursor-help transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="inline-flex h-6 w-6 shrink-0 cursor-help items-center justify-center rounded-none border border-border bg-surface-1 text-[10px] font-bold font-mono text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 aria-label={`Tooltip info for ${label}`}
               >
                 ?
@@ -129,7 +129,7 @@ function TechnicalRow({
             status === "success" && "text-emerald-400",
             status === "warning" && "text-amber-400",
             status === "danger" && "text-rose-400",
-            !status && "text-zinc-100"
+             !status && "text-foreground-secondary"
           )}
         >
           {value}
@@ -140,12 +140,12 @@ function TechnicalRow({
             onClick={handleCopy}
             title={copied ? 'Copied!' : `Copy ${label}`}
             aria-label={copied ? 'Copied to clipboard' : `Copy ${label}`}
-             className="inline-flex shrink-0 items-center justify-center rounded-none p-0.5 text-muted-foreground opacity-0 transition-[color,background-color,border-color,opacity] hover:bg-surface-highlight hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background group-hover/tech-row:opacity-100"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-none text-muted-foreground transition-[color,background-color,opacity] hover:bg-surface-highlight hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:opacity-0 sm:group-hover/tech-row:opacity-100"
           >
             {copied ? (
               <Checkmark size={11} className="text-emerald-400 shrink-0" />
             ) : (
-              <Copy size={11} className="shrink-0 text-zinc-400" />
+               <Copy size={11} className="shrink-0 text-muted-foreground" />
             )}
           </button>
         )}
@@ -418,6 +418,7 @@ export function NasOverviewTab({
               subtext="Local UDP 53"
               tooltip="DNS resolution health probe channel for local domain queries."
               channel={telemetryChannels?.dns} 
+              isDisabled={!activeCapabilities.includes('dns')}
             />
             <TelemetryChannelBadge 
               label="RADIUS Engine" 
@@ -432,14 +433,14 @@ export function NasOverviewTab({
         {/* Service Capabilities & Hierarchy Configuration Card */}
         {canWrite && (
          <div className="space-y-3 border border-border bg-surface-1 p-3.5">
-           <div className="flex items-center justify-between border-b border-border pb-2">
+           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
             <div className="flex items-center gap-2">
               <BareMetalServer size={13} className="text-sky-400" />
                <span className="text-[11px] font-bold tracking-tight text-foreground">Service Capabilities &amp; Hierarchy Controls</span>
             </div>
             <div className="flex items-center gap-2">
               {hasCapabilitiesChanges && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 animate-pulse">
+                <span role="status" className="inline-flex items-center gap-1 rounded-none border border-border-strong bg-surface-highlight px-2 py-0.5 text-[10px] font-medium text-foreground-secondary">
                   <span className="w-1 h-1 rounded-full bg-amber-400" />
                   Unsaved Changes
                 </span>
@@ -475,9 +476,6 @@ export function NasOverviewTab({
                   onValueChange={(val) => {
                     const role = val as 'core_nas' | 'access_point' | 'switch';
                     setDeviceRole(role);
-                    if (role === 'access_point' && activeCapabilities.includes('radius')) {
-                      setActiveCapabilities(prev => prev.filter(c => c !== 'radius'));
-                    }
                   }}
                 >
                   <SelectTrigger className="h-8 rounded-none border border-border bg-surface-1 text-[11px] font-medium text-foreground-secondary hover:border-border-strong focus:border-border-strong">
@@ -548,6 +546,7 @@ export function NasOverviewTab({
                       <button
                         key={cap.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => toggleCap(cap.id as 'icmp' | 'snmp' | 'flow' | 'radius' | 'dns')}
                         title={cap.desc}
                         className={cn(
@@ -600,7 +599,7 @@ export function NasOverviewTab({
                 
                 {/* Identity IP with Quick Re-bind Action */}
                 <div className="flex min-h-[30px] items-center justify-between rounded-none border-b border-border/60 px-1.5 py-1 transition-colors hover:bg-surface-highlight select-none">
-                  <span className="text-[10.5px] font-medium text-zinc-400 tracking-tight">Identity IP / FQDN</span>
+                  <span className="text-[10.5px] font-medium tracking-tight text-muted-foreground">Identity IP / FQDN</span>
                   {isEditingIp ? (
                     <div className="flex items-center gap-1.5">
                       <input
@@ -645,7 +644,7 @@ export function NasOverviewTab({
                     </div>
                   ) : (
                     <div className="flex items-center gap-1">
-                      <span className="text-[10.5px] font-bold tabular-nums font-mono text-zinc-100">
+                      <span className="text-[10.5px] font-bold tabular-nums font-mono text-foreground">
                         {liveNas.nasname}
                       </span>
                       <button
@@ -816,13 +815,13 @@ export function NasOverviewTab({
            <div className="flex items-center justify-between border-b border-border pb-2">
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span className="text-[11px] font-bold text-zinc-100 tracking-tight">Live Traffic &amp; Interface Throughput</span>
+              <span className="text-[11px] font-bold tracking-tight text-foreground">Live Traffic &amp; Interface Throughput</span>
                <span className="rounded-none border border-border bg-surface-1 px-1.5 py-0.5 text-[8.5px] font-bold font-mono uppercase tracking-wider text-muted-foreground">{trafficIntelligence.sourceLabel}</span>
             </div>
             {liveNas.last_seen && (
                <div className="flex items-center gap-1.5 rounded-none border border-border bg-surface-1 px-2 py-0.5">
-                <RecentlyViewed size={10} className="text-zinc-400" />
-                <span className="text-[9px] font-bold text-zinc-400">Updated {format(new Date(liveNas.last_seen), "HH:mm:ss")}</span>
+                <RecentlyViewed size={10} className="text-muted-foreground" />
+                <span className="text-[10px] font-medium text-muted-foreground">Updated {format(new Date(liveNas.last_seen), "HH:mm:ss")}</span>
               </div>
             )}
           </div>
@@ -833,8 +832,8 @@ export function NasOverviewTab({
                   <ArrowDownLeft size={16} />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold text-zinc-400 tracking-tight">{trafficIntelligence.ingressLabel}</span>
-                  <span className="text-[9px] font-medium text-zinc-500 truncate max-w-[180px]">{trafficIntelligence.sourceDetail}</span>
+                  <span className="text-[10px] font-semibold tracking-tight text-foreground-secondary">{trafficIntelligence.ingressLabel}</span>
+                  <span className="max-w-[180px] truncate text-[10px] font-medium text-muted-foreground">{trafficIntelligence.sourceDetail}</span>
                 </div>
               </div>
               <div className="text-xl font-bold font-mono text-emerald-400 tabular-nums tracking-tight pl-2">
@@ -848,8 +847,8 @@ export function NasOverviewTab({
                   <ArrowUpRight size={16} />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold text-zinc-400 tracking-tight">{trafficIntelligence.egressLabel}</span>
-                  <span className="text-[9px] font-medium text-zinc-500 truncate max-w-[180px]">{trafficIntelligence.sourceDetail}</span>
+                  <span className="text-[10px] font-semibold tracking-tight text-foreground-secondary">{trafficIntelligence.egressLabel}</span>
+                  <span className="max-w-[180px] truncate text-[10px] font-medium text-muted-foreground">{trafficIntelligence.sourceDetail}</span>
                 </div>
               </div>
                <div className="pl-2 text-xl font-bold font-mono tracking-tight text-sky-400 tabular-nums">

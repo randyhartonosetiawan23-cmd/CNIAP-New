@@ -57,18 +57,18 @@ describe('NasControlHeader mutation controls', () => {
     expect(screen.getByRole('button', { name: 'Batch import NAS' })).toBeInTheDocument();
   });
 
-  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
-  // CHANGE  : Require the primary NAS action to use the restrained off-white enterprise treatment.
-  // REASON  : The generic primary token was too saturated for the NAS operational workspace.
-  // IMPACT  : Add NAS button presentation only.
-  // REF     : NAS-UI-POLISH-2026-09-20
-  it('uses the off-white neutral treatment for the primary NAS action', () => {
+  // [DATE: 2026-09-28] [randyhartonosetiawan23@mhs.politala.ac.id]
+  // CHANGE  : Keep the primary NAS action on the shared, theme-aware neutral Button contract.
+  // REASON  : Hardcoded off-white zinc stays light in Dawn while the shared primary action switches to a dark surface.
+  // IMPACT  : Add NAS action contrast and visual consistency in both themes.
+  // REF     : NAS-DAWN-CONTRAST-2026-09-28
+  it('uses the shared neutral action treatment for the primary NAS action', () => {
     authState.permissions = new Set(['radius:read', 'radius:write']);
 
     renderHeader();
 
     const addButton = screen.getByRole('button', { name: 'Add NAS' });
-    expect(addButton).toHaveClass('bg-zinc-200', 'text-zinc-950', 'hover:bg-zinc-100');
+    expect(addButton).toHaveClass('bg-action-primary', 'text-action-primary-foreground', 'hover:bg-action-primary/90');
     expect(addButton).not.toHaveClass('bg-sky-500');
   });
 

@@ -133,6 +133,7 @@
   /* White */
   --foreground: 222 47% 11%;
   /* Deep Slate Text */
+  --foreground-secondary: 215 16% 35%;
 
   --surface-0: 210 40% 98%;
   /* Off-white */
@@ -172,6 +173,7 @@
   --info: 199 89% 48%;
 
   --border: 214 32% 91%;
+  --border-strong: 214 20% 72%;
   --input: 214 32% 91%;
   --ring: 215 16% 47%;
 

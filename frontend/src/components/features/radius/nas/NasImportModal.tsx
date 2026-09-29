@@ -197,10 +197,10 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
  return (
  <Dialog open={isOpen} onOpenChange={onClose}>
-  <DialogContent className="flex max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft [&>button]:hidden sm:my-6 sm:max-h-[calc(100dvh-48px)] sm:w-[calc(100vw-32px)] sm:rounded-none lg:w-[860px]">
+  <DialogContent className="flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft [&>button]:hidden sm:my-6 sm:h-[min(680px,calc(100dvh-48px))] sm:w-[calc(100vw-32px)] lg:w-[860px]">
  <DialogTitle className="sr-only">NAS import and export</DialogTitle>
  
- {/* WinBox Title Bar */}
+ {/* Dialog header */}
  <div className="flex items-center justify-between border-b border-border bg-surface-0 px-4 py-3 select-none">
  <div className="flex items-center gap-2">
   <div className="flex h-5 w-5 items-center justify-center rounded-none border border-border bg-surface-1 text-muted-foreground">
@@ -211,13 +211,13 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  </span>
  </div>
  <div className="flex items-center gap-1">
- <DialogClose aria-label="Close NAS import and export" className="flex h-8 w-8 items-center justify-center hover:bg-rose-500/20 transition-colors group rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
- <Close size={14} className="text-zinc-400 group-hover:text-rose-500" />
+ <DialogClose aria-label="Close NAS import and export" className="flex h-9 w-9 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+ <Close size={14} />
  </DialogClose>
  </div>
  </div>
 
- <div className="flex min-h-0 flex-1 flex-col sm:h-[620px]">
+ <div className="flex min-h-0 flex-1 flex-col">
  <NasTabBar
  tabs={navTabs}
  activeTab={activeTab}
@@ -227,7 +227,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
 
  {/* Content Area */}
  <div className="relative flex flex-1 flex-col overflow-hidden bg-surface-0">
- <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+ <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 custom-scrollbar">
  {activeTab === 'import' && (
  <div className="space-y-4">
  {!result ? (
@@ -262,10 +262,10 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  }
  }}
  className={cn(
- "relative group cursor-pointer border border-dashed transition-colors p-5 flex flex-col items-center gap-3 rounded outline-none focus-within:ring-2 focus-within:ring-ring",
+ "group relative flex cursor-pointer flex-col items-center gap-3 rounded-none border border-dashed p-5 transition-colors focus-within:ring-2 focus-within:ring-ring",
   file ? "border-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10" :
   isDragging ? "border-border-strong bg-surface-highlight" :
-  "border-border-strong bg-surface-0 hover:bg-surface-1 hover:border-foreground-muted"
+   "border-border-strong bg-surface-0 hover:border-foreground-muted hover:bg-surface-1"
  )}
  >
  <input
@@ -278,17 +278,17 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  />
  
  <div className={cn(
- "w-10 h-10 rounded flex items-center justify-center transition-colors",
+  "flex h-10 w-10 items-center justify-center rounded-none transition-colors",
   file ? "bg-emerald-500/20 text-emerald-500" : "border border-border bg-surface-1 text-muted-foreground"
  )}>
  {file ? <Checkmark size={18} /> : <Import size={18} />}
  </div>
 
  <div className="flex flex-col items-center text-center gap-0.5">
- <span className="text-[11px] font-bold text-zinc-200 truncate max-w-[200px]">
+  <span className="max-w-[min(70vw,320px)] truncate text-[11px] font-bold text-foreground" title={file?.name}>
  {file ? file.name : "Select infrastructure manifest"}
  </span>
- <span className="text-[9.5px] text-zinc-500 font-medium">
+  <span className="text-[10px] font-medium text-muted-foreground">
  {file 
  ? `Ready for ingestion (${(file.size / 1024).toFixed(1)} KB)`
  : "CSV/XLSX · maximum 2 MB and 1,000 rows"
@@ -308,14 +308,14 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  size="sm"
  checked={skipDuplicates}
  onCheckedChange={(val) => setSkipDuplicates(!!val)}
- boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-zinc-300 peer-checked:border-zinc-300"
- checkClassName="text-zinc-950 stroke-[3]"
+  boxClassName="rounded-none border-border-strong bg-surface-0 peer-checked:border-action-primary peer-checked:bg-action-primary"
+  checkClassName="text-action-primary-foreground stroke-[3]"
  />
  <div className="flex flex-col">
- <Label htmlFor="skip-duplicates" className="text-[10px] font-bold text-zinc-200 cursor-pointer">
+  <Label htmlFor="skip-duplicates" className="cursor-pointer text-[11px] font-semibold text-foreground">
  Integrity protection policy
  </Label>
- <span className="text-[9px] text-zinc-500 font-medium leading-none mt-1">Skip existing infrastructure records</span>
+  <span className="mt-1 text-[10px] font-medium text-muted-foreground">Skip existing infrastructure records</span>
  </div>
  </div>
  </div>
@@ -324,7 +324,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  <div className="space-y-4 md:col-span-2 md:border-l md:border-border md:pl-5">
  <div className="space-y-1">
  <h3 className="text-[13px] font-semibold text-foreground tracking-tight">Import templates</h3>
- <p className="text-[11px] text-zinc-500 font-medium">Download standardized schemas.</p>
+  <p className="text-[11px] font-medium text-muted-foreground">Download standardized schemas.</p>
  </div>
 
  <div className="grid grid-cols-1 gap-2">
@@ -333,12 +333,12 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  onClick={() => handleDownloadTemplate('xlsx')}
   className="p-2.5 bg-surface-0 border border-border hover:border-border-strong hover:bg-surface-1 transition-colors flex items-center gap-3 group rounded-none cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  >
-  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-border bg-surface-1 text-muted-foreground transition-colors group-hover:border-emerald-500/20 group-hover:text-emerald-500">
+   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-border bg-surface-1 text-muted-foreground transition-colors group-hover:border-border-strong group-hover:text-foreground">
  <List size={16} />
  </div>
  <div className="flex flex-col min-w-0">
- <span className="text-[10.5px] font-bold text-zinc-200 transition-colors group-hover:text-emerald-500 truncate">Excel Template (.xlsx)</span>
- <span className="text-[9px] text-zinc-500 font-medium truncate">Recommended standard</span>
+  <span className="truncate text-[11px] font-semibold text-foreground">Excel template (.xlsx)</span>
+  <span className="truncate text-[10px] font-medium text-muted-foreground">Recommended format</span>
  </div>
  </button>
  
@@ -351,19 +351,19 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  <List size={16} />
  </div>
  <div className="flex flex-col min-w-0">
-  <span className="text-[10.5px] font-bold text-foreground transition-colors group-hover:text-foreground truncate">CSV Template (.csv)</span>
- <span className="text-[9px] text-zinc-500 font-medium truncate">Interchange text format</span>
+  <span className="truncate text-[11px] font-semibold text-foreground">CSV template (.csv)</span>
+  <span className="truncate text-[10px] font-medium text-muted-foreground">Interchange text format</span>
  </div>
  </button>
  </div>
 
- <div className="p-3 bg-amber-500/5 border border-amber-500/10 flex gap-2 rounded">
- <div className="p-1 bg-amber-500/10 h-fit rounded text-amber-500 shrink-0">
+  <div className="flex gap-2 rounded-none border border-border bg-surface-1 p-3">
+  <div className="h-fit shrink-0 text-muted-foreground">
  <Idea size={12} />
  </div>
  <div className="space-y-0.5 text-left">
- <h5 className="text-[9px] font-semibold text-amber-500 tracking-wider block">Guidance</h5>
- <p className="text-[9.5px] text-zinc-400 font-medium leading-normal">
+  <h5 className="block text-[10px] font-semibold text-foreground">Unique address policy</h5>
+  <p className="text-[10px] font-medium leading-normal text-muted-foreground">
  The registry enforces unique constraints on NAS IP addresses to prevent routing conflicts.
  </p>
  </div>
@@ -372,52 +372,51 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  </div>
  ) : (
  <div>
- <div className="overflow-hidden rounded border border-border bg-surface-1">
+  <div className="overflow-hidden rounded-none border border-border bg-surface-1">
   <div className="flex items-center justify-between border-b border-border bg-surface-1 px-6 py-4">
-  <span className="text-[11px] font-bold text-foreground">Provisioning Report</span>
-  <span className="text-[10px] font-bold tracking-tight text-muted-foreground">v1.0-stable</span>
+   <span className="text-[12px] font-semibold text-foreground">Import results</span>
  </div>
-  <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 sm:divide-y-0">
- <div className="p-4 flex flex-col items-center gap-1.5">
- <span className="text-[10px] font-bold text-zinc-500">Total</span>
- <span className="text-xl font-mono font-bold text-zinc-100">{result.total_rows}</span>
+   <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
+  <div className="flex flex-col items-center gap-1 bg-surface-1 p-4">
+  <span className="text-[10px] font-semibold text-muted-foreground">Total</span>
+  <span className="text-xl font-mono font-semibold tabular-nums text-foreground">{result.total_rows}</span>
  </div>
- <div className="p-4 flex flex-col items-center gap-1.5">
- <span className="text-[10px] font-bold text-emerald-500">Created</span>
- <span className="text-xl font-mono font-bold text-emerald-500">{result.created}</span>
+  <div className="flex flex-col items-center gap-1 bg-surface-1 p-4">
+  <span className="text-[10px] font-semibold text-muted-foreground">Created</span>
+  <span className="text-xl font-mono font-semibold tabular-nums text-foreground">{result.created}</span>
  </div>
- <div className="p-4 flex flex-col items-center gap-1.5">
- <span className="text-[10px] font-bold text-zinc-500">Skipped</span>
- <span className="text-xl font-mono font-bold text-zinc-300">{result.skipped}</span>
+  <div className="flex flex-col items-center gap-1 bg-surface-1 p-4">
+  <span className="text-[10px] font-semibold text-muted-foreground">Skipped</span>
+  <span className="text-xl font-mono font-semibold tabular-nums text-foreground">{result.skipped}</span>
  </div>
- <div className="p-4 flex flex-col items-center gap-1.5">
- <span className="text-[10px] font-bold text-rose-500">Failed</span>
- <span className="text-xl font-mono font-bold text-rose-500">{result.failed}</span>
+  <div className="flex flex-col items-center gap-1 bg-surface-1 p-4">
+  <span className="text-[10px] font-semibold text-muted-foreground">Failed</span>
+  <span className="text-xl font-mono font-semibold tabular-nums text-foreground">{result.failed}</span>
  </div>
  </div>
 
  {result.errors.length > 0 && (
- <div className="border-t border-zinc-800">
- <p className="border-b border-rose-500/20 bg-rose-500/5 px-6 py-2 text-[10px] font-medium text-rose-300">
+  <div className="border-t border-border">
+  <p role="alert" className="border-b border-rose-500/20 bg-rose-500/5 px-4 py-2 text-[11px] font-medium text-foreground sm:px-6">
  {result.created > 0
    ? `${result.created} rows were created and ${result.failed} failed. Correct the listed rows before retrying.`
    : 'No rows were created. Correct the listed rows and retry the file.'}
  </p>
- <div className="max-h-[140px] overflow-y-auto custom-scrollbar">
- <table className="w-full text-left">
+  <div className="max-h-[180px] overflow-auto custom-scrollbar">
+  <table className="min-w-[520px] w-full text-left">
   <thead className="sticky top-0 z-10 border-b border-border bg-surface-1">
  <tr>
- <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Row</th>
- <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Asset</th>
- <th className="px-6 py-2 text-[9px] font-bold text-zinc-500">Exception detail</th>
+  <th className="px-4 py-2 text-[10px] font-semibold text-muted-foreground">Row</th>
+  <th className="px-4 py-2 text-[10px] font-semibold text-muted-foreground">Asset</th>
+  <th className="px-4 py-2 text-[10px] font-semibold text-muted-foreground">Exception detail</th>
  </tr>
  </thead>
- <tbody className="divide-y divide-zinc-800/50">
+  <tbody className="divide-y divide-border">
  {result.errors.map((err, i) => (
  <tr key={i} className="hover:bg-rose-500/5 transition-colors">
- <td className="px-6 py-2 text-[10px] font-mono text-zinc-500">#{err.row}</td>
- <td className="px-6 py-2 text-[10px] font-bold text-rose-200">{err.nasname}</td>
- <td className="px-6 py-2 text-[10px] text-rose-500 font-medium">{err.error}</td>
+  <td className="px-4 py-2 text-[10px] font-mono text-muted-foreground">#{err.row}</td>
+  <td className="px-4 py-2 text-[10px] font-semibold text-foreground">{err.nasname}</td>
+  <td className="px-4 py-2 text-[10px] font-medium text-foreground-secondary">{err.error}</td>
  </tr>
  ))}
  </tbody>
@@ -444,7 +443,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  </div>
  <div className="text-center space-y-0.5">
  <span className="text-[11px] font-semibold text-foreground">NAS inventory export</span>
- <p className="text-[10px] text-zinc-500 font-medium max-w-[340px]">
+  <p className="max-w-[340px] text-[11px] font-medium text-muted-foreground">
  Generates an XLSX file with registered device configuration and placement fields.
  </p>
  </div>
@@ -452,7 +451,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  onClick={handleExport}
   variant="default"
   size="sm"
-  className="h-8 px-6 text-[11px] font-bold shadow-md"
+   className="h-9 px-6 text-[11px] font-semibold"
  >
  Generate XLSX Manifest
  </Button>
@@ -462,15 +461,15 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
   <div className="flex items-center gap-3 rounded-none border border-border bg-surface-1 p-3">
  <Checkmark size={14} className="text-emerald-500 shrink-0" />
  <div className="space-y-0.5 text-left">
- <span className="text-[9.5px] font-semibold text-zinc-300 leading-none block tracking-wider">Registry Fields</span>
- <span className="text-[9px] text-zinc-500 font-bold leading-normal">Identity, placement, and monitoring configuration</span>
+  <span className="block text-[11px] font-semibold text-foreground">Registry fields</span>
+  <span className="text-[10px] font-medium leading-normal text-muted-foreground">Identity, placement, and monitoring configuration</span>
  </div>
  </div>
   <div className="flex items-center gap-3 rounded-none border border-border bg-surface-1 p-3">
  <Warning size={14} className="text-rose-500 shrink-0" />
  <div className="space-y-0.5 text-left">
- <span className="text-[9.5px] font-semibold text-zinc-300 leading-none block tracking-wider">Security Masking</span>
- <span className="text-[9px] text-zinc-500 font-bold leading-normal">RADIUS secrets are masked by default to protect keys</span>
+  <span className="block text-[11px] font-semibold text-foreground">Secret masking</span>
+  <span className="text-[10px] font-medium leading-normal text-muted-foreground">RADIUS secrets are masked by default</span>
  </div>
  </div>
  </div>

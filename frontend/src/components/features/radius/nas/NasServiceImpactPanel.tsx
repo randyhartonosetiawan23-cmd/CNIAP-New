@@ -39,7 +39,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
   if (error) {
     return (
-      <div role="alert" className="rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs font-mono text-rose-300">
+      <div role="alert" className="rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs text-foreground">
         Failed to load service impact records.
       </div>
     );
@@ -50,7 +50,7 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
   if (impacts.length === 0) {
     return (
       <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
-        <Catalog size={18} className="text-zinc-500 mx-auto" />
+        <Catalog size={18} className="mx-auto text-muted-foreground" />
          <p className="text-[11px] font-semibold text-foreground-secondary">No service impact records</p>
          <p className="text-[10px] text-muted-foreground">
           No service-impact records are associated with this NAS. Downstream health is not inferred.
@@ -80,32 +80,32 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
               className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px] transition-colors hover:border-border-strong"
             >
                <div className="flex items-center justify-between border-b border-border pb-1 font-mono">
-                <span className="font-semibold text-zinc-200 text-[11.5px]">
+                <span className="text-[11.5px] font-semibold text-foreground-secondary">
                   {impact.service_name || `Service #${impact.service_id}`}
                 </span>
                 <span className={cn(
                   "px-1.5 py-0.2 text-[9.5px] font-bold rounded uppercase",
                   isCritical
-                    ? "bg-rose-950/60 text-rose-300 border border-rose-800/60"
+                    ? "border border-rose-500/30 bg-rose-500/10 text-foreground"
                     : isHigh
-                      ? "bg-amber-950/60 text-amber-300 border border-amber-800/60"
-                      : "bg-zinc-800 text-zinc-300 border border-zinc-700"
+                      ? "border border-amber-500/30 bg-amber-500/10 text-foreground"
+                      : "border border-border bg-surface-1 text-foreground-secondary"
                 )}>
                   {impact.impact_level?.toUpperCase()} IMPACT
                 </span>
               </div>
                <div className="grid grid-cols-2 gap-2 rounded-none border border-border bg-surface-0 px-1.5 py-1 text-[10px] font-mono text-muted-foreground sm:grid-cols-3">
                 <div>
-                  <span className="block text-[9px] text-zinc-500 uppercase">Started</span>
-                  <span className="text-zinc-200 tabular-nums">{formatTimestamp(impact.started_at)}</span>
+                  <span className="block text-[10px] text-muted-foreground">Started</span>
+                  <span className="tabular-nums text-foreground-secondary">{formatTimestamp(impact.started_at)}</span>
                 </div>
                 <div>
-                  <span className="block text-[9px] text-zinc-500 uppercase">Duration</span>
-                  <span className="text-zinc-200 font-semibold tabular-nums">{formatDuration(impact.duration_seconds)}</span>
+                  <span className="block text-[10px] text-muted-foreground">Duration</span>
+                  <span className="font-semibold tabular-nums text-foreground-secondary">{formatDuration(impact.duration_seconds)}</span>
                 </div>
                 <div>
-                  <span className="block text-[9px] text-zinc-500 uppercase">Resolved</span>
-                  <span className="text-zinc-200 tabular-nums">{impact.ended_at ? formatTimestamp(impact.ended_at) : 'Active'}</span>
+                  <span className="block text-[10px] text-muted-foreground">Resolved</span>
+                  <span className="tabular-nums text-foreground-secondary">{impact.ended_at ? formatTimestamp(impact.ended_at) : 'Active'}</span>
                 </div>
               </div>
             </div>

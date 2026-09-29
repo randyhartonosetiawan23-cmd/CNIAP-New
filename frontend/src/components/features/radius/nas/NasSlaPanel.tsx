@@ -65,15 +65,15 @@ function SlaPeriodCard({
     <div className="space-y-2 border border-border bg-surface-1 p-3 transition-colors hover:border-border-strong">
       {/* Header */}
        <div className="flex items-center justify-between border-b border-border pb-1.5 font-mono text-[10.5px]">
-        <div className="flex items-center gap-1.5 text-zinc-300 font-semibold">
-          <Time size={11} className="text-zinc-500" />
+        <div className="flex items-center gap-1.5 font-semibold text-foreground-secondary">
+          <Time size={11} className="text-muted-foreground" />
           <span>{period.period_label} Window</span>
         </div>
         <span className={cn(
           "px-1.5 py-0.2 text-[9.5px] font-bold rounded uppercase",
           isCompliant
              ? "border border-border bg-surface-1 text-emerald-400"
-            : "bg-rose-950/60 text-rose-300 border border-rose-800/60"
+            : "border border-rose-500/30 bg-rose-500/10 text-foreground"
         )}>
           {isCompliant ? 'SLA MET' : 'BREACH'}
         </span>
@@ -84,8 +84,8 @@ function SlaPeriodCard({
         <span className={cn("text-[20px] font-bold font-mono tracking-tight tabular-nums", slaTextColor(period.uptime_percentage, target))}>
           {period.uptime_percentage.toFixed(2)}%
         </span>
-        <span className="text-[10px] font-mono text-zinc-500">
-          Target: <span className="text-zinc-300 font-semibold">{target.toFixed(1)}%</span>
+        <span className="text-[10px] font-mono text-muted-foreground">
+          Target: <span className="font-semibold text-foreground-secondary">{target.toFixed(1)}%</span>
         </span>
       </div>
 
@@ -93,21 +93,21 @@ function SlaPeriodCard({
        <div className="grid grid-cols-2 gap-1.5 border-t border-border pt-1.5 text-[10px] font-mono text-muted-foreground">
         <div className="flex justify-between">
           <span>Downtime:</span>
-          <span className={cn("tabular-nums font-semibold", period.total_downtime_hours > 0 ? "text-rose-400" : "text-zinc-200")}>
+          <span className={cn("tabular-nums font-semibold", period.total_downtime_hours > 0 ? "text-rose-400" : "text-foreground-secondary")}>
             {period.total_downtime_hours > 0 ? formatDuration(downtimeSecs) : '0s'}
           </span>
         </div>
         <div className="flex justify-between">
           <span>Incidents:</span>
-          <span className="text-zinc-200 font-semibold tabular-nums">{period.outage_count}</span>
+          <span className="font-semibold tabular-nums text-foreground-secondary">{period.outage_count}</span>
         </div>
         <div className="flex justify-between">
           <span>MTTR:</span>
-          <span className="text-zinc-200 tabular-nums">{formatDuration(period.mttr_seconds)}</span>
+          <span className="tabular-nums text-foreground-secondary">{formatDuration(period.mttr_seconds)}</span>
         </div>
         <div className="flex justify-between">
           <span>MTBF:</span>
-          <span className="text-zinc-200 tabular-nums">{formatDuration(period.mtbf_seconds)}</span>
+          <span className="tabular-nums text-foreground-secondary">{formatDuration(period.mtbf_seconds)}</span>
         </div>
       </div>
     </div>
@@ -127,13 +127,13 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
   if (error) {
     return (
-       <div role="alert" className="flex items-center justify-center gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs font-mono text-rose-300">
+       <div role="alert" className="flex items-center justify-center gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs text-foreground">
         <span>Failed to load SLA data.</span>
         <button
           type="button"
           onClick={() => refetch()}
           aria-label="Retry SLA data"
-          className="rounded border border-rose-500/30 px-2 py-1 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+          className="rounded-none border border-border bg-surface-1 px-3 py-1.5 text-foreground-secondary transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Retry
         </button>
@@ -144,7 +144,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
   if (!data || data.periods.length === 0) {
     return (
        <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
-        <ChartLine size={18} className="text-zinc-500 mx-auto" />
+        <ChartLine size={18} className="mx-auto text-muted-foreground" />
          <p className="text-[11px] font-semibold text-foreground-secondary">No SLA history</p>
          <p className="text-[10px] text-muted-foreground">
           Continuous uptime metrics are calculated dynamically over 24h, 7d, and 30d periods.

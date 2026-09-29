@@ -131,10 +131,10 @@ export function NasNetworkTab({
       {/* Top Section: Active Interfaces Header & KPI Summary Strip */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Network_2 size={14} className="text-emerald-400" />
-            <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Network Interface Telemetry</h4>
-            <span className="text-[9px] font-mono text-zinc-400">({sortedInterfaces.length} monitored interfaces)</span>
+            <h4 className="text-[12px] font-semibold tracking-tight text-foreground">Network Interface Telemetry</h4>
+            <span className="text-[10px] font-mono text-muted-foreground">({sortedInterfaces.length} monitored interfaces)</span>
           </div>
           {canWrite && <Button
             type="button"
@@ -150,7 +150,7 @@ export function NasNetworkTab({
         </div>
 
         {interfaceDiscoveryMessage && (
-          <div className="text-[10px] font-bold text-emerald-400 border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 rounded">
+          <div role="status" className="rounded-none border border-border bg-surface-1 px-3 py-2 text-[11px] font-medium text-foreground-secondary">
             {interfaceDiscoveryMessage}
           </div>
         )}
@@ -158,12 +158,12 @@ export function NasNetworkTab({
         {/* 5 KPI Metric Cards Strip */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <div className="border border-border bg-surface-1 px-3.5 py-2.5">
-            <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">Monitored Interfaces</span>
-            <span className="text-base font-bold tabular-nums font-mono text-zinc-100 mt-0.5 block">{interfaceSummary.totalPorts}</span>
+            <span className="block text-[10px] font-medium text-muted-foreground">Monitored interfaces</span>
+            <span className="mt-0.5 block text-base font-semibold font-mono tabular-nums text-foreground">{interfaceSummary.totalPorts}</span>
           </div>
 
           <div className="border border-border bg-surface-1 px-3.5 py-2.5">
-            <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">Active Polled Ports</span>
+            <span className="block text-[10px] font-medium text-muted-foreground">Active polled ports</span>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="text-base font-bold tabular-nums font-mono text-emerald-400">{interfaceSummary.freshPorts}/{interfaceSummary.totalPorts}</span>
               {interfaceSummary.stalePorts + interfaceSummary.noSamplePorts > 0 && (
@@ -175,7 +175,7 @@ export function NasNetworkTab({
           </div>
 
           <div className="border border-border bg-surface-1 px-3.5 py-2.5">
-            <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">
+            <span className="block text-[10px] font-medium text-muted-foreground">
               {interfaceSummary.throughputScope === 'wan' ? 'WAN Throughput (I/O)' : 'Aggregate Bandwidth (I/O)'}
             </span>
             <span
@@ -187,15 +187,15 @@ export function NasNetworkTab({
           </div>
 
           <div className="border border-border bg-surface-1 px-3.5 py-2.5">
-            <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">Interface Errors &amp; Discards</span>
-            <span className={cn("text-base font-bold tabular-nums font-mono mt-0.5 block", interfaceSummary.totalFaults > 0 ? 'text-amber-400' : 'text-zinc-100')}>
+            <span className="block text-[10px] font-medium text-muted-foreground">Interface errors &amp; discards</span>
+            <span className={cn("mt-0.5 block text-base font-semibold font-mono tabular-nums", interfaceSummary.totalFaults > 0 ? 'text-amber-400' : 'text-foreground')}>
               {interfaceSummary.totalFaults}
             </span>
           </div>
 
           <div className="border border-border bg-surface-1 px-3.5 py-2.5">
-            <span className="block text-[9px] font-bold tracking-wider uppercase text-zinc-400">Poller Sync Time</span>
-            <span className="text-[11.5px] font-bold tabular-nums font-mono text-zinc-200 mt-1 block">
+            <span className="block text-[10px] font-medium text-muted-foreground">Poller sync time</span>
+            <span className="mt-1 block text-[11px] font-semibold font-mono tabular-nums text-foreground-secondary">
               {interfaceSummary.latestObservedAt ? formatTime(interfaceSummary.latestObservedAt) : 'No data'}
             </span>
           </div>
@@ -222,19 +222,19 @@ export function NasNetworkTab({
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2">
                <Activity size={13} className="text-sky-400" />
-              <h4 className="text-[12px] font-bold text-zinc-100 tracking-tight">Interface Monthly Traffic Ledger</h4>
+              <h4 className="text-[12px] font-semibold tracking-tight text-foreground">Interface monthly traffic ledger</h4>
             </div>
-            <span className="text-[9.5px] font-medium text-zinc-400">SNMP counter-delta telemetry · Monthly aggregated volume</span>
+            <span className="text-[10px] font-medium text-muted-foreground">SNMP counter-delta telemetry · Monthly aggregated volume</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select value={effectiveSelectedLedgerYear} onValueChange={setSelectedLedgerYear}>
               <SelectTrigger className="h-8 min-w-[70px] rounded-none border border-border bg-surface-0 px-2.5 text-[10.5px] font-bold text-foreground-secondary transition-colors hover:border-border-strong focus:border-border-strong">
                 <SelectValue placeholder="Year" />
               </SelectTrigger>
               <SelectContent className="min-w-[70px] rounded-none border border-border bg-surface-1 shadow-panel-soft">
                 {availableYears.map(y => (
-                  <SelectItem key={y} value={y} className="text-[10.5px] font-bold text-zinc-200">
+                  <SelectItem key={y} value={y} className="text-[10.5px] font-medium text-foreground-secondary">
                     {y}
                   </SelectItem>
                 ))}
@@ -242,12 +242,12 @@ export function NasNetworkTab({
             </Select>
 
             <Select value={resolvedSelectedLedgerIface} onValueChange={setSelectedLedgerIface}>
-              <SelectTrigger className="h-8 w-[220px] rounded-none border border-border bg-surface-0 px-2.5 text-[10.5px] font-bold text-foreground-secondary transition-colors hover:border-border-strong focus:border-border-strong">
+              <SelectTrigger aria-label="Ledger interface" className="h-8 w-full min-w-[180px] sm:w-[220px] rounded-none border border-border bg-surface-0 px-2.5 text-[10.5px] font-medium text-foreground-secondary transition-colors hover:border-border-strong focus:border-border-strong">
                 <SelectValue placeholder="Interface" />
               </SelectTrigger>
               <SelectContent className="max-h-[260px] w-[var(--radix-select-trigger-width)] rounded-none border border-border bg-surface-1 shadow-panel-soft">
                 {ledgerInterfaceOptions.map(iface => (
-                  <SelectItem key={iface.name} value={iface.name} className="text-[10.5px] font-bold font-mono text-zinc-200">
+                  <SelectItem key={iface.name} value={iface.name} className="text-[10.5px] font-medium font-mono text-foreground-secondary">
                     {iface.name}
                   </SelectItem>
                 ))}
@@ -271,24 +271,26 @@ export function NasNetworkTab({
         {/* [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id] Ledger state surfaces. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22 */}
         {ledgerIsLoading && (
           <div className="rounded-none border border-border bg-surface-1 px-3.5 py-6 text-center">
-            <span className="text-[11px] font-semibold text-zinc-400">Loading monthly samples…</span>
+            <span className="text-[11px] font-medium text-muted-foreground">Loading monthly samples…</span>
           </div>
         )}
         {!ledgerIsLoading && ledgerIsError && (
-          <div className="flex flex-col items-center justify-between gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 px-3.5 py-6 text-center sm:flex-row">
-            <span className="text-[11px] font-semibold text-rose-300">Monthly ledger could not be loaded.</span>
-            <button
+          <div role="alert" className="flex flex-col items-center justify-between gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 px-3.5 py-6 text-center sm:flex-row">
+            <span className="text-[11px] font-semibold text-foreground">Monthly ledger could not be loaded.</span>
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={onRetryLedger}
-              className="h-7 rounded border border-rose-500/40 bg-rose-500/10 px-3 text-[10px] font-bold text-rose-200 transition-colors hover:bg-rose-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
+              className="h-8 px-3 text-[10px] font-semibold"
             >
               Retry
-            </button>
+            </Button>
           </div>
         )}
         {!ledgerIsLoading && !ledgerIsError && ledgerData.length === 0 && (
           <div className="rounded-none border border-border bg-surface-1 px-3.5 py-6 text-center">
-            <span className="text-[11px] font-medium text-zinc-500">No monthly samples recorded for this interface yet.</span>
+            <span className="text-[11px] font-medium text-muted-foreground">No monthly samples recorded for this interface yet.</span>
           </div>
         )}
         {ledgerData.length > 0 && (
@@ -296,18 +298,18 @@ export function NasNetworkTab({
           {ledgerData.map(row => (
             <div key={row.month} className="space-y-2 border border-border bg-surface-1 p-3">
               <div className="flex items-center justify-between border-b border-border pb-1.5">
-                <span className="text-[11px] font-bold text-zinc-100 font-mono">{row.month}</span>
+                <span className="text-[11px] font-semibold font-mono text-foreground">{row.month}</span>
                 <span className="text-[9px] font-bold font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
                   {formatBytes(row.total)}
                 </span>
               </div>
               <div className="space-y-1 font-mono text-[10px]">
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-400">{ledgerDirectionLabels.received} (Rx)</span>
+                  <span className="text-muted-foreground">{ledgerDirectionLabels.received} (Rx)</span>
                   <span className="font-bold text-emerald-400">{formatBytes(row.rx)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-400">{ledgerDirectionLabels.transmitted} (Tx)</span>
+                  <span className="text-muted-foreground">{ledgerDirectionLabels.transmitted} (Tx)</span>
                   <span className="font-bold text-sky-400">{formatBytes(row.tx)}</span>
                 </div>
               </div>

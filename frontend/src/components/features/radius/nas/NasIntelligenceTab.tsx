@@ -87,19 +87,19 @@ export function NasIntelligenceTab({
       {/* Session & CoA Analytics KPI Cards */}
        <div className="grid grid-cols-1 gap-3 border border-border bg-surface-1 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Total Auth Sessions</span>
-          <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{formatNumber(analytics?.total_sessions)}</span>
+          <span className="block text-[10px] font-medium text-muted-foreground">Total auth sessions</span>
+          <span className="text-base font-semibold font-mono tabular-nums text-foreground">{formatNumber(analytics?.total_sessions)}</span>
         </div>
         <div className="space-y-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Unique Users</span>
-          <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{formatNumber(analytics?.unique_users)}</span>
+          <span className="block text-[10px] font-medium text-muted-foreground">Unique users</span>
+          <span className="text-base font-semibold font-mono tabular-nums text-foreground">{formatNumber(analytics?.unique_users)}</span>
         </div>
         <div className="space-y-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Fleet-wide CoA success (24h)</span>
+          <span className="block text-[10px] font-medium text-muted-foreground">Fleet-wide CoA success (24h)</span>
           <span className={cn('font-mono text-base font-bold tabular-nums', coaColor)}>{coaMetrics ? `${coaMetrics.success_rate.toFixed(1)}%` : 'No sample'}</span>
         </div>
         <div className="space-y-1">
-          <span className="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400 block">Fleet-wide avg CoA latency (24h)</span>
+          <span className="block text-[10px] font-medium text-muted-foreground">Fleet-wide avg CoA latency (24h)</span>
           <span className="font-mono text-base font-bold tabular-nums text-foreground-secondary">{coaMetrics ? `${coaMetrics.avg_latency_ms.toFixed(0)}ms` : 'No sample'}</span>
         </div>
       </div>
@@ -122,16 +122,16 @@ export function NasIntelligenceTab({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
            <div className="space-y-1 border border-border bg-surface-1 p-3.5">
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Total Monitored Volume</span>
-            <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{flowSummary ? formatBytes(flowSummary.bytes) : "---"}</span>
+            <span className="block text-[10px] font-medium text-muted-foreground">Total monitored volume</span>
+            <span className="text-base font-semibold font-mono tabular-nums text-foreground">{flowSummary ? formatBytes(flowSummary.bytes) : "---"}</span>
           </div>
            <div className="space-y-1 border border-border bg-surface-1 p-3.5">
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Flow Records</span>
-            <span className="text-base font-bold font-mono text-zinc-100 tabular-nums">{flowSummary ? formatNumber(flowSummary.flows) : "---"}</span>
+            <span className="block text-[10px] font-medium text-muted-foreground">Flow records</span>
+            <span className="text-base font-semibold font-mono tabular-nums text-foreground">{flowSummary ? formatNumber(flowSummary.flows) : "---"}</span>
           </div>
            <div className="space-y-1 border border-border bg-surface-1 p-3.5">
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-zinc-400">Last Telemetry Flow</span>
-            <span className="text-[11.5px] font-bold font-mono text-zinc-200 block truncate mt-1">{flowSummary?.latest_seen ? formatTime(flowSummary.latest_seen) : flowSummary?.reason || "No sample"}</span>
+            <span className="block text-[10px] font-medium text-muted-foreground">Last telemetry flow</span>
+            <span className="mt-1 block truncate text-[11px] font-semibold font-mono text-foreground-secondary">{flowSummary?.latest_seen ? formatTime(flowSummary.latest_seen) : flowSummary?.reason || "No sample"}</span>
           </div>
         </div>
 
@@ -142,7 +142,7 @@ export function NasIntelligenceTab({
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
             {(flowSummary?.top_destinations || []).length === 0 ? (
-              <span className="text-[10px] font-medium text-zinc-500">No flow records recorded for this NAS window.</span>
+              <span className="text-[10px] font-medium text-muted-foreground">No flow records recorded for this NAS window.</span>
             ) : flowSummary?.top_destinations.map(peer => (
                <span key={peer.ip} className="rounded-none border border-border bg-surface-1 px-2.5 py-1 text-[10px] font-bold font-mono text-foreground-secondary shadow-none transition-colors hover:border-border-strong">
                  {peer.ip} <span className="text-muted-foreground">/</span> <span className="text-foreground-secondary">{formatBytes(peer.bytes)}</span>
@@ -160,7 +160,7 @@ export function NasIntelligenceTab({
              <h4 className="text-[12px] font-bold tracking-tight text-foreground">Traffic &amp; Throughput Telemetry</h4>
           </div>
           <div className="flex items-center gap-1.5 rounded border border-border bg-surface-highlight px-2 py-0.5">
-            <span className="text-[9.5px] font-bold font-mono text-zinc-400 uppercase tracking-wider">Historical samples</span>
+            <span className="text-[10px] font-medium text-muted-foreground">Historical samples</span>
           </div>
         </div>
          <div className="border border-border bg-surface-1 p-5">

@@ -104,11 +104,11 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
  <span className="font-mono text-[14px] font-semibold text-foreground tabular-nums tracking-tighter">
  {selectedCount.toString().padStart(2, '0')}
  </span>
- <span className="text-[10px] font-bold tracking-[0.08em] text-zinc-400">
+ <span className="text-[10px] font-semibold text-foreground-secondary">
  {selectedCount === 1 ? 'Device selected' : 'Devices selected'}
  </span>
  </div>
- <p className="mt-1 text-[10px] text-zinc-500 leading-relaxed">
+ <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
  Apply a bulk action to the selected NAS registry items.
  </p>
  </div>
@@ -120,33 +120,33 @@ export function NasBulkActions({ selectedCount, onAction, onClear, loading = fal
  <button
  type="button"
  disabled={loading}
-  className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300 disabled:opacity-30 rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+   className="inline-flex items-center justify-center gap-2 rounded-none px-3 py-2 text-[10px] font-semibold text-foreground-secondary transition-colors hover:bg-surface-highlight hover:text-foreground disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  onClick={() => onAction('enable')}
  aria-label="Enable RADIUS client on selected devices"
  title="Enable RADIUS client activation"
  >
- <Power size={14} />
+  <Power size={14} className="text-emerald-500" />
  <span>Enable</span>
  </button>
  <button
  type="button"
  disabled={loading}
-  className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 disabled:opacity-30 rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+   className="inline-flex items-center justify-center gap-2 rounded-none px-3 py-2 text-[10px] font-semibold text-foreground-secondary transition-colors hover:bg-surface-highlight hover:text-foreground disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  onClick={() => onAction('disable')}
  aria-label="Disable RADIUS client on selected devices"
  title="Disable RADIUS client activation"
  >
- <PowerOff size={14} />
+  <PowerOff size={14} className="text-amber-500" />
  <span>Disable</span>
  </button>
  <button
  type="button"
  disabled={loading}
-  className="inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-semibold text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-30 rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+   className="inline-flex items-center justify-center gap-2 rounded-none px-3 py-2 text-[10px] font-semibold text-foreground-secondary transition-colors hover:bg-rose-500/10 hover:text-foreground disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
  onClick={() => onAction('delete')}
  aria-label={`Decommission ${selectedCount} selected devices`}
  >
- <Trash2 size={14} />
+  <Trash2 size={14} className="text-rose-500" />
  <span>Decommission</span>
  </button>
  </div>

@@ -86,7 +86,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
 
           <div className="flex flex-wrap items-center justify-end gap-3 py-1">
            <div role="status" aria-live="polite" className={cn("flex items-center gap-1.5 rounded-none border px-2 py-0.5", loading ? "border-amber-500/25 bg-amber-500/10" : "border-border bg-surface-highlight")}>
-            <span className={cn("text-[9.5px] font-bold font-mono uppercase tracking-wider", loading ? "text-amber-400" : "text-zinc-400")}>
+            <span className={cn("text-[10px] font-medium font-mono", loading ? "text-amber-400" : "text-muted-foreground")}>
               {loading ? 'Refreshing...' : `Polling every ${pollingSeconds}s`}
             </span>
           </div>
@@ -106,35 +106,35 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
       {/* List Body */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {activeTab === 'auth' ? (
-          <div className="divide-y divide-zinc-800/50">
+          <div className="divide-y divide-border">
             {authLoading ? (
-              <div className="flex items-center justify-center py-16 text-[11.5px] font-semibold text-zinc-400">Loading authentication events...</div>
+              <div className="flex items-center justify-center py-16 text-[11.5px] font-medium text-muted-foreground">Loading authentication events...</div>
             ) : authError ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-16">
-                <span className="text-[11.5px] font-semibold text-rose-300">Authentication events unavailable.</span>
+              <div role="alert" className="flex flex-col items-center justify-center gap-3 py-16">
+                <span className="text-[11.5px] font-semibold text-foreground">Authentication events unavailable.</span>
                  <button type="button" onClick={() => void refetchAuth()} className="rounded-none border border-border bg-surface-1 px-3 py-1.5 text-[10px] font-semibold text-foreground-secondary transition-colors hover:border-border-strong hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                   Retry authentication events
                 </button>
               </div>
             ) : authLogs.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 gap-2">
-                <ShieldCheck className="w-8 h-8 text-zinc-600 mb-1" />
-                <span className="text-[11.5px] text-zinc-400 font-semibold">No recent RADIUS authentication events.</span>
+                <ShieldCheck className="mb-1 h-8 w-8 text-muted-foreground" />
+                <span className="text-[11.5px] font-medium text-muted-foreground">No recent RADIUS authentication events.</span>
               </div>
             ) : (
               authLogs.map((log: PostAuthLog, idx: number) => {
                 const isAccept = log.is_success;
                 return (
-                  <div key={idx} className="group flex items-center justify-between px-4 py-2.5 transition-colors hover:bg-surface-highlight">
-                    <div className="flex items-center gap-3">
+                  <div key={idx} className="group flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 transition-colors hover:bg-surface-highlight">
+                    <div className="flex min-w-0 items-center gap-3">
                       <div className={cn(
                         "w-2 h-2 rounded-full shrink-0",
                         isAccept ? "bg-emerald-400" : "bg-rose-400"
                       )} />
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
-                          <User size={12} className="text-zinc-500" />
-                          <span className="text-[11px] font-bold font-mono text-zinc-100">{log.username}</span>
+                          <User size={12} className="text-muted-foreground" />
+                          <span className="max-w-[160px] truncate text-[11px] font-semibold font-mono text-foreground" title={log.username}>{log.username}</span>
                           <span className={cn(
                             "text-[9px] font-bold font-mono px-1.5 py-0.5 rounded border uppercase tracking-wider",
                             isAccept ? "text-emerald-400 border-emerald-500/30 bg-emerald-500/10" : "text-rose-400 border-rose-500/30 bg-rose-500/10"
@@ -142,13 +142,13 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                             {log.reply_category === 'Access-Accept' ? 'Access-Accept' : log.reply_category === 'Access-Reject' ? 'Access-Reject' : log.reply_category}
                           </span>
                         </div>
-                        <span className="text-[10px] text-zinc-400 font-medium">
+                        <span className="text-[10px] font-medium text-muted-foreground">
                           {log.reply || 'Standard response payload'}
                         </span>
                       </div>
                     </div>
                     <div className="flex flex-col items-end shrink-0">
-                      <span className="text-[10.5px] font-bold font-mono text-zinc-300 tabular-nums">{formatTimestamp(log.authdate)}</span>
+                      <span className="text-[10.5px] font-semibold font-mono tabular-nums text-foreground-secondary">{formatTimestamp(log.authdate)}</span>
                     </div>
                   </div>
                 );
@@ -156,49 +156,49 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
             )}
           </div>
         ) : (
-          <div className="divide-y divide-zinc-800/50">
+          <div className="divide-y divide-border">
             {acctLoading ? (
-              <div className="flex items-center justify-center py-16 text-[11.5px] font-semibold text-zinc-400">Loading accounting records...</div>
+              <div className="flex items-center justify-center py-16 text-[11.5px] font-medium text-muted-foreground">Loading accounting records...</div>
             ) : acctError ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-16">
-                <span className="text-[11.5px] font-semibold text-rose-300">Accounting records unavailable.</span>
+              <div role="alert" className="flex flex-col items-center justify-center gap-3 py-16">
+                <span className="text-[11.5px] font-semibold text-foreground">Accounting records unavailable.</span>
                  <button type="button" onClick={() => void refetchAcct()} className="rounded-none border border-border bg-surface-1 px-3 py-1.5 text-[10px] font-semibold text-foreground-secondary transition-colors hover:border-border-strong hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                   Retry accounting records
                 </button>
               </div>
             ) : acctLogs.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 gap-2">
-                <Activity className="w-8 h-8 text-zinc-600 mb-1" />
-                <span className="text-[11.5px] text-zinc-400 font-semibold">No recent accounting session records.</span>
+                <Activity className="mb-1 h-8 w-8 text-muted-foreground" />
+                <span className="text-[11.5px] font-medium text-muted-foreground">No recent accounting session records.</span>
               </div>
             ) : (
               acctLogs.map((log: AccountingRecord, idx: number) => {
                 const isStart = !log.acctstoptime;
                 return (
-                  <div key={idx} className="group flex items-center justify-between px-4 py-2.5 transition-colors hover:bg-surface-highlight">
-                    <div className="flex items-center gap-3">
+                  <div key={idx} className="group flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 transition-colors hover:bg-surface-highlight">
+                    <div className="flex min-w-0 items-center gap-3">
                       <div className={cn(
                         "w-2 h-2 rounded-full shrink-0",
-                        isStart ? "bg-sky-400" : "bg-zinc-600"
+                        isStart ? "bg-sky-400" : "bg-muted-foreground"
                       )} />
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
-                          <User size={12} className="text-zinc-500" />
-                          <span className="text-[11px] font-bold font-mono text-zinc-100">{log.username}</span>
+                          <User size={12} className="text-muted-foreground" />
+                          <span className="max-w-[160px] truncate text-[11px] font-semibold font-mono text-foreground" title={log.username}>{log.username}</span>
                           <span className={cn(
                             "text-[9px] font-bold font-mono px-1.5 py-0.5 rounded border uppercase tracking-wider",
-                            isStart ? "text-sky-400 border-sky-500/30 bg-sky-500/10" : "text-zinc-400 border-zinc-700/60 bg-zinc-800/40"
+                            isStart ? "text-sky-400 border-sky-500/30 bg-sky-500/10" : "border-border bg-surface-1 text-muted-foreground"
                           )}>
                             {isStart ? 'Acct-Start' : 'Acct-Stop'}
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono text-zinc-400">
+                        <span className="text-[10px] font-mono text-muted-foreground">
                           Framed IP: {log.framedipaddress || '0.0.0.0'}
                         </span>
                       </div>
                     </div>
                     <div className="flex flex-col items-end shrink-0">
-                      <span className="text-[10.5px] font-bold font-mono text-zinc-300 tabular-nums">{formatTimestamp(log.acctstarttime)}</span>
+                      <span className="text-[10.5px] font-semibold font-mono tabular-nums text-foreground-secondary">{formatTimestamp(log.acctstarttime)}</span>
                     </div>
                   </div>
                 );

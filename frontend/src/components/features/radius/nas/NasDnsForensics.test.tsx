@@ -63,6 +63,6 @@ describe('NasDnsForensics telemetry states', () => {
     render(<NasDnsForensics nasIp="192.0.2.42" isEnabled={false} />);
 
     expect(useNasDnsForensicsMock).toHaveBeenCalledWith('192.0.2.42', '1d', false);
-    expect(screen.getByText(/dns resolution tracker is disabled/i)).toBeInTheDocument();
+    expect(screen.getByText(/dns resolution tracker is disabled/i)).toHaveClass('text-foreground');
   });
 });

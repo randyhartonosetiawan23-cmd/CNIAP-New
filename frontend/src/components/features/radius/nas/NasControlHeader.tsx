@@ -239,7 +239,7 @@ export function NasControlHeader({
             variant="default"
             size="sm"
             onClick={onAddNas}
-            className="h-9 whitespace-nowrap border border-zinc-300 bg-zinc-200 text-[11px] text-zinc-950 hover:bg-zinc-100"
+            className="h-9 gap-2 whitespace-nowrap px-4 text-[11px]"
           >
             <Plus size={15} />
             <span>Add NAS</span>

@@ -6,10 +6,13 @@
 // REF     : NAS-OVERVIEW-CHANNEL-COUNT-2026-08-27, NAS-DETAIL-RBAC-2026-09-04
 
 import type { ReactNode } from 'react';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NasRow } from '../nas-inventory.types';
 import { NasOverviewTab } from './NasOverviewTab';
+
+const state = vi.hoisted(() => ({ canWrite: false, capabilities: ['icmp', 'snmp', 'flow'] }));
+const apiFetchMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/components/ui/Tooltip', () => {
   const Wrapper = ({ children }: { children?: ReactNode }) => <>{children}</>;
@@ -25,7 +28,12 @@ vi.mock('@/components/ui/Tooltip', () => {
 vi.mock('@/components/ui/Select', () => {
   const Wrapper = ({ children }: { children?: ReactNode }) => <>{children}</>;
   return {
-    Select: Wrapper,
+    Select: ({ children, value, onValueChange }: { children?: ReactNode; value?: string; onValueChange?: (value: string) => void }) => (
+      <div>
+        {value === 'core_nas' && <button type="button" onClick={() => onValueChange?.('access_point')}>Choose access point</button>}
+        {children}
+      </div>
+    ),
     SelectContent: Wrapper,
     SelectItem: Wrapper,
     SelectTrigger: Wrapper,
@@ -34,18 +42,20 @@ vi.mock('@/components/ui/Select', () => {
 });
 
 vi.mock('@/components/ui/Button', () => ({
-  Button: ({ children }: { children?: ReactNode }) => <button type="button">{children}</button>,
+  Button: ({ children, onClick, disabled }: { children?: ReactNode; onClick?: () => void; disabled?: boolean }) => (
+    <button type="button" onClick={onClick} disabled={disabled}>{children}</button>
+  ),
 }));
 vi.mock('@/context/ToastContext', () => ({
   useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
 vi.mock('@/context/AuthContext', () => ({
-  useAuth: () => ({ hasPermission: () => false }),
+  useAuth: () => ({ hasPermission: () => state.canWrite }),
 }));
-vi.mock('@/lib/api-client', () => ({ apiFetch: vi.fn() }));
+vi.mock('@/lib/api-client', () => ({ apiFetch: apiFetchMock }));
 vi.mock('./nas-inventory.utils', () => ({
   formatThroughput: (value: number) => `${value} bps`,
-  getNasCapabilities: () => ['icmp', 'snmp', 'flow'],
+  getNasCapabilities: () => state.capabilities,
   getNasDeviceRole: () => 'core_nas',
   getNasParentId: () => null,
 }));
@@ -77,6 +87,12 @@ function makeNas(): NasRow {
 }
 
 describe('NasOverviewTab telemetry summary', () => {
+  beforeEach(() => {
+    state.canWrite = false;
+    state.capabilities = ['icmp', 'snmp', 'flow'];
+    apiFetchMock.mockReset();
+  });
+
   it('reports the five rendered telemetry channels', () => {
     render(
       <NasOverviewTab
@@ -98,5 +114,56 @@ describe('NasOverviewTab telemetry summary', () => {
     );
 
     expect(screen.getByText(/3 of 5 channels active/i)).toBeInTheDocument();
+  });
+
+  it('shows DNS as disabled when the device capability profile omits it', () => {
+    render(
+      <NasOverviewTab
+        liveNas={makeNas()}
+        zabbixIntegration={{ value: 'Observer' }}
+        snmpLastSample="No data"
+        snmpPollDuration="No data"
+        snmpReason="No data"
+        refreshMode="60"
+        trafficIntelligence={{
+          ingressBps: 0, egressBps: 0, ingressLabel: 'Ingress', egressLabel: 'Egress',
+          sourceLabel: 'Rust', sourceDetail: 'No data',
+        }}
+      />,
+    );
+
+    const dnsBadge = screen.getByText('DNS Resolver').closest('.cursor-help');
+    expect(dnsBadge).toHaveTextContent('Monitoring Disabled');
+    expect(dnsBadge).toHaveTextContent('disabled');
+  });
+
+  it('keeps the RADIUS service selected when only the device role changes', async () => {
+    state.canWrite = true;
+    state.capabilities = ['icmp', 'snmp', 'flow', 'radius'];
+    apiFetchMock.mockResolvedValueOnce({});
+    render(
+      <NasOverviewTab
+        liveNas={makeNas()}
+        zabbixIntegration={{ value: 'Observer' }}
+        snmpLastSample="No data"
+        snmpPollDuration="No data"
+        snmpReason="No data"
+        refreshMode="60"
+        trafficIntelligence={{
+          ingressBps: 0, egressBps: 0, ingressLabel: 'Ingress', egressLabel: 'Egress',
+          sourceLabel: 'Rust', sourceDetail: 'No data',
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Choose access point' }));
+    expect(screen.getByRole('button', { name: 'RADIUS AAA' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Apply Service Settings' }));
+
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledOnce());
+    const [, options] = apiFetchMock.mock.calls[0];
+    const payload = JSON.parse(options.body);
+    expect(payload.extra_data).toMatchObject({ device_role: 'access_point', capabilities: expect.arrayContaining(['radius']) });
+    expect(payload.is_enabled).toBe(true);
   });
 });

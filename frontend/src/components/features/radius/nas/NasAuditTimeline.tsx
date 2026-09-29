@@ -77,20 +77,20 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
   return (
     <article className="space-y-2 border border-border bg-surface-1 p-3 text-[11px] transition-colors hover:border-border-strong">
       {/* Header Row */}
-      <div className="flex items-center justify-between border-b border-zinc-800/60 pb-1.5 font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-1.5 font-mono">
         <div className="flex items-center gap-2">
           <span className={cn(
             "px-1.5 py-0.2 text-[9.5px] font-bold rounded uppercase",
             isClosed
-              ? "bg-zinc-800 text-zinc-300 border border-zinc-700"
-              : "bg-rose-950/60 text-rose-300 border border-rose-800/60"
+              ? "border border-border bg-surface-1 text-foreground-secondary"
+              : "border border-rose-500/30 bg-rose-500/10 text-foreground"
           )}>
             {incident.status.toUpperCase()}
           </span>
-          <span className="text-zinc-400 font-bold text-[10.5px]">
+          <span className="text-[10.5px] font-semibold text-foreground-secondary">
             INC #{incident.id}
           </span>
-          <span className="text-zinc-500">·</span>
+          <span className="text-muted-foreground">·</span>
           <span className={cn(
             "text-[10px] uppercase font-semibold",
             incident.severity.toLowerCase() === 'critical' ? 'text-rose-400' : 'text-amber-400'
@@ -99,9 +99,9 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-zinc-400 text-[10px]">
+        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
           <span>Duration:</span>
-          <span className="text-zinc-200 font-bold tabular-nums">
+          <span className="font-semibold tabular-nums text-foreground-secondary">
             {formatDuration(incident.duration_seconds)}
           </span>
         </div>
@@ -109,13 +109,13 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
 
       {/* Cause & Primary Signal */}
       {incident.estimated_cause && (
-        <div className="text-[11px] text-zinc-300 flex items-center justify-between gap-2 font-mono">
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-foreground-secondary">
           <div className="truncate">
-            <span className="text-zinc-500 text-[10px]">DIAGNOSTIC:</span>{' '}
-            <span className="text-zinc-200 font-medium">{incident.estimated_cause}</span>
+            <span className="text-[10px] text-muted-foreground">DIAGNOSTIC:</span>{' '}
+            <span className="font-medium text-foreground-secondary">{incident.estimated_cause}</span>
           </div>
           {incident.cause_confidence != null && (
-            <span className="text-zinc-400 text-[10px] tabular-nums shrink-0">
+            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
               {Math.round(incident.cause_confidence * 100)}% conf
             </span>
           )}
@@ -123,22 +123,22 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
       )}
 
       {/* Timestamps Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 py-1.5 px-2 bg-zinc-950/60 border border-zinc-800/60 rounded font-mono text-[10px] text-zinc-400">
+      <div className="grid grid-cols-2 gap-2 rounded-none border border-border bg-surface-0 px-2 py-1.5 text-[10px] font-mono text-muted-foreground sm:grid-cols-4">
         <div>
-          <span className="block text-[9px] text-zinc-500 uppercase font-semibold">Start</span>
-          <span className="text-zinc-200 tabular-nums">{formatTimestamp(incident.opened_at)}</span>
+          <span className="block text-[10px] font-medium text-muted-foreground">Start</span>
+          <span className="tabular-nums text-foreground-secondary">{formatTimestamp(incident.opened_at)}</span>
         </div>
         <div>
-          <span className="block text-[9px] text-zinc-500 uppercase font-semibold">End</span>
-          <span className="text-zinc-200 tabular-nums">{formatTimestamp(incident.closed_at)}</span>
+          <span className="block text-[10px] font-medium text-muted-foreground">End</span>
+          <span className="tabular-nums text-foreground-secondary">{formatTimestamp(incident.closed_at)}</span>
         </div>
         <div>
-          <span className="block text-[9px] text-zinc-500 uppercase font-semibold">Signal</span>
-          <span className="text-zinc-300 truncate block">{incident.primary_signal || 'ICMP / SNMP'}</span>
+          <span className="block text-[10px] font-medium text-muted-foreground">Signal</span>
+          <span className="block truncate text-foreground-secondary">{incident.primary_signal || 'ICMP / SNMP'}</span>
         </div>
         <div>
-          <span className="block text-[9px] text-zinc-500 uppercase font-semibold">SLA Impact</span>
-          <span className={cn("tabular-nums", (incident.sla_impact_seconds ?? 0) > 0 ? "text-rose-400 font-semibold" : "text-zinc-400")}>
+          <span className="block text-[10px] font-medium text-muted-foreground">SLA impact</span>
+          <span className={cn("tabular-nums", (incident.sla_impact_seconds ?? 0) > 0 ? "text-rose-400 font-semibold" : "text-foreground-secondary")}>
             {formatDuration(incident.sla_impact_seconds ?? 0)}
           </span>
         </div>
@@ -148,41 +148,41 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
       {annotations && annotations.length > 0 && (
         <div className="pt-1 space-y-1">
           {annotations.map((ann) => (
-            <div key={ann.id} className="text-[10px] text-zinc-300 flex items-start gap-1.5 bg-zinc-900/40 px-2 py-1 rounded border border-zinc-800/50 font-mono">
+            <div key={ann.id} className="flex items-start gap-1.5 rounded-none border border-border bg-surface-0 px-2 py-1 text-[10px] font-mono text-foreground-secondary">
               <span className="text-sky-400 font-semibold shrink-0">{ann.created_by}:</span>
-              <span className="text-zinc-200">{ann.annotation}</span>
+              <span className="text-foreground-secondary">{ann.annotation}</span>
             </div>
           ))}
         </div>
       )}
 
       {/* Annotate Button & Compact Form */}
-      {canWrite && <div className="pt-0.5 flex items-center justify-between">
+      {canWrite && <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <button
           type="button"
           onClick={() => setShowAnnotate(!showAnnotate)}
-          className="text-[10px] font-mono text-zinc-400 hover:text-zinc-200 transition-colors flex items-center gap-1"
+          className="flex items-center gap-1 rounded-none text-[10px] font-mono text-foreground-secondary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Add size={11} />
           <span>{showAnnotate ? 'Cancel Note' : 'Add Note'}</span>
         </button>
 
         {showAnnotate && (
-          <div className="flex items-center gap-1.5 w-full max-w-sm">
+           <div className="flex w-full max-w-sm items-center gap-1.5">
           <input
             type="text"
             aria-label={`Annotation for incident ${incident.id}`}
               value={annotationText}
               onChange={(e) => setAnnotationText(e.target.value)}
               placeholder="Operator comment..."
-              className="flex-1 bg-zinc-950 border border-zinc-700/80 rounded px-2 py-1 text-[10.5px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+              className="min-w-0 flex-1 rounded-none border border-border bg-surface-0 px-2 py-1 text-[10.5px] font-mono text-foreground placeholder:text-muted-foreground focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-ring"
               onKeyDown={(e) => { if (e.key === 'Enter') handleAnnotate(); }}
             />
             <button
               type="button"
               onClick={handleAnnotate}
               disabled={!annotationText.trim() || annotateMutation.isPending}
-              className="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-mono font-medium text-[10px] rounded transition-colors disabled:opacity-50"
+              className="rounded-none border border-border bg-surface-1 px-2.5 py-1 text-[10px] font-medium font-mono text-foreground-secondary transition-colors hover:bg-surface-highlight disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Save
             </button>
@@ -206,7 +206,7 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
   if (isLoading) return null;
   if (error) {
     return (
-      <div role="alert" className="border border-amber-800/50 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-300">
+       <div role="alert" className="border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-foreground">
         Current outage status is unavailable. Incident history may still be shown below.
       </div>
     );
@@ -256,54 +256,54 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
 
   return (
     <article className="space-y-2 border border-border border-l-2 border-l-rose-500 bg-surface-1 p-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-1.5 font-mono">
+       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-1.5 font-mono">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-          <span className="font-bold text-rose-300 text-[11px] uppercase">
+           <span className="text-[11px] font-semibold text-foreground">
             {status === 'acknowledged' ? 'Acknowledged Outage' : 'Active Outage'} #{incident.id}
           </span>
-          <span className="text-zinc-500">·</span>
+           <span className="text-muted-foreground">·</span>
           <span className="text-rose-400 font-semibold text-[10.5px]">
             {incident.severity.toUpperCase()}
           </span>
         </div>
-        <div className="flex items-center gap-1 text-zinc-400 text-[10.5px]">
-          <Time size={12} className="text-zinc-500" />
+         <div className="flex items-center gap-1 text-[10.5px] text-muted-foreground">
+           <Time size={12} className="text-muted-foreground" />
           <span>{status === 'acknowledged' ? 'Open for:' : 'Active for:'}</span>
-          <span className="text-zinc-100 font-bold tabular-nums">
+           <span className="font-semibold tabular-nums text-foreground-secondary">
             {formatDuration(incident.duration_seconds)}
           </span>
         </div>
       </div>
 
       {incident.estimated_cause && (
-        <div className="font-mono text-[11px] text-zinc-300">
-          <span className="text-zinc-500">Hypothesis:</span> {incident.estimated_cause}
+         <div className="text-[11px] font-mono text-foreground-secondary">
+           <span className="text-muted-foreground">Hypothesis:</span> {incident.estimated_cause}
         </div>
       )}
 
-      {canAcknowledge && <div className="flex items-center gap-2 pt-0.5">
+       {canAcknowledge && <div className="flex flex-wrap items-center gap-2 pt-0.5">
         <input
           type="text"
           aria-label={`Acknowledgement note for incident ${incident.id}`}
           value={ackNote}
           onChange={(e) => setAckNote(e.target.value)}
           placeholder="Acknowledge note (e.g. Technician on site)..."
-          className="flex-1 bg-zinc-950 border border-zinc-700/80 rounded px-2.5 py-1 text-[11px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500"
+           className="min-w-[160px] flex-1 rounded-none border border-border bg-surface-0 px-2.5 py-1.5 text-[11px] font-mono text-foreground placeholder:text-muted-foreground focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-ring"
           onKeyDown={(e) => { if (e.key === 'Enter') handleAcknowledge(); }}
         />
         <button
           type="button"
           onClick={handleAcknowledge}
           disabled={acknowledgeMutation.isPending}
-          className="px-3 py-1 bg-rose-700 hover:bg-rose-600 text-white font-mono font-medium text-[10.5px] rounded transition-colors disabled:opacity-50 shrink-0"
+           className="shrink-0 rounded-none border border-border-strong bg-action-primary px-3 py-1.5 text-[10.5px] font-medium font-mono text-action-primary-foreground transition-colors hover:bg-action-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {acknowledgeMutation.isPending ? 'Saving...' : 'Acknowledge'}
         </button>
       </div>}
 
       {canResolve && (
-        <div className="flex items-center gap-2 pt-0.5">
+         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <label className="sr-only" htmlFor={`nas-outage-resolve-${incident.id}`}>Resolution note</label>
           <input
             id={`nas-outage-resolve-${incident.id}`}
@@ -312,14 +312,14 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
             onChange={(e) => setResolveNote(e.target.value)}
             placeholder="Resolution note..."
             maxLength={2000}
-            className="flex-1 bg-zinc-950 border border-zinc-700/80 rounded px-2.5 py-1 text-[11px] font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 focus-visible:ring-2 focus-visible:ring-emerald-400"
+             className="min-w-[160px] flex-1 rounded-none border border-border bg-surface-0 px-2.5 py-1.5 text-[11px] font-mono text-foreground placeholder:text-muted-foreground focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-ring"
             onKeyDown={(e) => { if (e.key === 'Enter') handleResolve(); }}
           />
           <button
             type="button"
             onClick={handleResolve}
             disabled={!resolveNote.trim() || resolveMutation.isPending}
-            className="px-3 py-1 bg-emerald-700 hover:bg-emerald-600 text-white font-mono font-medium text-[10.5px] rounded transition-colors disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+             className="shrink-0 rounded-none border border-border-strong bg-action-primary px-3 py-1.5 text-[10.5px] font-medium font-mono text-action-primary-foreground transition-colors hover:bg-action-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {resolveMutation.isPending ? 'Resolving...' : 'Resolve'}
           </button>
@@ -352,13 +352,13 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
 
   if (error) {
     return (
-      <div role="alert" className="flex items-center justify-center gap-2 p-4 bg-rose-950/20 border border-rose-800/40 rounded text-center text-xs font-mono text-rose-400">
+       <div role="alert" className="flex items-center justify-center gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs text-foreground">
         <span>Failed to load incident history.</span>
         <button
           type="button"
           onClick={() => refetch()}
           aria-label="Retry outage history"
-          className="rounded border border-rose-500/30 px-2 py-1 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+           className="rounded-none border border-border bg-surface-1 px-3 py-1.5 text-foreground-secondary transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Retry
         </button>
@@ -377,8 +377,8 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
       <CurrentOutageBanner nasId={nasId} canWrite={canWrite} />
 
       {/* Section Header */}
-      <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 text-xs">
-        <span className="font-mono font-semibold text-zinc-200 uppercase tracking-wider text-[11px]">
+       <div className="flex items-center justify-between border-b border-border pb-1.5 text-xs">
+         <span className="text-[11px] font-semibold text-foreground-secondary">
           Incident History ({totalIncidents})
         </span>
         {totalPages > 1 && (
@@ -389,9 +389,9 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
       {/* Empty State */}
       {incidents.length === 0 && (
         <div className="space-y-1 border border-border bg-surface-1 p-5 text-center">
-          <Time size={18} className="text-zinc-500 mx-auto" />
-          <p className="text-[11px] font-mono text-zinc-300 font-semibold">No Outage Incidents Recorded</p>
-          <p className="text-[10px] font-mono text-zinc-500">
+           <Time size={18} className="mx-auto text-muted-foreground" />
+           <p className="text-[11px] font-semibold text-foreground-secondary">No outage incidents recorded</p>
+           <p className="text-[10px] text-muted-foreground">
             No incident records are available for this device. This does not confirm continuous reachability.
           </p>
         </div>

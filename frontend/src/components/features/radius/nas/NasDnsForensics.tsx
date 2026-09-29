@@ -146,11 +146,11 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
     return (
       <div className="flex min-h-[180px] flex-1 flex-col items-center justify-center gap-3 border border-border bg-surface-1 p-8 select-none">
         <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface-1">
-          <Globe size={24} className="text-zinc-600" />
+          <Globe size={24} className="text-muted-foreground" />
         </div>
         <div className="text-center space-y-1 max-w-sm">
-          <p className="text-[12px] font-bold text-zinc-200">DNS Resolution Tracker is Disabled</p>
-          <p className="text-[10.5px] text-zinc-400 leading-relaxed font-medium">
+          <p className="text-[12px] font-semibold text-foreground">DNS Resolution Tracker is Disabled</p>
+          <p className="text-[10.5px] font-medium leading-relaxed text-muted-foreground">
             L7 domain resolution and query forensics tracking is currently disabled for this NAS node. To capture and audit domain queries, toggle on DNS Tracker in the NAS registration configuration.
           </p>
         </div>
@@ -168,8 +168,8 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
           <Globe size={24} className="text-rose-400" aria-hidden="true" />
         </div>
         <div className="text-center space-y-1 max-w-sm">
-          <p className="text-[12px] font-bold text-zinc-100">DNS telemetry unavailable</p>
-          <p className="text-[10.5px] text-zinc-400 leading-relaxed font-medium">
+          <p className="text-[12px] font-semibold text-foreground">DNS telemetry unavailable</p>
+          <p className="text-[10.5px] font-medium leading-relaxed text-muted-foreground">
             The DNS forensics service did not return telemetry for this request. Existing results are not being replaced with an empty state.
           </p>
         </div>
@@ -177,7 +177,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
           type="button"
           onClick={() => void refetch()}
           disabled={isRefetching}
-          className="flex items-center gap-1.5 rounded-none border border-rose-500/30 bg-rose-500/10 px-4 py-1.5 text-[10px] font-bold text-rose-300 transition-colors hover:bg-rose-500/20 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="flex items-center gap-1.5 rounded-none border border-rose-500/30 bg-rose-500/10 px-4 py-1.5 text-[10px] font-semibold text-foreground transition-colors hover:bg-rose-500/20 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <Renew size={12} className={cn(isRefetching && "animate-spin")} aria-hidden="true" />
           <span>{isRefetching ? 'Retrying...' : 'Retry DNS telemetry'}</span>
@@ -233,7 +233,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
           <div className="flex max-w-full items-center gap-2 overflow-x-auto">
           {/* Horizon Selector */}
           <div className="flex shrink-0 items-center gap-0.5 rounded-none border border-border bg-surface-1 p-0.5">
-            <span className="text-[8.5px] font-bold uppercase tracking-wider text-zinc-400 px-1.5">Window:</span>
+            <span className="px-1.5 text-[10px] font-medium text-muted-foreground">Window:</span>
             {(['1h', '1d', '1w', '1m', '1y'] as const).map((t) => (
               <button
                   key={t}
@@ -260,7 +260,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
             className={cn("group rounded-none border border-border p-1.5 transition-colors hover:bg-surface-highlight", isRefetching && "opacity-50")}
             title="Refresh DNS telemetry"
           >
-            <Renew size={13} className={cn("text-zinc-400 group-hover:text-emerald-400 transition-colors", isRefetching && "animate-spin text-emerald-400")} />
+            <Renew size={13} className={cn("text-muted-foreground transition-colors group-hover:text-foreground", isRefetching && "animate-spin")} />
           </button>
         </div>
       </div>
@@ -268,11 +268,11 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
       {isEmpty ? (
         <div className="flex min-h-[180px] flex-1 flex-col items-center justify-center gap-3 border border-border bg-surface-1 p-8">
           <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface-1">
-            <Globe size={24} className="text-zinc-500" />
+            <Globe size={24} className="text-muted-foreground" />
           </div>
           <div className="text-center space-y-1 max-w-sm">
-            <p className="text-[12px] font-bold text-zinc-200">No DNS Telemetry Intercepted</p>
-            <p className="text-[10.5px] text-zinc-400 leading-relaxed font-medium">
+            <p className="text-[12px] font-semibold text-foreground">No DNS Telemetry Intercepted</p>
+            <p className="text-[10.5px] font-medium leading-relaxed text-muted-foreground">
               No DNS resolution logs found for this NAS within the selected window. Verify DNS probe settings or select a wider window.
             </p>
           </div>
@@ -296,7 +296,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                   ? <Calendar size={14} className="text-emerald-400" />
                   : <Filter size={14} className="text-emerald-400" />
                 }
-                <h4 className="text-[11.5px] font-bold text-zinc-100 tracking-tight">
+                <h4 className="text-[11.5px] font-semibold tracking-tight text-foreground">
                   {isMonthly ? 'Monthly Top FQDNs' : 'Domain Resolution Hierarchy'}
                 </h4>
                 <span className="text-[9.5px] font-bold font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.5 rounded">
@@ -306,7 +306,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
               <TooltipProvider delayDuration={100}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span className="text-[9.5px] font-bold text-zinc-400 cursor-help border-b border-dotted border-zinc-600">
+                    <span className="cursor-help border-b border-dotted border-border-strong text-[10px] font-medium text-muted-foreground">
                       Root Domain Aggregation
                     </span>
                   </TooltipTrigger>
@@ -319,7 +319,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
 
             {/* Search Input */}
             <div className="relative">
-              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+              <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
@@ -333,7 +333,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
             {/* Domain List */}
             <div className="flex-1 overflow-y-auto rounded-none border border-border bg-surface-0 p-2 custom-scrollbar">
               {filteredDomains.length === 0 ? (
-                <div className="flex items-center justify-center py-12 text-zinc-400 text-[11px] font-semibold">
+                <div className="flex items-center justify-center py-12 text-[11px] font-medium text-muted-foreground">
                   No domains match &quot;{searchQuery}&quot;
                 </div>
               ) : (
@@ -356,14 +356,14 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                           )}
                           onClick={() => setExpandedDomain(isExpanded ? null : item.domain)}
                         >
-                          <span className="text-zinc-500 shrink-0 w-3">
+                          <span className="w-3 shrink-0 text-muted-foreground">
                             {hasSubs
                               ? (isExpanded ? <ChevronDown size={12} className="text-emerald-400" /> : <ChevronRight size={12} />)
                               : null
                             }
                           </span>
-                          <span className="text-zinc-500 font-mono text-[9.5px] w-5 shrink-0 font-bold">{idx + 1}.</span>
-                          <span className="text-zinc-200 group-hover/domain:text-emerald-400 font-mono font-bold text-[11px] transition-colors flex-1 truncate" title={item.domain}>
+                          <span className="w-5 shrink-0 text-[10px] font-mono text-muted-foreground">{idx + 1}.</span>
+                          <span className="flex-1 truncate text-[11px] font-semibold font-mono text-foreground transition-colors group-hover/domain:text-foreground-secondary" title={item.domain}>
                             {item.domain}
                           </span>
                            <span className="shrink-0 rounded-none border border-border bg-surface-1 px-2 py-0.5 text-[10px] font-bold font-mono tabular-nums text-foreground-secondary">
@@ -384,16 +384,16 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                            <div className="mb-2 ml-5 mr-2 overflow-hidden rounded-none border border-border bg-surface-1">
                              <div className="flex items-center gap-1.5 border-b border-border bg-surface-0 px-3 py-1.5">
                               <Globe size={11} className="text-emerald-400" />
-                              <span className="text-[10px] font-bold text-zinc-300 tracking-tight">Subdomain FQDN Breakdown</span>
+                              <span className="text-[10px] font-semibold tracking-tight text-foreground-secondary">Subdomain FQDN Breakdown</span>
                             </div>
                             <div className="divide-y divide-zinc-800/50">
                               {subs.map(sub => (
                                  <div key={sub.fqdn} className="group/sub flex items-center justify-between px-3 py-1.5 transition-colors hover:bg-surface-0">
-                                  <span className="text-[10px] font-mono text-zinc-300 group-hover/sub:text-emerald-400 transition-colors truncate flex-1 pr-2" title={sub.fqdn}>
+                                  <span className="flex-1 truncate pr-2 text-[10px] font-mono text-foreground-secondary transition-colors group-hover/sub:text-foreground" title={sub.fqdn}>
                                     {sub.fqdn}
                                   </span>
                                   <div className="flex items-center gap-2 shrink-0">
-                                    <span className="text-[9px] text-zinc-400 font-mono">{formatTime(sub.last)}</span>
+                                    <span className="text-[10px] font-mono text-muted-foreground">{formatTime(sub.last)}</span>
                                     <span className="text-[9px] font-bold font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
                                       ×{sub.count}
                                     </span>
@@ -416,7 +416,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
              <div className="flex items-center justify-between border-b border-border pb-2">
               <div className="flex items-center gap-2">
                 <Time size={14} className="text-sky-400" />
-                <h4 className="text-[11.5px] font-bold text-zinc-100 tracking-tight">Live Resolution Registry</h4>
+                <h4 className="text-[11.5px] font-semibold tracking-tight text-foreground">Live Resolution Registry</h4>
                 <span className="text-[9.5px] font-bold font-mono text-sky-400 bg-sky-500/10 border border-sky-500/25 px-1.5 py-0.5 rounded">
                   {filteredLogs.length} events
                 </span>
@@ -425,7 +425,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
 
             {/* Log search */}
             <div className="relative">
-              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+              <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={logSearch}
@@ -442,21 +442,21 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                 <table className="w-full text-left text-[11px] border-collapse">
                   <thead className="sticky top-0 z-10 border-b border-border bg-surface-1">
                     <tr>
-                      <th className="px-3 py-2 font-bold text-zinc-300 tracking-tight text-[10px] w-20">Timestamp</th>
-                      <th className="px-3 py-2 font-bold text-zinc-300 tracking-tight text-[10px] w-24">Subscriber</th>
-                      <th className="px-3 py-2 font-bold text-zinc-300 tracking-tight text-[10px]">FQDN Resolution</th>
+                      <th className="w-20 px-3 py-2 text-[10px] font-semibold tracking-tight text-foreground-secondary">Timestamp</th>
+                      <th className="w-24 px-3 py-2 text-[10px] font-semibold tracking-tight text-foreground-secondary">Subscriber</th>
+                      <th className="px-3 py-2 text-[10px] font-semibold tracking-tight text-foreground-secondary">FQDN Resolution</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800/60">
                     {filteredLogs.length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="px-4 py-10 text-center text-zinc-400 text-[11px] font-semibold">
+                        <td colSpan={3} className="px-4 py-10 text-center text-[11px] font-medium text-muted-foreground">
                           No resolution logs match &quot;{logSearch}&quot;
                         </td>
                       </tr>
                     ) : filteredLogs.map((log, idx) => (
                       <tr key={`${log.timestamp}-${idx}`} className="group transition-colors hover:bg-surface-highlight">
-                        <td className="px-3 py-2 text-zinc-400 font-mono text-[9.5px] whitespace-nowrap">
+                        <td className="whitespace-nowrap px-3 py-2 text-[10px] font-mono text-muted-foreground">
                           {formatTime(log.timestamp)}
                         </td>
                         <td className="px-3 py-2 whitespace-nowrap">
@@ -464,7 +464,7 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                             "px-1.5 py-0.5 rounded font-bold font-mono text-[9px] border uppercase tracking-wider",
                             log.username && log.username !== 'Anonymous'
                               ? "bg-sky-500/10 border-sky-500/30 text-sky-400"
-                              : "bg-zinc-800/60 border-zinc-700/60 text-zinc-400"
+                              : "border-border bg-surface-1 text-muted-foreground"
                           )}>
                             {log.username || 'Anon'}
                           </span>
@@ -472,14 +472,14 @@ export function NasDnsForensics({ nasIp, isEnabled = true }: NasDnsForensicsProp
                         <td className="px-3 py-2">
                           <div className="flex items-center gap-1.5">
                             <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                            <span className="font-mono font-medium text-zinc-100 group-hover:text-emerald-400 transition-colors truncate max-w-[180px]" title={log.domain}>
+                            <span className="max-w-[180px] truncate font-medium font-mono text-foreground transition-colors group-hover:text-foreground-secondary" title={log.domain}>
                               {log.domain}
                             </span>
                              <span className="shrink-0 rounded-none border border-border bg-surface-1 px-1 py-0.5 text-[8.5px] font-mono text-foreground-secondary">
                               {log.query_type}
                             </span>
                           </div>
-                          <div className="text-[9.5px] text-zinc-400 font-mono mt-0.5 pl-3">{log.client_ip}</div>
+                          <div className="mt-0.5 pl-3 text-[10px] font-mono text-muted-foreground">{log.client_ip}</div>
                         </td>
                       </tr>
                     ))}

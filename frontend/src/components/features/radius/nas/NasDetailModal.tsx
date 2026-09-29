@@ -705,13 +705,13 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  const className = cn(
  "px-1.5 py-0.5 rounded text-[8px] font-semibold tracking-tighter border transition-colors hover:brightness-125",
  tag === 'WAN' ? "bg-sky-500/10 text-sky-400 border-sky-500/20" :
- tag === 'Local/LAN' ? "bg-zinc-800/40 text-zinc-500 border-zinc-700/30" :
+ tag === 'Local/LAN' ? "bg-surface-1 text-muted-foreground border-border" :
  tag.startsWith('VLAN') ? "bg-purple-500/10 text-purple-400 border-purple-500/20" :
  tag === 'SFP' ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
  tag === 'Trunk' ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" :
  tag === 'Management' ? "bg-rose-500/10 text-rose-400 border-rose-500/20" :
- tag === 'Ignore' ? "bg-zinc-800 text-zinc-400 border-zinc-700/60 font-bold" :
- "bg-zinc-800/40 text-zinc-500 border-zinc-700/30"
+ tag === 'Ignore' ? "bg-surface-1 text-muted-foreground border-border font-bold" :
+ "bg-surface-1 text-muted-foreground border-border"
  );
  return canWrite ? (
  <button
@@ -728,7 +728,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  
  {canWrite && (
  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
- <span className="text-[7px] font-bold text-zinc-600 mr-1">Assign:</span>
+ <span className="mr-1 text-[10px] font-semibold text-muted-foreground">Assign:</span>
  {availableRoles.filter(r => !tags.includes(r)).map(role => (
  <button
  key={role}
@@ -779,9 +779,9 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  className: 'w-full',
  cell: (row) => (
  <div className="flex flex-col gap-0.5">
- <span className="font-bold text-zinc-100 text-[11px] font-mono">{row.name}</span>
+ <span className="text-[11px] font-semibold font-mono text-foreground">{row.name}</span>
  {row.description && (
- <span className="text-[9px] text-zinc-400 font-medium truncate max-w-[140px]" title={row.description}>{row.description}</span>
+ <span className="max-w-[140px] truncate text-[10px] font-medium text-muted-foreground" title={row.description}>{row.description}</span>
  )}
  </div>
  )
@@ -852,7 +852,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  )}>
  <span className={cn(
  "h-1.5 w-1.5 rounded-full shrink-0",
- tone === 'success' ? "bg-emerald-400" : tone === 'danger' ? "bg-rose-500" : tone === 'warning' ? "bg-amber-400" : "bg-zinc-600"
+ tone === 'success' ? "bg-emerald-400" : tone === 'danger' ? "bg-rose-500" : tone === 'warning' ? "bg-amber-400" : "bg-muted-foreground"
  )} />
  {label}
  </div>
@@ -894,7 +894,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  <div className="flex w-20 flex-col items-center gap-1 mx-auto">
  <span className={cn(
  "text-[10px] font-bold tabular-nums font-mono",
- utilPct === null ? 'text-zinc-500' : utilPct > 80 ? 'text-rose-400' : utilPct > 50 ? 'text-amber-400' : 'text-emerald-400'
+ utilPct === null ? 'text-muted-foreground' : utilPct > 80 ? 'text-rose-400' : utilPct > 50 ? 'text-amber-400' : 'text-emerald-400'
  )}>
  {utilPct !== null ? `${utilPct.toFixed(0)}%` : row.sample_state === 'no_sample' ? 'No sample' : 'No speed'}
  </span>
@@ -916,7 +916,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  const hasCanonicalSample = row.sample_state !== 'no_sample';
  const hasOverlayTraffic = (row.traffic_in_bps || 0) > 0 || (row.traffic_out_bps || 0) > 0;
  if (!hasCanonicalSample && !hasOverlayTraffic) {
- return <span className="text-[10px] font-bold text-zinc-500 font-mono">No sample</span>;
+ return <span className="text-[10px] font-medium text-muted-foreground font-mono">No sample</span>;
  }
  return (
  <div className="flex flex-col items-end tabular-nums font-mono whitespace-nowrap">
@@ -936,8 +936,8 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  const discards = (row.discards_in || 0) + (row.discards_out || 0);
  return (
  <div className="flex flex-col items-end tabular-nums font-mono whitespace-nowrap">
- <span className={cn("text-[10px] font-bold", errors > 0 ? 'text-rose-400' : 'text-zinc-400')}>{errors} err</span>
- <span className={cn("text-[9px] font-medium", discards > 0 ? 'text-amber-400' : 'text-zinc-500')}>{discards} drop</span>
+ <span className={cn("text-[10px] font-bold", errors > 0 ? 'text-rose-400' : 'text-muted-foreground')}>{errors} err</span>
+ <span className={cn("text-[9px] font-medium", discards > 0 ? 'text-amber-400' : 'text-muted-foreground')}>{discards} drop</span>
  </div>
  );
  }
@@ -1016,7 +1016,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
 
  return (
  <Dialog open={!!liveNas} onOpenChange={onClose}>
-  <DialogContent aria-describedby={undefined} className="mx-auto w-full max-w-none overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft sm:my-6 sm:max-h-[calc(100vh-48px)] sm:w-[calc(100vw-32px)] xl:w-[1120px] [&>button]:hidden">
+  <DialogContent aria-describedby={undefined} className="mx-auto h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft sm:my-6 sm:h-[calc(100dvh-48px)] sm:w-[calc(100vw-32px)] xl:h-[min(820px,calc(100dvh-48px))] xl:w-[1120px] [&>button]:hidden">
  <TooltipProvider delayDuration={0}>
  <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-0 px-4 py-3 sm:px-5">
@@ -1031,7 +1031,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
                 <span className="truncate text-[16px] font-semibold text-foreground tracking-tight">
                   {liveNas.shortname || liveNas.nasname}
                 </span>
-                <span className="text-[11px] font-mono text-zinc-500">
+                <span className="text-[11px] font-mono text-muted-foreground">
                   {liveNas.nasname}
                 </span>
                 <span className={cn(
@@ -1068,7 +1068,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  </div>
  </div>
 
- <div className="flex flex-col h-[calc(100vh-40px)] sm:h-[calc(100vh-96px)] xl:h-[760px] max-h-screen">
+ <div className="flex min-h-0 flex-1 flex-col">
   <NasTabBar tabs={navTabs} activeTab={activeTab} onChange={setActiveTab} label="NAS detail sections" />
 
   <div className="flex-1 bg-surface-0 flex flex-col overflow-hidden">
@@ -1192,11 +1192,11 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
             </div>
             <div className="flex items-center gap-2">
               <div className={cn("w-1.5 h-1.5 rounded-full", 
-                !liveNas.is_enabled ? "bg-zinc-500" :
+                !liveNas.is_enabled ? "bg-muted-foreground" :
                 liveNas.is_online ? "bg-emerald-500" : "bg-rose-500"
               )} />
               <span className={cn("text-[10px] font-bold tracking-tight", 
-                !liveNas.is_enabled ? "text-zinc-400" :
+                !liveNas.is_enabled ? "text-muted-foreground" :
                 liveNas.is_online ? "text-emerald-400" : "text-rose-400"
               )}>
                 {!liveNas.is_enabled ? "Unmanaged" : liveNas.is_online ? "Operational" : "Offline"}

@@ -93,11 +93,11 @@ export function NasDiagnosticAuditHeader({
     <div className="space-y-2 select-none">
       {/* NOC Diagnostic Status Banner */}
       <div className={cn(
-        "flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded border text-xs",
+        "flex flex-wrap items-center justify-between gap-3 rounded-none border px-3.5 py-2.5 text-xs",
         statusSeverity === 'critical'
-          ? "bg-rose-950/30 border-rose-800/60 text-rose-200"
+           ? "border-rose-500/30 bg-rose-500/10 text-foreground"
           : statusSeverity === 'degraded'
-            ? "bg-amber-950/25 border-amber-800/50 text-amber-200"
+             ? "border-amber-500/30 bg-amber-500/10 text-foreground"
             : "bg-surface-1 border-border text-foreground-secondary"
       )}>
         <div className="flex items-center gap-2.5 min-w-0">
@@ -109,7 +109,7 @@ export function NasDiagnosticAuditHeader({
                 ? "bg-amber-400"
                 : statusSeverity === 'operational'
                   ? "bg-emerald-400"
-                  : "bg-zinc-500"
+                  : "bg-muted-foreground"
           )} />
           <span className="shrink-0 text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">
             {statusSeverity === 'critical' ? 'CRITICAL DOWN' : statusSeverity === 'degraded' ? 'DEGRADED' : statusSeverity === 'operational' ? 'OPERATIONAL' : 'NO SAMPLE'}
@@ -122,7 +122,7 @@ export function NasDiagnosticAuditHeader({
 
         <div className="flex items-center gap-3 shrink-0">
           <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-muted-foreground">
-            <Time size={12} className="text-zinc-500" />
+            <Time size={12} className="text-muted-foreground" />
             <span>Last Contact:</span>
             <span className="font-semibold tabular-nums text-foreground-secondary">
               {liveNas.last_seen ? formatTimestamp(liveNas.last_seen) : 'Never'}
@@ -135,7 +135,7 @@ export function NasDiagnosticAuditHeader({
             className="inline-flex items-center gap-1 rounded-none border border-border bg-surface-1 px-2 py-0.5 text-[10px] font-mono text-foreground-secondary transition-colors hover:border-border-strong hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             title="Open Security Audit Logs for this NAS in new tab"
           >
-            <Launch size={11} className="text-zinc-400" />
+            <Launch size={11} className="text-muted-foreground" />
             <span>Security Logs</span>
           </a>
         </div>
@@ -157,16 +157,16 @@ export function NasDiagnosticAuditHeader({
               {liveNas.is_online ? "ONLINE" : "OFFLINE"}
             </span>
           </div>
-          <div className="space-y-1 font-mono text-[10px] text-zinc-400">
+          <div className="space-y-1 text-[10px] font-mono text-muted-foreground">
             <div className="flex justify-between">
               <span>RADIUS:</span>
-              <span className="text-zinc-200 tabular-nums">
+              <span className="tabular-nums text-foreground-secondary">
                 {liveNas.last_radius_seen ? formatTimestamp(liveNas.last_radius_seen) : 'No Data'}
               </span>
             </div>
             <div className="flex justify-between">
               <span>SNMP:</span>
-              <span className="text-zinc-200 tabular-nums">
+              <span className="tabular-nums text-foreground-secondary">
                 {snmpLastSample ? formatTimestamp(snmpLastSample) : 'No Data'}
               </span>
             </div>
@@ -177,26 +177,26 @@ export function NasDiagnosticAuditHeader({
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between border-b border-border pb-1 text-muted-foreground">
             <span className="flex items-center gap-1.5 font-medium">
-              <Activity size={12} className={!hasIcmpSample ? "text-zinc-500" : !isIcmpFailed ? "text-emerald-400" : "text-rose-400"} />
+              <Activity size={12} className={!hasIcmpSample ? "text-muted-foreground" : !isIcmpFailed ? "text-emerald-400" : "text-rose-400"} />
               ICMP Reachability
             </span>
             <span className={cn(
               "font-mono font-bold text-[10px]",
-               !hasIcmpSample ? "text-zinc-500" : !isIcmpFailed ? "text-emerald-400" : "text-rose-400"
+               !hasIcmpSample ? "text-muted-foreground" : !isIcmpFailed ? "text-emerald-400" : "text-rose-400"
              )}>
                {!hasIcmpSample ? "NO SAMPLE" : !isIcmpFailed ? "REACHABLE" : "UNREACHABLE"}
             </span>
           </div>
-          <div className="space-y-1 font-mono text-[10px] text-zinc-400">
+          <div className="space-y-1 text-[10px] font-mono text-muted-foreground">
             <div className="flex justify-between">
               <span>RTT Latency:</span>
-              <span className="text-zinc-200 tabular-nums">
+              <span className="tabular-nums text-foreground-secondary">
                  {typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)} ms` : 'No Data'}
               </span>
             </div>
             <div className="flex justify-between">
               <span>Packet Loss:</span>
-               <span className={cn("tabular-nums", typeof liveNas.packet_loss !== 'number' ? "text-zinc-400" : liveNas.packet_loss > 0 ? "text-rose-400" : "text-emerald-400")}>
+               <span className={cn("tabular-nums", typeof liveNas.packet_loss !== 'number' ? "text-muted-foreground" : liveNas.packet_loss > 0 ? "text-rose-400" : "text-emerald-400")}>
                 {typeof liveNas.packet_loss === 'number' ? `${liveNas.packet_loss.toFixed(1)}%` : 'No Data'}
               </span>
             </div>
@@ -207,24 +207,24 @@ export function NasDiagnosticAuditHeader({
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between border-b border-border pb-1 text-muted-foreground">
             <span className="flex items-center gap-1.5 font-medium">
-              <Network_2 size={12} className={!hasInterfaceSample ? "text-zinc-500" : downInterfaces.length === 0 ? "text-emerald-400" : "text-amber-400"} />
+              <Network_2 size={12} className={!hasInterfaceSample ? "text-muted-foreground" : downInterfaces.length === 0 ? "text-emerald-400" : "text-amber-400"} />
               Port State
             </span>
             <span className={cn(
               "font-mono font-bold text-[10px]",
-               !hasInterfaceSample ? "text-zinc-500" : downInterfaces.length === 0 ? "text-emerald-400" : "text-amber-400"
+               !hasInterfaceSample ? "text-muted-foreground" : downInterfaces.length === 0 ? "text-emerald-400" : "text-amber-400"
              )}>
                {!hasInterfaceSample ? "NO SAMPLE" : downInterfaces.length > 0 ? `${downInterfaces.length} DOWN` : "NO DOWN LINKS"}
             </span>
           </div>
-          <div className="space-y-1 font-mono text-[10px] text-zinc-400">
+          <div className="space-y-1 text-[10px] font-mono text-muted-foreground">
             <div className="flex justify-between">
               <span>Monitored:</span>
-              <span className="text-zinc-200 tabular-nums">{interfaceSummary.totalPorts} ports</span>
+              <span className="tabular-nums text-foreground-secondary">{interfaceSummary.totalPorts} ports</span>
             </div>
             <div className="flex justify-between">
               <span>Fault Counters:</span>
-              <span className={cn("tabular-nums", interfaceSummary.totalFaults > 0 ? "text-amber-400" : "text-zinc-200")}>
+              <span className={cn("tabular-nums", interfaceSummary.totalFaults > 0 ? "text-amber-400" : "text-foreground-secondary")}>
                 {interfaceSummary.totalFaults}
               </span>
             </div>
@@ -235,18 +235,18 @@ export function NasDiagnosticAuditHeader({
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between border-b border-border pb-1 text-muted-foreground">
             <span className="font-medium">Down Interfaces</span>
-            <span className="font-mono text-[10px] text-zinc-500">
+            <span className="text-[10px] font-mono text-muted-foreground">
               {downInterfaces.length} of {interfaceSummary.totalPorts}
             </span>
           </div>
           {downInterfaces.length === 0 ? (
-            <div className={cn("py-1 text-[10px] font-mono", hasInterfaceSample ? "text-emerald-400" : "text-zinc-500")}>
+            <div className={cn("py-1 text-[10px] font-mono", hasInterfaceSample ? "text-emerald-400" : "text-muted-foreground")}>
               {hasInterfaceSample ? 'No down links in available samples' : 'No interface state sample'}
             </div>
           ) : (
             <div className="flex flex-wrap gap-1 max-h-[38px] overflow-y-auto custom-scrollbar">
               {downInterfaces.map(iface => (
-                <span key={iface.id} className="px-1.5 py-0.2 text-[9.5px] font-mono font-medium text-rose-300 bg-rose-950/40 border border-rose-800/40 rounded">
+                 <span key={iface.id} className="rounded-none border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-mono font-medium text-foreground">
                   {iface.name}
                 </span>
               ))}

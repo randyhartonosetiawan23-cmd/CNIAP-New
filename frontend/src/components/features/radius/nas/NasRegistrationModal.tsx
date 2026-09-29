@@ -153,7 +153,7 @@ const IndustrialField = ({ label, fieldId, error, required, children, className,
     <div className={cn("flex flex-col gap-1", className)}>
       <div className="flex items-center justify-between px-0.5 min-h-[16px]">
         <div className="flex items-center gap-1.5">
-          <label htmlFor={fieldId} className="text-[11px] font-semibold text-zinc-300 tracking-tight flex items-center gap-1">
+          <label htmlFor={fieldId} className="flex items-center gap-1 text-[11px] font-semibold tracking-tight text-foreground-secondary">
             <span>{label}</span>
             {required && <span aria-hidden="true" className="text-rose-400 font-bold leading-none">*</span>}
           </label>
@@ -162,7 +162,7 @@ const IndustrialField = ({ label, fieldId, error, required, children, className,
               <button
                 type="button"
                 aria-label={`More information about ${label}`}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <Information size={13} aria-hidden="true" />
               </button>
@@ -488,7 +488,7 @@ export function NasRegistrationModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-       <DialogContent className="flex max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft [&>button]:hidden sm:my-6 sm:max-h-[calc(100dvh-48px)] sm:w-[calc(100vw-32px)] sm:rounded-none lg:w-[860px]">
+       <DialogContent className="flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft [&>button]:hidden sm:my-6 sm:h-[min(780px,calc(100dvh-48px))] sm:w-[calc(100vw-32px)] lg:w-[860px]">
         <DialogTitle className="sr-only">
           {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add New NAS Registry'}
         </DialogTitle>
@@ -506,13 +506,13 @@ export function NasRegistrationModal({
             </span>
           </div>
           <div className="flex items-center gap-1">
-             <DialogClose aria-label="Close NAS editor" className="flex h-8 w-8 items-center justify-center hover:bg-rose-500/20 text-muted-foreground hover:text-rose-400 transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+             <DialogClose aria-label="Close NAS editor" className="flex h-9 w-9 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
               <Close size={15} />
             </DialogClose>
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col sm:h-[720px]">
+        <div className="flex min-h-0 flex-1 flex-col">
           <NasTabBar
             tabs={navTabs}
             activeTab={activeTab}
@@ -522,7 +522,7 @@ export function NasRegistrationModal({
 
           {/* Content Area */}
            <div className="flex-1 bg-surface-0 flex flex-col overflow-hidden">
-            <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+            <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 custom-scrollbar">
               {formError && (
                 <div className="mb-6 flex items-center gap-3 rounded border border-rose-500/20 bg-rose-500/5 p-3">
                   <Warning size={16} className="text-rose-500 shrink-0" />
@@ -537,7 +537,7 @@ export function NasRegistrationModal({
                   <section aria-labelledby="nas-services-heading" className="space-y-4 border border-border bg-surface-1 p-3.5">
                     <div className="flex items-start justify-between gap-3 border-b border-border pb-2">
                       <div className="min-w-0">
-                        <h3 id="nas-services-heading" className="text-[11px] font-bold tracking-tight text-zinc-100">Service capabilities</h3>
+                        <h3 id="nas-services-heading" className="text-[12px] font-semibold tracking-tight text-foreground">Service capabilities</h3>
                         <p className="mt-0.5 text-[9.5px] leading-relaxed text-muted-foreground">
                           Choose the service modules this node should expose and monitor.
                         </p>
@@ -548,7 +548,7 @@ export function NasRegistrationModal({
                     </div>
 
                     {/* Active Capability Toggles */}
-                    <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3 lg:grid-cols-5">
+                    <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2 lg:grid-cols-5">
                         {[
                           { id: 'icmp', label: 'ICMP Ping', desc: 'Reachability baseline' },
                           { id: 'radius', label: 'RADIUS AAA', desc: 'Auth & Accounting' },
@@ -580,7 +580,7 @@ export function NasRegistrationModal({
                                 </span>
                                 <span className="flex min-w-0 flex-col">
                                   <span className={cn("text-[10.5px] font-bold", isActive ? "text-foreground" : "text-muted-foreground")}>{cap.label}</span>
-                                  <span className="truncate text-[9px] text-zinc-500">{cap.desc}</span>
+                                  <span className="text-[10px] leading-snug text-muted-foreground">{cap.desc}</span>
                                 </span>
                               </div>
                               <span className={cn(
@@ -598,7 +598,7 @@ export function NasRegistrationModal({
                      <div className="space-y-2 border-t border-border pt-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <h4 className="text-[10px] font-bold tracking-tight text-zinc-300">Parent controller</h4>
+                          <h4 className="text-[11px] font-semibold tracking-tight text-foreground-secondary">Parent controller</h4>
                           <p id="parent-nas-help" className="mt-0.5 text-[9px] leading-relaxed text-muted-foreground">
                             Link this NAS to the upstream gateway that manages its topology or DHCP leases.
                           </p>
@@ -626,7 +626,7 @@ export function NasRegistrationModal({
                            <SelectContent className="border border-border bg-surface-1 shadow-panel-soft">
                              <SelectItem value="none" className="text-[11px] text-muted-foreground">Standalone / no parent controller</SelectItem>
                             {nasList.filter(n => n.id !== (formData as { id?: number }).id).map(nas => (
-                              <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-zinc-200">
+                              <SelectItem key={nas.id} value={String(nas.id)} className="text-[11px] text-foreground-secondary">
                                 {nas.shortname || nas.nasname} ({nas.nasname})
                               </SelectItem>
                             ))}
@@ -640,7 +640,7 @@ export function NasRegistrationModal({
                   <section aria-labelledby="nas-network-heading" className="space-y-4 border border-border bg-surface-1 p-3.5">
                     <div className="flex items-start justify-between gap-3 border-b border-border pb-2">
                       <div>
-                        <h3 id="nas-network-heading" className="text-[11px] font-bold tracking-tight text-zinc-100">Network identity</h3>
+                        <h3 id="nas-network-heading" className="text-[12px] font-semibold tracking-tight text-foreground">Network identity</h3>
                         <p className="mt-0.5 text-[9.5px] leading-relaxed text-muted-foreground">
                           Define how the platform reaches and identifies this node.
                         </p>
@@ -766,7 +766,7 @@ export function NasRegistrationModal({
                         <Network_2 size={16} className="text-sky-400 shrink-0" />
                         <div className="flex flex-col">
                           <span className="text-[11px] font-bold text-sky-400">Dynamic DHCP &amp; MAC Lease Tracking Active</span>
-                          <span className="text-[9.5px] text-zinc-400">IP address dynamically synchronized via Parent Gateway DHCP table using management MAC address.</span>
+                          <span className="text-[10px] text-muted-foreground">IP address dynamically synchronized via Parent Gateway DHCP table using management MAC address.</span>
                         </div>
                       </div>
                       <span className="text-[9.5px] font-mono font-bold text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/30 shrink-0">
@@ -824,12 +824,12 @@ export function NasRegistrationModal({
                       </div>
                     </IndustrialField>
 
-                    <aside aria-label="Service activation guidance" className="flex flex-col justify-center gap-1 rounded border border-sky-400/20 bg-sky-500/5 px-3 py-2 text-[10px] text-zinc-400">
+                    <aside aria-label="Service activation guidance" className="flex flex-col justify-center gap-1 rounded-none border border-border bg-surface-0 px-3 py-2 text-[10px] text-muted-foreground">
                       <span className="flex items-center gap-1.5 font-bold text-sky-200">
                         <Information size={13} aria-hidden="true" />
                         Service activation posture
                       </span>
-                      <span className="text-[9px] leading-normal text-zinc-400">
+                      <span className="text-[10px] leading-normal text-muted-foreground">
                         Select a service module above to reveal its configuration. Disabled modules stay out of the form.
                       </span>
                     </aside>
@@ -848,11 +848,11 @@ export function NasRegistrationModal({
                             checked={Boolean(formData.is_enabled)}
                             onCheckedChange={(val) => handleChange('is_enabled', Boolean(val))}
                             aria-describedby="radius-service-state"
-                            boxClassName="border-zinc-500 bg-surface-0 rounded-none peer-checked:border-sky-300 peer-checked:bg-sky-500"
-                            checkClassName="text-slate-950 stroke-[3]"
+                            boxClassName="rounded-none border-border-strong bg-surface-0 peer-checked:border-action-primary peer-checked:bg-action-primary"
+                             checkClassName="text-action-primary-foreground stroke-[3]"
                           />
                           <div className="flex flex-col">
-                            <Label id="radius-service-label" htmlFor="is_enabled" className="cursor-pointer text-[11px] font-bold text-zinc-100">
+                            <Label id="radius-service-label" htmlFor="is_enabled" className="cursor-pointer text-[11px] font-semibold text-foreground">
                               Enable RADIUS AAA Service
                             </Label>
                             <span id="radius-service-state" className="text-[9.5px] text-muted-foreground">
@@ -864,7 +864,7 @@ export function NasRegistrationModal({
                           "inline-flex items-center gap-1.5 border px-2 py-1 text-[9px] font-mono font-bold",
                            formData.is_enabled ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-surface-1 border-border text-muted-foreground"
                         )}>
-                          {formData.is_enabled ? <Checkmark size={11} aria-hidden="true" /> : <span className="h-1.5 w-1.5 rounded-full bg-zinc-500" aria-hidden="true" />}
+                          {formData.is_enabled ? <Checkmark size={11} aria-hidden="true" /> : <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" aria-hidden="true" />}
                           {formData.is_enabled ? 'Active' : 'Disabled'}
                         </span>
                       </div>
@@ -895,7 +895,7 @@ export function NasRegistrationModal({
                               <button
                                 type="button"
                                 onClick={() => setShowSecret(!showSecret)}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300 transition-colors rounded"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-none p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 title={showSecret ? "Hide secret" : "Show secret"}
                                 aria-label={showSecret ? "Hide secret" : "Show secret"}
                               >
@@ -918,14 +918,14 @@ export function NasRegistrationModal({
                             size="sm"
                             checked={Boolean(formData.is_monitored)}
                             onCheckedChange={(val) => handleChange('is_monitored', Boolean(val))}
-                            boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-emerald-500 peer-checked:border-emerald-500"
-                            checkClassName="text-zinc-950 stroke-[3]"
+                            boxClassName="rounded-none border-border-strong bg-surface-0 peer-checked:border-action-primary peer-checked:bg-action-primary"
+                            checkClassName="text-action-primary-foreground stroke-[3]"
                           />
                           <div className="flex flex-col">
-                            <Label htmlFor="is_monitored" className="cursor-pointer text-[11px] font-bold text-zinc-200">
+                            <Label htmlFor="is_monitored" className="cursor-pointer text-[11px] font-semibold text-foreground">
                               Enable SNMP Poller &amp; Health Telemetry
                             </Label>
-                            <span className="text-[9.5px] text-zinc-500">
+                            <span className="text-[10px] text-muted-foreground">
                               {formData.is_monitored ? 'Active CPU, Memory, and interface polling' : 'SNMP polling disabled'}
                             </span>
                           </div>
@@ -986,7 +986,7 @@ export function NasRegistrationModal({
                                   className="h-8.5 rounded-none border border-border bg-surface-0 pl-10 text-[11px] font-medium text-foreground-secondary placeholder:text-muted-foreground hover:border-border-strong focus:border-border-strong focus:ring-1 focus:ring-ring"
                                   placeholder="e.g., public"
                                 />
-                                <Password className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
+                                <Password className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
                               </div>
                             </IndustrialField>
                           )}
@@ -1061,7 +1061,7 @@ export function NasRegistrationModal({
                                     <button
                                       type="button"
                                       onClick={() => setShowSnmpAuthPass(!showSnmpAuthPass)}
-                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300 transition-colors rounded"
+                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-none p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                       title={showSnmpAuthPass ? "Hide password" : "Show password"}
                                       aria-label={showSnmpAuthPass ? "Hide password" : "Show password"}
                                     >
@@ -1111,7 +1111,7 @@ export function NasRegistrationModal({
                                     <button
                                       type="button"
                                       onClick={() => setShowSnmpPrivPass(!showSnmpPrivPass)}
-                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-300 transition-colors rounded"
+                                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-none p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                       title={showSnmpPrivPass ? "Hide password" : "Show password"}
                                       aria-label={showSnmpPrivPass ? "Hide password" : "Show password"}
                                     >
@@ -1156,13 +1156,13 @@ export function NasRegistrationModal({
                               setIsDirty(true);
                             }}
                              boxClassName="border-border-strong bg-transparent rounded-none peer-checked:bg-action-primary peer-checked:border-border-strong"
-                            checkClassName="text-zinc-950 stroke-[3]"
+                             checkClassName="text-action-primary-foreground stroke-[3]"
                           />
                           <div className="flex flex-col">
-                            <Label htmlFor="flow_enabled" className="text-[11px] font-bold text-zinc-200 cursor-pointer pointer-events-none">
+                            <Label htmlFor="flow_enabled" className="cursor-pointer text-[11px] font-semibold text-foreground pointer-events-none">
                               Enable NetFlow / IPFIX Telemetry Listener
                             </Label>
-                            <span className="text-[9.5px] text-zinc-500">
+                            <span className="text-[10px] text-muted-foreground">
                               {(extra.flow_enabled ?? true) ? 'Active traffic flow collection & volume analytics' : 'Flow telemetry disabled'}
                             </span>
                           </div>
@@ -1216,10 +1216,10 @@ export function NasRegistrationModal({
                                 <SelectValue />
                               </SelectTrigger>
                                <SelectContent className="border border-border bg-surface-1 shadow-panel-soft">
-                                <SelectItem value="ipfix" className="text-[11px] text-zinc-200">IPFIX (RFC 7011)</SelectItem>
-                                <SelectItem value="netflow_v9" className="text-[11px] text-zinc-200">NetFlow v9</SelectItem>
-                                <SelectItem value="netflow_v5" className="text-[11px] text-zinc-200">NetFlow v5</SelectItem>
-                                <SelectItem value="sflow" className="text-[11px] text-zinc-200">sFlow v5</SelectItem>
+                                <SelectItem value="ipfix" className="text-[11px] text-foreground-secondary">IPFIX (RFC 7011)</SelectItem>
+                                <SelectItem value="netflow_v9" className="text-[11px] text-foreground-secondary">NetFlow v9</SelectItem>
+                                <SelectItem value="netflow_v5" className="text-[11px] text-foreground-secondary">NetFlow v5</SelectItem>
+                                <SelectItem value="sflow" className="text-[11px] text-foreground-secondary">sFlow v5</SelectItem>
                               </SelectContent>
                             </Select>
                           </IndustrialField>
@@ -1256,14 +1256,14 @@ export function NasRegistrationModal({
                               }));
                               setIsDirty(true);
                             }}
-                            boxClassName="border-zinc-700 bg-transparent rounded-[2px] peer-checked:bg-emerald-500 peer-checked:border-emerald-500"
-                            checkClassName="text-zinc-950 stroke-[3]"
+                             boxClassName="rounded-none border-border-strong bg-surface-0 peer-checked:border-action-primary peer-checked:bg-action-primary"
+                             checkClassName="text-action-primary-foreground stroke-[3]"
                           />
                           <div className="flex flex-col">
-                            <Label htmlFor="dns_tracker_enabled" className="text-[11px] font-bold text-zinc-200 cursor-pointer pointer-events-none">
+                            <Label htmlFor="dns_tracker_enabled" className="cursor-pointer text-[11px] font-semibold text-foreground pointer-events-none">
                               Enable DNS Resolution Query Tracker
                             </Label>
-                            <span className="text-[9.5px] text-zinc-500">
+                            <span className="text-[10px] text-muted-foreground">
                               {(extra.dns_tracker_enabled ?? true) ? 'Active L7 domain resolution and query forensic tracking' : 'DNS query tracking disabled for this node'}
                             </span>
                           </div>
@@ -1298,9 +1298,9 @@ export function NasRegistrationModal({
                                 <SelectValue />
                               </SelectTrigger>
                                <SelectContent className="border border-border bg-surface-1 shadow-panel-soft">
-                                <SelectItem value="mirror" className="text-[11px] text-zinc-200">Port Mirror / TZSP / Packet Capture</SelectItem>
-                                <SelectItem value="resolver" className="text-[11px] text-zinc-200">Internal DNS Forwarder</SelectItem>
-                                <SelectItem value="ebpf" className="text-[11px] text-zinc-200">eBPF Socket Filter</SelectItem>
+                                <SelectItem value="mirror" className="text-[11px] text-foreground-secondary">Port Mirror / TZSP / Packet Capture</SelectItem>
+                                <SelectItem value="resolver" className="text-[11px] text-foreground-secondary">Internal DNS Forwarder</SelectItem>
+                                <SelectItem value="ebpf" className="text-[11px] text-foreground-secondary">eBPF Socket Filter</SelectItem>
                               </SelectContent>
                             </Select>
                           </IndustrialField>

@@ -37,9 +37,9 @@ function TechnicalRow({
   tooltip?: string;
 }) {
   return (
-    <div className="group/row flex min-h-[42px] items-center justify-between border-b border-border/60 py-2 last:border-0">
-      <div className="flex items-center gap-1.5">
-         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover/row:text-foreground-secondary">
+    <div className="group/row flex min-h-[42px] items-center justify-between gap-3 border-b border-border/60 py-2 last:border-0">
+      <div className="flex min-w-0 items-center gap-1.5">
+         <span className="text-[11px] font-medium text-muted-foreground transition-colors group-hover/row:text-foreground-secondary">
           {label}
         </span>
         {tooltip && (
@@ -49,7 +49,7 @@ function TechnicalRow({
                  <button
                    type="button"
                    aria-label={`More information about ${label}`}
-                   className="rounded-none text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-help"
+                   className="inline-flex h-6 w-6 shrink-0 cursor-help items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                  >
                   <Information className="w-3 h-3" />
                 </button>
@@ -66,14 +66,14 @@ function TechnicalRow({
       </div>
       <span
         className={cn(
-          'text-[11px] font-bold font-mono tabular-nums text-right max-w-[65%] leading-relaxed',
+          'min-w-0 max-w-[65%] text-right text-[11px] font-semibold font-mono tabular-nums leading-relaxed [overflow-wrap:anywhere]',
           status === 'success'
             ? 'text-emerald-400'
             : status === 'warning'
               ? 'text-amber-400'
               : status === 'danger'
                 ? 'text-rose-400'
-                : 'text-zinc-200',
+                : 'text-foreground-secondary',
         )}
       >
         {value}
@@ -161,7 +161,7 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
                     ))}
                   </div>
                 ) : (
-                  <span className="text-zinc-500 font-normal">Untagged</span>
+                  <span className="font-normal text-muted-foreground">Untagged</span>
                 )
               }
             />
@@ -176,7 +176,7 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
             <Security size={15} className="text-purple-400" />
              <h4 className="text-[12px] font-bold tracking-tight text-foreground">Operational Role</h4>
           </div>
-          <p className="text-[11px] font-medium text-zinc-300 leading-relaxed pt-1">
+          <p className="pt-1 text-[12px] font-medium leading-relaxed text-foreground-secondary">
             {liveNas.description}
           </p>
         </section>
@@ -188,7 +188,7 @@ export function NasInventoryTab({ liveNas }: NasInventoryTabProps) {
           <Notebook size={15} className="text-amber-400" />
              <h4 className="text-[12px] font-bold tracking-tight text-foreground">Administrative Notes &amp; Audit Comments</h4>
         </div>
-        <p className="text-[11px] font-medium text-zinc-400 italic leading-relaxed pt-1">
+        <p className="pt-1 text-[12px] font-medium leading-relaxed text-muted-foreground">
           {liveNas.comment || 'No operational notes documented for this network access server.'}
         </p>
       </section>
