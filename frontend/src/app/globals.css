@@ -183,19 +183,19 @@
 
 /* NAS status text uses darker semantic tones on light surfaces. Dialog portals
    carry the same workspace scope so registry and modal contrast stay aligned. */
-.dawn .nas-workspace :is(.text-emerald-400, .text-emerald-500) {
+.dawn :is(.nas-workspace, .session-workspace) :is(.text-emerald-400, .text-emerald-500, .text-success) {
   color: #047857;
 }
-.dawn .nas-workspace :is(.text-rose-400, .text-rose-500) {
+.dawn :is(.nas-workspace, .session-workspace) :is(.text-rose-400, .text-rose-500, .text-destructive) {
   color: #be123c;
 }
-.dawn .nas-workspace :is(.text-amber-400, .text-amber-500) {
+.dawn :is(.nas-workspace, .session-workspace) :is(.text-amber-400, .text-amber-500, .text-warning) {
   color: #92400e;
 }
-.dawn .nas-workspace :is(.text-sky-400, .text-sky-500, .text-blue-400, .text-blue-500) {
+.dawn :is(.nas-workspace, .session-workspace) :is(.text-sky-400, .text-sky-500, .text-blue-400, .text-blue-500, .text-info) {
   color: #0369a1;
 }
-.dawn .nas-workspace :is(.text-purple-400, .text-purple-500) {
+.dawn :is(.nas-workspace, .session-workspace) :is(.text-purple-400, .text-purple-500) {
   color: #7e22ce;
 }
 

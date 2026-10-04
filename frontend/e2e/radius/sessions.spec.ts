@@ -31,6 +31,13 @@
 import { test, expect } from '../fixtures/helpers';
 
 test.describe('RADIUS Session Center', () => {
+  test.beforeEach(async ({ adminPage: page }) => {
+    await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { user: {
+      id: 999, username: 'admin_core', role: 'admin', is_superuser: false,
+      permissions: ['radius:read', 'radius:write', 'audit:read', 'device:read', 'device:write'],
+      require_password_change: false,
+    } } }));
+  });
   test('renders a compact and explicit empty operational stream', async ({ adminPage: page }) => {
   await page.route('**/api/v1/radius/sessions/active**', async (route) => {
    await route.fulfill({
@@ -52,9 +59,9 @@ test.describe('RADIUS Session Center', () => {
   await expect(page.getByRole('heading', { name: 'RADIUS Session & Audit Center' })).toBeVisible();
   await expect(page.getByText('No active sessions', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('RADIUS has not reported an active session yet.', { exact: true })).toBeVisible();
-  await expect(page.locator('[data-ui-contract="session-workspace"]')).toHaveClass(/bg-surface-1/);
+  await expect(page.locator('[data-ui-contract="session-workspace"]')).toHaveClass(/bg-surface-0/);
   const tableRows = page.locator('[data-ui-contract="session-workspace"] tbody tr');
-  await expect(tableRows).toHaveCount(2);
+  await expect(tableRows).toHaveCount(1);
    await expect(tableRows.filter({ hasText: 'No active sessions' })).toHaveCount(1);
   });
 

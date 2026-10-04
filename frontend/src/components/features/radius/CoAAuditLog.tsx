@@ -1,192 +1,105 @@
-// ============================================================
-// CRITICAL CHANGE - MANDATORY REVIEW BEFORE MERGE/DEPLOY
-// ============================================================
-// [DATE: 2026-09-19] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE      : Gate CoA audit queries by audit permission and expose truthful, responsive audit states.
-// REASON      : The component queried audit data for every viewer and displayed fake pagination and retention claims.
-// RISK        : Users without audit permission no longer receive CoA audit requests; audit presentation changes for all viewers.
-// MITIGATION  : Revert this file; backend AUDIT_READ enforcement remains authoritative.
-// TESTING     : Focused Vitest, frontend type-check, lint, and authenticated E2E still required.
-// APPROVAL    : Pending repository review.
-// REF         : RADIUS-SESSION-RBAC-DATA-2026-09-19
-// ============================================================
+'use client';
 
-// [2026-05-18] engineer@sistem.id
-// CHANGE : Standardized CoAAuditLog to use the shared Carbon icons and enterprise surfaces.
-// REASON : Keep the RADIUS forensic audit trail readable at operational density.
-// IMPACT : RADIUS Sessions forensic CoA audit trail.
-// REF : BORDER-RADIUS-HARMONIZATION-2
-
-"use client";
-
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getCoALogs } from '@/services/radius-api';
-import {
- Network_2,
- User,
- Filter,
- Time,
-} from '@/lib/icons/carbon';
-import { cn } from '@/lib/utils';
-import { format, parseISO } from 'date-fns';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
-import { Spinner } from '@/components/ui/Spinner';
+import { getCoALogs, type CoAAudit } from '@/services/radius-api';
 import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
+import { cn } from '@/lib/utils';
+import { SessionRecordDialog } from './sessions/SessionRecordDialog';
+import { sessionTimestamp, type SessionRecord } from './sessions/session-utils';
 
+const EMPTY_LOGS: CoAAudit[] = [];
+export interface CoAAuditSnapshot {
+  records: CoAAudit[];
+  fetching: boolean;
+  error: unknown;
+  updatedAt: number;
+}
 interface CoAAuditLogProps {
- username?: string;
- nasIp?: string;
- limit?: number;
+  username?: string;
+  nasIp?: string;
+  limit?: number;
+  managedRefresh?: boolean;
+  onSnapshotChange?: (snapshot: CoAAuditSnapshot) => void;
 }
 
-export function CoAAuditLog({ username, nasIp, limit = 100 }: CoAAuditLogProps) {
- const { hasPermission, loading: authLoading } = useAuth();
- const canRead = hasPermission('audit:read');
- const currentYear = new Date().getFullYear();
- const [selectedYear, setSelectedYear] = useState<string>(currentYear.toString());
- const [selectedMonth, setSelectedMonth] = useState<string>((new Date().getMonth() + 1).toString());
+export function CoAAuditLog({ username, nasIp, limit = 100, managedRefresh = false, onSnapshotChange }: CoAAuditLogProps) {
+  const { hasPermission, loading: authLoading } = useAuth();
+  const canRead = hasPermission('audit:read');
+  const currentYear = new Date().getFullYear();
+  const [year, setYear] = useState(String(currentYear));
+  const [month, setMonth] = useState(String(new Date().getMonth() + 1));
+  const [userFilter, setUserFilter] = useState('');
+  const [debouncedUser, setDebouncedUser] = useState('');
+  const [loadedLimit, setLoadedLimit] = useState(limit);
+  const [detail, setDetail] = useState<SessionRecord | null>(null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedUser(userFilter.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [userFilter]);
 
- const {
-  data: logs = [],
-  isLoading,
-  error,
- } = useQuery({
-  queryKey: ['radius', 'coa-logs', { username, nasIp, year: selectedYear, month: selectedMonth, limit }],
-  queryFn: () => getCoALogs({
-   username,
-   year: parseInt(selectedYear, 10),
-   month: parseInt(selectedMonth, 10),
-   limit,
-  }),
-  refetchInterval: 30000,
-  enabled: canRead && !authLoading,
- });
+  const { data: logs = EMPTY_LOGS, isLoading, isFetching, error, refetch, dataUpdatedAt } = useQuery({
+    queryKey: ['radius', 'coa-logs', { username: username || debouncedUser, nasIp, year, month, limit: loadedLimit }],
+    queryFn: async () => {
+      const result = await getCoALogs({ username: username || debouncedUser || undefined,
+        year: year === 'all' ? undefined : Number(year), month: month === 'all' ? undefined : Number(month), limit: loadedLimit });
+      if (!Array.isArray(result)) throw new Error('The audit service returned an invalid record list.');
+      return result;
+    },
+    enabled: canRead && !authLoading,
+    refetchInterval: 30_000,
+  });
+  const visibleLogs = useMemo(() => nasIp ? logs.filter((log) => log.nas_ip === nasIp) : logs, [logs, nasIp]);
+  const filterPending = !username && userFilter.trim() !== debouncedUser;
+  const snapshot = useMemo(() => ({ records: visibleLogs, fetching: isFetching || filterPending, error, updatedAt: dataUpdatedAt }),
+    [visibleLogs, isFetching, filterPending, error, dataUpdatedAt]);
+  useEffect(() => { onSnapshotChange?.(snapshot); }, [onSnapshotChange, snapshot]);
 
- const visibleLogs = useMemo(
-  () => nasIp ? logs.filter((log) => log.nas_ip === nasIp) : logs,
-  [logs, nasIp],
- );
-
- const months = [
-  { value: "1", label: "January" }, { value: "2", label: "February" },
-  { value: "3", label: "March" }, { value: "4", label: "April" },
-  { value: "5", label: "May" }, { value: "6", label: "June" },
-  { value: "7", label: "July" }, { value: "8", label: "August" },
-  { value: "9", label: "September" }, { value: "10", label: "October" },
-  { value: "11", label: "November" }, { value: "12", label: "December" },
- ];
-
- const years = useMemo(() => {
-  const values = [];
-  for (let year = currentYear; year >= 2024; year -= 1) {
-   values.push({ value: year.toString(), label: year.toString() });
-  }
-  return values;
- }, [currentYear]);
-
- if (!canRead && !authLoading) {
-  return (
-   <div role="status" className="border border-border bg-surface-1 px-4 py-6 text-sm text-muted-foreground">
-   CoA audit access requires the <span className="font-mono">audit:read</span> permission.
-   </div>
-  );
- }
-
- return (
-  <div className="flex flex-col overflow-hidden border border-border bg-surface-0">
-  <div className="flex flex-col gap-3 border-b border-border bg-surface-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-   <div className="flex items-center gap-2">
-   <Time className="h-4 w-4 text-success" />
-   <span className="text-[11px] font-semibold text-foreground-secondary">CoA audit trail</span>
-   </div>
-   <div className="flex flex-wrap items-center gap-2">
-   <Filter className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-   <Select value={selectedYear} onValueChange={setSelectedYear}>
-    <SelectTrigger aria-label="Filter audit logs by year" className="h-8 w-[88px] rounded-none border-border bg-surface-2 text-[10px]">
-    <SelectValue placeholder="Year" />
-    </SelectTrigger>
-    <SelectContent>
-    {years.map((year) => <SelectItem key={year.value} value={year.value}>{year.label}</SelectItem>)}
-    </SelectContent>
-   </Select>
-   <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-    <SelectTrigger aria-label="Filter audit logs by month" className="h-8 w-[112px] rounded-none border-border bg-surface-2 text-[10px]">
-    <SelectValue placeholder="Month" />
-    </SelectTrigger>
-    <SelectContent>
-    {months.map((month) => <SelectItem key={month.value} value={month.value}>{month.label}</SelectItem>)}
-    </SelectContent>
-   </Select>
-   </div>
-  </div>
-
-  {error && (
-   <div role="alert" className="border-b border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive">
-   Unable to load CoA audit records. Refresh and try again.
-   </div>
-  )}
-
-  <div className="min-h-[260px] max-h-[600px] overflow-y-auto custom-scrollbar">
-  {isLoading ? (
-   <div className="flex flex-col items-center justify-center gap-4 py-20">
-   <Spinner size="lg" className="text-success/30" />
-   <span className="text-xs text-muted-foreground">Loading audit records...</span>
-   </div>
-  ) : visibleLogs.length === 0 ? (
-   <div className="flex flex-col items-center justify-center gap-2 py-20">
-   <Time className="h-6 w-6 text-muted-foreground" />
-   <span className="text-sm text-muted-foreground">No audit records match this filter.</span>
-   </div>
-  ) : (
-   <div className="divide-y divide-border/30">
-   {visibleLogs.map((log) => {
-    const isSuccess = log.status === 'success';
-    const isFailed = log.status === 'failed';
-    return (
-    <article key={log.request_id} className="flex flex-col gap-3 px-4 py-3 transition-colors hover:bg-surface-highlight sm:flex-row sm:items-center sm:justify-between">
-     <div className="flex items-start gap-4">
-     <span
-      className={cn(
-       "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
-       isSuccess ? "bg-success" : isFailed ? "bg-destructive" : "bg-warning",
-      )}
-      aria-label={`Status ${log.status}`}
-      role="img"
-     />
-     <div className="flex flex-col">
-      <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[11px] font-semibold text-foreground">{log.request_type.replace(/_/g, ' ')}</span>
-      <span className={cn(
-       "rounded border px-1.5 py-0.5 text-[9px] font-semibold",
-       isSuccess ? "border-success/20 bg-success/5 text-success" : isFailed ? "border-destructive/20 bg-destructive/5 text-destructive" : "border-warning/20 bg-warning/5 text-warning",
-      )}>{log.status}</span>
-      </div>
-      <div className="mt-1 flex flex-wrap items-center gap-3">
-      <span className="flex items-center gap-1 text-[10px] tabular-nums text-muted-foreground"><User size={10} aria-hidden="true" /> {log.username}</span>
-      <span className="flex items-center gap-1 font-mono text-[10px] tabular-nums text-muted-foreground"><Network_2 size={10} aria-hidden="true" /> {log.nas_ip}</span>
-      </div>
-     </div>
-     </div>
-     <div className="flex flex-col items-start gap-1 sm:items-end">
-     <span className="text-[10px] font-semibold tabular-nums text-foreground-secondary">{format(parseISO(log.created_at), 'dd MMM yyyy HH:mm:ss')}</span>
-     <div className="flex flex-wrap items-center gap-3">
-      {log.latency_ms !== undefined && <span className="text-[9px] tabular-nums text-muted-foreground">{log.latency_ms.toFixed(0)} ms latency</span>}
-      <span className="font-mono text-[9px] text-muted-foreground">#{log.request_id.split('-')[0]}</span>
-     </div>
-     {log.error_message && <span className="max-w-full text-[9px] text-destructive sm:max-w-[360px]" title={log.error_message}>{log.error_message}</span>}
-     </div>
-    </article>
-    );
-   })}
-   </div>
-  )}
-  </div>
-
-  <div className="flex flex-col gap-2 border-t border-border bg-surface-1 px-4 py-3 text-[10px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-   <span>Showing {visibleLogs.length} loaded records</span>
-   <span>Filtered by {selectedYear}-{selectedMonth.padStart(2, '0')}</span>
-  </div>
-  </div>
- );
+  if (!canRead && !authLoading) return <div role="status" className="border border-border bg-surface-1 p-5 text-[11px] text-muted-foreground">CoA audit access requires the audit:read permission.</div>;
+  const controlClass = 'h-9 min-w-0 border border-border bg-surface-1 px-3 text-[11px] text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  const period = `${year === 'all' ? 'all years' : year} · ${month === 'all' ? 'all months' : new Date(2026, Number(month) - 1).toLocaleString(undefined, { month: 'long' })}`;
+  return <div className="session-workspace flex flex-col bg-surface-0">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <div><h2 className="text-sm font-semibold text-foreground">CoA audit trail</h2><p className="mt-1 text-[10px] text-muted-foreground">Newest loaded requests · {period} · request delivery and NAS outcome are separate states</p></div>
+      {!managedRefresh && <Button type="button" size="sm" variant="outline" isLoading={isFetching} onClick={() => void refetch()}>Refresh CoA audit</Button>}
+    </div>
+    <div className="flex flex-wrap gap-2 border-b border-border px-4 py-3">
+      {!username && <input type="search" aria-label="Filter CoA audit by exact username" placeholder="Exact username" className={`${controlClass} w-full sm:w-56`} value={userFilter} onChange={(event) => { setUserFilter(event.target.value); setLoadedLimit(limit); }} />}
+      <select aria-label="Filter audit logs by year" className={controlClass} value={year} onChange={(event) => { setYear(event.target.value); setLoadedLimit(limit); }}>
+        <option value="all">All years</option>{Array.from({ length: Math.max(1, currentYear - 2023) }, (_, index) => currentYear - index).map((value) => <option key={value} value={value}>{value}</option>)}
+      </select>
+      <select aria-label="Filter audit logs by month" className={controlClass} value={month} onChange={(event) => { setMonth(event.target.value); setLoadedLimit(limit); }}>
+        <option value="all">All months</option>{Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>{new Date(2026, index).toLocaleString(undefined, { month: 'long' })}</option>)}
+      </select>
+      <Button type="button" variant="outline" size="sm" onClick={() => { setYear(String(currentYear)); setMonth(String(new Date().getMonth() + 1)); setUserFilter(''); setLoadedLimit(limit); }}>Reset filters</Button>
+    </div>
+    {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-500/30 bg-rose-500/10 px-4 py-3 text-[11px] text-foreground-secondary">
+      <span>Unable to load CoA audit records. {visibleLogs.length > 0 ? 'Showing the last successful loaded snapshot.' : 'No verified audit snapshot is available.'}</span>
+      <Button type="button" size="sm" variant="outline" isLoading={isFetching} onClick={() => void refetch()}>Retry CoA audit</Button>
+    </div>}
+    {isLoading || authLoading ? <p role="status" className="p-8 text-center text-[11px] text-muted-foreground">Loading audit records...</p> : !error && visibleLogs.length === 0 ?
+      <div className="space-y-1 p-8 text-center"><h3 className="text-xs font-semibold text-foreground-secondary">No audit records in the loaded window</h3><p className="text-[11px] text-muted-foreground">Adjust the period or exact username filter. This result does not imply that no CoA actions exist outside this window.</p></div> : null}
+    {visibleLogs.length > 0 && <div className="space-y-2 p-3 sm:p-4">
+      {visibleLogs.map((log) => {
+        const failed = log.status === 'failed' || log.status === 'timeout';
+        const tone = log.status === 'success' ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' : failed ? 'text-rose-400 border-rose-500/30 bg-rose-500/10' : 'text-amber-400 border-amber-500/30 bg-amber-500/10';
+        return <article key={log.request_id || log.id} className="space-y-2 border border-border bg-surface-1 p-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => setDetail({ kind: 'coa', data: log, observedAt: dataUpdatedAt })} className="text-left text-[11px] font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{log.request_type?.replace(/_/g, ' ') || 'CoA request'}</button><span className={cn('border px-2 py-0.5 text-[10px] font-semibold', tone)}>{log.status || 'Unknown'}</span></div>
+            <time dateTime={log.created_at} className="font-mono text-[10px] tabular-nums text-muted-foreground">{sessionTimestamp(log.created_at)}</time>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-foreground-secondary"><span>{log.username}</span><span className="font-mono">NAS: {log.nas_ip || 'Not recorded'}</span><span>Actor: {log.created_by || 'Not recorded'}</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground"><span className="min-w-0 font-mono [overflow-wrap:anywhere]">{log.request_id || `Record #${log.id}`}</span><span>{typeof log.latency_ms === 'number' && Number.isFinite(log.latency_ms) ? `${log.latency_ms.toFixed(0)} ms latency` : 'Latency not recorded'}</span></div>
+          {log.error_message && <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-rose-400 [overflow-wrap:anywhere]">{log.error_message}</p>}
+          <Button type="button" size="sm" variant="outline" onClick={() => setDetail({ kind: 'coa', data: log, observedAt: dataUpdatedAt })}>View request detail</Button>
+        </article>;
+      })}
+    </div>}
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-[10px] text-muted-foreground">
+      <span>{visibleLogs.length} loaded records · fetch limit {loadedLimit}{nasIp ? ' · NAS filter applies to loaded results' : ''}</span>
+      {logs.length >= loadedLimit && loadedLimit < 1000 && <Button type="button" size="sm" variant="outline" disabled={isFetching} onClick={() => setLoadedLimit((value) => Math.min(1000, value + 100))}>Load more records</Button>}
+    </div>
+    <SessionRecordDialog record={detail} onClose={() => setDetail(null)} />
+  </div>;
 }

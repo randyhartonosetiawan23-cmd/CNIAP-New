@@ -10,7 +10,7 @@
  * [OWASP A01] All exports require authentication (handled by apiFetch)
  */
 
-import { getToken } from "@/lib/api-client";
+import { apiFetch, getToken } from "@/lib/api-client";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 const BASE_URL = API_URL.endsWith("/api/v1")
@@ -37,27 +37,14 @@ export interface VoucherExportOptions extends ExportOptions {
  * Trigger file download from export endpoint
  */
 async function downloadExport(endpoint: string, filename: string): Promise<void> {
-    const token = getToken();
-
-    const response = await fetch(`${BASE_URL}${endpoint}`, {
-        headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-    });
-
-    if (!response.ok) {
-        throw new Error(`Export failed: ${response.statusText}`);
-    }
-
-    const blob = await response.blob();
+    const blob = await apiFetch<Blob>(endpoint, { responseType: 'blob' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = filename;
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
+    window.setTimeout(() => { a.remove(); window.URL.revokeObjectURL(url); }, 100);
 }
 
 export const exportService = {

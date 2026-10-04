@@ -59,9 +59,14 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
         refetch: refreshSessions,
         error: sessionsError,
         dataUpdatedAt: sessionsUpdatedAt,
+        isFetching: sessionsFetching,
     } = useQuery({
         queryKey: ['radius', 'active-sessions', { username, nas_ip }],
-        queryFn: () => getActiveSessions({ limit: 100, username, nas_ip }),
+        queryFn: async ({ signal }) => {
+            const result = await getActiveSessions({ limit: 100, username, nas_ip, signal });
+            if (!Array.isArray(result)) throw new Error('The session service returned an invalid snapshot.');
+            return result;
+        },
         refetchInterval: autoRefresh ? refreshInterval : false,
         staleTime: 5000,
         enabled: canRead && !authLoading,
@@ -73,9 +78,14 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
         isLoading: countsLoading,
         error: countsError,
         dataUpdatedAt: countsUpdatedAt,
+        isFetching: countsFetching,
     } = useQuery({
         queryKey: ['radius', 'session-counts'],
-        queryFn: getSessionCounts,
+        queryFn: async ({ signal }) => {
+            const result = await getSessionCounts({ signal });
+            if (!Number.isFinite(result?.active_sessions) || !Number.isFinite(result?.unique_users_today)) throw new Error('The session service returned invalid counts.');
+            return result;
+        },
         refetchInterval: autoRefresh ? refreshInterval : false,
         enabled: canRead && !authLoading,
     });
@@ -90,9 +100,13 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
         ]);
     }, [canRead, refreshSessions, queryClient]);
 
-    const executeDisconnect = useCallback(async (session: ActiveSession): Promise<boolean> => {
+    const executeDisconnect = useCallback(async (session: ActiveSession, notify = true): Promise<boolean> => {
         if (!canWrite) {
             showError("Permission denied", "RADIUS write permission is required to terminate a session.");
+            return false;
+        }
+        if (!session.nas_ip_address || !session.acct_session_id) {
+            if (notify) showError('Target unavailable', 'A NAS address and accounting session ID are required for a session-scoped disconnect.');
             return false;
         }
 
@@ -102,11 +116,17 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
                 username: session.username,
                 session_id: session.acct_session_id || undefined
             });
-            showSuccess("CoA request sent", `Disconnect request for ${session.username} acknowledged by engine.`);
-            await queryClient.invalidateQueries({ queryKey: ['radius', 'active-sessions'] });
+            if (notify) {
+                showSuccess('Disconnect requested', `Request sent for ${session.username}. Verify the NAS outcome in CoA actions audit.`);
+                await Promise.all([
+                    queryClient.invalidateQueries({ queryKey: ['radius', 'active-sessions'] }),
+                    queryClient.invalidateQueries({ queryKey: ['radius', 'session-counts'] }),
+                    queryClient.invalidateQueries({ queryKey: ['radius', 'coa-logs'] }),
+                ]);
+            }
             return true;
         } catch (error) {
-            showError("CoA request failed", error instanceof Error ? error.message : "The disconnect request failed.");
+            if (notify) showError("CoA request failed", error instanceof Error ? error.message : "The disconnect request failed.");
             return false;
         }
     }, [canWrite, queryClient, showError, showSuccess]);
@@ -124,13 +144,35 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
         });
     }, [confirmAction, executeDisconnect]);
 
-    const handleDisconnectMany = useCallback(async (selectedSessions: ActiveSession[]): Promise<void> => {
-        await Promise.all(selectedSessions.map(executeDisconnect));
-    }, [executeDisconnect]);
+    const handleDisconnectMany = useCallback(async (selectedSessions: ActiveSession[]): Promise<{ failed: ActiveSession[] }> => {
+        if (!canWrite) {
+            showError('Permission denied', 'RADIUS write permission is required to terminate sessions.');
+            return { failed: selectedSessions };
+        }
+        const failed: ActiveSession[] = [];
+        for (let offset = 0; offset < selectedSessions.length; offset += 5) {
+            const chunk = selectedSessions.slice(offset, offset + 5);
+            const results = await Promise.all(chunk.map((session) => executeDisconnect(session, false)));
+            results.forEach((success, index) => { if (!success) failed.push(chunk[index]); });
+        }
+        const submitted = selectedSessions.length - failed.length;
+        if (submitted) showSuccess('Disconnect requests submitted', `${submitted} requests sent. Final NAS outcomes are recorded in CoA actions audit.`);
+        if (failed.length) showError('Some requests failed', `${failed.length} targets remain selected for review.`);
+        await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['radius', 'active-sessions'] }),
+            queryClient.invalidateQueries({ queryKey: ['radius', 'session-counts'] }),
+            queryClient.invalidateQueries({ queryKey: ['radius', 'coa-logs'] }),
+        ]);
+        return { failed };
+    }, [canWrite, executeDisconnect, queryClient, showError, showSuccess]);
 
     const handleBoost = useCallback(async (session: ActiveSession): Promise<void> => {
         if (!canWrite) {
             showError("Permission denied", "RADIUS write permission is required to change bandwidth.");
+            return;
+        }
+        if (!session.nas_ip_address || !session.username) {
+            showError('Target unavailable', 'A NAS address and username are required for bandwidth requests.');
             return;
         }
 
@@ -141,7 +183,8 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
                 max_down_kbps: 51200,
                 max_up_kbps: 51200
             });
-            showSuccess("CoA request sent", `Bandwidth boost applied to ${session.username}.`);
+            showSuccess('Bandwidth change requested', `Requested 51,200 kbps down/up for ${session.username} at ${session.nas_ip_address}. Verify the NAS result in CoA actions audit.`);
+            await queryClient.invalidateQueries({ queryKey: ['radius', 'coa-logs'] });
             await queryClient.invalidateQueries({ queryKey: ['radius', 'usage-trends'] });
             await refresh();
         } catch (error) {
@@ -150,7 +193,7 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
     }, [canWrite, queryClient, refresh, showError, showSuccess]);
 
     const error = sessionsError ?? countsError;
-    const lastUpdatedAt = Math.max(sessionsUpdatedAt, countsUpdatedAt) || undefined;
+    const lastUpdatedAt = sessionsUpdatedAt && countsUpdatedAt ? Math.min(sessionsUpdatedAt, countsUpdatedAt) : undefined;
 
     return {
         sessions,
@@ -160,6 +203,11 @@ export function useActiveSessions(options: UseActiveSessionsOptions = {}) {
         canWrite,
         error,
         lastUpdatedAt,
+        sessionsError,
+        countsError,
+        countsAvailable: countsUpdatedAt > 0 && !countsError,
+        sessionsAvailable: sessionsUpdatedAt > 0 && !sessionsError,
+        isRefreshing: sessionsFetching || countsFetching,
         refresh,
         handleDisconnect,
         handleDisconnectMany,

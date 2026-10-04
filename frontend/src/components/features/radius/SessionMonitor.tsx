@@ -25,7 +25,7 @@
 
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import {
  Activity,
@@ -33,8 +33,9 @@ import {
  Power,
 } from '@/lib/icons/carbon';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
-import { formatBytes, formatDuration } from '@/lib/formatters';
 import type { ActiveSession } from '@/services/radius-api';
+import { Button } from '@/components/ui/Button';
+import { sessionIdentity, sessionDuration, sessionBytes, sessionTimestamp } from './sessions/session-utils';
 
 interface SessionMonitorProps {
  title?: string;
@@ -45,8 +46,10 @@ interface SessionMonitorProps {
  activeSessionCount?: number;
  canWrite: boolean;
  handleDisconnect: (session: ActiveSession) => Promise<boolean>;
- handleDisconnectMany: (sessions: ActiveSession[]) => Promise<void>;
+ handleDisconnectMany: (sessions: ActiveSession[]) => Promise<{ failed: ActiveSession[] } | void>;
  handleBoost: (session: ActiveSession) => Promise<void>;
+ onInspect?: (session: ActiveSession) => void;
+ onRetry?: () => Promise<void>;
 }
 
 export function SessionMonitor({
@@ -60,24 +63,36 @@ export function SessionMonitor({
  handleDisconnect,
  handleDisconnectMany,
  handleBoost,
+ onInspect,
+ onRetry,
 }: SessionMonitorProps) {
  const { confirmAction } = useConfirmAction();
- const [selectedSessions, setSelectedSessions] = useState<(ActiveSession & { id: string })[]>([]);
+ const [selectedIds, setSelectedIds] = useState<string[]>([]);
+ const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
+ const pending = useRef(new Set<string>());
+ const [bulkPending, setBulkPending] = useState(false);
+ const hasError = error !== undefined && error !== null;
+ const runAction = async (session: ActiveSession, action: () => Promise<unknown>) => {
+  const key = sessionIdentity(session);
+  if (!canWrite || hasError || bulkPending || pending.current.has(key)) return;
+  pending.current.add(key); setPendingIds(new Set(pending.current));
+  try { await action(); } finally { pending.current.delete(key); setPendingIds(new Set(pending.current)); }
+ };
 
  const columns = useMemo((): Column<ActiveSession & { id: string }>[] => [
  {
   header: 'Identity',
   columns: [
   {
-   header: 'User Principal',
+   header: 'Username',
+   accessorKey: 'username',
    sortable: true,
    cell: (s: ActiveSession) => (
    <div className="flex items-center gap-2 py-0.5">
-    <div className="h-3 w-1 rounded-none bg-success" />
     <div className="flex flex-col">
-    <span className="text-xs font-semibold tracking-tight text-foreground">{s.username}</span>
+    {onInspect ? <button type="button" onClick={() => onInspect(s)} className="text-left text-xs font-semibold tracking-tight text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{s.username}</button> : <span className="text-xs font-semibold text-foreground">{s.username}</span>}
     <span className="text-[10px] font-medium tabular-nums text-muted-foreground">
-    ip: {s.framed_ip_address || 'Unassigned'}
+    {s.framed_ip_address || 'IP not recorded'}
     </span>
     </div>
    </div>
@@ -98,12 +113,12 @@ export function SessionMonitor({
    )
   },
   ...(!compact ? [{
-   header: 'Temporal stream',
+   header: 'Session time',
    cell: (s: ActiveSession) => (
    <div className="flex flex-col">
-    <span className="text-[11px] font-medium text-foreground-secondary">{formatDuration(s.duration_seconds)}</span>
+    <span className="text-[11px] font-medium text-foreground-secondary">{sessionDuration(s.duration_seconds)}</span>
     <span className="text-[9px] text-muted-foreground">
-    since {s.acct_start_time ? new Date(s.acct_start_time).toLocaleTimeString() : 'Unknown'}
+    {sessionTimestamp(s.acct_start_time)}
     </span>
    </div>
    )
@@ -119,11 +134,11 @@ export function SessionMonitor({
    cell: (s: ActiveSession) => (
    <div className="flex items-center gap-4 tabular-nums text-[11px]">
     <div className="flex flex-col items-end">
-    <span className="font-bold leading-none text-success">{formatBytes(s.acct_output_octets)}</span>
+    <span className="font-semibold leading-none text-emerald-400">{sessionBytes(s.acct_output_octets)}</span>
     <span className="text-[9px] font-semibold text-muted-foreground">Down</span>
     </div>
     <div className="flex flex-col items-end">
-    <span className="font-bold leading-none text-info">{formatBytes(s.acct_input_octets)}</span>
+    <span className="font-semibold leading-none text-sky-400">{sessionBytes(s.acct_input_octets)}</span>
     <span className="text-[9px] font-semibold text-muted-foreground">Up</span>
     </div>
    </div>
@@ -131,25 +146,24 @@ export function SessionMonitor({
   }
   ]
  }
- ], [compact]);
+ ], [compact, onInspect]);
 
- const mappedSessions = useMemo(() => sessions.map((session, index) => ({
+ const mappedSessions = useMemo(() => sessions.map((session) => ({
   ...session,
-  id: session.acct_session_id || `sess-${index}`,
+  id: sessionIdentity(session),
  })), [sessions]);
 
- const displayedCount = activeSessionCount ?? sessions.length;
- const hasError = error !== undefined && error !== null;
+ const selectedSessions = mappedSessions.filter((session) => selectedIds.includes(session.id));
  const handleSelectionChange = (items: (ActiveSession & { id: string })[]) => {
-  setSelectedSessions(items);
+  setSelectedIds(items.map((item) => item.id));
  };
 
  return (
   <div className="overflow-hidden border border-border bg-surface-0 rounded-none">
   <div className="flex flex-col gap-3 border-b border-border bg-surface-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
    <div className="flex items-center gap-2">
-   <Activity className="h-4 w-4 text-success" />
-   <h2 className="text-[11px] font-semibold tracking-tight text-foreground-secondary">{title}</h2>
+   <Activity className="h-4 w-4 text-muted-foreground" />
+   <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
    </div>
    <div className="flex flex-wrap items-center gap-3 text-[10px] font-medium text-muted-foreground">
    {canWrite && selectedSessions.length > 0 && (
@@ -159,38 +173,45 @@ export function SessionMonitor({
     type="button"
     onClick={() => confirmAction({
      title: 'Terminate selected sessions?',
-     message: `This will send a packet of disconnect for ${selectedSessions.length} active sessions.`,
+     message: `Send disconnect requests for ${selectedSessions.length} loaded sessions. Final NAS outcomes remain visible in CoA actions audit.`,
      type: 'danger',
      confirmLabel: 'Terminate sessions',
      onConfirm: async () => {
-      await handleDisconnectMany(selectedSessions);
-      setSelectedSessions([]);
+      if (!canWrite || hasError || bulkPending) return;
+      setBulkPending(true);
+      try {
+       const result = await handleDisconnectMany(selectedSessions);
+       setSelectedIds(result?.failed.map(sessionIdentity) ?? []);
+      } finally { setBulkPending(false); }
      },
     })}
+    disabled={hasError || bulkPending || pendingIds.size > 0}
     className="min-h-8 border border-destructive/30 bg-destructive/10 px-3 py-1 text-[10px] font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-none"
     >
-    Terminate
+    {bulkPending ? 'Submitting...' : 'Terminate'}
     </button>
     </div>
    )}
-   <span>{displayedCount > 0 ? `${displayedCount} active sessions` : 'No active sessions'}</span>
-   <span className={`h-1.5 w-1.5 rounded-full ${displayedCount > 0 ? 'bg-success' : 'bg-muted-foreground'}`} aria-hidden="true" />
+   <span>{sessions.length} loaded{activeSessionCount == null ? ' · total unavailable' : ` / ${activeSessionCount.toLocaleString()} active`}</span>
+   <span className="text-muted-foreground">Filters and selection apply to loaded rows</span>
    </div>
   </div>
 
   {hasError && (
    <div role="alert" className="border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive">
-   Unable to load active sessions. Refresh and try again.
+   <span>Unable to load active sessions. {sessions.length > 0 ? 'Showing the last successful snapshot.' : 'No current snapshot is available.'}</span>
+   {onRetry && <Button type="button" variant="outline" size="sm" className="ml-2" onClick={() => void onRetry()}>Retry active sessions</Button>}
    </div>
   )}
 
-  <DataTable
+  {(!hasError || mappedSessions.length > 0) && <DataTable
    data={mappedSessions}
    columns={columns}
    loading={loading}
    enableSearch
    clientSidePagination
-   enableRowSelection={canWrite}
+   enableRowSelection={canWrite && !hasError && !bulkPending}
+   _selectedRows={selectedSessions}
    onSelectionChange={canWrite ? handleSelectionChange : undefined}
    searchPlaceholder="Filter identity or context..."
    emptyIcon={<Activity className="h-5 w-5" />}
@@ -204,16 +225,18 @@ export function SessionMonitor({
     <div className="flex items-center gap-1">
     <button
     type="button"
-    onClick={() => { void handleBoost(session); }}
+    onClick={() => { void runAction(session, () => handleBoost(session)); }}
+    disabled={hasError || bulkPending || pendingIds.has(sessionIdentity(session)) || !session.nas_ip_address || !session.username}
     className="flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-none"
-    aria-label={`Boost session for ${session.username}`}
-    title="Change bandwidth"
+    aria-label={`Request bandwidth preset for ${session.username}`}
+    title="Request 51,200 kbps down/up for this user at the NAS"
     >
     <Flash size={14} />
     </button>
     <button
     type="button"
-    onClick={() => { void handleDisconnect(session); }}
+    onClick={() => { void runAction(session, () => handleDisconnect(session)); }}
+    disabled={hasError || bulkPending || pendingIds.has(sessionIdentity(session)) || !session.nas_ip_address || !session.acct_session_id}
     className="flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-none"
     aria-label={`Terminate session for ${session.username}`}
     title="Terminate session"
@@ -222,7 +245,7 @@ export function SessionMonitor({
     </button>
     </div>
    ) : undefined}
-  />
+  />}
   </div>
  );
 }

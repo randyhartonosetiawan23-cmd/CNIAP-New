@@ -18,6 +18,7 @@ const monitorSource = readFileSync("src/components/features/radius/SessionMonito
 const controlSource = readFileSync("src/components/features/radius/sessions/SessionControlHeader.tsx", "utf8");
 const gridSource = readFileSync("src/components/features/radius/sessions/SessionObservabilityGrid.tsx", "utf8");
 const tableSource = readFileSync("src/components/ui/DataTable.tsx", "utf8");
+const tabSource = readFileSync("src/components/features/radius/nas/NasTabBar.tsx", "utf8");
 const renderedRouteSource = routeSource.replace(/^\/\/.*$/gm, "");
 
 describe("RADIUS session route visual contract", () => {
@@ -26,11 +27,11 @@ describe("RADIUS session route visual contract", () => {
    expect(routeSource).toContain('<SessionControlHeader');
    expect(routeSource).toContain('data-ui-contract="session-control-strip"');
    expect(controlSource).toContain('data-ui-contract="page-header"');
-    expect(routeSource).toContain('aria-selected={currentMainTab === tab.id}');
-   expect(routeSource).toContain("bg-background");
+    expect(tabSource).toContain('aria-selected={selected}');
+   expect(routeSource).toContain("bg-surface-0");
    expect(routeSource).toContain("bg-surface-1");
-   expect(routeSource).toContain("rounded-none");
-   expect(routeSource).toContain("focus-visible:ring-2");
+   expect(controlSource).toContain("rounded-none");
+   expect(tabSource).toContain("focus-visible:ring-2");
    expect(renderedRouteSource).not.toMatch(/font-black|tracking-widest|transition-all|shadow-xl|shadow-black/);
   });
 
@@ -67,16 +68,18 @@ describe("RADIUS session route visual contract", () => {
   // REF     : RADIUS-SESSIONS-UI-DE-DUPLICATION-2026-09-19
   it("keeps one workspace navigation layer and one page root", () => {
     expect(routeSource.match(/data-testid="radius-sessions-page"/g)).toHaveLength(1);
-    expect(routeSource.match(/role="tablist"/g)).toHaveLength(1);
+    expect(routeSource.match(/<NasTabBar/g)).toHaveLength(1);
+    expect(tabSource.match(/role="tablist"/g)).toHaveLength(1);
     expect(routeSource).not.toContain("SessionExplorerPanel");
     expect(routeSource).not.toContain("ActiveSubTab");
     expect(routeSource).toContain("id: 'audit'");
   });
 
   it("keeps the route aligned with the shared NAS content rhythm", () => {
-    expect(routeSource).toContain('className="flex flex-1 flex-col overflow-auto bg-background pb-5"');
+    expect(routeSource).toContain('role="region" aria-label="Session and audit workspace"');
+    expect(routeSource).not.toContain('<main');
     expect(gridSource).toContain('grid grid-cols-2 gap-2 bg-surface-0 p-3 md:grid-cols-4 md:p-4');
-    expect(controlSource).toContain('flex min-h-[72px] items-center');
+    expect(controlSource).toContain('min-h-[72px] flex-wrap items-center');
   });
 
   it("gates session, device, and audit controls by explicit permissions", () => {
@@ -104,8 +107,9 @@ describe("RADIUS session route visual contract", () => {
   });
 
    it("exposes linked keyboard tabs and panels", () => {
-    expect(routeSource).toContain('aria-controls={`session-panel-${tab.id}`}');
-    expect(routeSource).toContain('tabIndex={currentMainTab === tab.id ? 0 : -1}');
+    expect(routeSource).toContain('idPrefix="session"');
+    expect(tabSource).toContain('aria-controls={panelId(tab.id)}');
+    expect(tabSource).toContain('tabIndex={selected ? 0 : -1}');
     expect(routeSource).toContain('role="tabpanel"');
     expect(routeSource).not.toContain('aria-pressed={mainTab === tab.id}');
    });

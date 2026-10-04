@@ -88,7 +88,7 @@ export interface CoAAudit {
     created_at: string;
     updated_at: string | null;
     created_by: string | null;
-    latency_ms?: number; 
+    latency_ms?: number | null;
 }
 
 export interface UserDevice {
@@ -266,24 +266,25 @@ export async function getActiveSessions(params?: {
     limit?: number;
     nas_ip?: string;
     username?: string;
+    signal?: AbortSignal;
 }) {
     const searchParams = new URLSearchParams();
     if (params?.limit) searchParams.set("limit", params.limit.toString());
     if (params?.nas_ip) searchParams.set("nas_ip", params.nas_ip);
     if (params?.username) searchParams.set("username", params.username);
 
-    return apiFetch<ActiveSession[]>(`/radius/sessions/active?${searchParams}`);
+    return apiFetch<ActiveSession[]>(`/radius/sessions/active?${searchParams}`, { signal: params?.signal });
 }
 
 /**
  * Unified count endpoint - Provides active session and user totals.
  */
-export async function getSessionCounts() {
+export async function getSessionCounts(options?: { signal?: AbortSignal }) {
     return apiFetch<{
         active_sessions: number;
         today_sessions: number;
         unique_users_today: number;
-    }>("/radius/sessions/count");
+    }>("/radius/sessions/count", { signal: options?.signal });
 }
 
 // Stats
@@ -659,6 +660,7 @@ export async function getAccountingRecords(params?: {
     offset?: number;
     start_date?: string;
     end_date?: string;
+    signal?: AbortSignal;
 }) {
     const sp = new URLSearchParams();
     if (params?.username) sp.set("username", params.username);
@@ -667,7 +669,10 @@ export async function getAccountingRecords(params?: {
     if (params?.offset) sp.set("offset", params.offset.toString());
     if (params?.start_date) sp.set("start_date", params.start_date);
     if (params?.end_date) sp.set("end_date", params.end_date);
-    return apiFetch<{ items: AccountingRecord[]; total: number }>(`/radius/accounting?${sp}`);
+    const response = await apiFetch<{ items: (AccountingRecord & { radacctid?: number })[]; total: number }>(`/radius/accounting?${sp}`, { signal: params?.signal });
+    if (!Array.isArray(response?.items)) return response;
+    // The backend radacct schema names its primary key radacctid; table consumers use id.
+    return { ...response, items: response.items.map((record) => ({ ...record, id: record.radacctid ?? record.id })) };
 }
 
 // ─── Auth Logs (radpostauth) ─────────────────────────────────────────────────
@@ -684,16 +689,17 @@ export async function getAuthLogs(params?: {
     offset?: number;
     start_date?: string;
     end_date?: string;
+    signal?: AbortSignal;
 }) {
     const sp = new URLSearchParams();
     if (params?.username) sp.set("username", params.username);
     if (params?.nas_ip) sp.set("nas_ip", params.nas_ip);
-    if (params?.reply) sp.set("reply", params.reply);
+    if (params?.reply) sp.set("reply", { accept: 'Access-Accept', reject: 'Access-Reject', challenge: 'Access-Challenge' }[params.reply]);
     if (params?.limit) sp.set("limit", params.limit.toString());
     if (params?.offset) sp.set("offset", params.offset.toString());
     if (params?.start_date) sp.set("start_date", params.start_date);
     if (params?.end_date) sp.set("end_date", params.end_date);
-    return apiFetch<{ items: PostAuthLog[]; total: number }>(`/radius/auth-logs?${sp}`);
+    return apiFetch<{ items: PostAuthLog[]; total: number }>(`/radius/auth-logs?${sp}`, { signal: params?.signal });
 }
 
 // ─── Quota Management ────────────────────────────────────────────────────────

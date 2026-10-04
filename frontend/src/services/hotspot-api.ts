@@ -213,13 +213,13 @@ export interface HotspotDeviceUpdate {
     is_blocked?: boolean;
 }
 
-export async function getHotspotDevices(params?: { q?: string; identity_id?: number; limit?: number; offset?: number }) {
+export async function getHotspotDevices(params?: { q?: string; identity_id?: number; limit?: number; offset?: number; signal?: AbortSignal }) {
     const sp = new URLSearchParams();
     if (params?.q) sp.set("q", params.q);
     if (params?.identity_id) sp.set("identity_id", params.identity_id.toString());
     if (params?.limit) sp.set("limit", params.limit.toString());
     if (params?.offset) sp.set("offset", params.offset.toString());
-    return apiFetch<{ items: HotspotDevice[]; total: number }>(`/hotspot/devices?${sp}`);
+    return apiFetch<{ items: HotspotDevice[]; total: number }>(`/hotspot/devices?${sp}`, { signal: params?.signal });
 }
 
 export async function updateHotspotDevice(id: number, data: HotspotDeviceUpdate) {

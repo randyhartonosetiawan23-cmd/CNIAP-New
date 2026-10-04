@@ -22,9 +22,12 @@ interface NasTabBarProps {
   label: string;
   className?: string;
   disabled?: boolean;
+  idPrefix?: string;
 }
 
-export function NasTabBar({ tabs, activeTab, onChange, label, className, disabled = false }: NasTabBarProps) {
+export function NasTabBar({ tabs, activeTab, onChange, label, className, disabled = false, idPrefix = '' }: NasTabBarProps) {
+  const tabId = (id: string) => idPrefix ? `${idPrefix}-tab-${id}` : `tab-${id}`;
+  const panelId = (id: string) => idPrefix ? `${idPrefix}-panel-${id}` : `panel-${id}`;
   const moveFocus = (event: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
     if (disabled) return;
     let nextIndex = currentIndex;
@@ -38,7 +41,7 @@ export function NasTabBar({ tabs, activeTab, onChange, label, className, disable
     const nextTab = tabs[nextIndex];
     onChange(nextTab.id);
     event.currentTarget.parentElement
-      ?.querySelector<HTMLButtonElement>(`#tab-${nextTab.id}`)
+      ?.querySelector<HTMLButtonElement>(`#${tabId(nextTab.id)}`)
       ?.focus();
   };
 
@@ -56,12 +59,12 @@ export function NasTabBar({ tabs, activeTab, onChange, label, className, disable
         return (
           <button
             key={tab.id}
-            id={`tab-${tab.id}`}
+            id={tabId(tab.id)}
             type="button"
             disabled={disabled}
             role="tab"
             aria-selected={selected}
-            aria-controls={`panel-${tab.id}`}
+            aria-controls={panelId(tab.id)}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => moveFocus(event, index)}
