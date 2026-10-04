@@ -22,21 +22,9 @@ import React from 'react';
 import { useNasSla } from '@/hooks/useNasOutageData';
 import { cn } from '@/lib/utils';
 import { ChartLine, Time } from '@/lib/icons/carbon';
+import type { NasSlaPeriodSummary } from '@/types';
+import { formatDuration, formatSlaTarget } from './nas-inventory.utils';
 
-function formatDuration(seconds: number | null | undefined): string {
-  if (!seconds && seconds !== 0) return '—';
-  if (seconds < 60) return `${Math.round(seconds)}s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  return `${h}h ${m}m`;
-}
-
-function slaTextColor(pct: number, target: number): string {
-  if (pct >= target) return 'text-emerald-400';
-  if (pct >= target - 0.5) return 'text-amber-400';
-  return 'text-rose-400';
-}
 
 interface NasSlaPanelProps {
   nasId: number;
@@ -46,20 +34,13 @@ function SlaPeriodCard({
   period,
   target,
 }: {
-  period: {
-    period_label: string;
-    uptime_percentage: number;
-    total_downtime_hours: number;
-    total_downtime_seconds?: number;
-    sla_met: boolean;
-    outage_count: number;
-    mttr_seconds: number | null;
-    mtbf_seconds: number | null;
-  };
+  period: NasSlaPeriodSummary;
   target: number;
 }) {
   const isCompliant = period.sla_met;
   const downtimeSecs = period.total_downtime_seconds ?? Math.round(period.total_downtime_hours * 3600);
+  const allowedDowntime = period.period_hours * 3600 * (1 - target / 100);
+  const budgetRemaining = allowedDowntime - downtimeSecs;
 
   return (
     <div className="space-y-2 border border-border bg-surface-1 p-3 transition-colors hover:border-border-strong">
@@ -81,11 +62,11 @@ function SlaPeriodCard({
 
       {/* Metric Main */}
       <div className="flex items-baseline justify-between pt-0.5">
-        <span className={cn("text-[20px] font-bold font-mono tracking-tight tabular-nums", slaTextColor(period.uptime_percentage, target))}>
-          {period.uptime_percentage.toFixed(2)}%
+        <span className={cn("text-[20px] font-semibold font-mono tracking-tight tabular-nums", isCompliant ? 'text-emerald-400' : 'text-rose-400')}>
+          {period.uptime_percentage.toFixed(3)}%
         </span>
         <span className="text-[10px] font-mono text-muted-foreground">
-          Target: <span className="font-semibold text-foreground-secondary">{target.toFixed(1)}%</span>
+          Target: <span className="font-semibold text-foreground-secondary">{formatSlaTarget(target)}%</span>
         </span>
       </div>
 
@@ -93,21 +74,33 @@ function SlaPeriodCard({
        <div className="grid grid-cols-2 gap-1.5 border-t border-border pt-1.5 text-[10px] font-mono text-muted-foreground">
         <div className="flex justify-between">
           <span>Downtime:</span>
-          <span className={cn("tabular-nums font-semibold", period.total_downtime_hours > 0 ? "text-rose-400" : "text-foreground-secondary")}>
-            {period.total_downtime_hours > 0 ? formatDuration(downtimeSecs) : '0s'}
+          <span className={cn("tabular-nums font-semibold", downtimeSecs > 0 ? "text-rose-400" : "text-foreground-secondary")}>
+            {formatDuration(downtimeSecs)}
           </span>
         </div>
         <div className="flex justify-between">
-          <span>Incidents:</span>
+          <span>Critical incidents:</span>
           <span className="font-semibold tabular-nums text-foreground-secondary">{period.outage_count}</span>
         </div>
         <div className="flex justify-between">
-          <span>MTTR:</span>
+          <span title="Mean repair time of closed critical device outages">MTTR:</span>
           <span className="tabular-nums text-foreground-secondary">{formatDuration(period.mttr_seconds)}</span>
         </div>
         <div className="flex justify-between">
-          <span>MTBF:</span>
+          <span title="Mean time between closed critical device outages">MTBF:</span>
           <span className="tabular-nums text-foreground-secondary">{formatDuration(period.mtbf_seconds)}</span>
+        </div>
+      </div>
+      <div className="space-y-1 border-t border-border pt-2 text-[10px]">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <span className="text-muted-foreground">Downtime allowance</span>
+          <span className="font-mono tabular-nums text-foreground-secondary">{formatDuration(allowedDowntime)}</span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-1">
+        <span className="text-muted-foreground">{budgetRemaining < 0 ? 'Over budget' : 'Budget remaining'}</span>
+        <span className={cn('font-mono font-semibold tabular-nums', budgetRemaining < 0 ? 'text-rose-400' : 'text-foreground-secondary')}>
+          {formatDuration(Math.abs(budgetRemaining))}
+        </span>
         </div>
       </div>
     </div>
@@ -127,7 +120,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
 
   if (error) {
     return (
-       <div role="alert" className="flex items-center justify-center gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs text-foreground">
+       <div role="alert" className="flex flex-wrap items-center justify-center gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs text-foreground">
         <span>Failed to load SLA data.</span>
         <button
           type="button"
@@ -147,7 +140,7 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
         <ChartLine size={18} className="mx-auto text-muted-foreground" />
          <p className="text-[11px] font-semibold text-foreground-secondary">No SLA history</p>
          <p className="text-[10px] text-muted-foreground">
-          Continuous uptime metrics are calculated dynamically over 24h, 7d, and 30d periods.
+          Incident-derived summaries are available for the 24h, 7d, and 30d windows when the service provides them.
         </p>
       </div>
     );
@@ -158,12 +151,12 @@ export function NasSlaPanel({ nasId }: NasSlaPanelProps) {
       {/* Header */}
        <div className="flex items-center justify-between border-b border-border pb-1.5 text-xs font-mono">
          <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground-secondary">
-          SLA Compliance (Target: {data.sla_target_pct.toFixed(1)}%)
+          SLA Compliance (Target: {formatSlaTarget(data.sla_target_pct)}%)
         </span>
       </div>
 
       <p className="border border-border bg-surface-1 px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
-        Calculated from recorded critical outage incidents. A result with no incidents does not confirm continuous probe coverage.
+        Calculated from recorded critical outage incidents, including active intervals within each window. Maintenance time counts toward downtime. A result with no incidents does not confirm continuous probe coverage.
       </p>
 
       {/* Grid of SLA Periods */}

@@ -48,7 +48,7 @@ describe('NasSlaPanel', () => {
   it('does not present incident-derived 100% as proof of monitoring coverage', () => {
     render(<NasSlaPanel nasId={7} />);
 
-    expect(screen.getByText('100.00%')).toBeInTheDocument();
+    expect(screen.getByText('100.000%')).toBeInTheDocument();
     expect(screen.getByText(/Calculated from recorded critical outage incidents/i)).toBeInTheDocument();
     expect(screen.getByText(/does not confirm continuous probe coverage/i)).toBeInTheDocument();
   });
@@ -62,5 +62,24 @@ describe('NasSlaPanel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/failed to load sla data/i);
     fireEvent.click(screen.getByRole('button', { name: /retry sla data/i }));
     expect(slaState.refetch).toHaveBeenCalledOnce();
+  });
+
+  it('preserves second-level downtime when the backend rounded hours to zero', () => {
+    slaState.data = { ...completeSla, periods: [{ ...completeSla.periods[0], total_downtime_seconds: 5, total_downtime_hours: 0 }] };
+    render(<NasSlaPanel nasId={7} />);
+    expect(screen.getByText('5s')).toBeInTheDocument();
+  });
+
+  it('retains three-decimal uptime so a breach does not appear to meet its target', () => {
+    slaState.data = { ...completeSla, periods: [{ ...completeSla.periods[0], uptime_percentage: 99.899, sla_met: false }] };
+    render(<NasSlaPanel nasId={7} />);
+    expect(screen.getByText('99.899%')).toBeInTheDocument();
+    expect(screen.getByText('BREACH')).toBeInTheDocument();
+  });
+
+  it('shows downtime budget context and discloses the maintenance policy', () => {
+    render(<NasSlaPanel nasId={7} />);
+    expect(screen.getByText('Budget remaining')).toBeInTheDocument();
+    expect(screen.getByText(/Maintenance time counts toward downtime/i)).toBeInTheDocument();
   });
 });

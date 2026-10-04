@@ -111,11 +111,11 @@ export function useNasServiceImpact(nasId: number) {
 /**
  * Hook: Fetch annotations for a specific outage.
  */
-export function useNasOutageAnnotations(outageId: number) {
+export function useNasOutageAnnotations(outageId: number, enabled: boolean = true) {
     return useQuery({
         queryKey: nasOutageKeys.annotations(outageId),
         queryFn: () => getNasOutageAnnotations(outageId),
-        enabled: !!outageId,
+        enabled: !!outageId && enabled,
     });
 }
 

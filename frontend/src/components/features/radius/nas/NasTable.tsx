@@ -127,6 +127,7 @@ import type { NasSlaPeriodSummary, NasSlaResponse } from '@/types';
 import type { NasRow } from '../nas-inventory.types';
 import {
   formatUptime,
+  formatSlaTarget,
   deriveSlaBadge,
   getTrafficDirectionLabels,
   getWanInterfaceNames,
@@ -226,13 +227,13 @@ export function formatNasSlaCell(uptime24h: number | null | undefined, slaTarget
 
  return {
  badge,
- valueLabel: uptime24h !== null && uptime24h !== undefined ? `${uptime24h.toFixed(2)}%` : '---',
+ valueLabel: uptime24h !== null && uptime24h !== undefined && Number.isFinite(uptime24h) ? `${uptime24h.toFixed(3)}%` : '---',
  periodLabel: '24h',
- targetLabel: `target ${slaTarget.toFixed(1)}%`,
- contextLabel: `24h window · target ${slaTarget.toFixed(1)}%`,
- ariaLabel: uptime24h !== null && uptime24h !== undefined
- ? `${badge.label} SLA. ${uptime24h.toFixed(2)} percent uptime in the last 24 hours. Target ${slaTarget.toFixed(1)} percent.`
- : `SLA unavailable. Target ${slaTarget.toFixed(1)} percent.`,
+ targetLabel: `target ${formatSlaTarget(slaTarget)}%`,
+ contextLabel: `24h window · target ${formatSlaTarget(slaTarget)}%`,
+ ariaLabel: uptime24h !== null && uptime24h !== undefined && Number.isFinite(uptime24h)
+ ? `${badge.label} SLA. ${uptime24h.toFixed(3)} percent uptime in the last 24 hours. Target ${formatSlaTarget(slaTarget)} percent.`
+ : `SLA unavailable. Target ${formatSlaTarget(slaTarget)} percent.`,
  };
 }
 
@@ -925,7 +926,7 @@ export function NasTable({
               </span>
             </div>
             <span className="text-[10px] font-medium text-muted-foreground leading-none tabular-nums whitespace-nowrap">
-              24h · Tgt {slaTarget.toFixed(1)}%
+              24h · Tgt {formatSlaTarget(slaTarget)}%
             </span>
           </div>
         );

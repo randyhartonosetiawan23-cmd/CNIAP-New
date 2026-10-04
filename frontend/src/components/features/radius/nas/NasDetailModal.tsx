@@ -133,6 +133,7 @@ import {
 import { formatTime } from '@/lib/formatters';
 import { TabPanel, useTabs } from '@/components/ui/Tabs';
 import { NasTabBar } from './NasTabBar';
+import { getNasDetailStatus, getNasAuditHref } from './nas-inventory.utils';
 import { useNasAnalytics, useNasFlowSummary, useNasPortStats, useNasPortMonthlyStats, useCoAMetrics } from '@/hooks/useRadiusData';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
@@ -1014,16 +1015,26 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
  { id: 'audit-sla', label: 'Audit & SLA', icon: <Task size={14} /> }
  ];
 
+ const sectionDescriptions: Record<string, string> = {
+ overview: 'Service configuration, topology, and current telemetry for this device.',
+ network: 'Interface samples, link state, traffic utilization, and monthly accounting.',
+ intelligence: 'Flow analytics and throughput with explicit telemetry freshness.',
+ dns: 'DNS query evidence and resolution records attributed to this device.',
+ inventory: 'Hardware identity, placement, configuration posture, and operator notes.',
+ logs: 'Recent RADIUS authentication and accounting records for this device.',
+ 'audit-sla': 'Current diagnostics, recorded incidents, availability windows, and service impact.',
+ };
+
  return (
  <Dialog open={!!liveNas} onOpenChange={onClose}>
-  <DialogContent aria-describedby={undefined} className="mx-auto h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft sm:my-6 sm:h-[calc(100dvh-48px)] sm:w-[calc(100vw-32px)] xl:h-[min(820px,calc(100dvh-48px))] xl:w-[1120px] [&>button]:hidden">
+  <DialogContent aria-describedby={undefined} className="nas-workspace mx-auto h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft sm:my-6 sm:h-[calc(100dvh-48px)] sm:w-[calc(100vw-32px)] xl:h-[min(820px,calc(100dvh-48px))] xl:w-[1120px] [&>button]:hidden">
  <TooltipProvider delayDuration={0}>
  <DialogTitle className="sr-only">NAS Details: {liveNas.shortname || liveNas.nasname}</DialogTitle>
    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-0 px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className={cn(
                 "w-6 h-6 flex items-center justify-center rounded border",
-                liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-surface-1 border-border text-muted-foreground"
+                !liveNas.is_enabled ? "bg-surface-1 border-border text-muted-foreground" : liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400"
               )}>
                 <Information size={14} />
               </div>
@@ -1036,9 +1047,9 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
                 </span>
                 <span className={cn(
                   "px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold uppercase border",
-                  liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : liveNas.is_enabled ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-surface-1 border-border text-muted-foreground"
+                  !liveNas.is_enabled ? "bg-surface-1 border-border text-muted-foreground" : liveNas.is_online ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400"
                 )}>
-                  {liveNas.is_online ? 'Online' : liveNas.is_enabled ? 'Unreachable' : 'Disabled'}
+                  {getNasDetailStatus(liveNas)}
                 </span>
               </div>
             </div>
@@ -1073,6 +1084,11 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
 
   <div className="flex-1 bg-surface-0 flex flex-col overflow-hidden">
  <div className="flex-1 overflow-y-auto p-3 sm:p-5 custom-scrollbar">
+
+ <header className="mb-4 space-y-1 border-b border-border pb-3">
+   <h2 className="text-sm font-semibold tracking-tight text-foreground">{navTabs.find((tab) => tab.id === activeTab)?.label}</h2>
+   <p className="text-[11px] leading-relaxed text-muted-foreground">{sectionDescriptions[activeTab]}</p>
+ </header>
 
   <TabPanel value="overview" activeTab={activeTab}>
   <NasOverviewTab
@@ -1153,7 +1169,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
   <NasOperationalEvents 
   nasIp={liveNas.nasname} 
   onViewFullLogs={() => {
-    window.open(`/audit?search=${encodeURIComponent(liveNas.nasname || '')}`, '_blank');
+    window.open(getNasAuditHref(liveNas.nasname || ''), '_blank', 'noopener,noreferrer');
   }}
   />
   </div>
@@ -1199,7 +1215,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
                 !liveNas.is_enabled ? "text-muted-foreground" :
                 liveNas.is_online ? "text-emerald-400" : "text-rose-400"
               )}>
-                {!liveNas.is_enabled ? "Unmanaged" : liveNas.is_online ? "Operational" : "Offline"}
+                {getNasDetailStatus(liveNas)}
               </span>
             </div>
           </div>

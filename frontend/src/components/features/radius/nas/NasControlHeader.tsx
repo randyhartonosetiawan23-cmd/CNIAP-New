@@ -125,6 +125,7 @@ interface NasControlHeaderProps {
  isApiHealthy: boolean;
  lastSyncTime: string;
  isRefreshing?: boolean;
+ isExporting?: boolean;
  refreshCadence?: '30' | '45' | '60';
  onRefreshCadenceChange?: (c: '30' | '45' | '60') => void;
 }
@@ -137,6 +138,7 @@ export function NasControlHeader({
  isApiHealthy,
  lastSyncTime,
  isRefreshing = false,
+ isExporting = false,
  refreshCadence = '30',
  onRefreshCadenceChange
 }: NasControlHeaderProps) {
@@ -211,12 +213,13 @@ export function NasControlHeader({
           variant="outline"
           size="sm"
           onClick={onExport}
+          isLoading={isExporting}
           className="h-9 w-9 px-0 text-[11px] sm:w-auto sm:px-4"
           title="Export registry"
-          aria-label="Export registry"
+          aria-label={isExporting ? 'Exporting registry' : 'Export registry'}
         >
           <Export size={15} />
-          <span className="hidden md:inline">Export</span>
+          <span className="hidden md:inline">{isExporting ? 'Exporting...' : 'Export'}</span>
         </Button>
 
         {canWrite && (

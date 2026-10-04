@@ -16,7 +16,7 @@
 // IMPACT  : NAS registration modal validation and submitted payload coverage only.
 // REF     : NAS-FORM-CONTRACT-2026-09-08
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfirmationProvider } from '@/context/ConfirmationContext';
 import { TooltipProvider } from '@/components/ui/Tooltip';
@@ -35,13 +35,13 @@ function makeInitialData(): NasCreate {
  };
 }
 
-function modal(initialData: NasCreate, options?: { isEditing?: boolean; onSubmit?: (data: NasCreate) => Promise<void> }) {
+function modal(initialData: NasCreate, options?: { isEditing?: boolean; onSubmit?: (data: NasCreate) => Promise<void>; isSubmitting?: boolean; onClose?: () => void }) {
  return (
   <TooltipProvider>
    <ConfirmationProvider>
     <NasRegistrationModal
     isOpen
-    onClose={vi.fn()}
+    onClose={options?.onClose ?? vi.fn()}
      onSubmit={options?.onSubmit ?? vi.fn().mockResolvedValue(undefined)}
      initialData={initialData}
      isEditing={options?.isEditing ?? false}
@@ -49,7 +49,7 @@ function modal(initialData: NasCreate, options?: { isEditing?: boolean; onSubmit
     racks={[]}
     rooms={[]}
     nasList={[]}
-    isSubmitting={false}
+    isSubmitting={options?.isSubmitting ?? false}
     />
    </ConfirmationProvider>
   </TooltipProvider>
@@ -57,6 +57,13 @@ function modal(initialData: NasCreate, options?: { isEditing?: boolean; onSubmit
 }
 
 describe('NasRegistrationModal form lifecycle', () => {
+ it('keeps an in-flight registration dialog open on Close and Escape', () => {
+  const onClose = vi.fn();
+  render(modal(makeInitialData(), { isSubmitting: true, onClose }));
+  expect(screen.getByRole('button', { name: 'Close NAS editor' })).toBeDisabled();
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  expect(onClose).not.toHaveBeenCalled();
+ });
  // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]
  // CHANGE  : Cover semantic tab state and keyboard navigation in the NAS editor.
  // REASON  : Visual-only tab buttons did not expose selection or support arrow-key navigation.
@@ -133,6 +140,7 @@ describe('NasRegistrationModal form lifecycle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add NAS registry' }));
 
     expect(await screen.findByText('Invalid MAC format (e.g. CC:2D:E0:AB:12:34)')).toBeInTheDocument();
+    expect(within(screen.getByRole('tab', { name: /Services & Telemetry/ })).getByLabelText('Contains validation errors')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

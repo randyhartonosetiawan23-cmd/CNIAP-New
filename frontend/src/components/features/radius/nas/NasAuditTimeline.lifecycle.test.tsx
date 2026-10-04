@@ -44,6 +44,7 @@ const state = vi.hoisted(() => ({
     data: null as { has_open_outage: boolean; outage: NasOutageIncident | null } | null,
     isLoading: false,
     error: null as Error | null,
+    refetch: vi.fn(),
   },
   list: {
     data: null as {
@@ -55,6 +56,7 @@ const state = vi.hoisted(() => ({
     refetch: vi.fn(),
   },
   resolve: vi.fn(),
+  resolvePending: false,
 }));
 
 vi.mock('@/context/AuthContext', () => ({
@@ -65,7 +67,7 @@ vi.mock('@/hooks/useNasOutageData', () => ({
   useNasOutages: () => state.list,
   useNasOutageAnnotations: () => ({ data: [] }),
   useAcknowledgeOutage: () => ({ mutate: vi.fn(), isPending: false }),
-  useResolveOutage: () => ({ mutate: state.resolve, isPending: false }),
+  useResolveOutage: () => ({ mutate: state.resolve, isPending: state.resolvePending }),
   useAnnotateOutage: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('@/context/ToastContext', () => ({
@@ -84,6 +86,7 @@ describe('NasAuditTimeline lifecycle states', () => {
     };
     state.list.isLoading = false;
     state.list.error = null;
+    state.resolvePending = false;
     vi.clearAllMocks();
   });
 
@@ -115,5 +118,48 @@ describe('NasAuditTimeline lifecycle states', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/failed to load incident history/i);
     fireEvent.click(screen.getByRole('button', { name: /retry outage history/i }));
     expect(state.list.refetch).toHaveBeenCalledOnce();
+  });
+
+  it('preserves active incident controls when history fails or is loading', () => {
+    state.list.error = new Error('history unavailable');
+    const { rerender } = render(<NasAuditTimeline nasId={incident.nas_id} />);
+    expect(screen.getByText(/acknowledged outage #99/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Resolve' })).toBeInTheDocument();
+    state.list.error = null;
+    state.list.isLoading = true;
+    rerender(<NasAuditTimeline nasId={incident.nas_id} />);
+    expect(screen.getByText(/acknowledged outage #99/i)).toBeInTheDocument();
+  });
+
+  it('recovers the current incident independently of the history request', () => {
+    state.current.error = new Error('current unavailable');
+    render(<NasAuditTimeline nasId={incident.nas_id} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry current outage' }));
+    expect(state.current.refetch).toHaveBeenCalledOnce();
+    expect(screen.getByText('INC #99')).toBeInTheDocument();
+  });
+
+  it('does not send another manual resolution from Enter while a mutation is pending', () => {
+    state.resolvePending = true;
+    render(<NasAuditTimeline nasId={incident.nas_id} />);
+    const note = screen.getByRole('textbox', { name: /resolution note/i });
+    fireEvent.change(note, { target: { value: 'Uplink restored' } });
+    fireEvent.keyDown(note, { key: 'Enter' });
+    expect(state.resolve).not.toHaveBeenCalled();
+  });
+
+  it('does not invent the signal or zero SLA impact for incomplete incident evidence', () => {
+    state.list.data!.items = [{ ...incident, primary_signal: null, sla_impact_seconds: null }];
+    render(<NasAuditTimeline nasId={incident.nas_id} />);
+    expect(screen.queryByText('ICMP / SNMP')).toBeNull();
+    expect(screen.getAllByText('Not recorded')).toHaveLength(2);
+  });
+
+  it('derives active elapsed time from the opening timestamp when no duration has been stored', () => {
+    state.current.data = { has_open_outage: true, outage: {
+      ...incident, status: 'open', duration_seconds: null, opened_at: new Date(Date.now() - 60_000).toISOString(),
+    } };
+    render(<NasAuditTimeline nasId={incident.nas_id} />);
+    expect(screen.getByText('1m')).toBeInTheDocument();
   });
 });

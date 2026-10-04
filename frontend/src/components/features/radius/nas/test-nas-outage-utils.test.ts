@@ -28,8 +28,8 @@ describe("formatDuration", () => {
  expect(formatDuration(-5)).toBe("---");
  });
 
- it("returns '< 1m' for zero", () => {
- expect(formatDuration(0)).toBe("< 1m");
+ it("returns exact zero for zero", () => {
+ expect(formatDuration(0)).toBe("0s");
  });
 
  it("formats seconds only", () => {
@@ -150,23 +150,23 @@ describe("deriveSlaBadge", () => {
  expect(badge.color).toBe("success");
  });
 
- it("returns 'At Risk' when uptime is between 98.9% and 99.9%", () => {
+ it("returns 'Breached' when uptime is below the target", () => {
  const badge = deriveSlaBadge(99.0);
- expect(badge.label).toBe("At Risk");
- expect(badge.color).toBe("warning");
+ expect(badge.label).toBe("Breached");
+ expect(badge.color).toBe("danger");
  });
 
  it("returns 'Violated' when uptime < 98.9%", () => {
  const badge = deriveSlaBadge(95.0);
- expect(badge.label).toBe("Violated");
+ expect(badge.label).toBe("Breached");
  expect(badge.color).toBe("danger");
  });
 
  it("supports custom SLA target", () => {
  // 99.99% target, 99.98% -> At Risk
  const badge = deriveSlaBadge(99.98, 99.99);
- expect(badge.label).toBe("At Risk");
- expect(badge.color).toBe("warning");
+ expect(badge.label).toBe("Breached");
+ expect(badge.color).toBe("danger");
  });
 
  it("supports custom SLA target - met", () => {
@@ -177,7 +177,7 @@ describe("deriveSlaBadge", () => {
 
  it("supports custom SLA target - violated", () => {
  const badge = deriveSlaBadge(98.0, 99.99);
- expect(badge.label).toBe("Violated");
+ expect(badge.label).toBe("Breached");
  expect(badge.color).toBe("danger");
  });
 

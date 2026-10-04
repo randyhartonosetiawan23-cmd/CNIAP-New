@@ -445,6 +445,12 @@ export function deriveStandardStatus(nas: NasRow): NasInventoryStatus {
   return 'operational';
 }
 
+// Keep the compact detail header and footer on the same enabled/reachability vocabulary.
+export function getNasDetailStatus(nas: Pick<NasRow, 'is_enabled' | 'is_online'>): 'Unmanaged' | 'Online' | 'Unreachable' {
+  if (!nas.is_enabled) return 'Unmanaged';
+  return nas.is_online ? 'Online' : 'Unreachable';
+}
+
 export function formatLatency(ms: number | null | undefined): string {
   if (ms === null || ms === undefined) return '---';
   return `${ms.toFixed(2)} ms`;
@@ -791,8 +797,8 @@ export { readStoredJson, writeStoredJson };
  * Examples: "2h 30m", "1d 5h", "45m 20s", "< 1m"
  */
 export function formatDuration(seconds: number | null | undefined): string {
- if (seconds === null || seconds === undefined || seconds < 0) return '---';
- if (seconds === 0) return '< 1m';
+ if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return '---';
+ if (seconds === 0) return '0s';
  const d = Math.floor(seconds / 86400);
  const h = Math.floor((seconds % 86400) / 3600);
  const m = Math.floor((seconds % 3600) / 60);
@@ -802,7 +808,7 @@ export function formatDuration(seconds: number | null | undefined): string {
  if (h > 0) parts.push(`${h}h`);
  if (m > 0) parts.push(`${m}m`);
  if (s > 0 && d === 0 && h === 0) parts.push(`${s}s`);
- return parts.join(' ') || '< 1m';
+ return parts.join(' ') || '< 1s';
 }
 
 /**
@@ -827,10 +833,18 @@ export function deriveOutageBadge(status: string | null | undefined): { label: s
  * Derive color/style for an SLA percentage value.
  */
 export function deriveSlaBadge(pct: number | null | undefined, slaTarget: number = 99.9): { label: string; color: 'success' | 'warning' | 'danger' | 'neutral' } {
- if (pct === null || pct === undefined) return { label: 'N/A', color: 'neutral' };
+ if (pct === null || pct === undefined || !Number.isFinite(pct)) return { label: 'N/A', color: 'neutral' };
  if (pct >= slaTarget) return { label: 'Met', color: 'success' };
- if (pct >= slaTarget - 1) return { label: 'At Risk', color: 'warning' };
- return { label: 'Violated', color: 'danger' };
+ return { label: 'Breached', color: 'danger' };
+}
+
+export function getNasAuditHref(nasIp: string): string {
+ const basePath = (import.meta.env.VITE_BASE_PATH || '/cniap').replace(/\/$/, '');
+ return `${basePath}/audit?search=${encodeURIComponent(nasIp)}`;
+}
+
+export function formatSlaTarget(target: number): string {
+ return Number(target.toFixed(3)).toString();
 }
 
 /**

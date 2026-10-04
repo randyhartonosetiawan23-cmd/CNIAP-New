@@ -24,6 +24,30 @@ vi.mock('@/services/radius-api', () => ({
 }));
 
 describe('NasImportModal file decisions', () => {
+  it('keeps export pending state visible and prevents dismissal until completion', async () => {
+    let finish!: () => void;
+    api.exportNasXlsx.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const onClose = vi.fn();
+    render(<NasImportModal isOpen onClose={onClose} onSuccess={vi.fn()} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Registry Export' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate XLSX Manifest' }));
+    expect(screen.getByRole('button', { name: /Generating export/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Close NAS import and export' })).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    finish();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Generate XLSX Manifest' })).toBeEnabled());
+  });
+  it('connects both import and export tabs to their visible panels', () => {
+    render(<NasImportModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+    const importTab = screen.getByRole('tab', { name: 'Bulk Import' });
+    expect(screen.getByRole('tabpanel', { name: 'Bulk Import' }).id).toBe(importTab.getAttribute('aria-controls'));
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Registry Export' }));
+    const exportTab = screen.getByRole('tab', { name: 'Registry Export' });
+    expect(screen.getByRole('tabpanel', { name: 'Registry Export' }).id).toBe(exportTab.getAttribute('aria-controls'));
+  });
+
   it('preserves a selected manifest while the operator reviews export', () => {
     render(<NasImportModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
     const input = screen.getByLabelText(/Select infrastructure manifest/) as HTMLInputElement;

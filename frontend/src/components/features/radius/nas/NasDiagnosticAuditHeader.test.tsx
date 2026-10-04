@@ -11,6 +11,38 @@ import type { Nas } from '@/types';
 import { NasDiagnosticAuditHeader } from './NasDiagnosticAuditHeader';
 
 describe('NasDiagnosticAuditHeader sample truthfulness', () => {
+  it('does not diagnose an ICMP outage when its capability is disabled', () => {
+    render(<NasDiagnosticAuditHeader
+      liveNas={{ id: 7, nasname: '192.0.2.7', is_enabled: true, is_online: false, packet_loss: 100,
+        extra_data: { capabilities: ['snmp'] }, telemetry_channels: { icmp: { state: 'inactive' } } } as unknown as Nas}
+      sortedInterfaces={[]}
+      interfaceSummary={{ totalPorts: 0, freshPorts: 0, stalePorts: 0, noSamplePorts: 0, totalFaults: 0 }}
+    />);
+    expect(screen.queryByText('CRITICAL DOWN')).toBeNull();
+    expect(screen.queryByText('UNREACHABLE')).toBeNull();
+    expect(screen.getByText('DISABLED')).toBeInTheDocument();
+  });
+  it('does not treat stale ICMP counters as current packet loss', () => {
+    render(<NasDiagnosticAuditHeader
+      liveNas={{ id: 7, nasname: '192.0.2.7', is_enabled: true, is_online: true, latency_ms: 300, packet_loss: 100, telemetry_channels: { icmp: { state: 'stale' } } } as Nas}
+      sortedInterfaces={[]}
+      interfaceSummary={{ totalPorts: 0, freshPorts: 0, stalePorts: 0, noSamplePorts: 0, totalFaults: 0 }}
+    />);
+    expect(screen.queryByText('DEGRADED')).toBeNull();
+    expect(screen.queryByText('UNREACHABLE')).toBeNull();
+    expect(screen.getAllByText('STALE').length).toBeGreaterThan(0);
+  });
+
+  it('keeps disabled devices neutral and opens audit within the application base path', () => {
+    render(<NasDiagnosticAuditHeader
+      liveNas={{ id: 7, nasname: '192.0.2.7', is_enabled: false, is_online: false, packet_loss: 100 } as Nas}
+      sortedInterfaces={[]}
+      interfaceSummary={{ totalPorts: 0, freshPorts: 0, stalePorts: 0, noSamplePorts: 0, totalFaults: 0 }}
+    />);
+    expect(screen.queryByText('CRITICAL DOWN')).toBeNull();
+    expect(screen.getAllByText('UNMANAGED').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Security Logs' })).toHaveAttribute('href', '/cniap/audit?search=192.0.2.7');
+  });
   it('uses neutral unknown states when probes have no samples', () => {
     render(
       <NasDiagnosticAuditHeader

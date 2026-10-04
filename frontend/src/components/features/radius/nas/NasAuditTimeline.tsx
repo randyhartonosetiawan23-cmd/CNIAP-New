@@ -33,12 +33,13 @@ import { formatDuration } from './nas-inventory.utils';
 import { Add, Time } from '@/lib/icons/carbon';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/Button';
 
 function formatTimestamp(ts: string | null | undefined): string {
   if (!ts) return '—';
   try {
     const d = new Date(ts);
-    return d.toLocaleString();
+    return Number.isFinite(d.getTime()) ? d.toLocaleString() : 'Not recorded';
   } catch {
     return ts;
   }
@@ -48,15 +49,24 @@ interface NasAuditTimelineProps {
   nasId: number;
 }
 
+function incidentDuration(incident: NasOutageIncident, now = Date.now()): number | null {
+  if (['open', 'acknowledged', 'maintenance'].includes(incident.status.toLowerCase())) {
+    const opened = Date.parse(incident.opened_at);
+    if (Number.isFinite(opened)) return Math.max(0, Math.floor((now - opened) / 1000));
+  }
+  return incident.duration_seconds;
+}
+
 function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWrite: boolean }) {
-  const { data: annotations } = useNasOutageAnnotations(incident.id);
+  const [showNotes, setShowNotes] = useState(false);
+  const { data: annotations, isLoading: notesLoading, error: notesError, refetch: refetchNotes } = useNasOutageAnnotations(incident.id, showNotes);
   const [showAnnotate, setShowAnnotate] = useState(false);
   const [annotationText, setAnnotationText] = useState('');
   const { showSuccess, showError } = useToast();
   const annotateMutation = useAnnotateOutage();
 
   const handleAnnotate = () => {
-    if (!annotationText.trim()) return;
+    if (!canWrite || annotateMutation.isPending || !annotationText.trim() || annotationText.trim().length > 2000) return;
     annotateMutation.mutate(
       { outageId: incident.id, data: { annotation: annotationText.trim() } },
       { 
@@ -102,16 +112,16 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
         <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
           <span>Duration:</span>
           <span className="font-semibold tabular-nums text-foreground-secondary">
-            {formatDuration(incident.duration_seconds)}
+            {formatDuration(incidentDuration(incident))}
           </span>
         </div>
       </div>
 
       {/* Cause & Primary Signal */}
       {incident.estimated_cause && (
-        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-foreground-secondary">
-          <div className="truncate">
-            <span className="text-[10px] text-muted-foreground">DIAGNOSTIC:</span>{' '}
+        <div className="flex flex-wrap items-start justify-between gap-2 text-[11px] text-foreground-secondary">
+          <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <span className="text-[10px] text-muted-foreground">Hypothesis:</span>{' '}
             <span className="font-medium text-foreground-secondary">{incident.estimated_cause}</span>
           </div>
           {incident.cause_confidence != null && (
@@ -134,25 +144,43 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
         </div>
         <div>
           <span className="block text-[10px] font-medium text-muted-foreground">Signal</span>
-          <span className="block truncate text-foreground-secondary">{incident.primary_signal || 'ICMP / SNMP'}</span>
+          <span className="block truncate text-foreground-secondary">{incident.primary_signal || 'Not recorded'}</span>
         </div>
         <div>
           <span className="block text-[10px] font-medium text-muted-foreground">SLA impact</span>
           <span className={cn("tabular-nums", (incident.sla_impact_seconds ?? 0) > 0 ? "text-rose-400 font-semibold" : "text-foreground-secondary")}>
-            {formatDuration(incident.sla_impact_seconds ?? 0)}
+            {incident.severity.toLowerCase() !== 'critical' ? 'Not counted' : incident.sla_impact_seconds == null ? 'Not recorded' : formatDuration(incident.sla_impact_seconds)}
           </span>
         </div>
       </div>
 
       {/* Annotations List */}
-      {annotations && annotations.length > 0 && (
-        <div className="pt-1 space-y-1">
+      {typeof incident.affected_sessions_count === 'number' && <p className="text-[10px] text-muted-foreground">Affected sessions recorded: <span className="font-mono tabular-nums text-foreground-secondary">{incident.affected_sessions_count.toLocaleString()}</span></p>}
+      <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-[11px] font-medium" aria-expanded={showNotes} aria-controls={`nas-incident-notes-${incident.id}`} onClick={() => setShowNotes(!showNotes)}>
+        {showNotes ? 'Hide audit notes' : 'Audit notes'}
+      </Button>
+      {showNotes && (
+        <div id={`nas-incident-notes-${incident.id}`} role="region" aria-label={`Audit notes for incident ${incident.id}`} className="space-y-2 border-t border-border pt-2">
+          {notesLoading ? <p role="status" className="text-[11px] text-muted-foreground">Loading audit notes...</p> : notesError ? (
+            <div role="alert" className="flex flex-wrap items-center gap-2 text-[11px] text-foreground-secondary">
+              <span>Audit notes unavailable.</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => void refetchNotes()}>Retry audit notes</Button>
+            </div>
+          ) : !annotations?.length ? <p className="text-[11px] text-muted-foreground">No audit notes recorded.</p> : (
+        <div className="space-y-2">
           {annotations.map((ann) => (
-            <div key={ann.id} className="flex items-start gap-1.5 rounded-none border border-border bg-surface-0 px-2 py-1 text-[10px] font-mono text-foreground-secondary">
-              <span className="text-sky-400 font-semibold shrink-0">{ann.created_by}:</span>
-              <span className="text-foreground-secondary">{ann.annotation}</span>
+            <div key={ann.id} className="space-y-1 border border-border bg-surface-0 px-3 py-2 text-[11px] text-foreground-secondary">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
+                <span className="font-semibold text-foreground-secondary">{ann.created_by}</span>
+                <span>{ann.action?.replace(/_/g, ' ')}</span>
+                <time dateTime={ann.created_at}>{formatTimestamp(ann.created_at)}</time>
+              </div>
+              <p className="whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">{ann.annotation}</p>
+              {(ann.previous_value != null || ann.new_value != null) && <p className="text-[10px] text-muted-foreground">{ann.previous_value ?? 'Not recorded'} → {ann.new_value ?? 'Not recorded'}</p>}
             </div>
           ))}
+        </div>
+          )}
         </div>
       )}
 
@@ -160,7 +188,7 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
       {canWrite && <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <button
           type="button"
-          onClick={() => setShowAnnotate(!showAnnotate)}
+          onClick={() => { setShowAnnotate(!showAnnotate); setShowNotes(true); }}
           className="flex items-center gap-1 rounded-none text-[10px] font-mono text-foreground-secondary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Add size={11} />
@@ -168,15 +196,17 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
         </button>
 
         {showAnnotate && (
-           <div className="flex w-full max-w-sm items-center gap-1.5">
-          <input
-            type="text"
+           <div className="flex w-full items-start gap-2">
+          <textarea
+            rows={3}
             aria-label={`Annotation for incident ${incident.id}`}
+            maxLength={2000}
+            disabled={annotateMutation.isPending}
               value={annotationText}
               onChange={(e) => setAnnotationText(e.target.value)}
               placeholder="Operator comment..."
-              className="min-w-0 flex-1 rounded-none border border-border bg-surface-0 px-2 py-1 text-[10.5px] font-mono text-foreground placeholder:text-muted-foreground focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-ring"
-              onKeyDown={(e) => { if (e.key === 'Enter') handleAnnotate(); }}
+              className="min-w-0 flex-1 resize-y border border-border bg-surface-0 px-3 py-2 text-[11px] leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-ring"
+              onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); handleAnnotate(); } }}
             />
             <button
               type="button"
@@ -196,30 +226,39 @@ function OutageCard({ incident, canWrite }: { incident: NasOutageIncident; canWr
 // ─── Current Outage Banner ─────────────────────────────────────────────────
 
 function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boolean }) {
-  const { data, isLoading, error } = useCurrentNasOutage(nasId);
+  const { data, isLoading, error, refetch } = useCurrentNasOutage(nasId);
   const acknowledgeMutation = useAcknowledgeOutage();
   const resolveMutation = useResolveOutage();
   const [ackNote, setAckNote] = useState('');
   const [resolveNote, setResolveNote] = useState('');
+  const [clock, setClock] = useState(Date.now);
   const { showSuccess, showError } = useToast();
 
-  if (isLoading) return null;
+  React.useEffect(() => {
+    if (!data?.has_open_outage) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 10_000);
+    return () => window.clearInterval(timer);
+  }, [data?.has_open_outage]);
+
+  if (isLoading) return <p role="status" className="border border-border bg-surface-1 px-3 py-2 text-[11px] text-muted-foreground">Checking current incident status...</p>;
   if (error) {
     return (
-       <div role="alert" className="border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-foreground">
-        Current outage status is unavailable. Incident history may still be shown below.
+       <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-foreground">
+        <span>Current outage status is unavailable. Incident history may still be shown below.</span>
+        <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>Retry current outage</Button>
       </div>
     );
   }
-  if (!data?.has_open_outage || !data.outage) return null;
+  if (!data?.has_open_outage || !data.outage) return <p role="status" className="border border-border bg-surface-1 px-3 py-2 text-[11px] text-muted-foreground">No active incident recorded. See diagnostics for current device health.</p>;
 
   const incident = data.outage;
   const status = incident.status.toLowerCase();
   const canAcknowledge = canWrite && status === 'open';
   const canResolve = canWrite && (status === 'open' || status === 'acknowledged');
+  const isMutating = acknowledgeMutation.isPending || resolveMutation.isPending;
 
   const handleAcknowledge = () => {
-    if (!canAcknowledge) return;
+    if (!canAcknowledge || isMutating || ackNote.trim().length > 2000) return;
     acknowledgeMutation.mutate(
       {
         outageId: incident.id,
@@ -239,7 +278,7 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
 
   const handleResolve = () => {
     const annotation = resolveNote.trim();
-    if (!canResolve || !annotation) return;
+    if (!canResolve || isMutating || !annotation || annotation.length > 2000) return;
     resolveMutation.mutate(
       { outageId: incident.id, data: { annotation } },
       {
@@ -271,13 +310,13 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
            <Time size={12} className="text-muted-foreground" />
           <span>{status === 'acknowledged' ? 'Open for:' : 'Active for:'}</span>
            <span className="font-semibold tabular-nums text-foreground-secondary">
-            {formatDuration(incident.duration_seconds)}
+            {formatDuration(incidentDuration(incident, clock))}
           </span>
         </div>
       </div>
 
       {incident.estimated_cause && (
-         <div className="text-[11px] font-mono text-foreground-secondary">
+         <div className="text-[11px] leading-relaxed text-foreground-secondary">
            <span className="text-muted-foreground">Hypothesis:</span> {incident.estimated_cause}
         </div>
       )}
@@ -286,6 +325,8 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
         <input
           type="text"
           aria-label={`Acknowledgement note for incident ${incident.id}`}
+          maxLength={2000}
+          disabled={isMutating}
           value={ackNote}
           onChange={(e) => setAckNote(e.target.value)}
           placeholder="Acknowledge note (e.g. Technician on site)..."
@@ -295,7 +336,7 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
         <button
           type="button"
           onClick={handleAcknowledge}
-          disabled={acknowledgeMutation.isPending}
+          disabled={isMutating}
            className="shrink-0 rounded-none border border-border-strong bg-action-primary px-3 py-1.5 text-[10.5px] font-medium font-mono text-action-primary-foreground transition-colors hover:bg-action-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {acknowledgeMutation.isPending ? 'Saving...' : 'Acknowledge'}
@@ -307,6 +348,7 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
           <label className="sr-only" htmlFor={`nas-outage-resolve-${incident.id}`}>Resolution note</label>
           <input
             id={`nas-outage-resolve-${incident.id}`}
+            disabled={isMutating}
             type="text"
             value={resolveNote}
             onChange={(e) => setResolveNote(e.target.value)}
@@ -318,13 +360,14 @@ function CurrentOutageBanner({ nasId, canWrite }: { nasId: number; canWrite: boo
           <button
             type="button"
             onClick={handleResolve}
-            disabled={!resolveNote.trim() || resolveMutation.isPending}
+            disabled={!resolveNote.trim() || isMutating}
              className="shrink-0 rounded-none border border-border-strong bg-action-primary px-3 py-1.5 text-[10.5px] font-medium font-mono text-action-primary-foreground transition-colors hover:bg-action-primary/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {resolveMutation.isPending ? 'Resolving...' : 'Resolve'}
           </button>
         </div>
       )}
+      {canResolve && <p className="text-[10px] leading-relaxed text-muted-foreground">Acknowledge records ownership. Resolve closes this incident with an audit note; it does not confirm probe recovery.</p>}
     </article>
   );
 }
@@ -344,14 +387,17 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
 
   if (isLoading) {
     return (
-      <div className="border border-border bg-surface-1 p-6 text-center text-xs text-muted-foreground">
-        Loading incident logs...
+      <div className="space-y-3">
+        <CurrentOutageBanner nasId={nasId} canWrite={canWrite} />
+        <div role="status" className="border border-border bg-surface-1 p-6 text-center text-xs text-muted-foreground">Loading incident logs...</div>
       </div>
     );
   }
 
   if (error) {
     return (
+      <div className="space-y-3">
+       <CurrentOutageBanner nasId={nasId} canWrite={canWrite} />
        <div role="alert" className="flex items-center justify-center gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs text-foreground">
         <span>Failed to load incident history.</span>
         <button
@@ -362,6 +408,7 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
         >
           Retry
         </button>
+      </div>
       </div>
     );
   }
@@ -402,7 +449,7 @@ export function NasAuditTimeline({ nasId }: NasAuditTimelineProps) {
         <div
           tabIndex={0}
           aria-label={`Incident history page ${page} of ${totalPages}`}
-          className="space-y-2 max-h-[380px] overflow-y-auto custom-scrollbar pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {incidents.map((incident) => (
             <OutageCard key={incident.id} incident={incident} canWrite={canWrite} />

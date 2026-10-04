@@ -181,6 +181,24 @@
   --accent-glow: 221 83% 53% / 0.2;
 }
 
+/* NAS status text uses darker semantic tones on light surfaces. Dialog portals
+   carry the same workspace scope so registry and modal contrast stay aligned. */
+.dawn .nas-workspace :is(.text-emerald-400, .text-emerald-500) {
+  color: #047857;
+}
+.dawn .nas-workspace :is(.text-rose-400, .text-rose-500) {
+  color: #be123c;
+}
+.dawn .nas-workspace :is(.text-amber-400, .text-amber-500) {
+  color: #92400e;
+}
+.dawn .nas-workspace :is(.text-sky-400, .text-sky-500, .text-blue-400, .text-blue-500) {
+  color: #0369a1;
+}
+.dawn .nas-workspace :is(.text-purple-400, .text-purple-500) {
+  color: #7e22ce;
+}
+
 @theme {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));

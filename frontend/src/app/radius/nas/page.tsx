@@ -305,6 +305,8 @@ export default function NasPage() {
  const [rooms, setRooms] = useState<Room[]>([]);
  const [loading, setLoading] = useState(true);
  const [isRefreshing, setIsRefreshing] = useState(false);
+ const [isExporting, setIsExporting] = useState(false);
+ const exportInFlight = useRef(false);
  const [isModalOpen, setIsModalOpen] = useState(false);
  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
  const [editingNas, setEditingNas] = useState<NasRow | null>(null);
@@ -1007,14 +1009,18 @@ export default function NasPage() {
   };
 
   const handleExport = async () => {
+    if (exportInFlight.current) return;
+    exportInFlight.current = true;
+    setIsExporting(true);
     try {
       await exportNasXlsx();
       showSuccess('Exported infrastructure registry.');
     } catch { showError('Failed to generate export.'); }
+    finally { exportInFlight.current = false; setIsExporting(false); }
   };
 
   return (
-    <div className="min-h-screen bg-surface-0 text-foreground-secondary font-sans selection:bg-surface-highlight selection:text-foreground flex flex-col gap-0">
+    <div className="nas-workspace min-h-screen bg-surface-0 text-foreground-secondary font-sans selection:bg-surface-highlight selection:text-foreground flex flex-col gap-0">
       <NasControlHeader 
         onAddNas={() => { setEditingNas(null); setIsModalOpen(true); }}
         onBatchImport={() => setIsImportModalOpen(true)}
@@ -1023,6 +1029,7 @@ export default function NasPage() {
         isApiHealthy={isApiHealthy}
         lastSyncTime={lastSyncTime}
         isRefreshing={isRefreshing}
+        isExporting={isExporting}
         refreshCadence={refreshCadence}
         onRefreshCadenceChange={setRefreshCadence}
       />

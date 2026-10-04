@@ -21,6 +21,7 @@ import {
   Launch,
 } from '@/lib/icons/carbon';
 import type { Nas } from '@/types';
+import { getNasAuditHref } from './nas-inventory.utils';
 
 interface NasDiagnosticAuditHeaderProps {
   liveNas: Nas;
@@ -54,15 +55,20 @@ export function NasDiagnosticAuditHeader({
   interfaceSummary,
   snmpLastSample,
 }: NasDiagnosticAuditHeaderProps) {
-  const downInterfaces = sortedInterfaces.filter(
+  const isUnmanaged = liveNas.is_enabled === false;
+  const configuredCapabilities = (liveNas.extra_data as Record<string, unknown>)?.capabilities;
+  const icmpEnabled = !Array.isArray(configuredCapabilities) || configuredCapabilities.length === 0 || configuredCapabilities.includes('icmp');
+  const icmpState = liveNas.telemetry_channels?.icmp?.state;
+  const downInterfaces = isUnmanaged ? [] : sortedInterfaces.filter(
     iface => iface.sample_state === 'fresh' && iface.status?.toLowerCase() === 'down'
   );
 
-  const isServerDown = !liveNas.is_online;
-  const hasIcmpSample = typeof liveNas.packet_loss === 'number' || typeof liveNas.latency_ms === 'number';
-  const isIcmpFailed = hasIcmpSample && (liveNas.packet_loss ?? 0) >= 100;
-  const hasInterfaceSample = interfaceSummary.freshPorts > 0;
-  const hasDiagnosticSample = hasIcmpSample || hasInterfaceSample || Boolean(snmpLastSample || liveNas.last_radius_seen);
+  const hasIcmpSample = !isUnmanaged && icmpEnabled && (icmpState === 'healthy' || icmpState === 'degraded' || icmpState === 'inactive');
+  const isIcmpFailed = hasIcmpSample && (icmpState === 'inactive' || (liveNas.packet_loss ?? 0) >= 100);
+  const hasInterfaceSample = !isUnmanaged && interfaceSummary.freshPorts > 0;
+  const hasDiagnosticSample = hasIcmpSample || hasInterfaceSample;
+  const hostState = isUnmanaged ? 'UNMANAGED' : icmpEnabled && icmpState === 'stale' ? 'STALE' : !hasIcmpSample ? 'NO SAMPLE' : isIcmpFailed ? 'OFFLINE' : 'ONLINE';
+  const hostTone = !hasIcmpSample ? 'text-muted-foreground' : isIcmpFailed ? 'text-rose-400' : 'text-emerald-400';
 
   // Precise Root Cause Diagnostic
   let rootCauseText = hasDiagnosticSample
@@ -70,16 +76,20 @@ export function NasDiagnosticAuditHeader({
     : 'No diagnostic samples available for this device';
   let statusSeverity: 'operational' | 'degraded' | 'critical' | 'unknown' = hasDiagnosticSample ? 'operational' : 'unknown';
 
-  if (isServerDown) {
-    rootCauseText = isIcmpFailed
-      ? 'ICMP probe reports complete loss; verify power and uplink'
-      : 'Device reported offline; probe diagnosis is unavailable';
+  if (isUnmanaged) {
+    rootCauseText = 'Device is disabled. Historical telemetry is not a current health assessment.';
+    statusSeverity = 'unknown';
+  } else if (isIcmpFailed) {
+    rootCauseText = 'ICMP channel reports unreachable; verify power and uplink';
     statusSeverity = 'critical';
-  } else if (typeof liveNas.packet_loss === 'number' && liveNas.packet_loss > 0) {
+  } else if (hasIcmpSample && typeof liveNas.packet_loss === 'number' && liveNas.packet_loss > 0) {
     rootCauseText = `ICMP link loss at ${liveNas.packet_loss.toFixed(1)}%`;
     statusSeverity = 'degraded';
-  } else if (typeof liveNas.latency_ms === 'number' && liveNas.latency_ms > 100) {
+  } else if (hasIcmpSample && typeof liveNas.latency_ms === 'number' && liveNas.latency_ms > 100) {
     rootCauseText = `High RTT latency: ${liveNas.latency_ms.toFixed(1)} ms`;
+    statusSeverity = 'degraded';
+  } else if (hasIcmpSample && icmpState === 'degraded') {
+    rootCauseText = 'ICMP channel reports degraded reachability';
     statusSeverity = 'degraded';
   } else if (downInterfaces.length > 0) {
     rootCauseText = `${downInterfaces.length} port link down (${downInterfaces.map(i => i.name).slice(0, 3).join(', ')}${downInterfaces.length > 3 ? '...' : ''})`;
@@ -90,7 +100,7 @@ export function NasDiagnosticAuditHeader({
   }
 
   return (
-    <div className="space-y-2 select-none">
+    <div className="space-y-3">
       {/* NOC Diagnostic Status Banner */}
       <div className={cn(
         "flex flex-wrap items-center justify-between gap-3 rounded-none border px-3.5 py-2.5 text-xs",
@@ -100,7 +110,7 @@ export function NasDiagnosticAuditHeader({
              ? "border-amber-500/30 bg-amber-500/10 text-foreground"
             : "bg-surface-1 border-border text-foreground-secondary"
       )}>
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
           <span className={cn(
             "w-2 h-2 rounded-full shrink-0",
             statusSeverity === 'critical'
@@ -112,10 +122,10 @@ export function NasDiagnosticAuditHeader({
                   : "bg-muted-foreground"
           )} />
           <span className="shrink-0 text-[11px] font-mono font-bold uppercase tracking-wider text-foreground">
-            {statusSeverity === 'critical' ? 'CRITICAL DOWN' : statusSeverity === 'degraded' ? 'DEGRADED' : statusSeverity === 'operational' ? 'OPERATIONAL' : 'NO SAMPLE'}
+            {isUnmanaged ? 'UNMANAGED' : statusSeverity === 'critical' ? 'CRITICAL DOWN' : statusSeverity === 'degraded' ? 'DEGRADED' : statusSeverity === 'operational' ? 'OPERATIONAL' : 'NO SAMPLE'}
           </span>
           <span className="shrink-0 text-muted-foreground">|</span>
-          <span className="truncate text-[11px] font-mono text-foreground-secondary">
+          <span className="min-w-0 text-[11px] leading-relaxed text-foreground-secondary" title={rootCauseText}>
             {rootCauseText}
           </span>
         </div>
@@ -125,11 +135,11 @@ export function NasDiagnosticAuditHeader({
             <Time size={12} className="text-muted-foreground" />
             <span>Last Contact:</span>
             <span className="font-semibold tabular-nums text-foreground-secondary">
-              {liveNas.last_seen ? formatTimestamp(liveNas.last_seen) : 'Never'}
+              {liveNas.last_seen ? formatTimestamp(liveNas.last_seen) : 'Not recorded'}
             </span>
           </div>
           <a
-            href={`/audit?search=${encodeURIComponent(liveNas.nasname || '')}`}
+            href={getNasAuditHref(liveNas.nasname || '')}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 rounded-none border border-border bg-surface-1 px-2 py-0.5 text-[10px] font-mono text-foreground-secondary transition-colors hover:border-border-strong hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -147,14 +157,14 @@ export function NasDiagnosticAuditHeader({
         <div className="space-y-1.5 border border-border bg-surface-1 p-2.5 text-[11px]">
           <div className="flex items-center justify-between border-b border-border pb-1 text-muted-foreground">
             <span className="flex items-center gap-1.5 font-medium">
-              <Plug size={12} className={liveNas.is_online ? "text-emerald-400" : "text-rose-400"} />
+              <Plug size={12} className={hostTone} />
               Host Status
             </span>
             <span className={cn(
               "font-mono font-bold text-[10px]",
-              liveNas.is_online ? "text-emerald-400" : "text-rose-400"
+              hostTone
             )}>
-              {liveNas.is_online ? "ONLINE" : "OFFLINE"}
+              {hostState}
             </span>
           </div>
           <div className="space-y-1 text-[10px] font-mono text-muted-foreground">
@@ -184,20 +194,20 @@ export function NasDiagnosticAuditHeader({
               "font-mono font-bold text-[10px]",
                !hasIcmpSample ? "text-muted-foreground" : !isIcmpFailed ? "text-emerald-400" : "text-rose-400"
              )}>
-               {!hasIcmpSample ? "NO SAMPLE" : !isIcmpFailed ? "REACHABLE" : "UNREACHABLE"}
+               {!hasIcmpSample ? (!isUnmanaged && !icmpEnabled ? 'DISABLED' : !isUnmanaged && icmpState === 'stale' ? 'STALE' : 'NO SAMPLE') : !isIcmpFailed ? "REACHABLE" : "UNREACHABLE"}
             </span>
           </div>
           <div className="space-y-1 text-[10px] font-mono text-muted-foreground">
             <div className="flex justify-between">
               <span>RTT Latency:</span>
               <span className="tabular-nums text-foreground-secondary">
-                 {typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)} ms` : 'No Data'}
+                 {hasIcmpSample && typeof liveNas.latency_ms === 'number' ? `${liveNas.latency_ms.toFixed(1)} ms` : 'No Data'}
               </span>
             </div>
             <div className="flex justify-between">
               <span>Packet Loss:</span>
-               <span className={cn("tabular-nums", typeof liveNas.packet_loss !== 'number' ? "text-muted-foreground" : liveNas.packet_loss > 0 ? "text-rose-400" : "text-emerald-400")}>
-                {typeof liveNas.packet_loss === 'number' ? `${liveNas.packet_loss.toFixed(1)}%` : 'No Data'}
+               <span className={cn("tabular-nums", !hasIcmpSample || typeof liveNas.packet_loss !== 'number' ? "text-muted-foreground" : liveNas.packet_loss > 0 ? "text-rose-400" : "text-emerald-400")}>
+                {hasIcmpSample && typeof liveNas.packet_loss === 'number' ? `${liveNas.packet_loss.toFixed(1)}%` : 'No Data'}
               </span>
             </div>
           </div>

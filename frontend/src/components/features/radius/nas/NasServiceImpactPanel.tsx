@@ -27,7 +27,7 @@ interface NasServiceImpactPanelProps {
 }
 
 export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
-  const { data, isLoading, error } = useNasServiceImpact(nasId);
+  const { data, isLoading, error, refetch } = useNasServiceImpact(nasId);
 
   if (isLoading) {
     return (
@@ -39,8 +39,16 @@ export function NasServiceImpactPanel({ nasId }: NasServiceImpactPanelProps) {
 
   if (error) {
     return (
-      <div role="alert" className="rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs text-foreground">
-        Failed to load service impact records.
+      <div role="alert" className="flex flex-wrap items-center justify-center gap-2 rounded-none border border-rose-500/30 bg-rose-500/10 p-4 text-center text-xs text-foreground">
+        <span>Failed to load service impact records.</span>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          aria-label="Retry service impact records"
+          className="rounded-none border border-border bg-surface-1 px-3 py-1.5 text-foreground-secondary transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Retry
+        </button>
       </div>
     );
   }

@@ -344,6 +344,7 @@ export function NasRegistrationModal({
   };
 
   const handleClose = (openOrEvent?: boolean | React.MouseEvent) => {
+    if (isSubmitting) return;
     if (openOrEvent === true) return;
     if (isDirty) {
       confirmWarning(
@@ -409,6 +410,7 @@ export function NasRegistrationModal({
   };
 
   const handleAction = async (applyOnly = false) => {
+    if (isSubmitting) return;
     if (!validate()) {
       setFormError('Please fill in the required fields highlighted below.');
       return;
@@ -474,6 +476,7 @@ export function NasRegistrationModal({
 
   const coreTabHasErrors = Boolean(
     fieldErrors.nasname
+    || fieldErrors.management_mac
     || fieldErrors.shortname
     || fieldErrors.secret
     || fieldErrors.type
@@ -488,7 +491,7 @@ export function NasRegistrationModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-       <DialogContent className="flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft [&>button]:hidden sm:my-6 sm:h-[min(780px,calc(100dvh-48px))] sm:w-[calc(100vw-32px)] lg:w-[860px]">
+       <DialogContent aria-busy={isSubmitting} className="nas-workspace flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft [&>button]:hidden sm:my-6 sm:h-[min(780px,calc(100dvh-48px))] sm:w-[calc(100vw-32px)] lg:w-[860px]">
         <DialogTitle className="sr-only">
           {isEditing ? `Edit NAS: ${formData.shortname || formData.nasname}` : 'Add New NAS Registry'}
         </DialogTitle>
@@ -506,7 +509,7 @@ export function NasRegistrationModal({
             </span>
           </div>
           <div className="flex items-center gap-1">
-             <DialogClose aria-label="Close NAS editor" className="flex h-9 w-9 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+             <DialogClose disabled={isSubmitting} aria-label="Close NAS editor" className="flex h-9 w-9 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
               <Close size={15} />
             </DialogClose>
           </div>
@@ -518,13 +521,14 @@ export function NasRegistrationModal({
             activeTab={activeTab}
             onChange={setActiveTab}
             label="NAS editor sections"
+            disabled={isSubmitting}
           />
 
           {/* Content Area */}
            <div className="flex-1 bg-surface-0 flex flex-col overflow-hidden">
             <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 custom-scrollbar">
               {formError && (
-                <div className="mb-6 flex items-center gap-3 rounded border border-rose-500/20 bg-rose-500/5 p-3">
+                <div role="alert" className="mb-4 flex items-center gap-3 border border-rose-500/20 bg-rose-500/5 p-3">
                   <Warning size={16} className="text-rose-500 shrink-0" />
                   <span className="text-[10px] font-bold text-rose-500 tracking-tight">{formError}</span>
                 </div>
@@ -1472,14 +1476,14 @@ export function NasRegistrationModal({
  disabled={isSubmitting}
   variant="outline"
   size="sm"
-  className="h-8.5 px-4 text-[11px] font-medium"
+  className="h-9 px-4 text-[11px] font-medium"
  >
  Cancel
  </Button>
  <Button
  onClick={() => handleAction(false)}
  isLoading={isSubmitting}
-  className="h-8.5 px-5 text-[11px] font-semibold"
+  className="h-9 px-5 text-[11px] font-semibold"
  >
  {isEditing ? 'Save changes' : 'Add NAS registry'}
  </Button>

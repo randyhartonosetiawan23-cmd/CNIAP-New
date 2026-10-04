@@ -24,7 +24,7 @@ vi.mock('@/context/AuthContext', () => ({
   }),
 }));
 
-function renderHeader() {
+function renderHeader(isExporting = false) {
   return render(
     <NasControlHeader
       onAddNas={vi.fn()}
@@ -33,11 +33,16 @@ function renderHeader() {
       onExport={vi.fn()}
       isApiHealthy
       lastSyncTime="Just now"
+      isExporting={isExporting}
     />,
   );
 }
 
 describe('NasControlHeader mutation controls', () => {
+  it('announces and disables an in-flight registry export', () => {
+    renderHeader(true);
+    expect(screen.getByRole('button', { name: 'Exporting registry' })).toBeDisabled();
+  });
   it('hides creation and import controls from read-only operators', () => {
     authState.permissions = new Set(['radius:read']);
 

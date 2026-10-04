@@ -21,10 +21,12 @@ interface NasTabBarProps {
   onChange: (tabId: string) => void;
   label: string;
   className?: string;
+  disabled?: boolean;
 }
 
-export function NasTabBar({ tabs, activeTab, onChange, label, className }: NasTabBarProps) {
+export function NasTabBar({ tabs, activeTab, onChange, label, className, disabled = false }: NasTabBarProps) {
   const moveFocus = (event: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    if (disabled) return;
     let nextIndex = currentIndex;
     if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
     else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
@@ -56,6 +58,7 @@ export function NasTabBar({ tabs, activeTab, onChange, label, className }: NasTa
             key={tab.id}
             id={`tab-${tab.id}`}
             type="button"
+            disabled={disabled}
             role="tab"
             aria-selected={selected}
             aria-controls={`panel-${tab.id}`}
@@ -63,7 +66,7 @@ export function NasTabBar({ tabs, activeTab, onChange, label, className }: NasTa
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => moveFocus(event, index)}
             className={cn(
-              'relative -mb-px flex h-9 shrink-0 items-center gap-2 border px-3 text-[11px] font-semibold tracking-tight transition-colors focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-4',
+              'relative -mb-px flex h-9 shrink-0 items-center gap-2 border px-3 text-[11px] font-semibold tracking-tight transition-colors disabled:cursor-wait disabled:opacity-60 focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-4',
               selected
                 ? 'z-20 border-border-strong border-b-surface-1 bg-surface-1 text-foreground'
                 : 'border-transparent text-muted-foreground hover:border-border hover:bg-surface-highlight hover:text-foreground',

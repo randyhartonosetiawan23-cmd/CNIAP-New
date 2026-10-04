@@ -11,6 +11,7 @@ import {
   deriveLiveTrafficMbps,
   derivePollingBucket,
   deriveStandardStatus,
+  getNasDetailStatus,
   getNasCapabilities,
   getNasDeviceRole,
   getNasParentId,
@@ -80,6 +81,12 @@ afterEach(() => {
 });
 
 describe('NAS inventory bucket derivation', () => {
+  it('shows disabled devices as unmanaged even when the last reachability sample is online', () => {
+    expect(getNasDetailStatus(makeNas({ is_enabled: false, is_online: true }))).toBe('Unmanaged');
+    expect(getNasDetailStatus(makeNas({ is_enabled: true, is_online: true }))).toBe('Online');
+    expect(getNasDetailStatus(makeNas({ is_enabled: true, is_online: false }))).toBe('Unreachable');
+  });
+
  it('prefers SNMP channel state when deriving polling freshness', () => {
  expect(derivePollingBucket(makeNas())).toBe('fresh');
  expect(

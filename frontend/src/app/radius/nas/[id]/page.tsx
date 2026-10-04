@@ -25,10 +25,10 @@ export default function NasDetailRedirectPage() {
 
  // Minimal loading state while redirect executes
  return (
- <div className="min-h-screen bg-[#0c0c0e] flex items-center justify-center">
+ <div className="flex min-h-screen items-center justify-center bg-surface-0 text-foreground-secondary">
  <div className="flex flex-col items-center gap-3">
- <div className="w-6 h-6 rounded-full border-2 border-zinc-700 border-t-zinc-400 animate-spin" />
- <span className="text-[11px] font-mono text-zinc-500 tracking-wider">Redirecting to NAS Inventory...</span>
+ <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-foreground" aria-hidden="true" />
+ <span role="status" className="text-[11px] font-medium text-muted-foreground">Opening NAS inventory...</span>
  </div>
  </div>
  );

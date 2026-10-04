@@ -104,7 +104,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
       </div>
 
       {/* List Body */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar">
+      <div id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-${activeTab}`} tabIndex={0} className="flex-1 overflow-y-auto custom-scrollbar">
         {activeTab === 'auth' ? (
           <div className="divide-y divide-border">
             {authLoading ? (
@@ -143,7 +143,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                           </span>
                         </div>
                         <span className="text-[10px] font-medium text-muted-foreground">
-                          {log.reply || 'Standard response payload'}
+                          {log.reply || 'No reply recorded'}
                         </span>
                       </div>
                     </div>
@@ -193,7 +193,7 @@ export function NasOperationalEvents({ nasIp, refreshInterval = 30000, onViewFul
                           </span>
                         </div>
                         <span className="text-[10px] font-mono text-muted-foreground">
-                          Framed IP: {log.framedipaddress || '0.0.0.0'}
+                          Framed IP: {log.framedipaddress || 'Not recorded'}
                         </span>
                       </div>
                     </div>

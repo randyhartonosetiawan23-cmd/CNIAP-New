@@ -115,12 +115,20 @@ interface ImportResult {
 export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalProps) {
  const [file, setFile] = useState<File | null>(null);
  const [isUploading, setIsUploading] = useState(false);
+ const [isExporting, setIsExporting] = useState(false);
+ const operationRef = useRef(false);
+ const isBusy = isUploading || isExporting;
  const [skipDuplicates, setSkipDuplicates] = useState(true);
  const [result, setResult] = useState<ImportResult | null>(null);
  const [isDragging, setIsDragging] = useState(false);
  const { activeTab, setActiveTab } = useTabs('import');
  const fileInputRef = useRef<HTMLInputElement>(null);
  const { showSuccess, showError, showInfo } = useToast();
+
+ const handleClose = (open?: boolean) => {
+ if (open === true || operationRef.current) return;
+ onClose();
+ };
 
  /* eslint-disable react-hooks/set-state-in-effect */
  React.useEffect(() => {
@@ -133,6 +141,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  /* eslint-enable react-hooks/set-state-in-effect */
 
  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+ if (operationRef.current) return;
  const selectedFile = e.target.files?.[0];
  if (!selectedFile) return;
 
@@ -152,8 +161,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  };
 
  const handleUpload = async () => {
- if (!file) return;
+ if (!file || operationRef.current) return;
 
+ operationRef.current = true;
  setIsUploading(true);
  try {
  const data = await importNasBulk(file, skipDuplicates);
@@ -173,6 +183,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  } catch (err) {
  showError('Provisioning Failed', (err as Error).message || 'Failed to process infrastructure manifest.');
  } finally {
+ operationRef.current = false;
  setIsUploading(false);
  }
  };
@@ -182,11 +193,17 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  };
 
  const handleExport = async () => {
+ if (operationRef.current) return;
+ operationRef.current = true;
+ setIsExporting(true);
  try {
  await exportNasXlsx();
  showSuccess('Export Successful', 'Infrastructure registry exported to XLSX.');
  } catch {
  showError('Export Failed', 'Failed to generate infrastructure export.');
+ } finally {
+ operationRef.current = false;
+ setIsExporting(false);
  }
  };
 
@@ -196,8 +213,8 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  ];
 
  return (
- <Dialog open={isOpen} onOpenChange={onClose}>
-  <DialogContent className="flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft [&>button]:hidden sm:my-6 sm:h-[min(680px,calc(100dvh-48px))] sm:w-[calc(100vw-32px)] lg:w-[860px]">
+ <Dialog open={isOpen} onOpenChange={handleClose}>
+  <DialogContent aria-busy={isBusy} className="nas-workspace flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col overflow-hidden rounded-none border border-border bg-surface-0 p-0 shadow-panel-soft [&>button]:hidden sm:my-6 sm:h-[min(680px,calc(100dvh-48px))] sm:w-[calc(100vw-32px)] lg:w-[860px]">
  <DialogTitle className="sr-only">NAS import and export</DialogTitle>
  
  {/* Dialog header */}
@@ -211,7 +228,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  </span>
  </div>
  <div className="flex items-center gap-1">
- <DialogClose aria-label="Close NAS import and export" className="flex h-9 w-9 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+ <DialogClose disabled={isBusy} aria-label="Close NAS import and export" className="flex h-9 w-9 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
  <Close size={14} />
  </DialogClose>
  </div>
@@ -223,11 +240,12 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  activeTab={activeTab}
  onChange={setActiveTab}
  label="NAS import and export sections"
+ disabled={isBusy}
  />
 
  {/* Content Area */}
  <div className="relative flex flex-1 flex-col overflow-hidden bg-surface-0">
- <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 custom-scrollbar">
+ <div id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-${activeTab}`} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 custom-scrollbar">
  {activeTab === 'import' && (
  <div className="space-y-4">
  {!result ? (
@@ -246,6 +264,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }}
  onDrop={(e) => {
  e.preventDefault();
+ if (operationRef.current) return;
  setIsDragging(false);
  const droppedFile = e.dataTransfer.files?.[0];
  if (!droppedFile) return;
@@ -271,6 +290,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  <input
  id="nas-import-file"
  type="file"
+ disabled={isBusy}
  ref={fileInputRef}
  onChange={handleFileChange}
  accept=".csv,.xlsx"
@@ -305,6 +325,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  REF : NOC-OPERATIONAL-REDSIGN */}
  <Checkbox
  id="skip-duplicates"
+ disabled={isBusy}
  size="sm"
  checked={skipDuplicates}
  onCheckedChange={(val) => setSkipDuplicates(!!val)}
@@ -444,16 +465,18 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  <div className="text-center space-y-0.5">
  <span className="text-[11px] font-semibold text-foreground">NAS inventory export</span>
   <p className="max-w-[340px] text-[11px] font-medium text-muted-foreground">
- Generates an XLSX file with registered device configuration and placement fields.
+ Generates an XLSX file for the full registered inventory, including configuration and placement fields. Current table filters do not limit this export.
  </p>
  </div>
  <Button 
  onClick={handleExport}
+ disabled={isBusy}
+ isLoading={isExporting}
   variant="default"
   size="sm"
    className="h-9 px-6 text-[11px] font-semibold"
  >
- Generate XLSX Manifest
+ {isExporting ? 'Generating export...' : 'Generate XLSX Manifest'}
  </Button>
  </div>
 
@@ -482,8 +505,8 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  {activeTab === 'import' && !result && (
  <>
  <Button
- onClick={onClose}
- disabled={isUploading}
+ onClick={() => handleClose()}
+ disabled={isBusy}
   variant="outline"
   size="sm"
   className="h-8 px-4 text-[11px] font-bold"
@@ -492,7 +515,7 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  </Button>
  <Button
  onClick={handleUpload}
- disabled={!file || isUploading}
+ disabled={!file || isBusy}
  isLoading={isUploading}
   variant="default"
   size="sm"
@@ -514,7 +537,9 @@ export function NasImportModal({ isOpen, onClose, onSuccess }: NasImportModalPro
  )}
  {(activeTab !== 'import' || result) && (
  <Button
+ disabled={isBusy}
  onClick={() => {
+ if (operationRef.current) return;
  if (result) {
  setResult(null);
  setFile(null);
