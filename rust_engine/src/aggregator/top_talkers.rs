@@ -97,7 +97,9 @@ impl TopTalkersTracker {
 
     /// Reset all stats (for new window)
     pub fn reset(&mut self) {
-        self.ip_stats.clear();
+        // Release high-cardinality burst allocations at the window boundary.
+        // clear() removes entries but retains the peak HashMap capacity indefinitely.
+        self.ip_stats = HashMap::with_capacity(self.max_entries * 2);
     }
 
     /// Get total unique IPs tracked
@@ -135,6 +137,29 @@ pub struct TopTalkersMessage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reset_releases_burst_capacity_and_starts_an_independent_window() {
+        let mut tracker = TopTalkersTracker::new(100);
+        let baseline_capacity = tracker.ip_stats.capacity();
+        for address in 1..=50_000u32 {
+            tracker.update(Ipv4Addr::from(address), 100, 1);
+        }
+        assert_eq!(tracker.unique_ips(), 50_000);
+        assert!(tracker.ip_stats.capacity() > baseline_capacity);
+
+        tracker.reset();
+        assert_eq!(tracker.unique_ips(), 0);
+        assert!(tracker.get_top().is_empty());
+        assert!(tracker.ip_stats.capacity() <= baseline_capacity);
+
+        tracker.update(Ipv4Addr::LOCALHOST, 42, 7);
+        let top = tracker.get_top();
+        assert_eq!(top.len(), 1);
+        assert_eq!(top[0].bytes, 42);
+        assert_eq!(top[0].packets, 7);
+        assert_eq!(top[0].flows, 1);
+    }
 
     #[test]
     fn test_top_talkers() {

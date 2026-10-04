@@ -704,12 +704,7 @@ mod tests {
         let mut header = [0u8; STANDARD_FLOW_SAMPLE_HEADER_LEN];
         header[STANDARD_FLOW_SAMPLE_HEADER_LEN - 4..].copy_from_slice(&1u32.to_be_bytes());
 
-        let num_flow_records = u32::from_be_bytes([
-            header[28],
-            header[29],
-            header[30],
-            header[31],
-        ]);
+        let num_flow_records = u32::from_be_bytes([header[28], header[29], header[30], header[31]]);
 
         assert_eq!(STANDARD_FLOW_SAMPLE_HEADER_LEN, 32);
         assert_eq!(num_flow_records, 1);

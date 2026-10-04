@@ -83,7 +83,6 @@ mod websocket;
 use crate::api::AppState;
 use crate::models::ParsedFlow;
 use crate::websocket::{WebSocketHub, ws_handler, ws_stats};
-use aggregator::AggregationResult;
 use db::{FlowReader, FlowWriter};
 use security::PolicyMatcher;
 use services::policy_consumer::spawn_policy_consumer;
@@ -285,7 +284,7 @@ async fn main() -> std::io::Result<()> {
     // ==================================================================
     // AGGREGATION CHANNEL
     // ==================================================================
-    let (agg_tx, mut agg_rx) = mpsc::channel::<AggregationResult>(100);
+    let (agg_tx, mut agg_rx) = aggregator::aggregation_channel();
 
     // ==================================================================
     // DB POOLS (6 dedicated pools per service)

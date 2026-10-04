@@ -208,6 +208,15 @@ pub enum WindowType {
 
 const TOP_TALKERS_LIMIT: usize = 100;
 
+/// Shared DB-writer queue: keep only a small backlog of full-window results.
+/// send().await applies backpressure; admitted results are not discarded.
+pub fn aggregation_channel() -> (
+    mpsc::Sender<AggregationResult>,
+    mpsc::Receiver<AggregationResult>,
+) {
+    mpsc::channel(8)
+}
+
 impl FlowAggregator {
     pub fn new(output_tx: mpsc::Sender<AggregationResult>) -> Self {
         Self::with_windows(output_tx, 60, 300, None)
@@ -278,11 +287,23 @@ impl FlowAggregator {
 
         loop {
             tokio::select! {
-                Some(flows) = flow_rx.recv() => {
-                    for flow in &flows {
-                        self.record_flow(flow);
+                flows = flow_rx.recv() => {
+                    match flows {
+                        Some(flows) => {
+                            for flow in &flows {
+                                self.record_flow(flow);
+                            }
+                            debug!("Processed {} flows in aggregator", flows.len());
+                        }
+                        None => {
+                            // The collector has stopped. Preserve pending window data,
+                            // then release the task and its retained aggregation state.
+                            self.flush_bucket(WindowType::OneMinute).await;
+                            self.flush_bucket(WindowType::FiveMinute).await;
+                            self.flush_realtime_telemetry().await;
+                            break;
+                        }
                     }
-                    debug!("Processed {} flows in aggregator", flows.len());
                 }
                 _ = interval.tick() => {
                     // Check for flush
@@ -531,6 +552,85 @@ impl FlowAggregator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn slow_writer_bounds_queued_windows_and_preserves_accepted_counters() {
+        let (output_tx, mut output_rx) = aggregation_channel();
+        let mut aggregator = FlowAggregator::with_windows(output_tx.clone(), 300, 900, None);
+        for _ in 0..8 {
+            for address in 1..=50_000u32 {
+                let flow = make_flow(
+                    Ipv4Addr::from(address).octets(),
+                    [198, 51, 100, 1],
+                    6,
+                    42,
+                    7,
+                );
+                aggregator.bucket_1min.add_flow(&flow);
+            }
+            aggregator.flush_bucket(WindowType::OneMinute).await;
+        }
+        assert_eq!(
+            output_tx.capacity(),
+            0,
+            "large window backlog must be bounded"
+        );
+
+        let flow = make_flow([192, 0, 2, 1], [198, 51, 100, 1], 6, 42, 7);
+        aggregator.bucket_1min.add_flow(&flow);
+        let producer = tokio::spawn(async move {
+            aggregator.flush_bucket(WindowType::OneMinute).await;
+        });
+        tokio::task::yield_now().await;
+        assert!(
+            !producer.is_finished(),
+            "producer must wait for the slow writer"
+        );
+        let mut records = 0;
+        let mut bytes = 0;
+        let mut packets = 0;
+        for _ in 0..9 {
+            let result = tokio::time::timeout(Duration::from_secs(5), output_rx.recv())
+                .await
+                .unwrap()
+                .unwrap();
+            records += result.total_flow_count();
+            bytes += result.total_bytes;
+            packets += result.total_packets;
+        }
+        producer.await.unwrap();
+        assert_eq!(records, 400_001);
+        assert_eq!(bytes, records * 42);
+        assert_eq!(packets, records * 7);
+    }
+
+    #[tokio::test]
+    async fn closed_input_flushes_remaining_windows_and_stops() {
+        let (output_tx, mut output_rx) = mpsc::channel(8);
+        let (input_tx, input_rx) = mpsc::channel(1);
+        let mut aggregator = FlowAggregator::with_windows(output_tx, 300, 900, None);
+        input_tx
+            .send(vec![make_flow([192, 0, 2, 1], [198, 51, 100, 1], 6, 42, 7)])
+            .await
+            .unwrap();
+        drop(input_tx);
+
+        tokio::time::timeout(Duration::from_secs(1), aggregator.run(input_rx))
+            .await
+            .expect("closed collector must not leave an immortal aggregation task");
+        let short = output_rx.recv().await.unwrap();
+        let long = output_rx.recv().await.unwrap();
+        assert_eq!(short.window_type, WindowType::OneMinute);
+        assert_eq!(long.window_type, WindowType::FiveMinute);
+        for result in [short, long] {
+            assert_eq!(result.total_bytes, 42);
+            assert_eq!(result.total_packets, 7);
+            assert_eq!(result.total_flow_count(), 1);
+        }
+        assert!(aggregator.bucket_1min.flows.is_empty());
+        assert!(aggregator.bucket_5min.flows.is_empty());
+        assert!(aggregator.top_talkers.get_top().is_empty());
+    }
 
     fn make_flow(src: [u8; 4], dst: [u8; 4], proto: u8, bytes: u64, packets: u32) -> ParsedFlow {
         ParsedFlow {

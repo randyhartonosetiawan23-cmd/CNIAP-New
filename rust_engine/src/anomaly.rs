@@ -963,7 +963,7 @@ impl FlowAnomalyDetector {
         if let Ok(mut tracker_map) = self.holt_winters_tracker.write() {
             let tracker = tracker_map
                 .entry(flow.src_ip)
-                .or_insert(HoltWinters::new(24));
+                .or_insert_with(|| HoltWinters::new(24));
 
             // Get prediction for CURRENT hour (based on previous days)
             // Steps ahead = 0, current step = current hour (to get seasonal index)
